@@ -1,0 +1,6 @@
+export enum TaskType {
+  SOCIAL_MEDIA_POST = 'social_media_post',
+  EMAIL_CAMPAIGN = 'email_campaign',
+  DATA_EXPORT = 'data_export',
+  SYSTEM_CLEANUP = 'system_cleanup',
+}
