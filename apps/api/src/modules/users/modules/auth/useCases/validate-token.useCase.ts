@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
-import { Inject } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import * as jwt from 'jsonwebtoken';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -23,7 +23,8 @@ type Response = {
 @Injectable()
 export class ValidateTokenUseCase implements IUseCase<Params, Response> {
   constructor(
-    @Inject('SEQUELIZE')
+    @InjectModel(User)
+    private readonly userModel: typeof User,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -47,7 +48,7 @@ export class ValidateTokenUseCase implements IUseCase<Params, Response> {
       ) as any;
 
       // Find user by ID from token
-      const user = await User.findByPk(decoded.sub, {
+      const user = await this.userModel.findByPk(decoded.sub, {
         transaction,
       });
 

@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
-import { Inject } from '@nestjs/common';
 import { Transaction, Op } from 'sequelize';
 import * as bcrypt from 'bcrypt';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { User } from '../../../../../database/models/user.model';
+import { InjectModel } from '@nestjs/sequelize';
 
 type Params = {
   token: string;
@@ -18,7 +18,8 @@ type Response = {
 @Injectable()
 export class ResetPasswordUseCase implements IUseCase<Params, Response> {
   constructor(
-    @Inject('SEQUELIZE')
+    @InjectModel(User)
+    private readonly userModel: typeof User,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -35,7 +36,7 @@ export class ResetPasswordUseCase implements IUseCase<Params, Response> {
     const { token, newPassword } = params;
 
     // Find user by reset token
-    const user = await User.findOne({
+    const user = await this.userModel.findOne({
       where: {
         passwordResetToken: token,
         passwordResetExpiresAt: {
@@ -67,7 +68,7 @@ export class ResetPasswordUseCase implements IUseCase<Params, Response> {
         failedLoginAttempts: 0, // Reset failed attempts
         lockedUntil: null, // Unlock account if locked
       },
-      { transaction },
+      { where: { id: user.id }, transaction },
     );
 
     return {

@@ -2,22 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  ShoppingCart,
-  ChefHat,
-  Users,
-  Clock,
-  CheckCircle,
-  AlertCircle,
-  DollarSign,
-} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
+import { ProductsEmptyState } from "@/components/dashboard/products-empty-state";
+import { AddProductDialog } from "@/components/dashboard/add-product-dialog";
 
 type User = {
   id: string;
@@ -29,6 +17,7 @@ type User = {
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -52,175 +41,46 @@ export default function DashboardPage() {
     );
   }
 
-  // Mock data - in a real app, this would come from API
-  const stats = [
-    {
-      title: "Pedidos Hoje",
-      value: "24",
-      description: "+12% em relação a ontem",
-      icon: ShoppingCart,
-      color: "text-blue-600",
-    },
-    {
-      title: "Cozinheiros Ativos",
-      value: "8",
-      description: "3 disponíveis agora",
-      icon: ChefHat,
-      color: "text-green-600",
-    },
-    {
-      title: "Clientes Ativos",
-      value: "156",
-      description: "+8 novos esta semana",
-      icon: Users,
-      color: "text-purple-600",
-    },
-    {
-      title: "Receita Total",
-      value: "R$ 2.847",
-      description: "+23% este mês",
-      icon: DollarSign,
-      color: "text-green-600",
-    },
-  ];
-
-  const recentOrders = [
-    {
-      id: "#001",
-      customer: "João Silva",
-      chef: "Maria Santos",
-      status: "Preparando",
-      time: "15 min",
-    },
-    {
-      id: "#002",
-      customer: "Ana Costa",
-      chef: "Pedro Lima",
-      status: "Pronto",
-      time: "5 min",
-    },
-    {
-      id: "#003",
-      customer: "Carlos Oliveira",
-      chef: "Sofia Alves",
-      status: "Entregue",
-      time: "Entregue",
-    },
-  ];
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "Preparando":
-        return <Clock className="h-4 w-4 text-yellow-600" />;
-      case "Pronto":
-        return <CheckCircle className="h-4 w-4 text-green-600" />;
-      case "Entregue":
-        return <CheckCircle className="h-4 w-4 text-blue-600" />;
-      default:
-        return <AlertCircle className="h-4 w-4 text-gray-600" />;
-    }
-  };
+  // TODO: Implement product list when products exist
+  const hasProducts = false;
 
   return (
-    <div className="space-y-6">
-      {/* Welcome section */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Bem-vindo de volta, {user.firstName}!
-        </h1>
-        <p className="text-muted-foreground">
-          Aqui está um resumo do que está acontecendo hoje.
-        </p>
+    <div className="space-y-4 md:space-y-6 p-4 md:p-6">
+      {/* Header - Mobile First */}
+      <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
+        <div>
+          <h1 className="text-xl md:text-3xl font-bold tracking-tight">
+            Produtos
+          </h1>
+          <p className="text-sm md:text-base text-muted-foreground">
+            Gerencie seus produtos do Shopee
+          </p>
+        </div>
+
+        <Button
+          onClick={() => setIsAddDialogOpen(true)}
+          className="w-full sm:w-auto h-11"
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          Adicionar Produto
+        </Button>
       </div>
 
-      {/* Stats grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <Card key={stat.title}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                {stat.title}
-              </CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
-              <p className="text-xs text-muted-foreground">
-                {stat.description}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {/* Content */}
+      {!hasProducts ? (
+        <ProductsEmptyState onAddProduct={() => setIsAddDialogOpen(true)} />
+      ) : (
+        <div>
+          {/* TODO: Implement product list component */}
+          <p>Lista de produtos será implementada aqui</p>
+        </div>
+      )}
 
-      {/* Recent orders */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Pedidos Recentes</CardTitle>
-            <CardDescription>Últimos pedidos do sistema</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {recentOrders.map((order) => (
-                <div key={order.id} className="flex items-center space-x-4">
-                  <div className="flex-1 space-y-1">
-                    <p className="text-sm font-medium leading-none">
-                      {order.id} - {order.customer}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Cozinheiro: {order.chef}
-                    </p>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    {getStatusIcon(order.status)}
-                    <span className="text-sm">{order.status}</span>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {order.time}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Atividade Recente</CardTitle>
-            <CardDescription>Últimas atividades do sistema</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center space-x-4">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">
-                    Novo cozinheiro cadastrado
-                  </p>
-                  <p className="text-xs text-muted-foreground">Há 2 horas</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-4">
-                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">
-                    Pedido #001 foi entregue
-                  </p>
-                  <p className="text-xs text-muted-foreground">Há 1 hora</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-4">
-                <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Novo cliente registrado</p>
-                  <p className="text-xs text-muted-foreground">Há 30 minutos</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Add Product Dialog */}
+      <AddProductDialog
+        open={isAddDialogOpen}
+        onOpenChange={setIsAddDialogOpen}
+      />
     </div>
   );
 }

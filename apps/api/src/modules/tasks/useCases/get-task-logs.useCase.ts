@@ -1,4 +1,5 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
@@ -33,7 +34,11 @@ type Response = {
 
 @Injectable()
 export class GetTaskLogsUseCase implements IUseCase<Params, Response> {
-  constructor(@Inject('SEQUELIZE') private readonly sequelize: Sequelize) {}
+  constructor(
+    @InjectModel(TaskExecutionLog)
+    private readonly taskExecutionLogModel: typeof TaskExecutionLog,
+    private readonly sequelize: Sequelize,
+  ) {}
 
   public async execute(
     params: Params,
@@ -69,15 +74,14 @@ export class GetTaskLogsUseCase implements IUseCase<Params, Response> {
       where.status = status;
     }
 
-    const { rows: logs, count: total } = await TaskExecutionLog.findAndCountAll(
-      {
+    const { rows: logs, count: total } =
+      await this.taskExecutionLogModel.findAndCountAll({
         where,
         limit,
         offset,
         order: [[orderBy, orderDirection]],
         transaction,
-      },
-    );
+      });
 
     return {
       logs: logs.map((log) => ({

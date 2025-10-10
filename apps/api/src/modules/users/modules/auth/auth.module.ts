@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
-import { DatabaseModule } from '../../../../database/database.module';
+import { SequelizeModule } from '@nestjs/sequelize';
+import User from '../../../../database/models/user.model';
 
 // Use Cases
 import { RegisterUseCase } from './useCases/register.useCase';
@@ -27,7 +28,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       secret: process.env.JWT_PRIVATE_KEY || 'secret',
       signOptions: { expiresIn: '24h' },
     }),
-    DatabaseModule,
+    SequelizeModule.forFeature([User]),
   ],
   controllers: [
     RegisterController,

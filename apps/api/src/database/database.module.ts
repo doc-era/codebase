@@ -1,8 +1,32 @@
 import { Module } from '@nestjs/common';
-import { databaseProviders } from './database.providers';
+import { SequelizeModule } from '@nestjs/sequelize';
+import { ConfigModule } from '@nestjs/config';
+import User from './models/user.model';
+import { ScheduledTask } from './models/scheduled-task.model';
+import { TaskWorker } from './models/task-worker.model';
+import { TaskExecutionLog } from './models/task-execution-log.model';
+import ShopeeCredential from './models/shopee-credential.model';
+import { ConfigService } from '../shared/config/config.service';
 
 @Module({
-  providers: [...databaseProviders],
-  exports: [...databaseProviders],
+  imports: [
+    SequelizeModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: (configService: ConfigService) => {
+        return {
+          ...configService.sequelizeOrmConfig,
+          models: [
+            User,
+            ScheduledTask,
+            TaskWorker,
+            TaskExecutionLog,
+            ShopeeCredential,
+          ],
+          synchronize: false, // We use migrations
+        };
+      },
+      inject: [ConfigService],
+    }),
+  ],
 })
 export class DatabaseModule {}

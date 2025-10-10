@@ -1,11 +1,11 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
-import { Inject } from '@nestjs/common';
 import { Transaction } from 'sequelize';
 import * as bcrypt from 'bcrypt';
 import * as jwt from 'jsonwebtoken';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { User } from '../../../../../database/models/user.model';
+import { InjectModel } from '@nestjs/sequelize';
 
 type Params = {
   email: string;
@@ -27,8 +27,8 @@ type Response = {
 @Injectable()
 export class LoginUseCase implements IUseCase<Params, Response> {
   constructor(
-    @Inject('SEQUELIZE')
     private readonly sequelize: Sequelize,
+    @InjectModel(User) private readonly userModel: typeof User,
   ) {}
 
   public async execute(

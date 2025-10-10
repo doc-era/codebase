@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
-import { Inject } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
-import { User } from '../../../../../database/models/user.model';
 import { Transaction } from 'sequelize';
+import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
+import User from '../../../../../database/models/user.model';
 
 type Params = {
   email: string;
@@ -25,7 +25,8 @@ type Response = {
 @Injectable()
 export class RegisterUseCase implements IUseCase<Params, Response> {
   constructor(
-    @Inject('SEQUELIZE')
+    @InjectModel(User)
+    private readonly userModel: typeof User,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -42,7 +43,7 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
     const { email, password, firstName, lastName } = params;
 
     // Check if user already exists
-    const existingUser = await User.findOne({
+    const existingUser = await this.userModel.findOne({
       where: { email },
       transaction,
     });
@@ -56,7 +57,7 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
     // Create user
-    const user = await User.create(
+    const user = await this.userModel.create(
       {
         email,
         password: hashedPassword,

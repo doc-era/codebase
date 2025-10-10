@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
-import { DatabaseModule } from '../../database/database.module';
+import { SequelizeModule } from '@nestjs/sequelize';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ScheduledTask } from '../../database/models/scheduled-task.model';
+import { TaskWorker } from '../../database/models/task-worker.model';
+import { TaskExecutionLog } from '../../database/models/task-execution-log.model';
 
 // Use Cases
 import { ScheduleTaskUseCase } from './useCases/schedule-task.useCase';
@@ -21,7 +24,10 @@ import { GetTasksController } from './controllers/get-tasks.controller';
 import { GetTaskLogsController } from './controllers/get-task-logs.controller';
 
 @Module({
-  imports: [DatabaseModule, ScheduleModule.forRoot()],
+  imports: [
+    SequelizeModule.forFeature([ScheduledTask, TaskWorker, TaskExecutionLog]),
+    ScheduleModule.forRoot(),
+  ],
   providers: [
     // Use Cases
     ScheduleTaskUseCase,

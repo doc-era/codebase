@@ -1,4 +1,5 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import { Op } from 'sequelize';
@@ -21,7 +22,13 @@ type Response = {
 
 @Injectable()
 export class CleanupStaleTasksUseCase implements IUseCase<Params, Response> {
-  constructor(@Inject('SEQUELIZE') private readonly sequelize: Sequelize) {}
+  constructor(
+    @InjectModel(ScheduledTask)
+    private readonly scheduledTaskModel: typeof ScheduledTask,
+    @InjectModel(TaskWorker)
+    private readonly taskWorkerModel: typeof TaskWorker,
+    private readonly sequelize: Sequelize,
+  ) {}
 
   public async execute(
     params: Params,
@@ -44,7 +51,7 @@ export class CleanupStaleTasksUseCase implements IUseCase<Params, Response> {
     );
 
     // Reset stale processing tasks
-    const staleTasksReset = await ScheduledTask.update(
+    const staleTasksReset = await this.scheduledTaskModel.update(
       {
         status: TaskStatus.PENDING,
         workerId: null,
@@ -63,7 +70,7 @@ export class CleanupStaleTasksUseCase implements IUseCase<Params, Response> {
     );
 
     // Reset stale workers
-    const staleWorkersReset = await TaskWorker.update(
+    const staleWorkersReset = await this.taskWorkerModel.update(
       {
         status: WorkerStatus.INACTIVE,
         lastHeartbeat: new Date(),

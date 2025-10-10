@@ -3,9 +3,9 @@ import {
   Logger,
   OnModuleInit,
   OnModuleDestroy,
-  Inject,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import { Op } from 'sequelize';
@@ -23,7 +23,15 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
   private workerId: string;
   private isRunning = false;
 
-  constructor(@Inject('SEQUELIZE') private readonly sequelize: Sequelize) {}
+  constructor(
+    @InjectModel(ScheduledTask)
+    private readonly scheduledTaskModel: typeof ScheduledTask,
+    @InjectModel(TaskWorker)
+    private readonly taskWorkerModel: typeof TaskWorker,
+    @InjectModel(TaskExecutionLog)
+    private readonly taskExecutionLogModel: typeof TaskExecutionLog,
+    private readonly sequelize: Sequelize,
+  ) {}
 
   async onModuleInit() {
     await this.registerWorker();
@@ -37,7 +45,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
 
   private async registerWorker(): Promise<void> {
     return this.sequelize.transaction(async (transaction) => {
-      const worker = await TaskWorker.create(
+      const worker = await this.taskWorkerModel.create(
         {
           workerName: `worker-${process.pid}-${Date.now()}`,
           status: WorkerStatus.ACTIVE,
@@ -57,7 +65,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
     if (!this.workerId) return;
 
     return this.sequelize.transaction(async (transaction) => {
-      await TaskWorker.update(
+      await this.taskWorkerModel.update(
         { status: WorkerStatus.INACTIVE },
         {
           where: { id: this.workerId },
@@ -91,7 +99,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async updateHeartbeat(transaction: Transaction): Promise<void> {
-    await TaskWorker.update(
+    await this.taskWorkerModel.update(
       {
         lastHeartbeat: new Date(),
         currentTasksCount: await this.getCurrentLoad(),
@@ -104,7 +112,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async getCurrentLoad(): Promise<number> {
-    const count = await ScheduledTask.count({
+    const count = await this.scheduledTaskModel.count({
       where: {
         workerId: this.workerId,
         status: TaskStatus.PROCESSING,
@@ -130,7 +138,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
   private async claimTasks(transaction: Transaction): Promise<ScheduledTask[]> {
     const now = new Date();
 
-    const tasks = await ScheduledTask.findAll({
+    const tasks = await this.scheduledTaskModel.findAll({
       where: {
         status: TaskStatus.PENDING,
         scheduledAt: {
@@ -153,7 +161,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
 
     // Update tasks to processing status
     const taskIds = tasks.map((task) => task.id);
-    await ScheduledTask.update(
+    await this.scheduledTaskModel.update(
       {
         status: TaskStatus.PROCESSING,
         workerId: this.workerId,
@@ -213,7 +221,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
     task: ScheduledTask,
     transaction: Transaction,
   ): Promise<TaskExecutionLog> {
-    return TaskExecutionLog.create(
+    return this.taskExecutionLogModel.create(
       {
         taskId: task.id,
         workerId: this.workerId,
@@ -262,30 +270,28 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async handleSocialMediaPost(task: ScheduledTask): Promise<any> {
+  private async handleSocialMediaPost(_task: ScheduledTask): Promise<any> {
     // Simulate social media post processing
-    await new Promise((resolve) => setTimeout(resolve, 1000));
     return {
       message: 'Social media post published successfully',
       platform: 'twitter',
     };
   }
 
-  private async handleEmailCampaign(task: ScheduledTask): Promise<any> {
+  private async handleEmailCampaign(_task: ScheduledTask): Promise<any> {
     // Simulate email campaign processing
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+
     return { message: 'Email campaign sent successfully', recipients: 1000 };
   }
 
-  private async handleDataExport(task: ScheduledTask): Promise<any> {
+  private async handleDataExport(_task: ScheduledTask): Promise<any> {
     // Simulate data export processing
-    await new Promise((resolve) => setTimeout(resolve, 3000));
     return { message: 'Data export completed successfully', fileSize: '10MB' };
   }
 
-  private async handleSystemCleanup(task: ScheduledTask): Promise<any> {
+  private async handleSystemCleanup(_task: ScheduledTask): Promise<any> {
     // Simulate system cleanup processing
-    await new Promise((resolve) => setTimeout(resolve, 500));
+
     return {
       message: 'System cleanup completed successfully',
       cleanedFiles: 50,
@@ -298,7 +304,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
     executionTimeMs: number,
     transaction: Transaction,
   ): Promise<void> {
-    await ScheduledTask.update(
+    await this.scheduledTaskModel.update(
       {
         status: TaskStatus.COMPLETED,
         completedAt: new Date(),
@@ -322,7 +328,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
       ? new Date(Date.now() + Math.pow(2, task.retryCount + 1) * 1000)
       : null;
 
-    await ScheduledTask.update(
+    await this.scheduledTaskModel.update(
       {
         status: newStatus,
         retryCount: task.retryCount + 1,

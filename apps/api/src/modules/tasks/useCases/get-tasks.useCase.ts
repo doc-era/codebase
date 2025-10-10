@@ -1,4 +1,5 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
@@ -42,7 +43,11 @@ type Response = {
 
 @Injectable()
 export class GetTasksUseCase implements IUseCase<Params, Response> {
-  constructor(@Inject('SEQUELIZE') private readonly sequelize: Sequelize) {}
+  constructor(
+    @InjectModel(ScheduledTask)
+    private readonly scheduledTaskModel: typeof ScheduledTask,
+    private readonly sequelize: Sequelize,
+  ) {}
 
   public async execute(
     params: Params,
@@ -83,13 +88,14 @@ export class GetTasksUseCase implements IUseCase<Params, Response> {
       where.workerId = workerId;
     }
 
-    const { rows: tasks, count: total } = await ScheduledTask.findAndCountAll({
-      where,
-      limit,
-      offset,
-      order: [[orderBy, orderDirection]],
-      transaction,
-    });
+    const { rows: tasks, count: total } =
+      await this.scheduledTaskModel.findAndCountAll({
+        where,
+        limit,
+        offset,
+        order: [[orderBy, orderDirection]],
+        transaction,
+      });
 
     return {
       tasks: tasks.map((task) => ({

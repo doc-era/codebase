@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, Inject } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
@@ -19,7 +20,11 @@ type Response = {
 
 @Injectable()
 export class RetryTaskUseCase implements IUseCase<Params, Response> {
-  constructor(@Inject('SEQUELIZE') private readonly sequelize: Sequelize) {}
+  constructor(
+    @InjectModel(ScheduledTask)
+    private readonly scheduledTaskModel: typeof ScheduledTask,
+    private readonly sequelize: Sequelize,
+  ) {}
 
   public async execute(
     params: Params,
@@ -33,7 +38,9 @@ export class RetryTaskUseCase implements IUseCase<Params, Response> {
 
     const { taskId } = params;
 
-    const task = await ScheduledTask.findByPk(taskId, { transaction });
+    const task = await this.scheduledTaskModel.findByPk(taskId, {
+      transaction,
+    });
 
     if (!task) {
       throw new NotFoundException('Tarefa não encontrada');

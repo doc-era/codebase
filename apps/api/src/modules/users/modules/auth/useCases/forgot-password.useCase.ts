@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
-import { Inject } from '@nestjs/common';
 import { Transaction } from 'sequelize';
 import * as crypto from 'crypto';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { User } from '../../../../../database/models/user.model';
+import { InjectModel } from '@nestjs/sequelize';
 
 type Params = {
   email: string;
@@ -17,8 +17,8 @@ type Response = {
 @Injectable()
 export class ForgotPasswordUseCase implements IUseCase<Params, Response> {
   constructor(
-    @Inject('SEQUELIZE')
     private readonly sequelize: Sequelize,
+    @InjectModel(User) private readonly userModel: typeof User,
   ) {}
 
   public async execute(
@@ -34,7 +34,7 @@ export class ForgotPasswordUseCase implements IUseCase<Params, Response> {
     const { email } = params;
 
     // Find user by email
-    const user = await User.findOne({
+    const user = await this.userModel.findOne({
       where: { email },
       transaction,
     });
@@ -61,12 +61,12 @@ export class ForgotPasswordUseCase implements IUseCase<Params, Response> {
     resetExpires.setHours(resetExpires.getHours() + 1); // 1 hour expiry
 
     // Update user with reset token
-    await user.update(
+    await this.userModel.update(
       {
         passwordResetToken: resetToken,
         passwordResetExpiresAt: resetExpires,
       },
-      { transaction },
+      { where: { id: user.id }, transaction },
     );
 
     // TODO: Send email with reset link
