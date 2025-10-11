@@ -28,6 +28,7 @@
     "db:migration:create": "timestamp=$(date +%Y%m%d%H%M%S) && filename=\"${timestamp}-dummy.js\" && cat > \"db/migrations/${filename}\" << 'EOF'\nmodule.exports = {\n  up: async (queryInterface, Sequelize) => {\n    // Add your migration code here\n  },\n\n  down: async (queryInterface, Sequelize) => {\n    // Add your rollback code here\n  }\n};\nEOF\necho \"Migration file created: ${filename}\""
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.907.0",
     "@nestjs/axios": "^4.0.1",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",
@@ -48,13 +49,14 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "pg": "^8.16.3",
-    "puppeteer": "^23.9.0",
+    "puppeteer": "^24.23.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "sequelize": "^6.37.7",
     "sequelize-cli": "^6.6.3",
     "sequelize-typescript": "^2.1.6",
-    "swagger-ui-express": "^5.0.1"
+    "swagger-ui-express": "^5.0.1",
+    "uuid": "^13.0.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -67,6 +69,7 @@
     "@types/express": "^5.0.3",
     "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.0.0",
     "@types/node": "^22.15.3",
     "@types/passport": "^1.0.17",
     "@types/passport-jwt": "^4.0.1",

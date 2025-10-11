@@ -17,6 +17,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { Request } from 'express';
 import { CreateProductUseCase } from '../useCases/create.useCase';
 import { CreateProductDto } from '../dtos/create-product.dto';
+import { GetProductResponseDto } from '../dtos/get-product-response.dto';
 
 @ApiTags('Products')
 @Controller('products')
@@ -35,16 +36,7 @@ export class CreateProductController {
   @ApiResponse({
     status: 201,
     description: 'Produto criado com sucesso',
-    schema: {
-      type: 'object',
-      properties: {
-        itemId: { type: 'string', description: 'ID do produto no Shopee' },
-        productData: {
-          type: 'object',
-          description: 'Dados do produto extraídos do Shopee',
-        },
-      },
-    },
+    type: GetProductResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -58,6 +50,10 @@ export class CreateProductController {
   @ApiResponse({
     status: 404,
     description: 'Produto não encontrado no Shopee',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Produto já existe para este usuário',
   })
   async create(@Body() body: CreateProductDto, @Req() req: Request) {
     const userId = req.user['id'];

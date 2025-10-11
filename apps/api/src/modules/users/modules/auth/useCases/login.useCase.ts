@@ -44,7 +44,7 @@ export class LoginUseCase implements IUseCase<Params, Response> {
     const { email, password } = params;
 
     // Find user by email
-    const user = await User.findOne({
+    const user = await this.userModel.findOne({
       where: { email },
       transaction,
     });
@@ -67,13 +67,18 @@ export class LoginUseCase implements IUseCase<Params, Response> {
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       // Increment failed login attempts
-      await user.increment('failedLoginAttempts');
+      await this.userModel.increment('failedLoginAttempts', {
+        where: { id: user.id },
+      });
 
       // Lock account if too many failed attempts
       if (user.failedLoginAttempts >= 5) {
         const lockUntil = new Date();
         lockUntil.setMinutes(lockUntil.getMinutes() + 30);
-        await user.update({ lockedUntil: lockUntil }, { transaction });
+        await this.userModel.update(
+          { lockedUntil: lockUntil },
+          { where: { id: user.id }, transaction },
+        );
       }
 
       throw new UnauthorizedException('Email ou senha inválidos');
@@ -81,16 +86,19 @@ export class LoginUseCase implements IUseCase<Params, Response> {
 
     // Reset failed login attempts on successful login
     if (user.failedLoginAttempts > 0) {
-      await user.update(
+      await this.userModel.update(
         {
           failedLoginAttempts: 0,
           lockedUntil: null,
           lastLoginAt: new Date(),
         },
-        { transaction },
+        { where: { id: user.id }, transaction },
       );
     } else {
-      await user.update({ lastLoginAt: new Date() }, { transaction });
+      await this.userModel.update(
+        { lastLoginAt: new Date() },
+        { where: { id: user.id }, transaction },
+      );
     }
 
     // Generate JWT token

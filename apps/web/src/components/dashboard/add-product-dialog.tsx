@@ -18,11 +18,13 @@ import { useCreateProduct } from "@/hooks/api/products/create-product.mutation";
 interface AddProductDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSuccess?: (product: { id: string }) => void;
 }
 
 export function AddProductDialog({
   open,
   onOpenChange,
+  onSuccess,
 }: AddProductDialogProps) {
   const [shopeeUrl, setShopeeUrl] = useState("");
   const createProduct = useCreateProduct();
@@ -35,9 +37,12 @@ export function AddProductDialog({
     }
 
     try {
-      await createProduct.mutateAsync({ shopeeUrl: shopeeUrl.trim() });
+      const product = await createProduct.mutateAsync({
+        shopeeUrl: shopeeUrl.trim(),
+      });
       setShopeeUrl("");
       onOpenChange(false);
+      onSuccess?.(product);
     } catch {
       // Error is handled by the mutation hook
     }

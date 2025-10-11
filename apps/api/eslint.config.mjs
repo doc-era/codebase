@@ -61,6 +61,8 @@ export default [
         afterAll: 'readonly',
         afterEach: 'readonly',
         jest: 'readonly',
+        setTimeout: 'readonly',
+        Express: 'readonly',
       },
     },
   },

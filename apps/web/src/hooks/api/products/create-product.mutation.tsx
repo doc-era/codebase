@@ -9,8 +9,18 @@ interface CreateProductRequest {
 }
 
 interface CreateProductResponse {
-  itemId: string;
-  productData: unknown;
+  id: string;
+  shopeeItemId: string;
+  productName: string;
+  priceMin: number;
+  priceMax: number;
+  files: Array<{
+    id: string;
+    url: string;
+    isPrimary: boolean;
+    fileOrder: number;
+  }>;
+  createdAt: string;
 }
 
 export function useCreateProduct() {
@@ -25,7 +35,7 @@ export function useCreateProduct() {
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(`Produto adicionado com sucesso! ID: ${data.itemId}`);
+      toast.success(`Produto adicionado com sucesso! ID: ${data.shopeeItemId}`);
       // Invalidate any related queries
       queryClient.invalidateQueries({ queryKey: ["products"] });
     },

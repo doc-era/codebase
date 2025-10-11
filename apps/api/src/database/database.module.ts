@@ -6,6 +6,9 @@ import { ScheduledTask } from './models/scheduled-task.model';
 import { TaskWorker } from './models/task-worker.model';
 import { TaskExecutionLog } from './models/task-execution-log.model';
 import ShopeeCredential from './models/shopee-credential.model';
+import { StorageFile } from './models/storage-file.model';
+import { Product } from './models/product.model';
+import { ProductFile } from './models/product-file.model';
 import { ConfigService } from '../shared/config/config.service';
 
 @Module({
@@ -21,6 +24,9 @@ import { ConfigService } from '../shared/config/config.service';
             TaskWorker,
             TaskExecutionLog,
             ShopeeCredential,
+            StorageFile,
+            Product,
+            ProductFile,
           ],
           synchronize: false, // We use migrations
         };

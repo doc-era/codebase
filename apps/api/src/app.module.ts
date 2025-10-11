@@ -6,12 +6,15 @@ import { TasksModule } from './modules/tasks/tasks.module';
 import { ShopeeModule } from './modules/shopee/shopee.module';
 import { ProductsModule } from './modules/products/products.module';
 import { DatabaseModule } from './database/database.module';
+import { StorageModule } from './modules/storage/storage.module';
+import { config } from '../config/config';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, load: [() => config] }),
     DatabaseModule,
     SharedModule,
+    StorageModule,
     UsersModule,
     TasksModule,
     ShopeeModule,

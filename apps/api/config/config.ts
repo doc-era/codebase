@@ -1,4 +1,5 @@
 export const config = {
+  env: process.env.NODE_ENV,
   database: {
     dialect: 'postgres',
     host: process.env.DATABASE_HOST,
@@ -9,4 +10,11 @@ export const config = {
     logging: process.env.DATABASE_LOGGING === 'true' ? console.log : false,
   },
   jwtPrivateKey: process.env.JWT_PRIVATE_KEY!,
+  aws: {
+    region: process.env.AWS_REGION,
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    s3BucketName: process.env.AWS_S3_BUCKET_NAME,
+    cloudFrontDomain: process.env.AWS_CLOUDFRONT_DOMAIN,
+  },
 };

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
-import { ProductsEmptyState } from "@/components/dashboard/products-empty-state";
+import { ProductsGrid } from "@/components/dashboard/products-grid";
 import { AddProductDialog } from "@/components/dashboard/add-product-dialog";
 
 type User = {
@@ -19,6 +19,10 @@ export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const router = useRouter();
+
+  const handleProductCreated = (product: { id: string }) => {
+    router.push(`/dashboard/products/${product.id}`);
+  };
 
   useEffect(() => {
     // Check if user is logged in
@@ -40,9 +44,6 @@ export default function DashboardPage() {
       </div>
     );
   }
-
-  // TODO: Implement product list when products exist
-  const hasProducts = false;
 
   return (
     <div className="space-y-4 md:space-y-6 p-4 md:p-6">
@@ -66,20 +67,14 @@ export default function DashboardPage() {
         </Button>
       </div>
 
-      {/* Content */}
-      {!hasProducts ? (
-        <ProductsEmptyState onAddProduct={() => setIsAddDialogOpen(true)} />
-      ) : (
-        <div>
-          {/* TODO: Implement product list component */}
-          <p>Lista de produtos será implementada aqui</p>
-        </div>
-      )}
+      {/* Products Grid with Infinite Scroll */}
+      <ProductsGrid onAddProduct={() => setIsAddDialogOpen(true)} />
 
       {/* Add Product Dialog */}
       <AddProductDialog
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
+        onSuccess={handleProductCreated}
       />
     </div>
   );
