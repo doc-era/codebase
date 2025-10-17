@@ -49,7 +49,7 @@ export class InitializeOrganizationPermissionSetsUseCase
       {
         organizationId,
         name: 'Owner',
-        description: 'Full organization access with all permissions',
+        description: 'Acesso completo à organização com todas as permissões',
         isActive: true,
       },
       { transaction },
@@ -60,7 +60,8 @@ export class InitializeOrganizationPermissionSetsUseCase
       {
         organizationId,
         name: 'Admin',
-        description: 'Administrative access except billing management',
+        description:
+          'Acesso administrativo exceto gerenciamento de faturamento',
         isActive: true,
       },
       { transaction },
@@ -71,7 +72,7 @@ export class InitializeOrganizationPermissionSetsUseCase
       {
         organizationId,
         name: 'Member',
-        description: 'Basic member access with view permissions',
+        description: 'Acesso básico de membro com permissões de visualização',
         isActive: true,
       },
       { transaction },
