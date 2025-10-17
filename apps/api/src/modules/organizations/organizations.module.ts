@@ -7,6 +7,8 @@ import OrganizationPermissionSet from '../../database/models/organization-permis
 import OrganizationMemberPermissionSet from '../../database/models/organization-member-permission-set.model';
 import OrganizationPermissionSetPermission from '../../database/models/organization-permission-set-permission.model';
 import OrganizationInvitation from '../../database/models/organization-invitation.model';
+import OrganizationDepartment from '../../database/models/organization-department.model';
+import OrganizationMemberDepartment from '../../database/models/organization-member-department.model';
 import User from '../../database/models/user.model';
 
 // Use Cases
@@ -49,6 +51,9 @@ import { OrganizationPermissionsGuard } from './guards/organization-permissions.
 import { SharedModule } from '../../shared/shared.module';
 import { EmailModule } from '../email/email.module';
 
+// Submodules
+import { DepartmentsModule } from './modules/departments/departments.module';
+
 @Module({
   imports: [
     SequelizeModule.forFeature([
@@ -59,10 +64,13 @@ import { EmailModule } from '../email/email.module';
       OrganizationMemberPermissionSet,
       OrganizationPermissionSetPermission,
       OrganizationInvitation,
+      OrganizationDepartment,
+      OrganizationMemberDepartment,
       User,
     ]),
     SharedModule,
     EmailModule,
+    DepartmentsModule,
   ],
   controllers: [
     ListPermissionSetsController,
@@ -101,6 +109,7 @@ import { EmailModule } from '../email/email.module';
   exports: [
     InitializeOrganizationPermissionSetsUseCase,
     AcceptInvitationUseCase,
+    DepartmentsModule,
   ],
 })
 export class OrganizationsModule {}

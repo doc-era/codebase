@@ -101,6 +101,9 @@ export class InitializeOrganizationPermissionSetsUseCase
         permissionId: permissionMap[name],
       }));
 
+    // Note: departments.manage is automatically included in Owner (all permissions)
+    // and Admin (all except billing.manage) sets through the filtering above
+
     // Inserir todas as associações
     await this.organizationPermissionSetPermissionModel.bulkCreate(
       [...ownerPermissions, ...adminPermissions, ...memberPermissions],

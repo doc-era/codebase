@@ -16,6 +16,8 @@ import Organization from './organization.model';
 import User from './user.model';
 import OrganizationPermissionSet from './organization-permission-set.model';
 import OrganizationMemberPermissionSet from './organization-member-permission-set.model';
+import OrganizationDepartment from './organization-department.model';
+import OrganizationMemberDepartment from './organization-member-department.model';
 
 export interface OrganizationMemberAttributes {
   id: string;
@@ -107,6 +109,12 @@ export class OrganizationMember extends Model<OrganizationMemberAttributes> {
     () => OrganizationMemberPermissionSet,
   )
   permissionSets!: OrganizationPermissionSet[];
+
+  @BelongsToMany(
+    () => OrganizationDepartment,
+    () => OrganizationMemberDepartment,
+  )
+  departments!: OrganizationDepartment[];
 }
 
 export default OrganizationMember;

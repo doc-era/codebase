@@ -18,6 +18,8 @@ import OrganizationPermissionSet from './models/organization-permission-set.mode
 import OrganizationMemberPermissionSet from './models/organization-member-permission-set.model';
 import OrganizationPermissionSetPermission from './models/organization-permission-set-permission.model';
 import OrganizationInvitation from './models/organization-invitation.model';
+import OrganizationDepartment from './models/organization-department.model';
+import OrganizationMemberDepartment from './models/organization-member-department.model';
 import { ConfigService } from '../shared/config/config.service';
 
 @Module({
@@ -55,6 +57,8 @@ import { ConfigService } from '../shared/config/config.service';
             OrganizationMemberPermissionSet,
             OrganizationPermissionSetPermission,
             OrganizationInvitation,
+            OrganizationDepartment,
+            OrganizationMemberDepartment,
           ],
           synchronize: false, // We use migrations
         };

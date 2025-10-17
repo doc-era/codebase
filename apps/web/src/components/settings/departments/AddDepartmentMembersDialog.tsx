@@ -1,0 +1,277 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import { Loader2, UserPlus, Search } from "lucide-react";
+import { AxiosError } from "axios";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
+import { useMemberDepartments } from "@/hooks/api/organizations/departments/use-member-departments";
+import { useAssignMemberDepartmentsMutation } from "@/hooks/api/organizations/departments/assign-member-departments.mutation";
+
+interface AddDepartmentMembersDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  organizationId: string;
+  departmentId: string;
+  currentMemberIds: string[];
+}
+
+export function AddDepartmentMembersDialog({
+  open,
+  onOpenChange,
+  organizationId,
+  departmentId,
+  currentMemberIds,
+}: AddDepartmentMembersDialogProps) {
+  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch all members
+  const { data: membersData, isLoading: isLoadingMembers } = useMembersQuery({
+    orgId: organizationId,
+    page: 1,
+    limit: 100,
+    enabled: open,
+  });
+
+  // Fetch all departments with members to track department assignments
+  const { getMemberDepartmentIds, isLoading: isLoadingMemberDepartments } =
+    useMemberDepartments({
+      organizationId,
+      enabled: open,
+    });
+
+  const assignMutation = useAssignMemberDepartmentsMutation({
+    organizationId,
+  });
+
+  // Filter out members already in this department
+  const availableMembers = useMemo(() => {
+    if (!membersData?.data) return [];
+    return membersData.data.filter(
+      (member) => !currentMemberIds.includes(member.id)
+    );
+  }, [membersData, currentMemberIds]);
+
+  // Filter by search query
+  const filteredMembers = useMemo(() => {
+    if (!searchQuery.trim()) return availableMembers;
+
+    const query = searchQuery.toLowerCase();
+    return availableMembers.filter((member) => {
+      const fullName =
+        `${member.user.firstName} ${member.user.lastName}`.toLowerCase();
+      const email = member.user.email.toLowerCase();
+      return fullName.includes(query) || email.includes(query);
+    });
+  }, [availableMembers, searchQuery]);
+
+  const handleToggleMember = (memberId: string) => {
+    setSelectedMemberIds((prev) =>
+      prev.includes(memberId)
+        ? prev.filter((id) => id !== memberId)
+        : [...prev, memberId]
+    );
+  };
+
+  const handleSelectAll = () => {
+    if (selectedMemberIds.length === filteredMembers.length) {
+      setSelectedMemberIds([]);
+    } else {
+      setSelectedMemberIds(filteredMembers.map((m) => m.id));
+    }
+  };
+
+  const handleAdd = async () => {
+    if (selectedMemberIds.length === 0) return;
+
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      // Add members one by one
+      for (const memberId of selectedMemberIds) {
+        // Get the member's current departments
+        const currentDepartments = getMemberDepartmentIds(memberId);
+
+        // Add this department if not already present
+        const updatedDepartments = currentDepartments.includes(departmentId)
+          ? currentDepartments
+          : [...currentDepartments, departmentId];
+
+        await assignMutation.mutateAsync({
+          memberId,
+          data: { departmentIds: updatedDepartments },
+        });
+      }
+
+      setSelectedMemberIds([]);
+      setSearchQuery("");
+      onOpenChange(false);
+    } catch (err) {
+      const axiosError = err as AxiosError<{ message?: string }>;
+      setError(
+        axiosError.response?.data?.message || "Erro ao adicionar membros"
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleClose = () => {
+    if (!isSubmitting) {
+      setSelectedMemberIds([]);
+      setSearchQuery("");
+      setError(null);
+      onOpenChange(false);
+    }
+  };
+
+  const isLoading = isLoadingMembers || isLoadingMemberDepartments;
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <UserPlus className="h-5 w-5" />
+            Adicionar Membros ao Departamento
+          </DialogTitle>
+          <DialogDescription>
+            Selecione os membros que deseja adicionar a este departamento
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          {/* Search */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por nome ou email..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+              disabled={isSubmitting}
+            />
+          </div>
+
+          {/* Select All */}
+          {filteredMembers.length > 0 && (
+            <div className="flex items-center gap-2 py-2 border-b">
+              <Checkbox
+                id="select-all"
+                checked={
+                  selectedMemberIds.length === filteredMembers.length &&
+                  filteredMembers.length > 0
+                }
+                onCheckedChange={handleSelectAll}
+                disabled={isSubmitting}
+              />
+              <Label htmlFor="select-all" className="text-sm cursor-pointer">
+                Selecionar todos ({filteredMembers.length})
+              </Label>
+            </div>
+          )}
+
+          {/* Members List */}
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : filteredMembers.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-sm text-muted-foreground">
+                {searchQuery
+                  ? "Nenhum membro encontrado"
+                  : "Todos os membros já estão neste departamento"}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-[400px] overflow-y-auto">
+              {filteredMembers.map((member) => (
+                <div
+                  key={member.id}
+                  className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+                >
+                  <Checkbox
+                    id={member.id}
+                    checked={selectedMemberIds.includes(member.id)}
+                    onCheckedChange={() => handleToggleMember(member.id)}
+                    disabled={isSubmitting}
+                  />
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback className="text-xs">
+                      {member.user.firstName[0]}
+                      {member.user.lastName[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0">
+                    <Label
+                      htmlFor={member.id}
+                      className="text-sm font-medium cursor-pointer block truncate"
+                    >
+                      {member.user.firstName} {member.user.lastName}
+                    </Label>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {member.user.email}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {selectedMemberIds.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {selectedMemberIds.length} membro(s) selecionado(s)
+            </p>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={handleClose}
+            disabled={isSubmitting}
+          >
+            Cancelar
+          </Button>
+          <Button
+            onClick={handleAdd}
+            disabled={isSubmitting || selectedMemberIds.length === 0}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Adicionando...
+              </>
+            ) : (
+              `Adicionar ${selectedMemberIds.length > 0 ? `(${selectedMemberIds.length})` : ""}`
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

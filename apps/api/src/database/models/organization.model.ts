@@ -14,6 +14,7 @@ import {
 } from 'sequelize-typescript';
 import OrganizationMember from './organization-member.model';
 import OrganizationPermissionSet from './organization-permission-set.model';
+import OrganizationDepartment from './organization-department.model';
 
 export interface OrganizationAttributes {
   id: string;
@@ -79,6 +80,9 @@ export class Organization extends Model<OrganizationAttributes> {
 
   @HasMany(() => OrganizationPermissionSet)
   permissionSets!: OrganizationPermissionSet[];
+
+  @HasMany(() => OrganizationDepartment)
+  departments!: OrganizationDepartment[];
 
   @BeforeValidate
   static ensureMetadata(organization: Organization): void {

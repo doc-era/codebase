@@ -14,6 +14,7 @@ import OrganizationPermissionSet from '../../../../../database/models/organizati
 import OrganizationMemberPermissionSet from '../../../../../database/models/organization-member-permission-set.model';
 import { InitializeOrganizationPermissionSetsUseCase } from '../../../../organizations/useCases/initialize-organization-permission-sets.useCase';
 import { AcceptInvitationUseCase } from '../../../../organizations/useCases/accept-invitation.useCase';
+import { InitializeOrganizationDepartmentsUseCase } from '../../../../organizations/modules/departments/useCases/initialize-organization-departments.useCase';
 
 type Params = {
   email: string;
@@ -61,6 +62,7 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
     private readonly emailVerificationEmailUseCase: EmailVerificationEmailUseCase,
     private readonly generateRandomTokenUseCase: GenerateRandomTokenUseCase,
     private readonly initializeOrgPermissionSetsUseCase: InitializeOrganizationPermissionSetsUseCase,
+    private readonly initializeOrgDepartmentsUseCase: InitializeOrganizationDepartmentsUseCase,
     private readonly acceptInvitationUseCase: AcceptInvitationUseCase,
     private readonly configService: ConfigService,
   ) {}
@@ -148,6 +150,12 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
 
       // Initialize permission sets for the organization (Owner, Admin, Member)
       await this.initializeOrgPermissionSetsUseCase.execute(
+        { organizationId: organization.id },
+        transaction,
+      );
+
+      // Initialize default departments for the organization
+      await this.initializeOrgDepartmentsUseCase.execute(
         { organizationId: organization.id },
         transaction,
       );
