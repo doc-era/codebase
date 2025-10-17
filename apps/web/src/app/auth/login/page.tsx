@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useLoginMutation } from "@/hooks/api/auth/login.mutation";
+import { useOrganization } from "@/contexts/OrganizationContext";
 
 const loginSchema = z.object({
   email: z.email("Por favor, forneça um endereço de email válido"),
@@ -27,8 +29,19 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+interface ApiError {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+  message: string;
+}
+
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
+  const { setOrganizations, setCurrentOrganization } = useOrganization();
   const loginMutation = useLoginMutation();
 
   const {
@@ -40,7 +53,22 @@ export default function LoginPage() {
   });
 
   const onSubmit = (data: LoginFormData) => {
-    loginMutation.mutate(data);
+    loginMutation.mutate(data, {
+      onSuccess: (response) => {
+        // Save organizations to context
+        setOrganizations(response.organizations);
+
+        // Redirect to first organization
+        if (response.organizations.length > 0) {
+          const firstOrg = response.organizations[0];
+          setCurrentOrganization(firstOrg);
+          router.push(`/dashboard/${firstOrg.id}`);
+        } else {
+          // No organizations, redirect to a setup page or dashboard
+          router.push("/dashboard");
+        }
+      },
+    });
   };
 
   return (
@@ -56,7 +84,7 @@ export default function LoginPage() {
           {loginMutation.error && (
             <>
               {(
-                (loginMutation.error as any)?.response?.data?.message ||
+                (loginMutation.error as ApiError)?.response?.data?.message ||
                 loginMutation.error.message
               )
                 ?.toLowerCase()
@@ -84,8 +112,8 @@ export default function LoginPage() {
               ) : (
                 <Alert variant="destructive">
                   <AlertDescription>
-                    {(loginMutation.error as any)?.response?.data?.message ||
-                      loginMutation.error.message}
+                    {(loginMutation.error as ApiError)?.response?.data
+                      ?.message || loginMutation.error.message}
                   </AlertDescription>
                 </Alert>
               )}

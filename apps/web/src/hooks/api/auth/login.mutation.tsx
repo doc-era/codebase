@@ -16,6 +16,16 @@ type LoginResponse = {
     lastLoginAt: string | null;
   };
   accessToken: string;
+  organizations: Array<{
+    id: string;
+    name: string;
+    joinedAt: string;
+    permissionSets: Array<{
+      id: string;
+      name: string;
+      permissions: string[];
+    }>;
+  }>;
 };
 
 export const useLoginMutation = () => {
@@ -30,8 +40,7 @@ export const useLoginMutation = () => {
       // Store token in localStorage
       localStorage.setItem("accessToken", data.accessToken);
       localStorage.setItem("user", JSON.stringify(data.user));
-      // Redirect to dashboard
-      window.location.href = "/dashboard";
+      // Organizations will be handled in the component
     },
   });
 };

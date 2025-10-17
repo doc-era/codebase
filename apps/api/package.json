@@ -21,6 +21,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "setup-minio": "bash scripts/setup-minio.sh",
     "db:migrate": "sequelize-cli db:migrate",
+    "db:migrate:undo": "sequelize-cli db:migrate:undo",
     "db:drop": "sequelize-cli db:drop",
     "db:create": "sequelize-cli db:create",
     "db:seed-dev": "sequelize-cli db:seed:all",
@@ -58,6 +59,7 @@
     "sequelize": "^6.37.7",
     "sequelize-cli": "^6.6.3",
     "sequelize-typescript": "^2.1.6",
+    "sql-formatter": "^15.6.10",
     "swagger-ui-express": "^5.0.1",
     "uuid": "^13.0.0"
   },

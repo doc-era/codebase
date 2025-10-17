@@ -6,6 +6,11 @@ import { ConfigModule } from '@nestjs/config';
 import User from '../../../../database/models/user.model';
 import { EmailModule } from '../../../email/email.module';
 import { SharedModule } from '../../../../shared/shared.module';
+import { OrganizationsModule } from '../../../organizations/organizations.module';
+import Organization from '../../../../database/models/organization.model';
+import OrganizationMember from '../../../../database/models/organization-member.model';
+import OrganizationPermissionSet from '../../../../database/models/organization-permission-set.model';
+import OrganizationMemberPermissionSet from '../../../../database/models/organization-member-permission-set.model';
 
 // Use Cases
 import { RegisterUseCase } from './useCases/register.useCase';
@@ -35,10 +40,17 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       secret: process.env.JWT_PRIVATE_KEY || 'secret',
       signOptions: { expiresIn: '24h' },
     }),
-    SequelizeModule.forFeature([User]),
+    SequelizeModule.forFeature([
+      User,
+      Organization,
+      OrganizationMember,
+      OrganizationPermissionSet,
+      OrganizationMemberPermissionSet,
+    ]),
     ConfigModule,
     EmailModule,
     SharedModule,
+    OrganizationsModule,
   ],
   controllers: [
     RegisterController,

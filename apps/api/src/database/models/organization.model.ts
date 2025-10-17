@@ -1,0 +1,91 @@
+import {
+  Table,
+  Column,
+  Model,
+  DataType,
+  PrimaryKey,
+  Default,
+  AllowNull,
+  CreatedAt,
+  UpdatedAt,
+  DeletedAt,
+  HasMany,
+  BeforeValidate,
+} from 'sequelize-typescript';
+import OrganizationMember from './organization-member.model';
+import OrganizationPermissionSet from './organization-permission-set.model';
+
+export interface OrganizationAttributes {
+  id: string;
+  name: string;
+  isActive: boolean;
+  metadata: Record<string, any>;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt?: Date | null;
+}
+
+@Table({
+  tableName: 'organizations',
+  timestamps: true,
+  paranoid: true,
+  underscored: true,
+})
+export class Organization extends Model<OrganizationAttributes> {
+  @PrimaryKey
+  @Column({ type: DataType.UUID, defaultValue: DataType.UUIDV4 })
+  id!: string;
+
+  @AllowNull(false)
+  @Column({
+    type: DataType.STRING(100),
+    validate: {
+      len: [2, 100],
+      notEmpty: true,
+    },
+  })
+  name!: string;
+
+  @AllowNull(false)
+  @Default(true)
+  @Column({
+    type: DataType.BOOLEAN,
+    field: 'is_active',
+  })
+  isActive!: boolean;
+
+  @AllowNull(false)
+  @Default({})
+  @Column(DataType.JSONB)
+  metadata!: Record<string, any>;
+
+  @CreatedAt
+  @Column(DataType.DATE)
+  createdAt!: Date;
+
+  @UpdatedAt
+  @Column(DataType.DATE)
+  updatedAt!: Date;
+
+  @DeletedAt
+  @Column({
+    type: DataType.DATE,
+    field: 'deleted_at',
+  })
+  deletedAt?: Date | null;
+
+  @HasMany(() => OrganizationMember)
+  members!: OrganizationMember[];
+
+  @HasMany(() => OrganizationPermissionSet)
+  permissionSets!: OrganizationPermissionSet[];
+
+  @BeforeValidate
+  static ensureMetadata(organization: Organization): void {
+    if (!organization.metadata) {
+      organization.metadata = {};
+    }
+  }
+}
+
+export default Organization;

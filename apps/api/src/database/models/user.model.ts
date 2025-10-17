@@ -11,7 +11,9 @@ import {
   UpdatedAt,
   DeletedAt,
   BeforeValidate,
+  HasMany,
 } from 'sequelize-typescript';
+import OrganizationMember from './organization-member.model';
 
 export interface UserAttributes {
   id: string;
@@ -289,6 +291,9 @@ export class User extends Model<UserAttributes> {
     field: 'deleted_at',
   })
   deletedAt?: Date | null;
+
+  @HasMany(() => OrganizationMember)
+  organizationMembers!: OrganizationMember[];
 
   // Data integrity hooks only
   @BeforeValidate

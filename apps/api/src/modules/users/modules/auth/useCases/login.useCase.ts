@@ -8,8 +8,12 @@ import { Transaction } from 'sequelize';
 import * as bcrypt from 'bcrypt';
 import * as jwt from 'jsonwebtoken';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
-import { User } from '../../../../../database/models/user.model';
+import User from '../../../../../database/models/user.model';
 import { InjectModel } from '@nestjs/sequelize';
+import OrganizationMember from '../../../../../database/models/organization-member.model';
+import Organization from '../../../../../database/models/organization.model';
+import OrganizationPermissionSet from '../../../../../database/models/organization-permission-set.model';
+import OrganizationPermission from '../../../../../database/models/organization-permission.model';
 
 type Params = {
   email: string;
@@ -26,6 +30,16 @@ type Response = {
     lastLoginAt: Date | null;
   };
   accessToken: string;
+  organizations: Array<{
+    id: string;
+    name: string;
+    joinedAt: string;
+    permissionSets: Array<{
+      id: string;
+      name: string;
+      permissions: string[];
+    }>;
+  }>;
 };
 
 @Injectable()
@@ -33,6 +47,8 @@ export class LoginUseCase implements IUseCase<Params, Response> {
   constructor(
     private readonly sequelize: Sequelize,
     @InjectModel(User) private readonly userModel: typeof User,
+    @InjectModel(OrganizationMember)
+    private readonly organizationMemberModel: typeof OrganizationMember,
   ) {}
 
   public async execute(
@@ -127,6 +143,45 @@ export class LoginUseCase implements IUseCase<Params, Response> {
       },
     );
 
+    // Fetch user's organizations with permission sets and permissions
+    const members = await this.organizationMemberModel.findAll({
+      where: { userId: user.id, isActive: true },
+      include: [
+        {
+          model: Organization,
+          where: { isActive: true },
+          required: true,
+        },
+        {
+          model: OrganizationPermissionSet,
+          through: { attributes: [] },
+          where: { isActive: true },
+          required: false,
+          include: [
+            {
+              model: OrganizationPermission,
+              through: { attributes: [] },
+              required: false,
+            },
+          ],
+        },
+      ],
+      order: [['joined_at', 'ASC']],
+      transaction,
+    });
+
+    // Map organizations with their permission sets
+    const organizations = members.map((member) => ({
+      id: member.organization.id,
+      name: member.organization.name,
+      joinedAt: member.joinedAt.toISOString(),
+      permissionSets: member.permissionSets.map((set) => ({
+        id: set.id,
+        name: set.name,
+        permissions: set.permissions.map((p) => p.name),
+      })),
+    }));
+
     return {
       user: {
         id: user.id,
@@ -137,6 +192,7 @@ export class LoginUseCase implements IUseCase<Params, Response> {
         lastLoginAt: user.lastLoginAt,
       },
       accessToken,
+      organizations,
     };
   }
 }

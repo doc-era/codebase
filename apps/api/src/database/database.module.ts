@@ -11,6 +11,12 @@ import { ScheduledTask } from './models/scheduled-task.model';
 import { TaskWorker } from './models/task-worker.model';
 import { TaskExecutionLog } from './models/task-execution-log.model';
 import { StorageFile } from './models/storage-file.model';
+import Organization from './models/organization.model';
+import OrganizationMember from './models/organization-member.model';
+import OrganizationPermission from './models/organization-permission.model';
+import OrganizationPermissionSet from './models/organization-permission-set.model';
+import OrganizationMemberPermissionSet from './models/organization-member-permission-set.model';
+import OrganizationPermissionSetPermission from './models/organization-permission-set-permission.model';
 import { ConfigService } from '../shared/config/config.service';
 
 @Module({
@@ -18,8 +24,18 @@ import { ConfigService } from '../shared/config/config.service';
     SequelizeModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => {
+        const config = configService.sequelizeOrmConfig;
+
         return {
-          ...configService.sequelizeOrmConfig,
+          ...{
+            ...config,
+            logging: config.logging
+              ? (sql: string, timing?: number) => {
+                  console.log(sql, [timing, 'ms'].join(' '));
+                }
+              : false,
+            benchmark: true,
+          },
           models: [
             User,
             Admin,
@@ -31,6 +47,12 @@ import { ConfigService } from '../shared/config/config.service';
             TaskWorker,
             TaskExecutionLog,
             StorageFile,
+            Organization,
+            OrganizationMember,
+            OrganizationPermission,
+            OrganizationPermissionSet,
+            OrganizationMemberPermissionSet,
+            OrganizationPermissionSetPermission,
           ],
           synchronize: false, // We use migrations
         };

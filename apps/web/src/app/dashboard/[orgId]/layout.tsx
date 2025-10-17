@@ -1,0 +1,74 @@
+"use client";
+
+import { useOrganization } from "@/contexts/OrganizationContext";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/layout/AppSidebar";
+import { DashboardHeader } from "@/components/layout/DashboardHeader";
+
+export default function OrganizationLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { orgId } = useParams();
+  const router = useRouter();
+  const { organizations, setCurrentOrganization, currentOrganization } =
+    useOrganization();
+
+  useEffect(() => {
+    if (!organizations || organizations.length === 0) {
+      // No organizations loaded, redirect to login
+      router.push("/auth/login");
+      return;
+    }
+
+    // Find organization by ID
+    const org = organizations.find((o) => o.id === orgId);
+
+    if (!org) {
+      // Organization not found, redirect to first organization
+      const firstOrg = organizations[0];
+      router.push(`/dashboard/${firstOrg.id}`);
+      return;
+    }
+
+    // Set current organization if different
+    if (!currentOrganization || org.id !== currentOrganization.id) {
+      setCurrentOrganization(org);
+    }
+  }, [
+    orgId,
+    organizations,
+    currentOrganization,
+    setCurrentOrganization,
+    router,
+  ]);
+
+  // Show loading state while organizations are being set
+  if (!currentOrganization || currentOrganization.id !== orgId) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-center">
+          <div className="h-32 w-32 animate-spin rounded-full border-b-2 border-primary"></div>
+          <p className="mt-4 text-muted-foreground">
+            Carregando organização...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset>
+        <DashboardHeader />
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+          {children}
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

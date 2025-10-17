@@ -8,6 +8,11 @@ import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import User from '../../../../../database/models/user.model';
 import { EmailVerificationEmailUseCase } from '../../../../email/emails/emailVerification.useCase';
 import { GenerateRandomTokenUseCase } from '../../../../../shared/useCases/generate-random-token.useCase';
+import Organization from '../../../../../database/models/organization.model';
+import OrganizationMember from '../../../../../database/models/organization-member.model';
+import OrganizationPermissionSet from '../../../../../database/models/organization-permission-set.model';
+import OrganizationMemberPermissionSet from '../../../../../database/models/organization-member-permission-set.model';
+import { InitializeOrganizationPermissionSetsUseCase } from '../../../../organizations/useCases/initialize-organization-permission-sets.useCase';
 
 type Params = {
   email: string;
@@ -32,9 +37,18 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
   constructor(
     @InjectModel(User)
     private readonly userModel: typeof User,
+    @InjectModel(Organization)
+    private readonly organizationModel: typeof Organization,
+    @InjectModel(OrganizationMember)
+    private readonly organizationMemberModel: typeof OrganizationMember,
+    @InjectModel(OrganizationPermissionSet)
+    private readonly organizationPermissionSetModel: typeof OrganizationPermissionSet,
+    @InjectModel(OrganizationMemberPermissionSet)
+    private readonly organizationMemberPermissionSetModel: typeof OrganizationMemberPermissionSet,
     private readonly sequelize: Sequelize,
     private readonly emailVerificationEmailUseCase: EmailVerificationEmailUseCase,
     private readonly generateRandomTokenUseCase: GenerateRandomTokenUseCase,
+    private readonly initializeOrgPermissionSetsUseCase: InitializeOrganizationPermissionSetsUseCase,
     private readonly configService: ConfigService,
   ) {}
 
@@ -82,6 +96,55 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
         emailVerificationToken: verificationToken,
         emailVerificationExpiresAt: verificationExpiresAt,
         emailVerifiedAt: null,
+      },
+      { transaction },
+    );
+
+    // Create default organization for the user
+    const organization = await this.organizationModel.create(
+      {
+        name: 'Workspace',
+        isActive: true,
+        metadata: {},
+      },
+      { transaction },
+    );
+
+    // Initialize permission sets for the organization (Owner, Admin, Member)
+    await this.initializeOrgPermissionSetsUseCase.execute(
+      { organizationId: organization.id },
+      transaction,
+    );
+
+    // Create organization member (link user to organization)
+    const member = await this.organizationMemberModel.create(
+      {
+        organizationId: organization.id,
+        userId: user.id,
+        isActive: true,
+        joinedAt: new Date(),
+      },
+      { transaction },
+    );
+
+    // Find Owner permission set for this organization
+    const ownerSet = await this.organizationPermissionSetModel.findOne({
+      where: {
+        organizationId: organization.id,
+        name: 'Owner',
+      },
+      transaction,
+    });
+
+    if (!ownerSet) {
+      throw new Error('Owner permission set not found');
+    }
+
+    // Assign Owner permission set to the member
+    await this.organizationMemberPermissionSetModel.create(
+      {
+        memberId: member.id,
+        permissionSetId: ownerSet.id,
       },
       { transaction },
     );
