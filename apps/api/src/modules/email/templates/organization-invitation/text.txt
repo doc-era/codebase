@@ -1,0 +1,12 @@
+Você foi convidado!
+
+Olá,
+
+{{inviterName}} convidou você para se juntar à organização {{organizationName}} no Shopee.
+
+Para aceitar o convite e começar a colaborar, acesse o link abaixo:
+
+{{acceptLink}}
+
+Se você não esperava este convite, pode ignorar este email com segurança.
+

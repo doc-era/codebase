@@ -6,6 +6,7 @@ type RegisterData = {
   password: string;
   firstName: string;
   lastName: string;
+  invitationToken?: string;
 };
 
 type RegisterResponse = {
@@ -15,6 +16,16 @@ type RegisterResponse = {
   lastName: string;
   isActive: boolean;
   createdAt: string;
+  invitedOrganization?: {
+    id: string;
+    name: string;
+    joinedAt: string;
+    permissionSets: Array<{
+      id: string;
+      name: string;
+      permissions: string[];
+    }>;
+  };
 };
 
 export const useRegisterMutation = () => {

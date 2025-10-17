@@ -68,8 +68,10 @@ export function OrganizationSwitcher() {
           className="w-full justify-between"
         >
           <div className="flex items-center gap-2 truncate">
-            <Building2 className="h-4 w-4 shrink-0" />
-            <span className="truncate">{currentOrganization.name}</span>
+            <Building2 className="!size-5 shrink-0" />
+            <span className="truncate text-base">
+              {currentOrganization.name}
+            </span>
           </div>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>

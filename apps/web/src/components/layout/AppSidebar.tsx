@@ -46,7 +46,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <SidebarHeader className="border-b px-6 py-4">
+      <SidebarHeader className="border-b px-3 py-4">
         <OrganizationSwitcher />
       </SidebarHeader>
 
@@ -54,15 +54,21 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel>Navegação</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="flex flex-col gap-4">
               {navItems.map((item) => {
                 const href = item.href(orgId);
                 const NavItem = (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton asChild isActive={isActive(href)}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive(href)}
+                      className=" hover:bg-primary hover:text-primary-foreground h-auto"
+                    >
                       <Link href={href}>
-                        <item.icon />
-                        <span>{item.title}</span>
+                        <item.icon className="!size-5" />
+                        <span className="text-xl font-medium">
+                          {item.title}
+                        </span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

@@ -31,6 +31,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const requestId = (request as any).requestId || 'unknown';
 
+    console.error(exception);
+
     // Log the exception
     this.logger.error(
       `Exception: ${message}`,
@@ -54,4 +56,3 @@ export class AllExceptionsFilter implements ExceptionFilter {
     });
   }
 }
-

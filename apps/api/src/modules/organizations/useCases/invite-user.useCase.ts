@@ -1,0 +1,194 @@
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { Sequelize } from 'sequelize-typescript';
+import { ConfigService } from '@nestjs/config';
+import { Transaction } from 'sequelize';
+import { IUseCase } from '../../../shared/useCases/use_case.interface';
+import OrganizationInvitation, {
+  InvitationStatus,
+} from '../../../database/models/organization-invitation.model';
+import OrganizationMember from '../../../database/models/organization-member.model';
+import OrganizationPermissionSet from '../../../database/models/organization-permission-set.model';
+import User from '../../../database/models/user.model';
+import { GenerateRandomTokenUseCase } from '../../../shared/useCases/generate-random-token.useCase';
+import { OrganizationInvitationEmailUseCase } from '../../email/emails/organizationInvitation.useCase';
+import Organization from '../../../database/models/organization.model';
+
+type Params = {
+  organizationId: string;
+  email: string;
+  invitedBy: string;
+  permissionSetId: string;
+};
+
+type Response = {
+  id: string;
+  email: string;
+  organizationId: string;
+  permissionSetId: string;
+  status: InvitationStatus;
+  createdAt: Date;
+};
+
+@Injectable()
+export class InviteUserUseCase implements IUseCase<Params, Response> {
+  private readonly logger = new Logger(InviteUserUseCase.name);
+
+  constructor(
+    @InjectModel(OrganizationInvitation)
+    private readonly invitationModel: typeof OrganizationInvitation,
+    @InjectModel(OrganizationMember)
+    private readonly memberModel: typeof OrganizationMember,
+    @InjectModel(OrganizationPermissionSet)
+    private readonly permissionSetModel: typeof OrganizationPermissionSet,
+    @InjectModel(User)
+    private readonly userModel: typeof User,
+    private readonly sequelize: Sequelize,
+    private readonly generateRandomTokenUseCase: GenerateRandomTokenUseCase,
+    private readonly invitationEmailUseCase: OrganizationInvitationEmailUseCase,
+    private readonly configService: ConfigService,
+  ) {}
+
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
+    const { organizationId, email, invitedBy, permissionSetId } = params;
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      throw new BadRequestException('Formato de email inválido');
+    }
+
+    // Check if permission set exists
+    const permissionSet = await this.permissionSetModel.findOne({
+      where: {
+        id: permissionSetId,
+        organizationId,
+      },
+      include: [
+        {
+          model: Organization,
+        },
+      ],
+      transaction,
+    });
+
+    if (!permissionSet) {
+      throw new BadRequestException('Conjunto de permissões não encontrado');
+    }
+
+    // Check if user with this email is already a member
+    const existingUser = await this.userModel.findOne({
+      where: { email },
+      transaction,
+    });
+
+    if (existingUser) {
+      const existingMember = await this.memberModel.findOne({
+        where: {
+          organizationId,
+          userId: existingUser.id,
+        },
+        transaction,
+      });
+
+      if (existingMember) {
+        throw new ConflictException('Usuário já é membro desta organização');
+      }
+    }
+
+    // Check if there's already a pending invitation
+    const existingInvitation = await this.invitationModel.findOne({
+      where: {
+        organizationId,
+        email,
+        status: InvitationStatus.PENDING,
+      },
+      transaction,
+    });
+
+    if (existingInvitation) {
+      throw new ConflictException(
+        'Já existe um convite pendente para este email',
+      );
+    }
+
+    // Generate unique token
+    const { token } = await this.generateRandomTokenUseCase.execute();
+
+    // Create invitation
+    const invitation = await this.invitationModel.create(
+      {
+        organizationId,
+        email,
+        invitedBy,
+        permissionSetId,
+        token,
+        status: InvitationStatus.PENDING,
+        acceptedAt: null,
+        cancelledAt: null,
+        cancelledBy: null,
+      },
+      { transaction },
+    );
+
+    // Send invitation email after commit
+    transaction.afterCommit(async () => {
+      try {
+        const inviter = await this.userModel.findByPk(invitedBy);
+        const organization = permissionSet.organization;
+
+        if (!inviter || !organization) {
+          throw new Error('Inviter or organization not found');
+        }
+
+        const frontendUrl =
+          this.configService.getOrThrow<string>('FRONTEND_URL');
+        const acceptLink = `${frontendUrl}/invitations/${token}`;
+
+        await this.invitationEmailUseCase.execute({
+          to: email,
+          subject: `Convite para ${organization.name}`,
+          data: {
+            organizationName: organization.name,
+            inviterName: `${inviter.firstName} ${inviter.lastName}`,
+            inviteeEmail: email,
+            acceptLink,
+          },
+        });
+      } catch (error) {
+        this.logger.error(
+          'Failed to send invitation email',
+          error instanceof Error ? error.stack : '',
+          {
+            email,
+            organizationId,
+          },
+        );
+        // Don't fail invitation if email fails
+      }
+    });
+
+    return {
+      id: invitation.id,
+      email: invitation.email,
+      organizationId: invitation.organizationId,
+      permissionSetId: invitation.permissionSetId,
+      status: invitation.status,
+      createdAt: invitation.createdAt,
+    };
+  }
+}

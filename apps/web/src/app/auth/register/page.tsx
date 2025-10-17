@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,25 +37,49 @@ const registerSchema = z
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 export default function RegisterPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
   const registerMutation = useRegisterMutation();
 
+  const invitationToken = searchParams.get("invitation");
+  const invitedEmail = searchParams.get("email");
+
   const {
     register,
     handleSubmit,
     formState: { errors },
+    setValue,
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
+    defaultValues: {
+      email: invitedEmail || "",
+    },
   });
+
+  useEffect(() => {
+    if (invitedEmail) {
+      setValue("email", invitedEmail);
+    }
+  }, [invitedEmail, setValue]);
 
   const onSubmit = (data: RegisterFormData) => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { confirmPassword, ...registerData } = data;
-    registerMutation.mutate(registerData, {
-      onSuccess: () => {
-        setRegisteredEmail(data.email);
+    const payload = invitationToken
+      ? { ...registerData, invitationToken }
+      : registerData;
+
+    registerMutation.mutate(payload, {
+      onSuccess: (response) => {
+        if (response.invitedOrganization) {
+          // Redirect to invited organization
+          router.push(`/dashboard/${response.invitedOrganization.id}`);
+        } else {
+          setRegisteredEmail(data.email);
+        }
       },
     });
   };
@@ -63,10 +88,12 @@ export default function RegisterPage() {
     <Card className="w-full">
       <CardHeader className="space-y-1">
         <CardTitle className="text-2xl font-bold text-center">
-          Criar Conta
+          {invitationToken ? "Aceitar Convite" : "Criar Conta"}
         </CardTitle>
         <CardDescription className="text-center">
-          Preencha os dados abaixo para criar sua conta
+          {invitationToken
+            ? "Complete o cadastro para aceitar o convite"
+            : "Preencha os dados abaixo para criar sua conta"}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -145,6 +172,8 @@ export default function RegisterPage() {
               placeholder="usuario@exemplo.com"
               {...register("email")}
               className={errors.email ? "border-destructive" : ""}
+              readOnly={!!invitedEmail}
+              disabled={!!invitedEmail}
             />
             {errors.email && (
               <p className="text-sm text-destructive">{errors.email.message}</p>

@@ -123,4 +123,3 @@ module.exports = {
     await queryInterface.dropTable('organization_member_permission_sets');
   },
 };
-

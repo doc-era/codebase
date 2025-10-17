@@ -1,0 +1,388 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import {
+  Search,
+  Loader2,
+  Users,
+  ChevronUp,
+  ChevronDown,
+  ChevronsUpDown,
+  MoreVertical,
+  Shield,
+} from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
+import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
+import { ManagePermissionsSheet } from "./ManagePermissionsSheet";
+
+type MembersTableProps = {
+  orgId: string;
+};
+
+type Member = {
+  id: string;
+  user: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+  permissionSets: Array<{
+    id: string;
+    name: string;
+    description: string;
+  }>;
+  isActive: boolean;
+  joinedAt: string;
+};
+
+export function MembersTable({ orgId }: MembersTableProps) {
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [sortBy, setSortBy] = useState("joinedAt");
+  const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("DESC");
+  const [isActive, setIsActive] = useState<boolean | undefined>(undefined);
+  const [permissionSetId, setPermissionSetId] = useState<string | undefined>(
+    undefined
+  );
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [permissionsSheetOpen, setPermissionsSheetOpen] = useState(false);
+
+  const handleManagePermissions = (member: Member) => {
+    setSelectedMember(member);
+    setPermissionsSheetOpen(true);
+  };
+
+  const { data: permissionSets } = useOrganizationPermissionSetsQuery(
+    orgId,
+    true
+  );
+
+  const { data, isLoading, error } = useMembersQuery({
+    orgId,
+    page,
+    limit,
+    search: debouncedSearch,
+    isActive,
+    permissionSetId,
+    sortBy,
+    sortOrder,
+  });
+
+  // Debounce search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1); // Reset to first page on search
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const handleSort = (column: string) => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === "ASC" ? "DESC" : "ASC");
+    } else {
+      setSortBy(column);
+      setSortOrder("DESC");
+    }
+  };
+
+  const getSortIcon = (column: string) => {
+    if (sortBy !== column) {
+      return <ChevronsUpDown className="h-4 w-4 ml-1" />;
+    }
+    return sortOrder === "ASC" ? (
+      <ChevronUp className="h-4 w-4 ml-1" />
+    ) : (
+      <ChevronDown className="h-4 w-4 ml-1" />
+    );
+  };
+
+  const members = data?.data || [];
+  const pagination = data?.pagination;
+
+  const startIndex = pagination
+    ? (pagination.page - 1) * pagination.limit + 1
+    : 0;
+  const endIndex = pagination
+    ? Math.min(pagination.page * pagination.limit, pagination.total)
+    : 0;
+
+  if (error) {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>
+          Erro ao carregar membros: {error.message}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome ou email..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <Select
+          value={permissionSetId || "all"}
+          onValueChange={(value) =>
+            setPermissionSetId(value === "all" ? undefined : value)
+          }
+        >
+          <SelectTrigger className="w-full sm:w-[200px]">
+            <SelectValue placeholder="Permissões" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas as permissões</SelectItem>
+            {permissionSets?.map((set) => (
+              <SelectItem key={set.id} value={set.id}>
+                {set.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={
+            isActive === undefined ? "all" : isActive ? "active" : "inactive"
+          }
+          onValueChange={(value) =>
+            setIsActive(
+              value === "all" ? undefined : value === "active" ? true : false
+            )
+          }
+        >
+          <SelectTrigger className="w-full sm:w-[150px]">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos</SelectItem>
+            <SelectItem value="active">Ativo</SelectItem>
+            <SelectItem value="inactive">Inativo</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>
+                <Button
+                  variant="ghost"
+                  className="h-auto p-0 hover:bg-transparent font-semibold"
+                  onClick={() => handleSort("firstName")}
+                >
+                  Nome
+                  {getSortIcon("firstName")}
+                </Button>
+              </TableHead>
+              <TableHead>
+                <Button
+                  variant="ghost"
+                  className="h-auto p-0 hover:bg-transparent font-semibold"
+                  onClick={() => handleSort("email")}
+                >
+                  Email
+                  {getSortIcon("email")}
+                </Button>
+              </TableHead>
+              <TableHead>Permissões</TableHead>
+              <TableHead>
+                <Button
+                  variant="ghost"
+                  className="h-auto p-0 hover:bg-transparent font-semibold"
+                  onClick={() => handleSort("joinedAt")}
+                >
+                  Data de Entrada
+                  {getSortIcon("joinedAt")}
+                </Button>
+              </TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Ações</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="h-32">
+                  <div className="flex items-center justify-center">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : members.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="h-32">
+                  <div className="flex flex-col items-center justify-center text-center">
+                    <div className="rounded-full bg-muted p-3 mb-4">
+                      <Users className="h-6 w-6 text-muted-foreground" />
+                    </div>
+                    <h3 className="text-lg font-semibold mb-1">
+                      Nenhum membro encontrado
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {search || isActive !== undefined || permissionSetId
+                        ? "Tente ajustar os filtros"
+                        : "Convide membros para começar"}
+                    </p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              members.map((member) => (
+                <TableRow key={member.id}>
+                  <TableCell className="font-medium">
+                    {member.user.firstName} {member.user.lastName}
+                  </TableCell>
+                  <TableCell>{member.user.email}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {member.permissionSets.map((set) => (
+                        <Badge key={set.id} variant="secondary">
+                          {set.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    {new Date(member.joinedAt).toLocaleDateString("pt-BR")}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={member.isActive ? "default" : "secondary"}>
+                      {member.isActive ? "Ativo" : "Inativo"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => handleManagePermissions(member)}
+                        >
+                          <Shield className="mr-2 h-4 w-4" />
+                          Gerenciar Permissões
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Pagination */}
+      {pagination && pagination.total > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-sm text-muted-foreground">
+            Mostrando {startIndex}-{endIndex} de {pagination.total} resultados
+          </div>
+          <div className="flex items-center gap-2">
+            <Select
+              value={limit.toString()}
+              onValueChange={(value) => {
+                setLimit(Number(value));
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-[100px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="25">25</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(1)}
+                disabled={page === 1}
+              >
+                Primeira
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(page - 1)}
+                disabled={page === 1}
+              >
+                Anterior
+              </Button>
+              <div className="px-4 py-2 text-sm">
+                Página {page} de {pagination.totalPages}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(page + 1)}
+                disabled={page === pagination.totalPages}
+              >
+                Próxima
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(pagination.totalPages)}
+                disabled={page === pagination.totalPages}
+              >
+                Última
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ManagePermissionsSheet
+        open={permissionsSheetOpen}
+        onOpenChange={setPermissionsSheetOpen}
+        member={selectedMember}
+        orgId={orgId}
+      />
+    </div>
+  );
+}

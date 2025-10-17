@@ -6,6 +6,8 @@ import OrganizationPermission from '../../database/models/organization-permissio
 import OrganizationPermissionSet from '../../database/models/organization-permission-set.model';
 import OrganizationMemberPermissionSet from '../../database/models/organization-member-permission-set.model';
 import OrganizationPermissionSetPermission from '../../database/models/organization-permission-set-permission.model';
+import OrganizationInvitation from '../../database/models/organization-invitation.model';
+import User from '../../database/models/user.model';
 
 // Use Cases
 import { InitializeOrganizationPermissionSetsUseCase } from './useCases/initialize-organization-permission-sets.useCase';
@@ -15,6 +17,14 @@ import { CreatePermissionSetUseCase } from './useCases/create-permission-set.use
 import { GetPermissionSetUseCase } from './useCases/get-permission-set.useCase';
 import { UpdatePermissionSetUseCase } from './useCases/update-permission-set.useCase';
 import { DeletePermissionSetUseCase } from './useCases/delete-permission-set.useCase';
+import { InviteUserUseCase } from './useCases/invite-user.useCase';
+import { AcceptInvitationUseCase } from './useCases/accept-invitation.useCase';
+import { CancelInvitationUseCase } from './useCases/cancel-invitation.useCase';
+import { ListInvitationsUseCase } from './useCases/list-invitations.useCase';
+import { GetInvitationByTokenUseCase } from './useCases/get-invitation-by-token.useCase';
+import { ListMembersUseCase } from './useCases/list-members.useCase';
+import { UpdateMemberPermissionSetsUseCase } from './useCases/update-member-permission-sets.useCase';
+import { UpdateOrganizationUseCase } from './useCases/update-organization.useCase';
 
 // Controllers
 import { ListPermissionSetsController } from './controllers/list-permission-sets.controller';
@@ -23,9 +33,21 @@ import { CreatePermissionSetController } from './controllers/create-permission-s
 import { GetPermissionSetController } from './controllers/get-permission-set.controller';
 import { UpdatePermissionSetController } from './controllers/update-permission-set.controller';
 import { DeletePermissionSetController } from './controllers/delete-permission-set.controller';
+import { InviteUserController } from './controllers/invite-user.controller';
+import { ListInvitationsController } from './controllers/list-invitations.controller';
+import { CancelInvitationController } from './controllers/cancel-invitation.controller';
+import { AcceptInvitationController } from './controllers/accept-invitation.controller';
+import { GetInvitationController } from './controllers/get-invitation.controller';
+import { ListMembersController } from './controllers/list-members.controller';
+import { UpdateMemberPermissionSetsController } from './controllers/update-member-permission-sets.controller';
+import { UpdateOrganizationController } from './controllers/update-organization.controller';
 
 // Guards
 import { OrganizationPermissionsGuard } from './guards/organization-permissions.guard';
+
+// Shared
+import { SharedModule } from '../../shared/shared.module';
+import { EmailModule } from '../email/email.module';
 
 @Module({
   imports: [
@@ -36,7 +58,11 @@ import { OrganizationPermissionsGuard } from './guards/organization-permissions.
       OrganizationPermissionSet,
       OrganizationMemberPermissionSet,
       OrganizationPermissionSetPermission,
+      OrganizationInvitation,
+      User,
     ]),
+    SharedModule,
+    EmailModule,
   ],
   controllers: [
     ListPermissionSetsController,
@@ -45,6 +71,14 @@ import { OrganizationPermissionsGuard } from './guards/organization-permissions.
     GetPermissionSetController,
     UpdatePermissionSetController,
     DeletePermissionSetController,
+    InviteUserController,
+    ListInvitationsController,
+    CancelInvitationController,
+    AcceptInvitationController,
+    GetInvitationController,
+    ListMembersController,
+    UpdateMemberPermissionSetsController,
+    UpdateOrganizationController,
   ],
   providers: [
     InitializeOrganizationPermissionSetsUseCase,
@@ -54,8 +88,19 @@ import { OrganizationPermissionsGuard } from './guards/organization-permissions.
     GetPermissionSetUseCase,
     UpdatePermissionSetUseCase,
     DeletePermissionSetUseCase,
+    InviteUserUseCase,
+    AcceptInvitationUseCase,
+    CancelInvitationUseCase,
+    ListInvitationsUseCase,
+    GetInvitationByTokenUseCase,
+    ListMembersUseCase,
+    UpdateMemberPermissionSetsUseCase,
+    UpdateOrganizationUseCase,
     OrganizationPermissionsGuard,
   ],
-  exports: [InitializeOrganizationPermissionSetsUseCase],
+  exports: [
+    InitializeOrganizationPermissionSetsUseCase,
+    AcceptInvitationUseCase,
+  ],
 })
 export class OrganizationsModule {}

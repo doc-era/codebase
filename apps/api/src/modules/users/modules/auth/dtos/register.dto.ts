@@ -4,8 +4,9 @@ import {
   MinLength,
   MaxLength,
   IsNotEmpty,
+  IsOptional,
 } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RegisterDto {
   @ApiProperty({
@@ -46,4 +47,12 @@ export class RegisterDto {
   @MinLength(2, { message: 'Sobrenome deve ter pelo menos 2 caracteres' })
   @MaxLength(100, { message: 'Sobrenome não pode exceder 100 caracteres' })
   lastName!: string;
+
+  @ApiPropertyOptional({
+    description: 'Token de convite de organização',
+    example: 'abc123def456',
+  })
+  @IsOptional()
+  @IsString({ message: 'Token de convite deve ser uma string' })
+  invitationToken?: string;
 }

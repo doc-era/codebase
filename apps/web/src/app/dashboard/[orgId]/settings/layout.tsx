@@ -68,13 +68,13 @@ export default function SettingsLayout({
                   key={section.id}
                   href={href}
                   className={cn(
-                    "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-lg font-medium transition-colors",
                     isActive(section.id)
-                      ? "bg-secondary text-secondary-foreground"
+                      ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-secondary/50 hover:text-secondary-foreground"
                   )}
                 >
-                  <section.icon className="h-4 w-4" />
+                  <section.icon className="!size-5" />
                   {section.label}
                 </Link>
               );

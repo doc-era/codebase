@@ -13,12 +13,14 @@ import OrganizationMember from '../../../../../database/models/organization-memb
 import OrganizationPermissionSet from '../../../../../database/models/organization-permission-set.model';
 import OrganizationMemberPermissionSet from '../../../../../database/models/organization-member-permission-set.model';
 import { InitializeOrganizationPermissionSetsUseCase } from '../../../../organizations/useCases/initialize-organization-permission-sets.useCase';
+import { AcceptInvitationUseCase } from '../../../../organizations/useCases/accept-invitation.useCase';
 
 type Params = {
   email: string;
   password: string;
   firstName: string;
   lastName: string;
+  invitationToken?: string;
 };
 
 type Response = {
@@ -28,6 +30,16 @@ type Response = {
   lastName: string;
   isActive: boolean;
   createdAt: Date;
+  invitedOrganization?: {
+    id: string;
+    name: string;
+    joinedAt: string;
+    permissionSets: Array<{
+      id: string;
+      name: string;
+      permissions: string[];
+    }>;
+  };
 };
 
 @Injectable()
@@ -49,6 +61,7 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
     private readonly emailVerificationEmailUseCase: EmailVerificationEmailUseCase,
     private readonly generateRandomTokenUseCase: GenerateRandomTokenUseCase,
     private readonly initializeOrgPermissionSetsUseCase: InitializeOrganizationPermissionSetsUseCase,
+    private readonly acceptInvitationUseCase: AcceptInvitationUseCase,
     private readonly configService: ConfigService,
   ) {}
 
@@ -62,7 +75,7 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
       });
     }
 
-    const { email, password, firstName, lastName } = params;
+    const { email, password, firstName, lastName, invitationToken } = params;
 
     // Check if user already exists
     const existingUser = await this.userModel.findOne({
@@ -74,6 +87,9 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
     if (existingUser) {
       throw new Error('Usuário com este email já existe');
     }
+
+    let invitedOrganization;
+    const shouldAcceptInvitation = !!invitationToken;
 
     // Hash password
     const saltRounds = 12;
@@ -100,54 +116,75 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
       { transaction },
     );
 
-    // Create default organization for the user
-    const organization = await this.organizationModel.create(
-      {
-        name: 'Workspace',
-        isActive: true,
-        metadata: {},
-      },
-      { transaction },
-    );
-
-    // Initialize permission sets for the organization (Owner, Admin, Member)
-    await this.initializeOrgPermissionSetsUseCase.execute(
-      { organizationId: organization.id },
-      transaction,
-    );
-
-    // Create organization member (link user to organization)
-    const member = await this.organizationMemberModel.create(
-      {
-        organizationId: organization.id,
-        userId: user.id,
-        isActive: true,
-        joinedAt: new Date(),
-      },
-      { transaction },
-    );
-
-    // Find Owner permission set for this organization
-    const ownerSet = await this.organizationPermissionSetModel.findOne({
-      where: {
-        organizationId: organization.id,
-        name: 'Owner',
-      },
-      transaction,
-    });
-
-    if (!ownerSet) {
-      throw new Error('Owner permission set not found');
+    // If invitation token is provided, accept the invitation
+    if (shouldAcceptInvitation && invitationToken) {
+      try {
+        invitedOrganization = await this.acceptInvitationUseCase.execute(
+          {
+            token: invitationToken,
+            userId: user.id,
+          },
+          transaction,
+        );
+      } catch (error) {
+        this.logger.warn(
+          'Failed to accept invitation during registration',
+          error instanceof Error ? error.stack : '',
+        );
+        // Continue with default organization creation if invitation fails
+      }
     }
 
-    // Assign Owner permission set to the member
-    await this.organizationMemberPermissionSetModel.create(
-      {
-        memberId: member.id,
-        permissionSetId: ownerSet.id,
-      },
-      { transaction },
-    );
+    // Create default organization for the user only if no invitation was accepted
+    if (!invitedOrganization) {
+      const organization = await this.organizationModel.create(
+        {
+          name: 'Workspace',
+          isActive: true,
+          metadata: {},
+        },
+        { transaction },
+      );
+
+      // Initialize permission sets for the organization (Owner, Admin, Member)
+      await this.initializeOrgPermissionSetsUseCase.execute(
+        { organizationId: organization.id },
+        transaction,
+      );
+
+      // Create organization member (link user to organization)
+      const member = await this.organizationMemberModel.create(
+        {
+          organizationId: organization.id,
+          userId: user.id,
+          isActive: true,
+          joinedAt: new Date(),
+        },
+        { transaction },
+      );
+
+      // Find Owner permission set for this organization
+      const ownerSet = await this.organizationPermissionSetModel.findOne({
+        where: {
+          organizationId: organization.id,
+          name: 'Owner',
+        },
+        transaction,
+      });
+
+      if (!ownerSet) {
+        throw new Error('Owner permission set not found');
+      }
+
+      // Assign Owner permission set to the member
+      await this.organizationMemberPermissionSetModel.create(
+        {
+          memberId: member.id,
+          permissionSetId: ownerSet.id,
+        },
+        { transaction },
+      );
+    }
 
     // Send verification email after commit (don't fail if email fails)
     transaction.afterCommit(async () => {
@@ -183,6 +220,7 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
       lastName: user.lastName,
       isActive: user.isActive,
       createdAt: user.createdAt,
+      invitedOrganization: invitedOrganization?.organization,
     };
   }
 }

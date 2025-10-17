@@ -7,6 +7,7 @@ import { BuildHtmlTemplateUseCase } from './buildHtmlTemplate.useCase';
 import { BuildTextTemplateUseCase } from './buildTextTemplate.useCase';
 import { EmailVerificationEmailUseCase } from './emails/emailVerification.useCase';
 import { ResetPasswordEmailUseCase } from './emails/resetPassword.useCase';
+import { OrganizationInvitationEmailUseCase } from './emails/organizationInvitation.useCase';
 
 @Module({
   imports: [ConfigModule],
@@ -40,7 +41,12 @@ import { ResetPasswordEmailUseCase } from './emails/resetPassword.useCase';
     BuildTextTemplateUseCase,
     EmailVerificationEmailUseCase,
     ResetPasswordEmailUseCase,
+    OrganizationInvitationEmailUseCase,
   ],
-  exports: [EmailVerificationEmailUseCase, ResetPasswordEmailUseCase],
+  exports: [
+    EmailVerificationEmailUseCase,
+    ResetPasswordEmailUseCase,
+    OrganizationInvitationEmailUseCase,
+  ],
 })
 export class EmailModule {}
