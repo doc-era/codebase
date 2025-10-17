@@ -16,7 +16,6 @@ import { User } from './user.model';
 export interface StorageFileAttributes {
   id: string;
   key: string;
-  url: string;
   originalFilename?: string;
   mimeType: string;
   size: number;
@@ -66,16 +65,6 @@ export class StorageFile extends Model<StorageFileAttributes> {
     },
   })
   key!: string;
-
-  @AllowNull(false)
-  @Column({
-    type: DataType.STRING(1000),
-    validate: {
-      notEmpty: true,
-      len: [1, 1000],
-    },
-  })
-  url!: string;
 
   @AllowNull(true)
   @Column({

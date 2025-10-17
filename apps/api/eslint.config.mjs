@@ -22,6 +22,7 @@ export default [
         __dirname: 'readonly',
         __filename: 'readonly',
         console: 'readonly',
+        Express: 'readonly',
       },
     },
     plugins: {

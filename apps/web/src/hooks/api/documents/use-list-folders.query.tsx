@@ -1,0 +1,91 @@
+import { useQuery } from "@tanstack/react-query";
+import { useAxios } from "@/hooks/api/useAxios";
+
+interface Department {
+  id: string;
+  name: string;
+}
+
+interface User {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+interface Folder {
+  id: string;
+  name: string;
+  description?: string;
+  parentFolderId?: string;
+  departments: Department[];
+  createdBy: User;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface DocumentItem {
+  id: string;
+  name: string;
+  description?: string;
+  folderId?: string;
+  departments: Department[];
+  latestVersion: {
+    id: string;
+    versionNumber: number;
+    storageFile: {
+      id: string;
+      originalName: string;
+      mimeType: string;
+      size: number;
+    };
+    createdAt: string;
+  } | null;
+  createdBy: User;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface ListFoldersResponse {
+  folders: Folder[];
+  documents: DocumentItem[];
+}
+
+interface UseListFoldersQueryProps {
+  organizationId: string;
+  parentFolderId?: string;
+  enabled?: boolean;
+}
+
+export const useListFoldersQuery = ({
+  organizationId,
+  parentFolderId,
+  enabled = true,
+}: UseListFoldersQueryProps) => {
+  const axios = useAxios();
+
+  return useQuery({
+    queryKey: [
+      "organizations",
+      organizationId,
+      "folders",
+      "list",
+      parentFolderId || "root",
+    ],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (parentFolderId) {
+        params.append("parentFolderId", parentFolderId);
+      }
+
+      const response = await axios.get<ListFoldersResponse>(
+        `/organizations/${organizationId}/folders${params.toString() ? `?${params.toString()}` : ""}`
+      );
+      return response.data;
+    },
+    enabled: enabled && !!organizationId,
+  });
+};
+
+export type { Folder, DocumentItem, ListFoldersResponse };
+

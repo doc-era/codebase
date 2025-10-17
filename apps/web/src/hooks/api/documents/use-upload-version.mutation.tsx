@@ -1,0 +1,74 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAxios } from "../useAxios";
+import { AxiosError } from "axios";
+import { toast } from "sonner";
+
+interface UploadVersionParams {
+  organizationId: string;
+  documentId: string;
+  storageFileId: string;
+  uploadNotes?: string;
+}
+
+interface UploadVersionResponse {
+  id: string;
+  documentId: string;
+  versionNumber: number;
+  storageFileId: string;
+  uploadedByUserId: string;
+  uploadNotes: string | null;
+  createdAt: string;
+  storageFile: {
+    id: string;
+    originalName: string;
+    mimeType: string;
+    size: number;
+  };
+}
+
+export const useUploadVersionMutation = ({
+  organizationId,
+  documentId,
+}: {
+  organizationId: string;
+  documentId: string;
+}) => {
+  const axios = useAxios();
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    UploadVersionResponse,
+    AxiosError<{ message?: string }>,
+    Omit<UploadVersionParams, "organizationId" | "documentId">
+  >({
+    mutationFn: async (data) => {
+      const response = await axios.post<UploadVersionResponse>(
+        `/organizations/${organizationId}/documents/${documentId}/versions`,
+        data
+      );
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success("Nova versão criada com sucesso!");
+      // Invalidate versions query
+      queryClient.invalidateQueries({
+        queryKey: [
+          "organizations",
+          organizationId,
+          "documents",
+          documentId,
+          "versions",
+        ],
+      });
+      // Invalidate tree query to update latest version
+      queryClient.invalidateQueries({
+        queryKey: ["organizations", organizationId, "folders", "tree"],
+      });
+    },
+    onError: (error) => {
+      toast.error(
+        error.response?.data?.message || "Erro ao criar nova versão."
+      );
+    },
+  });
+};

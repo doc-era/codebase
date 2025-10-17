@@ -1,0 +1,118 @@
+"use client";
+
+import { Download, Eye, Loader2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
+
+interface DocumentPreviewDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  storageFileId: string;
+  mimeType: string;
+  fileName: string;
+}
+
+export function DocumentPreviewDialog({
+  open,
+  onOpenChange,
+  storageFileId,
+  mimeType,
+  fileName,
+}: DocumentPreviewDialogProps) {
+  const { data, isLoading, isError } = useGetSignedUrl({
+    storageFileId,
+    enabled: open,
+  });
+
+  const isPdf = mimeType === "application/pdf";
+  const isImage = mimeType.startsWith("image/");
+  const canPreview = isPdf || isImage;
+
+  const handleDownload = () => {
+    if (data?.url) {
+      const link = document.createElement("a");
+      link.href = data.url;
+      link.download = fileName;
+      link.target = "_blank";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl max-h-[90vh]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Eye className="h-5 w-5" />
+            Preview do Documento
+          </DialogTitle>
+          <DialogDescription>{fileName}</DialogDescription>
+        </DialogHeader>
+
+        <div className="flex-1 overflow-auto">
+          {isLoading && (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          )}
+
+          {isError && (
+            <Alert variant="destructive">
+              <AlertDescription>
+                Erro ao carregar preview. Tente novamente.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {data?.url && !canPreview && (
+            <Alert>
+              <AlertDescription>
+                Preview não disponível para este tipo de arquivo. Use o botão
+                abaixo para fazer o download.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {data?.url && isPdf && (
+            <iframe
+              src={data.url}
+              className="w-full h-[600px] border rounded-lg"
+              title={fileName}
+            />
+          )}
+
+          {data?.url && isImage && (
+            <div className="flex items-center justify-center p-4">
+              <img
+                src={data.url}
+                alt={fileName}
+                className="max-w-full max-h-[600px] object-contain rounded-lg"
+              />
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Fechar
+          </Button>
+          <Button onClick={handleDownload} disabled={!data?.url}>
+            <Download className="mr-2 h-4 w-4" />
+            Baixar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

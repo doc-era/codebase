@@ -20,7 +20,13 @@ async function bootstrap() {
   logger.setContext('Bootstrap');
   app.useLogger(logger);
 
-  app.useGlobalPipes(new ValidationPipe());
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
 
   setupSwagger(app);
 

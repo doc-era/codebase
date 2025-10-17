@@ -1,0 +1,113 @@
+export interface DocumentFolder {
+  id: string;
+  organizationId: string;
+  parentFolderId: string | null;
+  name: string;
+  description: string | null;
+  createdByUserId: string;
+  departments: Array<{
+    id: string;
+    name: string;
+  }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Document {
+  id: string;
+  organizationId: string;
+  folderId: string | null;
+  name: string;
+  description: string | null;
+  createdByUserId: string;
+  departments: Array<{
+    id: string;
+    name: string;
+  }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentVersion {
+  id: string;
+  versionNumber: number;
+  uploadNotes: string | null;
+  createdAt: string;
+  uploadedBy: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+  storageFile: {
+    id: string;
+    originalName: string;
+    mimeType: string;
+    size: number;
+  };
+}
+
+export interface CreateFolderData {
+  name: string;
+  description?: string;
+  parentFolderId?: string;
+  departmentIds?: string[];
+}
+
+export interface UpdateFolderData {
+  name?: string;
+  description?: string;
+  departmentIds?: string[];
+}
+
+export interface CreateDocumentData {
+  name: string;
+  description?: string;
+  folderId?: string;
+  departmentIds?: string[];
+  storageFileId?: string;
+}
+
+export interface UpdateDocumentData {
+  name?: string;
+  description?: string;
+  departmentIds?: string[];
+}
+
+export interface MoveDocumentData {
+  folderId?: string | null;
+}
+
+export interface UploadVersionData {
+  uploadNotes?: string;
+}
+
+export interface TreeNode {
+  id: string;
+  name: string;
+  type: "folder" | "document";
+  departments: Array<{
+    id: string;
+    name: string;
+  }>;
+  children?: TreeNode[];
+  latestVersion?: {
+    id: string;
+    versionNumber: number;
+    storageFile: {
+      id: string;
+      originalName: string;
+      mimeType: string;
+      size: number;
+    };
+    createdAt: string;
+  };
+  createdBy: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+}

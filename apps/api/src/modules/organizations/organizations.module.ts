@@ -53,6 +53,7 @@ import { EmailModule } from '../email/email.module';
 
 // Submodules
 import { DepartmentsModule } from './modules/departments/departments.module';
+import { DocumentsModule } from './modules/documents/documents.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { DepartmentsModule } from './modules/departments/departments.module';
     SharedModule,
     EmailModule,
     DepartmentsModule,
+    DocumentsModule,
   ],
   controllers: [
     ListPermissionSetsController,
@@ -110,6 +112,7 @@ import { DepartmentsModule } from './modules/departments/departments.module';
     InitializeOrganizationPermissionSetsUseCase,
     AcceptInvitationUseCase,
     DepartmentsModule,
+    DocumentsModule,
   ],
 })
 export class OrganizationsModule {}

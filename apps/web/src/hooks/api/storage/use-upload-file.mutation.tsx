@@ -1,0 +1,45 @@
+import { useMutation } from "@tanstack/react-query";
+import { useAxios } from "../useAxios";
+import { toast } from "sonner";
+import { AxiosError } from "axios";
+
+interface UploadFileResponse {
+  id: string;
+  key: string;
+  originalFilename?: string;
+  size: number;
+  mimeType: string;
+}
+
+interface UseUploadFileMutationProps {
+  folder?: string;
+}
+
+export const useUploadFileMutation = ({
+  folder = "documents",
+}: UseUploadFileMutationProps = {}) => {
+  const axios = useAxios();
+
+  return useMutation({
+    mutationFn: async (file: File): Promise<UploadFileResponse> => {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await axios.post<UploadFileResponse>(
+        `/storage/upload?folder=${folder}`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+      return response.data;
+    },
+    onError: (error: AxiosError<{ message?: string }>) => {
+      toast.error(
+        error.response?.data?.message || "Erro ao fazer upload do arquivo"
+      );
+    },
+  });
+};

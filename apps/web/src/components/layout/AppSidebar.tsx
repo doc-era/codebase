@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { Home, Settings } from "lucide-react";
+import { Home, Settings, FileText } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -22,6 +22,12 @@ const navItems = [
     title: "Início",
     icon: Home,
     href: (orgId: string) => `/dashboard/${orgId}`,
+    permission: null,
+  },
+  {
+    title: "Documentos",
+    icon: FileText,
+    href: (orgId: string) => `/dashboard/${orgId}/documents`,
     permission: null,
   },
   {

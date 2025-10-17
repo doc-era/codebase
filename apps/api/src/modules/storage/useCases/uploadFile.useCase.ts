@@ -7,18 +7,21 @@ import {
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { ConfigService } from '@nestjs/config';
-import { GetFilePublicUrlUseCase } from './getFilePublicUrl.useCase';
+import { SaveFileRecordUseCase } from './saveFileRecord.useCase';
 import { randomUUID } from 'crypto';
+import { Transaction } from 'sequelize';
 
 export type UploadFileUseCaseParams = {
   file: Express.Multer.File;
   folder: string;
   userId: string;
+  transaction?: Transaction;
 };
 
 export type UploadFileUseCaseResponse = {
+  id: string;
   key: string;
-  url: string;
+  originalFilename?: string;
   size: number;
   mimeType: string;
 };
@@ -32,13 +35,14 @@ export class UploadFileUseCase
   constructor(
     @Inject('S3_CLIENT') private s3Client: S3Client,
     private configService: ConfigService,
-    private getFilePublicUrlUseCase: GetFilePublicUrlUseCase,
+    private saveFileRecordUseCase: SaveFileRecordUseCase,
   ) {}
 
   async execute({
     file,
     folder,
     userId,
+    transaction,
   }: UploadFileUseCaseParams): Promise<UploadFileUseCaseResponse> {
     if (!file) {
       this.logger.error('No file provided');
@@ -64,13 +68,17 @@ export class UploadFileUseCase
 
     await this.s3Client.send(command);
 
-    const url = this.getFilePublicUrlUseCase.execute({ key });
-
-    return {
+    // Save file record to database
+    const savedFile = await this.saveFileRecordUseCase.execute({
       key,
-      url,
-      size: file.size,
+      originalFilename: file.originalname,
       mimeType: file.mimetype,
-    };
+      size: file.size,
+      folder,
+      uploadedBy: userId,
+      transaction,
+    });
+
+    return savedFile;
   }
 }

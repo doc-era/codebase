@@ -2,16 +2,27 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Client } from '@aws-sdk/client-s3';
 import { SequelizeModule } from '@nestjs/sequelize';
+import { MulterModule } from '@nestjs/platform-express';
+import * as multer from 'multer';
 import { GetFilePublicUrlUseCase } from './useCases/getFilePublicUrl.useCase';
 import { UploadFileUseCase } from './useCases/uploadFile.useCase';
+import { SaveFileRecordUseCase } from './useCases/saveFileRecord.useCase';
 import { DeleteFileUseCase } from './useCases/deleteFile.useCase';
 import { ExtractKeyFromUrlUseCase } from './useCases/extractKeyFromUrl.useCase';
 import { GetFileFolderUseCase } from './useCases/getFileFolder.useCase';
-import { DownloadAndUploadImageUseCase } from './useCases/downloadAndUploadImage.useCase';
+import { GetSignedUrlUseCase } from './useCases/getSignedUrl.useCase';
+import { UploadFileController } from './controllers/upload-file.controller';
+import { GetSignedUrlController } from './controllers/get-signed-url.controller';
 import { StorageFile } from '../../database/models/storage-file.model';
 
 @Module({
-  imports: [SequelizeModule.forFeature([StorageFile])],
+  imports: [
+    SequelizeModule.forFeature([StorageFile]),
+    MulterModule.register({
+      storage: multer.memoryStorage(),
+    }),
+  ],
+  controllers: [UploadFileController, GetSignedUrlController],
   providers: [
     {
       provide: 'S3_CLIENT',
@@ -38,17 +49,19 @@ import { StorageFile } from '../../database/models/storage-file.model';
     GetFilePublicUrlUseCase,
     DeleteFileUseCase,
     UploadFileUseCase,
+    SaveFileRecordUseCase,
     ExtractKeyFromUrlUseCase,
     GetFileFolderUseCase,
-    DownloadAndUploadImageUseCase,
+    GetSignedUrlUseCase,
   ],
   exports: [
     GetFilePublicUrlUseCase,
     DeleteFileUseCase,
     UploadFileUseCase,
+    SaveFileRecordUseCase,
     ExtractKeyFromUrlUseCase,
     GetFileFolderUseCase,
-    DownloadAndUploadImageUseCase,
+    GetSignedUrlUseCase,
   ],
 })
 export class StorageModule {}

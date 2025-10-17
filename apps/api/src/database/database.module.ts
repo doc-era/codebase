@@ -20,6 +20,11 @@ import OrganizationPermissionSetPermission from './models/organization-permissio
 import OrganizationInvitation from './models/organization-invitation.model';
 import OrganizationDepartment from './models/organization-department.model';
 import OrganizationMemberDepartment from './models/organization-member-department.model';
+import DocumentFolder from './models/document-folder.model';
+import DocumentFolderDepartment from './models/document-folder-department.model';
+import Document from './models/document.model';
+import DocumentDepartment from './models/document-department.model';
+import DocumentVersion from './models/document-version.model';
 import { ConfigService } from '../shared/config/config.service';
 
 @Module({
@@ -59,6 +64,11 @@ import { ConfigService } from '../shared/config/config.service';
             OrganizationInvitation,
             OrganizationDepartment,
             OrganizationMemberDepartment,
+            DocumentFolder,
+            DocumentFolderDepartment,
+            Document,
+            DocumentDepartment,
+            DocumentVersion,
           ],
           synchronize: false, // We use migrations
         };
