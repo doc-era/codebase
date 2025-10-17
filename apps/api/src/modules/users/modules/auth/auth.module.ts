@@ -2,7 +2,10 @@ import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { SequelizeModule } from '@nestjs/sequelize';
+import { ConfigModule } from '@nestjs/config';
 import User from '../../../../database/models/user.model';
+import { EmailModule } from '../../../email/email.module';
+import { SharedModule } from '../../../../shared/shared.module';
 
 // Use Cases
 import { RegisterUseCase } from './useCases/register.useCase';
@@ -10,6 +13,8 @@ import { LoginUseCase } from './useCases/login.useCase';
 import { ValidateTokenUseCase } from './useCases/validate-token.useCase';
 import { ForgotPasswordUseCase } from './useCases/forgot-password.useCase';
 import { ResetPasswordUseCase } from './useCases/reset-password.useCase';
+import { ConfirmEmailUseCase } from './useCases/confirm-email.useCase';
+import { ResendVerificationEmailUseCase } from './useCases/resend-verification-email.useCase';
 
 // Controllers
 import { RegisterController } from './controllers/register.controller';
@@ -17,6 +22,8 @@ import { LoginController } from './controllers/login.controller';
 import { ValidateTokenController } from './controllers/validate-token.controller';
 import { ForgotPasswordController } from './controllers/forgot-password.controller';
 import { ResetPasswordController } from './controllers/reset-password.controller';
+import { ConfirmEmailController } from './controllers/confirm-email.controller';
+import { ResendVerificationController } from './controllers/resend-verification.controller';
 
 // Strategies
 import { JwtStrategy } from './strategies/jwt.strategy';
@@ -29,6 +36,9 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       signOptions: { expiresIn: '24h' },
     }),
     SequelizeModule.forFeature([User]),
+    ConfigModule,
+    EmailModule,
+    SharedModule,
   ],
   controllers: [
     RegisterController,
@@ -36,6 +46,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     ValidateTokenController,
     ForgotPasswordController,
     ResetPasswordController,
+    ConfirmEmailController,
+    ResendVerificationController,
   ],
   providers: [
     RegisterUseCase,
@@ -43,6 +55,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     ValidateTokenUseCase,
     ForgotPasswordUseCase,
     ResetPasswordUseCase,
+    ConfirmEmailUseCase,
+    ResendVerificationEmailUseCase,
     JwtStrategy,
   ],
   exports: [JwtStrategy],

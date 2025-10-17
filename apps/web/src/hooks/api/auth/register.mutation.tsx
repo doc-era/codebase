@@ -25,9 +25,6 @@ export const useRegisterMutation = () => {
       const response = await axios.post("/auth/register", data);
       return response.data;
     },
-    onSuccess: () => {
-      // Redirect to login page after successful registration
-      window.location.href = "/auth/login";
-    },
+    // Removed automatic redirect - will show verification message instead
   });
 };

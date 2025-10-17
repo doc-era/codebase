@@ -1,13 +1,16 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
 import { SharedModule } from './shared/shared.module';
 import { UsersModule } from './modules/users/users.modules';
 import { TasksModule } from './modules/tasks/tasks.module';
-import { ShopeeModule } from './modules/shopee/shopee.module';
-import { ProductsModule } from './modules/products/products.module';
 import { DatabaseModule } from './database/database.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { config } from '../config/config';
+import { CustomLoggerService } from './shared/logger/custom-logger.service';
+import { HttpLoggingInterceptor } from './shared/interceptors/http-logging.interceptor';
+import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter';
 
 @Module({
   imports: [
@@ -16,11 +19,20 @@ import { config } from '../config/config';
     SharedModule,
     StorageModule,
     UsersModule,
+    AdminModule,
     TasksModule,
-    ShopeeModule,
-    ProductsModule,
   ],
   controllers: [],
-  providers: [],
+  providers: [
+    CustomLoggerService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: HttpLoggingInterceptor,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: AllExceptionsFilter,
+    },
+  ],
 })
 export class AppModule {}

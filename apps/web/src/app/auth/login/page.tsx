@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, Mail, AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,9 +54,42 @@ export default function LoginPage() {
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {loginMutation.error && (
-            <Alert variant="destructive">
-              <AlertDescription>{loginMutation.error.message}</AlertDescription>
-            </Alert>
+            <>
+              {(
+                (loginMutation.error as any)?.response?.data?.message ||
+                loginMutation.error.message
+              )
+                ?.toLowerCase()
+                .includes("confirme seu email") ? (
+                <Alert className="bg-yellow-50 text-yellow-900 border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription className="space-y-2">
+                    <div>
+                      <strong>Email não verificado</strong>
+                    </div>
+                    <div>
+                      Por favor, confirme seu email antes de fazer login.
+                    </div>
+                    <div className="pt-2">
+                      <Link
+                        href="/auth/resend-verification"
+                        className="text-sm underline hover:no-underline inline-flex items-center gap-1 font-medium"
+                      >
+                        <Mail className="h-3 w-3" />
+                        Reenviar email de verificação
+                      </Link>
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Alert variant="destructive">
+                  <AlertDescription>
+                    {(loginMutation.error as any)?.response?.data?.message ||
+                      loginMutation.error.message}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </>
           )}
 
           <div className="space-y-2">

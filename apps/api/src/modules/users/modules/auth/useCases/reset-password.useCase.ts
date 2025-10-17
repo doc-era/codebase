@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction, Op } from 'sequelize';
 import * as bcrypt from 'bcrypt';
@@ -17,6 +17,8 @@ type Response = {
 
 @Injectable()
 export class ResetPasswordUseCase implements IUseCase<Params, Response> {
+  private readonly logger = new Logger(ResetPasswordUseCase.name);
+
   constructor(
     @InjectModel(User)
     private readonly userModel: typeof User,
@@ -47,28 +49,31 @@ export class ResetPasswordUseCase implements IUseCase<Params, Response> {
     });
 
     if (!user) {
-      throw new Error('Token de redefinição inválido ou expirado');
+      throw new BadRequestException(
+        'Token de redefinição inválido ou expirado',
+      );
     }
 
     // Check if user is active
     if (!user.isActive) {
-      throw new Error('Conta está desativada');
+      throw new BadRequestException('Conta está desativada');
     }
 
     // Hash new password
     const saltRounds = 12;
     const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
 
-    // Update user password and clear reset token
+    // Update user password, clear reset token, and invalidate all sessions
     await user.update(
       {
         password: hashedPassword,
         passwordResetToken: null,
         passwordResetExpiresAt: null,
+        lastPasswordChangedAt: new Date(), // Invalidate all sessions
         failedLoginAttempts: 0, // Reset failed attempts
         lockedUntil: null, // Unlock account if locked
       },
-      { where: { id: user.id }, transaction },
+      { transaction },
     );
 
     return {

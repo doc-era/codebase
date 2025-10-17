@@ -53,13 +53,6 @@ export class UploadFileUseCase
     const key = userId
       ? `${folder}/${userId}/${fileName}`
       : `${folder}/${fileName}`;
-    console.log({
-      Bucket: bucketName,
-      Key: key,
-      Body: file.buffer,
-      ContentType: file.mimetype,
-      ContentLength: file.size,
-    });
 
     const command = new PutObjectCommand({
       Bucket: bucketName,

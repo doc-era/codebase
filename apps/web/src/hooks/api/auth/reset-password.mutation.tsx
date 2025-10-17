@@ -18,9 +18,5 @@ export const useResetPasswordMutation = () => {
       const response = await axios.post("/auth/reset-password", data);
       return response.data;
     },
-    onSuccess: () => {
-      // Redirect to login page after successful password reset
-      window.location.href = "/auth/login";
-    },
   });
 };

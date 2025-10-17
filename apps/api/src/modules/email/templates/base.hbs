@@ -1,0 +1,204 @@
+<html>
+  <head>
+    <meta charset='utf-8' />
+    <meta name='viewport' content='width=device-width, initial-scale=1.0' />
+    <title>{{subject}} - Zueiralog</title>
+    <style>
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica,
+          Arial, sans-serif;
+        line-height: 1.6;
+        color: #0d0d0d;
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 20px;
+        background-color: #fcfcfc;
+      }
+
+      .email-container {
+        background-color: #ffffff;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(13, 13, 13, 0.1);
+        border: 1px solid rgba(255, 106, 19, 0.1);
+      }
+
+      .header {
+        background: linear-gradient(135deg, #ff6a13 0%, #f1c400 100%);
+        padding: 30px 20px;
+        text-align: center;
+        position: relative;
+      }
+
+      .header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: #4b4980;
+      }
+
+      .logo {
+        font-size: 28px;
+        font-weight: bold;
+        color: white;
+        margin: 0;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .content {
+        padding: 40px 30px;
+        background-color: #fcfcfc;
+      }
+
+      .content h1 {
+        color: #0d0d0d;
+        font-size: 24px;
+        margin-bottom: 20px;
+        font-weight: 600;
+      }
+
+      .content p {
+        color: #4b4980;
+        font-size: 16px;
+        margin-bottom: 16px;
+      }
+
+      .button {
+        display: inline-block;
+        background: linear-gradient(135deg, #ff6a13 0%, #ff3f12 100%);
+        color: white !important;
+        padding: 14px 28px;
+        text-decoration: none;
+        border-radius: 8px;
+        margin: 24px 0;
+        font-weight: 600;
+        font-size: 16px;
+        text-align: center;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(255, 106, 19, 0.3);
+      }
+
+      .button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(255, 106, 19, 0.4);
+        background: linear-gradient(135deg, #ff3f12 0%, #ff6a13 100%);
+      }
+
+      .button-container {
+        text-align: center;
+        margin: 30px 0;
+      }
+
+      .footer {
+        background-color: #4b4980;
+        padding: 30px;
+        text-align: center;
+        color: white;
+      }
+
+      .footer p {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.8);
+        margin: 5px 0;
+      }
+
+      .link {
+        word-break: break-all;
+        color: #1c9acc;
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      .link:hover {
+        text-decoration: underline;
+        color: #ff6a13;
+      }
+
+      .warning {
+        background: linear-gradient(
+          135deg,
+          rgba(241, 196, 0, 0.1) 0%,
+          rgba(255, 106, 19, 0.1) 100%
+        );
+        border: 2px solid #f1c400;
+        border-radius: 8px;
+        padding: 16px;
+        margin: 20px 0;
+        position: relative;
+      }
+
+      .warning::before {
+        content: '⚠️';
+        font-size: 20px;
+        position: absolute;
+        top: 16px;
+        left: 16px;
+      }
+
+      .warning p {
+        color: #0d0d0d;
+        margin: 0;
+        font-weight: 600;
+        padding-left: 35px;
+      }
+
+      .divider {
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          #ff6a13 0%,
+          #f1c400 50%,
+          #4b4980 100%
+        );
+        margin: 30px 0;
+        border-radius: 1px;
+      }
+
+      @media (max-width: 600px) {
+        body {
+          padding: 10px;
+        }
+
+        .content {
+          padding: 30px 20px;
+        }
+
+        .header {
+          padding: 25px 20px;
+        }
+
+        .logo {
+          font-size: 24px;
+        }
+
+        .content h1 {
+          font-size: 20px;
+        }
+
+        .button {
+          padding: 12px 24px;
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class='email-container'>
+      <div class='header'>
+        <h1 class='logo'>NOME DO SISTEMA</h1>
+      </div>
+
+      <div class='content'>
+        {{{content}}}
+      </div>
+
+      <div class='footer'>
+        <p>Este é um email automático, não responda a esta mensagem.</p>
+      </div>
+    </div>
+  </body>
+</html>

@@ -12,9 +12,10 @@ import { ForgotPasswordUseCase } from './modules/auth/useCases/forgot-password.u
 import { ResetPasswordUseCase } from './modules/auth/useCases/reset-password.useCase';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { User } from '../../database/models/user.model';
+import { EmailModule } from '../email/email.module';
 
 @Module({
-  imports: [SequelizeModule.forFeature([User]), AuthModule],
+  imports: [SequelizeModule.forFeature([User]), AuthModule, EmailModule],
   controllers: [
     RegisterController,
     LoginController,

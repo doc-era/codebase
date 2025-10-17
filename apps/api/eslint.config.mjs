@@ -18,6 +18,10 @@ export default [
       globals: {
         NodeJS: 'readonly',
         process: 'readonly',
+        setTimeout: 'readonly',
+        __dirname: 'readonly',
+        __filename: 'readonly',
+        console: 'readonly',
       },
     },
     plugins: {

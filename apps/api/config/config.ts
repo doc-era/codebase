@@ -17,4 +17,8 @@ export const config = {
     s3BucketName: process.env.AWS_S3_BUCKET_NAME,
     cloudFrontDomain: process.env.AWS_CLOUDFRONT_DOMAIN,
   },
+  frontendUrl: process.env.FRONTEND_URL,
+  email: {
+    fromEmail: process.env.FROM_EMAIL,
+  },
 };

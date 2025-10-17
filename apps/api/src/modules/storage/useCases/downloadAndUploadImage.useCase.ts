@@ -81,6 +81,7 @@ export class DownloadAndUploadImageUseCase
         throw new BadRequestException('Downloaded image is empty');
       }
 
+      // eslint-disable-next-line no-undef
       const buffer = Buffer.from(response.data);
       const contentType = response.headers['content-type'] || 'image/jpeg';
       const contentLength = response.headers['content-length'] || buffer.length;
@@ -93,9 +94,6 @@ export class DownloadAndUploadImageUseCase
       const fileExtension =
         this.getFileExtensionFromContentType(contentType) || 'jpg';
       const fileName = `${randomUUID()}.${fileExtension}`;
-      const key = userId
-        ? `${folder}/${userId}/${fileName}`
-        : `${folder}/${fileName}`;
 
       // Upload to S3 using the existing UploadFileUseCase
       const uploadResult = await this.uploadFileUseCase.execute({
@@ -136,6 +134,7 @@ export class DownloadAndUploadImageUseCase
         originalFilename: storageFile.originalFilename,
       };
     } catch (error) {
+      console.log(error);
       this.logger.error(
         `Failed to download and upload image from ${imageUrl}:`,
         error.message,

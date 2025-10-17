@@ -15,6 +15,17 @@ MINIO_ACCESS_KEY="admin"
 MINIO_SECRET_KEY="admin123"
 BUCKET_NAME="shopee-storage"
 
+BUCKET_DIRECTORIES=(
+    "uploads"
+    "products"
+    "avatars"
+    "images"
+    "videos"
+    "documents"
+    "audio"
+    "other"
+)
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -94,28 +105,12 @@ else
     print_success "Bucket '$BUCKET_NAME' created"
 fi
 
-# Set bucket policy for public read access to uploaded files
-print_step "Setting bucket policy for public read access..."
-mc anonymous set download $MINIO_ALIAS/$BUCKET_NAME/uploads/
-print_success "Bucket policy set for public read access on uploads/*"
+for directory in "${BUCKET_DIRECTORIES[@]}"; do
+    print_step "Setting bucket policy for public read access to $directory/*"
+    mc anonymous set download $MINIO_ALIAS/$BUCKET_NAME/$directory/
+    print_success "Bucket policy set for public read access on $directory/*"
+done
 
-print_step "Setting bucket policy for public read access..."
-mc anonymous set download $MINIO_ALIAS/$BUCKET_NAME/products/
-print_success "Bucket policy set for public read access on products/*"
-
-print_step "Setting bucket policy for public read access..."
-mc anonymous set download $MINIO_ALIAS/$BUCKET_NAME/avatars/
-print_success "Bucket policy set for public read access on avatars/*"
-
-# Set bucket policy for public read access to uploaded files
-print_step "Setting bucket policy for images read access..."
-mc anonymous set download $MINIO_ALIAS/$BUCKET_NAME/images/*
-print_success "Bucket policy set for public read access on images/*"
-
-# Set bucket policy for public read access to uploaded files
-print_step "Setting bucket policy for videos read access..."
-mc anonymous set download $MINIO_ALIAS/$BUCKET_NAME/videos/*
-print_success "Bucket policy set for public read access on videos/*"
 
 # Enable versioning (optional but recommended)
 print_step "Enabling bucket versioning..."

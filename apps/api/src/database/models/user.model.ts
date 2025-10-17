@@ -31,6 +31,7 @@ export interface UserAttributes {
   passwordResetExpiresAt?: Date | null;
   phoneVerificationToken?: string | null;
   phoneVerificationExpiresAt?: Date | null;
+  lastPasswordChangedAt?: Date | null;
   failedLoginAttempts: number;
   lockedUntil?: Date | null;
   timezone: string;
@@ -222,6 +223,13 @@ export class User extends Model<UserAttributes> {
     field: 'phone_verification_expires_at',
   })
   phoneVerificationExpiresAt?: Date | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.DATE,
+    field: 'last_password_changed_at',
+  })
+  lastPasswordChangedAt?: Date | null;
 
   @AllowNull(false)
   @Default(0)

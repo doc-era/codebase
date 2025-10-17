@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+} from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import * as bcrypt from 'bcrypt';
@@ -56,6 +60,13 @@ export class LoginUseCase implements IUseCase<Params, Response> {
     // Check if user is active
     if (!user.isActive) {
       throw new UnauthorizedException('Conta está desativada');
+    }
+
+    // Check if email is verified
+    if (!user.emailVerifiedAt) {
+      throw new BadRequestException(
+        'Por favor, confirme seu email antes de fazer login',
+      );
     }
 
     // Check if account is locked

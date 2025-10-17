@@ -24,6 +24,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Conta está desativada');
     }
 
+    // Reject token if password was changed after token was issued
+    if (user.lastPasswordChangedAt) {
+      const tokenIssuedAt = new Date(payload.iat * 1000);
+      if (tokenIssuedAt < user.lastPasswordChangedAt) {
+        throw new UnauthorizedException(
+          'Sua senha foi alterada. Faça login novamente.',
+        );
+      }
+    }
+
     return {
       id: user.id,
       email: user.email,

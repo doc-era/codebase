@@ -10,11 +10,8 @@ import {
   UpdatedAt,
   BelongsTo,
   ForeignKey,
-  BelongsToMany,
 } from 'sequelize-typescript';
 import { User } from './user.model';
-import { Product } from './product.model';
-import { ProductFile } from './product-file.model';
 
 export interface StorageFileAttributes {
   id: string;
@@ -76,7 +73,6 @@ export class StorageFile extends Model<StorageFileAttributes> {
     validate: {
       notEmpty: true,
       len: [1, 1000],
-      isUrl: true,
     },
   })
   url!: string;
@@ -138,9 +134,6 @@ export class StorageFile extends Model<StorageFileAttributes> {
 
   @BelongsTo(() => User, 'uploadedBy')
   uploader?: User;
-
-  @BelongsToMany(() => Product, () => ProductFile)
-  products!: Product[];
 }
 
 export default StorageFile;

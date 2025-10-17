@@ -2,10 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
-import { ProductsGrid } from "@/components/dashboard/products-grid";
-import { AddProductDialog } from "@/components/dashboard/add-product-dialog";
 
 type User = {
   id: string;
@@ -17,12 +13,7 @@ type User = {
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const router = useRouter();
-
-  const handleProductCreated = (product: { id: string }) => {
-    router.push(`/dashboard/products/${product.id}`);
-  };
 
   useEffect(() => {
     // Check if user is logged in
@@ -50,32 +41,10 @@ export default function DashboardPage() {
       {/* Header - Mobile First */}
       <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
         <div>
-          <h1 className="text-xl md:text-3xl font-bold tracking-tight">
-            Produtos
-          </h1>
-          <p className="text-sm md:text-base text-muted-foreground">
-            Gerencie seus produtos do Shopee
-          </p>
+          <h1 className="text-xl md:text-3xl font-bold tracking-tight"></h1>
+          <p className="text-sm md:text-base text-muted-foreground"></p>
         </div>
-
-        <Button
-          onClick={() => setIsAddDialogOpen(true)}
-          className="w-full sm:w-auto h-11"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Adicionar Produto
-        </Button>
       </div>
-
-      {/* Products Grid with Infinite Scroll */}
-      <ProductsGrid onAddProduct={() => setIsAddDialogOpen(true)} />
-
-      {/* Add Product Dialog */}
-      <AddProductDialog
-        open={isAddDialogOpen}
-        onOpenChange={setIsAddDialogOpen}
-        onSuccess={handleProductCreated}
-      />
     </div>
   );
 }

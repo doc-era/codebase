@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { setupSwagger } from './swagger';
+import { CustomLoggerService } from './shared/logger/custom-logger.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -14,11 +15,19 @@ async function bootstrap() {
     },
   });
 
+  // Use custom logger
+  const logger = await app.resolve(CustomLoggerService);
+  logger.setContext('Bootstrap');
+  app.useLogger(logger);
+
   app.useGlobalPipes(new ValidationPipe());
 
   setupSwagger(app);
 
-  await app.listen(process.env.PORT ?? 3000);
+  const port = process.env.PORT ?? 3001;
+  await app.listen(port);
+
+  logger.log(`Application is running on: http://localhost:${port}`);
 }
 
 void bootstrap();

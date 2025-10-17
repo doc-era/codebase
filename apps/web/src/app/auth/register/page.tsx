@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, Mail, CheckCircle2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
   const registerMutation = useRegisterMutation();
 
   const {
@@ -51,7 +52,11 @@ export default function RegisterPage() {
   const onSubmit = (data: RegisterFormData) => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { confirmPassword, ...registerData } = data;
-    registerMutation.mutate(registerData);
+    registerMutation.mutate(registerData, {
+      onSuccess: () => {
+        setRegisteredEmail(data.email);
+      },
+    });
   };
 
   return (
@@ -66,6 +71,32 @@ export default function RegisterPage() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {registerMutation.isSuccess && registeredEmail && (
+            <Alert className="bg-green-50 text-green-900 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800">
+              <CheckCircle2 className="h-4 w-4" />
+              <AlertDescription className="space-y-2">
+                <div>
+                  <strong>Cadastro realizado com sucesso!</strong>
+                </div>
+                <div>
+                  Enviamos um email de verificação para{" "}
+                  <strong>{registeredEmail}</strong>. Por favor, verifique sua
+                  caixa de entrada e siga as instruções para confirmar seu
+                  email.
+                </div>
+                <div className="pt-2">
+                  <Link
+                    href="/auth/resend-verification"
+                    className="text-sm underline hover:no-underline inline-flex items-center gap-1"
+                  >
+                    <Mail className="h-3 w-3" />
+                    Não recebeu o email? Clique aqui para reenviar
+                  </Link>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
           {registerMutation.error && (
             <Alert variant="destructive">
               <AlertDescription>
