@@ -6,6 +6,7 @@ import { useEffect, type CSSProperties } from "react";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
+import { SubscriptionAccessProvider } from "@/components/providers/SubscriptionAccessProvider";
 
 export default function OrganizationLayout({
   children,
@@ -61,19 +62,21 @@ export default function OrganizationLayout({
   }
 
   return (
-    <div className="flex min-h-dvh w-full">
-      <SidebarProvider
-        defaultOpen={false}
-        style={{ "--sidebar-width-icon": "4.5625rem" } as CSSProperties}
-      >
-        <AppSidebar />
-        <div className="flex flex-1 flex-col">
-          <DashboardHeader />
-          <main className="mx-auto size-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-            {children}
-          </main>
-        </div>
-      </SidebarProvider>
-    </div>
+    <SubscriptionAccessProvider>
+      <div className="flex min-h-dvh w-full">
+        <SidebarProvider
+          defaultOpen={false}
+          style={{ "--sidebar-width-icon": "4.5625rem" } as CSSProperties}
+        >
+          <AppSidebar />
+          <div className="flex flex-1 flex-col">
+            <DashboardHeader />
+            <main className="mx-auto size-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+              {children}
+            </main>
+          </div>
+        </SidebarProvider>
+      </div>
+    </SubscriptionAccessProvider>
   );
 }

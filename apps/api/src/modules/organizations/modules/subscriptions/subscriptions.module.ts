@@ -11,11 +11,13 @@ import { CreateSubscriptionUseCase } from './useCases/create-subscription.useCas
 import { GetOrganizationSubscriptionUseCase } from './useCases/get-organization-subscription.useCase';
 import { AddProductToSubscriptionUseCase } from './useCases/add-product-to-subscription.useCase';
 import { RemoveProductFromSubscriptionUseCase } from './useCases/remove-product-from-subscription.useCase';
+import { CheckSubscriptionAccessUseCase } from './useCases/check-subscription-access.useCase';
 
 // Controllers
 import { GetSubscriptionController } from './controllers/get-subscription.controller';
 import { AddProductController } from './controllers/add-product.controller';
 import { RemoveProductController } from './controllers/remove-product.controller';
+import { CheckSubscriptionAccessController } from './controllers/check-subscription-access.controller';
 
 // Modules
 import { StripeModule } from '../stripe/stripe.module';
@@ -36,11 +38,13 @@ import { StripeModule } from '../stripe/stripe.module';
     GetOrganizationSubscriptionUseCase,
     AddProductToSubscriptionUseCase,
     RemoveProductFromSubscriptionUseCase,
+    CheckSubscriptionAccessUseCase,
   ],
   controllers: [
     GetSubscriptionController,
     AddProductController,
     RemoveProductController,
+    CheckSubscriptionAccessController,
   ],
   exports: [CreateSubscriptionUseCase],
 })
