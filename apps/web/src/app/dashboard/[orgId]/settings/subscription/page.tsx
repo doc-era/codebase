@@ -5,10 +5,20 @@ import { useSubscriptionQuery } from "@/hooks/api/organizations/subscriptions/us
 import { SubscriptionCard } from "@/components/organizations/SubscriptionCard";
 import { StripeProductsManager } from "@/components/stripe/StripeProductsManager";
 import { ActivateSubscriptionCard } from "@/components/stripe/ActivateSubscriptionCard";
+import { CancelSubscriptionDialog } from "@/components/stripe/CancelSubscriptionDialog";
+import { CancellationPendingAlert } from "@/components/stripe/CancellationPendingAlert";
+import { ReactivateSubscriptionCard } from "@/components/stripe/ReactivateSubscriptionCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { AlertCircle, AlertTriangle } from "lucide-react";
 import { StripeProvider } from "../../../../../components/providers/StripeProvider";
 
 export default function SubscriptionSettingsPage() {
@@ -45,12 +55,20 @@ export default function SubscriptionSettingsPage() {
     );
   }
 
-  const isTrialOrInactive =
-    subscription.status === "trial" || subscription.status === "canceled";
+  // Determine subscription states
+  const isActive = subscription.status === "active";
+  const isCanceled = subscription.status === "canceled";
+  const isTrial = subscription.status === "trial";
+  const hasCancellationPending = isActive && subscription.canceledAt !== null;
   const hasStripeSubscription =
     subscription.paymentProvider === "stripe" &&
     subscription.providerSubscriptionId;
 
+  // Determine what to show
+  const canCancelSubscription =
+    isActive && !hasCancellationPending && hasStripeSubscription;
+  const shouldShowActivation =
+    (isTrial || isCanceled) && !hasStripeSubscription;
   const hasActiveProducts = subscription.products?.length || 0 > 0;
 
   return (
@@ -65,18 +83,32 @@ export default function SubscriptionSettingsPage() {
       {/* Current Subscription Status */}
       <SubscriptionCard subscription={subscription} />
 
+      {/* Cenário B: Assinatura Ativa mas Marcada para Cancelar */}
+      {hasCancellationPending && (
+        <>
+          <Separator />
+          <CancellationPendingAlert
+            currentPeriodEnd={
+              subscription.currentPeriodEnd
+                ? new Date(subscription.currentPeriodEnd)
+                : null
+            }
+          />
+        </>
+      )}
+
+      {/* Cenário C: Assinatura Completamente Cancelada */}
+      {isCanceled && (
+        <>
+          <Separator />
+          <ReactivateSubscriptionCard />
+        </>
+      )}
+
       <Separator />
 
-      {/* Products Manager */}
+      {/* Products Manager - Sempre mostrar */}
       <StripeProductsManager />
-
-      {/* Activation Card - Only show if trial/inactive and has products */}
-      {isTrialOrInactive && hasActiveProducts && !hasStripeSubscription && (
-        <StripeProvider>
-          <Separator />
-          <ActivateSubscriptionCard />
-        </StripeProvider>
-      )}
 
       {/* Warning if no products selected */}
       {!hasActiveProducts && (
@@ -89,6 +121,50 @@ export default function SubscriptionSettingsPage() {
               Selecione pelo menos um produto para ativar sua assinatura.
             </AlertDescription>
           </Alert>
+        </>
+      )}
+
+      {/* Activation Card - Show for trial/canceled with products */}
+      {shouldShowActivation && hasActiveProducts && (
+        <StripeProvider>
+          <Separator />
+          <ActivateSubscriptionCard />
+        </StripeProvider>
+      )}
+
+      {/* Cenário A: Zona de Perigo - Cancelar Assinatura Ativa */}
+      {canCancelSubscription && (
+        <>
+          <Separator />
+          <Card className="border-destructive">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-destructive">
+                <AlertTriangle className="h-5 w-5" />
+                Zona de Perigo
+              </CardTitle>
+              <CardDescription>
+                Ações irreversíveis relacionadas à sua assinatura
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between rounded-lg border p-4">
+                <div className="space-y-1">
+                  <p className="font-medium">Cancelar Assinatura</p>
+                  <p className="text-sm text-muted-foreground">
+                    Você manterá acesso até o fim do período atual
+                  </p>
+                </div>
+                <CancelSubscriptionDialog
+                  organizationId={orgId}
+                  currentPeriodEnd={
+                    subscription.currentPeriodEnd
+                      ? new Date(subscription.currentPeriodEnd)
+                      : null
+                  }
+                />
+              </div>
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

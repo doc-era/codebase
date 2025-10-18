@@ -126,6 +126,7 @@ export class StripeWebhookController {
     try {
       await this.syncStripeSubscriptionUseCase.execute({
         stripeSubscriptionId: subscription.id,
+        webhookSubscription: subscription,
       });
     } catch (error) {
       this.logger.error(

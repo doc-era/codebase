@@ -18,12 +18,14 @@ import { CreateStripeSubscriptionUseCase } from './useCases/createStripeSubscrip
 import { UpdateStripeSubscriptionUseCase } from './useCases/updateStripeSubscription.useCase';
 import { SyncStripeSubscriptionUseCase } from './useCases/syncStripeSubscription.useCase';
 import { ProcessStripeInvoicePaymentUseCase } from './useCases/processStripeInvoicePayment.useCase';
+import { CancelStripeSubscriptionUseCase } from './useCases/cancelStripeSubscription.useCase';
 
 // Controllers
 import { ListProductsController } from './controllers/listProducts.controlelr';
 import { ActivateSubscriptionController } from './controllers/activateSubscription.controller';
 import { UpdateSubscriptionProductsController } from './controllers/updateSubscriptionProducts.controller';
 import { StripeWebhookController } from './controllers/webhook.controller';
+import { CancelSubscriptionController } from './controllers/cancelSubscription.controller';
 
 @Module({
   imports: [
@@ -56,12 +58,14 @@ import { StripeWebhookController } from './controllers/webhook.controller';
     UpdateStripeSubscriptionUseCase,
     SyncStripeSubscriptionUseCase,
     ProcessStripeInvoicePaymentUseCase,
+    CancelStripeSubscriptionUseCase,
   ],
   controllers: [
     ListProductsController,
     ActivateSubscriptionController,
     UpdateSubscriptionProductsController,
     StripeWebhookController,
+    CancelSubscriptionController,
   ],
   exports: [
     CreateStripeSubscriptionUseCase,

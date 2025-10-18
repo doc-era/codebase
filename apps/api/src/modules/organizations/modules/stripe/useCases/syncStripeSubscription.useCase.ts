@@ -9,6 +9,7 @@ type StripeSubscription = Stripe.Subscription;
 
 type Params = {
   stripeSubscriptionId: string;
+  webhookSubscription?: Stripe.Subscription;
 };
 
 type Response = {
@@ -62,14 +63,16 @@ export class SyncStripeSubscriptionUseCase
     localSubscription.status =
       statusMap[stripeSubscription.status] || SubscriptionStatus.ACTIVE;
 
-    const currentPeriodStart = (stripeSubscription as any).current_period_start;
+    const currentPeriodStart =
+      stripeSubscription.items.data[0]?.current_period_start;
     if (currentPeriodStart && typeof currentPeriodStart === 'number') {
       localSubscription.currentPeriodStart = new Date(
         currentPeriodStart * 1000,
       );
     }
 
-    const currentPeriodEnd = (stripeSubscription as any).current_period_end;
+    const currentPeriodEnd =
+      stripeSubscription.items.data[0]?.current_period_end;
     if (currentPeriodEnd && typeof currentPeriodEnd === 'number') {
       localSubscription.currentPeriodEnd = new Date(currentPeriodEnd * 1000);
     }
@@ -82,6 +85,14 @@ export class SyncStripeSubscriptionUseCase
     const canceledAt = (stripeSubscription as any).canceled_at;
     if (canceledAt && typeof canceledAt === 'number') {
       localSubscription.canceledAt = new Date(canceledAt * 1000);
+    }
+
+    // Log if subscription is set to cancel at period end
+    const cancelAtPeriodEnd = params.webhookSubscription?.cancel_at_period_end;
+    if (cancelAtPeriodEnd) {
+      this.logger.log(
+        `Subscription ${localSubscription.id} is set to cancel at period end (${localSubscription.currentPeriodEnd})`,
+      );
     }
 
     await localSubscription.save();
