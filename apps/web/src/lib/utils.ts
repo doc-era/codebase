@@ -97,3 +97,26 @@ export function getDateUrgency(
   if (days <= 30) return "warning";
   return "normal";
 }
+
+/**
+ * Gera URL para navegação até um documento ou pasta específica.
+ *
+ * @param orgId - ID da organização
+ * @param itemId - ID do item (documento ou pasta)
+ * @param itemType - Tipo do item ("folder" ou "document")
+ * @returns URL completa com query params
+ *
+ * @example
+ * getDocumentUrl("org-123", "doc-456", "document")
+ * // retorna "/dashboard/org-123/documents?itemId=doc-456&itemType=document"
+ */
+export function getDocumentUrl(
+  orgId: string,
+  itemId: string,
+  itemType: "folder" | "document"
+): string {
+  const params = new URLSearchParams();
+  params.set("itemId", itemId);
+  params.set("itemType", itemType);
+  return `/dashboard/${orgId}/documents?${params.toString()}`;
+}

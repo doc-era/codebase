@@ -1,22 +1,61 @@
 "use client";
 
+import { useEffect } from "react";
 import { FolderOpen } from "lucide-react";
 import { DocumentTreeNode } from "./DocumentTreeNode";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TreeNode } from "@/types/document";
 
 interface DocumentTreeViewProps {
   organizationId: string;
   selectedId?: string;
   onSelect: (id: string, type: "folder" | "document") => void;
+  expandedIds: string[];
+  onExpandedChange: (ids: string[]) => void;
 }
 
 export function DocumentTreeView({
   organizationId,
   selectedId,
   onSelect,
+  expandedIds,
+  onExpandedChange,
 }: DocumentTreeViewProps) {
   const { data, isLoading, error } = useFolderTreeQuery({ organizationId });
+
+  // Função para encontrar caminho até um nó
+  const findPathToNode = (
+    nodes: TreeNode[],
+    targetId: string,
+    currentPath: string[] = []
+  ): string[] | null => {
+    for (const node of nodes) {
+      if (node.id === targetId) {
+        return [...currentPath, node.id];
+      }
+      if (node.children) {
+        const path = findPathToNode(node.children, targetId, [
+          ...currentPath,
+          node.id,
+        ]);
+        if (path) return path;
+      }
+    }
+    return null;
+  };
+
+  // Expandir automaticamente até o item selecionado
+  useEffect(() => {
+    if (selectedId && data) {
+      const path = findPathToNode(data, selectedId);
+      if (path) {
+        // Expandir todos os folders no caminho (exceto o último se for document)
+        const foldersToExpand = path.slice(0, -1);
+        onExpandedChange([...new Set([...expandedIds, ...foldersToExpand])]);
+      }
+    }
+  }, [selectedId, data]);
 
   if (isLoading) {
     return (
@@ -59,6 +98,8 @@ export function DocumentTreeView({
           level={0}
           selectedId={selectedId}
           onSelect={onSelect}
+          expandedIds={expandedIds}
+          onExpandedChange={onExpandedChange}
         />
       ))}
     </div>

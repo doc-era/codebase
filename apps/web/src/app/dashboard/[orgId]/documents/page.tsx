@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useState, useEffect, useCallback } from "react";
+import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { FolderPlus, FilePlus } from "lucide-react";
+import { FolderPlus, FilePlus, X } from "lucide-react";
 import { CreateFolderDialog } from "@/components/documents/CreateFolderDialog";
 import { CreateDocumentDialog } from "@/components/documents/CreateDocumentDialog";
 import { DocumentTreeView } from "@/components/documents/DocumentTreeView";
@@ -13,40 +13,78 @@ import { TreeNode } from "@/types/document";
 
 export default function DocumentsPage() {
   const { orgId } = useParams();
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
   const [createDocumentOpen, setCreateDocumentOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<{
     id: string;
     type: "folder" | "document";
   } | null>(null);
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
   const { data: treeData } = useFolderTreeQuery({
     organizationId: orgId as string,
   });
 
   // Find selected node in tree
-  const findNodeById = (
-    nodes: TreeNode[] | undefined,
-    id: string
-  ): TreeNode | null => {
-    if (!nodes) return null;
+  const findNodeById = useCallback(
+    (nodes: TreeNode[] | undefined, id: string): TreeNode | null => {
+      if (!nodes) return null;
 
-    for (const node of nodes) {
-      if (node.id === id) return node;
-      if (node.children) {
-        const found = findNodeById(node.children, id);
-        if (found) return found;
+      for (const node of nodes) {
+        if (node.id === id) return node;
+        if (node.children) {
+          const found = findNodeById(node.children, id);
+          if (found) return found;
+        }
       }
-    }
-    return null;
-  };
+      return null;
+    },
+    []
+  );
 
   const selectedNode = selectedItem
     ? findNodeById(treeData, selectedItem.id)
     : null;
 
+  // Sync state with URL on load
+  useEffect(() => {
+    const itemId = searchParams.get("itemId");
+    const itemType = searchParams.get("itemType") as
+      | "folder"
+      | "document"
+      | null;
+
+    if (!treeData) {
+      return;
+    }
+
+    if (itemId && itemType) {
+      // Verificar se item existe na árvore
+      const node = findNodeById(treeData, itemId);
+      if (node) {
+        setSelectedItem({ id: itemId, type: itemType });
+      } else {
+        // Item não encontrado, limpar URL
+        router.replace(`/dashboard/${orgId}/documents`);
+      }
+    }
+  }, [searchParams, treeData, orgId, router, findNodeById]);
+
   const handleSelect = (id: string, type: "folder" | "document") => {
     setSelectedItem({ id, type });
+
+    // Atualizar URL
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("itemId", id);
+    params.set("itemType", type);
+    router.push(`/dashboard/${orgId}/documents?${params.toString()}`);
+  };
+
+  const handleClearSelection = () => {
+    setSelectedItem(null);
+    router.push(`/dashboard/${orgId}/documents`);
   };
 
   // Get parent folder ID for new items
@@ -68,6 +106,12 @@ export default function DocumentsPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          {selectedItem && (
+            <Button variant="ghost" onClick={handleClearSelection}>
+              <X className="mr-2 h-4 w-4" />
+              Limpar Seleção
+            </Button>
+          )}
           <Button variant="outline" onClick={() => setCreateFolderOpen(true)}>
             <FolderPlus className="mr-2 h-4 w-4" />
             Nova Pasta
@@ -87,6 +131,8 @@ export default function DocumentsPage() {
             organizationId={orgId as string}
             selectedId={selectedItem?.id}
             onSelect={handleSelect}
+            expandedIds={expandedIds}
+            onExpandedChange={setExpandedIds}
           />
         </div>
 

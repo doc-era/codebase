@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useEffect } from "react";
 import {
   ChevronRight,
   ChevronDown,
@@ -24,6 +24,8 @@ interface DocumentTreeNodeProps {
   level: number;
   selectedId?: string;
   onSelect: (id: string, type: "folder" | "document") => void;
+  expandedIds: string[];
+  onExpandedChange: (ids: string[]) => void;
 }
 
 export function DocumentTreeNode({
@@ -31,27 +33,51 @@ export function DocumentTreeNode({
   level,
   selectedId,
   onSelect,
+  expandedIds,
+  onExpandedChange,
 }: DocumentTreeNodeProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const selectedItemRef = useRef<HTMLDivElement>(null);
   const isSelected = selectedId === node.id;
+  const isExpanded = expandedIds.includes(node.id);
   const hasChildren =
     node.type === "folder" && node.children && node.children.length > 0;
+
+  // Scroll automático até o item selecionado
+  useEffect(() => {
+    if (isSelected && selectedItemRef.current) {
+      selectedItemRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
+  }, [isSelected]);
 
   const handleClick = () => {
     onSelect(node.id, node.type);
     if (node.type === "folder" && hasChildren) {
-      setIsExpanded(!isExpanded);
+      toggleExpand();
+    }
+  };
+
+  const toggleExpand = () => {
+    if (isExpanded) {
+      // Collapse: remove this node from expandedIds
+      onExpandedChange(expandedIds.filter((id) => id !== node.id));
+    } else {
+      // Expand: add this node to expandedIds
+      onExpandedChange([...expandedIds, node.id]);
     }
   };
 
   const handleChevronClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsExpanded(!isExpanded);
+    toggleExpand();
   };
 
   return (
     <>
       <div
+        ref={isSelected ? selectedItemRef : null}
         className={cn(
           "flex items-center gap-1 py-1 px-2 cursor-pointer hover:bg-muted/50 transition-colors group rounded-sm",
           isSelected && "bg-accent text-accent-foreground"
@@ -136,6 +162,8 @@ export function DocumentTreeNode({
               level={level + 1}
               selectedId={selectedId}
               onSelect={onSelect}
+              expandedIds={expandedIds}
+              onExpandedChange={onExpandedChange}
             />
           ))}
         </div>
