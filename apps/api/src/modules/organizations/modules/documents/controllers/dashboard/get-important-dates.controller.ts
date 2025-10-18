@@ -27,6 +27,8 @@ export class GetImportantDatesController {
       userId,
       type: query.type || 'all',
       limit: query.limit || 10,
+      startDate: query.startDate,
+      endDate: query.endDate,
     });
   }
 }

@@ -14,9 +14,3 @@ export class AssignMemberDepartmentsDto {
   @IsUUID('4', { each: true })
   departmentIds!: string[];
 }
-
-
-
-
-
-

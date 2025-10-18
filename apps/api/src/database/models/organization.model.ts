@@ -10,11 +10,13 @@ import {
   UpdatedAt,
   DeletedAt,
   HasMany,
+  HasOne,
   BeforeValidate,
 } from 'sequelize-typescript';
 import OrganizationMember from './organization-member.model';
 import OrganizationPermissionSet from './organization-permission-set.model';
 import OrganizationDepartment from './organization-department.model';
+import Subscription from './subscription.model';
 
 export interface OrganizationAttributes {
   id: string;
@@ -83,6 +85,9 @@ export class Organization extends Model<OrganizationAttributes> {
 
   @HasMany(() => OrganizationDepartment)
   departments!: OrganizationDepartment[];
+
+  @HasOne(() => Subscription)
+  subscription!: Subscription;
 
   @BeforeValidate
   static ensureMetadata(organization: Organization): void {

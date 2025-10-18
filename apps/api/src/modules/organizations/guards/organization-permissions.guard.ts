@@ -27,10 +27,6 @@ export class OrganizationPermissionsGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
-    if (!requiredPermissions || requiredPermissions.length === 0) {
-      return true;
-    }
-
     const request = context.switchToHttp().getRequest();
     const userId = request.user?.id;
     const orgId = request.params?.orgId;
@@ -71,6 +67,10 @@ export class OrganizationPermissionsGuard implements CanActivate {
       throw new NotFoundException(
         'Usuário não é membro desta organização ou membro inativo',
       );
+    }
+
+    if (!requiredPermissions || requiredPermissions.length === 0) {
+      return true;
     }
 
     // Extract all permission names

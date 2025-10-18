@@ -61,6 +61,7 @@
     "sequelize-cli": "^6.6.3",
     "sequelize-typescript": "^2.1.6",
     "sql-formatter": "^15.6.10",
+    "stripe": "^19.1.0",
     "swagger-ui-express": "^5.0.1",
     "uuid": "^13.0.0"
   },

@@ -6,19 +6,38 @@ export function useImportantDatesQuery({
   organizationId,
   type,
   limit = 10,
+  startDate,
+  endDate,
 }: {
   organizationId: string;
-  type: "upcoming" | "overdue" | "all";
+  type?: "upcoming" | "overdue" | "all";
   limit?: number;
+  startDate?: string;
+  endDate?: string;
 }) {
   const axios = useAxios();
 
   return useQuery<{ dates: ImportantDate[] }>({
-    queryKey: ["dashboard", "dates", organizationId, type, limit],
+    queryKey: [
+      "dashboard",
+      "dates",
+      organizationId,
+      type,
+      limit,
+      startDate,
+      endDate,
+    ],
     queryFn: async () => {
       const { data } = await axios.get(
         `/organizations/${organizationId}/documents/dashboard/dates`,
-        { params: { type, limit } }
+        {
+          params: {
+            ...(type && { type }),
+            limit,
+            ...(startDate && { startDate }),
+            ...(endDate && { endDate }),
+          },
+        }
       );
       return data;
     },

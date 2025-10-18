@@ -72,9 +72,3 @@ export class CreateDepartmentUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-
-
-
-
-
-

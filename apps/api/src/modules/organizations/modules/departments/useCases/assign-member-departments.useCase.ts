@@ -94,9 +94,3 @@ export class AssignMemberDepartmentsUseCase
     };
   }
 }
-
-
-
-
-
-

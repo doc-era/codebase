@@ -83,4 +83,3 @@ export class OrganizationDepartment extends Model<OrganizationDepartmentAttribut
 }
 
 export default OrganizationDepartment;
-

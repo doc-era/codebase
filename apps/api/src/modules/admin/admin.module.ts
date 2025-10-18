@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { AdminAuthModule } from './modules/auth/auth.module';
 import { AdminPermissionsModule } from './modules/permissions/permissions.module';
 import { AdminsModule } from './modules/admins/admins.module';
+import { AdminProductsModule } from './modules/products/products.module';
+import { AdminSubscriptionsModule } from './modules/subscriptions/subscriptions.module';
+import { AdminPaymentsModule } from './modules/payments/payments.module';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { Admin } from '../../database/models/admin.model';
 
@@ -11,6 +14,9 @@ import { Admin } from '../../database/models/admin.model';
     AdminAuthModule,
     AdminPermissionsModule,
     AdminsModule,
+    AdminProductsModule,
+    AdminSubscriptionsModule,
+    AdminPaymentsModule,
   ],
   controllers: [],
   providers: [],

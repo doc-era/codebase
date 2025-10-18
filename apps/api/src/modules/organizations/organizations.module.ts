@@ -54,6 +54,9 @@ import { EmailModule } from '../email/email.module';
 // Submodules
 import { DepartmentsModule } from './modules/departments/departments.module';
 import { DocumentsModule } from './modules/documents/documents.module';
+import { OrganizationProductsModule } from './modules/products/products.module';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
+import { StripeModule } from './modules/stripe/stripe.module';
 
 @Module({
   imports: [
@@ -73,6 +76,9 @@ import { DocumentsModule } from './modules/documents/documents.module';
     EmailModule,
     DepartmentsModule,
     DocumentsModule,
+    OrganizationProductsModule,
+    SubscriptionsModule,
+    StripeModule,
   ],
   controllers: [
     ListPermissionSetsController,
@@ -113,6 +119,7 @@ import { DocumentsModule } from './modules/documents/documents.module';
     AcceptInvitationUseCase,
     DepartmentsModule,
     DocumentsModule,
+    SubscriptionsModule,
   ],
 })
 export class OrganizationsModule {}

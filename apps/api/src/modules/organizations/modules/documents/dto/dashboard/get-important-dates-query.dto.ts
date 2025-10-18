@@ -1,4 +1,11 @@
-import { IsEnum, IsOptional, IsInt, Min, Max } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsInt,
+  Min,
+  Max,
+  IsDateString,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class GetImportantDatesQueryDto {
@@ -14,4 +21,12 @@ export class GetImportantDatesQueryDto {
   @Min(1, { message: 'Limit deve ser no mínimo 1' })
   @Max(100, { message: 'Limit deve ser no máximo 100' })
   limit?: number = 10;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'startDate deve estar no formato YYYY-MM-DD' })
+  startDate?: string;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'endDate deve estar no formato YYYY-MM-DD' })
+  endDate?: string;
 }

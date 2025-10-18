@@ -28,6 +28,10 @@ import DocumentVersion from './models/document-version.model';
 import { ConfigService } from '../shared/config/config.service';
 import DocumentDate from './models/document-date.model';
 import DocumentDateNotification from './models/document-date-notification.model';
+import Product from './models/product.model';
+import Subscription from './models/subscription.model';
+import SubscriptionProduct from './models/subscription-product.model';
+import Payment from './models/payment.model';
 
 @Module({
   imports: [
@@ -73,6 +77,10 @@ import DocumentDateNotification from './models/document-date-notification.model'
             DocumentVersion,
             DocumentDate,
             DocumentDateNotification,
+            Product,
+            Subscription,
+            SubscriptionProduct,
+            Payment,
           ],
           synchronize: false, // We use migrations
         };

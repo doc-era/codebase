@@ -15,6 +15,7 @@ import OrganizationMemberPermissionSet from '../../../../../database/models/orga
 import { InitializeOrganizationPermissionSetsUseCase } from '../../../../organizations/useCases/initialize-organization-permission-sets.useCase';
 import { AcceptInvitationUseCase } from '../../../../organizations/useCases/accept-invitation.useCase';
 import { InitializeOrganizationDepartmentsUseCase } from '../../../../organizations/modules/departments/useCases/initialize-organization-departments.useCase';
+import { CreateSubscriptionUseCase } from '../../../../organizations/modules/subscriptions/useCases/create-subscription.useCase';
 
 type Params = {
   email: string;
@@ -63,6 +64,7 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
     private readonly generateRandomTokenUseCase: GenerateRandomTokenUseCase,
     private readonly initializeOrgPermissionSetsUseCase: InitializeOrganizationPermissionSetsUseCase,
     private readonly initializeOrgDepartmentsUseCase: InitializeOrganizationDepartmentsUseCase,
+    private readonly createSubscriptionUseCase: CreateSubscriptionUseCase,
     private readonly acceptInvitationUseCase: AcceptInvitationUseCase,
     private readonly configService: ConfigService,
   ) {}
@@ -157,6 +159,12 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
       // Initialize default departments for the organization
       await this.initializeOrgDepartmentsUseCase.execute(
         { organizationId: organization.id },
+        transaction,
+      );
+
+      // Create subscription for the organization with trial
+      await this.createSubscriptionUseCase.execute(
+        organization.id,
         transaction,
       );
 

@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, ShieldCheck, Settings, Key, X } from "lucide-react";
+import {
+  LayoutDashboard,
+  ShieldCheck,
+  Settings,
+  Key,
+  X,
+  Package,
+  CreditCard,
+  DollarSign,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PermissionGuard } from "./PermissionGuard";
 
@@ -38,6 +47,24 @@ const navigationItems = [
         href: "/admin/dashboard/permission-sets",
         icon: Key,
         permission: "permissions.manage",
+      },
+      {
+        title: "Produtos",
+        href: "/admin/dashboard/products",
+        icon: Package,
+        permission: "products.manage",
+      },
+      {
+        title: "Assinaturas",
+        href: "/admin/dashboard/subscriptions",
+        icon: CreditCard,
+        permission: "subscriptions.manage",
+      },
+      {
+        title: "Pagamentos",
+        href: "/admin/dashboard/payments",
+        icon: DollarSign,
+        permission: "subscriptions.manage",
       },
     ],
   },

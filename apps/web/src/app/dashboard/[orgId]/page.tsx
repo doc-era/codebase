@@ -10,6 +10,7 @@ import { RecentActivitiesCard } from "@/components/dashboard/RecentActivitiesCar
 import { DocumentsChartCard } from "@/components/dashboard/DocumentsChartCard";
 import { DatesStatusCard } from "@/components/dashboard/DatesStatusCard";
 import { DocumentsByDepartmentCard } from "@/components/dashboard/DocumentsByDepartmentCard";
+import { ImportantDatesCalendar } from "@/components/dashboard/ImportantDatesCalendar";
 import { useDashboardStatsQuery } from "@/hooks/api/dashboard/use-dashboard-stats.query";
 import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
 import { formatBytes } from "@/lib/baseUtils";
@@ -63,6 +64,9 @@ export default function DashboardPage() {
           value={isLoadingStats ? "..." : formatBytes(stats?.storageUsed || 0)}
         />
       </div>
+
+      {/* Calendário de Datas Importantes */}
+      <ImportantDatesCalendar />
 
       {/* Grid 2 colunas */}
       <div className="grid gap-4 lg:grid-cols-2">

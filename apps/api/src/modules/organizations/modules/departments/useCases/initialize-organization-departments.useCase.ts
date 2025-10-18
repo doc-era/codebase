@@ -49,9 +49,3 @@ export class InitializeOrganizationDepartmentsUseCase
     };
   }
 }
-
-
-
-
-
-

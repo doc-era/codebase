@@ -12,6 +12,8 @@ type Params = {
   userId: string;
   type: 'upcoming' | 'overdue' | 'all';
   limit: number;
+  startDate?: string;
+  endDate?: string;
 };
 
 type Response = {
@@ -42,7 +44,7 @@ export class GetImportantDatesUseCase implements IUseCase<Params, Response> {
     params: Params,
     transaction?: Transaction,
   ): Promise<Response> {
-    const { organizationId, userId, type, limit } = params;
+    const { organizationId, userId, type, limit, startDate, endDate } = params;
 
     // Get user's departments
     const member = await this.memberModel.findOne({
@@ -66,9 +68,15 @@ export class GetImportantDatesUseCase implements IUseCase<Params, Response> {
     const futureDate = new Date(today);
     futureDate.setDate(futureDate.getDate() + 30); // próximos 30 dias
 
-    // Build date filter based on type
+    // Build date filter based on startDate/endDate or type
     let dateFilter: any;
-    if (type === 'upcoming') {
+
+    // Priorizar startDate/endDate sobre type
+    if (startDate && endDate) {
+      dateFilter = {
+        [Op.between]: [startDate, endDate],
+      };
+    } else if (type === 'upcoming') {
       dateFilter = {
         [Op.between]: [
           today.toISOString().split('T')[0],

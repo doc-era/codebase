@@ -37,9 +37,3 @@ export class ListDepartmentsQueryDto {
   @IsString()
   search?: string;
 }
-
-
-
-
-
-
