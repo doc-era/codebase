@@ -13,7 +13,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarRail,
 } from "@/components/ui/sidebar";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 
@@ -51,52 +53,58 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar>
-      <SidebarHeader className="border-b px-3 py-4">
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
         <OrganizationSwitcher />
       </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Navegação</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu className="flex flex-col gap-4">
-              {navItems.map((item) => {
-                const href = item.href(orgId);
-                const NavItem = (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive(href)}
-                      className=" hover:bg-primary hover:text-primary-foreground h-auto"
-                    >
-                      <Link href={href}>
-                        <item.icon className="!size-5" />
-                        <span className="text-xl font-medium">
-                          {item.title}
-                        </span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-
-                if (item.permission) {
-                  return (
-                    <OrganizationPermissionGuard
-                      key={item.title}
-                      permission={item.permission}
-                    >
-                      {NavItem}
-                    </OrganizationPermissionGuard>
+      <ScrollArea className="h-[calc(100dvh-4rem)] group-data-[collapsible=icon]:h-[calc(100dvh-3.375rem)]">
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel className="group-data-[collapsible=icon]:opacity-100 group-data-[state=collapsed]:mb-2">
+              <hr className="hidden w-full group-data-[state=collapsed]:block" />
+              <span className="group-data-[state=collapsed]:hidden">
+                Navegação
+              </span>
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="group-data-[state=collapsed]:gap-0.5">
+                {navItems.map((item) => {
+                  const href = item.href(orgId);
+                  const NavItem = (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive(href)}
+                        className="group-data-[state=collapsed]:h-auto group-data-[state=collapsed]:w-14 group-data-[state=collapsed]:flex-col group-data-[state=collapsed]:gap-2.5 group-data-[state=collapsed]:px-0 group-data-[state=collapsed]:py-3 [&>svg]:group-data-[state=collapsed]:size-5 [&>span]:group-data-[state=collapsed]:text-xs"
+                      >
+                        <Link href={href}>
+                          <item.icon />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
                   );
-                }
 
-                return NavItem;
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
+                  if (item.permission) {
+                    return (
+                      <OrganizationPermissionGuard
+                        key={item.title}
+                        permission={item.permission}
+                      >
+                        {NavItem}
+                      </OrganizationPermissionGuard>
+                    );
+                  }
+
+                  return NavItem;
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </ScrollArea>
+      <SidebarRail />
     </Sidebar>
   );
 }

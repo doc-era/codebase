@@ -62,21 +62,28 @@ export function OrganizationSwitcher() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
+          variant="ghost"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between"
+          className="w-full justify-between gap-2 px-2 hover:bg-accent"
         >
-          <div className="flex items-center gap-2 truncate">
-            <Building2 className="!size-5 shrink-0" />
-            <span className="truncate text-base">
-              {currentOrganization.name}
-            </span>
+          <div className="flex items-center gap-2 truncate min-w-0">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <Building2 className="h-4 w-4" />
+            </div>
+            <div className="flex flex-col items-start truncate min-w-0">
+              <span className="truncate text-sm font-medium w-full text-left">
+                {currentOrganization.name}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {getHighestRole(currentOrganization)}
+              </span>
+            </div>
           </div>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[240px] p-0" align="start">
+      <PopoverContent className="w-[280px] p-0" align="start">
         <Command>
           <CommandInput placeholder="Buscar organização..." />
           <CommandList>
@@ -85,19 +92,21 @@ export function OrganizationSwitcher() {
                 <CommandItem
                   key={org.id}
                   onSelect={() => switchOrg(org)}
-                  className="cursor-pointer"
+                  className="cursor-pointer gap-2"
                 >
                   <Check
-                    className={`mr-2 h-4 w-4 ${
+                    className={`h-4 w-4 shrink-0 ${
                       currentOrganization.id === org.id
                         ? "opacity-100"
                         : "opacity-0"
                     }`}
                   />
-                  <span className="flex-1 truncate">{org.name}</span>
-                  <Badge variant="secondary" className="ml-2">
-                    {getHighestRole(org)}
-                  </Badge>
+                  <div className="flex flex-1 items-center justify-between gap-2 min-w-0">
+                    <span className="truncate">{org.name}</span>
+                    <Badge variant="secondary" className="shrink-0">
+                      {getHighestRole(org)}
+                    </Badge>
+                  </div>
                 </CommandItem>
               ))}
             </CommandGroup>

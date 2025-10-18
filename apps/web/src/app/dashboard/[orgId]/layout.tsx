@@ -2,8 +2,8 @@
 
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { useEffect, type CSSProperties } from "react";
+import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 
@@ -61,14 +61,19 @@ export default function OrganizationLayout({
   }
 
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <DashboardHeader />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
-          {children}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="flex min-h-dvh w-full">
+      <SidebarProvider
+        defaultOpen={false}
+        style={{ "--sidebar-width-icon": "4.5625rem" } as CSSProperties}
+      >
+        <AppSidebar />
+        <div className="flex flex-1 flex-col">
+          <DashboardHeader />
+          <main className="mx-auto size-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+            {children}
+          </main>
+        </div>
+      </SidebarProvider>
+    </div>
   );
 }
