@@ -43,12 +43,12 @@ const statusLabels: Record<PaymentStatus, string> = {
 
 export default function AdminPaymentsPage() {
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState<PaymentStatus | undefined>();
+  const [status, setStatus] = useState<string>("all");
 
   const { data, isLoading } = useListPaymentsQuery({
     page,
     limit: 10,
-    status,
+    status: status === "all" ? undefined : (status as PaymentStatus),
   });
 
   return (
@@ -65,17 +65,12 @@ export default function AdminPaymentsPage() {
           <CardTitle>Filtros</CardTitle>
         </CardHeader>
         <CardContent>
-          <Select
-            value={status || ""}
-            onValueChange={(value) =>
-              setStatus(value ? (value as PaymentStatus) : undefined)
-            }
-          >
+          <Select value={status} onValueChange={setStatus}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Todos</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
               <SelectItem value="pending">Pendente</SelectItem>
               <SelectItem value="paid">Pago</SelectItem>
               <SelectItem value="failed">Falhou</SelectItem>

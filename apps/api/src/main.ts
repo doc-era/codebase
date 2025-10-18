@@ -13,6 +13,7 @@ async function bootstrap() {
       allowedHeaders: ['Content-Type', 'Authorization'],
       credentials: true,
     },
+    rawBody: true,
   });
 
   // Use custom logger

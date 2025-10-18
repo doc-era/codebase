@@ -2,15 +2,20 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Subscription from '../../../../../database/models/subscription.model';
 import Product from '../../../../../database/models/product.model';
 import SubscriptionProduct from '../../../../../database/models/subscription-product.model';
 import { AddProductDto } from '../dto/add-product.dto';
+import { UpdateStripeSubscriptionUseCase } from '../../stripe/useCases/updateStripeSubscription.useCase';
+import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
 
 @Injectable()
 export class AddProductToSubscriptionUseCase {
+  private readonly logger = new Logger(AddProductToSubscriptionUseCase.name);
+
   constructor(
     @InjectModel(Subscription)
     private subscriptionModel: typeof Subscription,
@@ -18,6 +23,7 @@ export class AddProductToSubscriptionUseCase {
     private productModel: typeof Product,
     @InjectModel(SubscriptionProduct)
     private subscriptionProductModel: typeof SubscriptionProduct,
+    private updateStripeSubscriptionUseCase: UpdateStripeSubscriptionUseCase,
   ) {}
 
   async execute(
@@ -57,7 +63,7 @@ export class AddProductToSubscriptionUseCase {
       throw new BadRequestException('Produto já está na assinatura');
     }
 
-    // Add product to subscription
+    // Add product to subscription in database
     await this.subscriptionProductModel.create({
       subscriptionId: subscription.id,
       productId: dto.productId,
@@ -65,6 +71,35 @@ export class AddProductToSubscriptionUseCase {
       addedAt: new Date(),
       removedAt: null,
     });
+
+    // If subscription is using Stripe, update it there too
+    if (
+      subscription.paymentProvider === PaymentProvider.STRIPE &&
+      subscription.providerSubscriptionId
+    ) {
+      this.logger.log(
+        `Updating Stripe subscription ${subscription.providerSubscriptionId} with new product ${dto.productId}`,
+      );
+
+      try {
+        await this.updateStripeSubscriptionUseCase.execute({
+          organizationId,
+          productIdsToAdd: [dto.productId],
+          productIdsToRemove: [],
+        });
+
+        this.logger.log(
+          `Successfully updated Stripe subscription ${subscription.providerSubscriptionId}`,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Failed to update Stripe subscription: ${error}`,
+          error instanceof Error ? error.stack : undefined,
+        );
+        // Continue even if Stripe update fails - the local DB is already updated
+        // The subscription can be synced later
+      }
+    }
 
     // Reload subscription with products
     const updatedSubscription = await this.subscriptionModel.findByPk(

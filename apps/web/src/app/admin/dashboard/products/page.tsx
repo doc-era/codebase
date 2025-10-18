@@ -18,6 +18,7 @@ import { useListProductsQuery } from "@/hooks/api/admin/products/use-list-produc
 import { useDeleteProductMutation } from "@/hooks/api/admin/products/use-delete-product.mutation";
 import { ProductsTable } from "@/components/admin/products/ProductsTable";
 import { DeleteProductDialog } from "@/components/admin/products/DeleteProductDialog";
+import { StripeSyncCard } from "@/components/admin/stripe/StripeSyncCard";
 import { Product } from "@/types/product";
 import {
   Pagination,
@@ -75,6 +76,9 @@ export default function ProductsPage() {
           </Link>
         </Button>
       </div>
+
+      {/* Stripe Sync Card */}
+      <StripeSyncCard />
 
       <Card>
         <CardHeader>
@@ -142,7 +146,7 @@ export default function ProductsPage() {
                       </PaginationItem>
                       {Array.from(
                         { length: data.pagination.totalPages },
-                        (_, i) => i + 1
+                        (_, i) => i + 1,
                       ).map((pageNum) => (
                         <PaginationItem key={pageNum}>
                           <PaginationLink
@@ -158,7 +162,7 @@ export default function ProductsPage() {
                         <PaginationNext
                           onClick={() =>
                             setPage((p) =>
-                              Math.min(data.pagination.totalPages, p + 1)
+                              Math.min(data.pagination.totalPages, p + 1),
                             )
                           }
                           className={

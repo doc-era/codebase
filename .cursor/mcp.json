@@ -7,9 +7,6 @@
         "mcp"
       ]
     },
-    "stripe": {
-      "url": "https://mcp.stripe.com"
-    },
     "postgres": {
       "command": "npx",
       "args": [

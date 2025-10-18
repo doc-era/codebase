@@ -39,7 +39,6 @@ export class ListAdminsUseCase implements IUseCase<Params, Response> {
   constructor(@InjectModel(Admin) private readonly adminModel: typeof Admin) {}
 
   public async execute(params: Params): Promise<Response> {
-    console.log('AQUIIII');
     const {
       page = 1,
       limit = 10,

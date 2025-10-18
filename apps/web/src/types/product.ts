@@ -6,6 +6,15 @@ export interface Product {
   price: number;
   currency: string;
   isAvailable: boolean;
+  stripeProductId?: string | null;
+  stripePriceId?: string | null;
+  stripePrice?: {
+    id: string;
+    amount: number;
+    currency: string;
+    interval: string;
+    intervalCount: number;
+  };
   createdAt: string;
   updatedAt: string;
 }

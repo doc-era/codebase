@@ -41,7 +41,6 @@ export class ListAdminsController {
     description: 'Permissão insuficiente',
   })
   async list(@Query() query: ListAdminsQueryDto) {
-    console.log('AAAAAA');
     return this.listAdminsUseCase.execute(query);
   }
 }

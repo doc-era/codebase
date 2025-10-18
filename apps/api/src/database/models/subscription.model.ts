@@ -25,6 +25,7 @@ export interface SubscriptionAttributes {
   status: SubscriptionStatus;
   paymentProvider: PaymentProvider | null;
   providerSubscriptionId: string | null;
+  stripeCustomerId?: string | null;
   trialStartsAt: Date | null;
   trialEndsAt: Date | null;
   currentPeriodStart: Date | null;
@@ -75,6 +76,10 @@ export class Subscription extends Model<SubscriptionAttributes> {
   @AllowNull(true)
   @Column(DataType.STRING(255))
   providerSubscriptionId!: string | null;
+
+  @AllowNull(true)
+  @Column(DataType.STRING(255))
+  stripeCustomerId!: string | null;
 
   @AllowNull(true)
   @Column(DataType.DATE)

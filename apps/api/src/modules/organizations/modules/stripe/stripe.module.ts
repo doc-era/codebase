@@ -1,21 +1,72 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { SequelizeModule } from '@nestjs/sequelize';
 import Stripe from 'stripe';
-import { StripeListProductsUseCase } from './useCases/listProducts.useCase';
+
+// Models
+import Product from '../../../../database/models/product.model';
+import Subscription from '../../../../database/models/subscription.model';
+import SubscriptionProduct from '../../../../database/models/subscription-product.model';
+import Organization from '../../../../database/models/organization.model';
+import OrganizationMember from '../../../../database/models/organization-member.model';
+import User from '../../../../database/models/user.model';
+import Payment from '../../../../database/models/payment.model';
+
+// Use Cases
+import { ListAvailableProductsUseCase } from './useCases/listAvailableProducts.useCase';
+import { CreateStripeSubscriptionUseCase } from './useCases/createStripeSubscription.useCase';
+import { UpdateStripeSubscriptionUseCase } from './useCases/updateStripeSubscription.useCase';
+import { SyncStripeSubscriptionUseCase } from './useCases/syncStripeSubscription.useCase';
+import { ProcessStripeInvoicePaymentUseCase } from './useCases/processStripeInvoicePayment.useCase';
+
+// Controllers
 import { ListProductsController } from './controllers/listProducts.controlelr';
+import { ActivateSubscriptionController } from './controllers/activateSubscription.controller';
+import { UpdateSubscriptionProductsController } from './controllers/updateSubscriptionProducts.controller';
+import { StripeWebhookController } from './controllers/webhook.controller';
 
 @Module({
-  imports: [],
+  imports: [
+    SequelizeModule.forFeature([
+      Product,
+      Subscription,
+      SubscriptionProduct,
+      Organization,
+      OrganizationMember,
+      User,
+      Payment,
+    ]),
+  ],
   providers: [
     {
       provide: 'STRIPE_CLIENT',
-      useFactory: () => {
-        return new Stripe(
-          'sk_test_51SJgSyBaW9cTzlz40U5R3HEfbk9fBqadCUZQhSUtswfBxrOUcyxvAwPtS6uUPOPRHsmFs6MaRfYBhFmOlXKDqZkc00l7CDgvwH',
-        );
+      useFactory: (configService: ConfigService) => {
+        const apiKey = configService.get<string>('STRIPE_SECRET_KEY');
+        if (!apiKey) {
+          throw new Error('STRIPE_SECRET_KEY is not configured');
+        }
+        return new Stripe(apiKey, {
+          apiVersion: '2025-09-30.clover',
+        });
       },
+      inject: [ConfigService],
     },
-    StripeListProductsUseCase,
+    ListAvailableProductsUseCase,
+    CreateStripeSubscriptionUseCase,
+    UpdateStripeSubscriptionUseCase,
+    SyncStripeSubscriptionUseCase,
+    ProcessStripeInvoicePaymentUseCase,
   ],
-  controllers: [ListProductsController],
+  controllers: [
+    ListProductsController,
+    ActivateSubscriptionController,
+    UpdateSubscriptionProductsController,
+    StripeWebhookController,
+  ],
+  exports: [
+    CreateStripeSubscriptionUseCase,
+    UpdateStripeSubscriptionUseCase,
+    SyncStripeSubscriptionUseCase,
+  ],
 })
 export class StripeModule {}

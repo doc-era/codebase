@@ -1,0 +1,182 @@
+"use client";
+
+import { useState } from "react";
+import { useParams } from "next/navigation";
+import { useAvailableProductsQuery } from "@/hooks/api/stripe/use-available-products.query";
+import { useUpdateSubscriptionProductsMutation } from "@/hooks/api/stripe/use-update-subscription-products.mutation";
+import { useSubscriptionQuery } from "@/hooks/api/organizations/subscriptions/use-subscription.query";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Check, Plus, X, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+
+export function StripeProductsManager() {
+  const params = useParams();
+  const orgId = params.orgId as string;
+  const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
+
+  const { data: products, isLoading: loadingProducts } =
+    useAvailableProductsQuery(orgId);
+  const { data: subscription, isLoading: loadingSubscription } =
+    useSubscriptionQuery(orgId);
+  const updateProducts = useUpdateSubscriptionProductsMutation();
+
+  const isLoading = loadingProducts || loadingSubscription;
+
+  console.log(subscription?.products);
+  // Get active product IDs from subscription
+  const activeProductIds = new Set(
+    subscription?.products?.map((sp) => sp.id) || []
+  );
+
+  const handleToggleProduct = async (productId: string, isActive: boolean) => {
+    setLoadingProductId(productId);
+
+    try {
+      await updateProducts.mutateAsync({
+        organizationId: orgId,
+        productIdsToAdd: isActive ? [] : [productId],
+        productIdsToRemove: isActive ? [productId] : [],
+      });
+
+      toast.success(
+        isActive
+          ? "Produto removido da assinatura"
+          : "Produto adicionado à assinatura"
+      );
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error && "response" in error
+          ? (error as { response?: { data?: { message?: string } } }).response
+              ?.data?.message
+          : undefined;
+      toast.error(errorMessage || "Erro ao atualizar assinatura");
+    } finally {
+      setLoadingProductId(null);
+    }
+  };
+
+  const formatPrice = (amount: number, currency: string) => {
+    return new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: currency.toUpperCase(),
+    }).format(amount);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-[200px] w-full" />
+        <Skeleton className="h-[200px] w-full" />
+        <Skeleton className="h-[200px] w-full" />
+      </div>
+    );
+  }
+
+  if (!products || products.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Produtos Disponíveis</CardTitle>
+          <CardDescription>
+            Nenhum produto disponível no momento
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-2xl font-bold">Produtos Disponíveis</h2>
+        <p className="text-muted-foreground">
+          Adicione ou remova produtos da sua assinatura
+        </p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {products.map((product) => {
+          const isActive = activeProductIds.has(product.id);
+          const isLoading = loadingProductId === product.id;
+
+          return (
+            <Card key={product.id} className="relative justify-between">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-xl">{product.name}</CardTitle>
+                    {product.stripePrice && (
+                      <div className="mt-2">
+                        <span className="text-2xl font-bold">
+                          {formatPrice(
+                            product.price,
+                            product.stripePrice.currency
+                          )}
+                        </span>
+                        {product.stripePrice.recurring && (
+                          <span className="text-muted-foreground">
+                            /
+                            {product.stripePrice.recurring.interval === "month"
+                              ? "mês"
+                              : "ano"}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {isActive && (
+                    <Badge variant="default" className="shrink-0">
+                      <Check className="mr-1 h-3 w-3" />
+                      Ativo
+                    </Badge>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                  {product.description}
+                </p>
+                <Button
+                  onClick={() => handleToggleProduct(product.id, isActive)}
+                  disabled={
+                    isLoading || product.slug === "gestao-de-documentos"
+                  }
+                  variant={isActive ? "outline" : "default"}
+                  className="w-full"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Processando...
+                    </>
+                  ) : product.slug === "gestao-de-documentos" ? (
+                    <>Não pode ser removido</>
+                  ) : isActive ? (
+                    <>
+                      <X className="mr-2 h-4 w-4" />
+                      Remover
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Adicionar
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

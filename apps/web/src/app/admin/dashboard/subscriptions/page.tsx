@@ -19,13 +19,13 @@ import { SubscriptionStatus } from "@/types/subscription";
 export default function AdminSubscriptionsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<SubscriptionStatus | undefined>();
+  const [status, setStatus] = useState<string>("all");
 
   const { data, isLoading } = useListSubscriptionsQuery({
     page,
     limit: 10,
     search: search || undefined,
-    status,
+    status: status === "all" ? undefined : (status as SubscriptionStatus),
   });
 
   return (
@@ -48,17 +48,12 @@ export default function AdminSubscriptionsPage() {
             onChange={(e) => setSearch(e.target.value)}
             className="max-w-sm"
           />
-          <Select
-            value={status || ""}
-            onValueChange={(value) =>
-              setStatus(value ? (value as SubscriptionStatus) : undefined)
-            }
-          >
+          <Select value={status} onValueChange={setStatus}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Todos</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
               <SelectItem value="trial">Trial</SelectItem>
               <SelectItem value="active">Ativa</SelectItem>
               <SelectItem value="past_due">Vencida</SelectItem>

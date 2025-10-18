@@ -6,7 +6,7 @@ export type SubscriptionStatus =
   | "past_due"
   | "canceled"
   | "paused";
-export type PaymentProvider = "pagarme" | null;
+export type PaymentProvider = "pagarme" | "stripe" | null;
 export type PaymentStatus =
   | "pending"
   | "paid"
@@ -20,12 +20,14 @@ export interface Subscription {
   status: SubscriptionStatus;
   paymentProvider: PaymentProvider;
   providerSubscriptionId: string | null;
+  stripeCustomerId?: string | null;
   trialStartsAt: string | null;
   trialEndsAt: string | null;
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
   canceledAt: string | null;
   products?: ProductWithSubscriptionData[];
+  subscriptionProducts?: SubscriptionProduct[];
   organization?: {
     id: string;
     name: string;
@@ -40,7 +42,7 @@ export interface SubscriptionProduct {
   id: string;
   subscriptionId: string;
   productId: string;
-  product: Product;
+  product?: Product;
   quantity: number;
   addedAt: string;
   removedAt: string | null;

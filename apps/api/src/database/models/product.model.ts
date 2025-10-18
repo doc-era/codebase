@@ -21,6 +21,8 @@ export interface ProductAttributes {
   price: number;
   currency: string;
   isAvailable: boolean;
+  stripeProductId?: string | null;
+  stripePriceId?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -103,6 +105,14 @@ export class Product extends Model<ProductAttributes> {
     defaultValue: true,
   })
   isAvailable!: boolean;
+
+  @AllowNull(true)
+  @Column(DataType.STRING(255))
+  stripeProductId!: string | null;
+
+  @AllowNull(true)
+  @Column(DataType.STRING(255))
+  stripePriceId!: string | null;
 
   @CreatedAt
   @Column(DataType.DATE)

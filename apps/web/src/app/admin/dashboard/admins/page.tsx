@@ -133,7 +133,6 @@ export default function AdminsListPage() {
     canEdit: canEditAdmins,
     canDelete: canDeleteAdmins,
   });
-  console.log(data);
 
   const table = useReactTable({
     data: data?.data || [],

@@ -5,6 +5,7 @@ import { AdminsModule } from './modules/admins/admins.module';
 import { AdminProductsModule } from './modules/products/products.module';
 import { AdminSubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { AdminPaymentsModule } from './modules/payments/payments.module';
+import { AdminStripeModule } from './modules/stripe/stripe.module';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { Admin } from '../../database/models/admin.model';
 
@@ -17,6 +18,7 @@ import { Admin } from '../../database/models/admin.model';
     AdminProductsModule,
     AdminSubscriptionsModule,
     AdminPaymentsModule,
+    AdminStripeModule,
   ],
   controllers: [],
   providers: [],

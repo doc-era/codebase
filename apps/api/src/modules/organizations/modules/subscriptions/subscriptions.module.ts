@@ -4,6 +4,7 @@ import Subscription from '../../../../database/models/subscription.model';
 import Product from '../../../../database/models/product.model';
 import SubscriptionProduct from '../../../../database/models/subscription-product.model';
 import Organization from '../../../../database/models/organization.model';
+import OrganizationMember from '../../../../database/models/organization-member.model';
 
 // Use Cases
 import { CreateSubscriptionUseCase } from './useCases/create-subscription.useCase';
@@ -15,7 +16,9 @@ import { RemoveProductFromSubscriptionUseCase } from './useCases/remove-product-
 import { GetSubscriptionController } from './controllers/get-subscription.controller';
 import { AddProductController } from './controllers/add-product.controller';
 import { RemoveProductController } from './controllers/remove-product.controller';
-import OrganizationMember from '../../../../database/models/organization-member.model';
+
+// Modules
+import { StripeModule } from '../stripe/stripe.module';
 
 @Module({
   imports: [
@@ -26,6 +29,7 @@ import OrganizationMember from '../../../../database/models/organization-member.
       Organization,
       OrganizationMember,
     ]),
+    StripeModule,
   ],
   providers: [
     CreateSubscriptionUseCase,
