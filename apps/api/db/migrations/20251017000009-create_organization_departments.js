@@ -58,3 +58,4 @@ module.exports = {
     await queryInterface.dropTable('organization_departments');
   },
 };
+

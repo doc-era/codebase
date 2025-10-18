@@ -51,3 +51,4 @@ import { AssignMemberDepartmentsController } from './controllers/assign-member-d
   exports: [InitializeOrganizationDepartmentsUseCase],
 })
 export class DepartmentsModule {}
+

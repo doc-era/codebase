@@ -23,3 +23,4 @@ export class CreateDepartmentDto {
   @MaxLength(500)
   description?: string;
 }
+

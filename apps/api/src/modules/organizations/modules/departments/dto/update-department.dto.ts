@@ -24,3 +24,4 @@ export class UpdateDepartmentDto {
   @MaxLength(500)
   description?: string;
 }
+

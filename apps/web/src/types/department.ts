@@ -44,3 +44,4 @@ export interface UpdateDepartmentData {
 export interface AssignMemberDepartmentsData {
   departmentIds: string[];
 }
+

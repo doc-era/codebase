@@ -63,3 +63,4 @@ export function DeleteDepartmentDialog({
     </AlertDialog>
   );
 }
+
