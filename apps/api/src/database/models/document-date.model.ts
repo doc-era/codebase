@@ -10,9 +10,11 @@ import {
   UpdatedAt,
   ForeignKey,
   BelongsTo,
+  HasMany,
 } from 'sequelize-typescript';
 import Document from './document.model';
 import User from './user.model';
+import DocumentDateNotification from './document-date-notification.model';
 
 export interface DocumentDateAttributes {
   id: string;
@@ -110,6 +112,9 @@ export class DocumentDate extends Model<DocumentDateAttributes> {
 
   @BelongsTo(() => User, 'resolvedByUserId')
   resolvedBy?: User;
+
+  @HasMany(() => DocumentDateNotification)
+  notifications!: DocumentDateNotification[];
 }
 
 export default DocumentDate;

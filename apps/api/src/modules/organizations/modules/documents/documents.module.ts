@@ -9,6 +9,7 @@ import Document from '../../../../database/models/document.model';
 import DocumentFolder from '../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../database/models/document-version.model';
 import DocumentDate from '../../../../database/models/document-date.model';
+import DocumentDateNotification from '../../../../database/models/document-date-notification.model';
 import DocumentDepartment from '../../../../database/models/document-department.model';
 import DocumentFolderDepartment from '../../../../database/models/document-folder-department.model';
 import OrganizationDepartment from '../../../../database/models/organization-department.model';
@@ -32,6 +33,12 @@ import { UpdateDocumentDateUseCase } from './useCases/dates/update-document-date
 import { DeleteDocumentDateUseCase } from './useCases/dates/delete-document-date.useCase';
 import { ListDocumentDatesUseCase } from './useCases/dates/list-document-dates.useCase';
 import { ResolveDocumentDateUseCase } from './useCases/dates/resolve-document-date.useCase';
+
+// Use Cases - Date Notifications
+import { CreateDateNotificationUseCase } from './useCases/date-notifications/create-date-notification.useCase';
+import { ListDateNotificationsUseCase } from './useCases/date-notifications/list-date-notifications.useCase';
+import { UpdateDateNotificationUseCase } from './useCases/date-notifications/update-date-notification.useCase';
+import { DeleteDateNotificationUseCase } from './useCases/date-notifications/delete-date-notification.useCase';
 
 // Use Cases - Dashboard
 import { GetDashboardStatsUseCase } from './useCases/dashboard/get-dashboard-stats.useCase';
@@ -60,6 +67,12 @@ import { DeleteDocumentDateController } from './controllers/dates/delete-documen
 import { ListDocumentDatesController } from './controllers/dates/list-document-dates.controller';
 import { ResolveDocumentDateController } from './controllers/dates/resolve-document-date.controller';
 
+// Controllers - Date Notifications
+import { CreateDateNotificationController } from './controllers/date-notifications/create-date-notification.controller';
+import { ListDateNotificationsController } from './controllers/date-notifications/list-date-notifications.controller';
+import { UpdateDateNotificationController } from './controllers/date-notifications/update-date-notification.controller';
+import { DeleteDateNotificationController } from './controllers/date-notifications/delete-date-notification.controller';
+
 // Controllers - Dashboard
 import { GetDashboardStatsController } from './controllers/dashboard/get-dashboard-stats.controller';
 import { GetImportantDatesController } from './controllers/dashboard/get-important-dates.controller';
@@ -73,6 +86,7 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
       DocumentFolder,
       DocumentVersion,
       DocumentDate,
+      DocumentDateNotification,
       DocumentDepartment,
       DocumentFolderDepartment,
       OrganizationDepartment,
@@ -105,6 +119,12 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     DeleteDocumentDateController,
     ListDocumentDatesController,
     ResolveDocumentDateController,
+
+    // Date notification controllers
+    CreateDateNotificationController,
+    ListDateNotificationsController,
+    UpdateDateNotificationController,
+    DeleteDateNotificationController,
   ],
   providers: [
     // Folder use cases
@@ -124,6 +144,12 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     DeleteDocumentDateUseCase,
     ListDocumentDatesUseCase,
     ResolveDocumentDateUseCase,
+
+    // Date notification use cases
+    CreateDateNotificationUseCase,
+    ListDateNotificationsUseCase,
+    UpdateDateNotificationUseCase,
+    DeleteDateNotificationUseCase,
 
     // Dashboard use cases
     GetDashboardStatsUseCase,

@@ -27,6 +27,7 @@ import DocumentDepartment from './models/document-department.model';
 import DocumentVersion from './models/document-version.model';
 import { ConfigService } from '../shared/config/config.service';
 import DocumentDate from './models/document-date.model';
+import DocumentDateNotification from './models/document-date-notification.model';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import DocumentDate from './models/document-date.model';
             DocumentDepartment,
             DocumentVersion,
             DocumentDate,
+            DocumentDateNotification,
           ],
           synchronize: false, // We use migrations
         };

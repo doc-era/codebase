@@ -1,3 +1,11 @@
+export interface DateNotification {
+  id: string;
+  documentDateId: string;
+  notificationValue: number;
+  notificationUnit: "hours" | "days" | "months";
+  createdAt: string;
+}
+
 export interface DocumentDate {
   id: string;
   label: string;
@@ -16,6 +24,7 @@ export interface DocumentDate {
     lastName: string;
   };
   createdAt: string;
+  notifications?: DateNotification[];
 }
 
 export interface DocumentFolder {

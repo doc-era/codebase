@@ -1,0 +1,73 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { Transaction } from 'sequelize';
+import DocumentDateNotification from '../../../../../../database/models/document-date-notification.model';
+import DocumentDate from '../../../../../../database/models/document-date.model';
+import Document from '../../../../../../database/models/document.model';
+import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
+
+type Params = {
+  organizationId: string;
+  documentId: string;
+  dateId: string;
+  notificationId: string;
+};
+
+type Response = {
+  success: boolean;
+};
+
+@Injectable()
+export class DeleteDateNotificationUseCase
+  implements IUseCase<Params, Response>
+{
+  constructor(
+    @InjectModel(DocumentDateNotification)
+    private readonly notificationModel: typeof DocumentDateNotification,
+    @InjectModel(DocumentDate)
+    private readonly documentDateModel: typeof DocumentDate,
+    @InjectModel(Document)
+    private readonly documentModel: typeof Document,
+  ) {}
+
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    const { organizationId, documentId, dateId, notificationId } = params;
+
+    // Validate document exists and belongs to organization
+    const document = await this.documentModel.findOne({
+      where: { id: documentId, organizationId },
+      transaction,
+    });
+
+    if (!document) {
+      throw new NotFoundException('Documento não encontrado');
+    }
+
+    // Validate document date exists and belongs to document
+    const documentDate = await this.documentDateModel.findOne({
+      where: { id: dateId, documentId },
+      transaction,
+    });
+
+    if (!documentDate) {
+      throw new NotFoundException('Data do documento não encontrada');
+    }
+
+    // Find and delete the notification
+    const notification = await this.notificationModel.findOne({
+      where: { id: notificationId, documentDateId: dateId },
+      transaction,
+    });
+
+    if (!notification) {
+      throw new NotFoundException('Notificação não encontrada');
+    }
+
+    await notification.destroy({ transaction });
+
+    return { success: true };
+  }
+}

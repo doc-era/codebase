@@ -57,6 +57,7 @@ import { useDeleteDocumentDateMutation } from "@/hooks/api/documents/dates/use-d
 import { useListDocumentDatesQuery } from "@/hooks/api/documents/dates/use-list-document-dates.query";
 import { DocumentPreviewDialog } from "./DocumentPreviewDialog";
 import { UploadVersionDialog } from "./UploadVersionDialog";
+import { DateNotificationsManager } from "./DateNotificationsManager";
 import { EditDocumentDialog } from "./EditDocumentDialog";
 import { ResolveDateDialog } from "./ResolveDateDialog";
 import {
@@ -440,6 +441,17 @@ export function DocumentDetailsPanel({
                                   )}
                                 </Tooltip>
                               </TooltipProvider>
+                            )}
+
+                            {/* Notifications for non-resolved dates */}
+                            {!date.resolved && (
+                              <div className="mt-3 pt-3 border-t">
+                                <DateNotificationsManager
+                                  organizationId={orgId as string}
+                                  documentId={selectedNode.id}
+                                  dateId={date.id}
+                                />
+                              </div>
                             )}
                           </div>
 
