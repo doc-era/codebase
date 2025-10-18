@@ -33,6 +33,12 @@ import { DeleteDocumentDateUseCase } from './useCases/dates/delete-document-date
 import { ListDocumentDatesUseCase } from './useCases/dates/list-document-dates.useCase';
 import { ResolveDocumentDateUseCase } from './useCases/dates/resolve-document-date.useCase';
 
+// Use Cases - Dashboard
+import { GetDashboardStatsUseCase } from './useCases/dashboard/get-dashboard-stats.useCase';
+import { GetImportantDatesUseCase } from './useCases/dashboard/get-important-dates.useCase';
+import { GetRecentActivitiesUseCase } from './useCases/dashboard/get-recent-activities.useCase';
+import { GetDashboardChartsUseCase } from './useCases/dashboard/get-dashboard-charts.useCase';
+
 // Use Cases - Access Control
 import { CheckDocumentAccessUseCase } from './useCases/check-document-access.useCase';
 
@@ -53,6 +59,12 @@ import { UpdateDocumentDateController } from './controllers/dates/update-documen
 import { DeleteDocumentDateController } from './controllers/dates/delete-document-date.controller';
 import { ListDocumentDatesController } from './controllers/dates/list-document-dates.controller';
 import { ResolveDocumentDateController } from './controllers/dates/resolve-document-date.controller';
+
+// Controllers - Dashboard
+import { GetDashboardStatsController } from './controllers/dashboard/get-dashboard-stats.controller';
+import { GetImportantDatesController } from './controllers/dashboard/get-important-dates.controller';
+import { GetRecentActivitiesController } from './controllers/dashboard/get-recent-activities.controller';
+import { GetDashboardChartsController } from './controllers/dashboard/get-dashboard-charts.controller';
 
 @Module({
   imports: [
@@ -81,6 +93,12 @@ import { ResolveDocumentDateController } from './controllers/dates/resolve-docum
     UploadVersionController,
     DeleteVersionController,
 
+    // Dashboard controllers
+    GetDashboardStatsController,
+    GetImportantDatesController,
+    GetRecentActivitiesController,
+    GetDashboardChartsController,
+
     // Date controllers
     CreateDocumentDateController,
     UpdateDocumentDateController,
@@ -106,6 +124,12 @@ import { ResolveDocumentDateController } from './controllers/dates/resolve-docum
     DeleteDocumentDateUseCase,
     ListDocumentDatesUseCase,
     ResolveDocumentDateUseCase,
+
+    // Dashboard use cases
+    GetDashboardStatsUseCase,
+    GetImportantDatesUseCase,
+    GetRecentActivitiesUseCase,
+    GetDashboardChartsUseCase,
 
     // Access control
     CheckDocumentAccessUseCase,

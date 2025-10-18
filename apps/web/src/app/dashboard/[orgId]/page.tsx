@@ -1,89 +1,85 @@
 "use client";
 
-import { useOrganization } from "@/contexts/OrganizationContext";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Users, Shield, Building2 } from "lucide-react";
+import { useParams } from "next/navigation";
+import { FileText, Folder, AlertCircle, HardDrive } from "lucide-react";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { StatCard } from "@/components/dashboard/StatCard";
+import { OverdueDatesCard } from "@/components/dashboard/OverdueDatesCard";
+import { UpcomingDatesCard } from "@/components/dashboard/UpcomingDatesCard";
+import { RecentActivitiesCard } from "@/components/dashboard/RecentActivitiesCard";
+import { DocumentsChartCard } from "@/components/dashboard/DocumentsChartCard";
+import { DatesStatusCard } from "@/components/dashboard/DatesStatusCard";
+import { DocumentsByDepartmentCard } from "@/components/dashboard/DocumentsByDepartmentCard";
+import { useDashboardStatsQuery } from "@/hooks/api/dashboard/use-dashboard-stats.query";
+import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
+import { formatBytes } from "@/lib/utils";
 
 export default function DashboardPage() {
-  const { currentOrganization, currentPermissions } = useOrganization();
+  const { orgId } = useParams();
 
-  if (!currentOrganization) {
-    return null;
-  }
+  const { data: stats, isLoading: isLoadingStats } = useDashboardStatsQuery({
+    organizationId: orgId as string,
+  });
+
+  const { data: overdueDates } = useImportantDatesQuery({
+    organizationId: orgId as string,
+    type: "overdue",
+    limit: 100, // Get all to count
+  });
+
+  const overdueCount = overdueDates?.dates?.length || 0;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Bem-vindo à sua organização: {currentOrganization.name}
-        </p>
+      {/* Header com Quick Actions */}
+      <DashboardHeader overdueCount={overdueCount} />
+
+      {/* Grid de Estatísticas (4 cards) */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          icon={FileText}
+          title="Documentos"
+          value={isLoadingStats ? "..." : stats?.totalDocuments || 0}
+          subtitle={
+            stats?.recentDocuments
+              ? `${stats.recentDocuments} adicionados nos últimos 7 dias`
+              : undefined
+          }
+        />
+        <StatCard
+          icon={Folder}
+          title="Pastas"
+          value={isLoadingStats ? "..." : stats?.totalFolders || 0}
+        />
+        <StatCard
+          icon={AlertCircle}
+          title="Datas Vencidas"
+          value={overdueCount}
+          alert={overdueCount > 0}
+        />
+        <StatCard
+          icon={HardDrive}
+          title="Armazenamento"
+          value={isLoadingStats ? "..." : formatBytes(stats?.storageUsed || 0)}
+        />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Organização</CardTitle>
-            <Building2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{currentOrganization.name}</div>
-            <p className="text-xs text-muted-foreground">
-              ID: {currentOrganization.id}
-            </p>
-          </CardContent>
-        </Card>
+      {/* Grid 2 colunas */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Coluna Esquerda */}
+        <div className="space-y-4">
+          <OverdueDatesCard />
+          <UpcomingDatesCard />
+          <RecentActivitiesCard />
+        </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Conjuntos de Permissões
-            </CardTitle>
-            <Shield className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {currentOrganization.permissionSets.length}
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1">
-              {currentOrganization.permissionSets.map((set) => (
-                <Badge key={set.id} variant="secondary" className="text-xs">
-                  {set.name}
-                </Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Permissões</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {currentPermissions.length}
-            </div>
-            <p className="text-xs text-muted-foreground">Permissões ativas</p>
-          </CardContent>
-        </Card>
+        {/* Coluna Direita */}
+        <div className="space-y-4">
+          <DocumentsChartCard />
+          <DatesStatusCard />
+          <DocumentsByDepartmentCard />
+        </div>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Suas Permissões</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-2">
-            {currentPermissions.map((permission) => (
-              <Badge key={permission} variant="outline">
-                {permission}
-              </Badge>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
