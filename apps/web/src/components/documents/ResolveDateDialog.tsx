@@ -17,7 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { parseDate } from "@/lib/utils";
+import { parseDate } from "@/lib/baseUtils";
 import { DocumentDate } from "@/types/document";
 import { useResolveDocumentDateMutation } from "@/hooks/api/documents/dates/use-resolve-document-date.mutation";
 

@@ -5,9 +5,10 @@ import { Activity, FileText, Upload, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useParams } from "next/navigation";
 import { useRecentActivitiesQuery } from "@/hooks/api/dashboard/use-recent-activities.query";
-import { getDocumentUrl } from "@/lib/utils";
+import { getDocumentUrl } from "@/lib/baseUtils";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { RecentActivity } from "../../types/dashboard";
 
 export function RecentActivitiesCard() {
   const { orgId } = useParams();
@@ -31,7 +32,7 @@ export function RecentActivitiesCard() {
     }
   };
 
-  const getActivityText = (activity: any) => {
+  const getActivityText = (activity: RecentActivity) => {
     const user = `${activity.user.firstName} ${activity.user.lastName}`;
     switch (activity.type) {
       case "document_created":

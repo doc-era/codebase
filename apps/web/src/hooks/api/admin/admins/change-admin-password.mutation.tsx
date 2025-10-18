@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAdminAxios } from "../../useAdminAxios";
 import { toast } from "sonner";
+import { AxiosError } from "axios";
 
 type ChangePasswordData = {
   adminId: string;
@@ -21,8 +22,11 @@ export const useChangeAdminPasswordMutation = () => {
     onSuccess: () => {
       toast.success("Senha alterada com sucesso!");
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || "Erro ao alterar senha");
+    onError: (error: unknown) => {
+      toast.error(
+        (error as AxiosError<{ message: string }>)?.response?.data?.message ||
+          "Erro ao alterar senha"
+      );
     },
   });
 };

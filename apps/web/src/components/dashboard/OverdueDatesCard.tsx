@@ -7,10 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useParams } from "next/navigation";
 import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
-import { getDocumentUrl } from "@/lib/utils";
+import { getDocumentUrl } from "@/lib/baseUtils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { parseDate } from "@/lib/utils";
+import { parseDate } from "@/lib/baseUtils";
 
 export function OverdueDatesCard() {
   const { orgId } = useParams();

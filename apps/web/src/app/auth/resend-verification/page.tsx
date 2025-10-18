@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, Mail, CheckCircle2, AlertCircle } from "lucide-react";
 import Link from "next/link";
+import { AxiosError } from "axios";
 
 const formSchema = z.object({
   email: z.string().min(1, "Email é obrigatório").email("Email inválido"),
@@ -39,16 +40,14 @@ export default function ResendVerificationPage() {
 
   const onSubmit = async (data: FormData) => {
     setSuccessMessage(null);
-    try {
-      const response = await resendMutation.mutateAsync(data);
-      setSuccessMessage(response.message);
-    } catch (error) {
-      // Error is handled by the mutation
-    }
+
+    const response = await resendMutation.mutateAsync(data);
+    setSuccessMessage(response.message);
   };
 
   const errorMessage = resendMutation.isError
-    ? (resendMutation.error as any)?.response?.data?.message ||
+    ? (resendMutation.error as AxiosError<{ message: string }>)?.response?.data
+        ?.message ||
       resendMutation.error?.message ||
       "Erro ao enviar email"
     : null;

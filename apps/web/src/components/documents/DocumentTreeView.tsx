@@ -55,6 +55,7 @@ export function DocumentTreeView({
         onExpandedChange([...new Set([...expandedIds, ...foldersToExpand])]);
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, data]);
 
   if (isLoading) {

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useAdminAxios } from "../../useAdminAxios";
 import { toast } from "sonner";
+import { AxiosError } from "axios";
 
 type CreateAdminData = {
   email: string;
@@ -41,9 +42,10 @@ export const useCreateAdminMutation = () => {
       toast.success("Administrador criado com sucesso!");
       router.push(`/admin/dashboard/admins/${data.id}`);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(
-        error.response?.data?.message || "Erro ao criar administrador"
+        (error as AxiosError<{ message: string }>)?.response?.data?.message ||
+          "Erro ao criar administrador"
       );
     },
   });

@@ -42,10 +42,7 @@ export const createAdminColumns = (
   {
     id: "avatar",
     header: "",
-    cell: ({ row }) => {
-      const admin = row.original;
-      const initials =
-        `${admin.firstName[0]}${admin.lastName[0]}`.toUpperCase();
+    cell: () => {
       return (
         <Avatar className="h-8 w-8">
           <AvatarFallback className="bg-primary/10 text-primary">
@@ -173,7 +170,9 @@ export const createAdminColumns = (
               Ver detalhes
             </DropdownMenuItem>
             {config.canEdit && config.onChangePassword && (
-              <DropdownMenuItem onClick={() => config.onChangePassword(admin)}>
+              <DropdownMenuItem
+                onClick={() => config.onChangePassword?.(admin)}
+              >
                 <KeyRound className="mr-2 h-4 w-4" />
                 Alterar senha
               </DropdownMenuItem>
@@ -182,7 +181,7 @@ export const createAdminColumns = (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={() => config.onDelete(admin)}
+                  onClick={() => config.onDelete?.(admin)}
                   className="text-destructive"
                 >
                   <Trash2 className="mr-2 h-4 w-4" />

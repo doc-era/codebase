@@ -12,7 +12,7 @@ import { DatesStatusCard } from "@/components/dashboard/DatesStatusCard";
 import { DocumentsByDepartmentCard } from "@/components/dashboard/DocumentsByDepartmentCard";
 import { useDashboardStatsQuery } from "@/hooks/api/dashboard/use-dashboard-stats.query";
 import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
-import { formatBytes } from "@/lib/utils";
+import { formatBytes } from "@/lib/baseUtils";
 
 export default function DashboardPage() {
   const { orgId } = useParams();

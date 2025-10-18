@@ -1,6 +1,7 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { AxiosError } from "axios";
 
 type UpdateOrganizationData = {
   name: string;
@@ -13,7 +14,6 @@ type UpdateOrganizationResponse = {
 
 export const useUpdateOrganizationMutation = (orgId: string) => {
   const axios = useAxios();
-  const queryClient = useQueryClient();
 
   return useMutation<UpdateOrganizationResponse, Error, UpdateOrganizationData>(
     {
@@ -24,9 +24,10 @@ export const useUpdateOrganizationMutation = (orgId: string) => {
       onSuccess: () => {
         toast.success("Organização atualizada com sucesso!");
       },
-      onError: (error: any) => {
+      onError: (error: unknown) => {
         toast.error(
-          error.response?.data?.message || "Erro ao atualizar organização"
+          (error as AxiosError<{ message: string }>)?.response?.data?.message ||
+            "Erro ao atualizar organização"
         );
       },
     }

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, CheckCircle2, XCircle, Mail } from "lucide-react";
 import Link from "next/link";
+import { AxiosError } from "axios";
 
 function ConfirmEmailContent() {
   const searchParams = useSearchParams();
@@ -26,6 +27,7 @@ function ConfirmEmailContent() {
     if (token) {
       confirmEmailMutation.mutate({ token });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   useEffect(() => {
@@ -100,7 +102,8 @@ function ConfirmEmailContent() {
 
   if (confirmEmailMutation.isError) {
     const errorMessage =
-      (confirmEmailMutation.error as any)?.response?.data?.message ||
+      (confirmEmailMutation.error as AxiosError<{ message: string }>)?.response
+        ?.data?.message ||
       confirmEmailMutation.error?.message ||
       "Erro ao confirmar email";
 

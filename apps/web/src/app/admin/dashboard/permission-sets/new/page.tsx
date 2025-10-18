@@ -39,7 +39,7 @@ const formSchema = z.object({
     .string()
     .min(3, "Descrição deve ter pelo menos 3 caracteres")
     .max(255, "Descrição não pode exceder 255 caracteres"),
-  isActive: z.boolean().default(true),
+  isActive: z.boolean(),
 });
 
 type FormData = z.infer<typeof formSchema>;

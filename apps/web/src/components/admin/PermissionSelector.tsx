@@ -29,18 +29,6 @@ export function PermissionSelector({
 }: PermissionSelectorProps) {
   const [search, setSearch] = useState("");
 
-  // Group permissions by resource
-  const groupedPermissions = useMemo(() => {
-    const groups: Record<string, Permission[]> = {};
-    availablePermissions.forEach((permission) => {
-      if (!groups[permission.resource]) {
-        groups[permission.resource] = [];
-      }
-      groups[permission.resource].push(permission);
-    });
-    return groups;
-  }, [availablePermissions]);
-
   // Filter permissions based on search
   const filteredPermissions = useMemo(() => {
     if (!search) return availablePermissions;

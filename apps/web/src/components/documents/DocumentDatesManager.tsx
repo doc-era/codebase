@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
-import { parseDate } from "@/lib/utils";
+import { parseDate } from "@/lib/baseUtils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 

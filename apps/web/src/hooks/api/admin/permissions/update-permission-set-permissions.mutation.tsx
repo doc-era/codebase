@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAdminAxios } from "../../useAdminAxios";
 import { toast } from "sonner";
+import { AxiosError } from "axios";
 
 type UpdatePermissionsData = {
   permissionSetId: string;
@@ -23,9 +24,10 @@ export const useUpdatePermissionSetPermissionsMutation = () => {
       });
       toast.success("Permissões atualizadas com sucesso!");
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(
-        error.response?.data?.message || "Erro ao atualizar permissões"
+        (error as AxiosError<{ message: string }>)?.response?.data?.message ||
+          "Erro ao atualizar permissões"
       );
     },
   });

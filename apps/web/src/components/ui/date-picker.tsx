@@ -12,7 +12,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { cn, parseDate, formatDateToString } from "@/lib/utils";
+import { parseDate, formatDateToString } from "@/lib/baseUtils";
+import { cn } from "@/lib/utils";
 
 interface DatePickerProps {
   value?: string; // formato YYYY-MM-DD

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useAdminAxios } from "../../useAdminAxios";
 import { toast } from "sonner";
+import { AxiosError } from "axios";
 
 export const useDeletePermissionSetMutation = () => {
   const axios = useAdminAxios();
@@ -17,8 +18,11 @@ export const useDeletePermissionSetMutation = () => {
       toast.success("Conjunto excluído com sucesso!");
       router.push("/admin/dashboard/permission-sets");
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || "Erro ao excluir conjunto");
+    onError: (error: unknown) => {
+      toast.error(
+        (error as AxiosError<{ message: string }>)?.response?.data?.message ||
+          "Erro ao excluir conjunto"
+      );
     },
   });
 };

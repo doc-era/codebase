@@ -53,23 +53,19 @@ export function UploadVersionDialog({
       return;
     }
 
-    try {
-      // First upload file to storage
-      const uploadResult = await uploadFileMutation.mutateAsync(selectedFile);
+    // First upload file to storage
+    const uploadResult = await uploadFileMutation.mutateAsync(selectedFile);
 
-      // Then create new version with uploaded file
-      await uploadVersionMutation.mutateAsync({
-        storageFileId: uploadResult.id,
-        uploadNotes: uploadNotes || undefined,
-      });
+    // Then create new version with uploaded file
+    await uploadVersionMutation.mutateAsync({
+      storageFileId: uploadResult.id,
+      uploadNotes: uploadNotes || undefined,
+    });
 
-      // Reset and close
-      setSelectedFile(null);
-      setUploadNotes("");
-      onOpenChange(false);
-    } catch (error) {
-      // Errors handled by mutations
-    }
+    // Reset and close
+    setSelectedFile(null);
+    setUploadNotes("");
+    onOpenChange(false);
   };
 
   const handleClose = () => {

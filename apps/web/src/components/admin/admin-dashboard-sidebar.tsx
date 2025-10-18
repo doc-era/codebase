@@ -109,7 +109,7 @@ function NavigationContent({ pathname }: { pathname: string }) {
       {navigationItems.map((section) => {
         // Filter items that have at least one visible item
         const visibleItems = section.items.filter(
-          (item) => item.alwaysVisible || item.permission
+          (item) => "alwaysVisible" in item || "permission" in item
         );
 
         if (visibleItems.length === 0) return null;
@@ -138,12 +138,12 @@ function NavigationContent({ pathname }: { pathname: string }) {
                 );
 
                 // Always show items marked as alwaysVisible
-                if (item.alwaysVisible) {
+                if ("alwaysVisible" in item && item.alwaysVisible) {
                   return navButton;
                 }
 
                 // Wrap with permission guard for items with permission requirements
-                if (item.permission) {
+                if ("permission" in item && item.permission) {
                   return (
                     <PermissionGuard
                       key={item.href}

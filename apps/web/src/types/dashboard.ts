@@ -29,7 +29,7 @@ export interface RecentActivity {
     firstName: string;
     lastName: string;
   };
-  metadata?: any;
+  metadata?: Record<string, unknown>;
 }
 
 export interface DashboardCharts {

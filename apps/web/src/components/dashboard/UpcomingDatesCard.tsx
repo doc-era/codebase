@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useParams } from "next/navigation";
 import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
-import { getDocumentUrl, parseDate, getDateUrgency } from "@/lib/utils";
+import { getDocumentUrl, parseDate, getDateUrgency } from "@/lib/baseUtils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 

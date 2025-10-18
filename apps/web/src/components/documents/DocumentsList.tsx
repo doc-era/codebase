@@ -1,14 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import {
   Folder,
   FileText,
   MoreVertical,
   FolderOpen,
-  Users,
   Calendar,
-  Loader2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -233,7 +230,9 @@ function DocumentCard({
 
         {document.latestVersion && (
           <div className="text-xs text-muted-foreground mb-3">
-            <span className="font-medium">v{document.latestVersion.versionNumber}</span>
+            <span className="font-medium">
+              v{document.latestVersion.versionNumber}
+            </span>
             {" · "}
             {document.latestVersion.storageFile.originalName}
           </div>
@@ -264,4 +263,3 @@ function DocumentCard({
     </Card>
   );
 }
-

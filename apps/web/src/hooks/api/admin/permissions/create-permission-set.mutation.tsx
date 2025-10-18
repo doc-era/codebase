@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useAdminAxios } from "../../useAdminAxios";
 import { toast } from "sonner";
+import { AxiosError } from "axios";
 
 type CreatePermissionSetData = {
   name: string;
@@ -31,9 +32,10 @@ export const useCreatePermissionSetMutation = () => {
       toast.success("Conjunto de permissões criado com sucesso!");
       router.push(`/admin/dashboard/permission-sets/${data.id}`);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(
-        error.response?.data?.message || "Erro ao criar conjunto de permissões"
+        (error as AxiosError<{ message: string }>)?.response?.data?.message ||
+          "Erro ao criar conjunto de permissões"
       );
     },
   });

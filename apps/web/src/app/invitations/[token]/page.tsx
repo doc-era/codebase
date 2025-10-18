@@ -17,6 +17,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { useInvitationQuery } from "@/hooks/api/organizations/use-invitation.query";
 import { useAcceptInvitationMutation } from "@/hooks/api/organizations/use-accept-invitation.mutation";
+import { AxiosError } from "axios";
 
 export default function InvitationPage() {
   const params = useParams();
@@ -128,8 +129,8 @@ export default function InvitationPage() {
           {acceptMutation.error && (
             <Alert variant="destructive">
               <AlertDescription>
-                {(acceptMutation.error as any)?.response?.data?.message ||
-                  acceptMutation.error.message}
+                {(acceptMutation.error as AxiosError<{ message: string }>)
+                  ?.response?.data?.message || acceptMutation.error.message}
               </AlertDescription>
             </Alert>
           )}

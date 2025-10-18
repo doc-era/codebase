@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -10,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { useAdminPermissions } from "@/contexts/AdminPermissionsContext";
 import { usePermissionSetQuery } from "@/hooks/api/admin/permissions/use-permission-set.query";
 import { usePermissionsListQuery } from "@/hooks/api/admin/permissions/use-permissions-list.query";
-import { useAdminsListQuery } from "@/hooks/api/admin/use-admins-list.query";
 import { useUpdatePermissionSetMutation } from "@/hooks/api/admin/permissions/update-permission-set.mutation";
 import { useDeletePermissionSetMutation } from "@/hooks/api/admin/permissions/delete-permission-set.mutation";
 import { useUpdatePermissionSetPermissionsMutation } from "@/hooks/api/admin/permissions/update-permission-set-permissions.mutation";
@@ -19,15 +18,17 @@ import { DeleteConfirmationDialog } from "@/components/admin/DeleteConfirmationD
 import { PermissionSetInfoTab } from "@/components/admin/permission-sets/PermissionSetInfoTab";
 import { PermissionSetPermissionsTab } from "@/components/admin/permission-sets/PermissionSetPermissionsTab";
 import { PermissionSetAdminsTab } from "@/components/admin/permission-sets/PermissionSetAdminsTab";
+import { useAdminsListQuery } from "../../../../../hooks/api/admin/admins/use-admins-list.query";
 
 export default function PermissionSetConfigPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
   const router = useRouter();
   const { hasPermission, isLoading: permissionsLoading } =
     useAdminPermissions();
+  const { id } = use(params);
 
   const [selectedPermissionIds, setSelectedPermissionIds] = useState<string[]>(
     []
@@ -36,7 +37,7 @@ export default function PermissionSetConfigPage({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const { data: permissionSet, isLoading: isLoadingSet } =
-    usePermissionSetQuery(params.id);
+    usePermissionSetQuery(id);
   const { data: permissionsData, isLoading: isLoadingPermissions } =
     usePermissionsListQuery();
   const { data: adminsData, isLoading: isLoadingAdmins } = useAdminsListQuery();
@@ -66,25 +67,25 @@ export default function PermissionSetConfigPage({
     description: string;
     isActive: boolean;
   }) => {
-    updateBasicMutation.mutate({ id: params.id, ...data });
+    updateBasicMutation.mutate({ id, ...data });
   };
 
   const handleSavePermissions = () => {
     updatePermissionsMutation.mutate({
-      permissionSetId: params.id,
+      permissionSetId: id,
       permissionIds: selectedPermissionIds,
     });
   };
 
   const handleSaveAdmins = () => {
     updateAdminsMutation.mutate({
-      permissionSetId: params.id,
+      permissionSetId: id,
       adminIds: selectedAdminIds,
     });
   };
 
   const handleDelete = () => {
-    deleteMutation.mutate(params.id);
+    deleteMutation.mutate(id);
   };
 
   if (
@@ -105,7 +106,7 @@ export default function PermissionSetConfigPage({
   }
 
   const availablePermissions = permissionsData || [];
-  const availableAdmins = adminsData || [];
+  const availableAdmins = adminsData?.data || [];
   const originalPermissionIds = permissionSet.permissions.map((p) => p.id);
   const originalAdminIds = permissionSet.admins.map((a) => a.id);
 
@@ -179,7 +180,7 @@ export default function PermissionSetConfigPage({
         {/* Admins Tab */}
         <TabsContent value="admins" className="space-y-4">
           <PermissionSetAdminsTab
-            availableAdmins={availableAdmins}
+            availableAdmins={availableAdmins || []}
             selectedAdminIds={selectedAdminIds}
             originalAdminIds={originalAdminIds}
             onAdminsChange={setSelectedAdminIds}

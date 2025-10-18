@@ -18,5 +18,27 @@
     "lib": "@/lib",
     "hooks": "@/hooks"
   },
-  "registries": {}
+  "registries": {
+    "@ss-components": {
+      "url": "https://shadcnstudio.com/r/components/{name}.json",
+      "params": {
+        "email": "thiago@kairala.com.br",
+        "license_key": "4E8794C3-6903-4FC3-93DE-699AD1210C59"
+      }
+    },
+    "@ss-themes": {
+      "url": "https://shadcnstudio.com/r/themes/{name}.json",
+      "params": {
+        "email": "thiago@kairala.com.br",
+        "license_key": "4E8794C3-6903-4FC3-93DE-699AD1210C59"
+      }
+    },
+    "@ss-blocks": {
+      "url": "https://shadcnstudio.com/r/blocks/{name}.json",
+      "params": {
+        "email": "thiago@kairala.com.br",
+        "license_key": "4E8794C3-6903-4FC3-93DE-699AD1210C59"
+      }
+    }
+  }
 }

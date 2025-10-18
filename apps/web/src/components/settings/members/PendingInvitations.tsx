@@ -25,6 +25,7 @@ import {
 import { useInvitationsQuery } from "@/hooks/api/organizations/use-invitations.query";
 import { useCancelInvitationMutation } from "@/hooks/api/organizations/use-cancel-invitation.mutation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AxiosError } from "axios";
 
 type PendingInvitationsProps = {
   orgId: string;
@@ -143,8 +144,8 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
           {cancelMutation.error && (
             <Alert variant="destructive">
               <AlertDescription>
-                {(cancelMutation.error as any)?.response?.data?.message ||
-                  cancelMutation.error.message}
+                {(cancelMutation.error as AxiosError<{ message: string }>)
+                  ?.response?.data?.message || cancelMutation.error.message}
               </AlertDescription>
             </Alert>
           )}

@@ -94,6 +94,7 @@ export function DocumentPreviewDialog({
 
           {data?.url && isImage && (
             <div className="flex items-center justify-center p-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={data.url}
                 alt={fileName}

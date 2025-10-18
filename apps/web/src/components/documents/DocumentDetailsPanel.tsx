@@ -64,7 +64,7 @@ import {
   formatBytes,
   getDateUrgency,
   getDaysUntilDate,
-} from "@/lib/utils";
+} from "@/lib/baseUtils";
 
 interface DocumentDetailsPanelProps {
   selectedNode: TreeNode | null;

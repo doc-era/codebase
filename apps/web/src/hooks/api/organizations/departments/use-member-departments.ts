@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAxios } from "../../useAxios";
-import { DepartmentWithMembers } from "@/types/department";
+import { DepartmentMember, DepartmentWithMembers } from "@/types/department";
 
 interface UseMemberDepartmentsProps {
   organizationId: string;
@@ -27,7 +27,9 @@ export const useMemberDepartments = ({
         `/organizations/${organizationId}/departments?page=1&limit=100`
       );
 
-      const departmentIds = listResponse.data.departments.map((d: any) => d.id);
+      const departmentIds = listResponse.data.departments.map(
+        (d: DepartmentWithMembers) => d.id
+      );
 
       // Fetch each department's details to get members
       const departmentDetailsPromises = departmentIds.map((id: string) =>
@@ -48,7 +50,9 @@ export const useMemberDepartments = ({
     if (!query.data) return [];
 
     return query.data
-      .filter((dept) => dept.members.some((m) => m.id === memberId))
+      .filter((dept) =>
+        dept.members.some((m: DepartmentMember) => m.id === memberId)
+      )
       .map((dept) => dept.id);
   };
 
