@@ -5,9 +5,5 @@ interface AuthLayoutProps {
 }
 
 export default function AuthLayout({ children }: AuthLayoutProps) {
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-muted flex items-center justify-center p-4">
-      <div className="w-full max-w-md">{children}</div>
-    </div>
-  );
+  return <div className="h-dvh lg:grid lg:grid-cols-2">{children}</div>;
 }

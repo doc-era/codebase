@@ -6,20 +6,16 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Eye, EyeOff, Loader2, Mail, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, Mail, CheckCircle2, Chrome } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRegisterMutation } from "@/hooks/api/auth/register.mutation";
+import { AuthLogo } from "@/components/auth/AuthLogo";
+import { AuthSidePanel } from "@/components/auth/AuthSidePanel";
 
 const registerSchema = z
   .object({
@@ -85,186 +81,224 @@ export default function RegisterPage() {
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-bold text-center">
-          {invitationToken ? "Aceitar Convite" : "Criar Conta"}
-        </CardTitle>
-        <CardDescription className="text-center">
-          {invitationToken
-            ? "Complete o cadastro para aceitar o convite"
-            : "Preencha os dados abaixo para criar sua conta"}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          {registerMutation.isSuccess && registeredEmail && (
-            <Alert className="bg-green-50 text-green-900 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800">
-              <CheckCircle2 className="h-4 w-4" />
-              <AlertDescription className="space-y-2">
-                <div>
-                  <strong>Cadastro realizado com sucesso!</strong>
-                </div>
-                <div>
-                  Enviamos um email de verificação para{" "}
-                  <strong>{registeredEmail}</strong>. Por favor, verifique sua
-                  caixa de entrada e siga as instruções para confirmar seu
-                  email.
-                </div>
-                <div className="pt-2">
-                  <Link
-                    href="/auth/resend-verification"
-                    className="text-sm underline hover:no-underline inline-flex items-center gap-1"
-                  >
-                    <Mail className="h-3 w-3" />
-                    Não recebeu o email? Clique aqui para reenviar
-                  </Link>
-                </div>
-              </AlertDescription>
-            </Alert>
+    <>
+      <div className="flex h-full items-center justify-center space-y-6 sm:px-6 md:px-8 overflow-y-auto">
+        <div className="flex w-full flex-col gap-6 p-6 sm:max-w-lg">
+          <AuthLogo className="gap-3" />
+
+          <div>
+            <h2 className="mb-1.5 text-2xl font-semibold">
+              {invitationToken ? "Aceitar Convite" : "Criar Conta"}
+            </h2>
+            <p className="text-muted-foreground">
+              {invitationToken
+                ? "Complete o cadastro para aceitar o convite"
+                : "Selecione o método para criar sua conta:"}
+            </p>
+          </div>
+
+          {!invitationToken && (
+            <>
+              <div className="flex flex-wrap gap-4 sm:gap-6">
+                <Button variant="outline" className="grow" disabled>
+                  <Chrome className="mr-2 h-4 w-4" />
+                  Cadastro com Google
+                </Button>
+                <Button variant="outline" className="grow" disabled>
+                  Cadastro com Facebook
+                </Button>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <Separator className="flex-1" />
+                <p className="text-sm text-muted-foreground">
+                  Ou continue com Email
+                </p>
+                <Separator className="flex-1" />
+              </div>
+            </>
           )}
 
-          {registerMutation.error && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {registerMutation.error.message}
-              </AlertDescription>
-            </Alert>
-          )}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {registerMutation.isSuccess && registeredEmail && (
+              <Alert className="bg-green-50 text-green-900 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800">
+                <CheckCircle2 className="h-4 w-4" />
+                <AlertDescription className="space-y-2">
+                  <div>
+                    <strong>Cadastro realizado com sucesso!</strong>
+                  </div>
+                  <div>
+                    Enviamos um email de verificação para{" "}
+                    <strong>{registeredEmail}</strong>. Por favor, verifique sua
+                    caixa de entrada e siga as instruções para confirmar seu
+                    email.
+                  </div>
+                  <div className="pt-2">
+                    <Link
+                      href="/auth/resend-verification"
+                      className="text-sm underline hover:no-underline inline-flex items-center gap-1"
+                    >
+                      <Mail className="h-3 w-3" />
+                      Não recebeu o email? Clique aqui para reenviar
+                    </Link>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            )}
 
-          <div className="grid grid-cols-2 gap-4">
+            {registerMutation.error && (
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {registerMutation.error.message}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="firstName">Nome</Label>
+                <Input
+                  id="firstName"
+                  placeholder="João"
+                  {...register("firstName")}
+                  className={errors.firstName ? "border-destructive" : ""}
+                />
+                {errors.firstName && (
+                  <p className="text-sm text-destructive">
+                    {errors.firstName.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="lastName">Sobrenome</Label>
+                <Input
+                  id="lastName"
+                  placeholder="Silva"
+                  {...register("lastName")}
+                  className={errors.lastName ? "border-destructive" : ""}
+                />
+                {errors.lastName && (
+                  <p className="text-sm text-destructive">
+                    {errors.lastName.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
             <div className="space-y-2">
-              <Label htmlFor="firstName">Nome</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
-                id="firstName"
-                placeholder="João"
-                {...register("firstName")}
-                className={errors.firstName ? "border-destructive" : ""}
+                id="email"
+                type="email"
+                placeholder="usuario@exemplo.com"
+                {...register("email")}
+                className={errors.email ? "border-destructive" : ""}
+                readOnly={!!invitedEmail}
+                disabled={!!invitedEmail}
               />
-              {errors.firstName && (
+              {errors.email && (
                 <p className="text-sm text-destructive">
-                  {errors.firstName.message}
+                  {errors.email.message}
                 </p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="lastName">Sobrenome</Label>
-              <Input
-                id="lastName"
-                placeholder="Silva"
-                {...register("lastName")}
-                className={errors.lastName ? "border-destructive" : ""}
-              />
-              {errors.lastName && (
+              <Label htmlFor="password">Senha</Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Mínimo 8 caracteres"
+                  {...register("password")}
+                  className={errors.password ? "border-destructive" : ""}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              {errors.password && (
                 <p className="text-sm text-destructive">
-                  {errors.lastName.message}
+                  {errors.password.message}
                 </p>
               )}
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="usuario@exemplo.com"
-              {...register("email")}
-              className={errors.email ? "border-destructive" : ""}
-              readOnly={!!invitedEmail}
-              disabled={!!invitedEmail}
-            />
-            {errors.email && (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password">Senha</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Mínimo 8 caracteres"
-                {...register("password")}
-                className={errors.password ? "border-destructive" : ""}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </Button>
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirmar Senha</Label>
+              <div className="relative">
+                <Input
+                  id="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Digite a senha novamente"
+                  {...register("confirmPassword")}
+                  className={errors.confirmPassword ? "border-destructive" : ""}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              {errors.confirmPassword && (
+                <p className="text-sm text-destructive">
+                  {errors.confirmPassword.message}
+                </p>
+              )}
             </div>
-            {errors.password && (
-              <p className="text-sm text-destructive">
-                {errors.password.message}
-              </p>
-            )}
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirmar Senha</Label>
-            <div className="relative">
-              <Input
-                id="confirmPassword"
-                type={showConfirmPassword ? "text" : "password"}
-                placeholder="Digite a senha novamente"
-                {...register("confirmPassword")}
-                className={errors.confirmPassword ? "border-destructive" : ""}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={registerMutation.isPending}
+            >
+              {registerMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Criando conta...
+                </>
+              ) : (
+                "Criar Conta"
+              )}
+            </Button>
+
+            <div className="text-center text-sm">
+              <span className="text-muted-foreground">Já tem uma conta? </span>
+              <Link
+                href="/auth/login"
+                className="text-foreground hover:underline"
               >
-                {showConfirmPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </Button>
+                Faça login
+              </Link>
             </div>
-            {errors.confirmPassword && (
-              <p className="text-sm text-destructive">
-                {errors.confirmPassword.message}
-              </p>
-            )}
-          </div>
+          </form>
+        </div>
+      </div>
 
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={registerMutation.isPending}
-          >
-            {registerMutation.isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Criando conta...
-              </>
-            ) : (
-              "Criar Conta"
-            )}
-          </Button>
-
-          <div className="text-center text-sm">
-            <span className="text-muted-foreground">Já tem uma conta? </span>
-            <Link href="/auth/login" className="text-primary hover:underline">
-              Faça login
-            </Link>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+      <AuthSidePanel
+        title="Junte-se ao Shopee hoje"
+        description="Crie sua conta e comece a gerenciar seus documentos e organizações de forma eficiente e colaborativa."
+        highlightText="Cadastre-se agora e aproveite todos os recursos da plataforma"
+      />
+    </>
   );
 }
