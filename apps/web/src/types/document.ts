@@ -1,3 +1,23 @@
+export interface DocumentDate {
+  id: string;
+  label: string;
+  date: string;
+  resolved: boolean;
+  resolvedAt?: string;
+  resolvedBy?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+  };
+  resolutionNotes?: string;
+  createdBy: {
+    id: string;
+    firstName: string;
+    lastName: string;
+  };
+  createdAt: string;
+}
+
 export interface DocumentFolder {
   id: string;
   organizationId: string;
@@ -24,6 +44,7 @@ export interface Document {
     id: string;
     name: string;
   }>;
+  dates?: DocumentDate[];
   createdAt: string;
   updatedAt: string;
 }
@@ -66,6 +87,7 @@ export interface CreateDocumentData {
   folderId?: string;
   departmentIds?: string[];
   storageFileId?: string;
+  dates?: Array<{ label: string; date: string }>;
 }
 
 export interface UpdateDocumentData {
@@ -102,6 +124,7 @@ export interface TreeNode {
     };
     createdAt: string;
   };
+  dates?: DocumentDate[];
   createdBy: {
     id: string;
     firstName: string;

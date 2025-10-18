@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import Document from '../../../../../../database/models/document.model';
+import DocumentDate from '../../../../../../database/models/document-date.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import User from '../../../../../../database/models/user.model';
@@ -30,6 +31,25 @@ interface TreeNode {
     };
     createdAt: Date;
   };
+  dates?: Array<{
+    id: string;
+    label: string;
+    date: string;
+    resolved: boolean;
+    resolvedAt?: string;
+    resolvedBy?: {
+      id: string;
+      firstName: string;
+      lastName: string;
+    };
+    resolutionNotes?: string;
+    createdBy: {
+      id: string;
+      firstName: string;
+      lastName: string;
+    };
+    createdAt: string;
+  }>;
   createdBy: {
     id: string;
     firstName: string;
@@ -116,6 +136,38 @@ export class GetFolderTreeUseCase {
             order: [['versionNumber', 'DESC']],
             separate: true,
           },
+          {
+            model: DocumentDate,
+            as: 'dates',
+            attributes: [
+              'id',
+              'label',
+              'date',
+              'resolved',
+              'resolvedAt',
+              'resolutionNotes',
+              'createdAt',
+            ],
+            include: [
+              {
+                model: User,
+                as: 'createdBy',
+                attributes: ['id', 'firstName', 'lastName'],
+              },
+              {
+                model: User,
+                as: 'resolvedBy',
+                attributes: ['id', 'firstName', 'lastName'],
+                required: false,
+              },
+            ],
+            separate: true,
+            // Order by resolved (pendentes first), then by date ascending
+            order: [
+              ['resolved', 'ASC'],
+              ['date', 'ASC'],
+            ],
+          },
         ],
         order: [['name', 'ASC']],
       }),
@@ -185,6 +237,27 @@ export class GetFolderTreeUseCase {
                 createdAt: document.versions[0].createdAt,
               }
             : undefined,
+          dates: document.dates?.map((date) => ({
+            id: date.id,
+            label: date.label,
+            date: date.date as unknown as string,
+            resolved: date.resolved,
+            resolvedAt: date.resolvedAt?.toISOString(),
+            resolvedBy: date.resolvedBy
+              ? {
+                  id: date.resolvedBy.id,
+                  firstName: date.resolvedBy.firstName,
+                  lastName: date.resolvedBy.lastName,
+                }
+              : undefined,
+            resolutionNotes: date.resolutionNotes || undefined,
+            createdBy: {
+              id: date.createdBy.id,
+              firstName: date.createdBy.firstName,
+              lastName: date.createdBy.lastName,
+            },
+            createdAt: date.createdAt.toISOString(),
+          })),
           createdBy: {
             id: document.createdBy.id,
             firstName: document.createdBy.firstName,

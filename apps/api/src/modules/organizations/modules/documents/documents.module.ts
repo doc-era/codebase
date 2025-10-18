@@ -8,6 +8,7 @@ import { StorageModule } from '../../../storage/storage.module';
 import Document from '../../../../database/models/document.model';
 import DocumentFolder from '../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../database/models/document-version.model';
+import DocumentDate from '../../../../database/models/document-date.model';
 import DocumentDepartment from '../../../../database/models/document-department.model';
 import DocumentFolderDepartment from '../../../../database/models/document-folder-department.model';
 import OrganizationDepartment from '../../../../database/models/organization-department.model';
@@ -25,6 +26,13 @@ import { UploadVersionUseCase } from './useCases/documents/upload-version.useCas
 import { ListDocumentVersionsUseCase } from './useCases/documents/list-document-versions.useCase';
 import { DeleteVersionUseCase } from './useCases/documents/delete-version.useCase';
 
+// Use Cases - Dates
+import { CreateDocumentDateUseCase } from './useCases/dates/create-document-date.useCase';
+import { UpdateDocumentDateUseCase } from './useCases/dates/update-document-date.useCase';
+import { DeleteDocumentDateUseCase } from './useCases/dates/delete-document-date.useCase';
+import { ListDocumentDatesUseCase } from './useCases/dates/list-document-dates.useCase';
+import { ResolveDocumentDateUseCase } from './useCases/dates/resolve-document-date.useCase';
+
 // Use Cases - Access Control
 import { CheckDocumentAccessUseCase } from './useCases/check-document-access.useCase';
 
@@ -39,12 +47,20 @@ import { ListDocumentVersionsController } from './controllers/documents/list-doc
 import { UploadVersionController } from './controllers/documents/upload-version.controller';
 import { DeleteVersionController } from './controllers/documents/delete-version.controller';
 
+// Controllers - Dates
+import { CreateDocumentDateController } from './controllers/dates/create-document-date.controller';
+import { UpdateDocumentDateController } from './controllers/dates/update-document-date.controller';
+import { DeleteDocumentDateController } from './controllers/dates/delete-document-date.controller';
+import { ListDocumentDatesController } from './controllers/dates/list-document-dates.controller';
+import { ResolveDocumentDateController } from './controllers/dates/resolve-document-date.controller';
+
 @Module({
   imports: [
     SequelizeModule.forFeature([
       Document,
       DocumentFolder,
       DocumentVersion,
+      DocumentDate,
       DocumentDepartment,
       DocumentFolderDepartment,
       OrganizationDepartment,
@@ -64,6 +80,13 @@ import { DeleteVersionController } from './controllers/documents/delete-version.
     ListDocumentVersionsController,
     UploadVersionController,
     DeleteVersionController,
+
+    // Date controllers
+    CreateDocumentDateController,
+    UpdateDocumentDateController,
+    DeleteDocumentDateController,
+    ListDocumentDatesController,
+    ResolveDocumentDateController,
   ],
   providers: [
     // Folder use cases
@@ -76,6 +99,13 @@ import { DeleteVersionController } from './controllers/documents/delete-version.
     UploadVersionUseCase,
     ListDocumentVersionsUseCase,
     DeleteVersionUseCase,
+
+    // Date use cases
+    CreateDocumentDateUseCase,
+    UpdateDocumentDateUseCase,
+    DeleteDocumentDateUseCase,
+    ListDocumentDatesUseCase,
+    ResolveDocumentDateUseCase,
 
     // Access control
     CheckDocumentAccessUseCase,

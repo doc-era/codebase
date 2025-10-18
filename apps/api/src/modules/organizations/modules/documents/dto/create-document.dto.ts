@@ -4,7 +4,19 @@ import {
   IsUUID,
   MaxLength,
   IsArray,
+  ValidateNested,
+  IsDateString,
 } from 'class-validator';
+import { Type } from 'class-transformer';
+
+class DocumentDateInput {
+  @IsString({ message: 'Label deve ser uma string' })
+  @MaxLength(255, { message: 'Label deve ter no máximo 255 caracteres' })
+  label!: string;
+
+  @IsDateString({}, { message: 'Data deve ser uma data válida (formato ISO)' })
+  date!: string;
+}
 
 export class CreateDocumentDto {
   @IsString({ message: 'Nome deve ser uma string' })
@@ -30,4 +42,10 @@ export class CreateDocumentDto {
   @IsOptional()
   @IsUUID('4', { message: 'ID do arquivo deve ser um UUID válido' })
   storageFileId?: string;
+
+  @IsOptional()
+  @IsArray({ message: 'Datas deve ser um array' })
+  @ValidateNested({ each: true })
+  @Type(() => DocumentDateInput)
+  dates?: DocumentDateInput[];
 }

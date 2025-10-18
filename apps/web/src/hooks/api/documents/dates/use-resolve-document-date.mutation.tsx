@@ -1,0 +1,50 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { AxiosError } from "axios";
+import { useAxios } from "../../useAxios";
+import { DocumentDate } from "@/types/document";
+
+interface ResolveDocumentDateParams {
+  resolved: boolean;
+  resolutionNotes?: string;
+}
+
+export function useResolveDocumentDateMutation({
+  organizationId,
+  documentId,
+  dateId,
+}: {
+  organizationId: string;
+  documentId: string;
+  dateId: string;
+}) {
+  const queryClient = useQueryClient();
+  const axios = useAxios();
+
+  return useMutation<
+    DocumentDate,
+    AxiosError<{ message?: string }>,
+    ResolveDocumentDateParams
+  >({
+    mutationFn: async (data) => {
+      const response = await axios.patch(
+        `/organizations/${organizationId}/documents/${documentId}/dates/${dateId}/resolve`,
+        data
+      );
+      return response.data;
+    },
+    onSuccess: (_, variables) => {
+      const action = variables.resolved ? "resolvida" : "marcada como pendente";
+      toast.success(`Data ${action} com sucesso`);
+      // Invalidate only the dates query for this specific document
+      queryClient.invalidateQueries({
+        queryKey: ["document-dates", organizationId, documentId],
+      });
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || "Erro ao atualizar data");
+    },
+  });
+}

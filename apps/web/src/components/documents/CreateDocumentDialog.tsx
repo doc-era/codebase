@@ -23,6 +23,10 @@ import { useListDepartmentsQuery } from "@/hooks/api/organizations/departments/l
 import { useCreateDocumentMutation } from "@/hooks/api/documents/use-create-document.mutation";
 import { useUploadFileMutation } from "@/hooks/api/storage/use-upload-file.mutation";
 import { DocumentUploadDropzone } from "./DocumentUploadDropzone";
+import {
+  DocumentDatesManager,
+  DocumentDateInput,
+} from "./DocumentDatesManager";
 import { toast } from "sonner";
 
 const createDocumentSchema = z.object({
@@ -47,6 +51,7 @@ export function CreateDocumentDialog({
 }: CreateDocumentDialogProps) {
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [documentDates, setDocumentDates] = useState<DocumentDateInput[]>([]);
   const [isUploading, setIsUploading] = useState(false);
 
   const {
@@ -97,12 +102,14 @@ export function CreateDocumentDialog({
         departmentIds:
           selectedDepartments.length > 0 ? selectedDepartments : undefined,
         storageFileId: uploadResult.id,
+        dates: documentDates.length > 0 ? documentDates : undefined,
       });
 
       // Success
       reset();
       setSelectedDepartments([]);
       setSelectedFile(null);
+      setDocumentDates([]);
       onOpenChange(false);
     } catch {
       // Error is handled by mutations
@@ -116,6 +123,7 @@ export function CreateDocumentDialog({
       reset();
       setSelectedDepartments([]);
       setSelectedFile(null);
+      setDocumentDates([]);
       onOpenChange(false);
     }
   };
@@ -230,6 +238,12 @@ export function CreateDocumentDialog({
               </div>
             )}
           </div>
+
+          <DocumentDatesManager
+            dates={documentDates}
+            onChange={setDocumentDates}
+            disabled={isPending}
+          />
 
           <DialogFooter>
             <Button

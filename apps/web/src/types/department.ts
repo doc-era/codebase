@@ -45,3 +45,4 @@ export interface AssignMemberDepartmentsData {
   departmentIds: string[];
 }
 
+

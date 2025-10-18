@@ -10,6 +10,7 @@ import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import Document from '../../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
+import DocumentDate from '../../../../../../database/models/document-date.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
 
@@ -20,6 +21,7 @@ type Params = {
   folderId?: string;
   departmentIds?: string[];
   storageFileId?: string;
+  dates?: Array<{ label: string; date: string }>;
   createdByUserId: string;
 };
 
@@ -51,6 +53,8 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
     private readonly departmentModel: typeof OrganizationDepartment,
     @InjectModel(StorageFile)
     private readonly storageFileModel: typeof StorageFile,
+    @InjectModel(DocumentDate)
+    private readonly documentDateModel: typeof DocumentDate,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -65,6 +69,7 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
       folderId,
       departmentIds,
       storageFileId,
+      dates,
       createdByUserId,
     } = params;
 
@@ -136,6 +141,20 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
             uploadedByUserId: createdByUserId,
             uploadNotes: 'Versão inicial',
           },
+          { transaction: trans },
+        );
+      }
+
+      // Create dates if provided
+      if (dates && dates.length > 0) {
+        // DATEONLY expects string in YYYY-MM-DD format to avoid timezone issues
+        await this.documentDateModel.bulkCreate(
+          dates.map((dateItem) => ({
+            documentId: document.id,
+            label: dateItem.label,
+            date: dateItem.date as any,
+            createdByUserId,
+          })),
           { transaction: trans },
         );
       }

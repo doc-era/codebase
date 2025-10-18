@@ -15,3 +15,4 @@ export class AssignMemberDepartmentsDto {
   departmentIds!: string[];
 }
 
+

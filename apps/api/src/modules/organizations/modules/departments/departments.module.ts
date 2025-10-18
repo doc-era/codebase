@@ -52,3 +52,4 @@ import { AssignMemberDepartmentsController } from './controllers/assign-member-d
 })
 export class DepartmentsModule {}
 
+

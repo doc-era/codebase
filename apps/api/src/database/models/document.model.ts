@@ -19,6 +19,7 @@ import DocumentFolder from './document-folder.model';
 import OrganizationDepartment from './organization-department.model';
 import DocumentDepartment from './document-department.model';
 import DocumentVersion from './document-version.model';
+import DocumentDate from './document-date.model';
 
 export interface DocumentAttributes {
   id: string;
@@ -108,6 +109,9 @@ export class Document extends Model<DocumentAttributes> {
 
   @HasMany(() => DocumentVersion)
   versions!: DocumentVersion[];
+
+  @HasMany(() => DocumentDate)
+  dates!: DocumentDate[];
 
   @BelongsToMany(() => OrganizationDepartment, () => DocumentDepartment)
   departments!: OrganizationDepartment[];
