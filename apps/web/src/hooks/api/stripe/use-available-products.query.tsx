@@ -22,6 +22,14 @@ export interface AvailableProduct {
   stripeProductId: string | null;
   stripePriceId: string | null;
   stripePrice: StripePrice | null;
+  storageMeteredPrice: {
+    id: string;
+    tiers: {
+      value: number;
+      up_to: number;
+    }[];
+  } | null;
+  storageMeteredPriceId: string | null;
 }
 
 export function useAvailableProductsQuery(orgId?: string) {

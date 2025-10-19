@@ -87,7 +87,11 @@ export default function SubscriptionSettingsPage() {
       <Separator />
 
       {/* Storage Usage */}
-      <StorageUsageCard storageIncludedGB={100} overagePricePerGB={0.1} />
+      <StorageUsageCard
+        storageIncludedGB={100}
+        overagePricePerGB={0.1}
+        orgId={orgId}
+      />
 
       {/* Cenário B: Assinatura Ativa mas Marcada para Cancelar */}
       {hasCancellationPending && (

@@ -16,6 +16,13 @@ export interface Product {
     interval: string;
     intervalCount: number;
   };
+  storageMeteredPrice?: {
+    id: string;
+    tiers?: {
+      value: number;
+      up_to: number | null;
+    }[];
+  };
   createdAt: string;
   updatedAt: string;
 }

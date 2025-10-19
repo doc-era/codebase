@@ -18,12 +18,20 @@ type ProductWithStripeInfo = {
   isAvailable: boolean;
   stripeProductId: string | null;
   stripePriceId: string | null;
+  storageMeteredPriceId: string | null;
   stripePrice?: {
     id: string;
     amount: number;
     currency: string;
     interval: string;
     intervalCount: number;
+  };
+  storageMeteredPrice?: {
+    id: string;
+    tiers: {
+      value: number;
+      up_to: number;
+    }[];
   };
 };
 
@@ -63,6 +71,7 @@ export class ListAvailableProductsUseCase
           isAvailable: product.isAvailable,
           stripeProductId: product.stripeProductId,
           stripePriceId: product.stripePriceId,
+          storageMeteredPriceId: product.storageMeteredPriceId,
         };
 
         // If product has Stripe price ID, fetch detailed price info
@@ -85,6 +94,30 @@ export class ListAvailableProductsUseCase
               `Failed to fetch Stripe price for product ${product.id}:`,
               error,
             );
+          }
+
+          if (product.storageMeteredPriceId) {
+            try {
+              const stripePrice = await this.stripeClient.prices.retrieve(
+                product.storageMeteredPriceId,
+                {
+                  expand: ['tiers'],
+                },
+              );
+
+              productData.storageMeteredPrice = {
+                id: stripePrice.id,
+                tiers: stripePrice.tiers?.map((tier) => ({
+                  value: tier.unit_amount || 0,
+                  up_to: tier.up_to || 0,
+                })),
+              };
+            } catch (error) {
+              console.warn(
+                `Failed to fetch Stripe price for product ${product.id}:`,
+                error,
+              );
+            }
           }
         }
 

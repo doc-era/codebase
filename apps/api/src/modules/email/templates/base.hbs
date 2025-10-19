@@ -2,173 +2,180 @@
   <head>
     <meta charset='utf-8' />
     <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-    <title>{{subject}} - Zueiralog</title>
+    <title>{{subject}} - Docera</title>
     <style>
       body {
         font-family:
-          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica,
-          Arial, sans-serif;
+          Inter,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
         line-height: 1.6;
-        color: #0d0d0d;
+        color: #1a1a1a;
         max-width: 600px;
         margin: 0 auto;
         padding: 20px;
-        background-color: #fcfcfc;
+        background-color: #fafafa;
       }
 
       .email-container {
         background-color: #ffffff;
-        border-radius: 12px;
+        border-radius: 8px;
         overflow: hidden;
-        box-shadow: 0 4px 12px rgba(13, 13, 13, 0.1);
-        border: 1px solid rgba(255, 106, 19, 0.1);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e5e5;
       }
 
       .header {
-        background: linear-gradient(135deg, #ff6a13 0%, #f1c400 100%);
-        padding: 30px 20px;
+        background: #6d4aff;
+        padding: 32px 24px;
         text-align: center;
-        position: relative;
-      }
-
-      .header::after {
-        content: '';
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-        background: #4b4980;
       }
 
       .logo {
         font-size: 28px;
-        font-weight: bold;
-        color: white;
+        font-weight: 700;
+        color: #ffffff;
         margin: 0;
-        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        letter-spacing: -0.5px;
       }
 
       .content {
-        padding: 40px 30px;
-        background-color: #fcfcfc;
+        padding: 40px 32px;
+        background-color: #ffffff;
       }
 
       .content h1 {
-        color: #0d0d0d;
+        color: #1a1a1a;
         font-size: 24px;
-        margin-bottom: 20px;
+        margin-bottom: 16px;
         font-weight: 600;
+        line-height: 1.3;
       }
 
       .content p {
-        color: #4b4980;
+        color: #525252;
         font-size: 16px;
         margin-bottom: 16px;
+        line-height: 1.6;
+      }
+
+      .content strong {
+        color: #1a1a1a;
+        font-weight: 600;
       }
 
       .button {
         display: inline-block;
-        background: linear-gradient(135deg, #ff6a13 0%, #ff3f12 100%);
-        color: white !important;
-        padding: 14px 28px;
+        background: #6d4aff;
+        color: #ffffff !important;
+        padding: 14px 32px;
         text-decoration: none;
-        border-radius: 8px;
+        border-radius: 6px;
         margin: 24px 0;
         font-weight: 600;
         font-size: 16px;
         text-align: center;
-        transition: all 0.3s ease;
-        box-shadow: 0 4px 12px rgba(255, 106, 19, 0.3);
+        transition: all 0.2s ease;
+        box-shadow: 0 1px 3px rgba(109, 74, 255, 0.3);
       }
 
       .button:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(255, 106, 19, 0.4);
-        background: linear-gradient(135deg, #ff3f12 0%, #ff6a13 100%);
+        background: #5a3dd9;
+        box-shadow: 0 4px 8px rgba(109, 74, 255, 0.3);
       }
 
       .button-container {
         text-align: center;
-        margin: 30px 0;
+        margin: 32px 0;
       }
 
       .footer {
-        background-color: #4b4980;
-        padding: 30px;
+        background-color: #1a1a1a;
+        padding: 24px 32px;
         text-align: center;
-        color: white;
+        color: #ffffff;
       }
 
       .footer p {
         font-size: 14px;
-        color: rgba(255, 255, 255, 0.8);
-        margin: 5px 0;
+        color: rgba(255, 255, 255, 0.7);
+        margin: 8px 0;
+        line-height: 1.5;
       }
 
       .link {
         word-break: break-all;
-        color: #1c9acc;
+        color: #6d4aff;
         text-decoration: none;
         font-weight: 500;
       }
 
       .link:hover {
         text-decoration: underline;
-        color: #ff6a13;
+        color: #5a3dd9;
       }
 
       .warning {
-        background: linear-gradient(
-          135deg,
-          rgba(241, 196, 0, 0.1) 0%,
-          rgba(255, 106, 19, 0.1) 100%
-        );
-        border: 2px solid #f1c400;
-        border-radius: 8px;
-        padding: 16px;
-        margin: 20px 0;
+        background: #fef3c7;
+        border: 1px solid #fbbf24;
+        border-radius: 6px;
+        padding: 16px 20px;
+        margin: 24px 0;
         position: relative;
       }
 
       .warning::before {
         content: '⚠️';
-        font-size: 20px;
+        font-size: 18px;
         position: absolute;
         top: 16px;
         left: 16px;
       }
 
       .warning p {
-        color: #0d0d0d;
+        color: #92400e;
         margin: 0;
         font-weight: 600;
-        padding-left: 35px;
+        padding-left: 32px;
+        font-size: 15px;
       }
 
       .divider {
-        height: 2px;
-        background: linear-gradient(
-          90deg,
-          #ff6a13 0%,
-          #f1c400 50%,
-          #4b4980 100%
-        );
-        margin: 30px 0;
-        border-radius: 1px;
+        height: 1px;
+        background: #e5e5e5;
+        margin: 32px 0;
+      }
+
+      .info-box {
+        background: #f5f5f5;
+        border: 1px solid #e5e5e5;
+        border-radius: 6px;
+        padding: 16px 20px;
+        margin: 20px 0;
+      }
+
+      .info-box p {
+        color: #525252;
+        margin: 0;
+        font-size: 14px;
       }
 
       @media (max-width: 600px) {
         body {
-          padding: 10px;
+          padding: 12px;
         }
 
         .content {
-          padding: 30px 20px;
+          padding: 32px 24px;
         }
 
         .header {
-          padding: 25px 20px;
+          padding: 28px 20px;
         }
 
         .logo {
@@ -176,12 +183,18 @@
         }
 
         .content h1 {
-          font-size: 20px;
+          font-size: 22px;
         }
 
         .button {
-          padding: 12px 24px;
-          font-size: 14px;
+          padding: 12px 28px;
+          font-size: 15px;
+          width: 100%;
+          box-sizing: border-box;
+        }
+
+        .footer {
+          padding: 20px 24px;
         }
       }
     </style>
@@ -189,7 +202,7 @@
   <body>
     <div class='email-container'>
       <div class='header'>
-        <h1 class='logo'>NOME DO SISTEMA</h1>
+        <h1 class='logo'>Docera</h1>
       </div>
 
       <div class='content'>
@@ -197,7 +210,9 @@
       </div>
 
       <div class='footer'>
-        <p>Este é um email automático, não responda a esta mensagem.</p>
+        <p>Este é um email automático, por favor não responda a esta mensagem.</p>
+        <p style='margin-top: 8px; font-size: 13px;'>© 2025 Docera. Todos os
+          direitos reservados.</p>
       </div>
     </div>
   </body>

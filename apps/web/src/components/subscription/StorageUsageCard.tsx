@@ -1,6 +1,5 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import { useStorageUsageQuery } from "@/hooks/api/organizations/storage/use-storage-usage.query";
 import {
   Card,
@@ -13,18 +12,25 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HardDrive, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useAvailableProductsQuery } from "../../hooks/api/stripe/use-available-products.query";
+import { useMemo } from "react";
 
 interface StorageUsageCardProps {
   storageIncludedGB?: number; // Base storage included in plan (e.g., 100 GB)
   overagePricePerGB?: number; // Price per GB over the limit (e.g., 0.10)
+  orgId: string;
 }
 
 export function StorageUsageCard({
   storageIncludedGB = 100,
   overagePricePerGB = 0.1,
+  orgId,
 }: StorageUsageCardProps) {
-  const params = useParams();
-  const orgId = params.orgId as string;
+  const { data: products } = useAvailableProductsQuery(orgId);
+
+  const defaultProduct = useMemo(() => {
+    return products?.find((product) => product.slug === "gestao-de-documentos");
+  }, [products]);
 
   const { data: storageData, isLoading } = useStorageUsageQuery(orgId);
 
@@ -66,9 +72,40 @@ export function StorageUsageCard({
   const usedGB = storageData.storageGB;
   const percentageUsed = (usedGB / storageIncludedGB) * 100;
   const overageGB = Math.max(0, usedGB - storageIncludedGB);
-  const estimatedOverageCost = overageGB * overagePricePerGB;
   const isOverLimit = usedGB > storageIncludedGB;
   const isNearLimit = percentageUsed > 80 && !isOverLimit;
+
+  // Calculate estimated cost based on tiers
+  const tiers = defaultProduct?.storageMeteredPrice?.tiers || [];
+  const calculateEstimatedCost = () => {
+    if (!isOverLimit || tiers.length === 0) return 0;
+
+    let totalCost = 0;
+    let remainingGB = overageGB;
+
+    for (let i = 0; i < tiers.length; i++) {
+      const tier = tiers[i];
+      const tierStart = i === 0 ? storageIncludedGB : tiers[i - 1].up_to || 0;
+      const tierEnd = tier.up_to || Infinity;
+      const pricePerGB = tier.value / 100; // Convert from cents to dollars
+
+      if (usedGB <= tierStart) break;
+
+      const gbInThisTier = Math.min(
+        remainingGB,
+        Math.max(0, Math.min(usedGB, tierEnd) - tierStart)
+      );
+
+      totalCost += gbInThisTier * pricePerGB;
+      remainingGB -= gbInThisTier;
+
+      if (remainingGB <= 0) break;
+    }
+
+    return totalCost;
+  };
+
+  const estimatedOverageCost = calculateEstimatedCost();
 
   return (
     <Card>
@@ -86,7 +123,7 @@ export function StorageUsageCard({
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">
-              {usedGB.toFixed(2)} GB de {storageIncludedGB} GB incluídos
+              {usedGB.toFixed(2)} GB de {storageIncludedGB} GB inclusos
             </span>
             <span className="font-medium">{percentageUsed.toFixed(0)}%</span>
           </div>
@@ -134,17 +171,42 @@ export function StorageUsageCard({
         )}
 
         {/* Pricing Info */}
-        <div className="rounded-lg bg-muted p-3 text-xs space-y-1">
+        <div className="rounded-lg bg-muted p-3 text-xs space-y-2">
           <p className="font-medium">Informações de Cobrança:</p>
-          <p className="text-muted-foreground">
-            • Primeiros {storageIncludedGB} GB: Incluídos no plano
-          </p>
-          <p className="text-muted-foreground">
-            • Acima de {storageIncludedGB} GB: ${overagePricePerGB}/GB
-          </p>
-          <p className="text-muted-foreground">
-            • A cobrança é calculada ao final do período de faturamento
-          </p>
+          <div className="space-y-1">
+            <p className="text-muted-foreground">
+              • Primeiros {storageIncludedGB} GB: Inclusos no plano
+            </p>
+            {tiers.length > 0 ? (
+              <>
+                {tiers
+                  .filter((tier) => Boolean(tier.value))
+                  .map((tier, index) => {
+                    const tierStart =
+                      index === 0
+                        ? storageIncludedGB
+                        : tiers[index - 1].up_to || 0;
+                    const tierEnd = tier.up_to;
+                    const pricePerGB = (tier.value / 100).toFixed(2);
+
+                    return (
+                      <p key={index} className="text-muted-foreground">
+                        • {tierStart + 1} GB a {tierEnd ? `${tierEnd} GB` : "∞"}
+                        : R$ {pricePerGB}/GB
+                      </p>
+                    );
+                  })}
+              </>
+            ) : (
+              <p className="text-muted-foreground">
+                • Acima de {storageIncludedGB} GB: R${" "}
+                {overagePricePerGB.toFixed(2)}/GB
+              </p>
+            )}
+            <p className="text-muted-foreground mt-2">
+              • A cobrança é calculada ao final do período de faturamento
+            </p>
+          </div>
         </div>
 
         {/* Last Sync */}
