@@ -31,7 +31,6 @@ export function StripeProductsManager() {
 
   const isLoading = loadingProducts || loadingSubscription;
 
-  console.log(subscription?.products);
   // Get active product IDs from subscription
   const activeProductIds = new Set(
     subscription?.products?.map((sp) => sp.id) || []
