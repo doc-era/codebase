@@ -16,6 +16,7 @@ import { TaskType } from '../../../shared/enums/task-type.enum';
 import { TaskStatus } from '../../../shared/enums/task-status.enum';
 import { WorkerStatus } from '../../../shared/enums/worker-status.enum';
 import { ExecutionLogStatus } from '../../../shared/enums/execution-log-status.enum';
+import { ProcessDocumentOcrUseCase } from '../../organizations/modules/document-intelligence/useCases/process-document-ocr.useCase';
 
 @Injectable()
 export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
@@ -31,6 +32,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
     @InjectModel(TaskExecutionLog)
     private readonly taskExecutionLogModel: typeof TaskExecutionLog,
     private readonly sequelize: Sequelize,
+    private readonly processDocumentOcrUseCase: ProcessDocumentOcrUseCase,
   ) {}
 
   async onModuleInit() {
@@ -265,9 +267,28 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
         return this.handleDataExport(task);
       case TaskType.SYSTEM_CLEANUP:
         return this.handleSystemCleanup(task);
+      case TaskType.PROCESS_DOCUMENT_OCR:
+        return this.handleDocumentOcr(task);
       default:
         throw new Error(`Unknown task type: ${task.taskType}`);
     }
+  }
+
+  private async handleDocumentOcr(task: ScheduledTask): Promise<any> {
+    const { documentVersionId, storageFileId, organizationId, mimeType } =
+      task.payload;
+
+    await this.processDocumentOcrUseCase.execute({
+      documentVersionId,
+      storageFileId,
+      organizationId,
+      mimeType,
+    });
+
+    return {
+      message: 'Document OCR processed successfully',
+      documentVersionId,
+    };
   }
 
   private async handleSocialMediaPost(_task: ScheduledTask): Promise<any> {

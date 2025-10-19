@@ -175,3 +175,8 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Snippet highlighting styles */
+.snippet-content mark {
+  @apply bg-yellow-200 dark:bg-yellow-900/50 text-foreground font-medium px-0.5 rounded;
+}

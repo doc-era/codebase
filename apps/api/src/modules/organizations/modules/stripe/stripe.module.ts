@@ -23,6 +23,7 @@ import { SyncStripeSubscriptionUseCase } from './useCases/syncStripeSubscription
 import { ProcessStripeInvoicePaymentUseCase } from './useCases/processStripeInvoicePayment.useCase';
 import { CancelStripeSubscriptionUseCase } from './useCases/cancelStripeSubscription.useCase';
 import { ReportStorageToStripeUseCase } from './useCases/report-storage-to-stripe.useCase';
+import { ReportOcrPagesToStripeUseCase } from './useCases/reportOcrToStripe.useCase';
 
 // Controllers
 import { ListProductsController } from './controllers/listProducts.controlelr';
@@ -65,6 +66,7 @@ import { CancelSubscriptionController } from './controllers/cancelSubscription.c
     ProcessStripeInvoicePaymentUseCase,
     CancelStripeSubscriptionUseCase,
     ReportStorageToStripeUseCase,
+    ReportOcrPagesToStripeUseCase,
   ],
   controllers: [
     ListProductsController,
@@ -78,6 +80,7 @@ import { CancelSubscriptionController } from './controllers/cancelSubscription.c
     UpdateStripeSubscriptionUseCase,
     SyncStripeSubscriptionUseCase,
     ReportStorageToStripeUseCase,
+    ReportOcrPagesToStripeUseCase,
   ],
 })
 export class StripeModule {}

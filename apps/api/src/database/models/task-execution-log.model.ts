@@ -14,6 +14,7 @@ import { ExecutionLogStatus } from '../../shared/enums/execution-log-status.enum
 @Table({
   tableName: 'task_execution_logs',
   timestamps: true,
+  updatedAt: false,
   underscored: true,
   indexes: [
     {

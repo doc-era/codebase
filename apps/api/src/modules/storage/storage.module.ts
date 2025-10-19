@@ -22,6 +22,7 @@ import { StorageFile } from '../../database/models/storage-file.model';
 import Organization from '../../database/models/organization.model';
 import Subscription from '../../database/models/subscription.model';
 import { StripeModule } from '../organizations/modules/stripe/stripe.module';
+import { GetFileUseCase } from './useCases/getFile.useCase';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { StripeModule } from '../organizations/modules/stripe/stripe.module';
     CalculateStorageUseCase,
     ReportAllStorageUseCase,
     ReportStorageJob,
+    GetFileUseCase,
   ],
   exports: [
     GetFilePublicUrlUseCase,
@@ -81,6 +83,7 @@ import { StripeModule } from '../organizations/modules/stripe/stripe.module';
     GetSignedUrlUseCase,
     CalculateStorageUseCase,
     ReportAllStorageUseCase,
+    GetFileUseCase,
   ],
 })
 export class StorageModule {}

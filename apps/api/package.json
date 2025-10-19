@@ -51,8 +51,10 @@
     "dotenv": "^17.2.3",
     "handlebars": "^4.7.8",
     "jsonwebtoken": "^9.0.2",
+    "mammoth": "^1.11.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "pdf-parse": "^2.4.3",
     "pg": "^8.16.3",
     "puppeteer": "^24.23.0",
     "reflect-metadata": "^0.2.2",
@@ -60,9 +62,11 @@
     "sequelize": "^6.37.7",
     "sequelize-cli": "^6.6.3",
     "sequelize-typescript": "^2.1.6",
+    "sharp": "^0.34.4",
     "sql-formatter": "^15.6.10",
     "stripe": "^19.1.0",
     "swagger-ui-express": "^5.0.1",
+    "tesseract.js": "^6.0.1",
     "uuid": "^13.0.0"
   },
   "devDependencies": {

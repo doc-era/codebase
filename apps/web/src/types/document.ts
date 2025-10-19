@@ -143,3 +143,51 @@ export interface TreeNode {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface SearchDocumentResult {
+  id: string;
+  name: string;
+  description: string | null;
+  folderId: string | null;
+  folder: {
+    id: string;
+    name: string;
+  } | null;
+  departments: Array<{
+    id: string;
+    name: string;
+  }>;
+  latestVersion: {
+    id: string;
+    versionNumber: number;
+    originalFilename: string;
+    mimeType: string;
+    size: number;
+    createdAt: string;
+    ocrStatus?: string;
+    ocrConfidence?: number;
+  } | null;
+  snippet?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SearchDocumentsResponse {
+  documents: SearchDocumentResult[];
+  searchedContent: boolean;
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasMore: boolean;
+  };
+}
+
+export interface SearchDocumentsParams {
+  query: string;
+  folderId?: string;
+  departmentIds?: string[];
+  page?: number;
+  limit?: number;
+}

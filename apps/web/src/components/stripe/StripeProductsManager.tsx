@@ -70,6 +70,24 @@ export function StripeProductsManager() {
     }).format(amount);
   };
 
+  // Helper to get unit name based on product slug
+  const getUnitName = (slug: string): string => {
+    if (slug === "document-intelligence") return "páginas";
+    if (slug === "gestao-de-documentos") return "GB";
+    return "unidades";
+  };
+
+  // Helper to calculate base included amount from tiers
+  const getBaseIncluded = (
+    tiers: { value: number; up_to: number | null }[] | undefined
+  ): number => {
+    if (!tiers || tiers.length === 0) return 0;
+
+    // Find first tier with value = 0 (free tier)
+    const freeTier = tiers.find((tier) => tier.value === 0);
+    return freeTier?.up_to || 0;
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -115,6 +133,12 @@ export function StripeProductsManager() {
                     <CardTitle className="text-xl">{product.name}</CardTitle>
                     {product.stripePrice && (
                       <div className="mt-2">
+                        {product.storageMeteredPrice?.tiers &&
+                          product.storageMeteredPrice.tiers.length > 0 && (
+                            <span className="text-xs text-muted-foreground block mb-1">
+                              Preço Base:
+                            </span>
+                          )}
                         <span className="text-2xl font-bold">
                           {formatPrice(
                             product.price,
@@ -144,6 +168,61 @@ export function StripeProductsManager() {
                 <p className="text-sm text-muted-foreground mb-4">
                   {product.description}
                 </p>
+                {/* Tiered Pricing Info */}
+                {product.storageMeteredPrice?.tiers &&
+                  product.storageMeteredPrice.tiers.length > 0 && (
+                    <div className="rounded-lg bg-muted p-3 text-xs space-y-2 mb-4">
+                      <p className="font-medium">Preço Variável por Uso:</p>
+                      <div className="space-y-1">
+                        {(() => {
+                          const tiers = product.storageMeteredPrice.tiers;
+                          const baseIncluded = getBaseIncluded(tiers);
+                          const unit = getUnitName(product.slug);
+
+                          return (
+                            <>
+                              {baseIncluded > 0 && (
+                                <p className="text-muted-foreground">
+                                  • Primeiros {baseIncluded} {unit}: Inclusos no
+                                  plano
+                                </p>
+                              )}
+                              {tiers
+                                .filter((tier) => tier.value > 0)
+                                .map((tier, index) => {
+                                  const tierStart =
+                                    index === 0 && baseIncluded === 0
+                                      ? 0
+                                      : (index > 0
+                                          ? tiers[index - 1].up_to
+                                          : baseIncluded) || 0;
+                                  const tierEnd = tier.up_to;
+                                  const pricePerUnit = (
+                                    tier.value / 100
+                                  ).toFixed(2);
+
+                                  return (
+                                    <p
+                                      key={index}
+                                      className="text-muted-foreground"
+                                    >
+                                      • {tierStart + 1} a{" "}
+                                      {tierEnd ? `${tierEnd}` : "∞"} {unit}: R${" "}
+                                      {pricePerUnit}/
+                                      {unit === "páginas"
+                                        ? "página"
+                                        : unit === "GB"
+                                          ? "GB"
+                                          : "unidade"}
+                                    </p>
+                                  );
+                                })}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    </div>
+                  )}
                 <Button
                   onClick={() => handleToggleProduct(product.id, isActive)}
                   disabled={

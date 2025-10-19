@@ -3,9 +3,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { FolderPlus, FilePlus, X } from "lucide-react";
+import { FolderPlus, FilePlus, X, Search } from "lucide-react";
 import { CreateFolderDialog } from "@/components/documents/CreateFolderDialog";
 import { CreateDocumentDialog } from "@/components/documents/CreateDocumentDialog";
+import { DocumentSearchDialog } from "@/components/documents/DocumentSearchDialog";
 import { DocumentTreeView } from "@/components/documents/DocumentTreeView";
 import { DocumentDetailsPanel } from "@/components/documents/DocumentDetailsPanel";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
@@ -17,6 +18,7 @@ export default function DocumentsPage() {
   const router = useRouter();
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
   const [createDocumentOpen, setCreateDocumentOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<{
     id: string;
     type: "folder" | "document";
@@ -47,6 +49,19 @@ export default function DocumentsPage() {
   const selectedNode = selectedItem
     ? findNodeById(treeData, selectedItem.id)
     : null;
+
+  // Keyboard shortcut for search (Cmd/Ctrl + K)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   // Sync state with URL on load
   useEffect(() => {
@@ -112,6 +127,13 @@ export default function DocumentsPage() {
               Limpar Seleção
             </Button>
           )}
+          <Button variant="outline" onClick={() => setSearchOpen(true)}>
+            <Search className="mr-2 h-4 w-4" />
+            Buscar
+            <kbd className="ml-2 pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
+              <span className="text-xs">⌘</span>K
+            </kbd>
+          </Button>
           <Button variant="outline" onClick={() => setCreateFolderOpen(true)}>
             <FolderPlus className="mr-2 h-4 w-4" />
             Nova Pasta
@@ -143,6 +165,12 @@ export default function DocumentsPage() {
       </div>
 
       {/* Dialogs */}
+      <DocumentSearchDialog
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        organizationId={orgId as string}
+      />
+
       <CreateFolderDialog
         open={createFolderOpen}
         onOpenChange={setCreateFolderOpen}

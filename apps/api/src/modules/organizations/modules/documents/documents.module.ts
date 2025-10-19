@@ -3,6 +3,8 @@ import { SequelizeModule } from '@nestjs/sequelize';
 
 // Modules
 import { StorageModule } from '../../../storage/storage.module';
+import { DocumentIntelligenceModule } from '../document-intelligence/document-intelligence.module';
+import { TasksModule } from '../../../tasks/tasks.module';
 
 // Models
 import Document from '../../../../database/models/document.model';
@@ -12,6 +14,7 @@ import DocumentDate from '../../../../database/models/document-date.model';
 import DocumentDateNotification from '../../../../database/models/document-date-notification.model';
 import DocumentDepartment from '../../../../database/models/document-department.model';
 import DocumentFolderDepartment from '../../../../database/models/document-folder-department.model';
+import DocumentContent from '../../../../database/models/document-content.model';
 import OrganizationDepartment from '../../../../database/models/organization-department.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
 import StorageFile from '../../../../database/models/storage-file.model';
@@ -26,6 +29,7 @@ import { CreateDocumentUseCase } from './useCases/documents/create-document.useC
 import { UploadVersionUseCase } from './useCases/documents/upload-version.useCase';
 import { ListDocumentVersionsUseCase } from './useCases/documents/list-document-versions.useCase';
 import { DeleteVersionUseCase } from './useCases/documents/delete-version.useCase';
+import { SearchDocumentsUseCase } from './useCases/documents/search-documents.useCase';
 
 // Use Cases - Dates
 import { CreateDocumentDateUseCase } from './useCases/dates/create-document-date.useCase';
@@ -59,6 +63,7 @@ import { CreateDocumentController } from './controllers/documents/create-documen
 import { ListDocumentVersionsController } from './controllers/documents/list-document-versions.controller';
 import { UploadVersionController } from './controllers/documents/upload-version.controller';
 import { DeleteVersionController } from './controllers/documents/delete-version.controller';
+import { SearchDocumentsController } from './controllers/documents/search-documents.controller';
 
 // Controllers - Dates
 import { CreateDocumentDateController } from './controllers/dates/create-document-date.controller';
@@ -89,11 +94,14 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
       DocumentDateNotification,
       DocumentDepartment,
       DocumentFolderDepartment,
+      DocumentContent,
       OrganizationDepartment,
       OrganizationMember,
       StorageFile,
     ]),
     StorageModule,
+    DocumentIntelligenceModule,
+    TasksModule,
   ],
   controllers: [
     // Folder controllers
@@ -106,6 +114,7 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     ListDocumentVersionsController,
     UploadVersionController,
     DeleteVersionController,
+    SearchDocumentsController,
 
     // Dashboard controllers
     GetDashboardStatsController,
@@ -137,6 +146,7 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     UploadVersionUseCase,
     ListDocumentVersionsUseCase,
     DeleteVersionUseCase,
+    SearchDocumentsUseCase,
 
     // Date use cases
     CreateDocumentDateUseCase,

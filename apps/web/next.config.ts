@@ -3,7 +3,7 @@ import path from "path";
 
 const nextConfig: NextConfig = {
   experimental: {
-    reactCompiler: true,
+    reactCompiler: false,
   },
   turbopack: {
     root: path.join(__dirname, "."),

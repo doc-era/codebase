@@ -4,4 +4,6 @@ export enum TaskType {
   DATA_EXPORT = 'data_export',
   SYSTEM_CLEANUP = 'system_cleanup',
   PUBLISH_INSTAGRAM_POST = 'publish_instagram_post',
+  PROCESS_DOCUMENT_OCR = 'process_document_ocr',
+  SYNC_OCR_USAGE_TO_STRIPE = 'sync_ocr_usage_to_stripe',
 }

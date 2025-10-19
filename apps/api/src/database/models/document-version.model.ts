@@ -9,10 +9,12 @@ import {
   CreatedAt,
   ForeignKey,
   BelongsTo,
+  HasOne,
 } from 'sequelize-typescript';
 import Document from './document.model';
 import User from './user.model';
 import StorageFile from './storage-file.model';
+import DocumentContent from './document-content.model';
 
 export interface DocumentVersionAttributes {
   id: string;
@@ -101,6 +103,9 @@ export class DocumentVersion extends Model<DocumentVersionAttributes> {
 
   @BelongsTo(() => StorageFile)
   storageFile!: StorageFile;
+
+  @HasOne(() => DocumentContent, 'documentVersionId')
+  documentContent!: DocumentContent;
 }
 
 export default DocumentVersion;

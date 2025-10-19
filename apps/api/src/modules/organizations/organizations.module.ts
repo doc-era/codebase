@@ -54,6 +54,7 @@ import { EmailModule } from '../email/email.module';
 // Submodules
 import { DepartmentsModule } from './modules/departments/departments.module';
 import { DocumentsModule } from './modules/documents/documents.module';
+import { DocumentIntelligenceModule } from './modules/document-intelligence/document-intelligence.module';
 import { OrganizationProductsModule } from './modules/products/products.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { StripeModule } from './modules/stripe/stripe.module';
@@ -76,6 +77,7 @@ import { StripeModule } from './modules/stripe/stripe.module';
     EmailModule,
     DepartmentsModule,
     DocumentsModule,
+    DocumentIntelligenceModule,
     OrganizationProductsModule,
     SubscriptionsModule,
     StripeModule,
@@ -119,6 +121,7 @@ import { StripeModule } from './modules/stripe/stripe.module';
     AcceptInvitationUseCase,
     DepartmentsModule,
     DocumentsModule,
+    DocumentIntelligenceModule,
     SubscriptionsModule,
   ],
 })
