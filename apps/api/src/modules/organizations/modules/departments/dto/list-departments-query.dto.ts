@@ -38,3 +38,4 @@ export class ListDepartmentsQueryDto {
   search?: string;
 }
 
+

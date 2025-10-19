@@ -7,7 +7,7 @@
     {
       "type": "node",
       "request": "launch",
-      "name": "Debug Nest Framework",
+      "name": "Debug API",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "start:debug"],
       "autoAttachChildProcesses": true,

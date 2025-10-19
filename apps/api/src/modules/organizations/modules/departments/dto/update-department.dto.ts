@@ -25,3 +25,4 @@ export class UpdateDepartmentDto {
   description?: string;
 }
 
+

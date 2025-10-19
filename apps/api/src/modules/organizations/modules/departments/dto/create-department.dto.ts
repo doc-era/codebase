@@ -24,3 +24,4 @@ export class CreateDepartmentDto {
   description?: string;
 }
 
+
