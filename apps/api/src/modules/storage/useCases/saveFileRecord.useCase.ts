@@ -10,6 +10,7 @@ export type SaveFileRecordUseCaseParams = {
   mimeType: string;
   size: number;
   folder: string;
+  organizationId?: string;
   uploadedBy?: string;
   transaction?: Transaction;
 };
@@ -38,6 +39,7 @@ export class SaveFileRecordUseCase
     mimeType,
     size,
     folder,
+    organizationId,
     uploadedBy,
     transaction,
   }: SaveFileRecordUseCaseParams): Promise<SaveFileRecordUseCaseResponse> {
@@ -48,6 +50,7 @@ export class SaveFileRecordUseCase
         mimeType,
         size,
         folder,
+        organizationId,
         uploadedBy,
       },
       { transaction },

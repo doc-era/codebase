@@ -64,6 +64,27 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
         continue;
       }
 
+      // Fetch all prices for this product to find storage metered price
+      const allPrices = await this.stripeClient.prices.list({
+        product: stripeProduct.id,
+        active: true,
+      });
+
+      // Find storage metered price (usage-based with meter)
+      let storageMeteredPriceId: string | null = null;
+      for (const price of allPrices.data) {
+        // Check if this is a metered price for storage
+        // recurring.usage_type will be 'metered' and recurring.meter will be a meter ID
+        if (price.billing_scheme === 'tiered') {
+          // This is a metered price, likely our storage price
+          storageMeteredPriceId = price.id;
+          this.logger.log(
+            `Found storage metered price ${price.id} for product ${stripeProduct.id} with meter ${price.recurring.meter}`,
+          );
+          break;
+        }
+      }
+
       // Check if product exists locally by slug
       let localProduct = await this.productModel.findOne({
         where: { slug },
@@ -73,9 +94,12 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
         // Update existing product with Stripe IDs
         localProduct.stripeProductId = stripeProduct.id;
         localProduct.stripePriceId = defaultPrice.id;
+        localProduct.storageMeteredPriceId = storageMeteredPriceId;
         await localProduct.save();
 
-        this.logger.log(`Updated product: ${localProduct.name} (${slug})`);
+        this.logger.log(
+          `Updated product: ${localProduct.name} (${slug}) with storage price: ${storageMeteredPriceId || 'none'}`,
+        );
         updated++;
         syncedProducts.push(localProduct);
       } else {
@@ -94,9 +118,12 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
           isAvailable: stripeProduct.active,
           stripeProductId: stripeProduct.id,
           stripePriceId: defaultPrice.id,
+          storageMeteredPriceId: storageMeteredPriceId,
         });
 
-        this.logger.log(`Created product: ${localProduct.name} (${slug})`);
+        this.logger.log(
+          `Created product: ${localProduct.name} (${slug}) with storage price: ${storageMeteredPriceId || 'none'}`,
+        );
         created++;
         syncedProducts.push(localProduct);
       }

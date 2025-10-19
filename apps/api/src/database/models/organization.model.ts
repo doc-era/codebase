@@ -23,6 +23,8 @@ export interface OrganizationAttributes {
   name: string;
   isActive: boolean;
   metadata: Record<string, any>;
+  storageBytes?: number;
+  lastStorageSyncAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
@@ -61,6 +63,21 @@ export class Organization extends Model<OrganizationAttributes> {
   @Default({})
   @Column(DataType.JSONB)
   metadata!: Record<string, any>;
+
+  @AllowNull(false)
+  @Default(0)
+  @Column({
+    type: DataType.BIGINT,
+    field: 'storage_bytes',
+  })
+  storageBytes!: number;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.DATE,
+    field: 'last_storage_sync_at',
+  })
+  lastStorageSyncAt!: Date | null;
 
   @CreatedAt
   @Column(DataType.DATE)

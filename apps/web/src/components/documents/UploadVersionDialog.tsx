@@ -36,7 +36,10 @@ export function UploadVersionDialog({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadNotes, setUploadNotes] = useState("");
 
-  const uploadFileMutation = useUploadFileMutation();
+  const uploadFileMutation = useUploadFileMutation({
+    organizationId,
+    folder: "documents",
+  });
   const uploadVersionMutation = useUploadVersionMutation({
     organizationId,
     documentId,

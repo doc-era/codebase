@@ -2,7 +2,7 @@ Você foi convidado!
 
 Olá,
 
-{{inviterName}} convidou você para se juntar à organização {{organizationName}} no Shopee.
+{{inviterName}} convidou você para se juntar à organização {{organizationName}} no Docera.
 
 Para aceitar o convite e começar a colaborar, acesse o link abaixo:
 

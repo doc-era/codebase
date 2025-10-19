@@ -9,7 +9,7 @@ export function AuthLogo({ className }: AuthLogoProps) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <Building2 className="h-8 w-8 text-primary" />
-      <span className="text-xl font-semibold">Shopee</span>
+      <span className="text-xl font-semibold">Docera</span>
     </div>
   );
 }

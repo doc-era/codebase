@@ -8,6 +8,7 @@ import { ActivateSubscriptionCard } from "@/components/stripe/ActivateSubscripti
 import { CancelSubscriptionDialog } from "@/components/stripe/CancelSubscriptionDialog";
 import { CancellationPendingAlert } from "@/components/stripe/CancellationPendingAlert";
 import { ReactivateSubscriptionCard } from "@/components/stripe/ReactivateSubscriptionCard";
+import { StorageUsageCard } from "@/components/subscription/StorageUsageCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -82,6 +83,11 @@ export default function SubscriptionSettingsPage() {
 
       {/* Current Subscription Status */}
       <SubscriptionCard subscription={subscription} />
+
+      <Separator />
+
+      {/* Storage Usage */}
+      <StorageUsageCard storageIncludedGB={100} overagePricePerGB={0.1} />
 
       {/* Cenário B: Assinatura Ativa mas Marcada para Cancelar */}
       {hasCancellationPending && (

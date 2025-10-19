@@ -15,6 +15,7 @@ export type UploadFileUseCaseParams = {
   file: Express.Multer.File;
   folder: string;
   userId: string;
+  organizationId?: string;
   transaction?: Transaction;
 };
 
@@ -42,6 +43,7 @@ export class UploadFileUseCase
     file,
     folder,
     userId,
+    organizationId,
     transaction,
   }: UploadFileUseCaseParams): Promise<UploadFileUseCaseResponse> {
     if (!file) {
@@ -75,6 +77,7 @@ export class UploadFileUseCase
       mimeType: file.mimetype,
       size: file.size,
       folder,
+      organizationId,
       uploadedBy: userId,
       transaction,
     });

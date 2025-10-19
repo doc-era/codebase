@@ -13,7 +13,7 @@ MINIO_CONSOLE_URL="http://127.0.0.1:9001"
 MINIO_ALIAS="local"
 MINIO_ACCESS_KEY="admin"
 MINIO_SECRET_KEY="admin123"
-BUCKET_NAME="shopee-storage"
+BUCKET_NAME="docera-storage"
 
 BUCKET_DIRECTORIES=(
     "uploads"

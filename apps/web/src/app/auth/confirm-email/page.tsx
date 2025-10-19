@@ -185,7 +185,7 @@ function ConfirmEmailContent() {
         </div>
 
         <AuthSidePanel
-          title="Bem-vindo ao Shopee!"
+          title="Bem-vindo ao Docera!"
           description="Seu email foi verificado com sucesso. Agora você tem acesso completo a todos os recursos da plataforma."
           highlightText="Sua conta está ativa e pronta para uso"
         />

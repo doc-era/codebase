@@ -38,10 +38,6 @@ export class CreateStripeSubscriptionUseCase
     @Inject('STRIPE_CLIENT') private readonly stripeClient: Stripe,
     @InjectModel(Subscription)
     private subscriptionModel: typeof Subscription,
-    @InjectModel(Organization)
-    private organizationModel: typeof Organization,
-    @InjectModel(Product)
-    private productModel: typeof Product,
   ) {}
 
   async execute(params: Params): Promise<Response> {
@@ -147,6 +143,7 @@ export class CreateStripeSubscriptionUseCase
 
     // Prepare subscription items from local products
     const subscriptionItems: Stripe.SubscriptionCreateParams.Item[] = [];
+    let storageMeteredPriceId: string | null = null;
 
     for (const product of localSubscription.products) {
       if (!product.stripePriceId) {
@@ -155,10 +152,30 @@ export class CreateStripeSubscriptionUseCase
         );
       }
 
+      // Add the product's flat rate price
       subscriptionItems.push({
         price: product.stripePriceId,
         quantity: 1,
       });
+
+      // Capture storage metered price ID (same for all products)
+      if (product.storageMeteredPriceId && !storageMeteredPriceId) {
+        storageMeteredPriceId = product.storageMeteredPriceId;
+      }
+    }
+
+    // Add storage metered price if available
+    if (storageMeteredPriceId) {
+      subscriptionItems.push({
+        price: storageMeteredPriceId,
+      });
+      this.logger.log(
+        `Added storage metered price to subscription: ${storageMeteredPriceId}`,
+      );
+    } else {
+      this.logger.warn(
+        'No storage metered price found for subscription. Storage billing will not be applied.',
+      );
     }
 
     // Create Stripe subscription

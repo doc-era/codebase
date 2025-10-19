@@ -3,13 +3,20 @@
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
 import { ReactNode } from "react";
+import { useMemo } from "react";
 
 // Initialize Stripe
-const stripePromise = loadStripe(
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || ""
-);
 
-export function StripeProvider({ children }: { children: ReactNode }) {
+export const StripeProvider = ({ children }: { children: ReactNode }) => {
+  const stripePromise = useMemo(
+    () => loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || ""),
+    []
+  );
+
+  if (!stripePromise) {
+    return null;
+  }
+
   return (
     <Elements
       stripe={stripePromise}
@@ -20,4 +27,4 @@ export function StripeProvider({ children }: { children: ReactNode }) {
       {children}
     </Elements>
   );
-}
+};

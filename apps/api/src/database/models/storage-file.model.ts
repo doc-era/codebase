@@ -12,6 +12,7 @@ import {
   ForeignKey,
 } from 'sequelize-typescript';
 import { User } from './user.model';
+import Organization from './organization.model';
 
 export interface StorageFileAttributes {
   id: string;
@@ -20,6 +21,7 @@ export interface StorageFileAttributes {
   mimeType: string;
   size: number;
   folder: string;
+  organizationId?: string;
   uploadedBy?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -47,6 +49,10 @@ export interface StorageFileAttributes {
     {
       fields: ['folder'],
       name: 'storage_files_folder_idx',
+    },
+    {
+      fields: ['organization_id'],
+      name: 'storage_files_organization_id_idx',
     },
   ],
 })
@@ -106,6 +112,14 @@ export class StorageFile extends Model<StorageFileAttributes> {
   })
   folder!: string;
 
+  @ForeignKey(() => Organization)
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'organization_id',
+  })
+  organizationId?: string;
+
   @ForeignKey(() => User)
   @Column({
     type: DataType.UUID,
@@ -123,6 +137,9 @@ export class StorageFile extends Model<StorageFileAttributes> {
 
   @BelongsTo(() => User, 'uploadedBy')
   uploader?: User;
+
+  @BelongsTo(() => Organization, 'organizationId')
+  organization?: Organization;
 }
 
 export default StorageFile;

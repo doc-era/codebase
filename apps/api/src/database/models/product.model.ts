@@ -23,6 +23,7 @@ export interface ProductAttributes {
   isAvailable: boolean;
   stripeProductId?: string | null;
   stripePriceId?: string | null;
+  storageMeteredPriceId?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -113,6 +114,13 @@ export class Product extends Model<ProductAttributes> {
   @AllowNull(true)
   @Column(DataType.STRING(255))
   stripePriceId!: string | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.STRING(255),
+    field: 'storage_metered_price_id',
+  })
+  storageMeteredPriceId!: string | null;
 
   @CreatedAt
   @Column(DataType.DATE)

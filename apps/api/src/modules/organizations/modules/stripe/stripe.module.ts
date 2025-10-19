@@ -1,7 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SequelizeModule } from '@nestjs/sequelize';
 import Stripe from 'stripe';
+
+// Modules
+import { StorageModule } from '../../../storage/storage.module';
 
 // Models
 import Product from '../../../../database/models/product.model';
@@ -19,6 +22,7 @@ import { UpdateStripeSubscriptionUseCase } from './useCases/updateStripeSubscrip
 import { SyncStripeSubscriptionUseCase } from './useCases/syncStripeSubscription.useCase';
 import { ProcessStripeInvoicePaymentUseCase } from './useCases/processStripeInvoicePayment.useCase';
 import { CancelStripeSubscriptionUseCase } from './useCases/cancelStripeSubscription.useCase';
+import { ReportStorageToStripeUseCase } from './useCases/report-storage-to-stripe.useCase';
 
 // Controllers
 import { ListProductsController } from './controllers/listProducts.controlelr';
@@ -29,6 +33,7 @@ import { CancelSubscriptionController } from './controllers/cancelSubscription.c
 
 @Module({
   imports: [
+    forwardRef(() => StorageModule),
     SequelizeModule.forFeature([
       Product,
       Subscription,
@@ -59,6 +64,7 @@ import { CancelSubscriptionController } from './controllers/cancelSubscription.c
     SyncStripeSubscriptionUseCase,
     ProcessStripeInvoicePaymentUseCase,
     CancelStripeSubscriptionUseCase,
+    ReportStorageToStripeUseCase,
   ],
   controllers: [
     ListProductsController,
@@ -71,6 +77,7 @@ import { CancelSubscriptionController } from './controllers/cancelSubscription.c
     CreateStripeSubscriptionUseCase,
     UpdateStripeSubscriptionUseCase,
     SyncStripeSubscriptionUseCase,
+    ReportStorageToStripeUseCase,
   ],
 })
 export class StripeModule {}

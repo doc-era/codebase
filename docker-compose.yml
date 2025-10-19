@@ -1,6 +1,6 @@
 services:
-  database.shopee.local:
-    container_name: database.shopee.local
+  database.docera.local:
+    container_name: database.docera.local
     image: abuiliazeed/postgresmultidb
     environment:
       - POSTGRES_USER=admin
@@ -16,8 +16,8 @@ services:
     ports:
       - 5432:5432
 
-  minio.shopee.local:
-    container_name: minio.shopee.local
+  minio.docera.local:
+    container_name: minio.docera.local
     image: minio/minio:latest
     ports:
       - "9000:9000"

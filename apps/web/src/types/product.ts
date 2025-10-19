@@ -8,6 +8,7 @@ export interface Product {
   isAvailable: boolean;
   stripeProductId?: string | null;
   stripePriceId?: string | null;
+  storageMeteredPriceId?: string | null;
   stripePrice?: {
     id: string;
     amount: number;

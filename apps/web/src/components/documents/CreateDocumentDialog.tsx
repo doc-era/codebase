@@ -71,7 +71,10 @@ export function CreateDocumentDialog({
       enabled: open,
     });
 
-  const uploadMutation = useUploadFileMutation();
+  const uploadMutation = useUploadFileMutation({
+    organizationId,
+    folder: "documents",
+  });
   const createMutation = useCreateDocumentMutation({ organizationId });
 
   const handleToggleDepartment = (departmentId: string) => {

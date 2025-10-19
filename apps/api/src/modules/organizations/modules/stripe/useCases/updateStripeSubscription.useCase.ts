@@ -104,6 +104,18 @@ export class UpdateStripeSubscriptionUseCase
       );
 
       if (itemToRemove) {
+        // IMPORTANT: Don't remove storage metered price items
+        // Storage metered price is shared across all products
+        if (
+          itemToRemove.price.recurring?.usage_type === 'metered' &&
+          itemToRemove.price.recurring?.meter !== null
+        ) {
+          this.logger.log(
+            `Skipping removal of storage metered price: ${itemToRemove.price.id}`,
+          );
+          continue;
+        }
+
         // Remove from Stripe
         await this.stripeClient.subscriptionItems.del(itemToRemove.id);
         this.logger.log(
@@ -128,6 +140,15 @@ export class UpdateStripeSubscriptionUseCase
       }
     }
 
+    // Check if storage metered price exists on subscription
+    let hasStorageMeteredPrice = subscriptionItems.some(
+      (item) =>
+        item.price.recurring?.usage_type === 'metered' &&
+        item.price.recurring?.meter !== null,
+    );
+
+    let storageMeteredPriceId: string | null = null;
+
     // Add products to Stripe subscription
     for (const productId of productIdsToAdd) {
       const product = await this.productModel.findByPk(productId);
@@ -140,6 +161,11 @@ export class UpdateStripeSubscriptionUseCase
         throw new BadRequestException(
           `Produto "${product.name}" não está sincronizado com o Stripe`,
         );
+      }
+
+      // Capture storage metered price ID if available
+      if (product.storageMeteredPriceId && !storageMeteredPriceId) {
+        storageMeteredPriceId = product.storageMeteredPriceId;
       }
 
       // Check if product is already on subscription
@@ -175,6 +201,17 @@ export class UpdateStripeSubscriptionUseCase
         addedAt: new Date(),
         removedAt: null,
       });
+    }
+
+    // Add storage metered price if not already present
+    if (!hasStorageMeteredPrice && storageMeteredPriceId) {
+      await this.stripeClient.subscriptionItems.create({
+        subscription: localSubscription.providerSubscriptionId,
+        price: storageMeteredPriceId,
+      });
+      this.logger.log(
+        `Added storage metered price to subscription: ${storageMeteredPriceId}`,
+      );
     }
 
     // Fetch updated Stripe subscription

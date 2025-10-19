@@ -12,12 +12,14 @@ interface UploadFileResponse {
 }
 
 interface UseUploadFileMutationProps {
+  organizationId: string;
   folder?: string;
 }
 
 export const useUploadFileMutation = ({
+  organizationId,
   folder = "documents",
-}: UseUploadFileMutationProps = {}) => {
+}: UseUploadFileMutationProps) => {
   const axios = useAxios();
 
   return useMutation({
@@ -26,7 +28,7 @@ export const useUploadFileMutation = ({
       formData.append("file", file);
 
       const response = await axios.post<UploadFileResponse>(
-        `/storage/upload?folder=${folder}`,
+        `/storage/${organizationId}/upload?folder=${folder}`,
         formData,
         {
           headers: {

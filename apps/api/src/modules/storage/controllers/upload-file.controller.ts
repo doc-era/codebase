@@ -6,6 +6,7 @@ import {
   UseGuards,
   Request,
   Query,
+  Param,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
@@ -13,6 +14,7 @@ import {
   ApiConsumes,
   ApiOperation,
   ApiTags,
+  ApiParam,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { UploadFileUseCase } from '../useCases/uploadFile.useCase';
@@ -24,12 +26,22 @@ import { UploadFileUseCase } from '../useCases/uploadFile.useCase';
 export class UploadFileController {
   constructor(private readonly uploadFileUseCase: UploadFileUseCase) {}
 
-  @Post('upload')
-  @ApiOperation({ summary: 'Upload de arquivo genérico' })
+  @Post(':orgId/upload')
+  @ApiOperation({
+    summary: 'Upload de arquivo para uma organização',
+    description:
+      'Faz upload de um arquivo e associa à organização especificada',
+  })
+  @ApiParam({
+    name: 'orgId',
+    description: 'ID da organização',
+    type: 'string',
+  })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
   async handle(
     @UploadedFile() file: Express.Multer.File,
+    @Param('orgId') organizationId: string,
     @Query('folder') folder: string = 'uploads',
     @Request() req: any,
   ) {
@@ -37,6 +49,7 @@ export class UploadFileController {
       file,
       folder,
       userId: req.user.id,
+      organizationId,
     });
   }
 }

@@ -1,8 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Client } from '@aws-sdk/client-s3';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { MulterModule } from '@nestjs/platform-express';
+import { ScheduleModule } from '@nestjs/schedule';
 import * as multer from 'multer';
 import { GetFilePublicUrlUseCase } from './useCases/getFilePublicUrl.useCase';
 import { UploadFileUseCase } from './useCases/uploadFile.useCase';
@@ -11,18 +12,31 @@ import { DeleteFileUseCase } from './useCases/deleteFile.useCase';
 import { ExtractKeyFromUrlUseCase } from './useCases/extractKeyFromUrl.useCase';
 import { GetFileFolderUseCase } from './useCases/getFileFolder.useCase';
 import { GetSignedUrlUseCase } from './useCases/getSignedUrl.useCase';
+import { CalculateStorageUseCase } from './useCases/calculate-storage.useCase';
+import { ReportAllStorageUseCase } from './useCases/report-all-storage.useCase';
 import { UploadFileController } from './controllers/upload-file.controller';
 import { GetSignedUrlController } from './controllers/get-signed-url.controller';
+import { GetStorageUsageController } from './controllers/get-storage-usage.controller';
+import { ReportStorageJob } from './jobs/report-storage.job';
 import { StorageFile } from '../../database/models/storage-file.model';
+import Organization from '../../database/models/organization.model';
+import Subscription from '../../database/models/subscription.model';
+import { StripeModule } from '../organizations/modules/stripe/stripe.module';
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([StorageFile]),
+    SequelizeModule.forFeature([StorageFile, Organization, Subscription]),
     MulterModule.register({
       storage: multer.memoryStorage(),
     }),
+    ScheduleModule.forRoot(),
+    forwardRef(() => StripeModule),
   ],
-  controllers: [UploadFileController, GetSignedUrlController],
+  controllers: [
+    UploadFileController,
+    GetSignedUrlController,
+    GetStorageUsageController,
+  ],
   providers: [
     {
       provide: 'S3_CLIENT',
@@ -53,6 +67,9 @@ import { StorageFile } from '../../database/models/storage-file.model';
     ExtractKeyFromUrlUseCase,
     GetFileFolderUseCase,
     GetSignedUrlUseCase,
+    CalculateStorageUseCase,
+    ReportAllStorageUseCase,
+    ReportStorageJob,
   ],
   exports: [
     GetFilePublicUrlUseCase,
@@ -62,6 +79,8 @@ import { StorageFile } from '../../database/models/storage-file.model';
     ExtractKeyFromUrlUseCase,
     GetFileFolderUseCase,
     GetSignedUrlUseCase,
+    CalculateStorageUseCase,
+    ReportAllStorageUseCase,
   ],
 })
 export class StorageModule {}

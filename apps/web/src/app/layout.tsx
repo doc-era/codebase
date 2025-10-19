@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Shopee - Plataforma de Delivery",
-  description: "Plataforma de delivery com cozinheiros profissionais",
+  title: "Docera",
+  description: "Plataforma de gestão documental",
 };
 
 export default function RootLayout({
