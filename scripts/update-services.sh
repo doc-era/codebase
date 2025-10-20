@@ -176,15 +176,25 @@ list_services() {
     AVAILABLE_SERVICES=$(aws ecs list-services \
         --cluster "$CLUSTER_NAME" \
         --query 'serviceArns[*]' \
-        --output text 2>/dev/null | awk -F/ '{print $NF}')
+        --output text 2>/dev/null | tr '\t' '\n' | awk -F/ '{print $NF}')
     
     if [ -z "$AVAILABLE_SERVICES" ]; then
         print_error "Nenhum serviço encontrado no cluster"
+        print_info "Clusters disponíveis:"
+        aws ecs list-clusters --query 'clusterArns[*]' --output text | awk -F/ '{print "  • " $NF}'
         exit 1
     fi
     
+    # Debug: mostrar todos os serviços encontrados
+    print_info "Serviços encontrados no cluster:"
+    for svc in $AVAILABLE_SERVICES; do
+        echo "  • $svc"
+    done
+    echo ""
+    
     # Filtrar serviços se especificados
     if [ -n "$SERVICES" ]; then
+        print_info "Filtrando serviços específicos: $SERVICES"
         IFS=',' read -ra SERVICE_ARRAY <<< "$SERVICES"
         SERVICES_TO_UPDATE=()
         
@@ -192,10 +202,14 @@ list_services() {
             service=$(echo "$service" | xargs) # trim
             full_name="docera-${ENVIRONMENT}-${service}"
             
+            print_info "Procurando: $full_name"
             if echo "$AVAILABLE_SERVICES" | grep -q "$full_name"; then
                 SERVICES_TO_UPDATE+=("$full_name")
+                print_success "✓ Encontrado: $full_name"
             else
-                print_warning "Serviço não encontrado: $full_name"
+                print_warning "✗ Não encontrado: $full_name"
+                print_info "   Disponíveis contendo '$service':"
+                echo "$AVAILABLE_SERVICES" | grep "$service" | sed 's/^/     • /' || echo "     (nenhum)"
             fi
         done
         
@@ -205,10 +219,14 @@ list_services() {
         fi
     else
         # Usar todos os serviços exceto migrations
+        print_info "Filtrando migrations..."
         SERVICES_TO_UPDATE=()
         for service in $AVAILABLE_SERVICES; do
             if [[ ! "$service" =~ migrations ]]; then
                 SERVICES_TO_UPDATE+=("$service")
+                echo "  ✓ Incluído: $service"
+            else
+                echo "  ⏭️  Ignorado (migrations): $service"
             fi
         done
     fi
