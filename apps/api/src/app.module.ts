@@ -12,6 +12,7 @@ import { config } from '../config/config';
 import { CustomLoggerService } from './shared/logger/custom-logger.service';
 import { HttpLoggingInterceptor } from './shared/interceptors/http-logging.interceptor';
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter';
+import { HealthController } from './health.controller';
 
 @Module({
   imports: [
@@ -24,7 +25,7 @@ import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter';
     OrganizationsModule,
     TasksModule,
   ],
-  controllers: [],
+  controllers: [HealthController],
   providers: [
     CustomLoggerService,
     {

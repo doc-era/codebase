@@ -1,0 +1,116 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: shopee-postgres
+    environment:
+      POSTGRES_DB: shopee_db
+      POSTGRES_USER: shopee_user
+      POSTGRES_PASSWORD: shopee_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopee_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO (S3-compatible storage)
+  minio:
+    image: minio/minio:latest
+    container_name: shopee-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Run migrations (one-time)
+  migrations:
+    build:
+      context: ..
+      dockerfile: dockerfiles/production.Dockerfile
+      target: migrations
+    container_name: shopee-migrations
+    environment:
+      DATABASE_URL: postgresql://shopee_user:shopee_password@postgres:5432/shopee_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    profiles:
+      - migrations
+
+  # API Application
+  api:
+    build:
+      context: ..
+      dockerfile: dockerfiles/production.Dockerfile
+      target: runner
+    container_name: shopee-api
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://shopee_user:shopee_password@postgres:5432/shopee_db
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET: shopee-storage
+      STRIPE_SECRET_KEY: sk_test_your_stripe_key_here
+      STRIPE_WEBHOOK_SECRET: whsec_your_webhook_secret_here
+      JWT_SECRET: your_jwt_secret_here_change_in_production
+      JWT_EXPIRATION: 7d
+      FRONTEND_URL: http://localhost:3001
+      # Email configuration (if using SES)
+      # AWS_REGION: us-east-1
+      # AWS_ACCESS_KEY_ID: your_key
+      # AWS_SECRET_ACCESS_KEY: your_secret
+      # EMAIL_FROM: noreply@yourdomain.com
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  postgres_data:
+    driver: local
+  minio_data:
+    driver: local
+
+# Usage:
+# 1. Build and start services:
+#    docker-compose -f dockerfiles/docker-compose.example.yml up -d
+#
+# 2. Run migrations (first time):
+#    docker-compose -f dockerfiles/docker-compose.example.yml --profile migrations up migrations
+#
+# 3. View logs:
+#    docker-compose -f dockerfiles/docker-compose.example.yml logs -f api
+#
+# 4. Stop services:
+#    docker-compose -f dockerfiles/docker-compose.example.yml down
+

@@ -28,3 +28,71 @@ services:
     volumes:
       - ./data/minio:/data:rw
     command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  run-migrations.docera.local:
+    container_name: run-migrations.docera.local
+    build:
+      context: .
+      dockerfile: dockerfiles/production.Dockerfile
+      target: api-migrations
+    depends_on:
+      database.docera.local:
+        condition: service_healthy
+    environment:
+      - NODE_ENV=production
+      - DATABASE_HOST=database.docera.local
+      - DATABASE_PORT=5432
+      - DATABASE_USERNAME=admin
+      - DATABASE_PASSWORD=admin
+      - DATABASE_NAME=shope_development
+      - DATABASE_LOGGING=true
+    restart: "no"
+
+  api.docera.local:
+    container_name: api.docera.local
+    build:
+      context: .
+      dockerfile: dockerfiles/production.Dockerfile
+      target: api-runner
+    depends_on:
+      database.docera.local:
+        condition: service_healthy
+      minio.docera.local:
+        condition: service_healthy
+    ports:
+      - 3030:3030
+    environment:
+      - NODE_ENV=production
+      - DATABASE_HOST=database.docera.local
+      - DATABASE_PORT=5432
+      - DATABASE_USERNAME=admin
+      - DATABASE_PASSWORD=admin
+      - DATABASE_NAME=shope_development
+      - DATABASE_LOGGING=true
+      - JWT_PRIVATE_KEY=dummykey
+      - PORT=3030
+      - AWS_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=admin
+      - AWS_SECRET_ACCESS_KEY=admin123
+      - AWS_S3_BUCKET_NAME=shopee-storage
+      - AWS_CLOUDFRONT_DOMAIN=minio.docera.local:9000/shopee-storage
+      - FROM_EMAIL=no-reply@sistema.com.br
+      - FRONTEND_URL=http://localhost:3000
+      - ENCRYPTION_KEY=anythinggoesherebutithastobe64characterslongandnowimjustwastingg
+      - STRIPE_WEBHOOK_SECRET=whsec_09aab159b863d171bc28e52e25afd548feb55feef86615b8f64e3926977751b8
+      - STRIPE_SECRET_KEY=sk_test_51SJgSyBaW9cTzlz40U5R3HEfbk9fBqadCUZQhSUtswfBxrOUcyxvAwPtS6uUPOPRHsmFs6MaRfYBhFmOlXKDqZkc00l7CDgvwH
+      - STRIPE_PUBLISHABLE_KEY=pk_test_51SJgSyBaW9cTzlz4ZnewvCh1WbPeoup9y9GrzTvwkVszbde3iTTcGfCF6SM9yzmC1wsDEJACI6k2AbdNHPkLDX5l00JxOedAqU
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3030/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    profiles:
+      - full-stack
+      - api
