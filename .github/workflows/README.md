@@ -4,6 +4,17 @@
 
 Este pipeline automatiza o build e deploy das imagens Docker para o Amazon ECR usando OIDC para autenticação segura (sem credenciais hardcoded).
 
+## ⚡ Performance
+
+**Builds Paralelos Otimizados**: ~5-7 minutos (vs 15-20min sequencial)
+
+- 🔵 API, 🟢 Web e 🟡 Migrations buildam simultaneamente
+- Cache isolado por serviço (mode=max)
+- Falhas isoladas - retry granular
+- **60-70% mais rápido** que builds sequenciais
+
+📖 **Ver detalhes**: [PERFORMANCE.md](./PERFORMANCE.md)
+
 ## 🔄 Fluxo de Trabalho
 
 ### Branches (Feature/Development)

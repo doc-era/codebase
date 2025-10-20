@@ -8,6 +8,15 @@ export const config = {
     password: process.env.DATABASE_PASSWORD,
     database: process.env.DATABASE_NAME,
     logging: false,
+    ...(process.env.NODE_ENV === 'production'
+      ? {
+          dialectOptions: {
+            ssl: {
+              require: true,
+            },
+          },
+        }
+      : {}),
   },
   jwtPrivateKey: process.env.JWT_PRIVATE_KEY!,
   aws: {

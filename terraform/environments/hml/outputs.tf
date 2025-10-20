@@ -174,5 +174,11 @@ output "application_url" {
 
 output "run_migrations_command" {
   description = "Comando para rodar migrations manualmente"
-  value       = "aws ecs run-task --cluster ${module.ecs_cluster.cluster_name} --task-definition ${module.migrations_task_definition.task_definition_family} --launch-type FARGATE --network-configuration 'awsvpcConfiguration={subnets=[${join(",", module.vpc.public_subnet_ids)}],securityGroups=[${module.security_groups.ecs_api_sg_id}],assignPublicIp=ENABLED}'"
+  value       = <<-EOT
+    # Forma recomendada (script automatizado):
+    ./scripts/run-migrations.sh ${var.environment}
+    
+    # Ou manualmente via AWS CLI:
+    aws ecs run-task --cluster ${module.ecs_cluster.cluster_name} --task-definition ${module.migrations_task_definition.task_definition_family} --launch-type FARGATE --network-configuration 'awsvpcConfiguration={subnets=[${join(",", module.vpc.public_subnet_ids)}],securityGroups=[${module.security_groups.ecs_api_sg_id}],assignPublicIp=ENABLED}'
+  EOT
 }
