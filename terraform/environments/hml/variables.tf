@@ -102,12 +102,6 @@ variable "database_username" {
   sensitive   = true
 }
 
-variable "database_password" {
-  description = "Master password for RDS"
-  type        = string
-  sensitive   = true
-}
-
 variable "rds_instance_class" {
   description = "RDS instance class"
   type        = string

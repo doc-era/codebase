@@ -14,7 +14,7 @@ output "ecr_web_repository_url" {
 
 output "ecr_api_migrations_repository_url" {
   description = "URL do repositório ECR das Migrations da API"
-  value       = module.ecr.api_migrations_repository_url
+  value       = module.ecr.migrations_repository_url
 }
 
 # ============================================================================
@@ -23,7 +23,7 @@ output "ecr_api_migrations_repository_url" {
 
 output "github_actions_role_arn" {
   description = "ARN da IAM Role para GitHub Actions"
-  value       = module.github_oidc.github_actions_role_arn
+  value       = module.github_oidc.role_arn
 }
 
 # ============================================================================
@@ -74,7 +74,7 @@ output "s3_bucket_arn" {
 
 output "rds_endpoint" {
   description = "Endpoint do RDS PostgreSQL"
-  value       = module.rds.db_instance_endpoint
+  value       = module.rds.db_endpoint
   sensitive   = true
 }
 

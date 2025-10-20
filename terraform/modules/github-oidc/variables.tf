@@ -9,6 +9,11 @@ variable "environment" {
   type        = string
 }
 
+variable "aws_account_id" {
+  description = "AWS Account ID"
+  type        = string
+}
+
 variable "github_organization" {
   description = "GitHub organization or username"
   type        = string

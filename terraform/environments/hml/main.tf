@@ -5,6 +5,7 @@ data "aws_caller_identity" "current" {}
 # MÓDULOS DE INFRAESTRUTURA
 # ============================================================================
 
+
 # ECR Repositories
 module "ecr" {
   source = "../../modules/ecr"
@@ -18,16 +19,12 @@ module "ecr" {
 module "github_oidc" {
   source = "../../modules/github-oidc"
 
-  project_name        = var.project_name
-  environment         = var.environment
-  aws_account_id      = data.aws_caller_identity.current.account_id
-  github_organization = var.github_organization
-  github_repository   = var.github_repository
-  ecr_repository_arns = [
-    module.ecr.api_repository_arn,
-    module.ecr.web_repository_arn,
-    module.ecr.api_migrations_repository_arn,
-  ]
+  project_name         = var.project_name
+  environment          = var.environment
+  aws_account_id       = data.aws_caller_identity.current.account_id
+  github_organization  = var.github_organization
+  github_repository    = var.github_repository
+  ecr_repository_arns  = values(module.ecr.repository_arns)
   create_oidc_provider = var.create_oidc_provider
   tags                 = var.tags
   depends_on           = [module.ecr]
@@ -75,7 +72,6 @@ module "rds" {
   security_group_id            = module.security_groups.rds_sg_id
   database_name                = var.database_name
   master_username              = var.database_username
-  master_password              = var.database_password
   instance_class               = var.rds_instance_class
   allocated_storage            = var.rds_allocated_storage
   max_allocated_storage        = var.rds_max_allocated_storage
@@ -91,20 +87,15 @@ module "rds" {
 module "secrets" {
   source = "../../modules/secrets"
 
-  project_name          = var.project_name
-  environment           = var.environment
-  database_host         = module.rds.db_instance_endpoint
-  database_port         = "5432"
-  database_username     = var.database_username
-  database_password     = var.database_password
-  database_name         = var.database_name
-  jwt_private_key       = var.jwt_private_key
-  encryption_key        = var.encryption_key
-  aws_region            = var.aws_region
-  s3_bucket_name        = module.s3.bucket_id
-  stripe_secret_key     = var.stripe_secret_key
-  stripe_webhook_secret = var.stripe_webhook_secret
-  tags                  = var.tags
+  project_name = var.project_name
+  environment  = var.environment
+
+  database_name = var.database_name
+
+  aws_region     = var.aws_region
+  s3_bucket_name = module.s3.bucket_id
+
+  tags = var.tags
 
   depends_on = [module.rds, module.s3]
 }

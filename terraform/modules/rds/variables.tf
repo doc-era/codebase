@@ -54,9 +54,10 @@ variable "master_username" {
 }
 
 variable "master_password" {
-  description = "Master password (should be stored in Secrets Manager)"
+  description = "Master password (if not provided, will generate random password)"
   type        = string
   sensitive   = true
+  default     = null
 }
 
 variable "backup_retention_period" {

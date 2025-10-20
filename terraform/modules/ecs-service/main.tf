@@ -45,7 +45,7 @@ resource "aws_ecs_service" "main" {
   }
 
   enable_execute_command = var.enable_execute_command
-  
+
   # Note: deployment_configuration and deployment_circuit_breaker removed due to linter compatibility
   # These can be managed through AWS Console or CLI if needed
   # Recommended: maximum_percent = 200, minimum_healthy_percent = 100, circuit_breaker enabled
@@ -61,7 +61,7 @@ resource "aws_ecs_service" "main" {
 
   lifecycle {
     ignore_changes = [
-      desired_count, # Allow autoscaling to manage this
+      desired_count,  # Allow autoscaling to manage this
       task_definition # Allow external updates
     ]
   }

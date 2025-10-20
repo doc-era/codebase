@@ -38,19 +38,19 @@ resource "aws_secretsmanager_secret" "api" {
 resource "aws_secretsmanager_secret_version" "api" {
   secret_id = aws_secretsmanager_secret.api.id
   secret_string = jsonencode({
-    DATABASE_HOST                      = var.database_host
-    DATABASE_PORT                      = var.database_port
-    DATABASE_USERNAME                  = var.database_username
-    DATABASE_PASSWORD                  = var.database_password
-    DATABASE_NAME                      = var.database_name
-    JWT_PRIVATE_KEY                    = var.jwt_private_key
-    AWS_S3_BUCKET_NAME                 = var.s3_bucket_name
-    AWS_REGION                         = var.aws_region
-    STRIPE_SECRET_KEY                  = var.stripe_secret_key
-    STRIPE_WEBHOOK_SECRET              = var.stripe_webhook_secret
-    ENCRYPTION_KEY                     = var.encryption_key
-    NODE_ENV                           = "production"
-    PORT                               = "3000"
+    DATABASE_HOST         = ""
+    DATABASE_PORT         = ""
+    DATABASE_USERNAME     = ""
+    DATABASE_PASSWORD     = ""
+    DATABASE_NAME         = ""
+    JWT_PRIVATE_KEY       = ""
+    AWS_S3_BUCKET_NAME    = var.s3_bucket_name
+    AWS_REGION            = var.aws_region
+    STRIPE_SECRET_KEY     = ""
+    STRIPE_WEBHOOK_SECRET = ""
+    ENCRYPTION_KEY        = ""
+    NODE_ENV              = "production"
+    PORT                  = "3000"
   })
 
   lifecycle {
