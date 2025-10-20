@@ -2,6 +2,11 @@
 # GENERAL
 # ============================================================================
 
+variable "image_tag" {
+  description = "Image tag"
+  type        = string
+}
+
 variable "aws_region" {
   description = "AWS region for deployment"
   type        = string

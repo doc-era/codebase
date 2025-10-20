@@ -152,7 +152,7 @@ module "api_task_definition" {
   task_cpu           = var.api_task_cpu
   task_memory        = var.api_task_memory
   container_name     = "api"
-  container_image    = var.api_image
+  container_image    = "${var.api_image}:${var.image_tag}"
   container_port     = 3000
   execution_role_arn = module.iam_ecs.task_execution_role_arn
   task_role_arn      = module.iam_ecs.api_task_role_arn
@@ -291,7 +291,7 @@ module "web_task_definition" {
   task_cpu           = var.web_task_cpu
   task_memory        = var.web_task_memory
   container_name     = "web"
-  container_image    = var.web_image
+  container_image    = "${var.web_image}:${var.image_tag}"
   container_port     = 3000
   execution_role_arn = module.iam_ecs.task_execution_role_arn
   task_role_arn      = module.iam_ecs.web_task_role_arn
@@ -370,7 +370,7 @@ module "migrations_task_definition" {
   task_cpu           = "256"
   task_memory        = "512"
   container_name     = "migrations"
-  container_image    = var.migrations_image
+  container_image    = "${var.migrations_image}:${var.image_tag}"
   container_port     = 3000 # Não usado, mas obrigatório
   execution_role_arn = module.iam_ecs.task_execution_role_arn
   task_role_arn      = module.iam_ecs.api_task_role_arn

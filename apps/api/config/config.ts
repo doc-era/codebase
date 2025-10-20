@@ -1,3 +1,5 @@
+const isDevelopment = process.env.NODE_ENV === 'development';
+
 export const config = {
   env: process.env.NODE_ENV,
   database: {
@@ -8,15 +10,18 @@ export const config = {
     password: process.env.DATABASE_PASSWORD,
     database: process.env.DATABASE_NAME,
     logging: false,
-    ...(process.env.NODE_ENV === 'production'
-      ? {
+    // SSL configuration for RDS (production/staging)
+    // In development, local PostgreSQL typically doesn't use SSL
+    ...(isDevelopment
+      ? {}
+      : {
           dialectOptions: {
             ssl: {
               require: true,
+              rejectUnauthorized: false, // Accept RDS self-signed certificates
             },
           },
-        }
-      : {}),
+        }),
   },
   jwtPrivateKey: process.env.JWT_PRIVATE_KEY!,
   aws: {
