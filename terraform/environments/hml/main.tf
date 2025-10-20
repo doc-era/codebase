@@ -225,14 +225,6 @@ module "api_task_definition" {
     }
   ]
 
-  health_check = {
-    command      = ["CMD-SHELL", "curl -f http://localhost:3000/health || exit 1"]
-    interval     = 30
-    timeout      = 5
-    retries      = 3
-    start_period = 60
-  }
-
   tags = var.tags
 
   depends_on = [module.ecs_cluster, module.iam_ecs, module.secrets]
@@ -301,16 +293,10 @@ module "web_task_definition" {
   log_retention_days = var.cloudwatch_log_retention_days
 
   environment_variables = {
-    NODE_ENV = "production"
-    PORT     = "3000"
-  }
-
-  health_check = {
-    command      = ["CMD-SHELL", "curl -f http://localhost:3000 || exit 1"]
-    interval     = 30
-    timeout      = 5
-    retries      = 3
-    start_period = 60
+    NODE_ENV                           = "production"
+    PORT                               = "3000"
+    NEXT_PUBLIC_API_URL                = "https://hml.docera.com.br/api"
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = "pk_test_51SK8bIADwSWgP8EATN69SdDIREplKWLedaAHnpdQy7B3N18h8YMjs1qX14VtCjrzfeemxg5e6Gh9LE3HVINr1Z3Q004wxuzs8a"
   }
 
   tags = var.tags

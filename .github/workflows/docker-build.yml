@@ -16,22 +16,9 @@ jobs:
     name: Setup Build Metadata
     runs-on: ubuntu-latest
     outputs:
-      environment: ${{ steps.detect-env.outputs.environment }}
       image_tag: ${{ steps.meta.outputs.tag }}
       should_push: ${{ steps.meta.outputs.should_push }}
-      next_public_api_url: ${{ steps.env-vars.outputs.api_url }}
-      next_public_stripe_key: ${{ steps.env-vars.outputs.stripe_key }}
     steps:
-      - name: Detect Environment
-        id: detect-env
-        run: |
-          if [[ "${{ github.ref }}" == refs/tags/hml-* ]]; then
-            echo "environment=hml" >> $GITHUB_OUTPUT
-          else
-            echo "environment=prd" >> $GITHUB_OUTPUT
-          fi
-          echo "Detected environment: $(cat $GITHUB_OUTPUT | grep environment | cut -d'=' -f2)"
-
       - name: Extract Metadata
         id: meta
         run: |
@@ -53,20 +40,6 @@ jobs:
           else
             echo "tag=build-${{ github.sha }}" >> $GITHUB_OUTPUT
             echo "Image tag: build-${{ github.sha }}"
-          fi
-
-      - name: Set Environment Variables
-        id: env-vars
-        run: |
-          ENV="${{ steps.detect-env.outputs.environment }}"
-          echo "Using environment: ${ENV}"
-
-          if [ "${ENV}" == "hml" ]; then
-            echo "api_url=${{ secrets.HML_NEXT_PUBLIC_API_URL }}" >> $GITHUB_OUTPUT
-            echo "stripe_key=${{ secrets.HML_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}" >> $GITHUB_OUTPUT
-          else
-            echo "api_url=${{ secrets.PRD_NEXT_PUBLIC_API_URL }}" >> $GITHUB_OUTPUT
-            echo "stripe_key=${{ secrets.PRD_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}" >> $GITHUB_OUTPUT
           fi
 
   build-validation:
@@ -100,9 +73,6 @@ jobs:
           target: web-runner
           push: false
           tags: docera-web:test
-          build-args: |
-            NEXT_PUBLIC_API_URL=${{ needs.setup.outputs.next_public_api_url }}
-            NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ needs.setup.outputs.next_public_stripe_key }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -162,9 +132,6 @@ jobs:
           target: web-runner
           push: true
           tags: ${{ steps.login-ecr.outputs.registry }}/docera-web:${{ needs.setup.outputs.image_tag }}
-          build-args: |
-            NEXT_PUBLIC_API_URL=${{ needs.setup.outputs.next_public_api_url }}
-            NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ needs.setup.outputs.next_public_stripe_key }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: false
@@ -185,7 +152,6 @@ jobs:
         run: |
           echo "## 🚀 Docker Images Published" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Environment:** ${{ needs.setup.outputs.environment }}" >> $GITHUB_STEP_SUMMARY
           echo "**Tag:** ${{ needs.setup.outputs.image_tag }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Images:" >> $GITHUB_STEP_SUMMARY

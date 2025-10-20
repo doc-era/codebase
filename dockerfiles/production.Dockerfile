@@ -127,12 +127,6 @@ COPY apps/web ./apps/web
 COPY turbo.json ./
 
 # Build arguments for Next.js environment variables
-ARG NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-
-# Set environment variables for build time
-ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
-ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # Build web app

@@ -67,3 +67,4 @@ export class OrganizationMemberDepartment extends Model<OrganizationMemberDepart
 export default OrganizationMemberDepartment;
 
 
+

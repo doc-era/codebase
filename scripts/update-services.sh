@@ -255,16 +255,41 @@ get_service_info() {
     echo "  Desired: $CURRENT_DESIRED | Running: $CURRENT_RUNNING | Task: $CURRENT_TASK_DEF"
 }
 
-# Forçar novo deployment
+# Forçar novo deployment com task definition mais recente
 force_new_deployment() {
     local service=$1
     
     print_step "Atualizando $service..."
     get_service_info "$service"
     
+    # Buscar a task definition family do serviço
+    TASK_DEF_FAMILY=$(echo "$service" | sed "s/docera-${ENVIRONMENT}-//")
+    FULL_FAMILY="docera-${ENVIRONMENT}-${TASK_DEF_FAMILY}"
+    
+    print_info "Buscando versão mais recente de: $FULL_FAMILY"
+    
+    # Buscar a última versão ACTIVE da task definition
+    LATEST_TASK_DEF=$(aws ecs list-task-definitions \
+        --family-prefix "$FULL_FAMILY" \
+        --status ACTIVE \
+        --sort DESC \
+        --max-items 1 \
+        --query 'taskDefinitionArns[0]' \
+        --output text 2>/dev/null)
+    
+    if [ -z "$LATEST_TASK_DEF" ] || [ "$LATEST_TASK_DEF" == "None" ]; then
+        print_error "Não foi possível encontrar task definition para: $FULL_FAMILY"
+        return 1
+    fi
+    
+    LATEST_TASK_DEF_VERSION=$(echo "$LATEST_TASK_DEF" | awk -F/ '{print $NF}')
+    print_info "Versão mais recente encontrada: $LATEST_TASK_DEF_VERSION"
+    
+    # Atualizar serviço com a versão mais recente
     UPDATE_RESULT=$(aws ecs update-service \
         --cluster "$CLUSTER_NAME" \
         --service "$service" \
+        --task-definition "$LATEST_TASK_DEF" \
         --force-new-deployment \
         --output json 2>&1)
     
@@ -275,7 +300,7 @@ force_new_deployment() {
     fi
     
     NEW_TASK_DEF=$(echo "$UPDATE_RESULT" | jq -r '.service.taskDefinition' | awk -F/ '{print $NF}')
-    print_success "Deployment iniciado com task definition: $NEW_TASK_DEF"
+    print_success "✅ Deployment iniciado com task definition: $NEW_TASK_DEF"
     
     echo ""
 }
@@ -288,6 +313,7 @@ wait_for_service_stable() {
     
     START_TIME=$(date +%s)
     DOTS=""
+    LAST_DEPLOYMENT_COUNT=0
     
     while true; do
         CURRENT_TIME=$(date +%s)
@@ -308,19 +334,37 @@ wait_for_service_stable() {
         RUNNING=$(echo "$SERVICE_STATUS" | jq -r '.services[0].runningCount')
         PENDING=$(echo "$SERVICE_STATUS" | jq -r '.services[0].pendingCount')
         
-        # Verificar se estabilizou
-        if [ "$RUNNING" -eq "$DESIRED" ] && [ "$PENDING" -eq 0 ]; then
+        # Verificar deployments ativos (PRIMARY = deployment completado)
+        DEPLOYMENT_COUNT=$(echo "$SERVICE_STATUS" | jq -r '.services[0].deployments | length')
+        PRIMARY_RUNNING=$(echo "$SERVICE_STATUS" | jq -r '.services[0].deployments[] | select(.status == "PRIMARY") | .runningCount')
+        PRIMARY_DESIRED=$(echo "$SERVICE_STATUS" | jq -r '.services[0].deployments[] | select(.status == "PRIMARY") | .desiredCount')
+        
+        # Verificar se estabilizou:
+        # 1. Apenas 1 deployment (PRIMARY)
+        # 2. Running == Desired
+        # 3. Pending == 0
+        if [ "$DEPLOYMENT_COUNT" -eq 1 ] && \
+           [ "$RUNNING" -eq "$DESIRED" ] && \
+           [ "$PENDING" -eq 0 ] && \
+           [ "$PRIMARY_RUNNING" -eq "$PRIMARY_DESIRED" ]; then
             echo "" # Nova linha após dots
             print_success "$service estabilizado! (${ELAPSED}s)"
             return 0
         fi
         
-        # Mostrar progress
+        # Mostrar progress com info de deployments
         DOTS="${DOTS}."
         if [ ${#DOTS} -gt 3 ]; then
             DOTS="."
         fi
-        echo -ne "\r  Status: Desired=$DESIRED Running=$RUNNING Pending=$PENDING ${DOTS} (${ELAPSED}s)  "
+        
+        if [ "$DEPLOYMENT_COUNT" -ne "$LAST_DEPLOYMENT_COUNT" ]; then
+            echo "" # Nova linha quando deployments mudam
+            print_info "Deployments ativos: $DEPLOYMENT_COUNT"
+            LAST_DEPLOYMENT_COUNT=$DEPLOYMENT_COUNT
+        fi
+        
+        echo -ne "\r  Status: Desired=$DESIRED Running=$RUNNING Pending=$PENDING | Deployments=$DEPLOYMENT_COUNT ${DOTS} (${ELAPSED}s)  "
         
         sleep 5
     done
