@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { Settings, Users, Shield, Building2, CreditCard } from "lucide-react";
+import { Settings, Users, Shield, CreditCard } from "lucide-react";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { Separator } from "@/components/ui/separator";
 
@@ -25,12 +25,6 @@ const settingsSections = [
     label: "Membros",
     icon: Users,
     permission: "members.view",
-  },
-  {
-    id: "departments",
-    label: "Departamentos",
-    icon: Building2,
-    permission: "settings.view",
   },
   {
     id: "subscription",
