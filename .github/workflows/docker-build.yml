@@ -1,0 +1,194 @@
+name: Docker Build and Push
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "*"
+
+env:
+  AWS_REGION: us-east-1
+  DOCKERFILE_PATH: dockerfiles/production.Dockerfile
+
+jobs:
+  setup:
+    name: Setup Build Metadata
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.detect-env.outputs.environment }}
+      image_tag: ${{ steps.meta.outputs.tag }}
+      should_push: ${{ steps.meta.outputs.should_push }}
+      next_public_api_url: ${{ steps.env-vars.outputs.api_url }}
+      next_public_stripe_key: ${{ steps.env-vars.outputs.stripe_key }}
+    steps:
+      - name: Detect Environment
+        id: detect-env
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/hml-* ]]; then
+            echo "environment=hml" >> $GITHUB_OUTPUT
+          else
+            echo "environment=prd" >> $GITHUB_OUTPUT
+          fi
+          echo "Detected environment: $(cat $GITHUB_OUTPUT | grep environment | cut -d'=' -f2)"
+
+      - name: Extract Metadata
+        id: meta
+        run: |
+          # Determinar se deve fazer push
+          if [[ "${{ github.ref }}" == refs/tags/* ]] || [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+            echo "should_push=true" >> $GITHUB_OUTPUT
+          else
+            echo "should_push=false" >> $GITHUB_OUTPUT
+          fi
+
+          # Determinar tag da imagem
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG=${GITHUB_REF#refs/tags/}
+            echo "tag=${TAG}" >> $GITHUB_OUTPUT
+            echo "Image tag: ${TAG}"
+          elif [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+            echo "tag=latest" >> $GITHUB_OUTPUT
+            echo "Image tag: latest"
+          else
+            echo "tag=build-${{ github.sha }}" >> $GITHUB_OUTPUT
+            echo "Image tag: build-${{ github.sha }}"
+          fi
+
+      - name: Set Environment Variables
+        id: env-vars
+        run: |
+          ENV="${{ steps.detect-env.outputs.environment }}"
+          echo "Using environment: ${ENV}"
+
+          if [ "${ENV}" == "hml" ]; then
+            echo "api_url=${{ secrets.HML_NEXT_PUBLIC_API_URL }}" >> $GITHUB_OUTPUT
+            echo "stripe_key=${{ secrets.HML_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}" >> $GITHUB_OUTPUT
+          else
+            echo "api_url=${{ secrets.PRD_NEXT_PUBLIC_API_URL }}" >> $GITHUB_OUTPUT
+            echo "stripe_key=${{ secrets.PRD_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}" >> $GITHUB_OUTPUT
+          fi
+
+  build-validation:
+    name: Build Validation
+    runs-on: ubuntu-latest
+    needs: setup
+    if: needs.setup.outputs.should_push == 'false'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build API (validation only)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ${{ env.DOCKERFILE_PATH }}
+          target: api-runner
+          push: false
+          tags: docera-api:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build Web (validation only)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ${{ env.DOCKERFILE_PATH }}
+          target: web-runner
+          push: false
+          tags: docera-web:test
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ needs.setup.outputs.next_public_api_url }}
+            NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ needs.setup.outputs.next_public_stripe_key }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build Migrations (validation only)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ${{ env.DOCKERFILE_PATH }}
+          target: api-migrations
+          push: false
+          tags: docera-api-migrations:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  build-and-push:
+    name: Build and Push to ECR
+    runs-on: ubuntu-latest
+    needs: setup
+    if: needs.setup.outputs.should_push == 'true'
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_OIDC_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and Push API
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ${{ env.DOCKERFILE_PATH }}
+          target: api-runner
+          push: true
+          tags: ${{ steps.login-ecr.outputs.registry }}/docera-api:${{ needs.setup.outputs.image_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+      - name: Build and Push Web
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ${{ env.DOCKERFILE_PATH }}
+          target: web-runner
+          push: true
+          tags: ${{ steps.login-ecr.outputs.registry }}/docera-web:${{ needs.setup.outputs.image_tag }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ needs.setup.outputs.next_public_api_url }}
+            NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ needs.setup.outputs.next_public_stripe_key }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+      - name: Build and Push Migrations
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ${{ env.DOCKERFILE_PATH }}
+          target: api-migrations
+          push: true
+          tags: ${{ steps.login-ecr.outputs.registry }}/docera-api-migrations:${{ needs.setup.outputs.image_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+      - name: Summary
+        run: |
+          echo "## 🚀 Docker Images Published" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment:** ${{ needs.setup.outputs.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Tag:** ${{ needs.setup.outputs.image_tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Images:" >> $GITHUB_STEP_SUMMARY
+          echo "- 🔵 API: \`${{ steps.login-ecr.outputs.registry }}/docera-api:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- 🟢 Web: \`${{ steps.login-ecr.outputs.registry }}/docera-web:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- 🟡 Migrations: \`${{ steps.login-ecr.outputs.registry }}/docera-api-migrations:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY

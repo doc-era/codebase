@@ -1,0 +1,24 @@
+# AWS Configuration
+aws_region = "us-east-1"
+
+# Project Configuration
+project_name = "docera"
+environment  = "hml"
+
+# GitHub Configuration
+# IMPORTANTE: Alterar com seus valores
+github_organization = "your-github-org-or-username"  # Ex: "john-doe" ou "my-company"
+github_repository   = "repo"                          # Ex: "my-project-repo"
+
+# OIDC Provider
+# Set to false if the OIDC provider already exists in your AWS account
+# (only one provider is needed per AWS account)
+create_oidc_provider = true
+
+# Additional Tags
+tags = {
+  Team        = "DevOps"
+  Project     = "Docera"
+  CostCenter  = "Engineering"
+}
+
