@@ -21,7 +21,6 @@ jobs:
       should_push: ${{ steps.meta.outputs.should_push }}
       next_public_api_url: ${{ steps.env-vars.outputs.api_url }}
       next_public_stripe_key: ${{ steps.env-vars.outputs.stripe_key }}
-      ecr_registry: ${{ steps.login-ecr.outputs.registry }}
     steps:
       - name: Detect Environment
         id: detect-env
@@ -70,25 +69,8 @@ jobs:
             echo "stripe_key=${{ secrets.PRD_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}" >> $GITHUB_OUTPUT
           fi
 
-      # Configure AWS credentials for ECR (para pegar registry URL)
-      - name: Configure AWS credentials
-        if: needs.setup.outputs.should_push == 'true' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_OIDC_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Login to Amazon ECR
-        if: needs.setup.outputs.should_push == 'true' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-  # ============================================================================
-  # BUILD VALIDATION (branches que não fazem push)
-  # ============================================================================
-
-  build-api-validation:
-    name: 🔵 Build API (Validation)
+  build-validation:
+    name: Build Validation
     runs-on: ubuntu-latest
     needs: setup
     if: needs.setup.outputs.should_push == 'false'
@@ -99,7 +81,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build API
+      - name: Build API (validation only)
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -107,22 +89,10 @@ jobs:
           target: api-runner
           push: false
           tags: docera-api:test
-          cache-from: type=gha,scope=api
-          cache-to: type=gha,mode=max,scope=api
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-  build-web-validation:
-    name: 🟢 Build Web (Validation)
-    runs-on: ubuntu-latest
-    needs: setup
-    if: needs.setup.outputs.should_push == 'false'
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build Web
+      - name: Build Web (validation only)
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -133,22 +103,10 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=${{ needs.setup.outputs.next_public_api_url }}
             NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ needs.setup.outputs.next_public_stripe_key }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-  build-migrations-validation:
-    name: 🟡 Build Migrations (Validation)
-    runs-on: ubuntu-latest
-    needs: setup
-    if: needs.setup.outputs.should_push == 'false'
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build Migrations
+      - name: Build Migrations (validation only)
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -156,15 +114,11 @@ jobs:
           target: api-migrations
           push: false
           tags: docera-api-migrations:test
-          cache-from: type=gha,scope=migrations
-          cache-to: type=gha,mode=max,scope=migrations
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-  # ============================================================================
-  # BUILD AND PUSH (tags e main branch) - PARALELO
-  # ============================================================================
-
-  build-push-api:
-    name: 🔵 Build & Push API
+  build-and-push:
+    name: Build and Push to ECR
     runs-on: ubuntu-latest
     needs: setup
     if: needs.setup.outputs.should_push == 'true'
@@ -195,39 +149,10 @@ jobs:
           file: ${{ env.DOCKERFILE_PATH }}
           target: api-runner
           push: true
-          tags: ${{ steps.login-ecr.outputs.registry }}/docera-${{ needs.setup.outputs.environment }}-api:${{ needs.setup.outputs.image_tag }}
-          cache-from: type=gha,scope=api
-          cache-to: type=gha,mode=max,scope=api
+          tags: ${{ steps.login-ecr.outputs.registry }}/docera-api:${{ needs.setup.outputs.image_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           provenance: false
-
-      - name: Image Info
-        run: |
-          echo "✅ API Image pushed: ${{ steps.login-ecr.outputs.registry }}/docera-${{ needs.setup.outputs.environment }}-api:${{ needs.setup.outputs.image_tag }}"
-
-  build-push-web:
-    name: 🟢 Build & Push Web
-    runs-on: ubuntu-latest
-    needs: setup
-    if: needs.setup.outputs.should_push == 'true'
-    permissions:
-      id-token: write
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_OIDC_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
 
       - name: Build and Push Web
         uses: docker/build-push-action@v5
@@ -236,42 +161,13 @@ jobs:
           file: ${{ env.DOCKERFILE_PATH }}
           target: web-runner
           push: true
-          tags: ${{ steps.login-ecr.outputs.registry }}/docera-${{ needs.setup.outputs.environment }}-web:${{ needs.setup.outputs.image_tag }}
+          tags: ${{ steps.login-ecr.outputs.registry }}/docera-web:${{ needs.setup.outputs.image_tag }}
           build-args: |
             NEXT_PUBLIC_API_URL=${{ needs.setup.outputs.next_public_api_url }}
             NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ needs.setup.outputs.next_public_stripe_key }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           provenance: false
-
-      - name: Image Info
-        run: |
-          echo "✅ Web Image pushed: ${{ steps.login-ecr.outputs.registry }}/docera-${{ needs.setup.outputs.environment }}-web:${{ needs.setup.outputs.image_tag }}"
-
-  build-push-migrations:
-    name: 🟡 Build & Push Migrations
-    runs-on: ubuntu-latest
-    needs: setup
-    if: needs.setup.outputs.should_push == 'true'
-    permissions:
-      id-token: write
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_OIDC_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
 
       - name: Build and Push Migrations
         uses: docker/build-push-action@v5
@@ -280,55 +176,19 @@ jobs:
           file: ${{ env.DOCKERFILE_PATH }}
           target: api-migrations
           push: true
-          tags: ${{ steps.login-ecr.outputs.registry }}/docera-${{ needs.setup.outputs.environment }}-api-migrations:${{ needs.setup.outputs.image_tag }}
-          cache-from: type=gha,scope=migrations
-          cache-to: type=gha,mode=max,scope=migrations
+          tags: ${{ steps.login-ecr.outputs.registry }}/docera-api-migrations:${{ needs.setup.outputs.image_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           provenance: false
 
-      - name: Image Info
-        run: |
-          echo "✅ Migrations Image pushed: ${{ steps.login-ecr.outputs.registry }}/docera-${{ needs.setup.outputs.environment }}-api-migrations:${{ needs.setup.outputs.image_tag }}"
-
-  # ============================================================================
-  # SUMMARY (aguarda todos os builds)
-  # ============================================================================
-
-  summary:
-    name: 📊 Build Summary
-    runs-on: ubuntu-latest
-    needs: [setup, build-push-api, build-push-web, build-push-migrations]
-    if: always() && needs.setup.outputs.should_push == 'true'
-    steps:
-      - name: Generate Summary
+      - name: Summary
         run: |
           echo "## 🚀 Docker Images Published" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Environment:** ${{ needs.setup.outputs.environment }}" >> $GITHUB_STEP_SUMMARY
           echo "**Tag:** ${{ needs.setup.outputs.image_tag }}" >> $GITHUB_STEP_SUMMARY
-          echo "**Trigger:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-
-          echo "### 📦 Images:" >> $GITHUB_STEP_SUMMARY
-
-          # Check job statuses
-          if [[ "${{ needs.build-push-api.result }}" == "success" ]]; then
-            echo "- ✅ **API**: \`docera-${{ needs.setup.outputs.environment }}-api:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "- ❌ **API**: Build failed" >> $GITHUB_STEP_SUMMARY
-          fi
-
-          if [[ "${{ needs.build-push-web.result }}" == "success" ]]; then
-            echo "- ✅ **Web**: \`docera-${{ needs.setup.outputs.environment }}-web:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "- ❌ **Web**: Build failed" >> $GITHUB_STEP_SUMMARY
-          fi
-
-          if [[ "${{ needs.build-push-migrations.result }}" == "success" ]]; then
-            echo "- ✅ **Migrations**: \`docera-${{ needs.setup.outputs.environment }}-api-migrations:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "- ❌ **Migrations**: Build failed" >> $GITHUB_STEP_SUMMARY
-          fi
-
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### ⏱️ Build Time" >> $GITHUB_STEP_SUMMARY
-          echo "Parallel builds completed!" >> $GITHUB_STEP_SUMMARY
+          echo "### Images:" >> $GITHUB_STEP_SUMMARY
+          echo "- 🔵 API: \`${{ steps.login-ecr.outputs.registry }}/docera-api:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- 🟢 Web: \`${{ steps.login-ecr.outputs.registry }}/docera-web:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- 🟡 Migrations: \`${{ steps.login-ecr.outputs.registry }}/docera-api-migrations:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
