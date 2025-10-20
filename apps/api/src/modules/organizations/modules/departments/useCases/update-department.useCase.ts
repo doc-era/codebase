@@ -84,6 +84,3 @@ export class UpdateDepartmentUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-
-
-
