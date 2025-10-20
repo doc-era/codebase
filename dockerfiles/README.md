@@ -4,38 +4,72 @@ Este diretório contém o Dockerfile de produção multi-stage para a aplicaçã
 
 ## Estrutura dos Stages
 
-O Dockerfile possui 7 stages:
+O Dockerfile possui stages separados para API e Web:
 
-1. **base** - Imagem Node.js Alpine limpa (reutilizável para web)
+### API Stages (7 stages)
+
+1. **base** - Imagem Node.js Alpine limpa (compartilhada)
 2. **api-base** - Base + dependências do sistema para API (Tesseract, Sharp, etc.)
-3. **deps** - Instalação de todas as dependências npm (dev + prod)
-4. **builder** - Compilação do código TypeScript
-5. **migrations** - Stage separado para executar migrations
-6. **prod-deps** - Prune das devDependencies (mantém só produção)
-7. **runner** - Imagem final de produção otimizada
+3. **api-deps** - Instalação de todas as dependências npm (dev + prod)
+4. **api-builder** - Compilação do código TypeScript
+5. **api-migrations** - Stage separado para executar migrations
+6. **api-prod-deps** - Prune das devDependencies (mantém só produção)
+7. **api-runner** - Imagem final de produção otimizada
+
+### Web Stages (4 stages)
+
+1. **base** - Imagem Node.js Alpine limpa (reutilizada)
+2. **web-deps** - Instalação de todas as dependências npm (dev + prod)
+3. **web-builder** - Build do Next.js
+4. **web-prod-deps** - Prune das devDependencies
+5. **web-runner** - Imagem final de produção com Next.js
 
 ## Como Usar
 
-### Build da Imagem de Produção
+### Build das Imagens de Produção
+
+**Build da API:**
 
 ```bash
-docker build -f dockerfiles/production.Dockerfile -t shopee-api:latest .
+docker build -f dockerfiles/production.Dockerfile -t shopee-api:latest --target api-runner .
 ```
 
-### Build do Stage de Migrations
+**Build do Web:**
 
 ```bash
-docker build -f dockerfiles/production.Dockerfile --target migrations -t shopee-api-migrations:latest .
+docker build -f dockerfiles/production.Dockerfile -t shopee-web:latest \
+  --target web-runner \
+  --build-arg NEXT_PUBLIC_API_URL="http://localhost:3030" \
+  --build-arg NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..." \
+  .
 ```
 
-### Executar a Aplicação
+> **⚠️ Importante:** O Next.js precisa das variáveis `NEXT_PUBLIC_*` durante o **build time**, pois elas são embutidas no código JavaScript do cliente.
+
+**Build do Stage de Migrations:**
 
 ```bash
-docker run -p 3000:3000 \
+docker build -f dockerfiles/production.Dockerfile --target api-migrations -t shopee-api-migrations:latest .
+```
+
+### Executar as Aplicações
+
+**Executar API:**
+
+```bash
+docker run -p 3030:3000 \
   -e DATABASE_URL="postgresql://..." \
   -e MINIO_ENDPOINT="..." \
   -e STRIPE_SECRET_KEY="..." \
   shopee-api:latest
+```
+
+**Executar Web:**
+
+```bash
+docker run -p 3000:3000 \
+  -e NEXT_PUBLIC_API_URL="http://api:3030" \
+  shopee-web:latest
 ```
 
 ### Executar Migrations
@@ -48,13 +82,62 @@ docker run --rm \
   shopee-api-migrations:latest
 ```
 
-Ou usando o stage runner:
+### Usando Docker Compose
+
+**Executar stack completo (API + Web + DB + MinIO):**
 
 ```bash
-docker run --rm \
-  -e DATABASE_URL="postgresql://..." \
-  shopee-api:latest \
-  sh -c "cd apps/api && pnpm db:migrate"
+docker-compose --profile full-stack up
+```
+
+**Executar apenas API:**
+
+```bash
+docker-compose --profile api up
+```
+
+**Executar apenas Web:**
+
+```bash
+docker-compose --profile web up
+```
+
+**Executar migrations:**
+
+```bash
+docker-compose up run-migrations.docera.local
+```
+
+### Usando o Script Helper
+
+O script `build.sh` facilita o build das imagens:
+
+**Build da API:**
+
+```bash
+./dockerfiles/build.sh build-api
+```
+
+**Build do Web (com variáveis de ambiente):**
+
+```bash
+NEXT_PUBLIC_API_URL="http://localhost:3030" \
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..." \
+./dockerfiles/build.sh build-web
+```
+
+**Build de tudo:**
+
+```bash
+NEXT_PUBLIC_API_URL="http://localhost:3030" \
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..." \
+./dockerfiles/build.sh build-all
+```
+
+**Ver todas as opções:**
+
+```bash
+./dockerfiles/build.sh help
 ```
 
 ## Dependências do Sistema
@@ -75,6 +158,8 @@ O código utiliza `os.tmpdir()` para armazenar arquivos temporários durante o p
 
 ## Variáveis de Ambiente Necessárias
 
+### API (Runtime)
+
 - `DATABASE_URL` - String de conexão PostgreSQL
 - `MINIO_ENDPOINT` - Endpoint do MinIO/S3
 - `MINIO_ACCESS_KEY` - Chave de acesso MinIO
@@ -82,6 +167,18 @@ O código utiliza `os.tmpdir()` para armazenar arquivos temporários durante o p
 - `STRIPE_SECRET_KEY` - Chave secreta do Stripe
 - `JWT_SECRET` - Secret para JWT
 - `NODE_ENV=production`
+
+### Web (Build Time - obrigatórias)
+
+Essas variáveis devem ser passadas como **build args** durante o build:
+
+- `NEXT_PUBLIC_API_URL` - URL da API (ex: `http://localhost:3030`)
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` - Chave pública do Stripe
+
+### Web (Runtime - opcionais)
+
+- `PORT` - Porta do servidor (padrão: 3000)
+- `NODE_ENV` - Ambiente (padrão: production)
 
 ## Otimizações
 

@@ -96,3 +96,27 @@ services:
     profiles:
       - full-stack
       - api
+
+  web.docera.local:
+    container_name: web.docera.local
+    build:
+      context: .
+      dockerfile: dockerfiles/production.Dockerfile
+      target: web-runner
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3030
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_51SJgSyBaW9cTzlz4ZnewvCh1WbPeoup9y9GrzTvwkVszbde3iTTcGfCF6SM9yzmC1wsDEJACI6k2AbdNHPkLDX5l00JxOedAqU
+    ports:
+      - 3000:3000
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    profiles:
+      - full-stack
+      - web

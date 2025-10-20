@@ -9,6 +9,7 @@ interface ActivateSubscriptionParams {
 
 interface ActivateSubscriptionResponse {
   subscription: Subscription;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- stripe subscription response type
   stripeSubscription: any;
 }
 

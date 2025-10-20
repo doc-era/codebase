@@ -30,7 +30,7 @@ export function ReactivateSubscriptionCard() {
             <ol className="mt-2 space-y-1 list-decimal list-inside">
               <li>Selecione os produtos desejados na seção abaixo</li>
               <li>Configure seu método de pagamento</li>
-              <li>Clique em "Ativar Assinatura"</li>
+              <li>Clique em &quot;Ativar Assinatura&quot;</li>
             </ol>
           </AlertDescription>
         </Alert>

@@ -6,7 +6,8 @@
 set -e
 
 DOCKERFILE="dockerfiles/production.Dockerfile"
-IMAGE_NAME="shopee-api"
+API_IMAGE_NAME="shopee-api"
+WEB_IMAGE_NAME="shopee-web"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
 
 # Colors for output
@@ -20,12 +21,15 @@ print_usage() {
     echo "Usage: $0 [command]"
     echo ""
     echo "Commands:"
-    echo "  build              Build production image (runner stage)"
+    echo "  build-api          Build API production image"
+    echo "  build-web          Build Web production image"
     echo "  build-migrations   Build migrations image"
-    echo "  build-all          Build both images"
-    echo "  run                Run the API container"
+    echo "  build-all          Build all images (API + Web + Migrations)"
+    echo "  run-api            Run the API container"
+    echo "  run-web            Run the Web container"
     echo "  migrate            Run database migrations"
-    echo "  test-build         Test build without cache"
+    echo "  test-build-api     Test API build without cache"
+    echo "  test-build-web     Test Web build without cache"
     echo "  clean              Remove built images"
     echo "  help               Show this help message"
     echo ""
@@ -33,33 +37,58 @@ print_usage() {
     echo "  IMAGE_TAG          Tag for the image (default: latest)"
     echo ""
     echo "Examples:"
-    echo "  $0 build"
-    echo "  IMAGE_TAG=v1.0.0 $0 build"
-    echo "  $0 build-all"
+    echo "  $0 build-api"
+    echo "  $0 build-web"
+    echo "  IMAGE_TAG=v1.0.0 $0 build-all"
 }
 
-build_production() {
-    echo -e "${GREEN}Building production image: ${IMAGE_NAME}:${IMAGE_TAG}${NC}"
+build_api() {
+    echo -e "${GREEN}Building API production image: ${API_IMAGE_NAME}:${IMAGE_TAG}${NC}"
     docker build \
         -f "${DOCKERFILE}" \
-        -t "${IMAGE_NAME}:${IMAGE_TAG}" \
-        --target runner \
+        -t "${API_IMAGE_NAME}:${IMAGE_TAG}" \
+        --target api-runner \
         .
-    echo -e "${GREEN}✓ Production image built successfully${NC}"
+    echo -e "${GREEN}✓ API image built successfully${NC}"
+}
+
+build_web() {
+    echo -e "${GREEN}Building Web production image: ${WEB_IMAGE_NAME}:${IMAGE_TAG}${NC}"
+    
+    # Check if required build args are set
+    if [ -z "$NEXT_PUBLIC_API_URL" ]; then
+        echo -e "${YELLOW}Warning: NEXT_PUBLIC_API_URL not set, using default${NC}"
+        NEXT_PUBLIC_API_URL="http://localhost:3030"
+    fi
+    
+    if [ -z "$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY" ]; then
+        echo -e "${YELLOW}Warning: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY not set${NC}"
+    fi
+    
+    docker build \
+        -f "${DOCKERFILE}" \
+        -t "${WEB_IMAGE_NAME}:${IMAGE_TAG}" \
+        --target web-runner \
+        --build-arg NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL}" \
+        --build-arg NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}" \
+        .
+    echo -e "${GREEN}✓ Web image built successfully${NC}"
 }
 
 build_migrations() {
-    echo -e "${GREEN}Building migrations image: ${IMAGE_NAME}-migrations:${IMAGE_TAG}${NC}"
+    echo -e "${GREEN}Building migrations image: ${API_IMAGE_NAME}-migrations:${IMAGE_TAG}${NC}"
     docker build \
         -f "${DOCKERFILE}" \
-        -t "${IMAGE_NAME}-migrations:${IMAGE_TAG}" \
-        --target migrations \
+        -t "${API_IMAGE_NAME}-migrations:${IMAGE_TAG}" \
+        --target api-migrations \
         .
     echo -e "${GREEN}✓ Migrations image built successfully${NC}"
 }
 
 build_all() {
-    build_production
+    build_api
+    echo ""
+    build_web
     echo ""
     build_migrations
 }
@@ -67,9 +96,17 @@ build_all() {
 run_api() {
     echo -e "${GREEN}Running API container...${NC}"
     echo -e "${YELLOW}Note: Make sure to set environment variables or use docker-compose${NC}"
-    docker run -p 3000:3000 \
+    docker run -p 3030:3000 \
         -e DATABASE_URL="${DATABASE_URL:-postgresql://localhost:5432/shopee_db}" \
-        "${IMAGE_NAME}:${IMAGE_TAG}"
+        "${API_IMAGE_NAME}:${IMAGE_TAG}"
+}
+
+run_web() {
+    echo -e "${GREEN}Running Web container...${NC}"
+    echo -e "${YELLOW}Note: Make sure API is running${NC}"
+    docker run -p 3000:3000 \
+        -e NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-http://localhost:3030}" \
+        "${WEB_IMAGE_NAME}:${IMAGE_TAG}"
 }
 
 run_migrations() {
@@ -80,32 +117,54 @@ run_migrations() {
     fi
     docker run --rm \
         -e DATABASE_URL="${DATABASE_URL}" \
-        "${IMAGE_NAME}-migrations:${IMAGE_TAG}"
+        "${API_IMAGE_NAME}-migrations:${IMAGE_TAG}"
     echo -e "${GREEN}✓ Migrations completed${NC}"
 }
 
-test_build() {
-    echo -e "${GREEN}Testing build without cache...${NC}"
+test_build_api() {
+    echo -e "${GREEN}Testing API build without cache...${NC}"
     docker build \
         -f "${DOCKERFILE}" \
-        -t "${IMAGE_NAME}:test" \
-        --target runner \
+        -t "${API_IMAGE_NAME}:test" \
+        --target api-runner \
         --no-cache \
         .
-    echo -e "${GREEN}✓ Test build successful${NC}"
+    echo -e "${GREEN}✓ API test build successful${NC}"
+}
+
+test_build_web() {
+    echo -e "${GREEN}Testing Web build without cache...${NC}"
+    
+    # Use default values for test build
+    NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-http://localhost:3030}"
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}"
+    
+    docker build \
+        -f "${DOCKERFILE}" \
+        -t "${WEB_IMAGE_NAME}:test" \
+        --target web-runner \
+        --build-arg NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL}" \
+        --build-arg NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}" \
+        --no-cache \
+        .
+    echo -e "${GREEN}✓ Web test build successful${NC}"
 }
 
 clean_images() {
     echo -e "${YELLOW}Removing Docker images...${NC}"
-    docker rmi "${IMAGE_NAME}:${IMAGE_TAG}" 2>/dev/null || true
-    docker rmi "${IMAGE_NAME}-migrations:${IMAGE_TAG}" 2>/dev/null || true
+    docker rmi "${API_IMAGE_NAME}:${IMAGE_TAG}" 2>/dev/null || true
+    docker rmi "${WEB_IMAGE_NAME}:${IMAGE_TAG}" 2>/dev/null || true
+    docker rmi "${API_IMAGE_NAME}-migrations:${IMAGE_TAG}" 2>/dev/null || true
     echo -e "${GREEN}✓ Images removed${NC}"
 }
 
 # Main script
 case "${1:-}" in
-    build)
-        build_production
+    build-api)
+        build_api
+        ;;
+    build-web)
+        build_web
         ;;
     build-migrations)
         build_migrations
@@ -113,14 +172,20 @@ case "${1:-}" in
     build-all)
         build_all
         ;;
-    run)
+    run-api)
         run_api
+        ;;
+    run-web)
+        run_web
         ;;
     migrate)
         run_migrations
         ;;
-    test-build)
-        test_build
+    test-build-api)
+        test_build_api
+        ;;
+    test-build-web)
+        test_build_web
         ;;
     clean)
         clean_images

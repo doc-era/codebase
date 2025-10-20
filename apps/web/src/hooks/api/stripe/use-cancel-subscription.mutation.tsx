@@ -8,6 +8,7 @@ interface CancelSubscriptionParams {
 
 interface CancelSubscriptionResponse {
   subscription: Subscription;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- stripe subscription response type
   stripeSubscription: any;
 }
 
@@ -18,7 +19,7 @@ export function useCancelSubscriptionMutation() {
   return useMutation({
     mutationFn: async ({ organizationId }: CancelSubscriptionParams) => {
       const response = await axios.post<CancelSubscriptionResponse>(
-        `/organizations/${organizationId}/subscription/cancel`,
+        `/organizations/${organizationId}/subscription/cancel`
       );
       return response.data;
     },

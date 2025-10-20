@@ -97,3 +97,89 @@ EXPOSE 3000
 
 # Start application
 CMD ["node", "apps/api/dist/src/main.js"]
+
+# ============================================
+# WEB STAGES
+# ============================================
+
+# Web dependencies stage - install all dependencies
+FROM base AS web-deps
+
+WORKDIR /app
+
+# Enable pnpm
+RUN corepack enable
+
+# Copy workspace configuration files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json ./apps/web/
+
+# Install all dependencies (including devDependencies for build)
+RUN pnpm install --frozen-lockfile
+
+# Web builder stage - compile Next.js
+FROM web-deps AS web-builder
+
+WORKDIR /app
+
+# Copy source code
+COPY apps/web ./apps/web
+COPY turbo.json ./
+
+# Build arguments for Next.js environment variables
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+
+# Set environment variables for build time
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Build web app
+RUN cd apps/web && pnpm build
+
+# Web production dependencies stage - prune devDependencies
+FROM web-deps AS web-prod-deps
+
+WORKDIR /app
+
+# Remove devDependencies keeping only production dependencies
+RUN pnpm prune --prod
+
+# Web runner stage - production image
+FROM base AS web-runner
+
+WORKDIR /app
+
+# Enable pnpm
+RUN corepack enable
+
+# Copy workspace configuration
+COPY --from=web-prod-deps /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
+COPY --from=web-prod-deps /app/apps/web/package.json ./apps/web/
+
+# Copy production dependencies from pruned stage
+COPY --from=web-prod-deps /app/node_modules ./node_modules
+COPY --from=web-prod-deps /app/apps/web/node_modules ./apps/web/node_modules
+
+# Copy built Next.js application
+COPY --from=web-builder /app/apps/web/.next ./apps/web/.next
+COPY --from=web-builder /app/apps/web/public ./apps/web/public
+COPY --from=web-builder /app/apps/web/next.config.ts ./apps/web/
+
+# Use non-root user
+USER node
+
+# Expose web port
+EXPOSE 3000
+
+# Set production environment
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+
+# Set working directory to web app
+WORKDIR /app/apps/web
+
+# Start Next.js application
+CMD ["npm", "start"]

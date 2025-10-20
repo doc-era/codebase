@@ -2,6 +2,39 @@
 
 ## Problemas Comuns e Soluções
 
+### Web: Variáveis de ambiente undefined no cliente
+
+**Sintoma:**
+No Next.js, variáveis como `process.env.NEXT_PUBLIC_API_URL` retornam `undefined` no browser.
+
+**Causa:**
+Variáveis `NEXT_PUBLIC_*` precisam ser definidas durante o **build time**, não runtime. Elas são embutidas no código JavaScript do cliente.
+
+**Solução:**
+Passe as variáveis como build args:
+
+```bash
+docker build \
+  --build-arg NEXT_PUBLIC_API_URL="http://localhost:3030" \
+  --build-arg NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..." \
+  -f dockerfiles/production.Dockerfile \
+  --target web-runner \
+  -t shopee-web:latest \
+  .
+```
+
+Ou no docker-compose:
+
+```yaml
+web:
+  build:
+    args:
+      NEXT_PUBLIC_API_URL: http://localhost:3030
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_...
+```
+
+---
+
 ### Erro: "Cannot find module 'X'" no runtime
 
 **Sintoma:**
