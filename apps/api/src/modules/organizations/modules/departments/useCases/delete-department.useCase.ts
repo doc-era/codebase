@@ -56,7 +56,3 @@ export class DeleteDepartmentUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-
-
-
-
