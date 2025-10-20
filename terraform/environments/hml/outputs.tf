@@ -1,48 +1,178 @@
-output "aws_account_id" {
-  description = "AWS Account ID"
-  value       = data.aws_caller_identity.current.account_id
-}
+# ============================================================================
+# ECR REPOSITORIES
+# ============================================================================
 
-output "aws_region" {
-  description = "AWS Region"
-  value       = var.aws_region
-}
-
-# ECR Outputs
-output "ecr_repository_urls" {
-  description = "Map of ECR repository URLs"
-  value       = module.ecr.repository_urls
-}
-
-output "api_repository_url" {
-  description = "URL of the API ECR repository"
+output "ecr_api_repository_url" {
+  description = "URL do repositório ECR da API"
   value       = module.ecr.api_repository_url
 }
 
-output "web_repository_url" {
-  description = "URL of the Web ECR repository"
+output "ecr_web_repository_url" {
+  description = "URL do repositório ECR do Web"
   value       = module.ecr.web_repository_url
 }
 
-output "migrations_repository_url" {
-  description = "URL of the Migrations ECR repository"
-  value       = module.ecr.migrations_repository_url
+output "ecr_api_migrations_repository_url" {
+  description = "URL do repositório ECR das Migrations da API"
+  value       = module.ecr.api_migrations_repository_url
 }
 
-# GitHub OIDC Outputs
+# ============================================================================
+# GITHUB OIDC
+# ============================================================================
+
 output "github_actions_role_arn" {
-  description = "ARN of the IAM role for GitHub Actions (use this in GitHub secrets)"
-  value       = module.github_oidc.role_arn
-  sensitive   = false
+  description = "ARN da IAM Role para GitHub Actions"
+  value       = module.github_oidc.github_actions_role_arn
 }
 
-output "github_actions_role_name" {
-  description = "Name of the IAM role for GitHub Actions"
-  value       = module.github_oidc.role_name
+# ============================================================================
+# NETWORKING
+# ============================================================================
+
+output "vpc_id" {
+  description = "ID da VPC"
+  value       = module.vpc.vpc_id
 }
 
-output "oidc_provider_arn" {
-  description = "ARN of the GitHub OIDC provider"
-  value       = module.github_oidc.oidc_provider_arn
+output "public_subnet_ids" {
+  description = "IDs das subnets públicas"
+  value       = module.vpc.public_subnet_ids
 }
 
+# ============================================================================
+# LOAD BALANCER
+# ============================================================================
+
+output "alb_dns_name" {
+  description = "DNS name do Application Load Balancer"
+  value       = module.alb.alb_dns_name
+}
+
+output "alb_zone_id" {
+  description = "Zone ID do ALB para configuração de Route53"
+  value       = module.alb.alb_zone_id
+}
+
+# ============================================================================
+# S3 STORAGE
+# ============================================================================
+
+output "s3_bucket_name" {
+  description = "Nome do bucket S3"
+  value       = module.s3.bucket_id
+}
+
+output "s3_bucket_arn" {
+  description = "ARN do bucket S3"
+  value       = module.s3.bucket_arn
+}
+
+# ============================================================================
+# RDS DATABASE
+# ============================================================================
+
+output "rds_endpoint" {
+  description = "Endpoint do RDS PostgreSQL"
+  value       = module.rds.db_instance_endpoint
+  sensitive   = true
+}
+
+output "rds_database_name" {
+  description = "Nome do database"
+  value       = module.rds.db_name
+}
+
+# ============================================================================
+# SECRETS MANAGER
+# ============================================================================
+
+output "api_secret_arn" {
+  description = "ARN do secret da API"
+  value       = module.secrets.api_secret_arn
+}
+
+output "api_secret_name" {
+  description = "Nome do secret da API"
+  value       = module.secrets.api_secret_name
+}
+
+# ============================================================================
+# ECS CLUSTER
+# ============================================================================
+
+output "ecs_cluster_name" {
+  description = "Nome do ECS Cluster"
+  value       = module.ecs_cluster.cluster_name
+}
+
+output "ecs_cluster_arn" {
+  description = "ARN do ECS Cluster"
+  value       = module.ecs_cluster.cluster_arn
+}
+
+# ============================================================================
+# API SERVICE
+# ============================================================================
+
+output "api_service_name" {
+  description = "Nome do serviço da API"
+  value       = module.api_service.service_name
+}
+
+output "api_task_definition_arn" {
+  description = "ARN da task definition da API"
+  value       = module.api_task_definition.task_definition_arn
+}
+
+output "api_log_group" {
+  description = "CloudWatch Log Group da API"
+  value       = module.api_task_definition.log_group_name
+}
+
+# ============================================================================
+# WEB SERVICE
+# ============================================================================
+
+output "web_service_name" {
+  description = "Nome do serviço Web"
+  value       = module.web_service.service_name
+}
+
+output "web_task_definition_arn" {
+  description = "ARN da task definition do Web"
+  value       = module.web_task_definition.task_definition_arn
+}
+
+output "web_log_group" {
+  description = "CloudWatch Log Group do Web"
+  value       = module.web_task_definition.log_group_name
+}
+
+# ============================================================================
+# MIGRATIONS
+# ============================================================================
+
+output "migrations_task_definition_arn" {
+  description = "ARN da task definition de migrations"
+  value       = module.migrations_task_definition.task_definition_arn
+}
+
+output "migrations_log_group" {
+  description = "CloudWatch Log Group das migrations"
+  value       = module.migrations_task_definition.log_group_name
+}
+
+# ============================================================================
+# QUICK REFERENCE
+# ============================================================================
+
+output "application_url" {
+  description = "URL da aplicação (ALB DNS)"
+  value       = "https://${module.alb.alb_dns_name}"
+}
+
+output "run_migrations_command" {
+  description = "Comando para rodar migrations manualmente"
+  value       = "aws ecs run-task --cluster ${module.ecs_cluster.cluster_name} --task-definition ${module.migrations_task_definition.task_definition_family} --launch-type FARGATE --network-configuration 'awsvpcConfiguration={subnets=[${join(",", module.vpc.public_subnet_ids)}],securityGroups=[${module.security_groups.ecs_api_sg_id}],assignPublicIp=ENABLED}'"
+}
