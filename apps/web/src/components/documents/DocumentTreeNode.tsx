@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import {
   ChevronRight,
   ChevronDown,
@@ -8,6 +8,7 @@ import {
   FolderOpen,
   FileText,
 } from "lucide-react";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { TreeNode } from "@/types/document";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ interface DocumentTreeNodeProps {
   onSelect: (id: string, type: "folder" | "document") => void;
   expandedIds: string[];
   onExpandedChange: (ids: string[]) => void;
+  overId: string | null;
 }
 
 export function DocumentTreeNode({
@@ -27,12 +29,39 @@ export function DocumentTreeNode({
   onSelect,
   expandedIds,
   onExpandedChange,
+  overId,
 }: DocumentTreeNodeProps) {
   const selectedItemRef = useRef<HTMLDivElement>(null);
+  const [autoExpandTimer, setAutoExpandTimer] = useState<NodeJS.Timeout | null>(
+    null
+  );
   const isSelected = selectedId === node.id;
   const isExpanded = expandedIds.includes(node.id);
   const hasChildren =
     node.type === "folder" && node.children && node.children.length > 0;
+
+  // Setup draggable
+  const {
+    attributes,
+    listeners,
+    setNodeRef: setDragRef,
+    isDragging,
+  } = useDraggable({
+    id: node.id,
+    data: {
+      type: node.type,
+      id: node.id,
+      name: node.name,
+    },
+  });
+
+  // Setup droppable (apenas para pastas)
+  const { setNodeRef: setDropRef } = useDroppable({
+    id: node.id,
+    disabled: node.type !== "folder",
+  });
+
+  const isOverThis = overId === node.id;
 
   // Scroll automático até o item selecionado
   useEffect(() => {
@@ -43,6 +72,21 @@ export function DocumentTreeNode({
       });
     }
   }, [isSelected]);
+
+  // Auto-expand quando hover por 2 segundos
+  useEffect(() => {
+    if (isOverThis && node.type === "folder" && hasChildren && !isExpanded) {
+      const timer = setTimeout(() => {
+        onExpandedChange([...expandedIds, node.id]);
+      }, 1000);
+      setAutoExpandTimer(timer);
+      return () => clearTimeout(timer);
+    } else if (autoExpandTimer) {
+      clearTimeout(autoExpandTimer);
+      setAutoExpandTimer(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOverThis, node.type, hasChildren, isExpanded, node.id]);
 
   const handleClick = () => {
     onSelect(node.id, node.type);
@@ -66,13 +110,30 @@ export function DocumentTreeNode({
     toggleExpand();
   };
 
+  // Merge refs para draggable e droppable
+  const mergeRefs = (el: HTMLDivElement | null) => {
+    setDragRef(el);
+    if (node.type === "folder") {
+      setDropRef(el);
+    }
+    if (isSelected && selectedItemRef) {
+      selectedItemRef.current = el;
+    }
+  };
+
   return (
     <>
       <div
-        ref={isSelected ? selectedItemRef : null}
+        ref={mergeRefs}
+        {...attributes}
+        {...listeners}
         className={cn(
           "flex items-center gap-1 py-1 px-2 cursor-pointer hover:bg-primary/10 transition-colors group rounded-sm",
-          isSelected && "bg-accent text-accent-foreground"
+          isSelected && "bg-accent text-accent-foreground",
+          isDragging && "opacity-50",
+          isOverThis &&
+            node.type === "folder" &&
+            "bg-primary/20 ring-2 ring-primary"
         )}
         style={{ paddingLeft: `${level * 16 + 8}px` }}
         onClick={handleClick}
@@ -156,6 +217,7 @@ export function DocumentTreeNode({
               onSelect={onSelect}
               expandedIds={expandedIds}
               onExpandedChange={onExpandedChange}
+              overId={overId}
             />
           ))}
         </div>

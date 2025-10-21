@@ -2,10 +2,24 @@
 
 import { useEffect } from "react";
 import { FolderOpen } from "lucide-react";
+import {
+  DndContext,
+  DragEndEvent,
+  DragOverEvent,
+  DragOverlay,
+  DragStartEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 import { DocumentTreeNode } from "./DocumentTreeNode";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
+import { useMoveDocumentMutation } from "@/hooks/api/documents/use-move-document.mutation";
+import { useMoveFolderMutation } from "@/hooks/api/documents/use-move-folder.mutation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TreeNode } from "@/types/document";
+import { FileText, Folder } from "lucide-react";
+import { useState } from "react";
 
 interface DocumentTreeViewProps {
   organizationId: string;
@@ -13,6 +27,12 @@ interface DocumentTreeViewProps {
   onSelect: (id: string, type: "folder" | "document") => void;
   expandedIds: string[];
   onExpandedChange: (ids: string[]) => void;
+}
+
+interface DragData {
+  type: "folder" | "document";
+  id: string;
+  name: string;
 }
 
 export function DocumentTreeView({
@@ -23,6 +43,19 @@ export function DocumentTreeView({
   onExpandedChange,
 }: DocumentTreeViewProps) {
   const { data, isLoading, error } = useFolderTreeQuery({ organizationId });
+  const [activeItem, setActiveItem] = useState<DragData | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+
+  const moveDocumentMutation = useMoveDocumentMutation({ organizationId });
+  const moveFolderMutation = useMoveFolderMutation({ organizationId });
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8, // 8px de movimento antes de iniciar o drag
+      },
+    })
+  );
 
   // Função para encontrar caminho até um nó
   const findPathToNode = (
@@ -58,6 +91,52 @@ export function DocumentTreeView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, data]);
 
+  const handleDragStart = (event: DragStartEvent) => {
+    const dragData = event.active.data.current as DragData | undefined;
+    if (dragData) {
+      setActiveItem(dragData);
+    }
+  };
+
+  const handleDragOver = (event: DragOverEvent) => {
+    setOverId(event.over?.id as string | null);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    setActiveItem(null);
+    setOverId(null);
+
+    if (!over || active.id === over.id) {
+      return;
+    }
+
+    const dragData = active.data.current as DragData;
+    const targetId = over.id as string;
+
+    // Verificar se está tentando mover para a raiz
+    const isMovingToRoot = targetId === "root";
+    const targetFolderId = isMovingToRoot ? null : targetId;
+
+    if (dragData.type === "document") {
+      moveDocumentMutation.mutate({
+        documentId: dragData.id,
+        targetFolderId,
+      });
+    } else if (dragData.type === "folder") {
+      // Não permitir mover pasta para dentro de si mesma
+      if (targetFolderId === dragData.id) {
+        return;
+      }
+
+      moveFolderMutation.mutate({
+        folderId: dragData.id,
+        targetParentFolderId: targetFolderId,
+      });
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-2 p-2">
@@ -91,18 +170,39 @@ export function DocumentTreeView({
   }
 
   return (
-    <div className="py-2">
-      {data.map((node) => (
-        <DocumentTreeNode
-          key={node.id}
-          node={node}
-          level={0}
-          selectedId={selectedId}
-          onSelect={onSelect}
-          expandedIds={expandedIds}
-          onExpandedChange={onExpandedChange}
-        />
-      ))}
-    </div>
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+    >
+      <div className="py-2">
+        {data.map((node) => (
+          <DocumentTreeNode
+            key={node.id}
+            node={node}
+            level={0}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            expandedIds={expandedIds}
+            onExpandedChange={onExpandedChange}
+            overId={overId}
+          />
+        ))}
+      </div>
+
+      <DragOverlay>
+        {activeItem ? (
+          <div className="flex items-center gap-2 px-2 py-1 bg-background border rounded-md shadow-lg">
+            {activeItem.type === "folder" ? (
+              <Folder className="h-4 w-4 text-blue-500" />
+            ) : (
+              <FileText className="h-4 w-4 text-green-500" />
+            )}
+            <span className="text-sm">{activeItem.name}</span>
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   );
 }

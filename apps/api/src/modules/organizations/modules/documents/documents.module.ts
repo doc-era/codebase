@@ -28,6 +28,7 @@ import { UpdateFolderUseCase } from './useCases/folders/update-folder.useCase';
 import { GetFolderStatsUseCase } from './useCases/folders/get-folder-stats.useCase';
 import { DeleteFolderUseCase } from './useCases/folders/delete-folder.useCase';
 import { CheckFolderAccessUseCase } from './useCases/folders/check-folder-access.useCase';
+import { MoveFolderUseCase } from './useCases/folders/move-folder.useCase';
 
 // Use Cases - Documents
 import { CreateDocumentUseCase } from './useCases/documents/create-document.useCase';
@@ -38,6 +39,7 @@ import { SearchDocumentsUseCase } from './useCases/documents/search-documents.us
 import { GetDocumentStatsUseCase } from './useCases/documents/get-document-stats.useCase';
 import { DeleteDocumentUseCase } from './useCases/documents/delete-document.useCase';
 import { UpdateDocumentUseCase } from './useCases/documents/update-document.useCase';
+import { MoveDocumentUseCase } from './useCases/documents/move-document.useCase';
 
 // Use Cases - Dates
 import { CreateDocumentDateUseCase } from './useCases/dates/create-document-date.useCase';
@@ -68,6 +70,7 @@ import { GetFolderTreeController } from './controllers/folders/get-folder-tree.c
 import { UpdateFolderController } from './controllers/folders/update-folder.controller';
 import { GetFolderStatsController } from './controllers/folders/get-folder-stats.controller';
 import { DeleteFolderController } from './controllers/folders/delete-folder.controller';
+import { MoveFolderController } from './controllers/folders/move-folder.controller';
 
 // Controllers - Documents
 import { CreateDocumentController } from './controllers/documents/create-document.controller';
@@ -78,6 +81,7 @@ import { SearchDocumentsController } from './controllers/documents/search-docume
 import { GetDocumentStatsController } from './controllers/documents/get-document-stats.controller';
 import { DeleteDocumentController } from './controllers/documents/delete-document.controller';
 import { UpdateDocumentController } from './controllers/documents/update-document.controller';
+import { MoveDocumentController } from './controllers/documents/move-document.controller';
 
 // Controllers - Dates
 import { CreateDocumentDateController } from './controllers/dates/create-document-date.controller';
@@ -126,6 +130,7 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     UpdateFolderController,
     GetFolderStatsController,
     DeleteFolderController,
+    MoveFolderController,
 
     // Document controllers
     CreateDocumentController,
@@ -136,6 +141,7 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     GetDocumentStatsController,
     DeleteDocumentController,
     UpdateDocumentController,
+    MoveDocumentController,
 
     // Dashboard controllers
     GetDashboardStatsController,
@@ -165,6 +171,7 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     GetFolderStatsUseCase,
     DeleteFolderUseCase,
     CheckFolderAccessUseCase,
+    MoveFolderUseCase,
 
     // Document use cases
     CreateDocumentUseCase,
@@ -175,6 +182,7 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     GetDocumentStatsUseCase,
     DeleteDocumentUseCase,
     UpdateDocumentUseCase,
+    MoveDocumentUseCase,
 
     // Date use cases
     CreateDocumentDateUseCase,
