@@ -7,6 +7,10 @@ interface UseFolderTreeQueryProps {
   enabled?: boolean;
 }
 
+export const buildFolderTreeQueryKey = (organizationId: string) => {
+  return ["organizations", organizationId, "folders", "tree"];
+};
+
 export const useFolderTreeQuery = ({
   organizationId,
   enabled = true,
@@ -14,7 +18,7 @@ export const useFolderTreeQuery = ({
   const axios = useAxios();
 
   return useQuery({
-    queryKey: ["organizations", organizationId, "folders", "tree"],
+    queryKey: buildFolderTreeQueryKey(organizationId),
     queryFn: async () => {
       const response = await axios.get<TreeNode[]>(
         `/organizations/${organizationId}/folders/tree`

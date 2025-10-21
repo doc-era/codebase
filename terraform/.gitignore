@@ -11,7 +11,6 @@ crash.*.log
 
 # Exclude all .tfvars files, which might contain sensitive data
 # You can override this by uncommenting specific files below
-*.tfvars
 *.tfvars.json
 
 # Allow terraform.tfvars.example

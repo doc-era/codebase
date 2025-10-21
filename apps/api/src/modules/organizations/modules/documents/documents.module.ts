@@ -17,12 +17,17 @@ import DocumentFolderDepartment from '../../../../database/models/document-folde
 import DocumentContent from '../../../../database/models/document-content.model';
 import OrganizationDepartment from '../../../../database/models/organization-department.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
+import OrganizationPermissionSet from '../../../../database/models/organization-permission-set.model';
 import StorageFile from '../../../../database/models/storage-file.model';
 
 // Use Cases - Folders
 import { CreateFolderUseCase } from './useCases/folders/create-folder.useCase';
 import { ListFoldersUseCase } from './useCases/folders/list-folders.useCase';
 import { GetFolderTreeUseCase } from './useCases/folders/get-folder-tree.useCase';
+import { UpdateFolderUseCase } from './useCases/folders/update-folder.useCase';
+import { GetFolderStatsUseCase } from './useCases/folders/get-folder-stats.useCase';
+import { DeleteFolderUseCase } from './useCases/folders/delete-folder.useCase';
+import { CheckFolderAccessUseCase } from './useCases/folders/check-folder-access.useCase';
 
 // Use Cases - Documents
 import { CreateDocumentUseCase } from './useCases/documents/create-document.useCase';
@@ -30,6 +35,9 @@ import { UploadVersionUseCase } from './useCases/documents/upload-version.useCas
 import { ListDocumentVersionsUseCase } from './useCases/documents/list-document-versions.useCase';
 import { DeleteVersionUseCase } from './useCases/documents/delete-version.useCase';
 import { SearchDocumentsUseCase } from './useCases/documents/search-documents.useCase';
+import { GetDocumentStatsUseCase } from './useCases/documents/get-document-stats.useCase';
+import { DeleteDocumentUseCase } from './useCases/documents/delete-document.useCase';
+import { UpdateDocumentUseCase } from './useCases/documents/update-document.useCase';
 
 // Use Cases - Dates
 import { CreateDocumentDateUseCase } from './useCases/dates/create-document-date.useCase';
@@ -57,6 +65,9 @@ import { CheckDocumentAccessUseCase } from './useCases/check-document-access.use
 import { CreateFolderController } from './controllers/folders/create-folder.controller';
 import { ListFoldersController } from './controllers/folders/list-folders.controller';
 import { GetFolderTreeController } from './controllers/folders/get-folder-tree.controller';
+import { UpdateFolderController } from './controllers/folders/update-folder.controller';
+import { GetFolderStatsController } from './controllers/folders/get-folder-stats.controller';
+import { DeleteFolderController } from './controllers/folders/delete-folder.controller';
 
 // Controllers - Documents
 import { CreateDocumentController } from './controllers/documents/create-document.controller';
@@ -64,6 +75,9 @@ import { ListDocumentVersionsController } from './controllers/documents/list-doc
 import { UploadVersionController } from './controllers/documents/upload-version.controller';
 import { DeleteVersionController } from './controllers/documents/delete-version.controller';
 import { SearchDocumentsController } from './controllers/documents/search-documents.controller';
+import { GetDocumentStatsController } from './controllers/documents/get-document-stats.controller';
+import { DeleteDocumentController } from './controllers/documents/delete-document.controller';
+import { UpdateDocumentController } from './controllers/documents/update-document.controller';
 
 // Controllers - Dates
 import { CreateDocumentDateController } from './controllers/dates/create-document-date.controller';
@@ -97,6 +111,7 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
       DocumentContent,
       OrganizationDepartment,
       OrganizationMember,
+      OrganizationPermissionSet,
       StorageFile,
     ]),
     StorageModule,
@@ -108,6 +123,9 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     CreateFolderController,
     ListFoldersController,
     GetFolderTreeController,
+    UpdateFolderController,
+    GetFolderStatsController,
+    DeleteFolderController,
 
     // Document controllers
     CreateDocumentController,
@@ -115,6 +133,9 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     UploadVersionController,
     DeleteVersionController,
     SearchDocumentsController,
+    GetDocumentStatsController,
+    DeleteDocumentController,
+    UpdateDocumentController,
 
     // Dashboard controllers
     GetDashboardStatsController,
@@ -140,6 +161,10 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     CreateFolderUseCase,
     ListFoldersUseCase,
     GetFolderTreeUseCase,
+    UpdateFolderUseCase,
+    GetFolderStatsUseCase,
+    DeleteFolderUseCase,
+    CheckFolderAccessUseCase,
 
     // Document use cases
     CreateDocumentUseCase,
@@ -147,6 +172,9 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     ListDocumentVersionsUseCase,
     DeleteVersionUseCase,
     SearchDocumentsUseCase,
+    GetDocumentStatsUseCase,
+    DeleteDocumentUseCase,
+    UpdateDocumentUseCase,
 
     // Date use cases
     CreateDocumentDateUseCase,

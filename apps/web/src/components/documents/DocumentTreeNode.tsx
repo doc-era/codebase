@@ -7,16 +7,8 @@ import {
   Folder,
   FolderOpen,
   FileText,
-  MoreVertical,
 } from "lucide-react";
 import { TreeNode } from "@/types/document";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 interface DocumentTreeNodeProps {
@@ -79,7 +71,7 @@ export function DocumentTreeNode({
       <div
         ref={isSelected ? selectedItemRef : null}
         className={cn(
-          "flex items-center gap-1 py-1 px-2 cursor-pointer hover:bg-muted/50 transition-colors group rounded-sm",
+          "flex items-center gap-1 py-1 px-2 cursor-pointer hover:bg-primary/10 transition-colors group rounded-sm",
           isSelected && "bg-accent text-accent-foreground"
         )}
         style={{ paddingLeft: `${level * 16 + 8}px` }}
@@ -118,7 +110,7 @@ export function DocumentTreeNode({
         <span className="text-sm truncate flex-1 min-w-0">{node.name}</span>
 
         {/* Dropdown menu */}
-        <DropdownMenu>
+        {/* <DropdownMenu>
           <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
             <Button
               variant="ghost"
@@ -149,7 +141,7 @@ export function DocumentTreeNode({
               </>
             )}
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
       </div>
 
       {/* Render children if expanded */}

@@ -44,7 +44,7 @@ services:
       database.docera.local:
         condition: service_healthy
     environment:
-      - NODE_ENV=production
+      - NODE_ENV=development
       - DATABASE_HOST=database.docera.local
       - DATABASE_PORT=5432
       - DATABASE_USERNAME=admin

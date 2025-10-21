@@ -59,6 +59,9 @@ import { DocumentPreviewDialog } from "./DocumentPreviewDialog";
 import { UploadVersionDialog } from "./UploadVersionDialog";
 import { DateNotificationsManager } from "./DateNotificationsManager";
 import { EditDocumentDialog } from "./EditDocumentDialog";
+import { EditFolderDialog } from "./EditFolderDialog";
+import { DeleteFolderDialog } from "./DeleteFolderDialog";
+import { DeleteDocumentDialog } from "./DeleteDocumentDialog";
 import { ResolveDateDialog } from "./ResolveDateDialog";
 import {
   parseDate,
@@ -85,6 +88,9 @@ export function DocumentDetailsPanel({
   >(null);
   const [uploadVersionOpen, setUploadVersionOpen] = useState(false);
   const [editDocumentOpen, setEditDocumentOpen] = useState(false);
+  const [editFolderOpen, setEditFolderOpen] = useState(false);
+  const [deleteFolderOpen, setDeleteFolderOpen] = useState(false);
+  const [deleteDocumentOpen, setDeleteDocumentOpen] = useState(false);
   const [isAddingDate, setIsAddingDate] = useState(false);
   const [newDateLabel, setNewDateLabel] = useState("");
   const [newDateValue, setNewDateValue] = useState("");
@@ -248,16 +254,48 @@ export function DocumentDetailsPanel({
             {selectedNode.type === "folder" ? "Pasta" : "Documento"}
           </p>
         </div>
-        {selectedNode.type === "document" && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setEditDocumentOpen(true)}
-          >
-            <Edit2 className="h-4 w-4 mr-2" />
-            Editar
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {selectedNode.type === "document" && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setEditDocumentOpen(true)}
+              >
+                <Edit2 className="h-4 w-4 mr-2" />
+                Editar
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => setDeleteDocumentOpen(true)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Excluir
+              </Button>
+            </>
+          )}
+          {selectedNode.type === "folder" && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setEditFolderOpen(true)}
+              >
+                <Edit2 className="h-4 w-4 mr-2" />
+                Editar
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => setDeleteFolderOpen(true)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Excluir
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       <Separator />
@@ -781,6 +819,42 @@ export function DocumentDetailsPanel({
           onOpenChange={setEditDocumentOpen}
           organizationId={orgId as string}
           document={selectedNode}
+        />
+      )}
+
+      {/* Delete Document Dialog */}
+      {selectedNode.type === "document" && (
+        <DeleteDocumentDialog
+          open={deleteDocumentOpen}
+          onOpenChange={setDeleteDocumentOpen}
+          organizationId={orgId as string}
+          document={selectedNode}
+          onSuccess={() => {
+            setDeleteDocumentOpen(false);
+          }}
+        />
+      )}
+
+      {/* Edit Folder Dialog */}
+      {selectedNode.type === "folder" && (
+        <EditFolderDialog
+          open={editFolderOpen}
+          onOpenChange={setEditFolderOpen}
+          organizationId={orgId as string}
+          folder={selectedNode}
+        />
+      )}
+
+      {/* Delete Folder Dialog */}
+      {selectedNode.type === "folder" && (
+        <DeleteFolderDialog
+          open={deleteFolderOpen}
+          onOpenChange={setDeleteFolderOpen}
+          organizationId={orgId as string}
+          folder={selectedNode}
+          onSuccess={() => {
+            setDeleteFolderOpen(false);
+          }}
         />
       )}
 

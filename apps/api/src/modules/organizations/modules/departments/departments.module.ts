@@ -13,6 +13,7 @@ import { UpdateDepartmentUseCase } from './useCases/update-department.useCase';
 import { DeleteDepartmentUseCase } from './useCases/delete-department.useCase';
 import { AssignMemberDepartmentsUseCase } from './useCases/assign-member-departments.useCase';
 import { InitializeOrganizationDepartmentsUseCase } from './useCases/initialize-organization-departments.useCase';
+import { GetCurrentMemberDepartmentsUseCase } from './useCases/get-current-member-departments.useCase';
 
 // Controllers
 import { CreateDepartmentController } from './controllers/create-department.controller';
@@ -21,6 +22,7 @@ import { GetDepartmentController } from './controllers/get-department.controller
 import { UpdateDepartmentController } from './controllers/update-department.controller';
 import { DeleteDepartmentController } from './controllers/delete-department.controller';
 import { AssignMemberDepartmentsController } from './controllers/assign-member-departments.controller';
+import { GetCurrentMemberDepartmentsController } from './controllers/get-current-member-departments.controller';
 
 @Module({
   imports: [
@@ -38,6 +40,7 @@ import { AssignMemberDepartmentsController } from './controllers/assign-member-d
     UpdateDepartmentController,
     DeleteDepartmentController,
     AssignMemberDepartmentsController,
+    GetCurrentMemberDepartmentsController,
   ],
   providers: [
     CreateDepartmentUseCase,
@@ -47,6 +50,7 @@ import { AssignMemberDepartmentsController } from './controllers/assign-member-d
     DeleteDepartmentUseCase,
     AssignMemberDepartmentsUseCase,
     InitializeOrganizationDepartmentsUseCase,
+    GetCurrentMemberDepartmentsUseCase,
   ],
   exports: [InitializeOrganizationDepartmentsUseCase],
 })

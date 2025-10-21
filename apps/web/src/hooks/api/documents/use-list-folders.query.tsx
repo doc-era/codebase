@@ -57,6 +57,19 @@ interface UseListFoldersQueryProps {
   enabled?: boolean;
 }
 
+export const buildListFoldersQueryKey = (
+  organizationId: string,
+  parentFolderId?: string
+) => {
+  return [
+    "organizations",
+    organizationId,
+    "folders",
+    "list",
+    parentFolderId || "root",
+  ];
+};
+
 export const useListFoldersQuery = ({
   organizationId,
   parentFolderId,
@@ -65,13 +78,7 @@ export const useListFoldersQuery = ({
   const axios = useAxios();
 
   return useQuery({
-    queryKey: [
-      "organizations",
-      organizationId,
-      "folders",
-      "list",
-      parentFolderId || "root",
-    ],
+    queryKey: buildListFoldersQueryKey(organizationId, parentFolderId),
     queryFn: async () => {
       const params = new URLSearchParams();
       if (parentFolderId) {
@@ -88,4 +95,3 @@ export const useListFoldersQuery = ({
 };
 
 export type { Folder, DocumentItem, ListFoldersResponse };
-

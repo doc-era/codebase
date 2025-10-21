@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useListDepartmentsQuery } from "@/hooks/api/organizations/departments/list-departments.query";
+import { useCurrentMemberDepartmentsQuery } from "@/hooks/api/organizations/departments/use-current-member-departments.query";
 import { useCreateDocumentMutation } from "@/hooks/api/documents/use-create-document.mutation";
 import { useUploadFileMutation } from "@/hooks/api/storage/use-upload-file.mutation";
 import { DocumentUploadDropzone } from "./DocumentUploadDropzone";
@@ -64,10 +64,8 @@ export function CreateDocumentDialog({
   });
 
   const { data: departmentsData, isLoading: isLoadingDepartments } =
-    useListDepartmentsQuery({
+    useCurrentMemberDepartmentsQuery({
       organizationId,
-      page: 1,
-      limit: 100,
       enabled: open,
     });
 
@@ -199,48 +197,53 @@ export function CreateDocumentDialog({
             )}
           </div>
 
-          <div className="space-y-3">
-            <Label>Departamentos (opcional)</Label>
-            <p className="text-xs text-muted-foreground">
-              Selecione os departamentos que terão acesso a este documento. Se
-              nenhum for selecionado, as permissões serão baseadas na pasta pai.
-            </p>
+          {(isLoadingDepartments ||
+            (departmentsData?.departments &&
+              departmentsData.departments.length > 0)) && (
+            <div className="space-y-3">
+              <Label>Departamentos (opcional)</Label>
+              <p className="text-xs text-muted-foreground">
+                Selecione os departamentos que terão acesso a este documento. Se
+                nenhum for selecionado, as permissões serão baseadas na pasta
+                pai.
+              </p>
 
-            {isLoadingDepartments ? (
-              <div className="flex items-center justify-center py-4">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
-              <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
-                {departmentsData?.departments.map((department) => (
-                  <div
-                    key={department.id}
-                    className="flex items-center space-x-2"
-                  >
-                    <Checkbox
-                      id={department.id}
-                      checked={selectedDepartments.includes(department.id)}
-                      onCheckedChange={() =>
-                        handleToggleDepartment(department.id)
-                      }
-                      disabled={isPending}
-                    />
-                    <Label
-                      htmlFor={department.id}
-                      className="text-sm font-normal cursor-pointer flex-1"
+              {isLoadingDepartments ? (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
+                  {departmentsData?.departments.map((department) => (
+                    <div
+                      key={department.id}
+                      className="flex items-center space-x-2"
                     >
-                      {department.name}
-                      {department.description && (
-                        <span className="text-xs text-muted-foreground block">
-                          {department.description}
-                        </span>
-                      )}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                      <Checkbox
+                        id={department.id}
+                        checked={selectedDepartments.includes(department.id)}
+                        onCheckedChange={() =>
+                          handleToggleDepartment(department.id)
+                        }
+                        disabled={isPending}
+                      />
+                      <Label
+                        htmlFor={department.id}
+                        className="text-sm font-normal cursor-pointer flex-1"
+                      >
+                        {department.name}
+                        {department.description && (
+                          <span className="text-xs text-muted-foreground block">
+                            {department.description}
+                          </span>
+                        )}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <DocumentDatesManager
             dates={documentDates}
