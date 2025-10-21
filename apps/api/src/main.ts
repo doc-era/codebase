@@ -32,6 +32,11 @@ async function bootstrap() {
   setupSwagger(app);
 
   const port = process.env.PORT ?? 3001;
+
+  if (process.env.ROUTE_PREFIX) {
+    app.setGlobalPrefix(process.env.ROUTE_PREFIX);
+  }
+
   await app.listen(port);
 
   logger.log(`Application is running on: http://localhost:${port}`);

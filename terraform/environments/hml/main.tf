@@ -34,11 +34,15 @@ module "github_oidc" {
 module "vpc" {
   source = "../../modules/vpc"
 
-  project_name        = var.project_name
-  environment         = var.environment
-  vpc_cidr            = var.vpc_cidr
-  public_subnet_cidrs = var.public_subnet_cidrs
-  tags                = var.tags
+  project_name         = var.project_name
+  environment          = var.environment
+  vpc_cidr             = var.vpc_cidr
+  public_subnet_cidrs  = var.public_subnet_cidrs
+  private_subnet_cidrs = var.private_subnet_cidrs
+  enable_nat_gateway   = var.enable_nat_gateway
+  single_nat_gateway   = var.single_nat_gateway
+  enable_vpc_endpoints = var.enable_vpc_endpoints
+  tags                 = var.tags
 }
 
 # Security Groups
@@ -164,6 +168,7 @@ module "api_task_definition" {
   environment_variables = {
     NODE_ENV = "production"
     PORT     = "3000"
+    ROUTE_PREFIX = "/api"
   }
 
   secrets = [
@@ -240,9 +245,9 @@ module "api_service" {
   cluster_id             = module.ecs_cluster.cluster_id
   task_definition_arn    = module.api_task_definition.task_definition_arn
   desired_count          = var.api_desired_count
-  subnet_ids             = module.vpc.public_subnet_ids
+  subnet_ids             = module.vpc.private_subnet_ids
   security_group_ids     = [module.security_groups.ecs_api_sg_id]
-  assign_public_ip       = true
+  assign_public_ip       = false
   target_group_arn       = module.alb.api_target_group_arn
   container_name         = "api"
   container_port         = 3000
@@ -314,9 +319,9 @@ module "web_service" {
   cluster_id             = module.ecs_cluster.cluster_id
   task_definition_arn    = module.web_task_definition.task_definition_arn
   desired_count          = var.web_desired_count
-  subnet_ids             = module.vpc.public_subnet_ids
+  subnet_ids             = module.vpc.private_subnet_ids
   security_group_ids     = [module.security_groups.ecs_web_sg_id]
-  assign_public_ip       = true
+  assign_public_ip       = false
   target_group_arn       = module.alb.web_target_group_arn
   container_name         = "web"
   container_port         = 3000
