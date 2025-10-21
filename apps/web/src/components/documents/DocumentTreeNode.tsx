@@ -169,40 +169,6 @@ export function DocumentTreeNode({
 
         {/* Name */}
         <span className="text-sm truncate flex-1 min-w-0">{node.name}</span>
-
-        {/* Dropdown menu */}
-        {/* <DropdownMenu>
-          <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
-            >
-              <MoreVertical className="h-3 w-3" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {node.type === "folder" ? (
-              <>
-                <DropdownMenuItem>Nova pasta</DropdownMenuItem>
-                <DropdownMenuItem>Novo documento</DropdownMenuItem>
-                <DropdownMenuItem>Editar</DropdownMenuItem>
-                <DropdownMenuItem className="text-destructive">
-                  Excluir
-                </DropdownMenuItem>
-              </>
-            ) : (
-              <>
-                <DropdownMenuItem>Upload nova versão</DropdownMenuItem>
-                <DropdownMenuItem>Editar</DropdownMenuItem>
-                <DropdownMenuItem>Mover</DropdownMenuItem>
-                <DropdownMenuItem className="text-destructive">
-                  Excluir
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu> */}
       </div>
 
       {/* Render children if expanded */}

@@ -13,6 +13,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { DocumentTreeNode } from "./DocumentTreeNode";
+import { RootDropZone } from "./RootDropZone";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
 import { useMoveDocumentMutation } from "@/hooks/api/documents/use-move-document.mutation";
 import { useMoveFolderMutation } from "@/hooks/api/documents/use-move-folder.mutation";
@@ -99,7 +100,8 @@ export function DocumentTreeView({
   };
 
   const handleDragOver = (event: DragOverEvent) => {
-    setOverId(event.over?.id as string | null);
+    const overId = event.over?.id as string | null;
+    setOverId(overId);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -108,7 +110,8 @@ export function DocumentTreeView({
     setActiveItem(null);
     setOverId(null);
 
-    if (!over || active.id === over.id) {
+    // Se não há over, o drop foi fora de uma área válida
+    if (!over) {
       return;
     }
 
@@ -117,7 +120,12 @@ export function DocumentTreeView({
 
     // Verificar se está tentando mover para a raiz
     const isMovingToRoot = targetId === "root";
-    const targetFolderId = isMovingToRoot ? null : targetId;
+    const targetFolderId = isMovingToRoot ? null : (targetId as string);
+
+    // Não permitir drop sobre si mesmo (exceto na raiz)
+    if (!isMovingToRoot && active.id === over.id) {
+      return;
+    }
 
     if (dragData.type === "document") {
       moveDocumentMutation.mutate({
@@ -189,6 +197,9 @@ export function DocumentTreeView({
             overId={overId}
           />
         ))}
+
+        {/* Área de drop explícita para a raiz */}
+        <RootDropZone overId={overId} hasItems={data.length > 0} />
       </div>
 
       <DragOverlay>
