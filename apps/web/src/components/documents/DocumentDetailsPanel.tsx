@@ -63,6 +63,7 @@ import { EditFolderDialog } from "./EditFolderDialog";
 import { DeleteFolderDialog } from "./DeleteFolderDialog";
 import { DeleteDocumentDialog } from "./DeleteDocumentDialog";
 import { ResolveDateDialog } from "./ResolveDateDialog";
+import { SuggestedDatesCard } from "./SuggestedDatesCard";
 import {
   parseDate,
   formatBytes,
@@ -324,6 +325,14 @@ export function DocumentDetailsPanel({
           )}
         </CardContent>
       </Card>
+
+      {/* Suggested Dates - only for documents */}
+      {selectedNode.type === "document" && (
+        <SuggestedDatesCard
+          documentId={selectedNode.id}
+          organizationId={orgId as string}
+        />
+      )}
 
       {/* Important Dates - only for documents */}
       {selectedNode.type === "document" && (

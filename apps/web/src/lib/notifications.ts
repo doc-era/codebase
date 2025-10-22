@@ -28,6 +28,7 @@ export function getNotificationIcon(type: NotificationType): LucideIcon {
     [NotificationType.DOCUMENT_DELETED]: FileX,
     [NotificationType.DOCUMENT_SHARED]: Share2,
     [NotificationType.DOCUMENT_DATE_REMINDER]: Calendar,
+    [NotificationType.DOCUMENT_DATES_SUGGESTED]: Calendar,
     [NotificationType.TASK_ASSIGNED]: ListTodo,
     [NotificationType.TASK_COMPLETED]: CheckCircle,
     [NotificationType.ORGANIZATION_INVITATION]: Mail,
@@ -142,6 +143,7 @@ export function getNotificationLink(
       NotificationType.DOCUMENT_UPLOADED,
       NotificationType.DOCUMENT_UPDATED,
       NotificationType.DOCUMENT_SHARED,
+      NotificationType.DOCUMENT_DATES_SUGGESTED,
     ].includes(type)
   ) {
     return `/dashboard/${organizationId}/documents?itemId=${metadata?.documentId}&itemType=document`;

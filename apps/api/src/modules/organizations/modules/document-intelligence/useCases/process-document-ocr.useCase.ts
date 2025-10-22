@@ -7,11 +7,14 @@ import * as path from 'path';
 import * as os from 'os';
 import DocumentContent from '../../../../../database/models/document-content.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
+import DocumentVersion from '../../../../../database/models/document-version.model';
 import { OcrStatus } from '../../../../../shared/enums/ocr-status.enum';
 import { TesseractOcrService } from '../services/tesseract-ocr.service';
 import { TrackOcrUsageUseCase } from './track-ocr-usage.useCase';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
+import { ScheduleTaskUseCase } from '../../../../tasks/useCases/schedule-task.useCase';
+import { TaskType } from '../../../../../shared/enums/task-type.enum';
 
 type Params = {
   documentVersionId: string;
@@ -31,10 +34,13 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
     private readonly documentContentModel: typeof DocumentContent,
     @InjectModel(StorageFile)
     private readonly storageFileModel: typeof StorageFile,
+    @InjectModel(DocumentVersion)
+    private readonly documentVersionModel: typeof DocumentVersion,
     private readonly ocrService: TesseractOcrService,
     private readonly trackUsageUseCase: TrackOcrUsageUseCase,
     private readonly getFileUseCase: GetFileUseCase,
     private readonly sequelize: Sequelize,
+    private readonly scheduleTaskUseCase: ScheduleTaskUseCase,
   ) {}
 
   public async execute(
@@ -134,7 +140,47 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
           `Extracted ${ocrResult.text.length} characters from ${ocrResult.pageCount} pages.`,
       );
 
-      // 7. Clean up temp file
+      // 7. Schedule date extraction task
+      try {
+        // Get the user who created the document version to use as task creator
+        const documentVersion = await this.documentVersionModel.findByPk(
+          documentVersionId,
+          { transaction },
+        );
+
+        if (documentVersion) {
+          const document = await this.sequelize.models.Document.findByPk(
+            documentVersion.documentId,
+            { attributes: ['createdByUserId'], transaction },
+          );
+
+          if (document && document.get('createdByUserId')) {
+            await this.scheduleTaskUseCase.execute({
+              taskType: TaskType.EXTRACT_DOCUMENT_DATES,
+              scheduledAt: new Date(),
+              payload: {
+                documentVersionId,
+                organizationId,
+              },
+              priority: 4,
+              maxRetries: 2,
+              createdBy: document.get('createdByUserId') as string,
+            });
+
+            this.logger.log(
+              `Scheduled date extraction task for document version ${documentVersionId}`,
+            );
+          }
+        }
+      } catch (error) {
+        this.logger.error(
+          `Failed to schedule date extraction task: ${error.message}`,
+          error.stack,
+        );
+        // Don't fail the whole OCR operation if scheduling fails
+      }
+
+      // 8. Clean up temp file
       if (tempFilePath && fs.existsSync(tempFilePath)) {
         fs.unlinkSync(tempFilePath);
         this.logger.log(`Cleaned up temp file: ${tempFilePath}`);

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { AxiosError } from "axios";
 import { useAxios } from "../../useAxios";
 import { DocumentDate } from "@/types/document";
+import { buildListDocumentDatesQueryKey } from "./use-list-document-dates.query";
 
 interface ResolveDocumentDateParams {
   resolved: boolean;
@@ -40,7 +41,7 @@ export function useResolveDocumentDateMutation({
       toast.success(`Data ${action} com sucesso`);
       // Invalidate only the dates query for this specific document
       queryClient.invalidateQueries({
-        queryKey: ["document-dates", organizationId, documentId],
+        queryKey: buildListDocumentDatesQueryKey(organizationId, documentId),
       });
     },
     onError: (error) => {

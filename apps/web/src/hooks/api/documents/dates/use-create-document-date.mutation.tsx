@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
 import { useAxios } from "../../useAxios";
+import { buildListDocumentDatesQueryKey } from "./use-list-document-dates.query";
 
 interface CreateDocumentDateParams {
   label: string;
@@ -49,7 +50,7 @@ export function useCreateDocumentDateMutation({
       toast.success("Data adicionada com sucesso");
       // Invalidate only the dates query for this specific document
       queryClient.invalidateQueries({
-        queryKey: ["document-dates", organizationId, documentId],
+        queryKey: buildListDocumentDatesQueryKey(organizationId, documentId),
       });
     },
     onError: (error) => {

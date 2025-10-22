@@ -8,6 +8,15 @@ interface ListDocumentDatesResponse {
   dates: DocumentDate[];
 }
 
+export const LIST_DOCUMENT_DATES_QUERY_KEY = "document-dates";
+
+export const buildListDocumentDatesQueryKey = (
+  organizationId: string,
+  documentId: string
+) => {
+  return [LIST_DOCUMENT_DATES_QUERY_KEY, organizationId, documentId];
+};
+
 export function useListDocumentDatesQuery({
   organizationId,
   documentId,
@@ -20,7 +29,7 @@ export function useListDocumentDatesQuery({
   const axios = useAxios();
 
   return useQuery<ListDocumentDatesResponse>({
-    queryKey: ["document-dates", organizationId, documentId],
+    queryKey: buildListDocumentDatesQueryKey(organizationId, documentId),
     queryFn: async () => {
       const response = await axios.get(
         `/organizations/${organizationId}/documents/${documentId}/dates`

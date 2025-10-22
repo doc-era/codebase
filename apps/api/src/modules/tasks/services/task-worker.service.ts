@@ -18,6 +18,7 @@ import { WorkerStatus } from '../../../shared/enums/worker-status.enum';
 import { ExecutionLogStatus } from '../../../shared/enums/execution-log-status.enum';
 import { ProcessDocumentOcrUseCase } from '../../organizations/modules/document-intelligence/useCases/process-document-ocr.useCase';
 import { SendDocumentNotificationsUseCase } from '../../organizations/modules/documents/useCases/send-document-notifications.useCase';
+import { ExtractDocumentDatesUseCase } from '../../organizations/modules/document-intelligence/useCases/extract-document-dates.useCase';
 
 @Injectable()
 export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
@@ -35,6 +36,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly sequelize: Sequelize,
     private readonly processDocumentOcrUseCase: ProcessDocumentOcrUseCase,
     private readonly sendDocumentNotificationsUseCase: SendDocumentNotificationsUseCase,
+    private readonly extractDocumentDatesUseCase: ExtractDocumentDatesUseCase,
   ) {}
 
   async onModuleInit() {
@@ -273,6 +275,8 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
         return this.handleDocumentOcr(task);
       case TaskType.SEND_DOCUMENT_NOTIFICATIONS:
         return this.handleSendDocumentNotifications(task);
+      case TaskType.EXTRACT_DOCUMENT_DATES:
+        return this.handleExtractDocumentDates(task);
       default:
         throw new Error(`Unknown task type: ${task.taskType}`);
     }
@@ -311,6 +315,21 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
       notificationsSent: result.notificationsSent,
       notificationsFailed: result.notificationsFailed,
       totalMembersWithAccess: result.totalMembersWithAccess,
+    };
+  }
+
+  private async handleExtractDocumentDates(task: ScheduledTask): Promise<any> {
+    const { documentVersionId, organizationId } = task.payload;
+
+    const result = await this.extractDocumentDatesUseCase.execute({
+      documentVersionId,
+      organizationId,
+    });
+
+    return {
+      message: 'Document dates extracted successfully',
+      datesFound: result.datesFound,
+      datesSaved: result.datesSaved,
     };
   }
 

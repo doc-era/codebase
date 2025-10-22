@@ -3,6 +3,7 @@ import { SequelizeModule } from '@nestjs/sequelize';
 import Notification from '../../../../database/models/notification.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
 import Organization from '../../../../database/models/organization.model';
+import Document from '../../../../database/models/document.model';
 
 // Controllers
 import { ListNotificationsController } from './controllers/list-notifications.controller';
@@ -23,6 +24,7 @@ import { MarkAllAsReadUseCase } from './useCases/mark-all-as-read.useCase';
 import { GetUnreadCountUseCase } from './useCases/get-unread-count.useCase';
 import { GetCurrentMemberUseCase } from './useCases/get-current-member.useCase';
 import { NotifyDocumentUploadedUseCase } from './useCases/notify-document-uploaded.useCase';
+import { NotifyDatesSuggestedUseCase } from './useCases/notify-dates-suggested.useCase';
 
 @Module({
   imports: [
@@ -30,6 +32,7 @@ import { NotifyDocumentUploadedUseCase } from './useCases/notify-document-upload
       Notification,
       OrganizationMember,
       Organization,
+      Document,
     ]),
   ],
   controllers: [
@@ -51,6 +54,7 @@ import { NotifyDocumentUploadedUseCase } from './useCases/notify-document-upload
     GetUnreadCountUseCase,
     GetCurrentMemberUseCase,
     NotifyDocumentUploadedUseCase,
+    NotifyDatesSuggestedUseCase,
   ],
   exports: [
     CreateNotificationUseCase,
@@ -62,6 +66,7 @@ import { NotifyDocumentUploadedUseCase } from './useCases/notify-document-upload
     GetUnreadCountUseCase,
     GetCurrentMemberUseCase,
     NotifyDocumentUploadedUseCase,
+    NotifyDatesSuggestedUseCase,
   ],
 })
 export class NotificationsModule {}

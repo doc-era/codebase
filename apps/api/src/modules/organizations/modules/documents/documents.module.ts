@@ -20,6 +20,7 @@ import OrganizationDepartment from '../../../../database/models/organization-dep
 import OrganizationMember from '../../../../database/models/organization-member.model';
 import OrganizationPermissionSet from '../../../../database/models/organization-permission-set.model';
 import StorageFile from '../../../../database/models/storage-file.model';
+import SuggestedDocumentDate from '../../../../database/models/suggested-document-date.model';
 
 // Use Cases - Folders
 import { CreateFolderUseCase } from './useCases/folders/create-folder.useCase';
@@ -68,6 +69,12 @@ import { CheckDocumentAccessUseCase } from './useCases/check-document-access.use
 import { GetMembersWithDocumentAccessUseCase } from './useCases/get-members-with-document-access.useCase';
 import { SendDocumentNotificationsUseCase } from './useCases/send-document-notifications.useCase';
 
+// Use Cases - Suggested Dates
+import { ListSuggestedDatesUseCase } from './useCases/suggested-dates/list-suggested-dates.useCase';
+import { AcceptSuggestedDateUseCase } from './useCases/suggested-dates/accept-suggested-date.useCase';
+import { RejectSuggestedDateUseCase } from './useCases/suggested-dates/reject-suggested-date.useCase';
+import { GetPendingDatesCountUseCase } from './useCases/suggested-dates/get-pending-dates-count.useCase';
+
 // Controllers - Folders
 import { CreateFolderController } from './controllers/folders/create-folder.controller';
 import { ListFoldersController } from './controllers/folders/list-folders.controller';
@@ -107,6 +114,13 @@ import { GetImportantDatesController } from './controllers/dashboard/get-importa
 import { GetRecentActivitiesController } from './controllers/dashboard/get-recent-activities.controller';
 import { GetDashboardChartsController } from './controllers/dashboard/get-dashboard-charts.controller';
 
+// Controllers - Suggested Dates
+import { ListSuggestedDatesController } from './controllers/suggested-dates/list-suggested-dates.controller';
+import { GetPendingCountController } from './controllers/suggested-dates/get-pending-count.controller';
+import { AcceptSuggestedDateController } from './controllers/suggested-dates/accept-suggested-date.controller';
+import { RejectSuggestedDateController } from './controllers/suggested-dates/reject-suggested-date.controller';
+import { ForceExtractDatesController } from './controllers/suggested-dates/force-extract-dates.controller';
+
 @Module({
   imports: [
     SequelizeModule.forFeature([
@@ -122,6 +136,7 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
       OrganizationMember,
       OrganizationPermissionSet,
       StorageFile,
+      SuggestedDocumentDate,
     ]),
     StorageModule,
     DocumentIntelligenceModule,
@@ -167,6 +182,13 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     ListDateNotificationsController,
     UpdateDateNotificationController,
     DeleteDateNotificationController,
+
+    // Suggested dates controllers
+    ListSuggestedDatesController,
+    GetPendingCountController,
+    AcceptSuggestedDateController,
+    RejectSuggestedDateController,
+    ForceExtractDatesController,
   ],
   providers: [
     // Folder use cases
@@ -215,6 +237,12 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     // Notifications
     GetMembersWithDocumentAccessUseCase,
     SendDocumentNotificationsUseCase,
+
+    // Suggested dates
+    ListSuggestedDatesUseCase,
+    AcceptSuggestedDateUseCase,
+    RejectSuggestedDateUseCase,
+    GetPendingDatesCountUseCase,
   ],
   exports: [
     CheckDocumentAccessUseCase,

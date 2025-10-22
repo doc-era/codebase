@@ -35,6 +35,7 @@ import Payment from './models/payment.model';
 import DocumentContent from './models/document-content.model';
 import OcrUsageRecord from './models/ocr-usage-record.model';
 import Notification from './models/notification.model';
+import SuggestedDocumentDate from './models/suggested-document-date.model';
 
 @Module({
   imports: [
@@ -87,6 +88,7 @@ import Notification from './models/notification.model';
             DocumentContent,
             OcrUsageRecord,
             Notification,
+            SuggestedDocumentDate,
           ],
           synchronize: false, // We use migrations
         };

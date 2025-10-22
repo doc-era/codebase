@@ -7,4 +7,5 @@ export enum TaskType {
   PROCESS_DOCUMENT_OCR = 'process_document_ocr',
   SYNC_OCR_USAGE_TO_STRIPE = 'sync_ocr_usage_to_stripe',
   SEND_DOCUMENT_NOTIFICATIONS = 'send_document_notifications',
+  EXTRACT_DOCUMENT_DATES = 'extract_document_dates',
 }

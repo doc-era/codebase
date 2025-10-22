@@ -51,7 +51,7 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
     if (!document) {
       return {
         hasAccess: false,
-        reason: 'Document not found',
+        reason: 'Documento não encontrado',
       };
     }
 
@@ -71,7 +71,7 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
     if (!member) {
       return {
         hasAccess: false,
-        reason: 'User is not a member of this organization',
+        reason: 'Usuário não é membro desta organização',
       };
     }
 
@@ -88,14 +88,14 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
       if (hasDirectAccess) {
         return {
           hasAccess: true,
-          reason: 'Direct department access to document',
+          reason: 'Acesso direto ao departamento do documento',
         };
       }
 
       // Document has departments but user doesn't have access
       return {
         hasAccess: false,
-        reason: 'User not in document departments',
+        reason: 'Usuário não está no departamento do documento',
       };
     }
 
@@ -116,7 +116,7 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
     // No departments found in document or folder hierarchy - visible to all
     return {
       hasAccess: true,
-      reason: 'Document and folders have no departments (visible to all)',
+      reason: 'Documento e pastas não têm departamentos (visível para todos)',
     };
   }
 
@@ -151,12 +151,12 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
       if (hasAccess) {
         return {
           hasAccess: true,
-          reason: 'Access through parent folder department',
+          reason: 'Acesso através do departamento da pasta pai',
         };
       } else {
         return {
           hasAccess: false,
-          reason: 'User not in parent folder departments',
+          reason: 'Usuário não está no departamento da pasta pai',
         };
       }
     }
