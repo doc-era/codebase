@@ -182,3 +182,21 @@ output "run_migrations_command" {
     aws ecs run-task --cluster ${module.ecs_cluster.cluster_name} --task-definition ${module.migrations_task_definition.task_definition_family} --launch-type FARGATE --network-configuration 'awsvpcConfiguration={subnets=[${join(",", module.vpc.public_subnet_ids)}],securityGroups=[${module.security_groups.ecs_api_sg_id}],assignPublicIp=ENABLED}'
   EOT
 }
+
+# ============================================================================
+# EC2 REDIRECT (Optional - only available when module is enabled)
+# ============================================================================
+
+output "redirect_ec2_elastic_ip" {
+  description = "Elastic IP for redirect EC2 (point GoDaddy @ record here)"
+  value       = var.redirect_source_domain != "" ? "Module not enabled - uncomment ec2_redirect module in main.tf" : "Not configured"
+  # Uncomment when module is enabled:
+  # value       = try(module.ec2_redirect.elastic_ip, "Not configured")
+}
+
+output "redirect_setup_instructions" {
+  description = "Instructions for setting up domain redirect"
+  value       = var.redirect_source_domain != "" ? "Module not enabled - uncomment ec2_redirect module in main.tf to see setup instructions" : "Not configured"
+  # Uncomment when module is enabled:
+  # value       = try(module.ec2_redirect.setup_instructions, "Not configured")
+}

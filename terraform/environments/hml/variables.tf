@@ -291,3 +291,19 @@ variable "migrations_image" {
   description = "Docker image for Migrations"
   type        = string
 }
+
+# ============================================================================
+# EC2 REDIRECT (Optional)
+# ============================================================================
+
+variable "redirect_source_domain" {
+  description = "Source domain that will point to redirect EC2 (e.g., docera.com.br). Leave empty to disable redirect."
+  type        = string
+  default     = ""
+}
+
+variable "certbot_email" {
+  description = "Email address for Let's Encrypt certificate notifications"
+  type        = string
+  default     = ""
+}

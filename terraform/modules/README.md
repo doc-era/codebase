@@ -35,6 +35,10 @@ Este diretório contém módulos reutilizáveis do Terraform para a infraestrutu
 
 - **`ecr/`**: ECR Repositories com políticas de lifecycle
 
+### Domain & DNS
+
+- **`ec2-redirect/`**: EC2 instance with Elastic IP for HTTPS redirects (solves GoDaddy @ record limitation)
+
 ## 🏗️ Arquitetura
 
 ```
@@ -119,6 +123,164 @@ module "api_task" {
 }
 ```
 
+### Exemplo: EC2 Redirect
+
+```hcl
+module "ec2_redirect" {
+  source = "../../modules/ec2-redirect"
+
+  project_name           = "docera"
+  environment            = "prd"
+  vpc_id                 = module.vpc.vpc_id
+  subnet_id              = module.vpc.public_subnet_ids[0]
+  redirect_target_domain = module.alb.alb_dns_name
+  source_domain          = "docera.com.br"
+  certbot_email          = "admin@docera.com.br"
+
+  tags = {
+    Environment = "prd"
+    ManagedBy   = "Terraform"
+  }
+}
+```
+
+**Output:**
+
+```
+Elastic IP: 54.123.45.67
+Point your GoDaddy @ record to this IP address.
+```
+
+## 🌐 EC2 Redirect Module - Detailed Guide
+
+### Problem Statement
+
+Many DNS providers (including GoDaddy) don't allow CNAME records for the root domain (@). This is a DNS standard limitation. Since AWS ALB provides only a DNS name (not a static IP), you cannot point @ records directly to your ALB.
+
+### Solution
+
+The `ec2-redirect` module creates a lightweight EC2 instance with an Elastic IP that:
+
+- Accepts HTTP/HTTPS traffic on ports 80 and 443
+- Automatically obtains SSL certificates via Let's Encrypt (Certbot)
+- Redirects all traffic to your ALB domain with 301 permanent redirects
+- Preserves the original request path
+
+### Architecture
+
+```
+User → docera.com.br (@ record A 54.123.45.67)
+     → EC2 Redirect Instance (Elastic IP)
+          → nginx with SSL certificate
+               → 301 Redirect to ALB DNS
+                    → docera-prd-alb-123.us-east-1.elb.amazonaws.com
+                         → Your ECS Services
+```
+
+### Features
+
+1. **Automatic SSL Certificate Management**
+   - Certbot runs every minute until DNS propagates
+   - Automatically obtains Let's Encrypt certificate
+   - Auto-renewal every 60 days via cron
+   - Self-removes acquisition cron after success
+
+2. **Cost-Effective**
+   - t3.nano instance: ~$3.75/month
+   - Elastic IP: ~$3.60/month (when attached)
+   - Total: ~$7.35/month
+
+3. **Minimal Management**
+   - No SSH keys required (SSM Session Manager)
+   - Automatic certificate renewal
+   - CloudWatch monitoring
+   - Auto-recovery enabled
+
+4. **Security**
+   - IMDSv2 enforced
+   - Only ports 80/443 open
+   - Encrypted root volume
+   - No sensitive data stored
+
+### Setup Process
+
+1. **Enable the module** in your environment's `main.tf`:
+
+   ```hcl
+   # Uncomment in terraform/environments/prd/main.tf
+   module "ec2_redirect" {
+     source = "../../modules/ec2-redirect"
+     # ... configuration ...
+   }
+   ```
+
+2. **Set variables** in `terraform.tfvars`:
+
+   ```hcl
+   redirect_source_domain = "docera.com.br"
+   certbot_email          = "admin@docera.com.br"
+   ```
+
+3. **Apply Terraform**:
+
+   ```bash
+   terraform apply
+   ```
+
+4. **Configure DNS** (GoDaddy):
+   - Type: A Record
+   - Host: @
+   - Points to: [Elastic IP from output]
+   - TTL: 600 (10 minutes)
+
+5. **Wait for certificate** (~5-10 minutes after DNS propagation):
+   - Monitor: `tail -f /var/log/certbot-acquire.log`
+   - Verify: `curl -I https://docera.com.br`
+
+### Monitoring
+
+Access the instance via SSM:
+
+```bash
+aws ssm start-session --target i-1234567890abcdef0
+```
+
+Check logs:
+
+```bash
+# Certificate acquisition
+tail -f /var/log/certbot-acquire.log
+
+# Nginx access logs
+tail -f /var/log/nginx/access.log
+
+# Nginx error logs
+tail -f /var/log/nginx/error.log
+
+# Certificate renewal
+tail -f /var/log/certbot-renew.log
+```
+
+### Troubleshooting
+
+**Certificate not obtained:**
+
+- Check DNS propagation: `dig docera.com.br`
+- Check acquisition logs: `/var/log/certbot-acquire.log`
+- Verify nginx is running: `systemctl status nginx`
+
+**Redirect not working:**
+
+- Check nginx config: `nginx -t`
+- Verify certificate exists: `ls /etc/letsencrypt/live/`
+- Check security group allows 80/443
+
+**Need to force certificate renewal:**
+
+```bash
+certbot renew --force-renewal --post-hook "systemctl reload nginx"
+```
+
 ## 🔐 Segurança
 
 ### Princípios Aplicados
@@ -139,6 +301,7 @@ module "api_task" {
 ## 🚀 Deployment Flow
 
 1. **Initial Infrastructure Setup**
+
    ```bash
    cd terraform/environments/hml
    terraform init
@@ -147,6 +310,7 @@ module "api_task" {
    ```
 
 2. **Push Images to ECR** (via GitHub Actions)
+
    ```bash
    # Automático ao fazer push para tags hml-*
    git tag hml-v1.0.0
@@ -154,6 +318,7 @@ module "api_task" {
    ```
 
 3. **Run Migrations**
+
    ```bash
    # Comando disponível no output do Terraform
    terraform output run_migrations_command
@@ -177,38 +342,41 @@ ecs-cluster → task-definition → service → autoscaling
 
 ## 📊 Recursos por Módulo
 
-| Módulo | Recursos AWS Criados | Custo Estimado (HML/mês) |
-|--------|---------------------|--------------------------|
-| vpc | 1 VPC, 2 Subnets, 1 IGW, 1 RT | $0 |
-| security-groups | 4 Security Groups | $0 |
-| alb | 1 ALB, 2 Target Groups, 2 Listeners | ~$25 |
-| ecs-cluster | 1 Cluster, 1 Log Group | $0 |
-| ecs-task-definition | 3 Task Definitions, 3 Log Groups | $0 |
-| ecs-service | 2 Services (API + Web) | ~$30 |
-| ecs-autoscaling | 4 Policies, 4 Alarms | $2 |
-| s3 | 1 Bucket | ~$5 |
-| rds | 1 db.t4g.micro | ~$15 |
-| secrets | 1 Secret | $0.40 |
-| iam-ecs | 3 Roles, 5 Policies | $0 |
-| **TOTAL** | | **~$77/mês** |
+| Módulo              | Recursos AWS Criados                | Custo Estimado (HML/mês) |
+| ------------------- | ----------------------------------- | ------------------------ |
+| vpc                 | 1 VPC, 2 Subnets, 1 IGW, 1 RT       | $0                       |
+| security-groups     | 4 Security Groups                   | $0                       |
+| alb                 | 1 ALB, 2 Target Groups, 2 Listeners | ~$25                     |
+| ecs-cluster         | 1 Cluster, 1 Log Group              | $0                       |
+| ecs-task-definition | 3 Task Definitions, 3 Log Groups    | $0                       |
+| ecs-service         | 2 Services (API + Web)              | ~$30                     |
+| ecs-autoscaling     | 4 Policies, 4 Alarms                | $2                       |
+| s3                  | 1 Bucket                            | ~$5                      |
+| rds                 | 1 db.t4g.micro                      | ~$15                     |
+| secrets             | 1 Secret                            | $0.40                    |
+| iam-ecs             | 3 Roles, 5 Policies                 | $0                       |
+| **TOTAL**           |                                     | **~$77/mês**             |
 
-*Custos estimados para ambiente HML com baixo tráfego*
+_Custos estimados para ambiente HML com baixo tráfego_
 
 ## 🧪 Testing
 
 Antes de aplicar em produção:
 
 1. **Validação**
+
    ```bash
    terraform validate
    ```
 
 2. **Formatação**
+
    ```bash
    terraform fmt -recursive
    ```
 
 3. **Plan Review**
+
    ```bash
    terraform plan -out=tfplan
    ```
@@ -239,6 +407,7 @@ Ao criar ou modificar módulos:
 ## 📝 Changelog
 
 ### v1.0.0 (2024-10-20)
+
 - ✅ Módulos iniciais criados
 - ✅ VPC com subnets públicas
 - ✅ ECS Fargate com autoscaling
@@ -247,4 +416,3 @@ Ao criar ou modificar módulos:
 - ✅ S3 Storage
 - ✅ Secrets Manager
 - ✅ GitHub OIDC integration
-
