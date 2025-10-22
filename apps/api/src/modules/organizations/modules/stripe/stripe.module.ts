@@ -76,6 +76,7 @@ import { CancelSubscriptionController } from './controllers/cancelSubscription.c
     CancelSubscriptionController,
   ],
   exports: [
+    'STRIPE_CLIENT',
     CreateStripeSubscriptionUseCase,
     UpdateStripeSubscriptionUseCase,
     SyncStripeSubscriptionUseCase,

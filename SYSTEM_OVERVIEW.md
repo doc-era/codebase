@@ -150,6 +150,13 @@ Sistema avançado de extração e busca de conteúdo em documentos:
 - **Métricas de Qualidade**: Rastreamento de confiança do OCR e tempo de processamento
 - **Cobrança por Uso**: Sistema de tracking por páginas processadas
 - **Status Transparente**: Acompanhe o status do processamento (pendente, processando, concluído, falha)
+- **Extração Automática de Datas**: Sistema identifica e sugere datas importantes encontradas nos documentos
+  - Detecção inteligente de datas futuras
+  - Reconhecimento de múltiplos formatos (DD/MM/YYYY, DD de MMMM de YYYY, etc.)
+  - Sugestão de rótulos contextuais (Vencimento, Prazo, Validade, etc.)
+  - Score de confiança para cada data encontrada
+  - Interface visual para aceitar ou rejeitar sugestões
+  - Notificação automática quando novas datas são encontradas
 
 **Como Funciona**:
 
@@ -160,7 +167,26 @@ Sistema avançado de extração e busca de conteúdo em documentos:
 5. **Busca Avançada**: Use a busca normal, e o sistema automaticamente procura também dentro do conteúdo dos arquivos
 6. **Resultados Enriquecidos**: Veja snippets destacando onde o termo foi encontrado dentro do documento
 
-**Valor de Negócio**: Transforme documentos físicos escaneados em conteúdo pesquisável. Economize horas de trabalho manual procurando informações em pilhas de documentos. Encontre qualquer informação em segundos, mesmo que esteja dentro de um PDF escaneado de 100 páginas.
+**Extração de Datas Importantes**:
+
+Além de extrair o texto, o sistema também identifica automaticamente datas importantes:
+
+1. **Análise Automática**: Após o OCR, um processo identifica padrões de data no texto extraído
+2. **Filtragem Inteligente**: Apenas datas futuras são sugeridas
+3. **Contextualização**: Para cada data, o sistema:
+   - Captura o texto ao redor para contexto
+   - Identifica palavras-chave (vencimento, prazo, validade)
+   - Sugere um rótulo apropriado
+   - Calcula um score de confiança
+4. **Revisão pelo Usuário**: Datas aparecem como sugestões no painel do documento
+5. **Aceitar ou Rejeitar**:
+   - Aceitar: Data é adicionada às "Datas Importantes" (pode editar o rótulo)
+   - Rejeitar: Marca como não relevante (pode adicionar motivo)
+6. **Notificação**: Usuário recebe notificação quando novas datas são encontradas
+
+**Exemplo Prático**: Ao escanear uma conta de luz, o sistema automaticamente encontra a data de vencimento e sugere "Vencimento - 15/12/2024", permitindo que você aceite com um clique e configure lembretes.
+
+**Valor de Negócio**: Transforme documentos físicos escaneados em conteúdo pesquisável. Economize horas de trabalho manual procurando informações em pilhas de documentos. Encontre qualquer informação em segundos, mesmo que esteja dentro de um PDF escaneado de 100 páginas. Nunca mais perca um prazo importante - o sistema identifica e sugere datas automaticamente.
 
 ### 11. Dashboard Administrativo
 
@@ -324,7 +350,8 @@ O sistema está em constante evolução. Futuras funcionalidades planejadas incl
 - **BI e Analytics**: Relatórios e dashboards customizáveis
 - **API Pública**: Integre com sistemas próprios
 - **Busca Inteligente Aprimorada**:
-  - Extração automática de dados estruturados (valores, datas, CNPJs, etc.)
+  - ✅ Extração automática de datas importantes com sugestão inteligente
+  - Extração automática de valores monetários, CNPJs e outros dados estruturados
   - OCR avançado para PDFs escaneados com conversão para imagem
   - Suporte a mais idiomas além do português
   - Busca semântica com IA

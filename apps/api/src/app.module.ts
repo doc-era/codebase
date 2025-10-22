@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { PublicModule } from './modules/public/public.module';
 import { config } from '../config/config';
 import { CustomLoggerService } from './shared/logger/custom-logger.service';
 import { HttpLoggingInterceptor } from './shared/interceptors/http-logging.interceptor';
@@ -24,6 +25,7 @@ import { HealthController } from './health.controller';
     AdminModule,
     OrganizationsModule,
     TasksModule,
+    PublicModule,
   ],
   controllers: [HealthController],
   providers: [

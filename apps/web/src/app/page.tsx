@@ -1,24 +1,84 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import {
+  ArrowRight,
+  Sparkles,
   FileText,
+  Search,
+  Calendar,
   Shield,
   Building2,
-  HardDrive,
   Users,
-  CheckCircle2,
-  ArrowRight,
-  Quote,
+  HardDrive,
+  Bell,
+  CreditCard,
   Clock,
-  Sparkles,
+  UserCog,
+  CheckCircle2,
+  Play,
+  Zap,
+  Quote,
 } from "lucide-react";
+import { useState, useMemo } from "react";
+import React from "react";
+import { usePublicProductsQuery } from "@/hooks/api/public/use-public-products.query";
 
 export default function Home() {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState(0);
+  const { data: products, isLoading: productsLoading } =
+    usePublicProductsQuery();
+
+  // Extract base product and storage tiers from API data
+  const pricingData = useMemo(() => {
+    const baseProduct = products?.find(
+      (p) => p.slug === "gestao-de-documentos"
+    );
+    const storageProduct = products?.find((p) => p.storageMeteredPrice);
+
+    // Format storage tiers from API
+    let storageTiers: {
+      range: string;
+      upTo: string | number;
+      price: string;
+      highlight: boolean;
+    }[] = [];
+    if (storageProduct?.storageMeteredPrice?.tiers) {
+      storageTiers = storageProduct.storageMeteredPrice.tiers.map(
+        (tier, idx) => {
+          const upTo = tier.up_to === null ? "∞" : tier.up_to;
+          const prevTier =
+            idx > 0
+              ? storageProduct.storageMeteredPrice!.tiers[idx - 1].up_to + 1
+              : 0;
+
+          return {
+            range: `${prevTier}-${upTo} GB`,
+            upTo,
+            price:
+              tier.value === 0
+                ? "Incluso"
+                : `R$ ${(tier.value / 100).toFixed(2)}/GB`,
+            highlight: idx === 0,
+          };
+        }
+      );
+    }
+
+    return {
+      baseProduct,
+      storageTiers,
+      basePrice: baseProduct?.price
+        ? `R$ ${baseProduct.price.toFixed(2)}`
+        : null,
+      firstTierPrice: storageTiers[0],
+    };
+  }, [products]);
 
   const handleAccessApp = () => {
     // Check if user is logged in
@@ -68,53 +128,142 @@ export default function Home() {
     }
   };
 
-  const scrollToSection = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
-  };
-
   const features = [
+    {
+      icon: Search,
+      title: "Busca Inteligente (Opcional)",
+      description:
+        "Adicione o módulo de Document Intelligence para digitalizar documentos e encontrar qualquer informação em segundos. OCR automático extrai texto de PDFs escaneados, imagens e documentos.",
+      badge: "Adicional",
+      details: [
+        "OCR automático em todos os formatos (produto adicional)",
+        "Busca por conteúdo extraído com snippets destacados",
+        "Suporte a PDFs, imagens, Word e mais",
+        "Full-text search em português",
+        "Cobrança por página processada",
+      ],
+    },
+    {
+      icon: Calendar,
+      title: "Extração de Datas (Opcional)",
+      description:
+        "Incluído no módulo Document Intelligence: IA identifica automaticamente datas importantes em documentos escaneados e sugere lembretes contextualizados para você nunca perder um prazo.",
+      badge: "Novo",
+      details: [
+        "Detecção automática de datas futuras",
+        "Sugestão de rótulos contextuais (Vencimento, Prazo, etc.)",
+        "Score de confiança para cada sugestão",
+        "Aceite ou rejeite com 1 clique",
+        "Incluído no módulo de Document Intelligence",
+      ],
+    },
     {
       icon: FileText,
       title: "Gestão de Documentos",
       description:
-        "Versionamento automático, organização em pastas e histórico completo de alterações para auditoria e compliance.",
+        "Versionamento automático, organização em pastas hierárquicas e histórico completo de alterações para auditoria e compliance empresarial.",
+      details: [
+        "Versionamento automático de alterações",
+        "Organização em pastas e subpastas",
+        "Histórico completo de quem fez o quê",
+        "Restauração de versões anteriores",
+      ],
     },
     {
       icon: Shield,
       title: "Sistema de Permissões",
       description:
-        "Controle granular de acesso. Defina exatamente quem pode visualizar, editar ou excluir cada documento.",
+        "Controle granular de acesso. Defina exatamente quem pode visualizar, editar ou excluir cada documento por usuário ou departamento.",
+      details: [
+        "Permission sets personalizáveis",
+        "Controle por módulo e ação específica",
+        "Múltiplos níveis de acesso",
+        "Auditoria de todas as permissões",
+      ],
     },
     {
       icon: Building2,
       title: "Múltiplas Organizações",
       description:
-        "Isolamento completo entre empresas. Cada organização opera de forma independente e segura.",
-    },
-    {
-      icon: HardDrive,
-      title: "Armazenamento Escalável",
-      description:
-        "Comece com 100 GB incluídos e pague apenas pelo que exceder. Modelo pay-as-you-grow transparente.",
+        "Isolamento completo entre empresas. Cada organização opera de forma independente com dados completamente separados e seguros.",
+      details: [
+        "Dados isolados por organização",
+        "Usuários podem fazer parte de várias empresas",
+        "Configurações independentes",
+        "Billing separado por organização",
+      ],
     },
     {
       icon: Users,
       title: "Gestão de Departamentos",
       description:
-        "Estruture sua organização por áreas e controle o acesso a documentos por departamento.",
+        "Estruture sua organização por áreas e controle o acesso a documentos e funcionalidades por departamento com hierarquia clara.",
+      details: [
+        "Organize por áreas da empresa",
+        "Controle de acesso por departamento",
+        "Hierarquia organizacional visual",
+        "Compartilhamento entre áreas",
+      ],
     },
-  ];
-
-  const pricingFeatures = [
-    "100 GB de armazenamento incluídos",
-    "Usuários e departamentos ilimitados",
-    "Versionamento automático de documentos",
-    "Sistema de permissões granular",
-    "Trial period sem necessidade de cartão",
-    "Cancele quando quiser, sem taxas",
+    {
+      icon: HardDrive,
+      title: "Armazenamento Escalável",
+      description: `Comece com ${pricingData.firstTierPrice?.upTo} GB incluídos e pague apenas pelo que exceder. Modelo pay-as-you-grow transparente e econômico.`,
+      details: [
+        `${pricingData.firstTierPrice?.upTo} GB incluídos no plano base`,
+        "Pricing em tiers (quanto mais usa, mais barato)",
+        "Armazenamento seguro na nuvem",
+        "Backup automático de todos os arquivos",
+      ],
+    },
+    {
+      icon: Bell,
+      title: "Sistema de Notificações",
+      description:
+        "Lembretes automáticos de datas importantes, atualizações de documentos e notificações personalizáveis por email e no sistema.",
+      details: [
+        "Notificações de datas importantes",
+        "Alertas de atualizações em documentos",
+        "Email e notificações in-app",
+        "Configurações personalizáveis",
+      ],
+    },
+    {
+      icon: CreditCard,
+      title: "Pagamentos Inteligentes",
+      description:
+        "Integração com Stripe para cobranças recorrentes automáticas. Modelo de precificação flexível baseado em uso real.",
+      details: [
+        "Integração nativa com Stripe",
+        "Cobranças recorrentes automáticas",
+        "Múltiplos métodos de pagamento",
+        "Histórico completo de transações",
+      ],
+    },
+    {
+      icon: Clock,
+      title: "Tarefas Agendadas",
+      description:
+        "Automação de processos internos com monitoramento em tempo real, logs detalhados e retry automático em caso de falhas.",
+      details: [
+        "Agendamento de tarefas automáticas",
+        "Monitoramento em tempo real",
+        "Retry automático em falhas",
+        "Logs detalhados de execução",
+      ],
+    },
+    {
+      icon: UserCog,
+      title: "Gestão de Usuários",
+      description:
+        "Autenticação segura, verificação de email automática, recuperação de senha e perfis personalizáveis para cada usuário.",
+      details: [
+        "Autenticação segura com JWT",
+        "Verificação automática de email",
+        "Recuperação de senha self-service",
+        "Perfis personalizáveis",
+      ],
+    },
   ];
 
   const testimonials = [
@@ -140,376 +289,803 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Animated Background Gradient */}
+      <div className="fixed inset-0 -z-10 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-primary/10" />
+        <motion.div
+          className="absolute top-0 -left-1/4 w-1/2 h-1/2 bg-primary/20 rounded-full blur-3xl"
+          animate={{
+            x: [0, 100, 0],
+            y: [0, 50, 0],
+          }}
+          transition={{
+            duration: 20,
+            repeat: Infinity,
+            ease: "linear",
+          }}
+        />
+        <motion.div
+          className="absolute bottom-0 -right-1/4 w-1/2 h-1/2 bg-primary/10 rounded-full blur-3xl"
+          animate={{
+            x: [0, -100, 0],
+            y: [0, -50, 0],
+          }}
+          transition={{
+            duration: 25,
+            repeat: Infinity,
+            ease: "linear",
+          }}
+        />
+      </div>
+
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b">
-        <div className="container mx-auto px-4 py-20 md:py-32">
-          <div className="max-w-4xl mx-auto text-center space-y-8">
-            <div className="flex gap-2 justify-center flex-wrap">
-              <Badge variant="secondary" className="text-sm">
+      <section className="relative min-h-screen flex items-center justify-center px-4 py-20">
+        <div className="container mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="max-w-5xl mx-auto text-center space-y-12"
+          >
+            {/* Badges */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.2 }}
+              className="flex gap-3 justify-center flex-wrap"
+            >
+              <Badge variant="secondary" className="text-sm px-4 py-1.5">
                 Gestão Documental Empresarial
               </Badge>
-              <Badge className="text-sm">
+              <Badge className="text-sm px-4 py-1.5">
                 <Sparkles className="h-3 w-3 mr-1" />
                 30 Dias Grátis
               </Badge>
+              <Badge variant="outline" className="text-sm px-4 py-1.5">
+                <Zap className="h-3 w-3 mr-1" />
+                IA Integrada
+              </Badge>
+            </motion.div>
+
+            {/* Main Heading */}
+            <div className="space-y-6">
+              <motion.h1
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+                className="text-6xl md:text-8xl font-bold tracking-tight"
+              >
+                docera
+              </motion.h1>
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="text-2xl md:text-4xl font-light text-muted-foreground"
+              >
+                Gestão Documental
+                <br />
+                <span className="text-foreground font-normal">
+                  Inteligente e Escalável
+                </span>
+              </motion.p>
             </div>
-            <h1 className="text-4xl md:text-6xl font-bold tracking-tight">
-              Docera
-            </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground font-light">
-              Gestão Documental para a Nova Era
-            </p>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Centralize documentos, gerencie equipes e controle acessos com
-              segurança. Uma plataforma completa para empresas que valorizam
-              organização e compliance.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
+
+            {/* Description */}
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+              className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed"
+            >
+              Organize, compartilhe e gerencie documentos com segurança máxima.
+              Controle de acesso granular, versionamento automático e recursos
+              inteligentes opcionais para otimizar seu fluxo de trabalho.
+            </motion.p>
+
+            {/* CTA Buttons */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.6 }}
+              className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-8"
+            >
               <Button
                 size="lg"
-                className="text-lg px-8 h-12"
+                className="text-lg px-10 h-14 group"
                 onClick={handleAccessApp}
               >
-                Acessar o App
-                <ArrowRight className="ml-2 h-5 w-5" />
+                Começar Trial Grátis
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                className="text-lg px-8 h-12"
-                onClick={() => scrollToSection("features")}
+                className="text-lg px-10 h-14"
+                onClick={() => {
+                  const element = document.getElementById("features");
+                  element?.scrollIntoView({ behavior: "smooth" });
+                }}
               >
-                Saiba Mais
+                <Play className="mr-2 h-5 w-5" />
+                Ver Demonstração
               </Button>
-            </div>
-          </div>
+            </motion.div>
+
+            {/* Trust Badge */}
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.7 }}
+              className="text-sm text-muted-foreground pt-8"
+            >
+              Sem cartão de crédito • Cancele quando quiser • LGPD Compliant
+            </motion.p>
+          </motion.div>
         </div>
+
+        {/* Scroll Indicator */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, y: [0, 10, 0] }}
+          transition={{
+            opacity: { delay: 1 },
+            y: { duration: 2, repeat: Infinity },
+          }}
+          className="absolute bottom-10 left-1/2 transform -translate-x-1/2"
+        >
+          <div className="w-6 h-10 border-2 border-muted-foreground/30 rounded-full flex items-start justify-center p-2">
+            <motion.div
+              animate={{ y: [0, 12, 0] }}
+              transition={{ duration: 1.5, repeat: Infinity }}
+              className="w-1.5 h-1.5 bg-muted-foreground/50 rounded-full"
+            />
+          </div>
+        </motion.div>
       </section>
 
-      {/* Features Section */}
-      <section id="features" className="py-20 md:py-32">
-        <div className="container mx-auto px-4">
-          <div className="max-w-3xl mx-auto text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              Funcionalidades Principais
+      {/* Features Section with Interactive Tabs */}
+      <section id="features" className="py-32 px-4">
+        <div className="container mx-auto max-w-7xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="text-center space-y-6 mb-20"
+          >
+            <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
+              Tudo que sua empresa precisa
             </h2>
-            <p className="text-lg text-muted-foreground">
-              Ferramentas completas para gestão documental e colaboração entre
-              equipes
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              11 funcionalidades integradas para transformar sua gestão
+              documental
             </p>
-          </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          </motion.div>
+
+          {/* Tab Navigation */}
+          <div className="flex flex-wrap gap-3 justify-center mb-16">
             {features.map((feature, index) => (
-              <Card
+              <motion.button
                 key={index}
-                className="border-border hover:shadow-lg transition-shadow"
+                initial={{ opacity: 0, scale: 0.9 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.05 }}
+                onClick={() => setActiveTab(index)}
+                className={`relative px-6 py-3 rounded-full transition-all ${
+                  activeTab === index
+                    ? "bg-primary text-primary-foreground shadow-lg"
+                    : "bg-muted hover:bg-muted/80 text-muted-foreground"
+                }`}
               >
-                <CardHeader>
-                  <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
-                    <feature.icon className="h-6 w-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-xl">{feature.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground">{feature.description}</p>
-                </CardContent>
-              </Card>
+                <span className="flex items-center gap-2">
+                  <feature.icon className="h-4 w-4" />
+                  <span className="font-medium">{feature.title}</span>
+                  {feature.badge && (
+                    <Badge variant="secondary" className="ml-1 text-xs">
+                      {feature.badge}
+                    </Badge>
+                  )}
+                </span>
+              </motion.button>
             ))}
           </div>
+
+          {/* Tab Content */}
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="bg-muted/30 backdrop-blur-sm rounded-3xl p-12 md:p-16 border"
+          >
+            <div className="grid md:grid-cols-2 gap-12 items-center max-w-6xl mx-auto">
+              <div className="space-y-6">
+                <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-primary/10">
+                  {React.createElement(features[activeTab].icon, {
+                    className: "h-10 w-10 text-primary",
+                  })}
+                </div>
+                <h3 className="text-4xl font-bold">
+                  {features[activeTab].title}
+                </h3>
+                <p className="text-xl text-muted-foreground leading-relaxed">
+                  {features[activeTab].description}
+                </p>
+                {features[activeTab].details && (
+                  <ul className="space-y-3 pt-4">
+                    {features[activeTab].details.map((detail, idx) => (
+                      <li key={idx} className="flex items-start gap-3">
+                        <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">{detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="relative aspect-square">
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 rounded-2xl" />
+                <div className="relative h-full flex items-center justify-center">
+                  {React.createElement(features[activeTab].icon, {
+                    className: "h-48 w-48 text-primary/30",
+                  })}
+                </div>
+              </div>
+            </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* Pricing Section */}
-      <section id="pricing" className="py-20 md:py-32 bg-muted/30">
-        <div className="container mx-auto px-4">
-          <div className="max-w-3xl mx-auto text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              Precificação Transparente
-            </h2>
-            <p className="text-lg text-muted-foreground">
-              Pague apenas pelo que usar, sem contratos longos ou taxas ocultas
-            </p>
-          </div>
+      {/* Date Extraction Highlight */}
+      <section className="py-32 px-4 bg-gradient-to-b from-primary/5 to-background">
+        <div className="container mx-auto max-w-7xl">
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <motion.div
+              initial={{ opacity: 0, x: -50 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+              className="space-y-8"
+            >
+              <div className="inline-flex gap-2">
+                <Badge variant="secondary" className="text-sm px-4 py-1.5">
+                  <Sparkles className="h-3 w-3 mr-1" />
+                  Lançamento Recente
+                </Badge>
+                <Badge variant="outline" className="text-sm px-4 py-1.5">
+                  Módulo Adicional
+                </Badge>
+              </div>
+              <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
+                Nunca mais perca
+                <br />
+                um prazo importante
+              </h2>
+              <p className="text-xl text-muted-foreground leading-relaxed">
+                Com o módulo Document Intelligence, o sistema identifica
+                automaticamente datas em seus documentos escaneados e sugere
+                lembretes contextualizados. IA analisa o texto ao redor e propõe
+                rótulos inteligentes.
+              </p>
 
-          {/* Trial Period Card */}
-          <div className="max-w-4xl mx-auto mb-8">
-            <Card className="border-2 border-primary bg-primary/5">
-              <CardContent className="pt-6">
-                <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                  <div className="flex items-start gap-4">
-                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <Clock className="h-6 w-6 text-primary" />
+              <div className="space-y-6 pt-4">
+                {[
+                  {
+                    step: "1",
+                    title: "Detecção Automática",
+                    desc: "IA identifica datas em vários formatos no texto extraído por OCR",
+                  },
+                  {
+                    step: "2",
+                    title: "Sugestão Inteligente",
+                    desc: "Sistema analisa contexto e sugere rótulos (Vencimento, Prazo, Validade)",
+                  },
+                  {
+                    step: "3",
+                    title: "Aceite com 1 Clique",
+                    desc: "Revise sugestões com score de confiança e aceite direto no painel",
+                  },
+                ].map((item, idx) => (
+                  <motion.div
+                    key={idx}
+                    initial={{ opacity: 0, x: -20 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: idx * 0.1, duration: 0.5 }}
+                    className="flex gap-4"
+                  >
+                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                      <span className="text-xl font-bold text-primary">
+                        {item.step}
+                      </span>
                     </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-2xl font-bold">
-                          Período de Trial - 30 Dias
-                        </h3>
-                        <Badge>Grátis</Badge>
+                    <div className="space-y-1">
+                      <p className="font-semibold text-lg">{item.title}</p>
+                      <p className="text-muted-foreground">{item.desc}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+
+              <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6">
+                <p className="text-sm leading-relaxed">
+                  <span className="font-semibold">Exemplo prático:</span> Ao
+                  escanear uma conta de luz, o sistema encontra
+                  &quot;15/12/2024&quot; no texto, identifica palavras como
+                  &quot;vencimento&quot; ao redor, e sugere automaticamente
+                  &quot;Vencimento - 15/12/2024&quot; com 92% de confiança.
+                </p>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, x: 50 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+              className="relative"
+            >
+              <div className="relative aspect-square rounded-3xl overflow-hidden bg-gradient-to-br from-primary/20 to-primary/5 border-2 border-primary/10">
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Calendar className="h-64 w-64 text-primary/30" />
+                </div>
+                <div className="absolute top-8 right-8">
+                  <div className="bg-background/95 backdrop-blur-sm rounded-xl p-4 shadow-2xl border">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center">
+                        <CheckCircle2 className="h-5 w-5 text-green-600" />
                       </div>
-                      <p className="text-muted-foreground">
-                        Experimente todas as funcionalidades do Docera por 30
-                        dias, completamente grátis. Sem necessidade de cartão de
-                        crédito para começar.
-                      </p>
-                      <ul className="space-y-2 pt-2">
-                        <li className="flex items-start gap-2 text-sm">
-                          <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                          <span>
-                            Acesso completo a todas as funcionalidades durante
-                            30 dias
-                          </span>
-                        </li>
-                        <li className="flex items-start gap-2 text-sm">
-                          <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                          <span>
-                            Sem necessidade de cartão de crédito para ativar o
-                            trial
-                          </span>
-                        </li>
-                        <li className="flex items-start gap-2 text-sm">
-                          <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                          <span>
-                            Cancele a qualquer momento, sem compromisso
-                          </span>
-                        </li>
-                        <li className="flex items-start gap-2 text-sm">
-                          <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                          <span>
-                            Ao ativar a assinatura, o tempo restante do trial é
-                            respeitado
-                          </span>
-                        </li>
-                      </ul>
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          Data sugerida
+                        </p>
+                        <p className="font-semibold">15/12/2024</p>
+                      </div>
                     </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Section */}
+      <section className="py-32 px-4">
+        <div className="container mx-auto max-w-6xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="grid md:grid-cols-3 gap-12 text-center"
+          >
+            {[
+              {
+                number: "100%",
+                label: "Seguro e Organizado",
+                desc: "Controle total sobre seus documentos",
+              },
+              {
+                number: "30 dias",
+                label: "Trial Grátis",
+                desc: "Sem cartão de crédito",
+              },
+              {
+                number: pricingData.firstTierPrice?.upTo,
+                label: "Storage Incluído",
+                desc: "Escale conforme usa",
+              },
+            ].map((stat, idx) => (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, scale: 0.9 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.1 }}
+                className="space-y-2"
+              >
+                <p className="text-6xl md:text-7xl font-bold">{stat.number}</p>
+                <p className="text-xl font-semibold">{stat.label}</p>
+                <p className="text-muted-foreground">{stat.desc}</p>
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Pricing Section - Minimalist */}
+      <section id="pricing" className="py-32 px-4 bg-muted/30">
+        <div className="container mx-auto max-w-5xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center space-y-6 mb-20"
+          >
+            <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
+              Precificação transparente
+            </h2>
+            <p className="text-xl text-muted-foreground">
+              Pague apenas pelo que usar. Sem taxas ocultas ou contratos longos.
+            </p>
+            {productsLoading && (
+              <p className="text-sm text-muted-foreground flex items-center justify-center gap-2">
+                <span className="inline-block w-4 h-4 border-2 border-muted-foreground/30 border-t-primary rounded-full animate-spin" />
+                Carregando preços atualizados...
+              </p>
+            )}
+          </motion.div>
+
+          <div className="space-y-8">
+            {/* Pricing Cards - Trial + Paid */}
+            <div className="grid md:grid-cols-2 gap-8">
+              {/* Trial Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-3xl p-10 border-2 border-primary/20"
+              >
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <Badge
+                      variant="secondary"
+                      className="text-xs px-3 py-1 w-fit"
+                    >
+                      Trial Gratuito
+                    </Badge>
+                    <h3 className="text-3xl font-bold">30 Dias Grátis</h3>
+                    <p className="text-muted-foreground">
+                      Experimente todas as funcionalidades
+                    </p>
+                  </div>
+                  <div className="space-y-3 pt-4">
+                    {[
+                      "Acesso completo ao sistema",
+                      "Sem cartão de crédito",
+                      "Cancele quando quiser",
+                      "Suporte prioritário",
+                    ].map((feature, idx) => (
+                      <div key={idx} className="flex items-center gap-3">
+                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0" />
+                        <span className="text-sm">{feature}</span>
+                      </div>
+                    ))}
                   </div>
                   <Button
                     size="lg"
-                    className="flex-shrink-0"
+                    className="w-full mt-6"
                     onClick={handleAccessApp}
                   >
                     Começar Trial
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+              </motion.div>
 
-          <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-8">
-            <Card className="border-2">
-              <CardHeader>
-                <CardTitle className="text-2xl">Modelo Flexível</CardTitle>
-                <p className="text-muted-foreground">
-                  Adicione ou remova módulos conforme necessário
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {pricingFeatures.map((feature, index) => (
-                  <div key={index} className="flex items-start gap-3">
-                    <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                    <span className="text-sm">{feature}</span>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            <Card className="border-2 border-primary">
-              <CardHeader>
-                <Badge className="w-fit mb-2">Armazenamento Escalável</Badge>
-                <CardTitle className="text-2xl">Storage Tiers</CardTitle>
-                <p className="text-muted-foreground">
-                  Quanto mais usa, mais econômico fica
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center py-2 border-b">
-                    <span className="font-medium">0-100 GB</span>
-                    <Badge variant="secondary">R$ 50,00</Badge>
-                  </div>
-                  <div className="flex justify-between items-center py-2 border-b">
-                    <span className="text-sm">101-500 GB</span>
-                    <span className="text-sm font-medium">R$ 0,10/GB</span>
-                  </div>
-                  <div className="flex justify-between items-center py-2 border-b">
-                    <span className="text-sm">501-2000 GB</span>
-                    <span className="text-sm font-medium">R$ 0,08/GB</span>
-                  </div>
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-sm">2001+ GB</span>
-                    <span className="text-sm font-medium">R$ 0,05/GB</span>
-                  </div>
+              {/* Paid Plan Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.1 }}
+                className="bg-primary text-primary-foreground rounded-3xl p-10 border-2 border-primary relative overflow-hidden"
+              >
+                <div className="absolute top-4 right-4">
+                  <Badge variant="secondary" className="text-xs px-3 py-1">
+                    Popular
+                  </Badge>
                 </div>
-                <p className="text-xs text-muted-foreground pt-2">
-                  Cobrança calculada ao final do período de faturamento
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <h3 className="text-3xl font-bold">Plano Mensal</h3>
+                    <div className="flex items-baseline gap-2">
+                      {pricingData.basePrice ? (
+                        <>
+                          <span className="text-5xl font-bold">
+                            {pricingData.basePrice.split("/")[0]}
+                          </span>
+                          <span className="text-2xl">/mês</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-5xl font-bold">R$ --</span>
+                          <span className="text-2xl">/mês</span>
+                        </>
+                      )}
+                    </div>
+                    <p className="text-primary-foreground/80 text-sm">
+                      Preço base + uso adicional de armazenamento
+                    </p>
+                  </div>
+                  <div className="space-y-3 pt-4">
+                    {[
+                      "Tudo do trial incluído",
+                      `${pricingData.firstTierPrice?.upTo} GB de armazenamento`,
+                      "Usuários ilimitados",
+                      "Suporte prioritário",
+                    ].map((feature, idx) => (
+                      <div key={idx} className="flex items-center gap-3">
+                        <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
+                        <span className="text-sm">{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    className="w-full mt-6"
+                    onClick={handleAccessApp}
+                  >
+                    Começar Agora
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Features Grid */}
+            <div className="grid md:grid-cols-2 gap-8">
+              {/* Base Features */}
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                className="bg-background rounded-3xl p-10 border-2 space-y-6"
+              >
+                <h3 className="text-2xl font-bold">Incluído no plano</h3>
+                <ul className="space-y-4">
+                  {[
+                    `${pricingData.firstTierPrice?.upTo} GB de armazenamento`,
+                    "Usuários e departamentos ilimitados",
+                    "Versionamento automático de documentos",
+                    "Sistema de permissões granular",
+                    "Notificações e lembretes",
+                    "Gestão completa de documentos e pastas",
+                  ].map((feature, idx) => (
+                    <li key={idx} className="flex items-start gap-3">
+                      <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                      <span className="text-muted-foreground">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+
+              {/* Storage Tiers */}
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                className="bg-background rounded-3xl p-10 border-2 space-y-6"
+              >
+                <div className="space-y-2">
+                  <h3 className="text-2xl font-bold">
+                    Armazenamento adicional
+                  </h3>
+                  <p className="text-muted-foreground">
+                    Pague apenas pelo que exceder{" "}
+                    {pricingData.firstTierPrice?.upTo} GB
+                  </p>
+                </div>
+                <div className="space-y-4 pt-4">
+                  {pricingData.storageTiers.map((tier, idx) => (
+                    <div
+                      key={idx}
+                      className={`flex justify-between items-center py-3 border-b last:border-0 ${
+                        tier.highlight ? "text-primary font-semibold" : ""
+                      }`}
+                    >
+                      <span>{tier.range}</span>
+                      <span
+                        className={
+                          tier.highlight ? "" : "text-muted-foreground"
+                        }
+                      >
+                        {tier.price}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Optional Modules */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="mt-12 bg-gradient-to-br from-primary/5 to-primary/10 rounded-3xl p-10 border-2 border-primary/20"
+            >
+              <div className="text-center mb-8">
+                <h3 className="text-2xl font-bold mb-2">Módulos Adicionais</h3>
+                <p className="text-muted-foreground">
+                  Expanda as funcionalidades conforme sua necessidade
                 </p>
-              </CardContent>
-            </Card>
+              </div>
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="bg-background/80 backdrop-blur-sm rounded-2xl p-6 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <Search className="h-6 w-6 text-primary" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold">Document Intelligence</h4>
+                      <Badge variant="secondary" className="text-xs">
+                        Sob consulta
+                      </Badge>
+                    </div>
+                  </div>
+                  <ul className="space-y-2 text-sm">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                      <span className="text-muted-foreground">
+                        OCR automático para documentos escaneados
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                      <span className="text-muted-foreground">
+                        Busca por conteúdo extraído
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                      <span className="text-muted-foreground">
+                        Extração inteligente de datas
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                      <span className="text-muted-foreground">
+                        Cobrança por página processada
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+                <div className="bg-background/80 backdrop-blur-sm rounded-2xl p-6 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <Sparkles className="h-6 w-6 text-primary" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold">Mais Módulos em Breve</h4>
+                      <Badge variant="outline" className="text-xs">
+                        Em desenvolvimento
+                      </Badge>
+                    </div>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Estamos constantemente desenvolvendo novos módulos para
+                    expandir as capacidades da plataforma. Entre em contato para
+                    saber mais sobre o roadmap.
+                  </p>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </div>
       </section>
 
       {/* Testimonials Section */}
-      <section id="testimonials" className="py-20 md:py-32">
-        <div className="container mx-auto px-4">
-          <div className="max-w-3xl mx-auto text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              Quem Confia no Docera
+      <section id="testimonials" className="py-32 px-4">
+        <div className="container mx-auto max-w-6xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center space-y-6 mb-20"
+          >
+            <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
+              Quem confia no Docera
             </h2>
-            <p className="text-lg text-muted-foreground">
+            <p className="text-xl text-muted-foreground">
               Empresas de diversos segmentos transformando sua gestão documental
             </p>
-          </div>
-          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          </motion.div>
+          <div className="grid md:grid-cols-3 gap-8">
             {testimonials.map((testimonial, index) => (
-              <Card key={index} className="border-border">
-                <CardContent className="pt-6 space-y-4">
-                  <Quote className="h-8 w-8 text-primary/20" />
-                  <p className="text-muted-foreground italic">
-                    {testimonial.content}
-                  </p>
-                  <div className="pt-4 border-t">
-                    <p className="font-semibold">{testimonial.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {testimonial.role}
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <Card className="border-border h-full">
+                  <CardContent className="pt-6 space-y-4">
+                    <Quote className="h-8 w-8 text-primary/20" />
+                    <p className="text-muted-foreground italic">
+                      {testimonial.content}
                     </p>
-                  </div>
-                </CardContent>
-              </Card>
+                    <div className="pt-4 border-t">
+                      <p className="font-semibold">{testimonial.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {testimonial.role}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 md:py-32 bg-primary text-primary-foreground">
-        <div className="container mx-auto px-4">
-          <div className="max-w-3xl mx-auto text-center space-y-8">
-            <h2 className="text-3xl md:text-4xl font-bold">
-              Pronto para Começar?
-            </h2>
-            <p className="text-lg opacity-90">
-              Experimente o Docera gratuitamente por 30 dias e transforme a
-              gestão documental da sua empresa
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
-              <Button
-                size="lg"
-                variant="secondary"
-                className="text-lg px-8 h-12"
-                onClick={handleAccessApp}
-              >
-                Começar Trial Grátis
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-              <p className="text-sm opacity-75">
-                Sem cartão de crédito • 30 dias grátis
-              </p>
-            </div>
-          </div>
-        </div>
+      {/* Final CTA */}
+      <section className="py-32 px-4 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-primary/5" />
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="container mx-auto max-w-4xl text-center space-y-12 relative z-10"
+        >
+          <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
+            Pronto para transformar sua
+            <br />
+            gestão documental?
+          </h2>
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            Experimente gratuitamente por 30 dias. Sem cartão de crédito, sem
+            compromisso.
+          </p>
+          <Button
+            size="lg"
+            className="text-lg px-10 h-14 group"
+            onClick={handleAccessApp}
+          >
+            Começar Agora
+            <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            Implemente em minutos • Suporte em português • LGPD compliant
+          </p>
+        </motion.div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t py-12">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto grid md:grid-cols-4 gap-8">
+      {/* Footer - Minimalist */}
+      <footer className="border-t py-16 px-4">
+        <div className="container mx-auto max-w-6xl">
+          <div className="grid md:grid-cols-4 gap-12 mb-12">
             <div className="space-y-4">
-              <h3 className="text-2xl font-bold">docera</h3>
-              <p className="text-sm text-muted-foreground">
-                Gestão documental para a nova era empresarial
+              <h3 className="text-3xl font-bold">docera</h3>
+              <p className="text-sm text-muted-foreground max-w-xs">
+                Gestão documental inteligente para empresas modernas
               </p>
             </div>
-            <div>
-              <h4 className="font-semibold mb-4">Produto</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <button
-                    onClick={() => scrollToSection("features")}
-                    className="hover:text-foreground transition-colors"
-                  >
-                    Funcionalidades
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => scrollToSection("pricing")}
-                    className="hover:text-foreground transition-colors"
-                  >
-                    Preços
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={handleAccessApp}
-                    className="hover:text-foreground transition-colors"
-                  >
-                    Acessar App
-                  </button>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Empresa</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-foreground transition-colors"
-                  >
-                    Sobre
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-foreground transition-colors"
-                  >
-                    Contato
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-foreground transition-colors"
-                  >
-                    Suporte
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-foreground transition-colors"
-                  >
-                    Termos de Uso
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-foreground transition-colors"
-                  >
-                    Privacidade
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-foreground transition-colors"
-                  >
-                    LGPD
-                  </a>
-                </li>
-              </ul>
-            </div>
+            {[
+              {
+                title: "Produto",
+                links: ["Funcionalidades", "Preços", "Demo", "Changelog"],
+              },
+              {
+                title: "Empresa",
+                links: ["Sobre", "Blog", "Carreiras", "Contato"],
+              },
+              {
+                title: "Legal",
+                links: ["Termos", "Privacidade", "LGPD", "Segurança"],
+              },
+            ].map((column, idx) => (
+              <div key={idx} className="space-y-4">
+                <h4 className="font-semibold">{column.title}</h4>
+                <ul className="space-y-2">
+                  {column.links.map((link, linkIdx) => (
+                    <li key={linkIdx}>
+                      <a
+                        href="#"
+                        className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {link}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
-          <div className="max-w-6xl mx-auto mt-12 pt-8 border-t text-center text-sm text-muted-foreground">
+          <div className="pt-8 border-t text-center text-sm text-muted-foreground">
             <p>
               © {new Date().getFullYear()} docera. Todos os direitos
               reservados.
