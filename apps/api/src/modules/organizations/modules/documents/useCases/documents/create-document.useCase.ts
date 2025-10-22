@@ -14,6 +14,7 @@ import DocumentVersion from '../../../../../../database/models/document-version.
 import DocumentDate from '../../../../../../database/models/document-date.model';
 import DocumentContent from '../../../../../../database/models/document-content.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
 import { OcrStatus } from '../../../../../../shared/enums/ocr-status.enum';
 import { TaskType } from '../../../../../../shared/enums/task-type.enum';
@@ -61,6 +62,8 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
     private readonly documentContentModel: typeof DocumentContent,
     @InjectModel(OrganizationDepartment)
     private readonly departmentModel: typeof OrganizationDepartment,
+    @InjectModel(OrganizationMember)
+    private readonly memberModel: typeof OrganizationMember,
     @InjectModel(StorageFile)
     private readonly storageFileModel: typeof StorageFile,
     @InjectModel(DocumentDate)
@@ -223,6 +226,39 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
       ],
       transaction,
     });
+
+    // Get the member ID of the creator to schedule notification task
+    const creatorMember = await this.memberModel.findOne({
+      where: {
+        userId: createdByUserId,
+        organizationId,
+      },
+      transaction,
+    });
+
+    if (creatorMember) {
+      // Schedule task to send notifications to members with access
+      await this.scheduleTaskUseCase.execute({
+        taskType: TaskType.SEND_DOCUMENT_NOTIFICATIONS,
+        scheduledAt: new Date(),
+        payload: {
+          documentId: document.id,
+          organizationId,
+          createdByMemberId: creatorMember.id,
+        },
+        priority: 3,
+        maxRetries: 3,
+        createdBy: createdByUserId,
+      });
+
+      this.logger.log(
+        `Scheduled document notifications task for document ${document.id}`,
+      );
+    } else {
+      this.logger.warn(
+        `Creator member not found for user ${createdByUserId} in organization ${organizationId}`,
+      );
+    }
 
     return {
       id: document.id,

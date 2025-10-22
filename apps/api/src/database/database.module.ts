@@ -34,6 +34,7 @@ import SubscriptionProduct from './models/subscription-product.model';
 import Payment from './models/payment.model';
 import DocumentContent from './models/document-content.model';
 import OcrUsageRecord from './models/ocr-usage-record.model';
+import Notification from './models/notification.model';
 
 @Module({
   imports: [
@@ -85,6 +86,7 @@ import OcrUsageRecord from './models/ocr-usage-record.model';
             Payment,
             DocumentContent,
             OcrUsageRecord,
+            Notification,
           ],
           synchronize: false, // We use migrations
         };

@@ -30,7 +30,7 @@ const settingsSections = [
     id: "subscription",
     label: "Assinatura",
     icon: CreditCard,
-    permission: null,
+    permission: "billing.view",
   },
 ];
 

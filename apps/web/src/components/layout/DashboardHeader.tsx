@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,9 +16,11 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { NotificationDropdown } from "./NotificationDropdown";
+import { ProfileModal } from "@/components/profile/ProfileModal";
 
 export function DashboardHeader() {
   const router = useRouter();
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   // Get user data from localStorage
   const userDataString =
@@ -71,7 +74,7 @@ export function DashboardHeader() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setProfileModalOpen(true)}>
                 <User className="mr-2 h-4 w-4" />
                 <span>Perfil</span>
               </DropdownMenuItem>
@@ -84,6 +87,11 @@ export function DashboardHeader() {
           </DropdownMenu>
         </div>
       </div>
+
+      <ProfileModal
+        open={profileModalOpen}
+        onOpenChange={setProfileModalOpen}
+      />
     </header>
   );
 }

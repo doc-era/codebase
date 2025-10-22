@@ -20,6 +20,9 @@ import { ForgotPasswordUseCase } from './useCases/forgot-password.useCase';
 import { ResetPasswordUseCase } from './useCases/reset-password.useCase';
 import { ConfirmEmailUseCase } from './useCases/confirm-email.useCase';
 import { ResendVerificationEmailUseCase } from './useCases/resend-verification-email.useCase';
+import { ProfileUseCase } from './useCases/profile.useCase';
+import { UpdateProfileUseCase } from './useCases/update-profile.useCase';
+import { ChangePasswordUseCase } from './useCases/change-password.useCase';
 
 // Controllers
 import { RegisterController } from './controllers/register.controller';
@@ -29,6 +32,8 @@ import { ForgotPasswordController } from './controllers/forgot-password.controll
 import { ResetPasswordController } from './controllers/reset-password.controller';
 import { ConfirmEmailController } from './controllers/confirm-email.controller';
 import { ResendVerificationController } from './controllers/resend-verification.controller';
+import { ProfileController } from './controllers/profile.controller';
+import { ChangePasswordController } from './controllers/change-password.controller';
 
 // Strategies
 import { JwtStrategy } from './strategies/jwt.strategy';
@@ -60,6 +65,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     ResetPasswordController,
     ConfirmEmailController,
     ResendVerificationController,
+    ProfileController,
+    ChangePasswordController,
   ],
   providers: [
     RegisterUseCase,
@@ -69,6 +76,9 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     ResetPasswordUseCase,
     ConfirmEmailUseCase,
     ResendVerificationEmailUseCase,
+    ProfileUseCase,
+    UpdateProfileUseCase,
+    ChangePasswordUseCase,
     JwtStrategy,
   ],
   exports: [JwtStrategy],

@@ -51,6 +51,7 @@ export default function LoginPage() {
   const onSubmit = (data: LoginFormData) => {
     loginMutation.mutate(data, {
       onSuccess: (response) => {
+        console.log(response.organizations);
         // Save organizations to context
         setOrganizations(response.organizations);
 

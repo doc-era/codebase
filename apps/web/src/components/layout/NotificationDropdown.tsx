@@ -1,6 +1,8 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Bell, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,60 +11,136 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-
-// Mock notifications - substituir com dados reais futuramente
-const notifications = [
-  {
-    id: "1",
-    title: "Novo documento adicionado",
-    description: "João Silva adicionou um novo documento",
-    time: "2 min atrás",
-    read: false,
-  },
-  {
-    id: "2",
-    title: "Convite aceito",
-    description: "Maria Santos aceitou o convite para a organização",
-    time: "1 hora atrás",
-    read: false,
-  },
-  {
-    id: "3",
-    title: "Documento aprovado",
-    description: "O documento 'Contrato 2024' foi aprovado",
-    time: "3 horas atrás",
-    read: true,
-  },
-];
-
-const hasUnread = notifications.some((n) => !n.read);
+import { Skeleton } from "@/components/ui/skeleton";
+import { useOrganization } from "@/contexts/OrganizationContext";
+import { useNotificationsQuery } from "@/hooks/api/notifications/use-notifications.query";
+import { useUnreadCountQuery } from "@/hooks/api/notifications/use-unread-count.query";
+import { useMarkAsReadMutation } from "@/hooks/api/notifications/use-mark-as-read.mutation";
+import { useMarkAllAsReadMutation } from "@/hooks/api/notifications/use-mark-all-as-read.mutation";
+import { NotificationItem } from "@/components/notifications/NotificationItem";
+import { getNotificationLink } from "@/lib/notifications";
 
 export function NotificationDropdown() {
+  const router = useRouter();
+  const { currentOrganization } = useOrganization();
+  const [open, setOpen] = useState(false);
+
+  // Queries
+  const { data: notificationsData, isLoading: isLoadingNotifications } =
+    useNotificationsQuery({
+      organizationId: currentOrganization?.id || "",
+      page: 1,
+      limit: 5,
+      enabled: !!currentOrganization?.id && open,
+    });
+
+  const { data: unreadCountData } = useUnreadCountQuery({
+    organizationId: currentOrganization?.id || "",
+    enabled: !!currentOrganization?.id,
+  });
+
+  // Mutations
+  const markAsReadMutation = useMarkAsReadMutation();
+  const markAllAsReadMutation = useMarkAllAsReadMutation();
+
+  const notifications = notificationsData?.data || [];
+  const unreadCount = unreadCountData?.count || 0;
+  const hasUnread = unreadCount > 0;
+
+  const handleNotificationClick = (notificationId: string) => {
+    if (!currentOrganization?.id) return;
+
+    // Mark as read
+    markAsReadMutation.mutate({
+      organizationId: currentOrganization.id,
+      notificationId,
+    });
+
+    // Find notification and navigate if it has a link
+    const notification = notifications.find((n) => n.id === notificationId);
+    if (notification) {
+      const link = getNotificationLink(notification, currentOrganization.id);
+      if (link) {
+        setOpen(false);
+        router.push(link);
+      }
+    }
+  };
+
+  const handleMarkAllAsRead = () => {
+    if (!currentOrganization?.id || unreadCount === 0) return;
+
+    markAllAsReadMutation.mutate({
+      organizationId: currentOrganization.id,
+    });
+  };
+
+  const handleViewAll = () => {
+    if (!currentOrganization?.id) return;
+    setOpen(false);
+    router.push(`/dashboard/${currentOrganization.id}/notifications`);
+  };
+
+  // Don't show dropdown if no organization
+  if (!currentOrganization?.id) {
+    return null;
+  }
+
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className="relative h-9 w-9">
           <Bell className="h-5 w-5" />
           {hasUnread && (
-            <span className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-destructive" />
+            <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] font-medium text-destructive-foreground">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
           )}
           <span className="sr-only">Notificações</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
+      <DropdownMenuContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between px-4 py-3">
           <h3 className="font-semibold">Notificações</h3>
-          {hasUnread && (
-            <span className="text-xs text-muted-foreground">
-              {notifications.filter((n) => !n.read).length} novas
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {hasUnread && (
+              <span className="text-xs text-muted-foreground">
+                {unreadCount} nova{unreadCount !== 1 ? "s" : ""}
+              </span>
+            )}
+            {hasUnread && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={handleMarkAllAsRead}
+                disabled={markAllAsReadMutation.isPending}
+              >
+                <CheckCheck className="mr-1 h-3 w-3" />
+                Marcar todas
+              </Button>
+            )}
+          </div>
         </div>
         <Separator />
+
         <ScrollArea className="h-[300px]">
-          {notifications.length === 0 ? (
+          {isLoadingNotifications ? (
+            <div className="space-y-2 p-3">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="flex items-start gap-3 p-2">
+                  <Skeleton className="h-2 w-2 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-8 text-center">
-              <Bell className="h-8 w-8 text-muted-foreground mb-2" />
+              <Bell className="mb-2 h-8 w-8 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
                 Nenhuma notificação
               </p>
@@ -70,36 +148,24 @@ export function NotificationDropdown() {
           ) : (
             <div className="space-y-1 p-2">
               {notifications.map((notification) => (
-                <button
+                <NotificationItem
                   key={notification.id}
-                  className={`w-full text-left rounded-md p-3 transition-colors hover:bg-accent ${
-                    !notification.read ? "bg-muted/50" : ""
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    {!notification.read && (
-                      <span className="mt-1.5 h-2 w-2 rounded-full bg-primary flex-shrink-0" />
-                    )}
-                    <div className="flex-1 space-y-1">
-                      <p className="text-sm font-medium leading-none">
-                        {notification.title}
-                      </p>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {notification.description}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {notification.time}
-                      </p>
-                    </div>
-                  </div>
-                </button>
+                  notification={notification}
+                  onClick={() => handleNotificationClick(notification.id)}
+                  compact
+                />
               ))}
             </div>
           )}
         </ScrollArea>
+
         <Separator />
         <div className="p-2">
-          <Button variant="ghost" className="w-full justify-center text-sm">
+          <Button
+            variant="ghost"
+            className="w-full justify-center text-sm"
+            onClick={handleViewAll}
+          >
             Ver todas as notificações
           </Button>
         </div>
@@ -107,5 +173,3 @@ export function NotificationDropdown() {
     </DropdownMenu>
   );
 }
-
-

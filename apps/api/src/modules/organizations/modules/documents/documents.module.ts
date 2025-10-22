@@ -5,6 +5,7 @@ import { SequelizeModule } from '@nestjs/sequelize';
 import { StorageModule } from '../../../storage/storage.module';
 import { DocumentIntelligenceModule } from '../document-intelligence/document-intelligence.module';
 import { TasksModule } from '../../../tasks/tasks.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 // Models
 import Document from '../../../../database/models/document.model';
@@ -62,6 +63,10 @@ import { GetDashboardChartsUseCase } from './useCases/dashboard/get-dashboard-ch
 
 // Use Cases - Access Control
 import { CheckDocumentAccessUseCase } from './useCases/check-document-access.useCase';
+
+// Use Cases - Notifications
+import { GetMembersWithDocumentAccessUseCase } from './useCases/get-members-with-document-access.useCase';
+import { SendDocumentNotificationsUseCase } from './useCases/send-document-notifications.useCase';
 
 // Controllers - Folders
 import { CreateFolderController } from './controllers/folders/create-folder.controller';
@@ -121,6 +126,7 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     StorageModule,
     DocumentIntelligenceModule,
     TasksModule,
+    NotificationsModule,
   ],
   controllers: [
     // Folder controllers
@@ -132,6 +138,12 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     DeleteFolderController,
     MoveFolderController,
 
+    // Dashboard controllers
+    GetDashboardStatsController,
+    GetImportantDatesController,
+    GetRecentActivitiesController,
+    GetDashboardChartsController,
+
     // Document controllers
     CreateDocumentController,
     ListDocumentVersionsController,
@@ -142,12 +154,6 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     DeleteDocumentController,
     UpdateDocumentController,
     MoveDocumentController,
-
-    // Dashboard controllers
-    GetDashboardStatsController,
-    GetImportantDatesController,
-    GetRecentActivitiesController,
-    GetDashboardChartsController,
 
     // Date controllers
     CreateDocumentDateController,
@@ -173,6 +179,12 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     CheckFolderAccessUseCase,
     MoveFolderUseCase,
 
+    // Dashboard use cases
+    GetDashboardStatsUseCase,
+    GetImportantDatesUseCase,
+    GetRecentActivitiesUseCase,
+    GetDashboardChartsUseCase,
+
     // Document use cases
     CreateDocumentUseCase,
     UploadVersionUseCase,
@@ -197,14 +209,12 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     UpdateDateNotificationUseCase,
     DeleteDateNotificationUseCase,
 
-    // Dashboard use cases
-    GetDashboardStatsUseCase,
-    GetImportantDatesUseCase,
-    GetRecentActivitiesUseCase,
-    GetDashboardChartsUseCase,
-
     // Access control
     CheckDocumentAccessUseCase,
+
+    // Notifications
+    GetMembersWithDocumentAccessUseCase,
+    SendDocumentNotificationsUseCase,
   ],
   exports: [
     CheckDocumentAccessUseCase,
@@ -214,6 +224,8 @@ import { GetDashboardChartsController } from './controllers/dashboard/get-dashbo
     CreateDocumentUseCase,
     UploadVersionUseCase,
     ListDocumentVersionsUseCase,
+    GetMembersWithDocumentAccessUseCase,
+    SendDocumentNotificationsUseCase,
   ],
 })
 export class DocumentsModule {}

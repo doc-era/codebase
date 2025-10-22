@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAdminLogoutMutation } from "@/hooks/api/admin/logout.mutation";
+import { AdminProfileModal } from "./AdminProfileModal";
 
 interface AdminDashboardHeaderProps {
   onMenuClick: () => void;
@@ -28,6 +29,7 @@ export function AdminDashboardHeader({
     }
     return null;
   });
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   const logoutMutation = useAdminLogoutMutation();
 
@@ -83,13 +85,20 @@ export function AdminDashboardHeader({
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Perfil</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setProfileModalOpen(true)}>
+              Perfil
+            </DropdownMenuItem>
             <DropdownMenuItem>Configurações</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>Sair</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <AdminProfileModal
+        open={profileModalOpen}
+        onOpenChange={setProfileModalOpen}
+      />
     </header>
   );
 }

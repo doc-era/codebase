@@ -17,6 +17,7 @@ import { TaskStatus } from '../../../shared/enums/task-status.enum';
 import { WorkerStatus } from '../../../shared/enums/worker-status.enum';
 import { ExecutionLogStatus } from '../../../shared/enums/execution-log-status.enum';
 import { ProcessDocumentOcrUseCase } from '../../organizations/modules/document-intelligence/useCases/process-document-ocr.useCase';
+import { SendDocumentNotificationsUseCase } from '../../organizations/modules/documents/useCases/send-document-notifications.useCase';
 
 @Injectable()
 export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
@@ -33,6 +34,7 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly taskExecutionLogModel: typeof TaskExecutionLog,
     private readonly sequelize: Sequelize,
     private readonly processDocumentOcrUseCase: ProcessDocumentOcrUseCase,
+    private readonly sendDocumentNotificationsUseCase: SendDocumentNotificationsUseCase,
   ) {}
 
   async onModuleInit() {
@@ -269,6 +271,8 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
         return this.handleSystemCleanup(task);
       case TaskType.PROCESS_DOCUMENT_OCR:
         return this.handleDocumentOcr(task);
+      case TaskType.SEND_DOCUMENT_NOTIFICATIONS:
+        return this.handleSendDocumentNotifications(task);
       default:
         throw new Error(`Unknown task type: ${task.taskType}`);
     }
@@ -288,6 +292,25 @@ export class TaskWorkerService implements OnModuleInit, OnModuleDestroy {
     return {
       message: 'Document OCR processed successfully',
       documentVersionId,
+    };
+  }
+
+  private async handleSendDocumentNotifications(
+    task: ScheduledTask,
+  ): Promise<any> {
+    const { documentId, organizationId, createdByMemberId } = task.payload;
+
+    const result = await this.sendDocumentNotificationsUseCase.execute({
+      documentId,
+      organizationId,
+      createdByMemberId,
+    });
+
+    return {
+      message: 'Document notifications sent successfully',
+      notificationsSent: result.notificationsSent,
+      notificationsFailed: result.notificationsFailed,
+      totalMembersWithAccess: result.totalMembersWithAccess,
     };
   }
 

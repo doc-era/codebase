@@ -6,4 +6,5 @@ export enum TaskType {
   PUBLISH_INSTAGRAM_POST = 'publish_instagram_post',
   PROCESS_DOCUMENT_OCR = 'process_document_ocr',
   SYNC_OCR_USAGE_TO_STRIPE = 'sync_ocr_usage_to_stripe',
+  SEND_DOCUMENT_NOTIFICATIONS = 'send_document_notifications',
 }

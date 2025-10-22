@@ -1,5 +1,7 @@
 # Visão Geral do Sistema
 
+Nome: Docera
+
 ## Sobre o Sistema
 
 Sistema de gestão empresarial multi-tenant que oferece ferramentas completas para gerenciamento de documentos, colaboração entre equipes e controle de acesso granular. Projetado para empresas que precisam organizar documentos, gerenciar membros e departamentos com segurança e flexibilidade.
@@ -61,7 +63,7 @@ Sistema completo de gerenciamento documental:
 - **Compartilhamento por Departamento**: Controle quais departamentos têm acesso a cada documento
 - **Controle de Acesso**: Integração com sistema de permissões
 - **Metadados**: Adicione descrições, tags e informações contextuais
-- **Busca Avançada**: Encontre documentos rapidamente
+- **Busca Avançada**: Encontre documentos rapidamente por nome, descrição ou conteúdo (com produto de Busca Inteligente)
 
 **Valor de Negócio**: Reduz tempo de busca por documentos, elimina perda de informações importantes e mantém histórico completo para auditoria e compliance.
 
@@ -131,7 +133,36 @@ Automação de processos internos:
 
 **Valor de Negócio**: Automatize processos repetitivos como relatórios, sincronizações e cálculos, reduzindo trabalho manual.
 
-### 10. Dashboard Administrativo
+### 10. Busca Inteligente (Document Intelligence)
+
+Sistema avançado de extração e busca de conteúdo em documentos:
+
+- **OCR (Reconhecimento Óptico de Caracteres)**: Extrai texto de documentos escaneados e imagens
+- **Suporte a Múltiplos Formatos**:
+  - PDFs com texto nativo ou escaneados
+  - Imagens (JPEG, PNG, etc.)
+  - Documentos Word (.docx)
+  - Arquivos de texto (.txt)
+- **Extração Automática**: Processamento assíncrono de documentos ao fazer upload
+- **Busca no Conteúdo**: Encontre documentos não apenas pelo nome, mas pelo que está escrito dentro deles
+- **Full-Text Search**: Busca inteligente em português usando PostgreSQL
+- **Snippets Destacados**: Veja trechos relevantes do conteúdo com as palavras buscadas em destaque
+- **Métricas de Qualidade**: Rastreamento de confiança do OCR e tempo de processamento
+- **Cobrança por Uso**: Sistema de tracking por páginas processadas
+- **Status Transparente**: Acompanhe o status do processamento (pendente, processando, concluído, falha)
+
+**Como Funciona**:
+
+1. **Upload de Documento**: Ao enviar um arquivo, o sistema verifica se a organização tem o produto ativo
+2. **Processamento Assíncrono**: Uma tarefa em background processa o documento usando Tesseract OCR
+3. **Extração de Texto**: O sistema extrai todo o texto do documento, página por página
+4. **Armazenamento Indexado**: O conteúdo é salvo e indexado para busca rápida
+5. **Busca Avançada**: Use a busca normal, e o sistema automaticamente procura também dentro do conteúdo dos arquivos
+6. **Resultados Enriquecidos**: Veja snippets destacando onde o termo foi encontrado dentro do documento
+
+**Valor de Negócio**: Transforme documentos físicos escaneados em conteúdo pesquisável. Economize horas de trabalho manual procurando informações em pilhas de documentos. Encontre qualquer informação em segundos, mesmo que esteja dentro de um PDF escaneado de 100 páginas.
+
+### 11. Dashboard Administrativo
 
 Painel completo para gestão do sistema:
 
@@ -190,13 +221,22 @@ O sistema utiliza um modelo transparente e escalável:
 - Cada produto/módulo tem uma taxa fixa mensal
 - Escolha quais funcionalidades sua empresa precisa
 
-### Storage Overage
+### Cobrança por Uso
+
+**Storage Overage**:
 
 - 100 GB incluídos gratuitamente
 - Cobrança adicional em tiers graduados:
   - 101-500 GB: R$ 0,10/GB
   - 501-2000 GB: R$ 0,08/GB
   - 2001+ GB: R$ 0,05/GB
+
+**Busca Inteligente (OCR)**:
+
+- Cobrança por página processada
+- Aplicável a documentos com OCR ativado
+- Rastreamento transparente de uso
+- Reportado automaticamente ao Stripe
 
 ### Trial Period
 
@@ -265,6 +305,14 @@ Que precisam compartilhar informações de forma controlada entre áreas.
 - Histórico de negociações
 - Acesso móvel a documentos
 
+### Escritórios Contábeis
+
+- Digitalize notas fiscais e extraia informações automaticamente
+- Busque por valores, CNPJs ou datas dentro de milhares de documentos escaneados
+- Organize documentação de clientes com busca por conteúdo
+- Encontre rapidamente qualquer informação fiscal ou tributária
+- Compliance com requisitos de digitalização e armazenamento
+
 ## Próximos Desenvolvimentos
 
 O sistema está em constante evolução. Futuras funcionalidades planejadas incluem:
@@ -275,6 +323,12 @@ O sistema está em constante evolução. Futuras funcionalidades planejadas incl
 - **Mobile Apps**: Acesso completo via aplicativos nativos
 - **BI e Analytics**: Relatórios e dashboards customizáveis
 - **API Pública**: Integre com sistemas próprios
+- **Busca Inteligente Aprimorada**:
+  - Extração automática de dados estruturados (valores, datas, CNPJs, etc.)
+  - OCR avançado para PDFs escaneados com conversão para imagem
+  - Suporte a mais idiomas além do português
+  - Busca semântica com IA
+  - Classificação automática de documentos por tipo
 
 ## Começando
 

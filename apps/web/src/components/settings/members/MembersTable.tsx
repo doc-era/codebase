@@ -39,6 +39,7 @@ import {
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
 import { ManagePermissionsSheet } from "./ManagePermissionsSheet";
+import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
 
 type MembersTableProps = {
   orgId: string;
@@ -290,21 +291,23 @@ export function MembersTable({ orgId }: MembersTableProps) {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => handleManagePermissions(member)}
-                        >
-                          <Shield className="mr-2 h-4 w-4" />
-                          Gerenciar Permissões
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <OrganizationPermissionGuard permission={"members.edit"}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onClick={() => handleManagePermissions(member)}
+                          >
+                            <Shield className="mr-2 h-4 w-4" />
+                            Gerenciar Permissões
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </OrganizationPermissionGuard>
                   </TableCell>
                 </TableRow>
               ))

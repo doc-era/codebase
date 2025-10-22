@@ -1,0 +1,53 @@
+export enum NotificationType {
+  DOCUMENT_UPLOADED = "document_uploaded",
+  DOCUMENT_UPDATED = "document_updated",
+  DOCUMENT_DELETED = "document_deleted",
+  DOCUMENT_SHARED = "document_shared",
+  DOCUMENT_DATE_REMINDER = "document_date_reminder",
+  TASK_ASSIGNED = "task_assigned",
+  TASK_COMPLETED = "task_completed",
+  ORGANIZATION_INVITATION = "organization_invitation",
+  PAYMENT_DUE = "payment_due",
+  SUBSCRIPTION_EXPIRING = "subscription_expiring",
+  SYSTEM_ANNOUNCEMENT = "system_announcement",
+}
+
+export enum NotificationSeverity {
+  INFO = "info",
+  SUCCESS = "success",
+  WARNING = "warning",
+  ERROR = "error",
+}
+
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  severity: NotificationSeverity;
+  title: string;
+  description: string;
+  metadata?: Record<string, unknown>;
+  readAt?: string | null;
+  priority: number;
+  createdAt: string;
+  sentByMember?: {
+    id: string;
+    user: {
+      firstName: string;
+      lastName: string;
+    };
+  } | null;
+}
+
+export interface NotificationListResponse {
+  data: Notification[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export interface UnreadCountResponse {
+  count: number;
+}
