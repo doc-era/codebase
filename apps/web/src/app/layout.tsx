@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Docera",
-  description: "Plataforma de gestão documental",
+  title: "Doc Era",
+  description: "Gestão Documental Inteligente para Sua Empresa",
 };
 
 export default function RootLayout({

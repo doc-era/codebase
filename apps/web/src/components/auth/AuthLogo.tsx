@@ -1,4 +1,4 @@
-import { Building2 } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 interface AuthLogoProps {
@@ -7,9 +7,16 @@ interface AuthLogoProps {
 
 export function AuthLogo({ className }: AuthLogoProps) {
   return (
-    <div className={cn("flex items-center gap-3", className)}>
-      <Building2 className="h-8 w-8 text-primary" />
-      <span className="text-xl font-semibold">Docera</span>
+    <div className={cn("flex items-center justify-center", className)}>
+      <Image
+        className="w-80 md:w-96 lg:w-112 h-auto object-contain"
+        src="/logo/base/text/logoname/base_text-logoname_transparent_background.png"
+        alt="Doc Era - Gestão Documental"
+        width={0}
+        height={0}
+        sizes="100vw"
+        priority
+      />
     </div>
   );
 }

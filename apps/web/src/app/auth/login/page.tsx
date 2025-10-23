@@ -226,7 +226,7 @@ export default function LoginPage() {
       </div>
 
       <AuthSidePanel
-        title="Bem-vindo de volta ao Docera"
+        title="Bem-vindo de volta ao Doc Era"
         description="Acesse sua conta e gerencie seus documentos, organizações e muito mais de forma simples e segura."
         highlightText="Entre agora e tenha acesso completo à plataforma"
       />

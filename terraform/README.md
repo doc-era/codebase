@@ -1,6 +1,6 @@
-# Terraform Infrastructure - Docera
+# Terraform Infrastructure - Doc Era
 
-Infraestrutura completa para deploy do Docera na AWS usando ECS Fargate.
+Infraestrutura completa para deploy do Doc Era na AWS usando ECS Fargate.
 
 ## 📁 Estrutura
 
@@ -139,6 +139,7 @@ nano terraform.tfvars
 ```
 
 **Valores obrigatórios**:
+
 - `acm_certificate_arn` - ARN do certificado SSL
 - `database_username` - Username do RDS
 - `database_password` - Senha forte do RDS
@@ -185,21 +186,21 @@ Veja documentação detalhada em [`modules/README.md`](./modules/README.md).
 
 ### Lista de Módulos
 
-| Módulo | Descrição | Recursos Criados |
-|--------|-----------|------------------|
-| `vpc` | Rede privada virtual | VPC, Subnets, IGW, Route Tables |
-| `security-groups` | Firewall rules | 4 Security Groups |
-| `alb` | Load balancer | ALB, 2 Target Groups, Listeners |
-| `ecs-cluster` | Container orchestration | Cluster, Log Groups |
-| `ecs-task-definition` | Container specs | Task Definitions, Log Groups |
-| `ecs-service` | Running containers | Services com ALB integration |
-| `ecs-autoscaling` | Auto scaling | Policies, CloudWatch Alarms |
-| `iam-ecs` | Permissões | Roles, Policies |
-| `rds` | PostgreSQL database | RDS Instance, Subnet Group |
-| `s3` | Object storage | Bucket com configs |
-| `secrets` | Secrets management | Secrets Manager |
-| `ecr` | Container registry | 3 Repositories |
-| `github-oidc` | CI/CD authentication | OIDC Provider, IAM Role |
+| Módulo                | Descrição               | Recursos Criados                |
+| --------------------- | ----------------------- | ------------------------------- |
+| `vpc`                 | Rede privada virtual    | VPC, Subnets, IGW, Route Tables |
+| `security-groups`     | Firewall rules          | 4 Security Groups               |
+| `alb`                 | Load balancer           | ALB, 2 Target Groups, Listeners |
+| `ecs-cluster`         | Container orchestration | Cluster, Log Groups             |
+| `ecs-task-definition` | Container specs         | Task Definitions, Log Groups    |
+| `ecs-service`         | Running containers      | Services com ALB integration    |
+| `ecs-autoscaling`     | Auto scaling            | Policies, CloudWatch Alarms     |
+| `iam-ecs`             | Permissões              | Roles, Policies                 |
+| `rds`                 | PostgreSQL database     | RDS Instance, Subnet Group      |
+| `s3`                  | Object storage          | Bucket com configs              |
+| `secrets`             | Secrets management      | Secrets Manager                 |
+| `ecr`                 | Container registry      | 3 Repositories                  |
+| `github-oidc`         | CI/CD authentication    | OIDC Provider, IAM Role         |
 
 ## 🔐 Segurança
 
@@ -228,31 +229,31 @@ ECS API → S3 (443)
 
 ### Ambiente HML (baixo tráfego)
 
-| Serviço | Configuração | Custo/mês |
-|---------|--------------|-----------|
-| ALB | 1 ALB + 2 TG | ~$25 |
-| ECS Fargate | 2 tasks (API + Web) | ~$30 |
-| RDS | db.t4g.micro | ~$15 |
-| S3 | <100GB | ~$5 |
-| Secrets Manager | 1 secret | ~$0.40 |
-| CloudWatch Logs | 7 dias retention | ~$2 |
-| ECR | 3 repos, <10GB | ~$1 |
-| **Total** | | **~$78/mês** |
+| Serviço         | Configuração        | Custo/mês    |
+| --------------- | ------------------- | ------------ |
+| ALB             | 1 ALB + 2 TG        | ~$25         |
+| ECS Fargate     | 2 tasks (API + Web) | ~$30         |
+| RDS             | db.t4g.micro        | ~$15         |
+| S3              | <100GB              | ~$5          |
+| Secrets Manager | 1 secret            | ~$0.40       |
+| CloudWatch Logs | 7 dias retention    | ~$2          |
+| ECR             | 3 repos, <10GB      | ~$1          |
+| **Total**       |                     | **~$78/mês** |
 
-*Valores aproximados para região us-east-1*
+_Valores aproximados para região us-east-1_
 
 ### Ambiente PRD (estimativa)
 
-| Serviço | Configuração | Custo/mês |
-|---------|--------------|-----------|
-| ALB | 1 ALB + 2 TG | ~$30 |
-| ECS Fargate | 4-10 tasks | ~$150-400 |
-| RDS | db.t4g.medium, Multi-AZ | ~$80 |
-| S3 | <1TB | ~$25 |
-| Secrets Manager | 2 secrets | ~$0.80 |
-| CloudWatch Logs | 30 dias retention | ~$10 |
-| ECR | 3 repos, <50GB | ~$5 |
-| **Total** | | **~$300-550/mês** |
+| Serviço         | Configuração            | Custo/mês         |
+| --------------- | ----------------------- | ----------------- |
+| ALB             | 1 ALB + 2 TG            | ~$30              |
+| ECS Fargate     | 4-10 tasks              | ~$150-400         |
+| RDS             | db.t4g.medium, Multi-AZ | ~$80              |
+| S3              | <1TB                    | ~$25              |
+| Secrets Manager | 2 secrets               | ~$0.80            |
+| CloudWatch Logs | 30 dias retention       | ~$10              |
+| ECR             | 3 repos, <50GB          | ~$5               |
+| **Total**       |                         | **~$300-550/mês** |
 
 ## 📖 Documentação Adicional
 
@@ -307,11 +308,13 @@ aws ecs update-service --cluster docera-hml-cluster --service docera-hml-api --f
 ### Tasks não iniciam
 
 1. **Verificar imagens ECR**:
+
    ```bash
    aws ecr describe-images --repository-name docera-hml-api
    ```
 
 2. **Ver motivo da falha**:
+
    ```bash
    aws ecs describe-tasks --cluster docera-hml-cluster --tasks <task-arn>
    # Checar campo "stoppedReason"
@@ -325,6 +328,7 @@ aws ecs update-service --cluster docera-hml-cluster --service docera-hml-api --f
 ### Health checks falhando
 
 1. **Testar endpoint diretamente**:
+
    ```bash
    ALB_DNS=$(terraform output -raw alb_dns_name)
    curl https://$ALB_DNS/api/health

@@ -114,7 +114,7 @@ export function DashboardSidebar({ isOpen, onClose }: DashboardSidebarProps) {
         <div className="flex h-full flex-col">
           {/* Mobile header */}
           <div className="flex h-16 items-center justify-between px-4 border-b">
-            <h2 className="text-lg font-semibold">Docera Admin</h2>
+            <h2 className="text-lg font-semibold">Doc Era Admin</h2>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="h-5 w-5" />
             </Button>
@@ -132,7 +132,7 @@ export function DashboardSidebar({ isOpen, onClose }: DashboardSidebarProps) {
         <div className="flex h-full flex-col bg-background border-r">
           {/* Desktop header */}
           <div className="flex h-16 items-center px-4 border-b">
-            <h2 className="text-lg font-semibold">Docera Admin</h2>
+            <h2 className="text-lg font-semibold">Doc Era Admin</h2>
           </div>
 
           {/* Desktop navigation */}

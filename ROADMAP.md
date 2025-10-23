@@ -1,8 +1,8 @@
-# Roadmap de Funcionalidades - Docera
+# Roadmap de Funcionalidades - Doc Era
 
 ## Introdução
 
-Este documento apresenta o roadmap de desenvolvimento do sistema Docera, organizando as funcionalidades futuras por prioridade e detalhando aspectos técnicos e de negócio. O objetivo é servir como guia estratégico para decisões de produto e referência para implementação técnica.
+Este documento apresenta o roadmap de desenvolvimento do sistema Doc Era, organizando as funcionalidades futuras por prioridade e detalhando aspectos técnicos e de negócio. O objetivo é servir como guia estratégico para decisões de produto e referência para implementação técnica.
 
 ### Como Usar Este Roadmap
 
@@ -715,7 +715,7 @@ Transforma sistema em hub central conectado com ecossistema da empresa. Reduz si
 
 #### Casos de Uso Principais
 
-1. **ERP Integration**: Novo cliente no ERP cria pasta automaticamente no Docera
+1. **ERP Integration**: Novo cliente no ERP cria pasta automaticamente no Doc Era
 2. **Backup**: Sincroniza documentos críticos com Google Drive como backup
 3. **Automação**: Zapier monitora nova nota fiscal, envia para contabilidade via email
 

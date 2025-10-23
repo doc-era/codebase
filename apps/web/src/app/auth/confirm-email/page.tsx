@@ -185,7 +185,7 @@ function ConfirmEmailContent() {
         </div>
 
         <AuthSidePanel
-          title="Bem-vindo ao Docera!"
+          title="Bem-vindo ao Doc Era!"
           description="Seu email foi verificado com sucesso. Agora você tem acesso completo a todos os recursos da plataforma."
           highlightText="Sua conta está ativa e pronta para uso"
         />

@@ -1,4 +1,4 @@
-# Docera
+# Doc Era
 
 ## Gestão Documental Inteligente para Sua Empresa
 
@@ -33,13 +33,13 @@ Esses desafios não são apenas inconvenientes - eles custam dinheiro, tempo e o
 - **Crescimento**: Empresas não conseguem escalar eficientemente quando a gestão documental é caótica
 - **Financeiro**: Retrabalho, perda de prazos e falta de documentação adequada geram prejuízos
 
-Se você identificou sua empresa em algum desses cenários, o Docera foi feito para você.
+Se você identificou sua empresa em algum desses cenários, o Doc Era foi feito para você.
 
 ---
 
-## A Solução: Docera
+## A Solução: Doc Era
 
-O Docera é uma plataforma completa de gestão documental e administrativa que centraliza todos os documentos da sua empresa em um único lugar seguro, organizado e acessível.
+O Doc Era é uma plataforma completa de gestão documental e administrativa que centraliza todos os documentos da sua empresa em um único lugar seguro, organizado e acessível.
 
 ### Como Transformamos Seu Dia a Dia
 
@@ -50,14 +50,14 @@ Imagine encontrar qualquer documento em segundos, saber exatamente quem tem aces
 Controle fino sobre permissões, mas sem precisar ser especialista em TI. Configure uma vez e deixe o sistema trabalhar por você.
 
 **Cresce com você**  
-Comece pequeno, pagando apenas pelo que usar. À medida que sua empresa cresce, o Docera acompanha sem necessidade de migração ou retrabalho.
+Comece pequeno, pagando apenas pelo que usar. À medida que sua empresa cresce, o Doc Era acompanha sem necessidade de migração ou retrabalho.
 
 **Conformidade garantida**  
 Atenda requisitos de LGPD, auditoria e compliance naturalmente, com rastreabilidade completa de todas as ações.
 
 ---
 
-## O Que Você Pode Fazer com o Docera
+## O Que Você Pode Fazer com o Doc Era
 
 ### 📋 Organize Todos os Seus Documentos
 
@@ -148,14 +148,14 @@ Histórico completo de transações, faturas automáticas por email, controle to
 
 ---
 
-## Como Empresas Como a Sua Usam o Docera
+## Como Empresas Como a Sua Usam o Doc Era
 
 ### Escritórios de Advocacia
 
 **O Desafio**  
 Centenas de processos, milhares de documentos, necessidade de encontrar informações específicas rapidamente, e proteção absoluta de dados sensíveis de clientes.
 
-**Com o Docera**
+**Com o Doc Era**
 
 - Organize processos por cliente e tipo
 - Busque por número de processo, partes envolvidas ou qualquer cláusula específica dentro de contratos
@@ -169,7 +169,7 @@ Centenas de processos, milhares de documentos, necessidade de encontrar informa�
 **O Desafio**  
 Múltiplos projetos simultâneos, equipes diferentes em cada projeto, necessidade de colaboração e controle de versões, documentos que precisam ser compartilhados com clientes.
 
-**Com o Docera**
+**Com o Doc Era**
 
 - Estruture documentos por projeto e cliente
 - Equipes colaboram com controle total de versões
@@ -183,7 +183,7 @@ Múltiplos projetos simultâneos, equipes diferentes em cada projeto, necessidad
 **O Desafio**  
 Documentos de funcionários (contratos, folhas de ponto, avaliações), necessidade de confidencialidade extrema, conformidade com LGPD, histórico de alterações para auditorias.
 
-**Com o Docera**
+**Com o Doc Era**
 
 - Organize documentos por funcionário
 - Controle rigoroso: apenas RH e gestores autorizados têm acesso
@@ -197,7 +197,7 @@ Documentos de funcionários (contratos, folhas de ponto, avaliações), necessid
 **O Desafio**  
 Propostas comerciais, contratos, documentação de negociações, necessidade de compartilhar com financeiro para aprovações, acesso móvel para vendedores em campo.
 
-**Com o Docera**
+**Com o Doc Era**
 
 - Organize propostas por cliente e estágio da negociação
 - Compartilhe automaticamente com financeiro para aprovação
@@ -211,7 +211,7 @@ Propostas comerciais, contratos, documentação de negociações, necessidade de
 **O Desafio**  
 Milhares de documentos fiscais, notas fiscais escaneadas, necessidade de encontrar informações específicas (CNPJ, valores, datas), organização por cliente, compliance com requisitos fiscais.
 
-**Com o Docera**
+**Com o Doc Era**
 
 - Digitalize e extraia automaticamente informações de notas fiscais
 - Busque por CNPJ, valores, datas dentro de milhares de documentos escaneados
@@ -226,7 +226,7 @@ Milhares de documentos fiscais, notas fiscais escaneadas, necessidade de encontr
 
 ### Como Funciona
 
-O Docera opera com um modelo justo e transparente: **você paga apenas pelo que usa**.
+O Doc Era opera com um modelo justo e transparente: **você paga apenas pelo que usa**.
 
 **Assinatura Modular**  
 Escolha os módulos que fazem sentido para sua empresa:
@@ -265,7 +265,7 @@ Pague apenas pelo que realmente usa. Se um mês você usa menos, paga menos. Sim
 
 ---
 
-## Por Que Escolher o Docera
+## Por Que Escolher o Doc Era
 
 ### Segurança Sem Concessões
 
@@ -279,7 +279,7 @@ Seus dados merecem o melhor nível de proteção:
 
 ### Escala com Seu Crescimento
 
-Começando agora ou já estabelecido, o Docera acompanha:
+Começando agora ou já estabelecido, o Doc Era acompanha:
 
 - Performance rápida mesmo com milhares de documentos
 - Suporta crescimento ilimitado de usuários
@@ -319,12 +319,12 @@ Você não está sozinho:
 
 ### 1. Agende Uma Demonstração
 
-Veja o Docera em ação! Agende uma demonstração personalizada onde mostraremos:
+Veja o Doc Era em ação! Agende uma demonstração personalizada onde mostraremos:
 
 - Como o sistema funciona na prática
 - Casos de uso específicos para seu segmento
 - Responderemos todas as suas dúvidas
-- Discutiremos como o Docera se encaixa nas suas necessidades
+- Discutiremos como o Doc Era se encaixa nas suas necessidades
 
 **Duração**: 30-45 minutos  
 **Formato**: Online (você escolhe o horário)  
@@ -338,7 +338,7 @@ Após a demonstração, você pode:
 - Convidar sua equipe
 - Fazer upload dos seus documentos
 - Testar todas as funcionalidades
-- Avaliar se o Docera resolve seus desafios
+- Avaliar se o Doc Era resolve seus desafios
 
 **Tudo isso no período de trial, sem custo**
 
@@ -355,9 +355,9 @@ Gostou? Simplesmente:
 
 ## Entre em Contato
 
-**Email**: [seu-email@docera.com]  
+**Email**: [seu-email@docera.com.br]  
 **Telefone**: [seu-telefone]  
-**Website**: [www.docera.com]
+**Website**: [www.docera.com.br]
 
 Ou preencha nosso formulário de contato e entraremos em contato em até 24 horas úteis.
 
@@ -378,7 +378,7 @@ Absolutamente. Esse é exatamente nosso modelo. Comece com o básico e adicione 
 Você pode começar a usar no mesmo dia. Criar a organização, convidar membros e fazer upload de documentos leva apenas alguns minutos. Não há projeto de implementação complexo.
 
 **Preciso de conhecimentos técnicos?**  
-Não. O Docera foi desenhado para ser intuitivo e fácil de usar. Se você sabe usar email e navegar na internet, conseguirá usar o Docera.
+Não. O Doc Era foi desenhado para ser intuitivo e fácil de usar. Se você sabe usar email e navegar na internet, conseguirá usar o Doc Era.
 
 **Quantos usuários posso ter?**  
 Não há limite. Adicione quantos membros sua empresa precisar.
@@ -391,6 +391,6 @@ Sim. Você pode fazer upload de pastas inteiras, mantendo a estrutura organizaci
 
 ---
 
-**Docera - Organize, Proteja e Encontre. Simples Assim.**
+**Doc Era - Organize, Proteja e Encontre. Simples Assim.**
 
 _Transforme a gestão documental da sua empresa. Agende uma demonstração hoje._

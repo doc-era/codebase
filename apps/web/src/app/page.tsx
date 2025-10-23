@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,7 +22,6 @@ import {
   UserCog,
   CheckCircle2,
   Play,
-  Zap,
   Quote,
 } from "lucide-react";
 import { useState, useMemo } from "react";
@@ -271,7 +271,7 @@ export default function Home() {
       name: "Carlos Mendes",
       role: "Sócio, Mendes & Associados Advocacia",
       content:
-        "O docera transformou a forma como gerenciamos nossos processos. O controle de acesso e o versionamento de documentos trouxeram segurança e organização que não tínhamos antes.",
+        "O Doc Era transformou a forma como gerenciamos nossos processos. O controle de acesso e o versionamento de documentos trouxeram segurança e organização que não tínhamos antes.",
     },
     {
       name: "Ana Paula Silva",
@@ -327,48 +327,23 @@ export default function Home() {
             transition={{ duration: 0.8 }}
             className="max-w-5xl mx-auto text-center space-y-12"
           >
-            {/* Badges */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 }}
-              className="flex gap-3 justify-center flex-wrap"
-            >
-              <Badge variant="secondary" className="text-sm px-4 py-1.5">
-                Gestão Documental Empresarial
-              </Badge>
-              <Badge className="text-sm px-4 py-1.5">
-                <Sparkles className="h-3 w-3 mr-1" />
-                30 Dias Grátis
-              </Badge>
-              <Badge variant="outline" className="text-sm px-4 py-1.5">
-                <Zap className="h-3 w-3 mr-1" />
-                IA Integrada
-              </Badge>
-            </motion.div>
-
             {/* Main Heading */}
             <div className="space-y-6">
-              <motion.h1
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                className="text-6xl md:text-8xl font-bold tracking-tight"
+                className="flex justify-center mb-6"
               >
-                docera
-              </motion.h1>
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
-                className="text-2xl md:text-4xl font-light text-muted-foreground"
-              >
-                Gestão Documental
-                <br />
-                <span className="text-foreground font-normal">
-                  Inteligente e Escalável
-                </span>
-              </motion.p>
+                <Image
+                  className="w-full max-w-6xl h-auto object-contain"
+                  src="/logo/base/full/base_logo_transparent_background.png"
+                  alt="Doc Era - Gestão Documental"
+                  width={1200}
+                  height={480}
+                  priority
+                />
+              </motion.div>
             </div>
 
             {/* Description */}
@@ -977,7 +952,7 @@ export default function Home() {
             className="text-center space-y-6 mb-20"
           >
             <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
-              Quem confia no Docera
+              Quem confia no Doc Era
             </h2>
             <p className="text-xl text-muted-foreground">
               Empresas de diversos segmentos transformando sua gestão documental
@@ -1049,7 +1024,7 @@ export default function Home() {
         <div className="container mx-auto max-w-6xl">
           <div className="grid md:grid-cols-4 gap-12 mb-12">
             <div className="space-y-4">
-              <h3 className="text-3xl font-bold">docera</h3>
+              <h3 className="text-3xl font-bold">Doc Era</h3>
               <p className="text-sm text-muted-foreground max-w-xs">
                 Gestão documental inteligente para empresas modernas
               </p>
@@ -1065,7 +1040,12 @@ export default function Home() {
               },
               {
                 title: "Legal",
-                links: ["Termos", "Privacidade", "LGPD", "Segurança"],
+                links: [
+                  { name: "Termos", href: "/terms" },
+                  { name: "Privacidade", href: "/privacy" },
+                  { name: "LGPD", href: "/privacy#lgpd" },
+                  { name: "Segurança", href: "/privacy#seguranca" },
+                ],
               },
             ].map((column, idx) => (
               <div key={idx} className="space-y-4">
@@ -1074,10 +1054,10 @@ export default function Home() {
                   {column.links.map((link, linkIdx) => (
                     <li key={linkIdx}>
                       <a
-                        href="#"
+                        href={typeof link === "string" ? "#" : link.href}
                         className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                       >
-                        {link}
+                        {typeof link === "string" ? link : link.name}
                       </a>
                     </li>
                   ))}
@@ -1087,7 +1067,7 @@ export default function Home() {
           </div>
           <div className="pt-8 border-t text-center text-sm text-muted-foreground">
             <p>
-              © {new Date().getFullYear()} docera. Todos os direitos
+              © {new Date().getFullYear()} Doc Era. Todos os direitos
               reservados.
             </p>
           </div>

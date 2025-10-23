@@ -295,7 +295,7 @@ export default function RegisterPage() {
       </div>
 
       <AuthSidePanel
-        title="Junte-se ao Docera hoje"
+        title="Junte-se ao Doc Era hoje"
         description="Crie sua conta e comece a gerenciar seus documentos e organizações de forma eficiente e colaborativa."
         highlightText="Cadastre-se agora e aproveite todos os recursos da plataforma"
       />

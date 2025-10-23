@@ -1,6 +1,6 @@
 # Visão Geral do Sistema
 
-Nome: Docera
+Nome: Doc Era
 
 ## Sobre o Sistema
 
