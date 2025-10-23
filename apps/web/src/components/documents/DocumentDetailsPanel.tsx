@@ -240,23 +240,27 @@ export function DocumentDetailsPanel({
   }
 
   return (
-    <div className="space-y-6 p-4">
+    <div className="space-y-4 @[600px]:space-y-6 p-3 @[600px]:p-4">
       {/* Header */}
-      <div className="flex items-start gap-4">
-        <div className="p-3 rounded-lg bg-muted">
-          {selectedNode.type === "folder" ? (
-            <Folder className="h-8 w-8 text-blue-500" />
-          ) : (
-            <FileText className="h-8 w-8 text-green-500" />
-          )}
+      <div className="flex flex-col @[600px]:flex-row @[600px]:items-start gap-4">
+        <div className="flex items-start gap-4 flex-1">
+          <div className="p-3 rounded-lg bg-muted">
+            {selectedNode.type === "folder" ? (
+              <Folder className="h-8 w-8 text-blue-500" />
+            ) : (
+              <FileText className="h-8 w-8 text-green-500" />
+            )}
+          </div>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-xl @[600px]:text-2xl font-bold truncate">
+              {selectedNode.name}
+            </h2>
+            <p className="text-sm text-muted-foreground capitalize">
+              {selectedNode.type === "folder" ? "Pasta" : "Documento"}
+            </p>
+          </div>
         </div>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-2xl font-bold truncate">{selectedNode.name}</h2>
-          <p className="text-sm text-muted-foreground capitalize">
-            {selectedNode.type === "folder" ? "Pasta" : "Documento"}
-          </p>
-        </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           {selectedNode.type === "document" && (
             <>
               <OrganizationPermissionGuard permission="documents.edit">
