@@ -41,7 +41,7 @@ export class GetSignedUrlUseCase implements IUseCase<Params, Response> {
     const command = new GetObjectCommand({
       Bucket: bucketName,
       Key: storageFile.key,
-      ResponseContentDisposition: `attachment; filename="${encodeURIComponent(
+      ResponseContentDisposition: `inline; filename="${encodeURIComponent(
         storageFile.originalFilename || 'download',
       )}"`,
     });

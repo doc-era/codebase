@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
+import { OrganizationPermissionGuard } from "../guards/OrganizationPermissionGuard";
 
 interface DocumentPreviewDialogProps {
   open: boolean;
@@ -51,7 +52,7 @@ export function DocumentPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh]">
+      <DialogContent className="!max-w-[95vw] !w-[95vw] !h-[95vh] max-h-[95vh]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Eye className="h-5 w-5" />
@@ -87,7 +88,7 @@ export function DocumentPreviewDialog({
           {data?.url && isPdf && (
             <iframe
               src={data.url}
-              className="w-full h-[600px] border rounded-lg"
+              className="w-full h-[calc(95vh-200px)] border rounded-lg"
               title={fileName}
             />
           )}
@@ -98,7 +99,7 @@ export function DocumentPreviewDialog({
               <img
                 src={data.url}
                 alt={fileName}
-                className="max-w-full max-h-[600px] object-contain rounded-lg"
+                className="max-w-full max-h-[calc(95vh-200px)] object-contain rounded-lg"
               />
             </div>
           )}
@@ -108,10 +109,13 @@ export function DocumentPreviewDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Fechar
           </Button>
-          <Button onClick={handleDownload} disabled={!data?.url}>
-            <Download className="mr-2 h-4 w-4" />
-            Baixar
-          </Button>
+
+          <OrganizationPermissionGuard permission="documents.download">
+            <Button onClick={handleDownload} disabled={!data?.url}>
+              <Download className="mr-2 h-4 w-4" />
+              Baixar
+            </Button>
+          </OrganizationPermissionGuard>
         </DialogFooter>
       </DialogContent>
     </Dialog>
