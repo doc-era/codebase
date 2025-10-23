@@ -15,17 +15,20 @@ import {
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { SearchDocumentsQueryDto } from '../../dto/search-documents-query.dto';
 import { SearchDocumentsUseCase } from '../../useCases/documents/search-documents.useCase';
+import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents')
 @ApiBearerAuth()
 @Controller('organizations/:orgId/documents')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 export class SearchDocumentsController {
   constructor(
     private readonly searchDocumentsUseCase: SearchDocumentsUseCase,
   ) {}
 
   @Get('search')
+  @RequireOrgPermission('documents.view')
   @ApiOperation({
     summary: 'Buscar documentos por conteúdo',
     description:

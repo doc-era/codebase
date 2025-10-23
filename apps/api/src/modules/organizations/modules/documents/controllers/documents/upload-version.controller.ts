@@ -10,15 +10,18 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { UploadVersionUseCase } from '../../useCases/documents/upload-version.useCase';
 import { UploadVersionDto } from '../../dto/upload-version.dto';
+import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents')
 @ApiBearerAuth()
 @Controller('organizations/:orgId/documents/:documentId/versions')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 export class UploadVersionController {
   constructor(private readonly uploadVersionUseCase: UploadVersionUseCase) {}
 
   @Post()
+  @RequireOrgPermission('documents.create')
   @ApiOperation({
     summary: 'Fazer upload de nova versão do documento',
     description:

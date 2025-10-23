@@ -10,15 +10,18 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { DeleteDocumentUseCase } from '../../useCases/documents/delete-document.useCase';
+import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents')
 @ApiBearerAuth()
 @Controller('organizations/:orgId/documents')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 export class DeleteDocumentController {
   constructor(private readonly deleteDocumentUseCase: DeleteDocumentUseCase) {}
 
   @Delete(':documentId')
+  @RequireOrgPermission('documents.delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Excluir um documento e todas suas versões',

@@ -10,15 +10,18 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { CreateDocumentDto } from '../../dto/create-document.dto';
 import { CreateDocumentUseCase } from '../../useCases/documents/create-document.useCase';
+import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents')
 @ApiBearerAuth()
 @Controller('organizations/:orgId/documents')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 export class CreateDocumentController {
   constructor(private readonly createDocumentUseCase: CreateDocumentUseCase) {}
 
   @Post()
+  @RequireOrgPermission('documents.create')
   @ApiOperation({ summary: 'Criar um novo documento' })
   async handle(
     @Param('orgId') organizationId: string,

@@ -70,6 +70,7 @@ import {
   getDateUrgency,
   getDaysUntilDate,
 } from "@/lib/baseUtils";
+import { OrganizationPermissionGuard } from "../guards/OrganizationPermissionGuard";
 
 interface DocumentDetailsPanelProps {
   selectedNode: TreeNode | null;
@@ -258,42 +259,51 @@ export function DocumentDetailsPanel({
         <div className="flex gap-2">
           {selectedNode.type === "document" && (
             <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setEditDocumentOpen(true)}
-              >
-                <Edit2 className="h-4 w-4 mr-2" />
-                Editar
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() => setDeleteDocumentOpen(true)}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Excluir
-              </Button>
+              <OrganizationPermissionGuard permission="documents.edit">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditDocumentOpen(true)}
+                >
+                  <Edit2 className="h-4 w-4 mr-2" />
+                  Editar
+                </Button>
+              </OrganizationPermissionGuard>
+
+              <OrganizationPermissionGuard permission="documents.delete">
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => setDeleteDocumentOpen(true)}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Excluir
+                </Button>
+              </OrganizationPermissionGuard>
             </>
           )}
           {selectedNode.type === "folder" && (
             <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setEditFolderOpen(true)}
-              >
-                <Edit2 className="h-4 w-4 mr-2" />
-                Editar
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() => setDeleteFolderOpen(true)}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Excluir
-              </Button>
+              <OrganizationPermissionGuard permission="folders.edit">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditFolderOpen(true)}
+                >
+                  <Edit2 className="h-4 w-4 mr-2" />
+                  Editar
+                </Button>
+              </OrganizationPermissionGuard>
+              <OrganizationPermissionGuard permission="folders.delete">
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => setDeleteFolderOpen(true)}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Excluir
+                </Button>
+              </OrganizationPermissionGuard>
             </>
           )}
         </div>
@@ -334,415 +344,447 @@ export function DocumentDetailsPanel({
         />
       )}
 
-      {/* Important Dates - only for documents */}
-      {selectedNode.type === "document" && (
-        <Card>
-          <CardHeader className="space-y-3">
-            <div className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                Datas Importantes
-              </CardTitle>
-              {!isAddingDate && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setIsAddingDate(true)}
-                  disabled={createDateMutation.isPending}
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Adicionar Data
-                </Button>
-              )}
-            </div>
-            {/* Filter toggle */}
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="show-resolved"
-                checked={showResolvedDates}
-                onCheckedChange={(checked) =>
-                  setShowResolvedDates(checked as boolean)
-                }
-              />
-              <Label
-                htmlFor="show-resolved"
-                className="text-sm font-normal text-muted-foreground cursor-pointer"
-              >
-                Mostrar datas resolvidas
-              </Label>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {/* Loading state */}
-            {isLoadingDates && (
-              <div className="space-y-3">
-                {[1, 2].map((i) => (
-                  <Skeleton key={i} className="h-16 w-full" />
-                ))}
+      <OrganizationPermissionGuard permission="dates.view">
+        {/* Important Dates - only for documents */}
+        {selectedNode.type === "document" && (
+          <Card>
+            <CardHeader className="space-y-3">
+              <div className="flex flex-row items-center justify-between space-y-0">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Calendar className="h-4 w-4" />
+                  Datas Importantes
+                </CardTitle>
+                <OrganizationPermissionGuard permission="dates.create">
+                  {!isAddingDate && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setIsAddingDate(true)}
+                      disabled={createDateMutation.isPending}
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Adicionar Data
+                    </Button>
+                  )}
+                </OrganizationPermissionGuard>
               </div>
-            )}
+              {/* Filter toggle */}
+              <div className="flex items-center space-x-2">
+                <OrganizationPermissionGuard permission="dates.edit">
+                  <Checkbox
+                    id="show-resolved"
+                    checked={showResolvedDates}
+                    onCheckedChange={(checked) =>
+                      setShowResolvedDates(checked as boolean)
+                    }
+                  />
+                </OrganizationPermissionGuard>
+                <Label
+                  htmlFor="show-resolved"
+                  className="text-sm font-normal text-muted-foreground cursor-pointer"
+                >
+                  Mostrar datas resolvidas
+                </Label>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {/* Loading state */}
+              {isLoadingDates && (
+                <div className="space-y-3">
+                  {[1, 2].map((i) => (
+                    <Skeleton key={i} className="h-16 w-full" />
+                  ))}
+                </div>
+              )}
 
-            {/* List of existing dates */}
-            {!isLoadingDates &&
-              datesData?.dates &&
-              datesData.dates.length > 0 && (
-                <div className="space-y-3 mb-4">
-                  {datesData.dates
-                    .filter((date) => showResolvedDates || !date.resolved)
-                    .map((date) => {
-                      const urgency = getDateUrgency(date.date, date.resolved);
-                      const daysUntil = getDaysUntilDate(date.date);
+              {/* List of existing dates */}
+              {!isLoadingDates &&
+                datesData?.dates &&
+                datesData.dates.length > 0 && (
+                  <div className="space-y-3 mb-4">
+                    {datesData.dates
+                      .filter((date) => showResolvedDates || !date.resolved)
+                      .map((date) => {
+                        const urgency = getDateUrgency(
+                          date.date,
+                          date.resolved
+                        );
+                        const daysUntil = getDaysUntilDate(date.date);
 
-                      // Badge config based on urgency
-                      const getBadgeConfig = () => {
-                        switch (urgency) {
-                          case "resolved":
-                            return {
-                              variant: "secondary" as const,
-                              icon: CheckCircle2,
-                              text: "Resolvida",
-                              className: "bg-green-100 text-green-800",
-                            };
-                          case "overdue":
-                            return {
-                              variant: "destructive" as const,
-                              icon: AlertCircle,
-                              text: `Vencida (${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? "dia" : "dias"})`,
-                              className: "",
-                            };
-                          case "urgent":
-                            return {
-                              variant: "destructive" as const,
-                              icon: AlertCircle,
-                              text: `Urgente (${daysUntil} ${daysUntil === 1 ? "dia" : "dias"})`,
-                              className: "",
-                            };
-                          case "warning":
-                            return {
-                              variant: "secondary" as const,
-                              icon: Clock,
-                              text: `${daysUntil} ${daysUntil === 1 ? "dia" : "dias"}`,
-                              className: "bg-yellow-100 text-yellow-800",
-                            };
-                          default:
-                            return {
-                              variant: "secondary" as const,
-                              icon: Calendar,
-                              text: `${daysUntil} ${daysUntil === 1 ? "dia" : "dias"}`,
-                              className: "",
-                            };
-                        }
-                      };
+                        // Badge config based on urgency
+                        const getBadgeConfig = () => {
+                          switch (urgency) {
+                            case "resolved":
+                              return {
+                                variant: "secondary" as const,
+                                icon: CheckCircle2,
+                                text: "Resolvida",
+                                className: "bg-green-100 text-green-800",
+                              };
+                            case "overdue":
+                              return {
+                                variant: "destructive" as const,
+                                icon: AlertCircle,
+                                text: `Vencida (${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? "dia" : "dias"})`,
+                                className: "",
+                              };
+                            case "urgent":
+                              return {
+                                variant: "destructive" as const,
+                                icon: AlertCircle,
+                                text: `Urgente (${daysUntil} ${daysUntil === 1 ? "dia" : "dias"})`,
+                                className: "",
+                              };
+                            case "warning":
+                              return {
+                                variant: "secondary" as const,
+                                icon: Clock,
+                                text: `${daysUntil} ${daysUntil === 1 ? "dia" : "dias"}`,
+                                className: "bg-yellow-100 text-yellow-800",
+                              };
+                            default:
+                              return {
+                                variant: "secondary" as const,
+                                icon: Calendar,
+                                text: `${daysUntil} ${daysUntil === 1 ? "dia" : "dias"}`,
+                                className: "",
+                              };
+                          }
+                        };
 
-                      const badgeConfig = getBadgeConfig();
-                      const BadgeIcon = badgeConfig.icon;
+                        const badgeConfig = getBadgeConfig();
+                        const BadgeIcon = badgeConfig.icon;
 
-                      return (
-                        <div
-                          key={date.id}
-                          className="flex justify-between items-start p-3 border rounded-md hover:bg-muted/50 transition-colors"
-                        >
-                          <div className="flex-1 space-y-2">
-                            <div className="flex items-start gap-2">
-                              <div className="flex-1">
-                                <p className="font-medium text-sm">
-                                  {date.label}
-                                </p>
-                                <p className="text-sm text-muted-foreground">
-                                  {format(
-                                    parseDate(date.date),
-                                    "dd 'de' MMMM 'de' yyyy",
-                                    {
-                                      locale: ptBR,
-                                    }
-                                  )}
-                                </p>
+                        return (
+                          <div
+                            key={date.id}
+                            className="flex justify-between items-start p-3 border rounded-md hover:bg-muted/50 transition-colors"
+                          >
+                            <div className="flex-1 space-y-2">
+                              <div className="flex items-start gap-2">
+                                <div className="flex-1">
+                                  <p className="font-medium text-sm">
+                                    {date.label}
+                                  </p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {format(
+                                      parseDate(date.date),
+                                      "dd 'de' MMMM 'de' yyyy",
+                                      {
+                                        locale: ptBR,
+                                      }
+                                    )}
+                                  </p>
+                                </div>
+                                <Badge
+                                  variant={badgeConfig.variant}
+                                  className={badgeConfig.className}
+                                >
+                                  <BadgeIcon className="h-3 w-3 mr-1" />
+                                  {badgeConfig.text}
+                                </Badge>
                               </div>
-                              <Badge
-                                variant={badgeConfig.variant}
-                                className={badgeConfig.className}
-                              >
-                                <BadgeIcon className="h-3 w-3 mr-1" />
-                                {badgeConfig.text}
-                              </Badge>
+
+                              {/* Resolution info tooltip */}
+                              {date.resolved && date.resolvedBy && (
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <p className="text-xs text-muted-foreground cursor-help">
+                                        Resolvida por{" "}
+                                        {date.resolvedBy.firstName}{" "}
+                                        {date.resolvedBy.lastName}
+                                        {date.resolvedAt &&
+                                          ` em ${format(new Date(date.resolvedAt), "dd/MM/yyyy")}`}
+                                      </p>
+                                    </TooltipTrigger>
+                                    {date.resolutionNotes && (
+                                      <TooltipContent>
+                                        <p className="max-w-xs">
+                                          {date.resolutionNotes}
+                                        </p>
+                                      </TooltipContent>
+                                    )}
+                                  </Tooltip>
+                                </TooltipProvider>
+                              )}
+
+                              {/* Notifications for non-resolved dates */}
+                              {!date.resolved && (
+                                <div className="mt-3 pt-3 border-t">
+                                  <DateNotificationsManager
+                                    organizationId={orgId as string}
+                                    documentId={selectedNode.id}
+                                    dateId={date.id}
+                                  />
+                                </div>
+                              )}
                             </div>
 
-                            {/* Resolution info tooltip */}
-                            {date.resolved && date.resolvedBy && (
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <p className="text-xs text-muted-foreground cursor-help">
-                                      Resolvida por {date.resolvedBy.firstName}{" "}
-                                      {date.resolvedBy.lastName}
-                                      {date.resolvedAt &&
-                                        ` em ${format(new Date(date.resolvedAt), "dd/MM/yyyy")}`}
-                                    </p>
-                                  </TooltipTrigger>
-                                  {date.resolutionNotes && (
-                                    <TooltipContent>
-                                      <p className="max-w-xs">
-                                        {date.resolutionNotes}
-                                      </p>
-                                    </TooltipContent>
-                                  )}
-                                </Tooltip>
-                              </TooltipProvider>
-                            )}
-
-                            {/* Notifications for non-resolved dates */}
-                            {!date.resolved && (
-                              <div className="mt-3 pt-3 border-t">
-                                <DateNotificationsManager
-                                  organizationId={orgId as string}
-                                  documentId={selectedNode.id}
-                                  dateId={date.id}
-                                />
-                              </div>
-                            )}
+                            <div className="flex gap-1 ml-2">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setResolveDateDialog({ date })}
+                                disabled={deleteDateMutation.isPending}
+                              >
+                                {date.resolved ? (
+                                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                ) : (
+                                  <CheckCircle2 className="h-4 w-4" />
+                                )}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  setDeleteDateConfirmation({
+                                    dateId: date.id,
+                                    dateLabel: date.label,
+                                  })
+                                }
+                                disabled={deleteDateMutation.isPending}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
                           </div>
+                        );
+                      })}
+                  </div>
+                )}
 
-                          <div className="flex gap-1 ml-2">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setResolveDateDialog({ date })}
-                              disabled={deleteDateMutation.isPending}
-                            >
-                              {date.resolved ? (
-                                <CheckCircle2 className="h-4 w-4 text-green-600" />
-                              ) : (
-                                <CheckCircle2 className="h-4 w-4" />
-                              )}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() =>
-                                setDeleteDateConfirmation({
-                                  dateId: date.id,
-                                  dateLabel: date.label,
-                                })
-                              }
-                              disabled={deleteDateMutation.isPending}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })}
+              <OrganizationPermissionGuard permission="dates.create">
+                {/* Add date form */}
+                {isAddingDate && (
+                  <div className="space-y-3 p-3 border rounded-md bg-muted/30">
+                    <div className="space-y-2">
+                      <Label htmlFor="new-date-label">Descrição</Label>
+                      <Input
+                        id="new-date-label"
+                        value={newDateLabel}
+                        onChange={(e) => setNewDateLabel(e.target.value)}
+                        placeholder="Ex: Data de validade, Data de assinatura..."
+                        disabled={createDateMutation.isPending}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="new-date-value">Data</Label>
+                      <DatePicker
+                        value={newDateValue}
+                        onChange={setNewDateValue}
+                        disabled={createDateMutation.isPending}
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        onClick={handleAddDate}
+                        disabled={
+                          createDateMutation.isPending ||
+                          !newDateLabel.trim() ||
+                          !newDateValue
+                        }
+                      >
+                        {createDateMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                            Adicionando...
+                          </>
+                        ) : (
+                          <>
+                            <Check className="h-4 w-4 mr-1" />
+                            Adicionar
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleCancelAddDate}
+                        disabled={createDateMutation.isPending}
+                      >
+                        <X className="h-4 w-4 mr-1" />
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </OrganizationPermissionGuard>
+              {/* Empty state */}
+              {!isLoadingDates &&
+                !datesData?.dates?.length &&
+                !isAddingDate && (
+                  <p className="text-sm text-muted-foreground">
+                    Nenhuma data importante cadastrada.
+                  </p>
+                )}
+            </CardContent>
+          </Card>
+        )}
+      </OrganizationPermissionGuard>
+
+      <OrganizationPermissionGuard permission="documents.view">
+        {/* Version History - only for documents */}
+        {selectedNode.type === "document" && (
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-base">Histórico de Versões</CardTitle>
+
+              <OrganizationPermissionGuard permission="documents.create">
+                <Button
+                  size="sm"
+                  onClick={() => setUploadVersionOpen(true)}
+                  variant="outline"
+                >
+                  <Upload className="mr-2 h-4 w-4" />
+                  Nova Versão
+                </Button>
+              </OrganizationPermissionGuard>
+            </CardHeader>
+            <CardContent>
+              {isLoadingVersions && (
+                <div className="space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="space-y-2">
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-3/4" />
+                    </div>
+                  ))}
                 </div>
               )}
 
-            {/* Add date form */}
-            {isAddingDate && (
-              <div className="space-y-3 p-3 border rounded-md bg-muted/30">
-                <div className="space-y-2">
-                  <Label htmlFor="new-date-label">Descrição</Label>
-                  <Input
-                    id="new-date-label"
-                    value={newDateLabel}
-                    onChange={(e) => setNewDateLabel(e.target.value)}
-                    placeholder="Ex: Data de validade, Data de assinatura..."
-                    disabled={createDateMutation.isPending}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="new-date-value">Data</Label>
-                  <DatePicker
-                    value={newDateValue}
-                    onChange={setNewDateValue}
-                    disabled={createDateMutation.isPending}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={handleAddDate}
-                    disabled={
-                      createDateMutation.isPending ||
-                      !newDateLabel.trim() ||
-                      !newDateValue
-                    }
-                  >
-                    {createDateMutation.isPending ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                        Adicionando...
-                      </>
-                    ) : (
-                      <>
-                        <Check className="h-4 w-4 mr-1" />
-                        Adicionar
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleCancelAddDate}
-                    disabled={createDateMutation.isPending}
-                  >
-                    <X className="h-4 w-4 mr-1" />
-                    Cancelar
-                  </Button>
-                </div>
-              </div>
-            )}
+              {!isLoadingVersions && !versionsData?.versions?.length && (
+                <Alert>
+                  <AlertDescription>
+                    Nenhuma versão encontrada para este documento.
+                  </AlertDescription>
+                </Alert>
+              )}
 
-            {/* Empty state */}
-            {!isLoadingDates && !datesData?.dates?.length && !isAddingDate && (
-              <p className="text-sm text-muted-foreground">
-                Nenhuma data importante cadastrada.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Version History - only for documents */}
-      {selectedNode.type === "document" && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-base">Histórico de Versões</CardTitle>
-            <Button
-              size="sm"
-              onClick={() => setUploadVersionOpen(true)}
-              variant="outline"
-            >
-              <Upload className="mr-2 h-4 w-4" />
-              Nova Versão
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {isLoadingVersions && (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="space-y-2">
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-3/4" />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {!isLoadingVersions && !versionsData?.versions?.length && (
-              <Alert>
-                <AlertDescription>
-                  Nenhuma versão encontrada para este documento.
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {!isLoadingVersions && versionsData?.versions && (
-              <div className="space-y-4">
-                {versionsData.versions.map((version, index) => (
-                  <div
-                    key={version.id}
-                    className="border rounded-lg p-4 space-y-3"
-                  >
-                    {/* Version Header */}
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2">
-                        <Badge variant={index === 0 ? "default" : "secondary"}>
-                          v{version.versionNumber}
-                        </Badge>
-                        {index === 0 && <Badge variant="outline">Atual</Badge>}
-                      </div>
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            setPreviewVersion({
-                              storageFileId: version.storageFile.id,
-                              mimeType: version.storageFile.mimeType,
-                              fileName: version.storageFile.originalName,
-                            })
-                          }
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleDownload(version.storageFile.id)}
-                          disabled={
-                            downloadingVersionId === version.storageFile.id
-                          }
-                        >
-                          {downloadingVersionId === version.storageFile.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Download className="h-4 w-4" />
+              {!isLoadingVersions && versionsData?.versions && (
+                <div className="space-y-4">
+                  {versionsData.versions.map((version, index) => (
+                    <div
+                      key={version.id}
+                      className="border rounded-lg p-4 space-y-3"
+                    >
+                      {/* Version Header */}
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            variant={index === 0 ? "default" : "secondary"}
+                          >
+                            v{version.versionNumber}
+                          </Badge>
+                          {index === 0 && (
+                            <Badge variant="outline">Atual</Badge>
                           )}
-                        </Button>
-                        {/* Show delete button only for author */}
-                        {currentUserId &&
-                          version.uploadedBy.id === currentUserId && (
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              setPreviewVersion({
+                                storageFileId: version.storageFile.id,
+                                mimeType: version.storageFile.mimeType,
+                                fileName: version.storageFile.originalName,
+                              })
+                            }
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+
+                          <OrganizationPermissionGuard permission="documents.download">
                             <Button
                               size="sm"
                               variant="outline"
                               onClick={() =>
-                                setDeleteConfirmation({
-                                  versionId: version.id,
-                                  versionNumber: version.versionNumber,
-                                })
+                                handleDownload(version.storageFile.id)
                               }
-                              disabled={deleteVersionMutation.isPending}
+                              disabled={
+                                downloadingVersionId === version.storageFile.id
+                              }
                             >
-                              {deleteVersionMutation.isPending &&
-                              deleteConfirmation?.versionId === version.id ? (
+                              {downloadingVersionId ===
+                              version.storageFile.id ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                               ) : (
-                                <Trash2 className="h-4 w-4 text-destructive" />
+                                <Download className="h-4 w-4" />
                               )}
                             </Button>
-                          )}
+                          </OrganizationPermissionGuard>
+
+                          <OrganizationPermissionGuard permission="documents.delete">
+                            {/* Show delete button only for author */}
+                            {currentUserId &&
+                              version.uploadedBy.id === currentUserId && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    setDeleteConfirmation({
+                                      versionId: version.id,
+                                      versionNumber: version.versionNumber,
+                                    })
+                                  }
+                                  disabled={deleteVersionMutation.isPending}
+                                >
+                                  {deleteVersionMutation.isPending &&
+                                  deleteConfirmation?.versionId ===
+                                    version.id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                  )}
+                                </Button>
+                              )}
+                          </OrganizationPermissionGuard>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* File Info */}
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium truncate">
-                        {version.storageFile.originalName}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {version.storageFile.mimeType} •{" "}
-                        {formatBytes(version.storageFile.size)}
-                      </p>
-                    </div>
-
-                    {/* Upload Info */}
-                    <div className="text-xs text-muted-foreground">
-                      <p>
-                        Enviado por {version.uploadedBy.firstName}{" "}
-                        {version.uploadedBy.lastName}
-                      </p>
-                      <p>
-                        {formatDistanceToNow(new Date(version.createdAt), {
-                          addSuffix: true,
-                          locale: ptBR,
-                        })}
-                      </p>
-                    </div>
-
-                    {/* Upload Notes */}
-                    {version.uploadNotes && (
-                      <div className="pt-2 border-t">
-                        <p className="text-sm text-muted-foreground">
-                          {version.uploadNotes}
+                      {/* File Info */}
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium truncate">
+                          {version.storageFile.originalName}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {version.storageFile.mimeType} •{" "}
+                          {formatBytes(version.storageFile.size)}
                         </p>
                       </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+
+                      {/* Upload Info */}
+                      <div className="text-xs text-muted-foreground">
+                        <p>
+                          Enviado por {version.uploadedBy.firstName}{" "}
+                          {version.uploadedBy.lastName}
+                        </p>
+                        <p>
+                          {formatDistanceToNow(new Date(version.createdAt), {
+                            addSuffix: true,
+                            locale: ptBR,
+                          })}
+                        </p>
+                      </div>
+
+                      {/* Upload Notes */}
+                      {version.uploadNotes && (
+                        <div className="pt-2 border-t">
+                          <p className="text-sm text-muted-foreground">
+                            {version.uploadNotes}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+      </OrganizationPermissionGuard>
 
       {/* Metadata */}
       <Card>

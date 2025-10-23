@@ -13,7 +13,8 @@ type Params = {
 type Response = {
   ownerSetId: string;
   adminSetId: string;
-  memberSetId: string;
+  viewerSetId: string;
+  editorSetId: string;
 };
 
 @Injectable()
@@ -48,7 +49,7 @@ export class InitializeOrganizationPermissionSetsUseCase
     const ownerSet = await this.organizationPermissionSetModel.create(
       {
         organizationId,
-        name: 'Owner',
+        name: 'Proprietário',
         description: 'Acesso completo à organização com todas as permissões',
         isActive: true,
       },
@@ -59,7 +60,7 @@ export class InitializeOrganizationPermissionSetsUseCase
     const adminSet = await this.organizationPermissionSetModel.create(
       {
         organizationId,
-        name: 'Admin',
+        name: 'Administrador',
         description:
           'Acesso administrativo exceto gerenciamento de faturamento',
         isActive: true,
@@ -67,12 +68,21 @@ export class InitializeOrganizationPermissionSetsUseCase
       { transaction },
     );
 
-    // Criar Member permission set (apenas views)
-    const memberSet = await this.organizationPermissionSetModel.create(
+    const viewerSet = await this.organizationPermissionSetModel.create(
       {
         organizationId,
-        name: 'Member',
-        description: 'Acesso básico de membro com permissões de visualização',
+        name: 'Visualizador',
+        description: 'Acesso de visualização com permissões de visualização',
+        isActive: true,
+      },
+      { transaction },
+    );
+
+    const editorSet = await this.organizationPermissionSetModel.create(
+      {
+        organizationId,
+        name: 'Editor',
+        description: 'Acesso de edição com permissões de edição',
         isActive: true,
       },
       { transaction },
@@ -92,12 +102,37 @@ export class InitializeOrganizationPermissionSetsUseCase
         permissionId: permission.id,
       }));
 
-    // Associar permissões ao Member (apenas views)
-    const memberPermissionNames = ['members.view', 'settings.view'];
-    const memberPermissions = memberPermissionNames
+    const viewerPermissionNames = [
+      'documents.view',
+      'folders.view',
+      'dates.view',
+    ];
+    const viewerPermissions = viewerPermissionNames
       .filter((name) => permissionMap[name])
       .map((name) => ({
-        permissionSetId: memberSet.id,
+        permissionSetId: viewerSet.id,
+        permissionId: permissionMap[name],
+      }));
+
+    const editorPermissionNames = [
+      'documents.view',
+      'folders.view',
+      'dates.view',
+      'documents.create',
+      'documents.edit',
+      'documents.delete',
+      'documents.download',
+      'folders.create',
+      'folders.edit',
+      'folders.delete',
+      'dates.create',
+      'dates.edit',
+      'dates.delete',
+    ];
+    const editorPermissions = editorPermissionNames
+      .filter((name) => permissionMap[name])
+      .map((name) => ({
+        permissionSetId: editorSet.id,
         permissionId: permissionMap[name],
       }));
 
@@ -106,14 +141,20 @@ export class InitializeOrganizationPermissionSetsUseCase
 
     // Inserir todas as associações
     await this.organizationPermissionSetPermissionModel.bulkCreate(
-      [...ownerPermissions, ...adminPermissions, ...memberPermissions],
+      [
+        ...ownerPermissions,
+        ...adminPermissions,
+        ...viewerPermissions,
+        ...editorPermissions,
+      ],
       { transaction },
     );
 
     return {
       ownerSetId: ownerSet.id,
       adminSetId: adminSet.id,
-      memberSetId: memberSet.id,
+      viewerSetId: viewerSet.id,
+      editorSetId: editorSet.id,
     };
   }
 }

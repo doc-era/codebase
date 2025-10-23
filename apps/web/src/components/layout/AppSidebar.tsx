@@ -30,7 +30,7 @@ const navItems = [
     title: "Documentos",
     icon: FileText,
     href: (orgId: string) => `/dashboard/${orgId}/documents`,
-    permission: null,
+    permission: "documents.view",
   },
   {
     title: "Departamentos",

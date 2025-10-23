@@ -11,6 +11,7 @@ import { DocumentTreeView } from "@/components/documents/DocumentTreeView";
 import { DocumentDetailsPanel } from "@/components/documents/DocumentDetailsPanel";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
 import { TreeNode } from "@/types/document";
+import { OrganizationPermissionGuard } from "../../../../components/guards/OrganizationPermissionGuard";
 
 export default function DocumentsPage() {
   const { orgId } = useParams();
@@ -127,21 +128,27 @@ export default function DocumentsPage() {
               Limpar Seleção
             </Button>
           )}
-          <Button variant="outline" onClick={() => setSearchOpen(true)}>
-            <Search className="mr-2 h-4 w-4" />
-            Buscar
-            <kbd className="ml-2 pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-              <span className="text-xs">⌘</span>K
-            </kbd>
-          </Button>
-          <Button variant="outline" onClick={() => setCreateFolderOpen(true)}>
-            <FolderPlus className="mr-2 h-4 w-4" />
-            Nova Pasta
-          </Button>
-          <Button onClick={() => setCreateDocumentOpen(true)}>
-            <FilePlus className="mr-2 h-4 w-4" />
-            Novo Documento
-          </Button>
+          <OrganizationPermissionGuard permission="documents.view">
+            <Button variant="outline" onClick={() => setSearchOpen(true)}>
+              <Search className="mr-2 h-4 w-4" />
+              Buscar
+              <kbd className="ml-2 pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
+                <span className="text-xs">⌘</span>K
+              </kbd>
+            </Button>
+          </OrganizationPermissionGuard>
+          <OrganizationPermissionGuard permission="folders.create">
+            <Button variant="outline" onClick={() => setCreateFolderOpen(true)}>
+              <FolderPlus className="mr-2 h-4 w-4" />
+              Nova Pasta
+            </Button>
+          </OrganizationPermissionGuard>
+          <OrganizationPermissionGuard permission="documents.create">
+            <Button onClick={() => setCreateDocumentOpen(true)}>
+              <FilePlus className="mr-2 h-4 w-4" />
+              Novo Documento
+            </Button>
+          </OrganizationPermissionGuard>
         </div>
       </div>
 

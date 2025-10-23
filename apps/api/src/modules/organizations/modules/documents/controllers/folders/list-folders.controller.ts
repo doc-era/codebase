@@ -9,15 +9,18 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { ListFoldersUseCase } from '../../useCases/folders/list-folders.useCase';
+import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents - Folders')
 @ApiBearerAuth()
 @Controller('organizations/:orgId/folders')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 export class ListFoldersController {
   constructor(private readonly listFoldersUseCase: ListFoldersUseCase) {}
 
   @Get()
+  @RequireOrgPermission('folders.view')
   @ApiOperation({
     summary: 'Listar pastas e documentos',
     description:
