@@ -306,6 +306,8 @@ module "web_task_definition" {
     PORT                               = "3000"
     NEXT_PUBLIC_API_URL                = "https://www.docera.com.br/api"
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = "pk_live_51SL44KLYvgIW3902fQBiPeKX0fog9sWj7SYXCUzSpAbX3VBXatnh7eEO7dIyNev56AIxRVHsqxEaUgqpqq25Xks600gtBiyCTF"
+    NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID  = "GTM-K9S8QZFQ"
+    NEXT_PUBLIC_GOOGLE_ANALYTICS_ID    = "G-F4GBHGMTLB"
   }
 
   tags = var.tags
