@@ -151,10 +151,11 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
       );
 
       // Initialize permission sets for the organization (Owner, Admin, Member)
-      await this.initializeOrgPermissionSetsUseCase.execute(
-        { organizationId: organization.id },
-        transaction,
-      );
+      const { ownerSetId } =
+        await this.initializeOrgPermissionSetsUseCase.execute(
+          { organizationId: organization.id },
+          transaction,
+        );
 
       // Initialize default departments for the organization
       await this.initializeOrgDepartmentsUseCase.execute(
@@ -182,8 +183,8 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
       // Find Owner permission set for this organization
       const ownerSet = await this.organizationPermissionSetModel.findOne({
         where: {
+          id: ownerSetId,
           organizationId: organization.id,
-          name: 'Owner',
         },
         transaction,
       });
