@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRegisterMutation } from "@/hooks/api/auth/register.mutation";
 import { AuthLogo } from "@/components/auth/AuthLogo";
 import { AuthSidePanel } from "@/components/auth/AuthSidePanel";
+import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
 
 const registerSchema = z
   .object({
@@ -38,6 +39,13 @@ export default function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
   const registerMutation = useRegisterMutation();
+  const {
+    trackRegisterStart,
+    trackRegisterSubmit,
+    trackRegisterSuccess,
+    trackRegisterError,
+    trackTermsView,
+  } = useGoogleAnalytics();
 
   const invitationToken = searchParams.get("invitation");
   const invitedEmail = searchParams.get("email");
@@ -61,6 +69,7 @@ export default function RegisterPage() {
   }, [invitedEmail, setValue]);
 
   const onSubmit = (data: RegisterFormData) => {
+    trackRegisterSubmit();
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { confirmPassword, ...registerData } = data;
     const payload = invitationToken
@@ -69,12 +78,16 @@ export default function RegisterPage() {
 
     registerMutation.mutate(payload, {
       onSuccess: (response) => {
+        trackRegisterSuccess();
         if (response.invitedOrganization) {
           // Redirect to invited organization
           router.push(`/dashboard/${response.invitedOrganization.id}`);
         } else {
           setRegisteredEmail(data.email);
         }
+      },
+      onError: (error: any) => {
+        trackRegisterError(error?.message || "Unknown error");
       },
     });
   };
@@ -118,7 +131,11 @@ export default function RegisterPage() {
             </>
           )} */}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="space-y-4"
+            onChange={() => trackRegisterStart()}
+          >
             {registerMutation.isSuccess && registeredEmail && (
               <Alert className="bg-green-50 text-green-900 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800">
                 <CheckCircle2 className="h-4 w-4" />

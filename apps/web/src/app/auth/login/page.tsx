@@ -16,6 +16,7 @@ import { useLoginMutation } from "@/hooks/api/auth/login.mutation";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { AuthLogo } from "@/components/auth/AuthLogo";
 import { AuthSidePanel } from "@/components/auth/AuthSidePanel";
+import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
 
 const loginSchema = z.object({
   email: z.email("Por favor, forneça um endereço de email válido"),
@@ -38,6 +39,13 @@ export default function LoginPage() {
   const router = useRouter();
   const { setOrganizations, setCurrentOrganization } = useOrganization();
   const loginMutation = useLoginMutation();
+  const {
+    trackLoginStart,
+    trackLoginSubmit,
+    trackLoginSuccess,
+    trackLoginError,
+    trackForgotPasswordClick,
+  } = useGoogleAnalytics();
 
   const {
     register,
@@ -48,8 +56,10 @@ export default function LoginPage() {
   });
 
   const onSubmit = (data: LoginFormData) => {
+    trackLoginSubmit();
     loginMutation.mutate(data, {
       onSuccess: (response) => {
+        trackLoginSuccess();
         console.log(response.organizations);
         // Save organizations to context
         setOrganizations(response.organizations);
@@ -63,6 +73,9 @@ export default function LoginPage() {
           // No organizations, redirect to a setup page or dashboard
           router.push("/dashboard");
         }
+      },
+      onError: (error: any) => {
+        trackLoginError(error?.message || "Unknown error");
       },
     });
   };
@@ -100,7 +113,11 @@ export default function LoginPage() {
             <Separator className="flex-1" />
           </div> */}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="space-y-4"
+            onChange={() => trackLoginStart()}
+          >
             {loginMutation.error && (
               <>
                 {(
@@ -190,6 +207,7 @@ export default function LoginPage() {
             <div className="flex items-center justify-end">
               <Link
                 href="/auth/forgot-password"
+                onClick={() => trackForgotPasswordClick()}
                 className="text-sm text-primary hover:underline"
               >
                 Esqueceu sua senha?

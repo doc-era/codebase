@@ -34,12 +34,22 @@ import {
   softwareApplicationSchema,
   breadcrumbSchema,
 } from "@/components/seo/structured-data";
+import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
 
 export default function Home() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState(0);
   const { data: products, isLoading: productsLoading } =
     usePublicProductsQuery();
+  const {
+    trackCTAClick,
+    trackDemoClick,
+    trackTrialStart,
+    trackFeatureTabClick,
+    trackFeatureView,
+    trackPricingView,
+    trackFooterLinkClick,
+  } = useGoogleAnalytics();
 
   // Extract base product and storage tiers from API data
   const pricingData = useMemo(() => {
@@ -88,6 +98,10 @@ export default function Home() {
   }, [products]);
 
   const handleAccessApp = () => {
+    // Track CTA click
+    trackCTAClick("Começar Trial Grátis", "hero_section");
+    trackTrialStart();
+
     // Check if user is logged in
     const token = localStorage.getItem("accessToken");
     const user = localStorage.getItem("user");
@@ -396,6 +410,7 @@ export default function Home() {
                   variant="outline"
                   className="text-lg px-10 h-14"
                   onClick={() => {
+                    trackDemoClick();
                     const element = document.getElementById("features");
                     element?.scrollIntoView({ behavior: "smooth" });
                   }}
@@ -465,7 +480,10 @@ export default function Home() {
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
                   transition={{ delay: index * 0.05 }}
-                  onClick={() => setActiveTab(index)}
+                  onClick={() => {
+                    setActiveTab(index);
+                    trackFeatureTabClick(feature.title);
+                  }}
                   className={`relative px-6 py-3 rounded-full transition-all ${
                     activeTab === index
                       ? "bg-primary text-primary-foreground shadow-lg"
@@ -704,6 +722,7 @@ export default function Home() {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
+              onViewportEnter={() => trackPricingView()}
               className="text-center space-y-6 mb-20"
             >
               <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
@@ -760,7 +779,10 @@ export default function Home() {
                     <Button
                       size="lg"
                       className="w-full mt-6"
-                      onClick={handleAccessApp}
+                      onClick={() => {
+                        trackCTAClick("Começar Trial", "pricing_trial_card");
+                        handleAccessApp();
+                      }}
                     >
                       Começar Trial
                       <ArrowRight className="ml-2 h-4 w-4" />
@@ -820,7 +842,10 @@ export default function Home() {
                       size="lg"
                       variant="secondary"
                       className="w-full mt-6"
-                      onClick={handleAccessApp}
+                      onClick={() => {
+                        trackCTAClick("Começar Agora", "pricing_paid_card");
+                        handleAccessApp();
+                      }}
                     >
                       Começar Agora
                       <ArrowRight className="ml-2 h-4 w-4" />
@@ -1043,7 +1068,10 @@ export default function Home() {
             <Button
               size="lg"
               className="text-lg px-10 h-14 group"
-              onClick={handleAccessApp}
+              onClick={() => {
+                trackCTAClick("Começar Agora", "final_cta");
+                handleAccessApp();
+              }}
             >
               Começar Agora
               <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
@@ -1091,6 +1119,11 @@ export default function Home() {
                         <a
                           href={typeof link === "string" ? "#" : link.href}
                           className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                          onClick={() => {
+                            const linkName =
+                              typeof link === "string" ? link : link.name;
+                            trackFooterLinkClick(linkName);
+                          }}
                         >
                           {typeof link === "string" ? link : link.name}
                         </a>
