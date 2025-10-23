@@ -7,16 +7,76 @@ import { PublicEnvScript } from "next-runtime-env";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
 });
 
 export const metadata: Metadata = {
-  title: "Doc Era",
-  description: "Gestão Documental Inteligente para Sua Empresa",
+  title: {
+    default: "Doc Era - Gestão Documental Inteligente para PMEs",
+    template: "%s | Doc Era",
+  },
+  description:
+    "Sistema completo de gestão documental para pequenas e médias empresas. Armazene, organize e compartilhe documentos com segurança. Conforme LGPD. Teste grátis.",
+  keywords: [
+    "gestão documental",
+    "armazenamento documentos",
+    "sistema gestão documentos",
+    "LGPD",
+    "documentos empresariais",
+    "PME",
+    "software gestão documental",
+    "controle documentos LGPD",
+  ],
+  authors: [{ name: "Doc Era" }],
+  creator: "Doc Era",
+  publisher: "Doc Era",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    url: "https://www.docera.com.br",
+    siteName: "Doc Era",
+    title: "Doc Era - Gestão Documental Inteligente",
+    description:
+      "Sistema completo de gestão documental para PMEs. Armazene, organize e compartilhe documentos com segurança.",
+    images: [
+      {
+        url: "https://www.docera.com.br/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Doc Era - Gestão Documental",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Doc Era - Gestão Documental Inteligente",
+    description: "Sistema completo de gestão documental para PMEs",
+    images: ["https://www.docera.com.br/twitter-image.png"],
+  },
+  verification: {
+    google: "código-verificação-google",
+  },
+  alternates: {
+    canonical: "https://www.docera.com.br",
+  },
 };
 
 export default function RootLayout({
