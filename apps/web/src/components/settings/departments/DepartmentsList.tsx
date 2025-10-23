@@ -25,6 +25,7 @@ import { DepartmentMembersSheet } from "./DepartmentMembersSheet";
 import { MoreHorizontal, Pencil, Trash, Users, Search } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebounce } from "@/hooks/use-debounce";
+import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
 
 interface DepartmentsListProps {
   organizationId: string;
@@ -110,19 +111,35 @@ export function DepartmentsList({ organizationId }: DepartmentsListProps) {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => setEditDepartment(department)}
-                          >
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Editar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => setDeleteDepartment(department)}
-                            className="text-destructive"
-                          >
-                            <Trash className="mr-2 h-4 w-4" />
-                            Deletar
-                          </DropdownMenuItem>
+                          <OrganizationPermissionGuard permission="departments.manage">
+                            <DropdownMenuItem
+                              onClick={() => setEditDepartment(department)}
+                            >
+                              <Pencil className="mr-2 h-4 w-4" />
+                              Editar
+                            </DropdownMenuItem>
+                          </OrganizationPermissionGuard>
+
+                          <OrganizationPermissionGuard permission="departments.manage">
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setViewMembersDepartmentId(department.id)
+                              }
+                            >
+                              <Users className="mr-2 h-4 w-4" />
+                              Gerenciar Membros
+                            </DropdownMenuItem>
+                          </OrganizationPermissionGuard>
+
+                          <OrganizationPermissionGuard permission="departments.manage">
+                            <DropdownMenuItem
+                              onClick={() => setDeleteDepartment(department)}
+                              className="text-destructive"
+                            >
+                              <Trash className="mr-2 h-4 w-4" />
+                              Deletar
+                            </DropdownMenuItem>
+                          </OrganizationPermissionGuard>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -191,12 +208,3 @@ export function DepartmentsList({ organizationId }: DepartmentsListProps) {
     </>
   );
 }
-
-
-
-
-
-
-
-
-

@@ -69,6 +69,7 @@ export function UpcomingDatesCard() {
             {data.dates.map((date) => {
               const urgency = getDateUrgency(date.date, date.resolved);
               const BadgeIcon = getBadgeIcon(urgency);
+              const isDelayed = date.daysUntil < 0;
 
               return (
                 <Link
@@ -106,7 +107,9 @@ export function UpcomingDatesCard() {
                       className="flex-shrink-0 flex items-center gap-1"
                     >
                       <BadgeIcon className="h-3 w-3" />
-                      {date.daysUntil} {date.daysUntil === 1 ? "dia" : "dias"}
+                      {isDelayed
+                        ? `Vencida há ${Math.abs(date.daysUntil)} ${Math.abs(date.daysUntil) === 1 ? "dia" : "dias"}`
+                        : `${date.daysUntil} ${date.daysUntil === 1 ? "dia" : "dias"}`}
                     </Badge>
                   </div>
                 </Link>
