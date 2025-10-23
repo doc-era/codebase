@@ -64,9 +64,10 @@ export function CreateDepartmentDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
+        <Button className="w-full @[600px]:w-auto">
           <Plus className="mr-2 h-4 w-4" />
-          Novo Departamento
+          <span className="hidden @[600px]:inline">Novo Departamento</span>
+          <span className="@[600px]:hidden">Novo</span>
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -127,15 +128,3 @@ export function CreateDepartmentDialog({
     </Dialog>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-

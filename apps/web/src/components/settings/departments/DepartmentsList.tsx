@@ -73,87 +73,158 @@ export function DepartmentsList({ organizationId }: DepartmentsListProps) {
           </div>
         ) : data?.departments && data.departments.length > 0 ? (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Descrição</TableHead>
-                  <TableHead className="text-center">Membros</TableHead>
-                  <TableHead className="w-[70px]"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.departments.map((department) => (
-                  <TableRow key={department.id}>
-                    <TableCell className="font-medium">
-                      {department.name}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {department.description || "-"}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          setViewMembersDepartmentId(department.id)
-                        }
-                      >
-                        <Users className="mr-2 h-4 w-4" />
-                        {department.memberCount || 0}
-                      </Button>
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <OrganizationPermissionGuard permission="departments.manage">
-                            <DropdownMenuItem
-                              onClick={() => setEditDepartment(department)}
-                            >
-                              <Pencil className="mr-2 h-4 w-4" />
-                              Editar
-                            </DropdownMenuItem>
-                          </OrganizationPermissionGuard>
-
-                          <OrganizationPermissionGuard permission="departments.manage">
-                            <DropdownMenuItem
-                              onClick={() =>
-                                setViewMembersDepartmentId(department.id)
-                              }
-                            >
-                              <Users className="mr-2 h-4 w-4" />
-                              Gerenciar Membros
-                            </DropdownMenuItem>
-                          </OrganizationPermissionGuard>
-
-                          <OrganizationPermissionGuard permission="departments.manage">
-                            <DropdownMenuItem
-                              onClick={() => setDeleteDepartment(department)}
-                              className="text-destructive"
-                            >
-                              <Trash className="mr-2 h-4 w-4" />
-                              Deletar
-                            </DropdownMenuItem>
-                          </OrganizationPermissionGuard>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+            {/* Desktop Table View */}
+            <div className="hidden @[768px]:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nome</TableHead>
+                    <TableHead>Descrição</TableHead>
+                    <TableHead className="text-center">Membros</TableHead>
+                    <TableHead className="w-[70px]"></TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {data.departments.map((department) => (
+                    <TableRow key={department.id}>
+                      <TableCell className="font-medium">
+                        {department.name}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {department.description || "-"}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setViewMembersDepartmentId(department.id)
+                          }
+                        >
+                          <Users className="mr-2 h-4 w-4" />
+                          {department.memberCount || 0}
+                        </Button>
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <OrganizationPermissionGuard permission="departments.manage">
+                              <DropdownMenuItem
+                                onClick={() => setEditDepartment(department)}
+                              >
+                                <Pencil className="mr-2 h-4 w-4" />
+                                Editar
+                              </DropdownMenuItem>
+                            </OrganizationPermissionGuard>
+
+                            <OrganizationPermissionGuard permission="departments.manage">
+                              <DropdownMenuItem
+                                onClick={() =>
+                                  setViewMembersDepartmentId(department.id)
+                                }
+                              >
+                                <Users className="mr-2 h-4 w-4" />
+                                Gerenciar Membros
+                              </DropdownMenuItem>
+                            </OrganizationPermissionGuard>
+
+                            <OrganizationPermissionGuard permission="departments.manage">
+                              <DropdownMenuItem
+                                onClick={() => setDeleteDepartment(department)}
+                                className="text-destructive"
+                              >
+                                <Trash className="mr-2 h-4 w-4" />
+                                Deletar
+                              </DropdownMenuItem>
+                            </OrganizationPermissionGuard>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Mobile Card View */}
+            <div className="@[768px]:hidden space-y-3">
+              {data.departments.map((department) => (
+                <div
+                  key={department.id}
+                  className="border rounded-lg p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-medium truncate">
+                        {department.name}
+                      </h3>
+                      <p className="text-sm text-muted-foreground line-clamp-2">
+                        {department.description || "Sem descrição"}
+                      </p>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <OrganizationPermissionGuard permission="departments.manage">
+                          <DropdownMenuItem
+                            onClick={() => setEditDepartment(department)}
+                          >
+                            <Pencil className="mr-2 h-4 w-4" />
+                            Editar
+                          </DropdownMenuItem>
+                        </OrganizationPermissionGuard>
+
+                        <OrganizationPermissionGuard permission="departments.manage">
+                          <DropdownMenuItem
+                            onClick={() =>
+                              setViewMembersDepartmentId(department.id)
+                            }
+                          >
+                            <Users className="mr-2 h-4 w-4" />
+                            Gerenciar Membros
+                          </DropdownMenuItem>
+                        </OrganizationPermissionGuard>
+
+                        <OrganizationPermissionGuard permission="departments.manage">
+                          <DropdownMenuItem
+                            onClick={() => setDeleteDepartment(department)}
+                            className="text-destructive"
+                          >
+                            <Trash className="mr-2 h-4 w-4" />
+                            Deletar
+                          </DropdownMenuItem>
+                        </OrganizationPermissionGuard>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => setViewMembersDepartmentId(department.id)}
+                  >
+                    <Users className="mr-2 h-4 w-4" />
+                    {department.memberCount || 0} membros
+                  </Button>
+                </div>
+              ))}
+            </div>
 
             {data.totalPages > 1 && (
-              <div className="flex items-center justify-between">
-                <div className="text-sm text-muted-foreground">
+              <div className="flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-4">
+                <div className="text-sm text-muted-foreground hidden @[600px]:block">
                   Página {page} de {data.totalPages} ({data.total} total)
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 justify-center @[600px]:justify-end">
                   <Button
                     variant="outline"
                     size="sm"
