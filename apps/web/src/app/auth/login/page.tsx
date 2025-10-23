@@ -6,12 +6,11 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Eye, EyeOff, Loader2, Mail, AlertCircle, Chrome } from "lucide-react";
+import { Eye, EyeOff, Loader2, Mail, AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useLoginMutation } from "@/hooks/api/auth/login.mutation";
 import { useOrganization } from "@/contexts/OrganizationContext";
@@ -83,7 +82,7 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-4 sm:gap-6">
+          {/* <div className="flex flex-wrap gap-4 sm:gap-6">
             <Button variant="outline" className="grow" disabled>
               <Chrome className="mr-2 h-4 w-4" />
               Login com Google
@@ -91,15 +90,15 @@ export default function LoginPage() {
             <Button variant="outline" className="grow" disabled>
               Login com Facebook
             </Button>
-          </div>
+          </div> */}
 
-          <div className="flex items-center gap-4">
+          {/* <div className="flex items-center gap-4">
             <Separator className="flex-1" />
             <p className="text-sm text-muted-foreground">
               Ou continue com Email
             </p>
             <Separator className="flex-1" />
-          </div>
+          </div> */}
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {loginMutation.error && (

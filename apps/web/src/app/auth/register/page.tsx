@@ -6,12 +6,11 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Eye, EyeOff, Loader2, Mail, CheckCircle2, Chrome } from "lucide-react";
+import { Eye, EyeOff, Loader2, Mail, CheckCircle2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRegisterMutation } from "@/hooks/api/auth/register.mutation";
 import { AuthLogo } from "@/components/auth/AuthLogo";
@@ -97,7 +96,7 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          {!invitationToken && (
+          {/* {!invitationToken && (
             <>
               <div className="flex flex-wrap gap-4 sm:gap-6">
                 <Button variant="outline" className="grow" disabled>
@@ -117,7 +116,7 @@ export default function RegisterPage() {
                 <Separator className="flex-1" />
               </div>
             </>
-          )}
+          )} */}
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {registerMutation.isSuccess && registeredEmail && (
