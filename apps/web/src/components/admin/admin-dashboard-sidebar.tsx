@@ -12,6 +12,7 @@ import {
   Package,
   CreditCard,
   DollarSign,
+  Building2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PermissionGuard } from "./PermissionGuard";
@@ -41,6 +42,12 @@ const navigationItems = [
         href: "/admin/dashboard/admins",
         icon: ShieldCheck,
         permission: "admins.view",
+      },
+      {
+        title: "Organizações",
+        href: "/admin/dashboard/organizations",
+        icon: Building2,
+        permission: "organizations.view",
       },
       {
         title: "Conjuntos de Permissões",

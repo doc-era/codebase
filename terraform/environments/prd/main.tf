@@ -210,35 +210,6 @@ module "api_task_definition" {
   depends_on = [module.ecs_cluster, module.iam_ecs, module.secrets]
 }
 
-# ============================================================================
-# EC2 REDIRECT (Optional)
-# ============================================================================
-# Uncomment to enable domain redirect via EC2 with automatic SSL certificate
-# This is useful when you need to point a root domain (@) to your infrastructure
-# but your DNS provider (e.g., GoDaddy) doesn't allow CNAME for @ records.
-#
-# Usage:
-# 1. Set redirect_source_domain and certbot_email in terraform.tfvars
-# 2. Uncomment the module below
-# 3. Run terraform apply
-# 4. Point your domain's @ record (A record) to the output elastic IP
-# 5. Wait for DNS propagation and automatic certificate acquisition (~5-10 min)
-
-# module "ec2_redirect" {
-#   source = "../../modules/ec2-redirect"
-#
-#   project_name           = var.project_name
-#   environment            = var.environment
-#   vpc_id                 = module.vpc.vpc_id
-#   subnet_id              = module.vpc.public_subnet_ids[0]
-#   redirect_target_domain = module.alb.alb_dns_name
-#   source_domain          = var.redirect_source_domain
-#   certbot_email          = var.certbot_email
-#   tags                   = var.tags
-#
-#   depends_on = [module.alb]
-# }
-
 # API Service
 module "api_service" {
   source = "../../modules/ecs-service"
