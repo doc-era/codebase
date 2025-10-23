@@ -16,7 +16,7 @@ type Organization = {
   subscription?: {
     id: string;
     status: string;
-    product: {
+    product?: {
       id: string;
       name: string;
     };
@@ -24,6 +24,37 @@ type Organization = {
   createdAt: string;
   updatedAt: string;
 };
+
+// Component for the ID cell with copy functionality
+function IdCell({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(id);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="font-mono text-sm text-muted-foreground">
+        {id.slice(0, 8)}...
+      </span>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={handleCopy}
+        className="h-6 w-6 p-0"
+      >
+        {copied ? (
+          <Check className="h-3 w-3 text-green-600" />
+        ) : (
+          <Copy className="h-3 w-3" />
+        )}
+      </Button>
+    </div>
+  );
+}
 
 export const createOrganizationColumns = (): ColumnDef<Organization>[] => [
   {
@@ -41,34 +72,7 @@ export const createOrganizationColumns = (): ColumnDef<Organization>[] => [
       );
     },
     cell: ({ row }) => {
-      const [copied, setCopied] = useState(false);
-      const id = row.original.id;
-
-      const handleCopy = async () => {
-        await navigator.clipboard.writeText(id);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      };
-
-      return (
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-sm text-muted-foreground">
-            {id.slice(0, 8)}...
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleCopy}
-            className="h-6 w-6 p-0"
-          >
-            {copied ? (
-              <Check className="h-3 w-3 text-green-600" />
-            ) : (
-              <Copy className="h-3 w-3" />
-            )}
-          </Button>
-        </div>
-      );
+      return <IdCell id={row.original.id} />;
     },
     sortingFn: "text",
   },
@@ -184,7 +188,9 @@ export const createOrganizationColumns = (): ColumnDef<Organization>[] => [
 
       return (
         <div className="space-y-1">
-          <div className="text-sm font-medium">{subscription.product.name}</div>
+          <div className="text-sm font-medium">
+            {subscription.product?.name || "Produto não encontrado"}
+          </div>
           <Badge variant={getStatusVariant(subscription.status)}>
             {getStatusText(subscription.status)}
           </Badge>

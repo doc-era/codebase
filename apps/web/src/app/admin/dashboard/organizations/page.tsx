@@ -32,23 +32,6 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { createOrganizationColumns } from "@/components/admin/organizations/organization-columns";
 import { OrganizationFilters } from "@/components/admin/organizations/organization-filters";
 
-type Organization = {
-  id: string;
-  name: string;
-  isActive: boolean;
-  memberCount: number;
-  subscription?: {
-    id: string;
-    status: string;
-    product: {
-      id: string;
-      name: string;
-    };
-  };
-  createdAt: string;
-  updatedAt: string;
-};
-
 export default function OrganizationsListPage() {
   const router = useRouter();
   const { hasPermission, isLoading: permissionsLoading } =
