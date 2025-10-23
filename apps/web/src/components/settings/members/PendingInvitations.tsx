@@ -82,51 +82,107 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
 
   return (
     <>
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Email</TableHead>
-              <TableHead>Conjunto de Permissões</TableHead>
-              <TableHead>Convidado por</TableHead>
-              <TableHead>Data</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {invitations.map((invitation) => (
-              <TableRow key={invitation.id}>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium">{invitation.email}</span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="secondary">
-                    {invitation.permissionSet.name}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  {invitation.invitedBy.firstName}{" "}
-                  {invitation.invitedBy.lastName}
-                </TableCell>
-                <TableCell>
-                  {new Date(invitation.createdAt).toLocaleDateString("pt-BR")}
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setCancellingId(invitation.id)}
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </TableCell>
+      {/* Desktop: Table */}
+      <div className="hidden @[900px]:block">
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Email</TableHead>
+                <TableHead>Conjunto de Permissões</TableHead>
+                <TableHead>Convidado por</TableHead>
+                <TableHead>Data</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {invitations.map((invitation) => (
+                <TableRow key={invitation.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-muted-foreground" />
+                      <span className="font-medium">{invitation.email}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">
+                      {invitation.permissionSet.name}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {invitation.invitedBy.firstName}{" "}
+                    {invitation.invitedBy.lastName}
+                  </TableCell>
+                  <TableCell>
+                    {new Date(invitation.createdAt).toLocaleDateString("pt-BR")}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCancellingId(invitation.id)}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      {/* Mobile: Cards */}
+      <div className="@[900px]:hidden space-y-3">
+        {invitations.map((invitation) => (
+          <div key={invitation.id} className="border rounded-lg p-4 space-y-3">
+            <div className="flex items-start justify-between">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <Mail className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-medium truncate">
+                    {invitation.email}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    Convidado por:
+                  </span>
+                  <span className="text-sm">
+                    {invitation.invitedBy.firstName}{" "}
+                    {invitation.invitedBy.lastName}
+                  </span>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCancellingId(invitation.id)}
+                className="ml-2"
+              >
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">
+                  Permissões:
+                </span>
+                <Badge variant="secondary" className="text-xs">
+                  {invitation.permissionSet.name}
+                </Badge>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Data:</span>
+                <span className="text-sm">
+                  {new Date(invitation.createdAt).toLocaleDateString("pt-BR")}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
 
       <AlertDialog

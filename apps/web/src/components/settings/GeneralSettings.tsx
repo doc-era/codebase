@@ -59,10 +59,12 @@ export function GeneralSettings() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 @[600px]:space-y-6 min-w-0 overflow-x-hidden">
       <div>
-        <h2 className="text-2xl font-bold">Configurações Gerais</h2>
-        <p className="text-muted-foreground">
+        <h2 className="text-xl @[600px]:text-2xl font-bold">
+          Configurações Gerais
+        </h2>
+        <p className="text-sm text-muted-foreground">
           Gerencie as informações básicas da sua organização
         </p>
       </div>

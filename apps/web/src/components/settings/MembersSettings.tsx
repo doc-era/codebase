@@ -35,18 +35,22 @@ export function MembersSettings() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 @container min-w-0 overflow-x-hidden">
+      <div className="flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Membros</h2>
-          <p className="text-muted-foreground">
+          <h2 className="text-xl @[600px]:text-2xl font-bold">Membros</h2>
+          <p className="text-sm text-muted-foreground">
             Gerencie os membros da sua organização e suas funções
           </p>
         </div>
         {hasInvitePermission && (
-          <Button onClick={() => setInviteDialogOpen(true)}>
+          <Button
+            onClick={() => setInviteDialogOpen(true)}
+            className="w-full @[600px]:w-auto"
+          >
             <UserPlus className="mr-2 h-4 w-4" />
-            Convidar Membro
+            <span className="hidden @[600px]:inline">Convidar Membro</span>
+            <span className="@[600px]:hidden">Convidar</span>
           </Button>
         )}
       </div>
@@ -55,24 +59,28 @@ export function MembersSettings() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Convites Pendentes</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-base @[600px]:text-lg">
+            Convites Pendentes
+          </CardTitle>
+          <CardDescription className="text-sm">
             Convites que foram enviados mas ainda não foram aceitos
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-3 @[600px]:p-6">
           <PendingInvitations orgId={currentOrganization.id} />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Membros Ativos</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-base @[600px]:text-lg">
+            Membros Ativos
+          </CardTitle>
+          <CardDescription className="text-sm">
             Usuários que fazem parte desta organização
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-3 @[600px]:p-6">
           <MembersTable orgId={currentOrganization.id} />
         </CardContent>
       </Card>

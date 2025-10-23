@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Settings, Users, Shield, CreditCard } from "lucide-react";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const settingsSections = [
   {
@@ -41,6 +42,7 @@ export default function SettingsLayout({
 }) {
   const params = useParams();
   const pathname = usePathname();
+  const router = useRouter();
   const orgId = params.orgId as string;
 
   const isActive = (sectionId: string) => {
@@ -51,18 +53,62 @@ export default function SettingsLayout({
     );
   };
 
+  // Determinar seção atual baseado na URL
+  const currentSection = pathname.split("/").pop() || "general";
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 @container overflow-x-hidden">
       <div>
-        <h1 className="text-3xl font-bold">Configurações</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl @[600px]:text-3xl font-bold">Configurações</h1>
+        <p className="text-sm text-muted-foreground">
           Gerencie as configurações e preferências da sua organização
         </p>
       </div>
 
       <Separator />
 
-      <div className="flex gap-6">
+      {/* Mobile: Tabs para navegação */}
+      <div className="@[900px]:hidden">
+        <Tabs value={currentSection} className="w-full">
+          <TabsList className="grid w-full grid-cols-2 @[600px]:grid-cols-4 h-auto p-1">
+            {settingsSections.map((section) => {
+              const NavItem = (
+                <TabsTrigger
+                  key={section.id}
+                  value={section.id}
+                  onClick={() =>
+                    router.push(`/dashboard/${orgId}/settings/${section.id}`)
+                  }
+                  className="flex flex-col items-center gap-1 py-3 px-2 h-auto min-h-[60px] @[600px]:flex-row @[600px]:gap-2 @[600px]:py-2 @[600px]:min-h-auto"
+                >
+                  <section.icon className="h-5 w-5 @[600px]:h-4 @[600px]:w-4" />
+                  <span className="text-xs font-medium @[600px]:text-sm @[700px]:text-base">
+                    {section.label}
+                  </span>
+                </TabsTrigger>
+              );
+
+              if (section.permission) {
+                return (
+                  <OrganizationPermissionGuard
+                    key={section.id}
+                    permission={section.permission}
+                  >
+                    {NavItem}
+                  </OrganizationPermissionGuard>
+                );
+              }
+
+              return NavItem;
+            })}
+          </TabsList>
+        </Tabs>
+
+        <div className="mt-6 min-w-0">{children}</div>
+      </div>
+
+      {/* Desktop: Sidebar + Content */}
+      <div className="hidden @[900px]:flex gap-6">
         {/* Sidebar de navegação */}
         <nav className="w-56 flex-shrink-0">
           <div className="space-y-1">

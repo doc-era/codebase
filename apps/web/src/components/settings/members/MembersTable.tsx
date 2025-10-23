@@ -199,121 +199,213 @@ export function MembersTable({ orgId }: MembersTableProps) {
         </Select>
       </div>
 
-      {/* Table */}
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>
-                <Button
-                  variant="ghost"
-                  className="h-auto p-0 hover:bg-transparent font-semibold"
-                  onClick={() => handleSort("firstName")}
-                >
-                  Nome
-                  {getSortIcon("firstName")}
-                </Button>
-              </TableHead>
-              <TableHead>
-                <Button
-                  variant="ghost"
-                  className="h-auto p-0 hover:bg-transparent font-semibold"
-                  onClick={() => handleSort("email")}
-                >
-                  Email
-                  {getSortIcon("email")}
-                </Button>
-              </TableHead>
-              <TableHead>Permissões</TableHead>
-              <TableHead>
-                <Button
-                  variant="ghost"
-                  className="h-auto p-0 hover:bg-transparent font-semibold"
-                  onClick={() => handleSort("joinedAt")}
-                >
-                  Data de Entrada
-                  {getSortIcon("joinedAt")}
-                </Button>
-              </TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
+      {/* Desktop: Table */}
+      <div className="hidden @[900px]:block">
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={6} className="h-32">
-                  <div className="flex items-center justify-center">
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                  </div>
-                </TableCell>
+                <TableHead>
+                  <Button
+                    variant="ghost"
+                    className="h-auto p-0 hover:bg-transparent font-semibold"
+                    onClick={() => handleSort("firstName")}
+                  >
+                    Nome
+                    {getSortIcon("firstName")}
+                  </Button>
+                </TableHead>
+                <TableHead>
+                  <Button
+                    variant="ghost"
+                    className="h-auto p-0 hover:bg-transparent font-semibold"
+                    onClick={() => handleSort("email")}
+                  >
+                    Email
+                    {getSortIcon("email")}
+                  </Button>
+                </TableHead>
+                <TableHead>Permissões</TableHead>
+                <TableHead>
+                  <Button
+                    variant="ghost"
+                    className="h-auto p-0 hover:bg-transparent font-semibold"
+                    onClick={() => handleSort("joinedAt")}
+                  >
+                    Data de Entrada
+                    {getSortIcon("joinedAt")}
+                  </Button>
+                </TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
               </TableRow>
-            ) : members.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="h-32">
-                  <div className="flex flex-col items-center justify-center text-center">
-                    <div className="rounded-full bg-muted p-3 mb-4">
-                      <Users className="h-6 w-6 text-muted-foreground" />
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-32">
+                    <div className="flex items-center justify-center">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
-                    <h3 className="text-lg font-semibold mb-1">
-                      Nenhum membro encontrado
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      {search || isActive !== undefined || permissionSetId
-                        ? "Tente ajustar os filtros"
-                        : "Convide membros para começar"}
-                    </p>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ) : (
-              members.map((member) => (
-                <TableRow key={member.id}>
-                  <TableCell className="font-medium">
-                    {member.user.firstName} {member.user.lastName}
-                  </TableCell>
-                  <TableCell>{member.user.email}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {member.permissionSets.map((set) => (
-                        <Badge key={set.id} variant="secondary">
-                          {set.name}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {new Date(member.joinedAt).toLocaleDateString("pt-BR")}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={member.isActive ? "default" : "secondary"}>
-                      {member.isActive ? "Ativo" : "Inativo"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <OrganizationPermissionGuard permission={"members.edit"}>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => handleManagePermissions(member)}
-                          >
-                            <Shield className="mr-2 h-4 w-4" />
-                            Gerenciar Permissões
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </OrganizationPermissionGuard>
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : members.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-32">
+                    <div className="flex flex-col items-center justify-center text-center">
+                      <div className="rounded-full bg-muted p-3 mb-4">
+                        <Users className="h-6 w-6 text-muted-foreground" />
+                      </div>
+                      <h3 className="text-lg font-semibold mb-1">
+                        Nenhum membro encontrado
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        {search || isActive !== undefined || permissionSetId
+                          ? "Tente ajustar os filtros"
+                          : "Convide membros para começar"}
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                members.map((member) => (
+                  <TableRow key={member.id}>
+                    <TableCell className="font-medium">
+                      {member.user.firstName} {member.user.lastName}
+                    </TableCell>
+                    <TableCell>{member.user.email}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {member.permissionSets.map((set) => (
+                          <Badge key={set.id} variant="secondary">
+                            {set.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {new Date(member.joinedAt).toLocaleDateString("pt-BR")}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={member.isActive ? "default" : "secondary"}
+                      >
+                        {member.isActive ? "Ativo" : "Inativo"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <OrganizationPermissionGuard permission={"members.edit"}>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => handleManagePermissions(member)}
+                            >
+                              <Shield className="mr-2 h-4 w-4" />
+                              Gerenciar Permissões
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </OrganizationPermissionGuard>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      {/* Mobile: Cards */}
+      <div className="@[900px]:hidden space-y-3">
+        {isLoading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : members.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="rounded-full bg-muted p-3 mb-4">
+              <Users className="h-6 w-6 text-muted-foreground" />
+            </div>
+            <h3 className="text-lg font-semibold mb-1">
+              Nenhum membro encontrado
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {search || isActive !== undefined || permissionSetId
+                ? "Tente ajustar os filtros"
+                : "Convide membros para começar"}
+            </p>
+          </div>
+        ) : (
+          members.map((member) => (
+            <div key={member.id} className="border rounded-lg p-4 space-y-3">
+              <div className="flex items-start justify-between">
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">
+                    {member.user.firstName} {member.user.lastName}
+                  </p>
+                  <p className="text-sm text-muted-foreground truncate">
+                    {member.user.email}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 ml-2">
+                  <Badge variant={member.isActive ? "default" : "secondary"}>
+                    {member.isActive ? "Ativo" : "Inativo"}
+                  </Badge>
+                  <OrganizationPermissionGuard permission={"members.edit"}>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => handleManagePermissions(member)}
+                        >
+                          <Shield className="mr-2 h-4 w-4" />
+                          Gerenciar Permissões
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </OrganizationPermissionGuard>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    Permissões:
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {member.permissionSets.map((set) => (
+                      <Badge
+                        key={set.id}
+                        variant="secondary"
+                        className="text-xs"
+                      >
+                        {set.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    Entrada:
+                  </span>
+                  <span className="text-sm">
+                    {new Date(member.joinedAt).toLocaleDateString("pt-BR")}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
       </div>
 
       {/* Pagination */}
