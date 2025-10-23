@@ -46,7 +46,6 @@ export default function Home() {
     trackDemoClick,
     trackTrialStart,
     trackFeatureTabClick,
-    trackFeatureView,
     trackPricingView,
     trackFooterLinkClick,
   } = useGoogleAnalytics();

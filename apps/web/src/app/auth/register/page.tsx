@@ -44,7 +44,6 @@ export default function RegisterPage() {
     trackRegisterSubmit,
     trackRegisterSuccess,
     trackRegisterError,
-    trackTermsView,
   } = useGoogleAnalytics();
 
   const invitationToken = searchParams.get("invitation");
@@ -86,8 +85,10 @@ export default function RegisterPage() {
           setRegisteredEmail(data.email);
         }
       },
-      onError: (error: any) => {
-        trackRegisterError(error?.message || "Unknown error");
+      onError: (error: unknown) => {
+        const errorMessage =
+          error instanceof Error ? error.message : "Unknown error";
+        trackRegisterError(errorMessage);
       },
     });
   };

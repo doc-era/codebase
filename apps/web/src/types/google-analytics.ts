@@ -2,7 +2,7 @@
 
 export interface GAEvent {
   event_name: string;
-  parameters?: Record<string, any>;
+  parameters?: Record<string, unknown>;
 }
 
 // Conversion Events
@@ -58,70 +58,44 @@ export interface FeatureTabClickEvent {
   feature_name: string;
 }
 
-export interface PricingViewEvent {
-  // No additional parameters needed
-}
+export type PricingViewEvent = Record<string, never>;
 
-export interface TrialStartEvent {
-  // No additional parameters needed
-}
+export type TrialStartEvent = Record<string, never>;
 
-export interface DemoClickEvent {
-  // No additional parameters needed
-}
+export type DemoClickEvent = Record<string, never>;
 
 export interface FooterLinkClickEvent {
   link_name: string;
 }
 
 // Authentication Events
-export interface LoginStartEvent {
-  // No additional parameters needed
-}
+export type LoginStartEvent = Record<string, never>;
 
-export interface LoginSubmitEvent {
-  // No additional parameters needed
-}
+export type LoginSubmitEvent = Record<string, never>;
 
-export interface LoginSuccessEvent {
-  // No additional parameters needed
-}
+export type LoginSuccessEvent = Record<string, never>;
 
 export interface LoginErrorEvent {
   error_code?: string;
 }
 
-export interface RegisterStartEvent {
-  // No additional parameters needed
-}
+export type RegisterStartEvent = Record<string, never>;
 
-export interface RegisterSubmitEvent {
-  // No additional parameters needed
-}
+export type RegisterSubmitEvent = Record<string, never>;
 
-export interface RegisterSuccessEvent {
-  // No additional parameters needed
-}
+export type RegisterSuccessEvent = Record<string, never>;
 
 export interface RegisterErrorEvent {
   error_code?: string;
 }
 
-export interface ForgotPasswordClickEvent {
-  // No additional parameters needed
-}
+export type ForgotPasswordClickEvent = Record<string, never>;
 
-export interface TermsViewEvent {
-  // No additional parameters needed
-}
+export type TermsViewEvent = Record<string, never>;
 
-export interface EmailConfirmationViewEvent {
-  // No additional parameters needed
-}
+export type EmailConfirmationViewEvent = Record<string, never>;
 
-export interface EmailConfirmationSuccessEvent {
-  // No additional parameters needed
-}
+export type EmailConfirmationSuccessEvent = Record<string, never>;
 
 export interface EmailConfirmationErrorEvent {
   error_code?: string;
@@ -150,17 +124,13 @@ export interface DocumentDeleteEvent {
 }
 
 // Organization Events
-export interface OrganizationCreateEvent {
-  // No additional parameters needed
-}
+export type OrganizationCreateEvent = Record<string, never>;
 
 export interface OrganizationSwitchEvent {
   organization_id?: string;
 }
 
-export interface UserInviteEvent {
-  // No additional parameters needed
-}
+export type UserInviteEvent = Record<string, never>;
 
 // Error Tracking Events
 export interface ErrorEvent {
@@ -284,14 +254,10 @@ export interface SupportTicketEvent {
   priority?: string;
 }
 
-export interface SupportChatEvent {
-  // No additional parameters needed
-}
+export type SupportChatEvent = Record<string, never>;
 
 // Onboarding Events
-export interface OnboardingStartEvent {
-  // No additional parameters needed
-}
+export type OnboardingStartEvent = Record<string, never>;
 
 export interface OnboardingCompleteEvent {
   steps_completed: number;

@@ -74,8 +74,10 @@ export default function LoginPage() {
           router.push("/dashboard");
         }
       },
-      onError: (error: any) => {
-        trackLoginError(error?.message || "Unknown error");
+      onError: (error: unknown) => {
+        const errorMessage =
+          error instanceof Error ? error.message : "Unknown error";
+        trackLoginError(errorMessage);
       },
     });
   };

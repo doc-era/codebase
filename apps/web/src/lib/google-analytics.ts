@@ -1,7 +1,7 @@
 import { sendGAEvent } from "@next/third-parties/google";
 
 // Helper function to set user properties
-export const setUserProperties = (properties: Record<string, any>) => {
+export const setUserProperties = (properties: Record<string, unknown>) => {
   sendGAEvent("config", "GA_MEASUREMENT_ID", {
     custom_map: properties,
   });
