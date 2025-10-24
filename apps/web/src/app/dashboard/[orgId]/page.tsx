@@ -31,12 +31,12 @@ export default function DashboardPage() {
   const overdueCount = overdueDates?.dates?.length || 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 @container">
       {/* Header com Quick Actions */}
       <DashboardHeader overdueCount={overdueCount} />
 
       {/* Grid de Estatísticas (4 cards) */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 @[600px]:grid-cols-2 @[900px]:grid-cols-4">
         <StatCard
           icon={FileText}
           title="Documentos"
@@ -69,7 +69,7 @@ export default function DashboardPage() {
       <ImportantDatesCalendar />
 
       {/* Grid 2 colunas */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 @[900px]:grid-cols-2">
         {/* Coluna Esquerda */}
         <div className="space-y-4">
           <OverdueDatesCard />

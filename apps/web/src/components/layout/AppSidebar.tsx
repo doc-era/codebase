@@ -64,17 +64,17 @@ export function AppSidebar() {
         <OrganizationSwitcher />
       </SidebarHeader>
 
-      <ScrollArea className="h-[calc(100dvh-4rem)] group-data-[collapsible=icon]:h-[calc(100dvh-3.375rem)]">
+      <ScrollArea className="h-[calc(100dvh-4rem)] group-data-[collapsible=icon]:h-[calc(100dvh-3.5rem)]">
         <SidebarContent>
           <SidebarGroup>
             <SidebarGroupLabel className="group-data-[collapsible=icon]:opacity-100 group-data-[state=collapsed]:mb-2">
               <hr className="hidden w-full group-data-[state=collapsed]:block" />
-              <span className="group-data-[state=collapsed]:hidden">
+              <span className="group-data-[state=collapsed]:hidden text-sm font-medium">
                 Navegação
               </span>
             </SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu className="group-data-[state=collapsed]:gap-0.5">
+              <SidebarMenu className="group-data-[state=collapsed]:gap-1">
                 {navItems.map((item) => {
                   const href = item.href(orgId);
                   const NavItem = (
@@ -82,7 +82,20 @@ export function AppSidebar() {
                       <SidebarMenuButton
                         asChild
                         isActive={isActive(href)}
-                        className="group-data-[state=collapsed]:h-auto group-data-[state=collapsed]:w-14 group-data-[state=collapsed]:flex-col group-data-[state=collapsed]:gap-2.5 group-data-[state=collapsed]:px-0 group-data-[state=collapsed]:py-3 [&>svg]:group-data-[state=collapsed]:size-5 [&>span]:group-data-[state=collapsed]:text-xs"
+                        className="
+                          h-11 gap-3
+                          group-data-[state=collapsed]:h-auto 
+                          group-data-[state=collapsed]:w-14 
+                          group-data-[state=collapsed]:flex-col 
+                          group-data-[state=collapsed]:gap-1.5 
+                          group-data-[state=collapsed]:px-0 
+                          group-data-[state=collapsed]:py-3
+                          [&>svg]:size-5
+                          [&>svg]:group-data-[state=collapsed]:size-6
+                          [&>span]:text-sm
+                          [&>span]:font-medium
+                          [&>span]:group-data-[state=collapsed]:text-xs
+                        "
                       >
                         <Link href={href}>
                           <item.icon />
