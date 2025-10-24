@@ -96,37 +96,33 @@ export class LoginUseCase implements IUseCase<Params, Response> {
       // Increment failed login attempts
       await this.userModel.increment('failedLoginAttempts', {
         where: { id: user.id },
+        transaction,
       });
 
       // Lock account if too many failed attempts
       if (user.failedLoginAttempts >= 5) {
         const lockUntil = new Date();
         lockUntil.setMinutes(lockUntil.getMinutes() + 30);
+
         await this.userModel.update(
           { lockedUntil: lockUntil },
           { where: { id: user.id }, transaction },
         );
       }
 
+      await transaction.commit();
+
       throw new UnauthorizedException('Email ou senha inválidos');
     }
 
-    // Reset failed login attempts on successful login
-    if (user.failedLoginAttempts > 0) {
-      await this.userModel.update(
-        {
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-          lastLoginAt: new Date(),
-        },
-        { where: { id: user.id }, transaction },
-      );
-    } else {
-      await this.userModel.update(
-        { lastLoginAt: new Date() },
-        { where: { id: user.id }, transaction },
-      );
-    }
+    await this.userModel.update(
+      {
+        lastLoginAt: new Date(),
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      },
+      { where: { id: user.id }, transaction },
+    );
 
     // Generate JWT token
     const payload = {

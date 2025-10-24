@@ -42,7 +42,7 @@ export class ForgotPasswordUseCase implements IUseCase<Params, Response> {
 
     // Find user by email
     const user = await this.userModel.findOne({
-      where: { email },
+      where: { email: email.toLowerCase() },
       transaction,
     });
 
@@ -84,7 +84,7 @@ export class ForgotPasswordUseCase implements IUseCase<Params, Response> {
     transaction.afterCommit(async () => {
       try {
         const frontendUrl =
-          this.configService.getOrThrow<string>('frontendUrl');
+          this.configService.getOrThrow<string>('FRONTEND_URL');
         const resetLink = `${frontendUrl}/auth/reset-password?token=${resetToken}`;
 
         await this.resetPasswordEmailUseCase.execute({

@@ -1,0 +1,347 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AppModule } from '../../../../../app.module';
+import { ResendVerificationEmailUseCase } from './resend-verification-email.useCase';
+import { Sequelize } from 'sequelize-typescript';
+import User from '../../../../../database/models/user.model';
+import { createUser } from '../../../../../../tests/factories/user.factory';
+import { randomUUID } from 'node:crypto';
+
+describe('ResendVerificationEmailUseCase', () => {
+  let module: TestingModule;
+  let resendVerificationEmailUseCase: ResendVerificationEmailUseCase;
+  let sequelize: Sequelize;
+  let userModel: typeof User;
+
+  // Helper for unique emails
+  const generateUniqueEmail = (prefix: string = 'test') =>
+    `${prefix}-${randomUUID()}@example.com`;
+
+  beforeEach(async () => {
+    module = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    resendVerificationEmailUseCase = module.get<ResendVerificationEmailUseCase>(
+      ResendVerificationEmailUseCase,
+    );
+    sequelize = module.get<Sequelize>(Sequelize);
+    userModel = sequelize.models.User as typeof User;
+  });
+
+  afterEach(async () => {
+    await module.close();
+  });
+
+  describe('Success Cases', () => {
+    it('should generate new verification token', async () => {
+      const email = generateUniqueEmail('new-token');
+
+      const user = await createUser({
+        data: {
+          email,
+          emailVerifiedAt: null,
+          emailVerificationToken: null,
+          emailVerificationExpiresAt: null,
+        },
+      });
+
+      const params = {
+        email,
+      };
+
+      const result = await resendVerificationEmailUseCase.execute(params);
+
+      expect(result).toMatchObject({
+        message: 'Email de verificação enviado com sucesso',
+      });
+
+      // Verify user was updated with new token
+      const updatedUser = await userModel.findByPk(user.id);
+      expect(updatedUser?.emailVerificationToken).toBeDefined();
+      expect(updatedUser?.emailVerificationToken).toMatch(/^[a-zA-Z0-9]+$/);
+    });
+
+    it('should set new expiry to 24h', async () => {
+      const email = generateUniqueEmail('expiry');
+
+      const user = await createUser({
+        data: {
+          email,
+          emailVerifiedAt: null,
+          emailVerificationToken: null,
+          emailVerificationExpiresAt: null,
+        },
+      });
+
+      const beforeRequest = new Date();
+
+      const params = {
+        email,
+      };
+
+      await resendVerificationEmailUseCase.execute(params);
+      const afterRequest = new Date();
+
+      const updatedUser = await userModel.findByPk(user.id);
+      expect(updatedUser?.emailVerificationExpiresAt).toBeDefined();
+
+      // Should expire approximately 24 hours from now
+      const expectedMin = new Date(
+        beforeRequest.getTime() + 24 * 60 * 60 * 1000 - 1000,
+      );
+      const expectedMax = new Date(
+        afterRequest.getTime() + 24 * 60 * 60 * 1000 + 1000,
+      );
+
+      expect(updatedUser?.emailVerificationExpiresAt).toBeAfter(expectedMin);
+      expect(updatedUser?.emailVerificationExpiresAt).toBeBefore(expectedMax);
+    });
+
+    it('should update user with new token', async () => {
+      const email = generateUniqueEmail('update-user');
+      const oldToken = 'old-token-123';
+      const oldExpiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+
+      const user = await createUser({
+        data: {
+          email,
+          emailVerifiedAt: null,
+          emailVerificationToken: oldToken,
+          emailVerificationExpiresAt: oldExpiry,
+        },
+      });
+
+      const params = {
+        email,
+      };
+
+      await resendVerificationEmailUseCase.execute(params);
+
+      const updatedUser = await userModel.findByPk(user.id);
+      expect(updatedUser?.emailVerificationToken).toBeDefined();
+      expect(updatedUser?.emailVerificationToken).not.toBe(oldToken);
+      expect(updatedUser?.emailVerificationExpiresAt).toBeDefined();
+      expect(updatedUser?.emailVerificationExpiresAt).not.toEqual(oldExpiry);
+    });
+  });
+
+  describe('Failure Cases', () => {
+    it('should throw error for non-existent email', async () => {
+      const params = {
+        email: generateUniqueEmail('nonexistent'),
+      };
+
+      await expect(
+        resendVerificationEmailUseCase.execute(params),
+      ).rejects.toThrow('Usuário não encontrado');
+    });
+
+    it('should throw error if email already verified', async () => {
+      const email = generateUniqueEmail('already-verified');
+
+      await createUser({
+        data: {
+          email,
+          emailVerifiedAt: new Date(), // Already verified
+        },
+      });
+
+      const params = {
+        email,
+      };
+
+      await expect(
+        resendVerificationEmailUseCase.execute(params),
+      ).rejects.toThrow('Email já foi verificado');
+    });
+  });
+
+  describe('Edge Cases', () => {
+    it('should overwrite existing verification token', async () => {
+      const email = generateUniqueEmail('overwrite');
+      const oldToken = 'old-token-123';
+      const oldExpiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+
+      const user = await createUser({
+        data: {
+          email,
+          emailVerifiedAt: null,
+          emailVerificationToken: oldToken,
+          emailVerificationExpiresAt: oldExpiry,
+        },
+      });
+
+      const params = {
+        email,
+      };
+
+      await resendVerificationEmailUseCase.execute(params);
+
+      const updatedUser = await userModel.findByPk(user.id);
+      expect(updatedUser?.emailVerificationToken).toBeDefined();
+      expect(updatedUser?.emailVerificationToken).not.toBe(oldToken);
+      expect(updatedUser?.emailVerificationExpiresAt).toBeDefined();
+      expect(updatedUser?.emailVerificationExpiresAt).not.toEqual(oldExpiry);
+    });
+
+    it('should generate unique tokens for different requests', async () => {
+      const email = generateUniqueEmail('unique-tokens');
+
+      const user = await createUser({
+        data: {
+          email,
+          emailVerifiedAt: null,
+          emailVerificationToken: null,
+          emailVerificationExpiresAt: null,
+        },
+      });
+
+      const params = {
+        email,
+      };
+
+      // First request
+      await resendVerificationEmailUseCase.execute(params);
+      const firstToken = (await userModel.findByPk(user.id))
+        ?.emailVerificationToken;
+
+      // Second request
+      await resendVerificationEmailUseCase.execute(params);
+      const secondToken = (await userModel.findByPk(user.id))
+        ?.emailVerificationToken;
+
+      expect(firstToken).toBeDefined();
+      expect(secondToken).toBeDefined();
+      expect(firstToken).not.toBe(secondToken);
+    });
+
+    it('should verify expiry is exactly 24h from now', async () => {
+      const email = generateUniqueEmail('exact-expiry');
+
+      const user = await createUser({
+        data: {
+          email,
+          emailVerifiedAt: null,
+          emailVerificationToken: null,
+          emailVerificationExpiresAt: null,
+        },
+      });
+
+      const beforeRequest = new Date();
+
+      const params = {
+        email,
+      };
+
+      await resendVerificationEmailUseCase.execute(params);
+      const afterRequest = new Date();
+
+      const updatedUser = await userModel.findByPk(user.id);
+      const expiry = updatedUser?.emailVerificationExpiresAt!;
+
+      // Should be approximately 24 hours from execution time
+      const expectedMin = new Date(
+        beforeRequest.getTime() + 24 * 60 * 60 * 1000 - 1000,
+      );
+      const expectedMax = new Date(
+        afterRequest.getTime() + 24 * 60 * 60 * 1000 + 1000,
+      );
+
+      expect(expiry).toBeAfter(expectedMin);
+      expect(expiry).toBeBefore(expectedMax);
+    });
+
+    it('should handle user with existing verification token', async () => {
+      const email = generateUniqueEmail('existing-token');
+      const existingToken = 'existing-token-123';
+      const existingExpiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+
+      const user = await createUser({
+        data: {
+          email,
+          emailVerifiedAt: null,
+          emailVerificationToken: existingToken,
+          emailVerificationExpiresAt: existingExpiry,
+        },
+      });
+
+      const params = {
+        email,
+      };
+
+      await resendVerificationEmailUseCase.execute(params);
+
+      const updatedUser = await userModel.findByPk(user.id);
+      expect(updatedUser?.emailVerificationToken).toBeDefined();
+      expect(updatedUser?.emailVerificationToken).not.toBe(existingToken);
+      expect(updatedUser?.emailVerificationExpiresAt).toBeDefined();
+      expect(updatedUser?.emailVerificationExpiresAt).not.toEqual(
+        existingExpiry,
+      );
+    });
+
+    it('should handle case-sensitive email matching', async () => {
+      const email = 'Test@Example.com';
+      const lowerEmail = 'test@example.com';
+
+      const user = await createUser({
+        data: {
+          email: lowerEmail,
+          emailVerifiedAt: null,
+          emailVerificationToken: null,
+          emailVerificationExpiresAt: null,
+        },
+      });
+
+      const params = {
+        email, // Different case
+      };
+
+      // Should not find user due to case sensitivity
+      await expect(
+        resendVerificationEmailUseCase.execute(params),
+      ).rejects.toThrow('Usuário não encontrado');
+    });
+
+    it('should handle empty email gracefully', async () => {
+      const params = {
+        email: '',
+      };
+
+      await expect(
+        resendVerificationEmailUseCase.execute(params),
+      ).rejects.toThrow('Usuário não encontrado');
+    });
+
+    it('should handle user with expired verification token', async () => {
+      const email = generateUniqueEmail('expired-token');
+      const expiredToken = 'expired-token-123';
+      const expiredExpiry = new Date(Date.now() - 24 * 60 * 60 * 1000); // 24 hours ago
+
+      const user = await createUser({
+        data: {
+          email,
+          emailVerifiedAt: null,
+          emailVerificationToken: expiredToken,
+          emailVerificationExpiresAt: expiredExpiry,
+        },
+      });
+
+      const params = {
+        email,
+      };
+
+      const result = await resendVerificationEmailUseCase.execute(params);
+
+      expect(result).toMatchObject({
+        message: 'Email de verificação enviado com sucesso',
+      });
+
+      const updatedUser = await userModel.findByPk(user.id);
+      expect(updatedUser?.emailVerificationToken).toBeDefined();
+      expect(updatedUser?.emailVerificationToken).not.toBe(expiredToken);
+      expect(updatedUser?.emailVerificationExpiresAt).toBeDefined();
+      expect(updatedUser?.emailVerificationExpiresAt).toBeAfter(new Date());
+    });
+  });
+});

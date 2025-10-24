@@ -14,8 +14,8 @@ import OrganizationMemberPermissionSet from '../../../../../database/models/orga
 import Subscription from '../../../../../database/models/subscription.model';
 import { InvitationStatus } from '../../../../../database/models/organization-invitation.model';
 import * as bcrypt from 'bcrypt';
-import { randomUUID } from 'node:crypto';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 
 describe('RegisterUseCase', () => {
   let module: TestingModule;
@@ -28,10 +28,6 @@ describe('RegisterUseCase', () => {
   let organizationMemberPermissionSetModel: typeof OrganizationMemberPermissionSet;
   let subscriptionModel: typeof Subscription;
   let sequelize: Sequelize;
-
-  // Helper function to generate unique emails
-  const generateUniqueEmail = (prefix: string = 'test') =>
-    `${prefix}-${randomUUID()}@example.com`;
 
   beforeEach(async () => {
     module = await Test.createTestingModule({
