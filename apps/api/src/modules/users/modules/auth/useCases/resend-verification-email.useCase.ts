@@ -51,7 +51,7 @@ export class ResendVerificationEmailUseCase
     // Find user by email
     const user = await this.userModel.findOne({
       where: {
-        email,
+        email: email.toLowerCase(),
       },
       transaction,
     });

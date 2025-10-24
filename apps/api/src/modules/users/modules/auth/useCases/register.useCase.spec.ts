@@ -180,7 +180,6 @@ describe('RegisterUseCase', () => {
 
         const member = await organizationMemberModel.findOne({
           where: { userId: user!.id },
-          logging: console.log,
         });
 
         const organization = await organizationModel.findOne({

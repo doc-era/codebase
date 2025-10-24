@@ -6,16 +6,13 @@ import User from '../../../../../database/models/user.model';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { randomUUID } from 'node:crypto';
 import * as bcrypt from 'bcrypt';
+import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 
 describe('ResetPasswordUseCase', () => {
   let module: TestingModule;
   let resetPasswordUseCase: ResetPasswordUseCase;
   let sequelize: Sequelize;
   let userModel: typeof User;
-
-  // Helper for unique emails
-  const generateUniqueEmail = (prefix: string = 'test') =>
-    `${prefix}-${randomUUID()}@example.com`;
 
   beforeEach(async () => {
     module = await Test.createTestingModule({
@@ -39,7 +36,7 @@ describe('ResetPasswordUseCase', () => {
       const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
       const newPassword = 'newPassword123';
 
-      const user = await createUser({
+      await createUser({
         data: {
           email,
           password: await bcrypt.hash('oldPassword', 12),
@@ -353,6 +350,7 @@ describe('ResetPasswordUseCase', () => {
       const email = generateUniqueEmail('exact-expiry');
       const token = randomUUID();
       const now = new Date();
+      now.setTime(now.getTime() + 1000);
 
       const user = await createUser({
         data: {

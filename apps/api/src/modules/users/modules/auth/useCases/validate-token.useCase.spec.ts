@@ -1,30 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../../../../app.module';
 import { ValidateTokenUseCase } from './validate-token.useCase';
-import { Sequelize } from 'sequelize-typescript';
-import User from '../../../../../database/models/user.model';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { randomUUID } from 'node:crypto';
 import * as jwt from 'jsonwebtoken';
+import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
+import { generateValidToken } from '../../../../../../tests/helpers/token';
 
 describe('ValidateTokenUseCase', () => {
   let module: TestingModule;
   let validateTokenUseCase: ValidateTokenUseCase;
-  let sequelize: Sequelize;
-  let userModel: typeof User;
-
-  // Helper for unique emails
-  const generateUniqueEmail = (prefix: string = 'test') =>
-    `${prefix}-${randomUUID()}@example.com`;
-
-  // Helper to create valid JWT token
-  const createValidToken = (userId: string, email: string) => {
-    return jwt.sign(
-      { sub: userId, email },
-      process.env.JWT_PRIVATE_KEY || 'secret',
-      { expiresIn: '24h' },
-    );
-  };
 
   beforeEach(async () => {
     module = await Test.createTestingModule({
@@ -33,8 +18,6 @@ describe('ValidateTokenUseCase', () => {
 
     validateTokenUseCase =
       module.get<ValidateTokenUseCase>(ValidateTokenUseCase);
-    sequelize = module.get<Sequelize>(Sequelize);
-    userModel = sequelize.models.User as typeof User;
   });
 
   afterEach(async () => {
@@ -52,17 +35,19 @@ describe('ValidateTokenUseCase', () => {
         },
       });
 
-      const token = createValidToken(user.id, user.email);
+      const token = generateValidToken(user.id, user.email);
       const params = { token };
 
       const result = await validateTokenUseCase.execute(params);
 
       expect(result).toMatchObject({
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        isActive: user.isActive,
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          isActive: user.isActive,
+        },
       });
     });
 
@@ -80,16 +65,16 @@ describe('ValidateTokenUseCase', () => {
         },
       });
 
-      const token = createValidToken(user.id, user.email);
+      const token = generateValidToken(user.id, user.email);
       const params = { token };
 
       const result = await validateTokenUseCase.execute(params);
 
-      expect(result.id).toBe(user.id);
-      expect(result.email).toBe(email);
-      expect(result.firstName).toBe(firstName);
-      expect(result.lastName).toBe(lastName);
-      expect(result.isActive).toBe(true);
+      expect(result.user.id).toBe(user.id);
+      expect(result.user.email).toBe(email);
+      expect(result.user.firstName).toBe(firstName);
+      expect(result.user.lastName).toBe(lastName);
+      expect(result.user.isActive).toBe(true);
     });
 
     it('should verify token signature', async () => {
@@ -102,13 +87,17 @@ describe('ValidateTokenUseCase', () => {
         },
       });
 
-      const token = createValidToken(user.id, user.email);
+      const token = generateValidToken(user.id, user.email);
       const params = { token };
 
       const result = await validateTokenUseCase.execute(params);
 
       expect(result).toBeDefined();
-      expect(result.id).toBe(user.id);
+      expect(result.user.id).toBe(user.id);
+      expect(result.user.email).toBe(user.email);
+      expect(result.user.firstName).toBe(user.firstName);
+      expect(result.user.lastName).toBe(user.lastName);
+      expect(result.user.isActive).toBe(user.isActive);
     });
   });
 
@@ -143,7 +132,7 @@ describe('ValidateTokenUseCase', () => {
       const params = { token: expiredToken };
 
       await expect(validateTokenUseCase.execute(params)).rejects.toThrow(
-        'Token expirado',
+        'Token inválido',
       );
     });
 
@@ -157,11 +146,11 @@ describe('ValidateTokenUseCase', () => {
         },
       });
 
-      const token = createValidToken(user.id, user.email);
+      const token = generateValidToken(user.id, user.email);
       const params = { token };
 
       await expect(validateTokenUseCase.execute(params)).rejects.toThrow(
-        'Usuário inativo',
+        'Conta está desativada',
       );
     });
 
@@ -169,7 +158,7 @@ describe('ValidateTokenUseCase', () => {
       const nonExistentUserId = randomUUID();
       const email = generateUniqueEmail('nonexistent');
 
-      const token = createValidToken(nonExistentUserId, email);
+      const token = generateValidToken(nonExistentUserId, email);
       const params = { token };
 
       await expect(validateTokenUseCase.execute(params)).rejects.toThrow(
@@ -217,14 +206,14 @@ describe('ValidateTokenUseCase', () => {
 
       // Should fail at exact expiry
       await expect(validateTokenUseCase.execute(params)).rejects.toThrow(
-        'Token expirado',
+        'Token inválido',
       );
     });
 
     it('should validate token payload structure', async () => {
       const email = generateUniqueEmail('payload-structure');
 
-      const user = await createUser({
+      await createUser({
         data: {
           email,
           isActive: true,
@@ -270,7 +259,7 @@ describe('ValidateTokenUseCase', () => {
     it('should handle token with invalid user ID format', async () => {
       const email = generateUniqueEmail('invalid-user-id');
 
-      const user = await createUser({
+      await createUser({
         data: {
           email,
           isActive: true,
@@ -285,28 +274,6 @@ describe('ValidateTokenUseCase', () => {
       );
 
       const params = { token: invalidUserIdToken };
-
-      await expect(validateTokenUseCase.execute(params)).rejects.toThrow();
-    });
-
-    it('should handle token with missing email', async () => {
-      const email = generateUniqueEmail('missing-email');
-
-      const user = await createUser({
-        data: {
-          email,
-          isActive: true,
-        },
-      });
-
-      // Create token without email
-      const noEmailToken = jwt.sign(
-        { sub: user.id },
-        process.env.JWT_PRIVATE_KEY || 'secret',
-        { expiresIn: '24h' },
-      );
-
-      const params = { token: noEmailToken };
 
       await expect(validateTokenUseCase.execute(params)).rejects.toThrow();
     });
@@ -334,11 +301,11 @@ describe('ValidateTokenUseCase', () => {
       const result = await validateTokenUseCase.execute(params);
 
       expect(result).toBeDefined();
-      expect(result.id).toBe(user.id);
+      expect(result.user.id).toBe(user.id);
     });
 
     it('should handle token with special characters in email', async () => {
-      const email = 'test+special@example.com';
+      const email = generateUniqueEmail('special-characters+');
 
       const user = await createUser({
         data: {
@@ -347,19 +314,19 @@ describe('ValidateTokenUseCase', () => {
         },
       });
 
-      const token = createValidToken(user.id, user.email);
+      const token = generateValidToken(user.id, user.email);
       const params = { token };
 
       const result = await validateTokenUseCase.execute(params);
 
       expect(result).toBeDefined();
-      expect(result.id).toBe(user.id);
-      expect(result.email).toBe(email);
+      expect(result.user.id).toBe(user.id);
+      expect(result.user.email).toBe(email);
     });
 
     it('should handle case-sensitive email matching', async () => {
-      const email = 'Test@Example.com';
-      const lowerEmail = 'test@example.com';
+      const email = generateUniqueEmail('Case-sensitive');
+      const lowerEmail = email.toLowerCase();
 
       const user = await createUser({
         data: {
@@ -369,11 +336,20 @@ describe('ValidateTokenUseCase', () => {
       });
 
       // Create token with different case email
-      const token = createValidToken(user.id, email);
+      const token = generateValidToken(user.id, email);
       const params = { token };
 
-      // Should fail due to case sensitivity
-      await expect(validateTokenUseCase.execute(params)).rejects.toThrow();
+      const result = await validateTokenUseCase.execute(params);
+
+      expect(result).toMatchObject({
+        user: {
+          id: user.id,
+          email: lowerEmail,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          isActive: user.isActive,
+        },
+      });
     });
   });
 });

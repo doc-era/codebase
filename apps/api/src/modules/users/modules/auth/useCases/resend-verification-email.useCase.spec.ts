@@ -4,17 +4,13 @@ import { ResendVerificationEmailUseCase } from './resend-verification-email.useC
 import { Sequelize } from 'sequelize-typescript';
 import User from '../../../../../database/models/user.model';
 import { createUser } from '../../../../../../tests/factories/user.factory';
-import { randomUUID } from 'node:crypto';
+import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 
 describe('ResendVerificationEmailUseCase', () => {
   let module: TestingModule;
   let resendVerificationEmailUseCase: ResendVerificationEmailUseCase;
   let sequelize: Sequelize;
   let userModel: typeof User;
-
-  // Helper for unique emails
-  const generateUniqueEmail = (prefix: string = 'test') =>
-    `${prefix}-${randomUUID()}@example.com`;
 
   beforeEach(async () => {
     module = await Test.createTestingModule({
@@ -281,10 +277,10 @@ describe('ResendVerificationEmailUseCase', () => {
     });
 
     it('should handle case-sensitive email matching', async () => {
-      const email = 'Test@Example.com';
-      const lowerEmail = 'test@example.com';
+      const email = generateUniqueEmail('Case-sensitive');
+      const lowerEmail = email.toLowerCase();
 
-      const user = await createUser({
+      await createUser({
         data: {
           email: lowerEmail,
           emailVerifiedAt: null,
@@ -297,10 +293,11 @@ describe('ResendVerificationEmailUseCase', () => {
         email, // Different case
       };
 
-      // Should not find user due to case sensitivity
-      await expect(
-        resendVerificationEmailUseCase.execute(params),
-      ).rejects.toThrow('Usuário não encontrado');
+      const result = await resendVerificationEmailUseCase.execute(params);
+
+      expect(result).toMatchObject({
+        message: 'Email de verificação enviado com sucesso',
+      });
     });
 
     it('should handle empty email gracefully', async () => {
