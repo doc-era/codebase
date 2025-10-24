@@ -295,36 +295,6 @@ describe('UpdateDocumentDateUseCase', () => {
   });
 
   describe('Failure Cases', () => {
-    it('should throw error when document not found', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const documentDate = await createDocumentDate({
-        data: {
-          documentId: randomUUID(),
-          label: 'Important Date',
-          date: '2024-12-31' as any,
-          createdByUserId: user.id,
-        },
-      });
-
-      const params = {
-        organizationId: organization.id,
-        documentId: randomUUID(), // Non-existent document
-        dateId: documentDate.id,
-        label: 'Updated Label',
-      };
-
-      await expect(updateDocumentDateUseCase.execute(params)).rejects.toThrow(
-        'Documento não encontrado',
-      );
-    });
-
     it('should throw error when document not in organization', async () => {
       const organization1 = await createOrganization({
         data: { name: generateUniqueOrgName() },

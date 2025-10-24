@@ -1,0 +1,743 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AppModule } from '../../../../../../app.module';
+import { CreateDocumentUseCase } from './create-document.useCase';
+import { Sequelize } from 'sequelize-typescript';
+import Document from '../../../../../../database/models/document.model';
+import DocumentVersion from '../../../../../../database/models/document-version.model';
+import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
+import DocumentDate from '../../../../../../database/models/document-date.model';
+import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
+import { createUser } from '../../../../../../../tests/factories/user.factory';
+import { createDocumentFolder } from '../../../../../../../tests/factories/documentFolder.factory';
+import { createOrganizationDepartment } from '../../../../../../../tests/factories/organizationDepartment.factory';
+import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
+import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
+import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
+import {
+  generateUniqueOrgName,
+  generateUniqueDepartmentName,
+} from '../../../../../../../tests/helpers/organization';
+import { randomUUID } from 'node:crypto';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
+
+describe('CreateDocumentUseCase', () => {
+  let module: TestingModule;
+  let createDocumentUseCase: CreateDocumentUseCase;
+  let sequelize: Sequelize;
+  let documentModel: typeof Document;
+  let versionModel: typeof DocumentVersion;
+  let documentDateModel: typeof DocumentDate;
+
+  beforeEach(async () => {
+    module = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    createDocumentUseCase = module.get<CreateDocumentUseCase>(
+      CreateDocumentUseCase,
+    );
+    sequelize = module.get<Sequelize>(Sequelize);
+    documentModel = sequelize.models.Document as typeof Document;
+    versionModel = sequelize.models.DocumentVersion as typeof DocumentVersion;
+    documentDateModel = sequelize.models.DocumentDate as typeof DocumentDate;
+  });
+
+  afterEach(async () => {
+    await module.close();
+  });
+
+  describe('Success Cases', () => {
+    it('should create document with minimal data (name only)', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentUseCase.execute(params);
+
+      expect(result).toMatchObject({
+        id: expect.any(String),
+        organizationId: organization.id,
+        folderId: null,
+        name: 'Test Document',
+        description: null,
+        createdByUserId: user.id,
+        departments: [],
+      });
+
+      // Verify document was created in database
+      const document = await documentModel.findByPk(result.id);
+      expect(document).toBeDefined();
+      expect(document?.name).toBe('Test Document');
+      expect(document?.description).toBeNull();
+      expect(document?.folderId).toBeNull();
+    });
+
+    it('should create document with description', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        description: 'Test document description',
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentUseCase.execute(params);
+
+      expect(result.description).toBe('Test document description');
+
+      const document = await documentModel.findByPk(result.id);
+      expect(document?.description).toBe('Test document description');
+    });
+
+    it('should create document in folder', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const folder = await createDocumentFolder({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Folder',
+          createdByUserId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        folderId: folder.id,
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentUseCase.execute(params);
+
+      expect(result.folderId).toBe(folder.id);
+
+      const document = await documentModel.findByPk(result.id);
+      expect(document?.folderId).toBe(folder.id);
+    });
+
+    it('should create document with departments', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const department1 = await createOrganizationDepartment({
+        data: {
+          name: generateUniqueDepartmentName('Department 1'),
+        },
+        organizationId: organization.id,
+      });
+
+      const department2 = await createOrganizationDepartment({
+        data: {
+          name: generateUniqueDepartmentName('Department 2'),
+        },
+        organizationId: organization.id,
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        departmentIds: [department1.id, department2.id],
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentUseCase.execute(params);
+
+      expect(result.departments).toHaveLength(2);
+      expect(result.departments.map((d) => d.id)).toContain(department1.id);
+      expect(result.departments.map((d) => d.id)).toContain(department2.id);
+
+      // Verify departments were associated
+      const document = await documentModel.findByPk(result.id, {
+        include: [
+          {
+            model: OrganizationDepartment,
+            as: 'departments',
+            through: { attributes: [] },
+          },
+        ],
+      });
+      expect(document?.departments).toHaveLength(2);
+    });
+
+    it('should create document with storage file', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          originalFilename: 'test.pdf',
+          mimeType: 'application/pdf',
+          size: 1024,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        storageFileId: storageFile.id,
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentUseCase.execute(params);
+
+      // Verify version was created
+      const version = await versionModel.findOne({
+        where: { documentId: result.id },
+      });
+      expect(version).toBeDefined();
+      expect(version?.versionNumber).toBe(1);
+      expect(version?.storageFileId).toBe(storageFile.id);
+    });
+
+    it('should create document with dates', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        dates: [
+          { label: 'Start Date', date: '2024-01-01' },
+          { label: 'End Date', date: '2024-12-31' },
+        ],
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentUseCase.execute(params);
+
+      // Verify dates were created
+      const dates = await documentDateModel.findAll({
+        where: { documentId: result.id },
+      });
+      expect(dates).toHaveLength(2);
+      expect(dates.map((d) => d.label)).toContain('Start Date');
+      expect(dates.map((d) => d.label)).toContain('End Date');
+      expect(dates.map((d) => d.date)).toContain('2024-01-01');
+      expect(dates.map((d) => d.date)).toContain('2024-12-31');
+    });
+
+    it('should create document with all fields', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const folder = await createDocumentFolder({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Folder',
+          createdByUserId: user.id,
+        },
+      });
+
+      const department = await createOrganizationDepartment({
+        data: {
+          name: generateUniqueDepartmentName('Department'),
+        },
+        organizationId: organization.id,
+      });
+
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          originalFilename: 'test.pdf',
+          mimeType: 'application/pdf',
+          size: 1024,
+        },
+      });
+
+      // Note: OCR scheduling is not tested in this test to avoid external dependencies
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        description: 'Test document description',
+        folderId: folder.id,
+        departmentIds: [department.id],
+        storageFileId: storageFile.id,
+        dates: [{ label: 'Important Date', date: '2024-06-15' }],
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentUseCase.execute(params);
+
+      expect(result).toMatchObject({
+        id: expect.any(String),
+        organizationId: organization.id,
+        folderId: folder.id,
+        name: 'Test Document',
+        description: 'Test document description',
+        createdByUserId: user.id,
+        departments: [{ id: department.id, name: department.name }],
+      });
+
+      // Verify all associations were created
+      const document = await documentModel.findByPk(result.id, {
+        include: [
+          {
+            model: OrganizationDepartment,
+            as: 'departments',
+            through: { attributes: [] },
+          },
+        ],
+      });
+
+      expect(document?.departments).toHaveLength(1);
+      expect(document?.departments[0].id).toBe(department.id);
+
+      // Verify version was created
+      const version = await versionModel.findOne({
+        where: { documentId: result.id },
+      });
+      expect(version).toBeDefined();
+
+      // Verify date was created
+      const dates = await documentDateModel.findAll({
+        where: { documentId: result.id },
+      });
+      expect(dates).toHaveLength(1);
+      expect(dates[0].label).toBe('Important Date');
+      expect(dates[0].date).toBe('2024-06-15');
+    });
+
+    it('should work with transaction', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const transaction = await sequelize.transaction();
+
+      try {
+        const params = {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: user.id,
+        };
+
+        const result = await createDocumentUseCase.execute(params, transaction);
+
+        expect(result).toBeDefined();
+        expect(result.name).toBe('Test Document');
+
+        await transaction.commit();
+      } catch (error) {
+        await transaction.rollback();
+        throw error;
+      }
+    });
+  });
+
+  describe('Failure Cases', () => {
+    it('should throw error when storage file not found', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        storageFileId: randomUUID(),
+        createdByUserId: user.id,
+      };
+
+      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('should throw error when folder not found', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        folderId: randomUUID(),
+        createdByUserId: user.id,
+      };
+
+      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('should throw error when folder in different organization', async () => {
+      const organization1 = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const organization2 = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization1.id,
+          userId: user.id,
+        },
+      });
+
+      const folder = await createDocumentFolder({
+        data: {
+          organizationId: organization2.id,
+          name: 'Test Folder',
+          createdByUserId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization1.id,
+        name: 'Test Document',
+        folderId: folder.id,
+        createdByUserId: user.id,
+      };
+
+      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('should throw error when invalid department IDs', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        departmentIds: [randomUUID(), randomUUID()],
+        createdByUserId: user.id,
+      };
+
+      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should throw error when some departments not found', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const department = await createOrganizationDepartment({
+        data: {
+          name: generateUniqueDepartmentName('Department'),
+        },
+        organizationId: organization.id,
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        departmentIds: [department.id, randomUUID()],
+        createdByUserId: user.id,
+      };
+
+      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
+  describe('Edge Cases', () => {
+    it('should create with empty departments array', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        departmentIds: [],
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentUseCase.execute(params);
+
+      expect(result.departments).toHaveLength(0);
+    });
+
+    it('should create with duplicate department IDs', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const department = await createOrganizationDepartment({
+        data: {
+          name: generateUniqueDepartmentName('Department'),
+        },
+        organizationId: organization.id,
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        departmentIds: [department.id, department.id],
+        createdByUserId: user.id,
+      };
+
+      // Should throw error for duplicate department IDs
+      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should create with multiple dates', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        dates: [
+          { label: 'Start Date', date: '2024-01-01' },
+          { label: 'Milestone 1', date: '2024-03-15' },
+          { label: 'Milestone 2', date: '2024-06-30' },
+          { label: 'End Date', date: '2024-12-31' },
+        ],
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentUseCase.execute(params);
+
+      const dates = await documentDateModel.findAll({
+        where: { documentId: result.id },
+      });
+      expect(dates).toHaveLength(4);
+      expect(dates.map((d) => d.label)).toEqual([
+        'Start Date',
+        'Milestone 1',
+        'Milestone 2',
+        'End Date',
+      ]);
+    });
+
+    it('should create document with storage file without OCR', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
+      });
+
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          originalFilename: 'test.pdf',
+          mimeType: 'application/pdf',
+          size: 1024,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        name: 'Test Document',
+        storageFileId: storageFile.id,
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentUseCase.execute(params);
+
+      // Verify version was created
+      const version = await versionModel.findOne({
+        where: { documentId: result.id },
+      });
+      expect(version).toBeDefined();
+      expect(version?.versionNumber).toBe(1);
+      expect(version?.storageFileId).toBe(storageFile.id);
+    });
+  });
+});

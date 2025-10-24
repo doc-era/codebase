@@ -11,7 +11,10 @@ import { seedDefaultProducts } from '../factories/product.factory';
 
 export default async () => {
   dotenv.config({
-    path: path.resolve(__dirname, '../../.env.test'),
+    path: path.resolve(
+      __dirname,
+      process.env.IS_CI ? '../../.env.ci' : '../../.env.test',
+    ),
     override: true,
   });
 
