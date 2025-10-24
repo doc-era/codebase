@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import DocumentDateNotification from '../../../../../../database/models/document-date-notification.model';
 import DocumentDate from '../../../../../../database/models/document-date.model';
@@ -22,6 +23,7 @@ export class DeleteDateNotificationUseCase
   implements IUseCase<Params, Response>
 {
   constructor(
+    private readonly sequelize: Sequelize,
     @InjectModel(DocumentDateNotification)
     private readonly notificationModel: typeof DocumentDateNotification,
     @InjectModel(DocumentDate)
@@ -34,6 +36,12 @@ export class DeleteDateNotificationUseCase
     params: Params,
     transaction?: Transaction,
   ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const { organizationId, documentId, dateId, notificationId } = params;
 
     // Validate document exists and belongs to organization

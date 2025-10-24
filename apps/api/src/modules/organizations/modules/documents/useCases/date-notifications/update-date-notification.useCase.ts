@@ -5,6 +5,7 @@ import DocumentDateNotification from '../../../../../../database/models/document
 import DocumentDate from '../../../../../../database/models/document-date.model';
 import Document from '../../../../../../database/models/document.model';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
+import { Sequelize } from 'sequelize-typescript';
 
 type Params = {
   organizationId: string;
@@ -28,6 +29,7 @@ export class UpdateDateNotificationUseCase
   implements IUseCase<Params, Response>
 {
   constructor(
+    private readonly sequelize: Sequelize,
     @InjectModel(DocumentDateNotification)
     private readonly notificationModel: typeof DocumentDateNotification,
     @InjectModel(DocumentDate)
@@ -40,6 +42,12 @@ export class UpdateDateNotificationUseCase
     params: Params,
     transaction?: Transaction,
   ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const {
       organizationId,
       documentId,
