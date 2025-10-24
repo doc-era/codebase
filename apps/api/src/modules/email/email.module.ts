@@ -16,8 +16,8 @@ import { OrganizationInvitationEmailUseCase } from './emails/organizationInvitat
       provide: 'SES_CLIENT',
       useFactory: (configService: ConfigService) => {
         if (
-          configService.get('env') === 'development' ||
-          configService.get('env') === 'test'
+          configService.get('NODE_ENV') === 'development' ||
+          configService.get('NODE_ENV') === 'test'
         ) {
           return new SESClient({
             region: 'us-east-1',

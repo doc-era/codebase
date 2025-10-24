@@ -25,11 +25,11 @@ import { TaskStatus } from '../../shared/enums/task-status.enum';
     },
     {
       name: 'scheduled_tasks_task_type_idx',
-      fields: ['taskType'],
+      fields: ['task_type'],
     },
     {
       name: 'scheduled_tasks_scheduled_at_idx',
-      fields: ['scheduledAt'],
+      fields: ['scheduled_at'],
     },
     {
       name: 'scheduled_tasks_priority_idx',
@@ -37,23 +37,23 @@ import { TaskStatus } from '../../shared/enums/task-status.enum';
     },
     {
       name: 'scheduled_tasks_worker_id_idx',
-      fields: ['workerId'],
+      fields: ['worker_id'],
     },
     {
       name: 'scheduled_tasks_created_by_idx',
-      fields: ['createdBy'],
+      fields: ['created_by'],
     },
     {
       name: 'scheduled_tasks_created_at_idx',
-      fields: ['createdAt'],
+      fields: ['created_at'],
     },
     {
       name: 'scheduled_tasks_claiming_idx',
-      fields: ['status', 'scheduledAt', 'priority'],
+      fields: ['status', 'scheduled_at', 'priority'],
     },
     {
       name: 'scheduled_tasks_worker_status_idx',
-      fields: ['workerId', 'status'],
+      fields: ['worker_id', 'status'],
     },
   ],
 })
@@ -62,10 +62,16 @@ export class ScheduledTask extends Model<ScheduledTask> {
   @Column({ type: DataType.UUID, defaultValue: DataType.UUIDV4 })
   id: string;
 
-  @Column({ field: 'task_type', type: 'task_type_enum' })
+  @Column({
+    field: 'task_type',
+    type: DataType.ENUM(...Object.values(TaskType)),
+  })
   taskType: TaskType;
 
-  @Column({ field: 'status', type: 'task_status_enum' })
+  @Column({
+    field: 'status',
+    type: DataType.ENUM(...Object.values(TaskStatus)),
+  })
   status: TaskStatus;
 
   @Column({ field: 'priority', type: DataType.INTEGER })

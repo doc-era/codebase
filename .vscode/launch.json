@@ -16,6 +16,19 @@
       "stopOnEntry": false,
       "console": "integratedTerminal",
       "cwd": "${workspaceFolder}/apps/api"
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "Debug Jest",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "test:debug"],
+      "autoAttachChildProcesses": true,
+      "restart": false,
+      "sourceMaps": true,
+      "stopOnEntry": false,
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}/apps/api"
     }
   ]
 }

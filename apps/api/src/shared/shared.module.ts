@@ -1,5 +1,4 @@
 import { Global, Module } from '@nestjs/common';
-import { ConfigService } from './config/config.service';
 import { EncryptTextUseCase } from './useCases/encryptText.useCase';
 import { DecryptTextUseCase } from './useCases/decryptText.useCase';
 import { GenerateRandomTokenUseCase } from './useCases/generate-random-token.useCase';
@@ -7,17 +6,11 @@ import { GenerateRandomTokenUseCase } from './useCases/generate-random-token.use
 @Global()
 @Module({
   providers: [
-    ConfigService,
     EncryptTextUseCase,
     DecryptTextUseCase,
     GenerateRandomTokenUseCase,
   ],
-  exports: [
-    ConfigService,
-    EncryptTextUseCase,
-    DecryptTextUseCase,
-    GenerateRandomTokenUseCase,
-  ],
+  exports: [EncryptTextUseCase, DecryptTextUseCase, GenerateRandomTokenUseCase],
   imports: [],
   controllers: [],
 })

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { ConfigService } from '@nestjs/config';
@@ -89,11 +89,10 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
     });
 
     if (existingUser) {
-      throw new Error('Usuário com este email já existe');
+      throw new ConflictException('Usuário com este email já existe');
     }
 
     let invitedOrganization;
-    const shouldAcceptInvitation = !!invitationToken;
 
     // Hash password
     const saltRounds = 12;
@@ -121,22 +120,14 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
     );
 
     // If invitation token is provided, accept the invitation
-    if (shouldAcceptInvitation && invitationToken) {
-      try {
-        invitedOrganization = await this.acceptInvitationUseCase.execute(
-          {
-            token: invitationToken,
-            userId: user.id,
-          },
-          transaction,
-        );
-      } catch (error) {
-        this.logger.warn(
-          'Failed to accept invitation during registration',
-          error instanceof Error ? error.stack : '',
-        );
-        // Continue with default organization creation if invitation fails
-      }
+    if (invitationToken?.trim()) {
+      invitedOrganization = await this.acceptInvitationUseCase.execute(
+        {
+          token: invitationToken,
+          userId: user.id,
+        },
+        transaction,
+      );
     }
 
     // Create default organization for the user only if no invitation was accepted

@@ -55,7 +55,7 @@ export default [
     },
   },
   {
-    files: ['test/**/*.ts'],
+    files: ['tests/**/*.ts', '**/*.spec.ts', '**/*.test.ts'],
     languageOptions: {
       globals: {
         describe: 'readonly',

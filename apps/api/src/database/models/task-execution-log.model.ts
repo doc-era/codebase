@@ -19,11 +19,11 @@ import { ExecutionLogStatus } from '../../shared/enums/execution-log-status.enum
   indexes: [
     {
       name: 'task_execution_logs_task_id_idx',
-      fields: ['taskId'],
+      fields: ['task_id'],
     },
     {
       name: 'task_execution_logs_worker_id_idx',
-      fields: ['workerId'],
+      fields: ['worker_id'],
     },
     {
       name: 'task_execution_logs_status_idx',
@@ -31,19 +31,19 @@ import { ExecutionLogStatus } from '../../shared/enums/execution-log-status.enum
     },
     {
       name: 'task_execution_logs_execution_time_idx',
-      fields: ['executionTimeMs'],
+      fields: ['execution_time_ms'],
     },
     {
       name: 'task_execution_logs_created_at_idx',
-      fields: ['createdAt'],
+      fields: ['created_at'],
     },
     {
       name: 'task_execution_logs_task_worker_idx',
-      fields: ['taskId', 'workerId'],
+      fields: ['task_id', 'worker_id'],
     },
     {
       name: 'task_execution_logs_task_status_idx',
-      fields: ['taskId', 'status'],
+      fields: ['task_id', 'status'],
     },
   ],
 })
@@ -58,7 +58,10 @@ export class TaskExecutionLog extends Model<TaskExecutionLog> {
   @Column({ field: 'worker_id', type: DataType.UUID })
   workerId: string;
 
-  @Column({ field: 'status', type: 'execution_log_status_enum' })
+  @Column({
+    field: 'status',
+    type: DataType.ENUM(...Object.values(ExecutionLogStatus)),
+  })
   status: ExecutionLogStatus;
 
   @Column({ field: 'execution_time_ms', type: DataType.INTEGER })

@@ -23,23 +23,19 @@ import { WorkerStatus } from '../../shared/enums/worker-status.enum';
     },
     {
       name: 'task_workers_worker_name_idx',
-      fields: ['workerName'],
+      fields: ['worker_name'],
     },
     {
       name: 'task_workers_last_heartbeat_idx',
-      fields: ['lastHeartbeat'],
-    },
-    {
-      name: 'task_workers_capacity_idx',
-      fields: ['capacity'],
+      fields: ['last_heartbeat'],
     },
     {
       name: 'task_workers_created_at_idx',
-      fields: ['createdAt'],
+      fields: ['created_at'],
     },
     {
       name: 'task_workers_updated_at_idx',
-      fields: ['updatedAt'],
+      fields: ['updated_at'],
     },
   ],
 })
@@ -51,7 +47,7 @@ export class TaskWorker extends Model<TaskWorker> {
   @Column({ field: 'worker_name', type: DataType.STRING })
   workerName: string;
 
-  @Column('worker_status_enum')
+  @Column({ type: DataType.ENUM(...Object.values(WorkerStatus)) })
   status: WorkerStatus;
 
   @Column({ field: 'last_heartbeat', type: DataType.DATE })

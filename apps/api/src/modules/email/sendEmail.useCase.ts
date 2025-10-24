@@ -25,8 +25,8 @@ export class SendEmailUseCase implements IUseCase<Params, Response> {
 
   public async execute({ subject, text, html, to }: Params): Promise<Response> {
     if (
-      this.configService.get('env') === 'development' ||
-      this.configService.get('env') === 'test'
+      this.configService.get('NODE_ENV') === 'development' ||
+      this.configService.get('NODE_ENV') === 'test'
     ) {
       this.logger.log(`Email sent to ${to} with subject ${subject}`);
       this.logger.log(`Text: ${text}`);
