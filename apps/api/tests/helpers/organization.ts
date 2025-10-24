@@ -12,6 +12,9 @@ import OrganizationPermissionSet from '../../src/database/models/organization-pe
 export const generateUniqueOrgName = (prefix: string = 'Test Org') =>
   `${prefix} ${randomUUID()}`;
 
+export const generateUniqueDepartmentName = (prefix: string = 'Department') =>
+  `${prefix} ${randomUUID()}`;
+
 export const createOrgWithMembers = async ({
   memberCount = 3,
   organizationData,

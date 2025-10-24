@@ -9,6 +9,7 @@ import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
 import OrganizationMemberDepartment from '../../../../../database/models/organization-member-department.model';
+import { Transaction } from 'sequelize';
 
 type Params = {
   organizationId: string;
@@ -35,7 +36,16 @@ export class AssignMemberDepartmentsUseCase
     private readonly sequelize: Sequelize,
   ) {}
 
-  public async execute(params: Params): Promise<Response> {
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const { organizationId, memberId, departmentIds } = params;
 
     // Verificar se o membro existe e pertence à organização
@@ -44,53 +54,55 @@ export class AssignMemberDepartmentsUseCase
         id: memberId,
         organizationId,
       },
+      transaction,
     });
 
     if (!member) {
       throw new NotFoundException('Membro não encontrado nesta organização');
     }
 
+    const uniqueDepartmentIds = [...new Set(departmentIds)];
+
     // Verificar se todos os departamentos existem e pertencem à organização
-    if (departmentIds.length > 0) {
+    if (uniqueDepartmentIds.length > 0) {
       const departments = await this.organizationDepartmentModel.findAll({
         where: {
-          id: departmentIds,
+          id: uniqueDepartmentIds,
           organizationId,
         },
+        transaction,
       });
 
-      if (departments.length !== departmentIds.length) {
+      if (departments.length !== uniqueDepartmentIds.length) {
         throw new BadRequestException(
           'Um ou mais departamentos não foram encontrados nesta organização',
         );
       }
     }
 
-    await this.sequelize.transaction(async (transaction) => {
-      // Remover todas as associações existentes
-      await this.organizationMemberDepartmentModel.destroy({
-        where: {
-          organizationMemberId: memberId,
-        },
+    // Remover todas as associações existentes
+    await this.organizationMemberDepartmentModel.destroy({
+      where: {
+        organizationMemberId: memberId,
+      },
+      transaction,
+    });
+
+    // Criar novas associações
+    if (uniqueDepartmentIds.length > 0) {
+      const associations = uniqueDepartmentIds.map((departmentId) => ({
+        organizationMemberId: memberId,
+        departmentId,
+      }));
+
+      await this.organizationMemberDepartmentModel.bulkCreate(associations, {
         transaction,
       });
-
-      // Criar novas associações
-      if (departmentIds.length > 0) {
-        const associations = departmentIds.map((departmentId) => ({
-          organizationMemberId: memberId,
-          departmentId,
-        }));
-
-        await this.organizationMemberDepartmentModel.bulkCreate(associations, {
-          transaction,
-        });
-      }
-    });
+    }
 
     return {
       memberId,
-      departmentIds,
+      departmentIds: uniqueDepartmentIds,
     };
   }
 }

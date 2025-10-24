@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Op } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
 import OrganizationMemberDepartment from '../../../../../database/models/organization-member-department.model';
+import { Sequelize } from 'sequelize-typescript';
 
 type Params = {
   organizationId: string;
@@ -37,9 +38,19 @@ export class ListDepartmentsUseCase implements IUseCase<Params, Response> {
     private readonly organizationDepartmentModel: typeof OrganizationDepartment,
     @InjectModel(OrganizationMemberDepartment)
     private readonly organizationMemberDepartmentModel: typeof OrganizationMemberDepartment,
+    private readonly sequelize: Sequelize,
   ) {}
 
-  public async execute(params: Params): Promise<Response> {
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const { organizationId, page = 1, limit = 20, search } = params;
 
     const whereClause: any = { organizationId };
@@ -58,6 +69,7 @@ export class ListDepartmentsUseCase implements IUseCase<Params, Response> {
         limit,
         offset,
         order: [['name', 'ASC']],
+        transaction,
       });
 
     // Buscar contagem de membros para cada departamento
@@ -80,6 +92,7 @@ export class ListDepartmentsUseCase implements IUseCase<Params, Response> {
       ],
       group: ['departmentId'],
       raw: true,
+      transaction,
     });
 
     const memberCountMap = new Map<string, number>();
