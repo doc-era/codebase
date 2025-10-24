@@ -92,7 +92,7 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
 
     // Check if user with this email is already a member
     const existingUser = await this.userModel.findOne({
-      where: { email },
+      where: { email: email.toLowerCase() },
       transaction,
     });
 
@@ -114,7 +114,7 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
     const existingInvitation = await this.invitationModel.findOne({
       where: {
         organizationId,
-        email,
+        email: email.toLowerCase(),
         status: InvitationStatus.PENDING,
       },
       transaction,
@@ -133,7 +133,7 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
     const invitation = await this.invitationModel.create(
       {
         organizationId,
-        email,
+        email: email.toLowerCase(),
         invitedBy,
         permissionSetId,
         token,
@@ -160,12 +160,12 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
         const acceptLink = `${frontendUrl}/invitations/${token}`;
 
         await this.invitationEmailUseCase.execute({
-          to: email,
+          to: email.toLowerCase(),
           subject: `Convite para ${organization.name}`,
           data: {
             organizationName: organization.name,
             inviterName: `${inviter.firstName} ${inviter.lastName}`,
-            inviteeEmail: email,
+            inviteeEmail: email.toLowerCase(),
             acceptLink,
           },
         });
@@ -184,7 +184,7 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
 
     return {
       id: invitation.id,
-      email: invitation.email,
+      email: invitation.email.toLowerCase(),
       organizationId: invitation.organizationId,
       permissionSetId: invitation.permissionSetId,
       status: invitation.status,

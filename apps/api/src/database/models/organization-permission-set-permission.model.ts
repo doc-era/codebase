@@ -8,6 +8,7 @@ import {
   CreatedAt,
   UpdatedAt,
   ForeignKey,
+  BelongsTo,
 } from 'sequelize-typescript';
 import OrganizationPermissionSet from './organization-permission-set.model';
 import OrganizationPermission from './organization-permission.model';
@@ -63,6 +64,12 @@ export class OrganizationPermissionSetPermission extends Model<OrganizationPermi
   @UpdatedAt
   @Column(DataType.DATE)
   updatedAt!: Date;
+
+  @BelongsTo(() => OrganizationPermissionSet)
+  permissionSet!: OrganizationPermissionSet;
+
+  @BelongsTo(() => OrganizationPermission)
+  permission!: OrganizationPermission;
 }
 
 export default OrganizationPermissionSetPermission;
