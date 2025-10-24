@@ -12,6 +12,7 @@ import DocumentFolder from '../../../../../../database/models/document-folder.mo
 import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { CheckFolderAccessUseCase } from './check-folder-access.useCase';
 
@@ -32,8 +33,12 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
     private readonly folderModel: typeof DocumentFolder,
     @InjectModel(Document)
     private readonly documentModel: typeof Document,
+    @InjectModel(DocumentVersion)
+    private readonly versionModel: typeof DocumentVersion,
     @InjectModel(StorageFile)
     private readonly storageFileModel: typeof StorageFile,
+    @InjectModel(OrganizationMember)
+    private readonly memberModel: typeof OrganizationMember,
     private readonly deleteFileUseCase: DeleteFileUseCase,
     private readonly checkFolderAccessUseCase: CheckFolderAccessUseCase,
     private readonly sequelize: Sequelize,
@@ -51,14 +56,18 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
 
     const { folderId, organizationId, userId } = params;
 
-    // Validate folder exists
-    const folder = await this.folderModel.findOne({
+    // Validate folder exists and is not already deleted
+    const folder = await this.folderModel.scope('withDeleted').findOne({
       where: { id: folderId, organizationId },
       transaction,
     });
 
     if (!folder) {
       throw new NotFoundException('Pasta não encontrada');
+    }
+
+    if (folder.deletedAt) {
+      throw new NotFoundException('Pasta já está na lixeira');
     }
 
     // Check if user has access to this folder
@@ -77,130 +86,84 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
       );
     }
 
-    // Get all subfolders recursively
-    const allFolderIds = await this.getAllSubfolderIds(
-      folderId,
-      organizationId,
-      transaction,
-    );
-
-    // Include the main folder in the list
-    const allFoldersToDelete = [folderId, ...allFolderIds];
-
-    this.logger.log(
-      `Deleting folder ${folderId} with ${allFolderIds.length} subfolders`,
-    );
-
-    // Get all documents in all folders
-    const documents = await this.documentModel.findAll({
-      where: {
-        organizationId,
-        folderId: allFoldersToDelete,
-      },
-      include: [
-        {
-          model: DocumentVersion,
-          as: 'versions',
-          include: [
-            {
-              model: StorageFile,
-              as: 'storageFile',
-            },
-          ],
-        },
-      ],
+    // Get member ID for soft delete tracking
+    const member = await this.memberModel.findOne({
+      where: { userId, organizationId },
       transaction,
     });
 
-    this.logger.log(`Found ${documents.length} documents to delete`);
-
-    // Delete all documents and their files from storage
-    for (const document of documents) {
-      for (const version of document.versions) {
-        if (version.storageFile) {
-          // Delete file from S3/MinIO
-          try {
-            await this.deleteFileUseCase.execute({
-              key: version.storageFile.key,
-            });
-            this.logger.log(
-              `Deleted file ${version.storageFile.key} from storage`,
-            );
-          } catch (error) {
-            this.logger.error(
-              `Failed to delete file ${version.storageFile.key} from storage: ${error.message}`,
-            );
-            // Continue with deletion even if S3 delete fails
-          }
-        }
-
-        // Delete version first (dates and notifications will be cascade deleted)
-        await version.destroy({ transaction });
-
-        // Delete storage file record after version
-        if (version.storageFile) {
-          await this.storageFileModel.destroy({
-            where: { id: version.storageFile.id },
-            transaction,
-          });
-        }
-      }
-
-      // Delete document (associations will be cascade deleted)
-      await document.destroy({ transaction });
+    if (!member) {
+      throw new ForbiddenException('Membro da organização não encontrado');
     }
-
-    // Delete all subfolders (in reverse order - deepest first)
-    // Associations with departments will be cascade deleted
-    for (const subfolderId of allFolderIds.reverse()) {
-      await this.folderModel.destroy({
-        where: { id: subfolderId },
-        transaction,
-      });
-    }
-
-    // Delete main folder
-    await folder.destroy({ transaction });
 
     this.logger.log(
-      `Successfully deleted folder ${folderId}: ${allFolderIds.length} subfolders and ${documents.length} documents`,
+      `Moving folder ${folderId} to trash with all subfolders and documents`,
+    );
+
+    // Soft delete folder and all subfolders/documents recursively
+    await this.softDeleteFolderRecursive(
+      folderId,
+      organizationId,
+      member.id,
+      transaction,
+    );
+
+    this.logger.log(
+      `Successfully moved folder ${folderId} to trash with all subfolders and documents`,
     );
   }
 
   /**
-   * Recursively get all subfolder IDs
+   * Recursively soft delete folder and all its contents
    */
-  private async getAllSubfolderIds(
-    parentFolderId: string,
+  private async softDeleteFolderRecursive(
+    folderId: string,
     organizationId: string,
+    memberId: string,
     transaction?: Transaction,
-  ): Promise<string[]> {
-    const directSubfolders = await this.folderModel.findAll({
-      where: {
-        organizationId,
-        parentFolderId,
-      },
-      attributes: ['id'],
+  ): Promise<void> {
+    // Get all subfolders
+    const subfolders = await this.folderModel.scope('withDeleted').findAll({
+      where: { parentFolderId: folderId, organizationId, deletedAt: null },
       transaction,
     });
 
-    if (directSubfolders.length === 0) {
-      return [];
-    }
-
-    const directIds = directSubfolders.map((f) => f.id);
-    const nestedIds: string[] = [];
-
-    // Recursively get subfolders of each subfolder
-    for (const subfolder of directSubfolders) {
-      const subfolderIds = await this.getAllSubfolderIds(
+    // Recursively soft delete subfolders
+    for (const subfolder of subfolders) {
+      await this.softDeleteFolderRecursive(
         subfolder.id,
         organizationId,
+        memberId,
         transaction,
       );
-      nestedIds.push(...subfolderIds);
     }
 
-    return [...directIds, ...nestedIds];
+    // Soft delete all documents in this folder (and their versions)
+    const documents = await this.documentModel.findAll({
+      where: { folderId, deletedAt: null },
+      transaction,
+    });
+
+    for (const document of documents) {
+      await document.update(
+        {
+          deletedAt: new Date(),
+          deletedByMemberId: memberId,
+        },
+        { transaction },
+      );
+
+      // Soft delete all versions of this document
+      await this.versionModel.update(
+        { deletedAt: new Date(), deletedByUserId: memberId },
+        { where: { documentId: document.id, deletedAt: null }, transaction },
+      );
+    }
+
+    // Soft delete the folder itself
+    await this.folderModel.update(
+      { deletedAt: new Date(), deletedByMemberId: memberId },
+      { where: { id: folderId }, transaction },
+    );
   }
 }

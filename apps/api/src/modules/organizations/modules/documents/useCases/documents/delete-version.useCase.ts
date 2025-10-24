@@ -39,80 +39,59 @@ export class DeleteVersionUseCase implements IUseCase<Params, Response> {
     params: Params,
     transaction?: Transaction,
   ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const { documentId, versionId, organizationId, userId } = params;
 
-    const shouldCommit = !transaction;
-    const trans = transaction || (await this.sequelize.transaction());
+    // Validate document exists and is not deleted
+    const document = await this.documentModel.findOne({
+      where: { id: documentId, organizationId, deletedAt: null },
+      transaction,
+    });
 
-    try {
-      // Validate document exists and belongs to organization
-      const document = await this.documentModel.findOne({
-        where: { id: documentId, organizationId },
-        transaction: trans,
-      });
-
-      if (!document) {
-        throw new NotFoundException('Documento não encontrado');
-      }
-
-      // Find the version
-      const version = await this.versionModel.findOne({
-        where: { id: versionId, documentId },
-        include: [
-          {
-            model: StorageFile,
-            as: 'storageFile',
-          },
-        ],
-        transaction: trans,
-      });
-
-      if (!version) {
-        throw new NotFoundException('Versão não encontrada');
-      }
-
-      // Validate user is the author
-      if (version.uploadedByUserId !== userId) {
-        throw new ForbiddenException('Apenas o autor da versão pode excluí-la');
-      }
-
-      // Count total versions
-      const totalVersions = await this.versionModel.count({
-        where: { documentId },
-        transaction: trans,
-      });
-
-      // Must keep at least one version
-      if (totalVersions <= 1) {
-        throw new BadRequestException(
-          'Não é possível excluir a única versão do documento',
-        );
-      }
-
-      // Get storage file info before deleting version
-      const storageFileKey = version.storageFile.key;
-      const storageFileId = version.storageFile.id;
-
-      // Delete version from database (CASCADE will handle relations)
-      await version.destroy({ transaction: trans });
-
-      // Delete file from S3
-      await this.deleteFileUseCase.execute({ key: storageFileKey });
-
-      // Delete storage file record
-      await this.storageFileModel.destroy({
-        where: { id: storageFileId },
-        transaction: trans,
-      });
-
-      if (shouldCommit) {
-        await trans.commit();
-      }
-    } catch (error) {
-      if (shouldCommit) {
-        await trans.rollback();
-      }
-      throw error;
+    if (!document) {
+      throw new NotFoundException('Documento não encontrado');
     }
+
+    // Find the version (not deleted)
+    const version = await this.versionModel.findOne({
+      where: { id: versionId, documentId, deletedAt: null },
+      transaction,
+    });
+
+    if (!version) {
+      throw new NotFoundException('Versão não encontrada');
+    }
+
+    // Validate user is the author
+    if (version.uploadedByUserId !== userId) {
+      throw new ForbiddenException('Apenas o autor da versão pode excluí-la');
+    }
+
+    // Count total ACTIVE versions (not deleted)
+    const totalActiveVersions = await this.versionModel.count({
+      where: { documentId, deletedAt: null },
+      transaction,
+    });
+
+    // Must keep at least one active version
+    if (totalActiveVersions <= 1) {
+      throw new BadRequestException(
+        'Não é possível excluir a única versão ativa do documento',
+      );
+    }
+
+    // Soft delete version
+    await version.update(
+      {
+        deletedAt: new Date(),
+        deletedByUserId: userId,
+      },
+      { transaction },
+    );
   }
 }

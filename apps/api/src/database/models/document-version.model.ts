@@ -10,7 +10,10 @@ import {
   ForeignKey,
   BelongsTo,
   HasOne,
+  DefaultScope,
+  Scopes,
 } from 'sequelize-typescript';
+import { Op } from 'sequelize';
 import Document from './document.model';
 import User from './user.model';
 import StorageFile from './storage-file.model';
@@ -24,6 +27,8 @@ export interface DocumentVersionAttributes {
   uploadedByUserId: string;
   uploadNotes: string | null;
   createdAt: Date;
+  deletedAt: Date | null;
+  deletedByUserId: string | null;
 }
 
 @Table({
@@ -44,8 +49,21 @@ export interface DocumentVersionAttributes {
       fields: ['storage_file_id'],
       name: 'document_versions_storage_file_id_idx',
     },
+    {
+      fields: ['deleted_at'],
+      name: 'document_versions_deleted_at_idx',
+    },
   ],
 })
+@DefaultScope(() => ({
+  where: { deletedAt: null },
+}))
+@Scopes(() => ({
+  withDeleted: {},
+  onlyDeleted: {
+    where: { deletedAt: { [Op.ne]: null } },
+  },
+}))
 export class DocumentVersion extends Model<DocumentVersionAttributes> {
   @PrimaryKey
   @Default(DataType.UUIDV4)
@@ -94,12 +112,24 @@ export class DocumentVersion extends Model<DocumentVersionAttributes> {
   @Column({ type: DataType.DATE })
   createdAt!: Date;
 
+  @AllowNull(true)
+  @Column({ type: DataType.DATE, field: 'deleted_at' })
+  deletedAt!: Date | null;
+
+  @ForeignKey(() => User)
+  @AllowNull(true)
+  @Column({ type: DataType.UUID, field: 'deleted_by_user_id' })
+  deletedByUserId!: string | null;
+
   // Associations
   @BelongsTo(() => Document)
   document!: Document;
 
   @BelongsTo(() => User, 'uploadedByUserId')
   uploadedBy!: User;
+
+  @BelongsTo(() => User, 'deletedByUserId')
+  deletedBy!: User;
 
   @BelongsTo(() => StorageFile)
   storageFile!: StorageFile;

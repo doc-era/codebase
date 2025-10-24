@@ -12,7 +12,10 @@ import {
   BelongsTo,
   HasMany,
   BelongsToMany,
+  DefaultScope,
+  Scopes,
 } from 'sequelize-typescript';
+import { Op } from 'sequelize';
 import Organization from './organization.model';
 import User from './user.model';
 import DocumentFolder from './document-folder.model';
@@ -20,6 +23,7 @@ import OrganizationDepartment from './organization-department.model';
 import DocumentDepartment from './document-department.model';
 import DocumentVersion from './document-version.model';
 import DocumentDate from './document-date.model';
+import OrganizationMember from './organization-member.model';
 
 export interface DocumentAttributes {
   id: string;
@@ -30,6 +34,8 @@ export interface DocumentAttributes {
   createdByUserId: string;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
+  deletedByMemberId: string | null;
 }
 
 @Table({
@@ -49,8 +55,21 @@ export interface DocumentAttributes {
       fields: ['created_by_user_id'],
       name: 'documents_created_by_user_id_idx',
     },
+    {
+      fields: ['deleted_at'],
+      name: 'documents_deleted_at_idx',
+    },
   ],
 })
+@DefaultScope(() => ({
+  where: { deletedAt: null },
+}))
+@Scopes(() => ({
+  withDeleted: {},
+  onlyDeleted: {
+    where: { deletedAt: { [Op.ne]: null } },
+  },
+}))
 export class Document extends Model<DocumentAttributes> {
   @PrimaryKey
   @Default(DataType.UUIDV4)
@@ -97,12 +116,24 @@ export class Document extends Model<DocumentAttributes> {
   @Column({ type: DataType.DATE })
   updatedAt!: Date;
 
+  @AllowNull(true)
+  @Column({ type: DataType.DATE, field: 'deleted_at' })
+  deletedAt!: Date | null;
+
+  @ForeignKey(() => OrganizationMember)
+  @AllowNull(true)
+  @Column({ type: DataType.UUID, field: 'deleted_by_member_id' })
+  deletedByMemberId!: string | null;
+
   // Associations
   @BelongsTo(() => Organization)
   organization!: Organization;
 
   @BelongsTo(() => User, 'createdByUserId')
   createdBy!: User;
+
+  @BelongsTo(() => OrganizationMember, 'deletedByMemberId')
+  deletedBy!: OrganizationMember;
 
   @BelongsTo(() => DocumentFolder, 'folderId')
   folder!: DocumentFolder;

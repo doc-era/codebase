@@ -13,7 +13,7 @@ type Params = {
   payload: any;
   priority?: number;
   maxRetries?: number;
-  createdBy: string;
+  createdBy?: string;
 };
 
 type Response = {

@@ -945,7 +945,7 @@ export function DocumentDetailsPanel({
             <AlertDialogAction
               onClick={handleDeleteConfirm}
               disabled={deleteVersionMutation.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive hover:bg-destructive/90"
             >
               {deleteVersionMutation.isPending ? (
                 <>

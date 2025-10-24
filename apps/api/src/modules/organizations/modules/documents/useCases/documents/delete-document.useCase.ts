@@ -53,8 +53,8 @@ export class DeleteDocumentUseCase implements IUseCase<Params, Response> {
 
     const { documentId, organizationId, userId } = params;
 
-    // Validate document exists
-    const document = await this.documentModel.findOne({
+    // Validate document exists and is not already deleted
+    const document = await this.documentModel.scope('withDeleted').findOne({
       where: { id: documentId, organizationId },
       include: [
         {
@@ -75,6 +75,10 @@ export class DeleteDocumentUseCase implements IUseCase<Params, Response> {
       throw new NotFoundException('Documento não encontrado');
     }
 
+    if (document.deletedAt) {
+      throw new NotFoundException('Documento já está na lixeira');
+    }
+
     const { hasAccess } = await this.checkDocumentAccessUseCase.execute({
       documentId,
       userId,
@@ -87,46 +91,40 @@ export class DeleteDocumentUseCase implements IUseCase<Params, Response> {
       );
     }
 
-    this.logger.log(
-      `Deleting document ${documentId} with ${document.versions.length} versions`,
-    );
+    // Get member ID for soft delete tracking
+    const member = await this.memberModel.findOne({
+      where: { userId, organizationId },
+      transaction,
+    });
 
-    // Delete all versions and their files
-    for (const version of document.versions) {
-      if (version.storageFile) {
-        // Delete file from S3/MinIO
-        try {
-          await this.deleteFileUseCase.execute({
-            key: version.storageFile.key,
-          });
-          this.logger.log(
-            `Deleted file ${version.storageFile.key} from storage`,
-          );
-        } catch (error) {
-          this.logger.error(
-            `Failed to delete file ${version.storageFile.key} from storage: ${error.message}`,
-          );
-          // Continue with deletion even if S3 delete fails
-        }
-      }
-
-      // Delete version first (dates and notifications will be cascade deleted)
-      await version.destroy({ transaction });
-
-      // Delete storage file record after version
-      if (version.storageFile) {
-        await this.storageFileModel.destroy({
-          where: { id: version.storageFile.id },
-          transaction,
-        });
-      }
+    if (!member) {
+      throw new ForbiddenException('Membro da organização não encontrado');
     }
 
-    // Delete document (associations will be cascade deleted)
-    await document.destroy({ transaction });
+    this.logger.log(
+      `Moving document ${documentId} to trash with ${document.versions.length} versions`,
+    );
+
+    // Soft delete document and all its versions
+    await document.update(
+      {
+        deletedAt: new Date(),
+        deletedByMemberId: member.id,
+      },
+      { transaction },
+    );
+
+    // Soft delete all versions (implicitly makes them inaccessible)
+    await this.versionModel.update(
+      {
+        deletedAt: new Date(),
+        deletedByUserId: userId,
+      },
+      { where: { documentId, deletedAt: null }, transaction },
+    );
 
     this.logger.log(
-      `Successfully deleted document ${documentId} with ${document.versions.length} versions`,
+      `Successfully moved document ${documentId} and ${document.versions.length} versions to trash`,
     );
   }
 }

@@ -163,7 +163,7 @@ export class UploadVersionUseCase implements IUseCase<Params, Response> {
           },
           priority: 5,
           maxRetries: 3,
-          createdBy: 'system',
+          createdBy: uploadedByUserId,
         },
         transaction,
       );

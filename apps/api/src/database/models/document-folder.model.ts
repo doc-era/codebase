@@ -12,12 +12,16 @@ import {
   BelongsTo,
   HasMany,
   BelongsToMany,
+  DefaultScope,
+  Scopes,
 } from 'sequelize-typescript';
+import { Op } from 'sequelize';
 import Organization from './organization.model';
 import User from './user.model';
 import OrganizationDepartment from './organization-department.model';
 import DocumentFolderDepartment from './document-folder-department.model';
 import Document from './document.model';
+import OrganizationMember from './organization-member.model';
 
 export interface DocumentFolderAttributes {
   id: string;
@@ -28,6 +32,8 @@ export interface DocumentFolderAttributes {
   createdByUserId: string;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
+  deletedByMemberId: string | null;
 }
 
 @Table({
@@ -52,8 +58,21 @@ export interface DocumentFolderAttributes {
       fields: ['organization_id', 'parent_folder_id', 'name'],
       name: 'document_folders_org_parent_name_unique',
     },
+    {
+      fields: ['deleted_at'],
+      name: 'document_folders_deleted_at_idx',
+    },
   ],
 })
+@DefaultScope(() => ({
+  where: { deletedAt: null },
+}))
+@Scopes(() => ({
+  withDeleted: {},
+  onlyDeleted: {
+    where: { deletedAt: { [Op.ne]: null } },
+  },
+}))
 export class DocumentFolder extends Model<DocumentFolderAttributes> {
   @PrimaryKey
   @Default(DataType.UUIDV4)
@@ -100,12 +119,24 @@ export class DocumentFolder extends Model<DocumentFolderAttributes> {
   @Column({ type: DataType.DATE })
   updatedAt!: Date;
 
+  @AllowNull(true)
+  @Column({ type: DataType.DATE, field: 'deleted_at' })
+  deletedAt!: Date | null;
+
+  @ForeignKey(() => OrganizationMember)
+  @AllowNull(true)
+  @Column({ type: DataType.UUID, field: 'deleted_by_member_id' })
+  deletedByMemberId!: string | null;
+
   // Associations
   @BelongsTo(() => Organization)
   organization!: Organization;
 
   @BelongsTo(() => User, 'createdByUserId')
   createdBy!: User;
+
+  @BelongsTo(() => OrganizationMember, 'deletedByMemberId')
+  deletedBy!: OrganizationMember;
 
   @BelongsTo(() => DocumentFolder, 'parentFolderId')
   parentFolder!: DocumentFolder;

@@ -75,6 +75,12 @@ import { AcceptSuggestedDateUseCase } from './useCases/suggested-dates/accept-su
 import { RejectSuggestedDateUseCase } from './useCases/suggested-dates/reject-suggested-date.useCase';
 import { GetPendingDatesCountUseCase } from './useCases/suggested-dates/get-pending-dates-count.useCase';
 
+// Use Cases - Trash
+import { ListTrashUseCase } from './useCases/trash/list-trash.useCase';
+import { RestoreItemUseCase } from './useCases/trash/restore-item.useCase';
+import { PermanentDeleteUseCase } from './useCases/trash/permanent-delete.useCase';
+import { EmptyTrashUseCase } from './useCases/trash/empty-trash.useCase';
+
 // Controllers - Folders
 import { CreateFolderController } from './controllers/folders/create-folder.controller';
 import { ListFoldersController } from './controllers/folders/list-folders.controller';
@@ -120,6 +126,15 @@ import { GetPendingCountController } from './controllers/suggested-dates/get-pen
 import { AcceptSuggestedDateController } from './controllers/suggested-dates/accept-suggested-date.controller';
 import { RejectSuggestedDateController } from './controllers/suggested-dates/reject-suggested-date.controller';
 import { ForceExtractDatesController } from './controllers/suggested-dates/force-extract-dates.controller';
+
+// Controllers - Trash
+import { ListTrashController } from './controllers/trash/list-trash.controller';
+import { RestoreItemController } from './controllers/trash/restore-item.controller';
+import { PermanentDeleteController } from './controllers/trash/permanent-delete.controller';
+import { EmptyTrashController } from './controllers/trash/empty-trash.controller';
+
+// Tasks
+import { CleanupTrashTask } from './tasks/cleanup-trash.task';
 
 @Module({
   imports: [
@@ -189,6 +204,12 @@ import { ForceExtractDatesController } from './controllers/suggested-dates/force
     AcceptSuggestedDateController,
     RejectSuggestedDateController,
     ForceExtractDatesController,
+
+    // Trash controllers
+    ListTrashController,
+    RestoreItemController,
+    PermanentDeleteController,
+    EmptyTrashController,
   ],
   providers: [
     // Folder use cases
@@ -243,6 +264,15 @@ import { ForceExtractDatesController } from './controllers/suggested-dates/force
     AcceptSuggestedDateUseCase,
     RejectSuggestedDateUseCase,
     GetPendingDatesCountUseCase,
+
+    // Trash use cases
+    ListTrashUseCase,
+    RestoreItemUseCase,
+    PermanentDeleteUseCase,
+    EmptyTrashUseCase,
+
+    // Tasks
+    CleanupTrashTask,
   ],
   exports: [
     CheckDocumentAccessUseCase,

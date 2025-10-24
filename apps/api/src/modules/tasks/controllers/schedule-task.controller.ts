@@ -58,7 +58,7 @@ export class ScheduleTaskController {
       payload: scheduleTaskDto.payload,
       priority: scheduleTaskDto.priority,
       maxRetries: scheduleTaskDto.maxRetries,
-      createdBy: 'system', // TODO: Get from authenticated user
+      // createdBy: 'system', // TODO: Get from authenticated user
     });
 
     return result;
