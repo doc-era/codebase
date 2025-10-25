@@ -10,6 +10,8 @@ import OrganizationMember from '../../../../../database/models/organization-memb
 import User from '../../../../../database/models/user.model';
 import { NotificationType } from '../../../../../database/enums/notification-type.enum';
 import { NotificationSeverity } from '../../../../../database/enums/notification-severity.enum';
+import { Sequelize } from 'sequelize-typescript';
+import { Transaction } from 'sequelize';
 
 type Params = {
   notificationId: string;
@@ -47,9 +49,19 @@ export class GetNotificationUseCase implements IUseCase<Params, Response> {
   constructor(
     @InjectModel(Notification)
     private readonly notificationModel: typeof Notification,
+    private readonly sequelize: Sequelize,
   ) {}
 
-  public async execute(params: Params): Promise<Response> {
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const { notificationId, organizationId, currentMemberId } = params;
 
     const notification = await this.notificationModel.findOne({
@@ -72,6 +84,7 @@ export class GetNotificationUseCase implements IUseCase<Params, Response> {
           required: false,
         },
       ],
+      transaction,
     });
 
     if (!notification) {

@@ -75,7 +75,6 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
         },
       ],
       transaction,
-      logging: console.log,
     });
 
     if (!document) {

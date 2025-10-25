@@ -3,6 +3,8 @@ import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
+import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 
 type Params = {
   organizationId: string;
@@ -29,9 +31,18 @@ export class GetCurrentMemberDepartmentsUseCase
   constructor(
     @InjectModel(OrganizationMember)
     private readonly organizationMemberModel: typeof OrganizationMember,
+    private readonly sequelize: Sequelize,
   ) {}
 
-  public async execute(params: Params): Promise<Response> {
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
     const { organizationId, userId } = params;
 
     // Find the member with their departments
@@ -48,6 +59,7 @@ export class GetCurrentMemberDepartmentsUseCase
           through: { attributes: [] },
         },
       ],
+      transaction,
     });
 
     if (!member) {

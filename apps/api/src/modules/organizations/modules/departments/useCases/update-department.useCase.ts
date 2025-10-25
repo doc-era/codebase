@@ -6,7 +6,8 @@ import {
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
-import { Op } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 
 type Params = {
   organizationId: string;
@@ -29,9 +30,19 @@ export class UpdateDepartmentUseCase implements IUseCase<Params, Response> {
   constructor(
     @InjectModel(OrganizationDepartment)
     private readonly organizationDepartmentModel: typeof OrganizationDepartment,
+    private readonly sequelize: Sequelize,
   ) {}
 
-  public async execute(params: Params): Promise<Response> {
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const { organizationId, departmentId, name, description } = params;
 
     const department = await this.organizationDepartmentModel.findOne({
@@ -39,6 +50,7 @@ export class UpdateDepartmentUseCase implements IUseCase<Params, Response> {
         id: departmentId,
         organizationId,
       },
+      transaction,
     });
 
     if (!department) {
@@ -56,6 +68,7 @@ export class UpdateDepartmentUseCase implements IUseCase<Params, Response> {
               [Op.ne]: departmentId,
             },
           },
+          transaction,
         },
       );
 
@@ -72,7 +85,7 @@ export class UpdateDepartmentUseCase implements IUseCase<Params, Response> {
       department.description = description || null;
     }
 
-    await department.save();
+    await department.save({ transaction });
 
     return {
       id: department.id,

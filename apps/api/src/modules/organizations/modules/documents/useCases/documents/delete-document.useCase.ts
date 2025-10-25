@@ -60,6 +60,7 @@ export class DeleteDocumentUseCase implements IUseCase<Params, Response> {
         {
           model: DocumentVersion,
           as: 'versions',
+          required: false,
           include: [
             {
               model: StorageFile,
@@ -79,11 +80,14 @@ export class DeleteDocumentUseCase implements IUseCase<Params, Response> {
       throw new NotFoundException('Documento já está na lixeira');
     }
 
-    const { hasAccess } = await this.checkDocumentAccessUseCase.execute({
-      documentId,
-      userId,
-      organizationId,
-    });
+    const { hasAccess } = await this.checkDocumentAccessUseCase.execute(
+      {
+        documentId,
+        userId,
+        organizationId,
+      },
+      transaction,
+    );
 
     if (!hasAccess) {
       throw new ForbiddenException(

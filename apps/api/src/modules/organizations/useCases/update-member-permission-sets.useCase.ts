@@ -76,8 +76,9 @@ export class UpdateMemberPermissionSetsUseCase
       },
       transaction,
     });
+    const uniquePermissionSetIds = [...new Set(permissionSetIds)];
 
-    if (permissionSets.length !== permissionSetIds.length) {
+    if (permissionSets.length !== uniquePermissionSetIds.length) {
       throw new BadRequestException(
         'Um ou mais conjuntos de permissões não encontrados',
       );
@@ -91,7 +92,7 @@ export class UpdateMemberPermissionSetsUseCase
 
     // Create new permission set assignments
     await this.memberPermissionSetModel.bulkCreate(
-      permissionSetIds.map((permissionSetId) => ({
+      uniquePermissionSetIds.map((permissionSetId) => ({
         memberId,
         permissionSetId,
       })),

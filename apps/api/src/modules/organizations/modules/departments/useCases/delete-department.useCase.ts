@@ -4,6 +4,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
 import OrganizationMemberDepartment from '../../../../../database/models/organization-member-department.model';
+import { Transaction } from 'sequelize';
 
 type Params = {
   organizationId: string;
@@ -24,7 +25,15 @@ export class DeleteDepartmentUseCase implements IUseCase<Params, Response> {
     private readonly sequelize: Sequelize,
   ) {}
 
-  public async execute(params: Params): Promise<Response> {
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
     const { organizationId, departmentId } = params;
 
     const department = await this.organizationDepartmentModel.findOne({
@@ -32,24 +41,22 @@ export class DeleteDepartmentUseCase implements IUseCase<Params, Response> {
         id: departmentId,
         organizationId,
       },
+      transaction,
     });
 
     if (!department) {
       throw new NotFoundException('Departamento não encontrado');
     }
 
-    await this.sequelize.transaction(async (transaction) => {
-      // Remover todas as associações de membros com este departamento
-      await this.organizationMemberDepartmentModel.destroy({
-        where: {
-          departmentId,
-        },
-        transaction,
-      });
-
-      // Remover o departamento
-      await department.destroy({ transaction });
+    // Remover todas as associações de membros com este departamento
+    await this.organizationMemberDepartmentModel.destroy({
+      where: {
+        departmentId,
+      },
+      transaction,
     });
+
+    await department.destroy({ transaction });
 
     return {
       success: true,

@@ -6,6 +6,7 @@ import Document from '../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../database/models/document-folder.model';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
+import { Sequelize } from 'sequelize-typescript';
 
 type Params = {
   documentId: string;
@@ -27,12 +28,19 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
     private readonly folderModel: typeof DocumentFolder,
     @InjectModel(OrganizationMember)
     private readonly memberModel: typeof OrganizationMember,
+    private readonly sequelize: Sequelize,
   ) {}
 
   public async execute(
     params: Params,
     transaction?: Transaction,
   ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const { documentId, userId, organizationId } = params;
 
     // Get the document with its departments

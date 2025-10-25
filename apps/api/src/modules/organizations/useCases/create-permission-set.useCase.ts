@@ -67,8 +67,9 @@ export class CreatePermissionSetUseCase implements IUseCase<Params, Response> {
       { transaction },
     );
 
-    // Associate permissions
-    const permissionAssociations = permissionIds.map((permissionId) => ({
+    // Associate permissions (filter out duplicates)
+    const uniquePermissionIds = [...new Set(permissionIds)];
+    const permissionAssociations = uniquePermissionIds.map((permissionId) => ({
       permissionSetId: permissionSet.id,
       permissionId,
     }));

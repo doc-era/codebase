@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Op } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Notification from '../../../../../database/models/notification.model';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
 import User from '../../../../../database/models/user.model';
 import { NotificationType } from '../../../../../database/enums/notification-type.enum';
 import { NotificationSeverity } from '../../../../../database/enums/notification-severity.enum';
+import { Sequelize } from 'sequelize-typescript';
 
 type Params = {
   organizationId: string;
@@ -51,9 +52,19 @@ export class ListNotificationsUseCase implements IUseCase<Params, Response> {
   constructor(
     @InjectModel(Notification)
     private readonly notificationModel: typeof Notification,
+    private readonly sequelize: Sequelize,
   ) {}
 
-  public async execute(params: Params): Promise<Response> {
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const {
       organizationId,
       currentMemberId,
@@ -106,6 +117,7 @@ export class ListNotificationsUseCase implements IUseCase<Params, Response> {
       ],
       limit,
       offset,
+      transaction,
     });
 
     // Calculate total pages

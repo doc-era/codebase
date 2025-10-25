@@ -1,4 +1,5 @@
 const isDevelopment = process.env.NODE_ENV === 'development';
+const isTest = process.env.NODE_ENV === 'test';
 
 export const config = {
   env: process.env.NODE_ENV,
@@ -12,7 +13,7 @@ export const config = {
     logging: false,
     // SSL configuration for RDS (production/staging)
     // In development, local PostgreSQL typically doesn't use SSL
-    ...(isDevelopment
+    ...(isDevelopment || isTest
       ? {}
       : {
           dialectOptions: {

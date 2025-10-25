@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
-import { ConfigModule } from '@nestjs/config';
 import User from './models/user.model';
 import Admin from './models/admin.model';
 import { AdminPermission } from './models/admin-permission.model';
@@ -25,7 +24,6 @@ import DocumentFolderDepartment from './models/document-folder-department.model'
 import Document from './models/document.model';
 import DocumentDepartment from './models/document-department.model';
 import DocumentVersion from './models/document-version.model';
-import { ConfigService } from '../shared/config/config.service';
 import DocumentDate from './models/document-date.model';
 import DocumentDateNotification from './models/document-date-notification.model';
 import Product from './models/product.model';
@@ -40,19 +38,36 @@ import SuggestedDocumentDate from './models/suggested-document-date.model';
 @Module({
   imports: [
     SequelizeModule.forRootAsync({
-      imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => {
-        const config = configService.sequelizeOrmConfig;
+      imports: [],
+      useFactory: () => {
+        const isDevelopment = process.env.NODE_ENV === 'development';
+        const isTest = process.env.NODE_ENV === 'test';
 
         return {
           ...{
-            ...config,
-            logging: config.logging
-              ? (sql: string, timing?: number) => {
-                  console.log(sql, [timing, 'ms'].join(' '));
-                }
-              : false,
+            dialect: 'postgres',
+            host: process.env.DATABASE_HOST,
+            port: +process.env.DATABASE_PORT!,
+            username: process.env.DATABASE_USERNAME,
+            password: process.env.DATABASE_PASSWORD,
+            database: process.env.DATABASE_NAME,
             benchmark: true,
+            logging:
+              process.env.DATABASE_LOGGING === 'true'
+                ? (sql: string, timing?: number) => {
+                    console.log(sql, [timing, 'ms'].join(' '));
+                  }
+                : false,
+            ...(isDevelopment || isTest
+              ? {}
+              : {
+                  dialectOptions: {
+                    ssl: {
+                      require: true,
+                      rejectUnauthorized: false, // Accept RDS self-signed certificates
+                    },
+                  },
+                }),
           },
           models: [
             User,
@@ -90,10 +105,10 @@ import SuggestedDocumentDate from './models/suggested-document-date.model';
             Notification,
             SuggestedDocumentDate,
           ],
-          synchronize: false, // We use migrations
+          synchronize: true,
         };
       },
-      inject: [ConfigService],
+      inject: [],
     }),
   ],
 })
