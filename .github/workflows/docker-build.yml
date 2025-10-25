@@ -86,7 +86,7 @@ jobs:
   build-validation:
     name: Build Validation
     runs-on: ubuntu-latest
-    needs: [setup, test]
+    needs: [setup, test-api]
     if: needs.setup.outputs.should_push == 'false'
     steps:
       - name: Checkout code
@@ -131,7 +131,7 @@ jobs:
   build-and-push:
     name: Build and Push to ECR
     runs-on: ubuntu-latest
-    needs: [setup, test]
+    needs: [setup, test-api]
     if: needs.setup.outputs.should_push == 'true'
     permissions:
       id-token: write
