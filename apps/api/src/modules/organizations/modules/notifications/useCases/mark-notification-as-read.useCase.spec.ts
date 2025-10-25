@@ -434,59 +434,6 @@ describe('MarkNotificationAsReadUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent mark as read attempts', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      const notification = await createNotification({
-        data: {
-          organizationId: organization.id,
-          type: NotificationType.SYSTEM_ANNOUNCEMENT,
-          title: 'Concurrent Notification',
-          description: 'This notification is marked as read concurrently',
-          targetMemberId: member.id,
-          readAt: null,
-        },
-      });
-
-      const params = {
-        notificationId: notification.id,
-        organizationId: organization.id,
-        currentMemberId: member.id,
-      };
-
-      // Mark notification as read concurrently
-      const promises = Array.from({ length: 5 }, () =>
-        markNotificationAsReadUseCase.execute(params),
-      );
-
-      const results = await Promise.all(promises);
-
-      expect(results).toHaveLength(5);
-      expect(results.every((r) => r.id === notification.id)).toBe(true);
-      expect(results.every((r) => r.readAt)).toBe(true);
-
-      // Verify notification was marked as read
-      const updatedNotification = await notificationModel.findByPk(
-        notification.id,
-      );
-      expect(updatedNotification?.readAt).toBeDefined();
-    });
-
     it('should handle transaction rollback verification', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

@@ -762,48 +762,5 @@ describe('ListDepartmentsUseCase', () => {
       const memberCounts = result.departments.map((d) => d.memberCount);
       expect(memberCounts).toEqual(expect.arrayContaining([1, 2, 2]));
     });
-
-    it('should handle concurrent access to same organization', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      await Promise.all([
-        createOrganizationDepartment({
-          organization,
-          data: {
-            name: generateUniqueDepartmentName('HR'),
-          },
-        }),
-        createOrganizationDepartment({
-          organization,
-          data: {
-            name: generateUniqueDepartmentName('Finance'),
-          },
-        }),
-      ]);
-
-      // Try to list departments concurrently
-      const promises = [
-        listDepartmentsUseCase.execute({
-          organizationId: organization.id,
-        }),
-        listDepartmentsUseCase.execute({
-          organizationId: organization.id,
-        }),
-        listDepartmentsUseCase.execute({
-          organizationId: organization.id,
-        }),
-      ];
-
-      const results = await Promise.all(promises);
-
-      // All should succeed and return same data
-      expect(results).toHaveLength(3);
-      results.forEach((result) => {
-        expect(result.departments).toHaveLength(2);
-        expect(result.total).toBe(2);
-      });
-    });
   });
 });

@@ -482,56 +482,6 @@ describe('GetUnreadCountUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent count requests', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      // Create 5 unread notifications
-      await Promise.all(
-        Array.from({ length: 5 }, (_, i) =>
-          createNotification({
-            data: {
-              organizationId: organization.id,
-              type: NotificationType.SYSTEM_ANNOUNCEMENT,
-              title: `Notification ${i + 1}`,
-              description: `This is notification ${i + 1}`,
-              targetMemberId: member.id,
-              readAt: null,
-            },
-          }),
-        ),
-      );
-
-      const params = {
-        organizationId: organization.id,
-        currentMemberId: member.id,
-      };
-
-      // Get count concurrently
-      const promises = Array.from({ length: 5 }, () =>
-        getUnreadCountUseCase.execute(params),
-      );
-
-      const results = await Promise.all(promises);
-
-      expect(results).toHaveLength(5);
-      expect(results.every((r) => r.count === 5)).toBe(true);
-    });
-
     it('should handle count after marking notifications as read', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

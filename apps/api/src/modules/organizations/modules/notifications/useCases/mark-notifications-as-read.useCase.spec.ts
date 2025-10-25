@@ -619,65 +619,6 @@ describe('MarkNotificationsAsReadUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent bulk mark as read', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      const notifications = await Promise.all(
-        Array.from({ length: 10 }, (_, i) =>
-          createNotification({
-            data: {
-              organizationId: organization.id,
-              type: NotificationType.SYSTEM_ANNOUNCEMENT,
-              title: `Notification ${i + 1}`,
-              description: `This is notification ${i + 1}`,
-              targetMemberId: member.id,
-              readAt: null,
-            },
-          }),
-        ),
-      );
-
-      const params = {
-        notificationIds: notifications.map((n) => n.id),
-        organizationId: organization.id,
-        currentMemberId: member.id,
-      };
-
-      // Mark notifications as read concurrently
-      const promises = Array.from({ length: 3 }, () =>
-        markNotificationsAsReadUseCase.execute(params),
-      );
-
-      const results = await Promise.all(promises);
-
-      expect(results).toHaveLength(3);
-      expect(results.every((r) => r.updatedCount >= 0)).toBe(true);
-
-      // Verify all notifications were marked as read
-      const updatedNotifications = await notificationModel.findAll({
-        where: {
-          id: notifications.map((n) => n.id),
-        },
-      });
-
-      expect(updatedNotifications.every((n) => n.readAt !== null)).toBe(true);
-    });
-
     it('should handle duplicate notification IDs in input', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

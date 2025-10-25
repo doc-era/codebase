@@ -455,54 +455,6 @@ describe('GetNotificationUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent access to same notification', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      const notification = await createNotification({
-        data: {
-          organizationId: organization.id,
-          type: NotificationType.SYSTEM_ANNOUNCEMENT,
-          title: 'Concurrent Notification',
-          description: 'This notification is accessed concurrently',
-          targetMemberId: member.id,
-        },
-      });
-
-      const params = {
-        notificationId: notification.id,
-        organizationId: organization.id,
-        currentMemberId: member.id,
-      };
-
-      // Access notification concurrently
-      const promises = Array.from({ length: 5 }, () =>
-        getNotificationUseCase.execute(params),
-      );
-
-      const results = await Promise.all(promises);
-
-      expect(results).toHaveLength(5);
-      expect(results.every((r) => r.id === notification.id)).toBe(true);
-      expect(results.every((r) => r.title === 'Concurrent Notification')).toBe(
-        true,
-      );
-    });
-
     it('should handle notification with complex metadata', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

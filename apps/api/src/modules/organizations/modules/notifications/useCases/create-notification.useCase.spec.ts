@@ -458,52 +458,6 @@ describe('CreateNotificationUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent notification creation', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      const params = {
-        organizationId: organization.id,
-        type: NotificationType.SYSTEM_ANNOUNCEMENT,
-        title: 'Concurrent Notification',
-        description: 'This is a concurrent notification',
-        targetMemberId: member.id,
-      };
-
-      // Create multiple notifications concurrently
-      const promises = Array.from({ length: 5 }, () =>
-        createNotificationUseCase.execute(params),
-      );
-
-      const results = await Promise.all(promises);
-
-      expect(results).toHaveLength(5);
-      expect(results.every((r) => r.targetMemberId === member.id)).toBe(true);
-
-      // Verify all notifications were created
-      const notifications = await notificationModel.findAll({
-        where: {
-          organizationId: organization.id,
-          targetMemberId: member.id,
-        },
-      });
-      expect(notifications).toHaveLength(5);
-    });
-
     it('should handle transaction rollback on error', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

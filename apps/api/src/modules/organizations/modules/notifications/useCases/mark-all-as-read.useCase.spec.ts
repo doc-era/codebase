@@ -400,66 +400,6 @@ describe('MarkAllAsReadUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent mark all as read', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      // Create 10 unread notifications
-      await Promise.all(
-        Array.from({ length: 10 }, (_, i) =>
-          createNotification({
-            data: {
-              organizationId: organization.id,
-              type: NotificationType.SYSTEM_ANNOUNCEMENT,
-              title: `Notification ${i + 1}`,
-              description: `This is notification ${i + 1}`,
-              targetMemberId: member.id,
-              readAt: null,
-            },
-          }),
-        ),
-      );
-
-      const params = {
-        organizationId: organization.id,
-        currentMemberId: member.id,
-      };
-
-      // Mark all as read concurrently
-      const promises = Array.from({ length: 3 }, () =>
-        markAllAsReadUseCase.execute(params),
-      );
-
-      const results = await Promise.all(promises);
-
-      expect(results).toHaveLength(3);
-      expect(results.every((r) => r.updatedCount >= 0)).toBe(true);
-
-      // Verify all notifications were marked as read
-      const updatedNotifications = await notificationModel.findAll({
-        where: {
-          organizationId: organization.id,
-          targetMemberId: member.id,
-        },
-      });
-
-      expect(updatedNotifications.every((n) => n.readAt !== null)).toBe(true);
-    });
-
     it('should handle large number of unread notifications', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

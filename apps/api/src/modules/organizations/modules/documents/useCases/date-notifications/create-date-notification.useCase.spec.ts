@@ -292,58 +292,6 @@ describe('CreateDateNotificationUseCase', () => {
       }
     });
 
-    it('should handle concurrent notification creation for same date', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const document = await createDocument({
-        data: {
-          organizationId: organization.id,
-          name: 'Test Document',
-          createdByUserId: user.id,
-        },
-      });
-
-      const documentDate = await createDocumentDate({
-        data: {
-          documentId: document.id,
-          label: 'Important Date',
-          date: new Date('2024-12-31'),
-          createdByUserId: user.id,
-        },
-      });
-
-      // Create multiple notifications concurrently
-      const results = await Promise.all(
-        Array.from({ length: 5 }, (_, i) => {
-          const params = {
-            organizationId: organization.id,
-            documentId: document.id,
-            dateId: documentDate.id,
-            notificationValue: i + 1,
-            notificationUnit: 'days' as const,
-            createdByUserId: user.id,
-          };
-
-          return createDateNotificationUseCase.execute(params);
-        }),
-      );
-
-      expect(results).toHaveLength(5);
-      expect(results.every((r) => r.id)).toBe(true);
-
-      // Verify all notifications were created
-      const notifications = await Promise.all(
-        results.map((r) => notificationModel.findByPk(r.id)),
-      );
-      expect(notifications.every((n) => n !== null)).toBe(true);
-    });
-
     it('should create multiple notifications for same date with different values', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

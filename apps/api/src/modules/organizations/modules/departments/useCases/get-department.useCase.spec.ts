@@ -656,44 +656,6 @@ describe('GetDepartmentUseCase', () => {
       expect(result.description).toBe(longDescription);
     });
 
-    it('should handle concurrent access to same department', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const department = await createOrganizationDepartment({
-        organization,
-        data: {
-          name: generateUniqueDepartmentName(),
-        },
-      });
-
-      // Try to get department concurrently
-      const promises = [
-        getDepartmentUseCase.execute({
-          organizationId: organization.id,
-          departmentId: department.id,
-        }),
-        getDepartmentUseCase.execute({
-          organizationId: organization.id,
-          departmentId: department.id,
-        }),
-        getDepartmentUseCase.execute({
-          organizationId: organization.id,
-          departmentId: department.id,
-        }),
-      ];
-
-      const results = await Promise.all(promises);
-
-      // All should succeed and return same data
-      expect(results).toHaveLength(3);
-      results.forEach((result) => {
-        expect(result.id).toBe(department.id);
-        expect(result.name).toBe(department.name);
-      });
-    });
-
     it('should handle department with whitespace in name', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

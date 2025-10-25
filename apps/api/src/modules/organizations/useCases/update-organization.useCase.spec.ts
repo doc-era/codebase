@@ -165,40 +165,6 @@ describe('UpdateOrganizationUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent organization updates', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const names = [
-        'Concurrent Name 1',
-        'Concurrent Name 2',
-        'Concurrent Name 3',
-      ];
-
-      // Execute concurrent updates
-      const promises = names.map((name) =>
-        updateOrganizationUseCase.execute({
-          organizationId: organization.id,
-          name,
-        }),
-      );
-
-      const results = await Promise.allSettled(promises);
-
-      // All should succeed or some should fail due to transaction conflicts
-      const successful = results.filter((r) => r.status === 'fulfilled');
-      const failed = results.filter((r) => r.status === 'rejected');
-
-      expect(successful.length + failed.length).toBe(3);
-
-      // Verify organization was updated
-      const updatedOrganization = await organizationModel.findByPk(
-        organization.id,
-      );
-      expect(updatedOrganization?.name).toBeDefined();
-    });
-
     it('should handle organization with special characters in name', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

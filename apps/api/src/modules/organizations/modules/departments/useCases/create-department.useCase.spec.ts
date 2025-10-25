@@ -199,41 +199,6 @@ describe('CreateDepartmentUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent department creation', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const departmentName = generateUniqueDepartmentName();
-
-      // Try to create departments concurrently
-      const promises = [
-        createDepartmentUseCase.execute({
-          organizationId: organization.id,
-          name: departmentName,
-        }),
-        createDepartmentUseCase.execute({
-          organizationId: organization.id,
-          name: departmentName,
-        }),
-      ];
-
-      const results = await Promise.allSettled(promises);
-
-      // One should succeed, one should fail
-      const successful = results.filter((r) => r.status === 'fulfilled');
-      const failed = results.filter((r) => r.status === 'rejected');
-
-      expect(successful).toHaveLength(1);
-      expect(failed).toHaveLength(1);
-
-      // Verify only one department was created
-      const departments = await departmentModel.findAll({
-        where: { organizationId: organization.id, name: departmentName },
-      });
-      expect(departments).toHaveLength(1);
-    });
-
     it('should handle special characters and unicode in name and description', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

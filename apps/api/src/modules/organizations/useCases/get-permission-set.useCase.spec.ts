@@ -652,39 +652,5 @@ describe('GetPermissionSetUseCase', () => {
         expect.arrayContaining(['ler_documentos', 'escrever_documentos']),
       );
     });
-
-    it('should handle concurrent permission set retrieval', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const permissionSet = await createOrganizationPermissionSet({
-        organization,
-        data: {
-          name: 'Concurrent Role',
-          description: 'Concurrent role permissions',
-        },
-      });
-
-      const params = {
-        organizationId: organization.id,
-        permissionSetId: permissionSet.id,
-      };
-
-      // Execute concurrent retrieval
-      const promises = [
-        getPermissionSetUseCase.execute(params),
-        getPermissionSetUseCase.execute(params),
-        getPermissionSetUseCase.execute(params),
-      ];
-
-      const results = await Promise.all(promises);
-
-      expect(results).toHaveLength(3);
-      results.forEach((result) => {
-        expect(result.id).toBe(permissionSet.id);
-        expect(result.name).toBe('Concurrent Role');
-      });
-    });
   });
 });

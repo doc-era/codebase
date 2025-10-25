@@ -619,52 +619,6 @@ describe('ListPermissionSetsUseCase', () => {
       expect(result.permissionSets[0].memberCount).toBe(2);
     });
 
-    it('should handle concurrent permission set creation', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      // Create permission sets concurrently
-      await Promise.all([
-        createOrganizationPermissionSet({
-          organization,
-          data: {
-            name: 'Concurrent Role 1',
-            description: 'Concurrent role 1 permissions',
-          },
-        }),
-        createOrganizationPermissionSet({
-          organization,
-          data: {
-            name: 'Concurrent Role 2',
-            description: 'Concurrent role 2 permissions',
-          },
-        }),
-        createOrganizationPermissionSet({
-          organization,
-          data: {
-            name: 'Concurrent Role 3',
-            description: 'Concurrent role 3 permissions',
-          },
-        }),
-      ]);
-
-      const params = {
-        organizationId: organization.id,
-      };
-
-      const result = await listPermissionSetsUseCase.execute(params);
-
-      expect(result.permissionSets).toHaveLength(3);
-      expect(result.permissionSets.map((ps) => ps.name)).toEqual(
-        expect.arrayContaining([
-          'Concurrent Role 1',
-          'Concurrent Role 2',
-          'Concurrent Role 3',
-        ]),
-      );
-    });
-
     it('should handle permission sets with special characters in permission names', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

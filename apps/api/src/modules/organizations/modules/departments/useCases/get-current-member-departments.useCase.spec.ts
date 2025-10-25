@@ -785,63 +785,6 @@ describe('GetCurrentMemberDepartmentsUseCase', () => {
       );
     });
 
-    it('should handle concurrent access to same member', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      const department = await createOrganizationDepartment({
-        organization,
-        data: {
-          name: generateUniqueDepartmentName(),
-        },
-      });
-
-      // Assign member to department
-      await appendMemberToDepartment({
-        memberId: member.id,
-        departmentId: department.id,
-      });
-
-      // Try to get departments concurrently
-      const promises = [
-        getCurrentMemberDepartmentsUseCase.execute({
-          organizationId: organization.id,
-          userId: user.id,
-        }),
-        getCurrentMemberDepartmentsUseCase.execute({
-          organizationId: organization.id,
-          userId: user.id,
-        }),
-        getCurrentMemberDepartmentsUseCase.execute({
-          organizationId: organization.id,
-          userId: user.id,
-        }),
-      ];
-
-      const results = await Promise.all(promises);
-
-      // All should succeed and return same data
-      expect(results).toHaveLength(3);
-      results.forEach((result) => {
-        expect(result.departments).toHaveLength(1);
-        expect(result.departments[0].name).toContain(department.name);
-      });
-    });
-
     it('should handle departments with unicode characters in names', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

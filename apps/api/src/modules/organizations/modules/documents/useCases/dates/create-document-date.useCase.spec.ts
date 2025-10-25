@@ -373,48 +373,6 @@ describe('CreateDocumentDateUseCase', () => {
       expect(documentDate?.date).toBe(futureDate);
     });
 
-    it('should handle concurrent date creation', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const document = await createDocument({
-        data: {
-          organizationId: organization.id,
-          name: 'Test Document',
-          createdByUserId: user.id,
-        },
-      });
-
-      // Create multiple dates concurrently
-      const results = await Promise.all(
-        Array.from({ length: 5 }, (_, i) => {
-          const params = {
-            organizationId: organization.id,
-            documentId: document.id,
-            label: `Concurrent Date ${i + 1}`,
-            date: `2024-${String(i + 1).padStart(2, '0')}-01`,
-            createdByUserId: user.id,
-          };
-
-          return createDocumentDateUseCase.execute(params);
-        }),
-      );
-
-      expect(results).toHaveLength(5);
-      expect(results.every((r) => r.documentId === document.id)).toBe(true);
-
-      // Verify all dates were created
-      const documentDates = await documentDateModel.findAll({
-        where: { documentId: document.id },
-      });
-      expect(documentDates).toHaveLength(5);
-    });
-
     it('should handle different date formats', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

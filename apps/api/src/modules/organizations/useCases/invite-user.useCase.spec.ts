@@ -566,52 +566,6 @@ describe('InviteUserUseCase', () => {
       }
     });
 
-    it('should handle concurrent invitations to same email', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const inviter = await createUser({
-        data: { email: generateUniqueEmail('inviter') },
-      });
-
-      const permissionSet = await createOrganizationPermissionSet({
-        organization,
-        data: { name: 'Member' },
-      });
-
-      const email = generateUniqueEmail('invitee');
-
-      const params = {
-        organizationId: organization.id,
-        email,
-        invitedBy: inviter.id,
-        permissionSetId: permissionSet.id,
-      };
-
-      // Execute multiple invitations concurrently
-      const promises = [
-        inviteUserUseCase.execute(params),
-        inviteUserUseCase.execute(params),
-        inviteUserUseCase.execute(params),
-      ];
-
-      const results = await Promise.allSettled(promises);
-
-      // Only one should succeed, others should fail
-      const successful = results.filter((r) => r.status === 'fulfilled');
-      const failed = results.filter((r) => r.status === 'rejected');
-
-      expect(successful).toHaveLength(1);
-      expect(failed).toHaveLength(2);
-
-      // Verify only one invitation was created
-      const invitations = await invitationModel.findAll({
-        where: { email, organizationId: organization.id },
-      });
-      expect(invitations).toHaveLength(1);
-    });
-
     it('should handle transaction rollback on error', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

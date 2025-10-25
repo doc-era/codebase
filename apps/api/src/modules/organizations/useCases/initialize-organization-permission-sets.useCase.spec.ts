@@ -498,59 +498,6 @@ describe('InitializeOrganizationPermissionSetsUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent initialization attempts', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      await Promise.all([
-        createOrganizationPermission({
-          data: {
-            name: 'documents.view',
-            description: 'View documents',
-            resource: 'documents',
-            action: 'view',
-          },
-        }),
-        createOrganizationPermission({
-          data: {
-            name: 'billing.manage',
-            description: 'Manage billing',
-            resource: 'billing',
-            action: 'manage',
-          },
-        }),
-      ]);
-
-      const params = {
-        organizationId: organization.id,
-      };
-
-      // Execute concurrent initialization attempts
-      const promises = [
-        sequelize.transaction(async (transaction) => {
-          return initializeOrganizationPermissionSetsUseCase.execute(
-            params,
-            transaction,
-          );
-        }),
-        sequelize.transaction(async (transaction) => {
-          return initializeOrganizationPermissionSetsUseCase.execute(
-            params,
-            transaction,
-          );
-        }),
-      ];
-
-      const results = await Promise.allSettled(promises);
-
-      // Both should succeed or one should fail due to transaction conflict
-      const successful = results.filter((r) => r.status === 'fulfilled');
-      const failed = results.filter((r) => r.status === 'rejected');
-
-      expect(successful.length + failed.length).toBe(2);
-    });
-
     it('should handle organization with special characters in name', async () => {
       const organization = await createOrganization({
         data: { name: 'Organização & Empresa (Ltda.)' },

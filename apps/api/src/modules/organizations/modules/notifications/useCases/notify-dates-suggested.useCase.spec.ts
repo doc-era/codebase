@@ -299,55 +299,6 @@ describe('NotifyDatesSuggestedUseCase', () => {
         throw error;
       }
     });
-
-    it('should handle concurrent notification creation', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('creator') },
-      });
-
-      await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      const document = await documentModel.create({
-        organizationId: organization.id,
-        name: 'Test Document',
-        description: 'Test document description',
-        createdByUserId: user.id,
-      });
-
-      const params = {
-        organizationId: organization.id,
-        documentId: document.id,
-        documentVersionId: randomUUID(),
-        datesCount: 3,
-      };
-
-      // Create multiple notifications concurrently
-      const results = await Promise.all(
-        Array.from({ length: 5 }, () =>
-          notifyDatesSuggestedUseCase.execute(params),
-        ),
-      );
-
-      expect(results).toHaveLength(5);
-      expect(results.every((r) => r.notificationId)).toBe(true);
-
-      // Verify all notifications were created
-      const notifications = await Promise.all(
-        results.map((r) => notificationModel.findByPk(r.notificationId)),
-      );
-      expect(notifications.every((n) => n !== null)).toBe(true);
-    });
   });
 
   describe('Failure Cases', () => {

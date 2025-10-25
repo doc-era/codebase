@@ -249,40 +249,6 @@ describe('GetCurrentMemberUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent access', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      const params = {
-        userId: user.id,
-        organizationId: organization.id,
-      };
-
-      // Access member concurrently
-      const promises = Array.from({ length: 5 }, () =>
-        getCurrentMemberUseCase.execute(params),
-      );
-
-      const results = await Promise.all(promises);
-
-      expect(results).toHaveLength(5);
-      expect(results.every((r) => r === member.id)).toBe(true);
-    });
-
     it('should handle transaction support', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

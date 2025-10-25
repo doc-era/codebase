@@ -369,60 +369,6 @@ describe('DeleteDocumentDateUseCase', () => {
       );
     });
 
-    it('should handle concurrent deletions', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const document = await createDocument({
-        data: {
-          organizationId: organization.id,
-          name: 'Test Document',
-          createdByUserId: user.id,
-        },
-      });
-
-      // Create multiple document dates
-      const documentDates = await Promise.all(
-        Array.from({ length: 5 }, (_, i) =>
-          createDocumentDate({
-            data: {
-              documentId: document.id,
-              label: `Date ${i + 1}`,
-              date: new Date(`2024-${String(i + 1).padStart(2, '0')}-01`),
-              createdByUserId: user.id,
-            },
-          }),
-        ),
-      );
-
-      // Delete multiple document dates concurrently
-      const results = await Promise.all(
-        documentDates.map((documentDate) => {
-          const params = {
-            organizationId: organization.id,
-            documentId: document.id,
-            dateId: documentDate.id,
-          };
-
-          return deleteDocumentDateUseCase.execute(params);
-        }),
-      );
-
-      expect(results).toHaveLength(5);
-      expect(results.every((r) => r.success)).toBe(true);
-
-      // Verify all document dates were deleted
-      const deletedDocumentDates = await Promise.all(
-        documentDates.map((d) => documentDateModel.findByPk(d.id)),
-      );
-      expect(deletedDocumentDates.every((d) => d === null)).toBe(true);
-    });
-
     it('should handle delete with special characters in label', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

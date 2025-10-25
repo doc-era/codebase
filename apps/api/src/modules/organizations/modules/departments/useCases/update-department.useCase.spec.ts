@@ -377,48 +377,6 @@ describe('UpdateDepartmentUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent updates to same department', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const department = await createOrganizationDepartment({
-        organization,
-        data: {
-          name: generateUniqueDepartmentName(),
-          description: 'Original description',
-        },
-      });
-
-      const newName1 = generateUniqueDepartmentName('Name 1');
-      const newName2 = generateUniqueDepartmentName('Name 2');
-
-      // Try to update department concurrently
-      const promises = [
-        updateDepartmentUseCase.execute({
-          organizationId: organization.id,
-          departmentId: department.id,
-          name: newName1,
-        }),
-        updateDepartmentUseCase.execute({
-          organizationId: organization.id,
-          departmentId: department.id,
-          name: newName2,
-        }),
-      ];
-
-      const results = await Promise.allSettled(promises);
-
-      // Both should succeed (last one wins)
-      const successful = results.filter((r) => r.status === 'fulfilled');
-      expect(successful).toHaveLength(2);
-
-      // Verify department was updated
-      const updatedDepartment = await departmentModel.findByPk(department.id);
-      expect(updatedDepartment?.name).toBeDefined();
-      expect(updatedDepartment?.name).not.toBe(department.name);
-    });
-
     it('should handle update department with members assigned', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

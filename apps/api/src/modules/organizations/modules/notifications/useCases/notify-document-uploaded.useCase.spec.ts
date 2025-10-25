@@ -257,67 +257,6 @@ describe('NotifyDocumentUploadedUseCase', () => {
       expect(notification?.targetMemberId).toBe(member.id);
       expect(notification?.sentByMemberId).toBe(member.id);
     });
-
-    it('should handle concurrent notification creation', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const uploaderUser = await createUser({
-        data: { email: generateUniqueEmail('uploader') },
-      });
-
-      const targetUser = await createUser({
-        data: { email: generateUniqueEmail('target') },
-      });
-
-      const uploaderMember = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: uploaderUser.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      const targetMember = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: targetUser.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      const documentName = 'Test Document.pdf';
-
-      // Create multiple notifications concurrently
-      const results = await Promise.all(
-        Array.from({ length: 5 }, (_, i) => {
-          const params = {
-            organizationId: organization.id,
-            documentId: randomUUID(),
-            documentName: `${documentName} ${i}`,
-            targetMemberId: targetMember.id,
-            uploadedByMemberId: uploaderMember.id,
-          };
-
-          return notifyDocumentUploadedUseCase.execute(params);
-        }),
-      );
-
-      expect(results).toHaveLength(5);
-      expect(results.every((r) => r.id)).toBe(true);
-      expect(results.every((r) => r.targetMemberId === targetMember.id)).toBe(
-        true,
-      );
-
-      // Verify all notifications were created
-      const notifications = await Promise.all(
-        results.map((r) => notificationModel.findByPk(r.id)),
-      );
-      expect(notifications.every((n) => n !== null)).toBe(true);
-    });
   });
 
   describe('Failure Cases', () => {

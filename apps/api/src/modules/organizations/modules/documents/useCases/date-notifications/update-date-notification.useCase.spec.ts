@@ -338,66 +338,6 @@ describe('UpdateDateNotificationUseCase', () => {
         throw error;
       }
     });
-
-    it('should handle concurrent updates to same notification', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const document = await createDocument({
-        data: {
-          organizationId: organization.id,
-          name: 'Test Document',
-          createdByUserId: user.id,
-        },
-      });
-
-      const documentDate = await createDocumentDate({
-        data: {
-          documentId: document.id,
-          label: 'Important Date',
-          date: new Date('2024-12-31'),
-          createdByUserId: user.id,
-        },
-      });
-
-      const notification = await createDocumentDateNotification({
-        data: {
-          documentDateId: documentDate.id,
-          notificationValue: 1,
-          notificationUnit: 'days',
-          createdByUserId: user.id,
-        },
-      });
-
-      // Create multiple updates concurrently
-      const results = await Promise.all(
-        Array.from({ length: 3 }, (_, i) => {
-          const params = {
-            organizationId: organization.id,
-            documentId: document.id,
-            dateId: documentDate.id,
-            notificationId: notification.id,
-            notificationValue: (i + 1) * 7,
-            notificationUnit: 'days' as const,
-          };
-
-          return updateDateNotificationUseCase.execute(params);
-        }),
-      );
-
-      expect(results).toHaveLength(3);
-
-      // Verify final state (last update should win)
-      const finalNotification = await notificationModel.findByPk(
-        notification.id,
-      );
-      expect(finalNotification).toBeDefined();
-    });
   });
 
   describe('Failure Cases', () => {

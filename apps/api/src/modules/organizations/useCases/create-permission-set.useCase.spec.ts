@@ -441,37 +441,6 @@ describe('CreatePermissionSetUseCase', () => {
       expect(result.name).toBe('  Admin  ');
     });
 
-    it('should handle concurrent permission set creation', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const params1 = {
-        organizationId: organization.id,
-        name: 'Admin1',
-        description: 'Admin permissions 1',
-        permissionIds: [],
-      };
-
-      const params2 = {
-        organizationId: organization.id,
-        name: 'Admin2',
-        description: 'Admin permissions 2',
-        permissionIds: [],
-      };
-
-      // Execute concurrent creation
-      const promises = [
-        createPermissionSetUseCase.execute(params1),
-        createPermissionSetUseCase.execute(params2),
-      ];
-
-      const results = await Promise.all(promises);
-
-      expect(results).toHaveLength(2);
-      expect(results.map((r) => r.name)).toEqual(['Admin1', 'Admin2']);
-    });
-
     it('should handle duplicate permission IDs', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

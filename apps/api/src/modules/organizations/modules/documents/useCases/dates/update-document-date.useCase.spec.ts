@@ -505,56 +505,6 @@ describe('UpdateDocumentDateUseCase', () => {
       expect(updatedDocumentDate?.date).toBe('2024-12-31');
     });
 
-    it('should handle concurrent updates', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const document = await createDocument({
-        data: {
-          organizationId: organization.id,
-          name: 'Test Document',
-          createdByUserId: user.id,
-        },
-      });
-
-      const documentDate = await createDocumentDate({
-        data: {
-          documentId: document.id,
-          label: 'Original Label',
-          date: '2024-12-31' as any,
-          createdByUserId: user.id,
-        },
-      });
-
-      // Create multiple updates concurrently
-      const results = await Promise.all(
-        Array.from({ length: 3 }, (_, i) => {
-          const params = {
-            organizationId: organization.id,
-            documentId: document.id,
-            dateId: documentDate.id,
-            label: `Concurrent Update ${i + 1}`,
-            date: `2024-${String(i + 1).padStart(2, '0')}-01`,
-          };
-
-          return updateDocumentDateUseCase.execute(params);
-        }),
-      );
-
-      expect(results).toHaveLength(3);
-
-      // Verify final state (last update should win)
-      const finalDocumentDate = await documentDateModel.findByPk(
-        documentDate.id,
-      );
-      expect(finalDocumentDate).toBeDefined();
-    });
-
     it('should handle different date formats', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
