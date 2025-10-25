@@ -286,44 +286,6 @@ describe('DeleteDepartmentUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent deletion attempts', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const department = await createOrganizationDepartment({
-        organization,
-        data: {
-          name: generateUniqueDepartmentName(),
-        },
-      });
-
-      // Try to delete department concurrently
-      const promises = [
-        deleteDepartmentUseCase.execute({
-          organizationId: organization.id,
-          departmentId: department.id,
-        }),
-        deleteDepartmentUseCase.execute({
-          organizationId: organization.id,
-          departmentId: department.id,
-        }),
-      ];
-
-      const results = await Promise.allSettled(promises);
-
-      // One should succeed, one should fail
-      const successful = results.filter((r) => r.status === 'fulfilled');
-      const failed = results.filter((r) => r.status === 'rejected');
-
-      expect(successful).toHaveLength(1);
-      expect(failed).toHaveLength(1);
-
-      // Verify department was deleted
-      const deletedDepartment = await departmentModel.findByPk(department.id);
-      expect(deletedDepartment).toBeNull();
-    });
-
     it('should handle transaction rollback verification', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

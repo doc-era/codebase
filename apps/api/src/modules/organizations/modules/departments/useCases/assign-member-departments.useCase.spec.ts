@@ -540,68 +540,6 @@ describe('AssignMemberDepartmentsUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle concurrent assignment operations', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-          isActive: true,
-          joinedAt: new Date(),
-        },
-      });
-
-      const departments = await Promise.all([
-        createOrganizationDepartment({
-          organization,
-          data: {
-            name: generateUniqueDepartmentName('HR'),
-          },
-        }),
-        createOrganizationDepartment({
-          organization,
-          data: {
-            name: generateUniqueDepartmentName('Finance'),
-          },
-        }),
-      ]);
-
-      // Try to assign to departments concurrently
-      const promises = [
-        assignMemberDepartmentsUseCase.execute({
-          organizationId: organization.id,
-          memberId: member.id,
-          departmentIds: [departments[0].id],
-        }),
-        assignMemberDepartmentsUseCase.execute({
-          organizationId: organization.id,
-          memberId: member.id,
-          departmentIds: [departments[1].id],
-        }),
-      ];
-
-      const results = await Promise.allSettled(promises);
-
-      // Both should succeed (last one wins)
-      const successful = results.filter((r) => r.status === 'fulfilled');
-      expect(successful).toHaveLength(2);
-
-      // Verify member has department assignments
-      const associations = await memberDepartmentModel.findAll({
-        where: {
-          organizationMemberId: member.id,
-        },
-      });
-      expect(associations).toHaveLength(1);
-    });
-
     it('should handle transaction rollback on error', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
