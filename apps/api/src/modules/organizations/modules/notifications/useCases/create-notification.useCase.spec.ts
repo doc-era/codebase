@@ -20,7 +20,7 @@ describe('CreateNotificationUseCase', () => {
   let notificationModel: typeof Notification;
   let _memberModel: typeof OrganizationMember;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -34,7 +34,7 @@ describe('CreateNotificationUseCase', () => {
       .OrganizationMember as typeof OrganizationMember;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

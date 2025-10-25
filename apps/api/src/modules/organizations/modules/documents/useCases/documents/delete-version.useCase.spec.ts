@@ -27,7 +27,7 @@ describe('DeleteVersionUseCase', () => {
   let versionModel: typeof DocumentVersion;
   let contentModel: typeof DocumentContent;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -39,7 +39,7 @@ describe('DeleteVersionUseCase', () => {
     contentModel = sequelize.models.DocumentContent as typeof DocumentContent;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

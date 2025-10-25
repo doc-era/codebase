@@ -13,7 +13,7 @@ describe('ListInvitationsUseCase', () => {
   let module: TestingModule;
   let listInvitationsUseCase: ListInvitationsUseCase;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -23,7 +23,7 @@ describe('ListInvitationsUseCase', () => {
     );
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

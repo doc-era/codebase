@@ -28,7 +28,7 @@ describe('CreateDocumentUseCase', () => {
   let versionModel: typeof DocumentVersion;
   let documentDateModel: typeof DocumentDate;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -42,7 +42,7 @@ describe('CreateDocumentUseCase', () => {
     documentDateModel = sequelize.models.DocumentDate as typeof DocumentDate;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

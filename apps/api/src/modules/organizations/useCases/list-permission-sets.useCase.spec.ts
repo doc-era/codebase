@@ -15,7 +15,7 @@ describe('ListPermissionSetsUseCase', () => {
   let module: TestingModule;
   let listPermissionSetsUseCase: ListPermissionSetsUseCase;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -25,7 +25,7 @@ describe('ListPermissionSetsUseCase', () => {
     );
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

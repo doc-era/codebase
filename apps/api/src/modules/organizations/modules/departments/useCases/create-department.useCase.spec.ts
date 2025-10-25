@@ -15,7 +15,7 @@ describe('CreateDepartmentUseCase', () => {
   let sequelize: Sequelize;
   let departmentModel: typeof OrganizationDepartment;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -28,7 +28,7 @@ describe('CreateDepartmentUseCase', () => {
       .OrganizationDepartment as typeof OrganizationDepartment;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

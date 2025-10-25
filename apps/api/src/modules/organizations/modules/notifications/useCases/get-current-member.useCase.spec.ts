@@ -16,7 +16,7 @@ describe('GetCurrentMemberUseCase', () => {
   let sequelize: Sequelize;
   let memberModel: typeof OrganizationMember;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -29,7 +29,7 @@ describe('GetCurrentMemberUseCase', () => {
       .OrganizationMember as typeof OrganizationMember;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

@@ -22,7 +22,7 @@ describe('DeleteDepartmentUseCase', () => {
   let departmentModel: typeof OrganizationDepartment;
   let memberDepartmentModel: typeof OrganizationMemberDepartment;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -37,7 +37,7 @@ describe('DeleteDepartmentUseCase', () => {
       .OrganizationMemberDepartment as typeof OrganizationMemberDepartment;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

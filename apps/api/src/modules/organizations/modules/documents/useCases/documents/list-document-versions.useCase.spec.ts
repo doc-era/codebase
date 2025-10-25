@@ -18,7 +18,7 @@ describe('ListDocumentVersionsUseCase', () => {
   let listDocumentVersionsUseCase: ListDocumentVersionsUseCase;
   let sequelize: Sequelize;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -29,7 +29,7 @@ describe('ListDocumentVersionsUseCase', () => {
     sequelize = module.get<Sequelize>(Sequelize);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

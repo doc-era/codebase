@@ -24,7 +24,7 @@ describe('LoginUseCase', () => {
   const generateUniqueEmail = (prefix: string = 'test') =>
     `${prefix}-${randomUUID()}@example.com`;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -34,7 +34,7 @@ describe('LoginUseCase', () => {
     userModel = sequelize.models.User as typeof User;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

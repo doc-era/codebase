@@ -16,7 +16,7 @@ describe('CreatePermissionSetUseCase', () => {
   let permissionSetModel: typeof OrganizationPermissionSet;
   let permissionSetPermissionModel: typeof OrganizationPermissionSetPermission;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -31,7 +31,7 @@ describe('CreatePermissionSetUseCase', () => {
       .OrganizationPermissionSetPermission as typeof OrganizationPermissionSetPermission;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

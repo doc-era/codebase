@@ -24,7 +24,7 @@ describe('DeleteDocumentUseCase', () => {
   let versionModel: typeof DocumentVersion;
   let storageFileModel: typeof StorageFile;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -38,7 +38,7 @@ describe('DeleteDocumentUseCase', () => {
     storageFileModel = sequelize.models.StorageFile as typeof StorageFile;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

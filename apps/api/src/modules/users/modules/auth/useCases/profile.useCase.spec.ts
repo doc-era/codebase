@@ -9,7 +9,7 @@ describe('ProfileUseCase', () => {
   let module: TestingModule;
   let profileUseCase: ProfileUseCase;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -17,7 +17,7 @@ describe('ProfileUseCase', () => {
     profileUseCase = module.get<ProfileUseCase>(ProfileUseCase);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

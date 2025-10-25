@@ -29,7 +29,7 @@ describe('RegisterUseCase', () => {
   let subscriptionModel: typeof Subscription;
   let sequelize: Sequelize;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -49,7 +49,7 @@ describe('RegisterUseCase', () => {
     subscriptionModel = sequelize.models.Subscription as typeof Subscription;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

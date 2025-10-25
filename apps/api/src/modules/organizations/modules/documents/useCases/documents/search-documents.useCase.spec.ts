@@ -23,7 +23,7 @@ describe('SearchDocumentsUseCase', () => {
   let sequelize: Sequelize;
   let contentModel: typeof DocumentContent;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -35,7 +35,7 @@ describe('SearchDocumentsUseCase', () => {
     contentModel = sequelize.models.DocumentContent as typeof DocumentContent;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

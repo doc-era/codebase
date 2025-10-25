@@ -21,7 +21,7 @@ describe('AssignMemberDepartmentsUseCase', () => {
 
   let memberDepartmentModel: typeof OrganizationMemberDepartment;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -35,7 +35,7 @@ describe('AssignMemberDepartmentsUseCase', () => {
       .OrganizationMemberDepartment as typeof OrganizationMemberDepartment;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

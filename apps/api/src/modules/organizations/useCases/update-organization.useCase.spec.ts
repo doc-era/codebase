@@ -14,7 +14,7 @@ describe('UpdateOrganizationUseCase', () => {
   let sequelize: Sequelize;
   let organizationModel: typeof Organization;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -26,7 +26,7 @@ describe('UpdateOrganizationUseCase', () => {
     organizationModel = sequelize.models.Organization as typeof Organization;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

@@ -19,7 +19,7 @@ describe('MarkAllAsReadUseCase', () => {
   let sequelize: Sequelize;
   let notificationModel: typeof Notification;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -30,7 +30,7 @@ describe('MarkAllAsReadUseCase', () => {
     notificationModel = sequelize.models.Notification as typeof Notification;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

@@ -2,9 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../../../../app.module';
 import { CheckDocumentAccessUseCase } from './check-document-access.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import Document from '../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../database/models/document-folder.model';
-import OrganizationMember from '../../../../../database/models/organization-member.model';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createDocument } from '../../../../../../tests/factories/document.factory';
@@ -25,11 +23,9 @@ describe('CheckDocumentAccessUseCase', () => {
   let module: TestingModule;
   let checkDocumentAccessUseCase: CheckDocumentAccessUseCase;
   let sequelize: Sequelize;
-  let _documentModel: typeof Document;
   let folderModel: typeof DocumentFolder;
-  let _memberModel: typeof OrganizationMember;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -38,13 +34,10 @@ describe('CheckDocumentAccessUseCase', () => {
       CheckDocumentAccessUseCase,
     );
     sequelize = module.get<Sequelize>(Sequelize);
-    _documentModel = sequelize.models.Document as typeof Document;
     folderModel = sequelize.models.DocumentFolder as typeof DocumentFolder;
-    _memberModel = sequelize.models
-      .OrganizationMember as typeof OrganizationMember;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

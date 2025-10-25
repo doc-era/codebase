@@ -15,7 +15,7 @@ describe('DeletePermissionSetUseCase', () => {
   let sequelize: Sequelize;
   let permissionSetModel: typeof OrganizationPermissionSet;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -28,7 +28,7 @@ describe('DeletePermissionSetUseCase', () => {
       .OrganizationPermissionSet as typeof OrganizationPermissionSet;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

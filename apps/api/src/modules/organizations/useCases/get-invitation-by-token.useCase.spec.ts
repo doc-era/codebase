@@ -15,7 +15,7 @@ describe('GetInvitationByTokenUseCase', () => {
   let module: TestingModule;
   let getInvitationByTokenUseCase: GetInvitationByTokenUseCase;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -25,7 +25,7 @@ describe('GetInvitationByTokenUseCase', () => {
     );
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

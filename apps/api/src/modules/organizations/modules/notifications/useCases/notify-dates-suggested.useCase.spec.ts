@@ -20,7 +20,7 @@ describe('NotifyDatesSuggestedUseCase', () => {
   let documentModel: typeof Document;
   let notificationModel: typeof Notification;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -34,7 +34,7 @@ describe('NotifyDatesSuggestedUseCase', () => {
     notificationModel = sequelize.models.Notification as typeof Notification;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

@@ -17,7 +17,7 @@ describe('ListDateNotificationsUseCase', () => {
   let listDateNotificationsUseCase: ListDateNotificationsUseCase;
   let sequelize: Sequelize;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -28,7 +28,7 @@ describe('ListDateNotificationsUseCase', () => {
     sequelize = module.get<Sequelize>(Sequelize);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

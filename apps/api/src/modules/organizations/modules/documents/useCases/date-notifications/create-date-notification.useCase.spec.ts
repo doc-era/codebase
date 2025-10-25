@@ -18,7 +18,7 @@ describe('CreateDateNotificationUseCase', () => {
 
   let notificationModel: typeof DocumentDateNotification;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -32,7 +32,7 @@ describe('CreateDateNotificationUseCase', () => {
       .DocumentDateNotification as typeof DocumentDateNotification;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

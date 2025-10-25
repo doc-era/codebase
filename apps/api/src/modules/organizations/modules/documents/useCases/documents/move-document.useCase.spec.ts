@@ -19,7 +19,7 @@ describe('MoveDocumentUseCase', () => {
   let sequelize: Sequelize;
   let documentModel: typeof Document;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -29,7 +29,7 @@ describe('MoveDocumentUseCase', () => {
     documentModel = sequelize.models.Document as typeof Document;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

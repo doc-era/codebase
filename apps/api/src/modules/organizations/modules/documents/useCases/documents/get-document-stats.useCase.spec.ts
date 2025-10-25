@@ -16,7 +16,7 @@ describe('GetDocumentStatsUseCase', () => {
   let module: TestingModule;
   let getDocumentStatsUseCase: GetDocumentStatsUseCase;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -26,7 +26,7 @@ describe('GetDocumentStatsUseCase', () => {
     );
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

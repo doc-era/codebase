@@ -11,7 +11,7 @@ describe('ValidateTokenUseCase', () => {
   let module: TestingModule;
   let validateTokenUseCase: ValidateTokenUseCase;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -20,7 +20,7 @@ describe('ValidateTokenUseCase', () => {
       module.get<ValidateTokenUseCase>(ValidateTokenUseCase);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

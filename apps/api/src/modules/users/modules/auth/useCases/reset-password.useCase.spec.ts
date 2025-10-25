@@ -14,7 +14,7 @@ describe('ResetPasswordUseCase', () => {
   let sequelize: Sequelize;
   let userModel: typeof User;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -25,7 +25,7 @@ describe('ResetPasswordUseCase', () => {
     userModel = sequelize.models.User as typeof User;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

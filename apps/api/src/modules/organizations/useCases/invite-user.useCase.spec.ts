@@ -21,7 +21,7 @@ describe('InviteUserUseCase', () => {
   let invitationModel: typeof OrganizationInvitation;
   let memberModel: typeof OrganizationMember;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -34,7 +34,7 @@ describe('InviteUserUseCase', () => {
       .OrganizationMember as typeof OrganizationMember;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

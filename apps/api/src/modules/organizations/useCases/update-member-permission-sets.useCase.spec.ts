@@ -20,7 +20,7 @@ describe('UpdateMemberPermissionSetsUseCase', () => {
 
   let memberPermissionSetModel: typeof OrganizationMemberPermissionSet;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -35,7 +35,7 @@ describe('UpdateMemberPermissionSetsUseCase', () => {
       .OrganizationMemberPermissionSet as typeof OrganizationMemberPermissionSet;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

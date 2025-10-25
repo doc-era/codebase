@@ -13,7 +13,7 @@ describe('ListMembersUseCase', () => {
   let module: TestingModule;
   let listMembersUseCase: ListMembersUseCase;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -21,7 +21,7 @@ describe('ListMembersUseCase', () => {
     listMembersUseCase = module.get<ListMembersUseCase>(ListMembersUseCase);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

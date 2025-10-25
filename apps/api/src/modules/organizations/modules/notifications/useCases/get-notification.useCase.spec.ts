@@ -15,7 +15,7 @@ describe('GetNotificationUseCase', () => {
   let module: TestingModule;
   let getNotificationUseCase: GetNotificationUseCase;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -25,7 +25,7 @@ describe('GetNotificationUseCase', () => {
     );
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

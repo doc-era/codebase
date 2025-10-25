@@ -27,7 +27,7 @@ const integration = {
 
 module.exports = {
   workerIdleMemoryLimit: '1500mb',
-  collectCoverage: true,
+  collectCoverage: false,
   collectCoverageFrom: ['src/**/*.{js,ts}'],
   coverageDirectory: '<rootDir>/results/html-reports/coverage',
   coverageReporters: ['text-summary', 'lcov', 'clover'],

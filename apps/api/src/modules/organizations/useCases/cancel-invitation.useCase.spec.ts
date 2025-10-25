@@ -19,7 +19,7 @@ describe('CancelInvitationUseCase', () => {
   let sequelize: Sequelize;
   let invitationModel: typeof OrganizationInvitation;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -32,7 +32,7 @@ describe('CancelInvitationUseCase', () => {
       .OrganizationInvitation as typeof OrganizationInvitation;
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 

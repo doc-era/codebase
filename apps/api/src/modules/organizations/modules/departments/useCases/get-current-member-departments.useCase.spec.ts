@@ -15,7 +15,7 @@ describe('GetCurrentMemberDepartmentsUseCase', () => {
   let module: TestingModule;
   let getCurrentMemberDepartmentsUseCase: GetCurrentMemberDepartmentsUseCase;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -26,7 +26,7 @@ describe('GetCurrentMemberDepartmentsUseCase', () => {
       );
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await module.close();
   });
 
