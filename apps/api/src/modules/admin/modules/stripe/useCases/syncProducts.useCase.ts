@@ -91,16 +91,72 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
       });
 
       if (localProduct) {
-        // Update existing product with Stripe IDs
-        localProduct.stripeProductId = stripeProduct.id;
-        localProduct.stripePriceId = defaultPrice.id;
-        localProduct.storageMeteredPriceId = storageMeteredPriceId;
-        await localProduct.save();
+        // Detect and update changes from Stripe
+        const changedFields: string[] = [];
+        const priceAmount =
+          typeof defaultPrice.unit_amount === 'number'
+            ? defaultPrice.unit_amount / 100
+            : 0;
+        const stripeCurrency = defaultPrice.currency.toUpperCase();
 
-        this.logger.log(
-          `Updated product: ${localProduct.name} (${slug}) with storage price: ${storageMeteredPriceId || 'none'}`,
-        );
-        updated++;
+        // Check each field for changes
+        if (localProduct.stripeProductId !== stripeProduct.id) {
+          localProduct.stripeProductId = stripeProduct.id;
+          changedFields.push('stripeProductId');
+        }
+
+        if (localProduct.stripePriceId !== defaultPrice.id) {
+          localProduct.stripePriceId = defaultPrice.id;
+          changedFields.push('stripePriceId');
+        }
+
+        if (localProduct.storageMeteredPriceId !== storageMeteredPriceId) {
+          localProduct.storageMeteredPriceId = storageMeteredPriceId;
+          changedFields.push('storageMeteredPriceId');
+        }
+
+        if (localProduct.name !== stripeProduct.name) {
+          localProduct.name = stripeProduct.name;
+          changedFields.push('name');
+        }
+
+        if (
+          localProduct.description !==
+          (stripeProduct.description || 'Default description')
+        ) {
+          localProduct.description =
+            stripeProduct.description || 'Default description';
+          changedFields.push('description');
+        }
+
+        if (localProduct.price !== priceAmount) {
+          localProduct.price = priceAmount;
+          changedFields.push('price');
+        }
+
+        if (localProduct.currency !== stripeCurrency) {
+          localProduct.currency = stripeCurrency;
+          changedFields.push('currency');
+        }
+
+        if (localProduct.isAvailable !== stripeProduct.active) {
+          localProduct.isAvailable = stripeProduct.active;
+          changedFields.push('isAvailable');
+        }
+
+        if (changedFields.length > 0) {
+          await localProduct.save();
+          this.logger.log(
+            `Updated product: ${localProduct.name} (${slug}) - Changed fields: ${changedFields.join(', ')}`,
+          );
+          updated++;
+        } else {
+          this.logger.log(
+            `No changes for product: ${localProduct.name} (${slug})`,
+          );
+          skipped++;
+        }
+
         syncedProducts.push(localProduct);
       } else {
         // Create new product from Stripe data
