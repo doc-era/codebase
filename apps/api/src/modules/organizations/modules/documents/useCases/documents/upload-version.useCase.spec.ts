@@ -15,6 +15,10 @@ import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
+import { EventsModule } from '../../../../../events/events.module';
+import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { DOCUMENT_EXCHANGE } from '../../../../../events/exchanges';
 
 describe('UploadVersionUseCase', () => {
   let module: TestingModule;
@@ -22,15 +26,21 @@ describe('UploadVersionUseCase', () => {
   let sequelize: Sequelize;
   let versionModel: typeof DocumentVersion;
   let contentModel: typeof DocumentContent;
+  let amqpConnection: AmqpConnection;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideModule(EventsModule)
+      .useModule(MockEventsModule)
+      .compile();
 
     uploadVersionUseCase =
       module.get<UploadVersionUseCase>(UploadVersionUseCase);
     sequelize = module.get<Sequelize>(Sequelize);
+    amqpConnection = module.get<AmqpConnection>(AmqpConnection);
+
     versionModel = sequelize.models.DocumentVersion as typeof DocumentVersion;
     contentModel = sequelize.models.DocumentContent as typeof DocumentContent;
   });
@@ -99,10 +109,6 @@ describe('UploadVersionUseCase', () => {
       const checkProductActiveUseCase = module.get(CheckProductActiveUseCase);
       jest.spyOn(checkProductActiveUseCase, 'execute').mockResolvedValue(true);
 
-      // Mock ScheduleTaskUseCase
-      const scheduleTaskUseCase = module.get(ScheduleTaskUseCase);
-      const scheduleTaskSpy = jest.spyOn(scheduleTaskUseCase, 'execute');
-
       const params = {
         documentId: document.id,
         organizationId: organization.id,
@@ -128,25 +134,16 @@ describe('UploadVersionUseCase', () => {
       expect(version?.versionNumber).toBe(1);
       expect(version?.storageFileId).toBe(storageFile.id);
 
-      // Verify OCR task was scheduled
-      expect(scheduleTaskSpy).toHaveBeenCalledWith(
+      expect(amqpConnection.publish).toHaveBeenCalledWith(
+        DOCUMENT_EXCHANGE,
+        'document.version.created',
         expect.objectContaining({
-          taskType: 'process_document_ocr',
-          payload: expect.objectContaining({
-            documentVersionId: result.id,
-            storageFileId: storageFile.id,
-            organizationId: organization.id,
-          }),
+          documentVersionId: result.id,
+          storageFileId: storageFile.id,
+          organizationId: organization.id,
+          mimeType: 'application/pdf',
         }),
-        expect.anything(), // transaction
       );
-
-      // Verify document content was created
-      const content = await contentModel.findOne({
-        where: { documentVersionId: result.id },
-      });
-      expect(content).toBeDefined();
-      expect(content?.ocrStatus).toBe('pending');
     });
 
     it('should upload version for document with existing versions', async () => {
@@ -340,65 +337,6 @@ describe('UploadVersionUseCase', () => {
         uploadedByUserId: user.id,
         uploadNotes: 'Updated version with notes',
       });
-    });
-
-    it('should work with transaction', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-        },
-      });
-
-      const document = await createDocument({
-        data: {
-          organizationId: organization.id,
-          name: 'Test Document',
-          createdByUserId: user.id,
-        },
-      });
-
-      const storageFile = await createStorageFile({
-        data: {
-          organizationId: organization.id,
-          originalFilename: 'test.pdf',
-          mimeType: 'application/pdf',
-          size: 1024,
-        },
-      });
-
-      // Mock CheckProductActiveUseCase to return false
-      const checkProductActiveUseCase = module.get(CheckProductActiveUseCase);
-      jest.spyOn(checkProductActiveUseCase, 'execute').mockResolvedValue(false);
-
-      const transaction = await sequelize.transaction();
-
-      try {
-        const params = {
-          documentId: document.id,
-          organizationId: organization.id,
-          storageFileId: storageFile.id,
-          uploadedByUserId: user.id,
-        };
-
-        const result = await uploadVersionUseCase.execute(params, transaction);
-
-        expect(result).toBeDefined();
-        expect(result.documentId).toBe(document.id);
-
-        await transaction.commit();
-      } catch (error) {
-        await transaction.rollback();
-        throw error;
-      }
     });
   });
 

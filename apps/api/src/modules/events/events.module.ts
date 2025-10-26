@@ -11,8 +11,11 @@ import { PublishEventMessageUseCase } from './useCases/publish.useCase';
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => {
         const rabbitMqUri = configService.get<string>('RABBITMQ_URI');
+        const skipRabbitMq = configService.get<string>(
+          'SKIP_RABBIT_MQ_CONNECTION',
+        );
 
-        if (!rabbitMqUri) {
+        if (!rabbitMqUri || skipRabbitMq === 'true') {
           return undefined;
         }
 

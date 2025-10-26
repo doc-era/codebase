@@ -19,6 +19,8 @@ import {
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { EventsModule } from '../../../../../events/events.module';
+import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
 
 describe('CreateDocumentUseCase', () => {
   let module: TestingModule;
@@ -31,7 +33,10 @@ describe('CreateDocumentUseCase', () => {
   beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideModule(EventsModule)
+      .useModule(MockEventsModule)
+      .compile();
 
     createDocumentUseCase = module.get<CreateDocumentUseCase>(
       CreateDocumentUseCase,
