@@ -55,7 +55,8 @@ export default function Home() {
     const baseProduct = products?.find(
       (p) => p.slug === "gestao-de-documentos"
     );
-    const storageProduct = products?.find((p) => p.storageMeteredPrice);
+
+    console.log("@@@@@", baseProduct);
 
     // Format storage tiers from API
     let storageTiers: {
@@ -64,26 +65,25 @@ export default function Home() {
       price: string;
       highlight: boolean;
     }[] = [];
-    if (storageProduct?.storageMeteredPrice?.tiers) {
-      storageTiers = storageProduct.storageMeteredPrice.tiers.map(
-        (tier, idx) => {
-          const upTo = tier.up_to === null ? "∞" : tier.up_to;
-          const prevTier =
-            idx > 0
-              ? storageProduct.storageMeteredPrice!.tiers[idx - 1].up_to + 1
-              : 0;
 
-          return {
-            range: `${prevTier}-${upTo} GB`,
-            upTo,
-            price:
-              tier.value === 0
-                ? "Incluso"
-                : `R$ ${(tier.value / 100).toFixed(2)}/GB`,
-            highlight: idx === 0,
-          };
-        }
-      );
+    if (baseProduct?.storageMeteredPrice?.tiers) {
+      storageTiers = baseProduct.storageMeteredPrice.tiers.map((tier, idx) => {
+        const upTo = tier.up_to === null ? "∞" : tier.up_to;
+        const prevTier =
+          idx > 0
+            ? baseProduct.storageMeteredPrice!.tiers[idx - 1].up_to + 1
+            : 0;
+
+        return {
+          range: `${prevTier}-${upTo} GB`,
+          upTo,
+          price:
+            tier.value === 0
+              ? "Incluso"
+              : `R$ ${(tier.value / 100).toFixed(2)}/GB`,
+          highlight: idx === 0,
+        };
+      });
     }
 
     return {
