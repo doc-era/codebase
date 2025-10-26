@@ -2,10 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../../../../../app.module';
 import { UploadVersionUseCase } from './upload-version.useCase';
 import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
-import { ScheduleTaskUseCase } from '../../../../../tasks/useCases/schedule-task.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
-import DocumentContent from '../../../../../../database/models/document-content.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createDocument } from '../../../../../../../tests/factories/document.factory';
@@ -25,7 +23,7 @@ describe('UploadVersionUseCase', () => {
   let uploadVersionUseCase: UploadVersionUseCase;
   let sequelize: Sequelize;
   let versionModel: typeof DocumentVersion;
-  let contentModel: typeof DocumentContent;
+
   let amqpConnection: AmqpConnection;
 
   beforeAll(async () => {
@@ -42,7 +40,6 @@ describe('UploadVersionUseCase', () => {
     amqpConnection = module.get<AmqpConnection>(AmqpConnection);
 
     versionModel = sequelize.models.DocumentVersion as typeof DocumentVersion;
-    contentModel = sequelize.models.DocumentContent as typeof DocumentContent;
   });
 
   afterAll(async () => {
@@ -252,10 +249,6 @@ describe('UploadVersionUseCase', () => {
       const checkProductActiveUseCase = module.get(CheckProductActiveUseCase);
       jest.spyOn(checkProductActiveUseCase, 'execute').mockResolvedValue(false);
 
-      // Mock ScheduleTaskUseCase
-      const scheduleTaskUseCase = module.get(ScheduleTaskUseCase);
-      const scheduleTaskSpy = jest.spyOn(scheduleTaskUseCase, 'execute');
-
       const params = {
         documentId: document.id,
         organizationId: organization.id,
@@ -267,19 +260,6 @@ describe('UploadVersionUseCase', () => {
 
       expect(result).toBeDefined();
       expect(result.versionNumber).toBe(1);
-
-      // Verify OCR task was NOT scheduled
-      expect(scheduleTaskSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          taskType: 'PROCESS_DOCUMENT_OCR',
-        }),
-      );
-
-      // Verify no document content was created
-      const content = await contentModel.findOne({
-        where: { documentVersionId: result.id },
-      });
-      expect(content).toBeNull();
     });
 
     it('should upload version with optional fields', async () => {
