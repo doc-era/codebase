@@ -11,9 +11,21 @@ import SubscriptionProduct from '../../../../../database/models/subscription-pro
 import { AddProductDto } from '../dto/add-product.dto';
 import { UpdateStripeSubscriptionUseCase } from '../../stripe/useCases/updateStripeSubscription.useCase';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
+import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
+import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
+
+type Params = {
+  organizationId: string;
+  dto: AddProductDto;
+};
+
+type Response = Subscription;
 
 @Injectable()
-export class AddProductToSubscriptionUseCase {
+export class AddProductToSubscriptionUseCase
+  implements IUseCase<Params, Response>
+{
   private readonly logger = new Logger(AddProductToSubscriptionUseCase.name);
 
   constructor(
@@ -24,15 +36,22 @@ export class AddProductToSubscriptionUseCase {
     @InjectModel(SubscriptionProduct)
     private subscriptionProductModel: typeof SubscriptionProduct,
     private updateStripeSubscriptionUseCase: UpdateStripeSubscriptionUseCase,
+    private sequelize: Sequelize,
   ) {}
 
   async execute(
-    organizationId: string,
-    dto: AddProductDto,
+    { organizationId, dto }: Params,
+    transaction?: Transaction,
   ): Promise<Subscription> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute({ organizationId, dto }, transaction);
+      });
+    }
     // Find subscription
     const subscription = await this.subscriptionModel.findOne({
       where: { organizationId },
+      transaction,
     });
 
     if (!subscription) {
@@ -40,7 +59,9 @@ export class AddProductToSubscriptionUseCase {
     }
 
     // Verify product exists and is available
-    const product = await this.productModel.findByPk(dto.productId);
+    const product = await this.productModel.findByPk(dto.productId, {
+      transaction,
+    });
     if (!product) {
       throw new NotFoundException('Produto não encontrado');
     }
@@ -57,6 +78,7 @@ export class AddProductToSubscriptionUseCase {
           productId: dto.productId,
           removedAt: null,
         },
+        transaction,
       });
 
     if (existingSubscriptionProduct) {
@@ -64,13 +86,16 @@ export class AddProductToSubscriptionUseCase {
     }
 
     // Add product to subscription in database
-    await this.subscriptionProductModel.create({
-      subscriptionId: subscription.id,
-      productId: dto.productId,
-      quantity: dto.quantity || 1,
-      addedAt: new Date(),
-      removedAt: null,
-    });
+    await this.subscriptionProductModel.create(
+      {
+        subscriptionId: subscription.id,
+        productId: dto.productId,
+        quantity: dto.quantity || 1,
+        addedAt: new Date(),
+        removedAt: null,
+      },
+      { transaction },
+    );
 
     // If subscription is using Stripe, update it there too
     if (
@@ -114,6 +139,7 @@ export class AddProductToSubscriptionUseCase {
             },
           },
         ],
+        transaction,
       },
     );
 

@@ -33,6 +33,9 @@ export class AddProductController {
   })
   @RequireOrgPermission('billing.manage')
   async handle(@Param('orgId') orgId: string, @Body() dto: AddProductDto) {
-    return this.addProductToSubscriptionUseCase.execute(orgId, dto);
+    return this.addProductToSubscriptionUseCase.execute({
+      organizationId: orgId,
+      dto,
+    });
   }
 }

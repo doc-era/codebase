@@ -12,6 +12,8 @@ import Product from '../../../../../database/models/product.model';
 import SubscriptionProduct from '../../../../../database/models/subscription-product.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
+import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 
 type StripeSubscription = Stripe.Subscription;
 
@@ -40,9 +42,16 @@ export class UpdateStripeSubscriptionUseCase
     private productModel: typeof Product,
     @InjectModel(SubscriptionProduct)
     private subscriptionProductModel: typeof SubscriptionProduct,
+    private sequelize: Sequelize,
   ) {}
 
-  async execute(params: Params): Promise<Response> {
+  async execute(params: Params, transaction?: Transaction): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const {
       organizationId,
       productIdsToAdd = [],
@@ -60,6 +69,7 @@ export class UpdateStripeSubscriptionUseCase
           },
         },
       ],
+      transaction,
     });
 
     if (!localSubscription) {
@@ -190,6 +200,14 @@ export class UpdateStripeSubscriptionUseCase
         price: product.stripePriceId,
         quantity: 1,
       });
+
+      if (product.storageMeteredPriceId) {
+        await this.stripeClient.subscriptionItems.create({
+          subscription: localSubscription.providerSubscriptionId,
+          price: product.storageMeteredPriceId,
+          quantity: 1,
+        });
+      }
 
       this.logger.log(`Added product ${product.name} to Stripe subscription`);
 
