@@ -3,7 +3,6 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
 import { SharedModule } from './shared/shared.module';
 import { UsersModule } from './modules/users/users.modules';
-import { TasksModule } from './modules/tasks/tasks.module';
 import { DatabaseModule } from './database/database.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { AdminModule } from './modules/admin/admin.module';
@@ -25,7 +24,6 @@ import { EventsModule } from './modules/events/events.module';
     UsersModule,
     AdminModule,
     OrganizationsModule,
-    TasksModule,
     PublicModule,
   ],
   controllers: [HealthController],

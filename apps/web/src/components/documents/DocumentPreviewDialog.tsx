@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
+import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { OrganizationPermissionGuard } from "../guards/OrganizationPermissionGuard";
 
 interface DocumentPreviewDialogProps {
@@ -34,19 +35,27 @@ export function DocumentPreviewDialog({
     enabled: open,
   });
 
+  const downloadMutation = useDownloadFileMutation();
+
   const isPdf = mimeType === "application/pdf";
   const isImage = mimeType.startsWith("image/");
   const canPreview = isPdf || isImage;
 
-  const handleDownload = () => {
-    if (data?.url) {
+  const handleDownload = async () => {
+    try {
+      // Fetch a fresh signed URL for download
+      const downloadData = await downloadMutation.mutateAsync(storageFileId);
+
       const link = document.createElement("a");
-      link.href = data.url;
+      link.href = downloadData.url;
       link.download = fileName;
       link.target = "_blank";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+    } catch (error) {
+      console.error("Failed to download file:", error);
+      // Error is already handled by the mutation's onError
     }
   };
 
@@ -111,8 +120,15 @@ export function DocumentPreviewDialog({
           </Button>
 
           <OrganizationPermissionGuard permission="documents.download">
-            <Button onClick={handleDownload} disabled={!data?.url}>
-              <Download className="mr-2 h-4 w-4" />
+            <Button
+              onClick={handleDownload}
+              disabled={downloadMutation.isPending}
+            >
+              {downloadMutation.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" />
+              )}
               Baixar
             </Button>
           </OrganizationPermissionGuard>

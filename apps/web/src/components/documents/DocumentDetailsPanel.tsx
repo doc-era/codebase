@@ -50,7 +50,7 @@ import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useParams } from "next/navigation";
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
-import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
+import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { useDeleteVersionMutation } from "@/hooks/api/documents/use-delete-version.mutation";
 import { useCreateDocumentDateMutation } from "@/hooks/api/documents/dates/use-create-document-date.mutation";
 import { useDeleteDocumentDateMutation } from "@/hooks/api/documents/dates/use-delete-document-date.mutation";
@@ -85,9 +85,6 @@ export function DocumentDetailsPanel({
     mimeType: string;
     fileName: string;
   } | null>(null);
-  const [downloadingVersionId, setDownloadingVersionId] = useState<
-    string | null
-  >(null);
   const [uploadVersionOpen, setUploadVersionOpen] = useState(false);
   const [editDocumentOpen, setEditDocumentOpen] = useState(false);
   const [editFolderOpen, setEditFolderOpen] = useState(false);
@@ -137,10 +134,7 @@ export function DocumentDetailsPanel({
       enabled: selectedNode?.type === "document",
     });
 
-  const { data: downloadUrl } = useGetSignedUrl({
-    storageFileId: downloadingVersionId || "",
-    enabled: !!downloadingVersionId,
-  });
+  const downloadMutation = useDownloadFileMutation();
 
   const deleteVersionMutation = useDeleteVersionMutation({
     organizationId: orgId as string,
@@ -157,8 +151,22 @@ export function DocumentDetailsPanel({
     documentId: selectedNode?.id || "",
   });
 
-  const handleDownload = (versionId: string) => {
-    setDownloadingVersionId(versionId);
+  const handleDownload = async (storageFileId: string) => {
+    try {
+      const data = await downloadMutation.mutateAsync(storageFileId);
+
+      // Trigger download
+      const link = document.createElement("a");
+      link.href = data.url;
+      link.download = "";
+      link.target = "_blank";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error("Failed to download file:", error);
+      // You might want to show a toast notification here
+    }
   };
 
   const handleDeleteConfirm = () => {
@@ -210,18 +218,6 @@ export function DocumentDetailsPanel({
       );
     }
   };
-
-  // Effect to trigger download when URL is ready
-  if (downloadUrl?.url && downloadingVersionId) {
-    const link = document.createElement("a");
-    link.href = downloadUrl.url;
-    link.download = "";
-    link.target = "_blank";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setDownloadingVersionId(null);
-  }
 
   if (!selectedNode) {
     return (
@@ -707,12 +703,9 @@ export function DocumentDetailsPanel({
                               onClick={() =>
                                 handleDownload(version.storageFile.id)
                               }
-                              disabled={
-                                downloadingVersionId === version.storageFile.id
-                              }
+                              disabled={downloadMutation.isPending}
                             >
-                              {downloadingVersionId ===
-                              version.storageFile.id ? (
+                              {downloadMutation.isPending ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                               ) : (
                                 <Download className="h-4 w-4" />

@@ -4,7 +4,6 @@ import { SequelizeModule } from '@nestjs/sequelize';
 // Modules
 import { StorageModule } from '../../../storage/storage.module';
 import { DocumentIntelligenceModule } from '../document-intelligence/document-intelligence.module';
-import { TasksModule } from '../../../tasks/tasks.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 
 // Models
@@ -157,7 +156,6 @@ import { DocumentCreatedPublisher } from './events/documentCreated.publisher';
     ]),
     StorageModule,
     DocumentIntelligenceModule,
-    TasksModule,
     NotificationsModule,
     forwardRef(() => OrganizationProductsModule),
   ],
