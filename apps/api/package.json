@@ -32,6 +32,7 @@
     "@aws-sdk/client-s3": "^3.911.0",
     "@aws-sdk/client-ses": "^3.911.0",
     "@aws-sdk/s3-request-presigner": "^3.911.0",
+    "@golevelup/nestjs-rabbitmq": "^6.0.2",
     "@nestjs/axios": "^4.0.1",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",

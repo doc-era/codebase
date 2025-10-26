@@ -7,7 +7,7 @@ import SuggestedDocumentDate from '../../../../../database/models/suggested-docu
 import DocumentVersion from '../../../../../database/models/document-version.model';
 import { ParseTextDatesUseCase } from './parse-text-dates.useCase';
 import { SuggestedDateStatus } from '../../../../../shared/enums/suggested-date-status.enum';
-import { NotifyDatesSuggestedUseCase } from '../../notifications/useCases/notify-dates-suggested.useCase';
+import { DocumentSuggestedDateCreatedPublisher } from '../events/documentSuggestedDateCreated.publisher';
 
 type Params = {
   documentVersionId: string;
@@ -31,7 +31,7 @@ export class ExtractDocumentDatesUseCase implements IUseCase<Params, Response> {
     @InjectModel(SuggestedDocumentDate)
     private readonly suggestedDateModel: typeof SuggestedDocumentDate,
     private readonly parseTextDatesUseCase: ParseTextDatesUseCase,
-    private readonly notifyDatesSuggestedUseCase: NotifyDatesSuggestedUseCase,
+    private readonly documentSuggestedDateCreatedPublisher: DocumentSuggestedDateCreatedPublisher,
   ) {}
 
   public async execute(
@@ -106,28 +106,14 @@ export class ExtractDocumentDatesUseCase implements IUseCase<Params, Response> {
       `Saved ${suggestedDates.length} suggested dates for document version ${documentVersionId}`,
     );
 
-    // Send notification to document creator
-    try {
-      await this.notifyDatesSuggestedUseCase.execute(
-        {
-          organizationId,
-          documentId: documentVersion.documentId,
-          documentVersionId,
-          datesCount: suggestedDates.length,
-        },
-        transaction,
-      );
-
-      this.logger.log(
-        `Sent dates suggested notification for document ${documentVersion.documentId}`,
-      );
-    } catch (error) {
-      this.logger.error(
-        `Failed to send dates suggested notification: ${error.message}`,
-        error.stack,
-      );
-      // Don't fail the whole operation if notification fails
-    }
+    transaction.afterCommit(async () => {
+      await this.documentSuggestedDateCreatedPublisher.execute({
+        organizationId,
+        documentId: documentVersion.documentId,
+        documentVersionId,
+        datesCount: suggestedDates.length,
+      });
+    });
 
     return {
       datesFound: extractedDates.length,

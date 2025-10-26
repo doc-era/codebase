@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
 
 // Modules
@@ -125,7 +125,6 @@ import { ListSuggestedDatesController } from './controllers/suggested-dates/list
 import { GetPendingCountController } from './controllers/suggested-dates/get-pending-count.controller';
 import { AcceptSuggestedDateController } from './controllers/suggested-dates/accept-suggested-date.controller';
 import { RejectSuggestedDateController } from './controllers/suggested-dates/reject-suggested-date.controller';
-import { ForceExtractDatesController } from './controllers/suggested-dates/force-extract-dates.controller';
 
 // Controllers - Trash
 import { ListTrashController } from './controllers/trash/list-trash.controller';
@@ -135,6 +134,9 @@ import { EmptyTrashController } from './controllers/trash/empty-trash.controller
 
 // Tasks
 import { CleanupTrashTask } from './tasks/cleanup-trash.task';
+import { DocumentVersionCreatedPublisher } from './events/documentVersionCreated.publisher';
+import { OrganizationProductsModule } from '../products/products.module';
+import { DocumentCreatedPublisher } from './events/documentCreated.publisher';
 
 @Module({
   imports: [
@@ -157,6 +159,7 @@ import { CleanupTrashTask } from './tasks/cleanup-trash.task';
     DocumentIntelligenceModule,
     TasksModule,
     NotificationsModule,
+    forwardRef(() => OrganizationProductsModule),
   ],
   controllers: [
     // Folder controllers
@@ -203,7 +206,6 @@ import { CleanupTrashTask } from './tasks/cleanup-trash.task';
     GetPendingCountController,
     AcceptSuggestedDateController,
     RejectSuggestedDateController,
-    ForceExtractDatesController,
 
     // Trash controllers
     ListTrashController,
@@ -273,6 +275,8 @@ import { CleanupTrashTask } from './tasks/cleanup-trash.task';
 
     // Tasks
     CleanupTrashTask,
+    DocumentVersionCreatedPublisher,
+    DocumentCreatedPublisher,
   ],
   exports: [
     CheckDocumentAccessUseCase,
@@ -284,6 +288,8 @@ import { CleanupTrashTask } from './tasks/cleanup-trash.task';
     ListDocumentVersionsUseCase,
     GetMembersWithDocumentAccessUseCase,
     SendDocumentNotificationsUseCase,
+    DocumentVersionCreatedPublisher,
+    DocumentCreatedPublisher,
   ],
 })
 export class DocumentsModule {}

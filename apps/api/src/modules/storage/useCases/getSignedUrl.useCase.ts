@@ -35,7 +35,7 @@ export class GetSignedUrlUseCase implements IUseCase<Params, Response> {
 
     // Get bucket name
     const bucketName =
-      this.configService.getOrThrow<string>('aws.s3BucketName');
+      this.configService.getOrThrow<string>('AWS_S3_BUCKET_NAME');
 
     // Create GetObject command
     const command = new GetObjectCommand({

@@ -26,7 +26,7 @@ export class DeleteFileUseCase
     this.logger.debug(`Deleting file with key ${key}`);
 
     const bucketName =
-      this.configService.getOrThrow<string>('aws.s3BucketName');
+      this.configService.getOrThrow<string>('AWS_S3_BUCKET_NAME');
 
     const command = new DeleteObjectCommand({
       Bucket: bucketName,

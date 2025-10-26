@@ -52,7 +52,7 @@ export class UploadFileUseCase
     }
 
     const bucketName =
-      this.configService.getOrThrow<string>('aws.s3BucketName');
+      this.configService.getOrThrow<string>('AWS_S3_BUCKET_NAME');
 
     const fileExtension = file.originalname.split('.').pop();
     const fileName = `${randomUUID()}.${fileExtension}`;

@@ -12,10 +12,7 @@ import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import DocumentContent from '../../../../../../database/models/document-content.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
-import { OcrStatus } from '../../../../../../shared/enums/ocr-status.enum';
-import { TaskType } from '../../../../../../shared/enums/task-type.enum';
-import { CheckProductActiveUseCase } from '../../../document-intelligence/useCases/check-product-active.useCase';
-import { ScheduleTaskUseCase } from '../../../../../tasks/useCases/schedule-task.useCase';
+import { DocumentVersionCreatedPublisher } from '../../events/documentVersionCreated.publisher';
 
 type Params = {
   documentId: string;
@@ -55,8 +52,7 @@ export class UploadVersionUseCase implements IUseCase<Params, Response> {
     @InjectModel(StorageFile)
     private readonly storageFileModel: typeof StorageFile,
     private readonly sequelize: Sequelize,
-    private readonly checkProductActiveUseCase: CheckProductActiveUseCase,
-    private readonly scheduleTaskUseCase: ScheduleTaskUseCase,
+    private readonly documentVersionCreatedPublisher: DocumentVersionCreatedPublisher,
   ) {}
 
   public async execute(
@@ -131,47 +127,14 @@ export class UploadVersionUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
-    // Check if organization has "Busca Inteligente" product active
-    const hasIntelligence = await this.checkProductActiveUseCase.execute({
-      organizationId,
-      productSlug: 'document-intelligence',
+    transaction.afterCommit(async () => {
+      await this.documentVersionCreatedPublisher.execute({
+        documentVersionId: version.id,
+        storageFileId: storageFile.id,
+        organizationId,
+        mimeType: storageFile.mimeType,
+      });
     });
-
-    if (hasIntelligence) {
-      this.logger.log(
-        `Organization ${organizationId} has OCR product active, scheduling OCR processing for new version`,
-      );
-
-      // Create document content record with pending status
-      await this.documentContentModel.create(
-        {
-          documentVersionId: version.id,
-          ocrStatus: OcrStatus.PENDING,
-        },
-        { transaction },
-      );
-
-      await this.scheduleTaskUseCase.execute(
-        {
-          taskType: TaskType.PROCESS_DOCUMENT_OCR,
-          scheduledAt: new Date(),
-          payload: {
-            documentVersionId: version.id,
-            storageFileId: storageFile.id,
-            organizationId,
-            mimeType: storageFile.mimeType,
-          },
-          priority: 5,
-          maxRetries: 3,
-          createdBy: uploadedByUserId,
-        },
-        transaction,
-      );
-    } else {
-      this.logger.debug(
-        `Organization ${organizationId} does not have OCR product active`,
-      );
-    }
 
     return {
       id: version.id,

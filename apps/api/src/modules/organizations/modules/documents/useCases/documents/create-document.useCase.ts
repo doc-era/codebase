@@ -12,14 +12,11 @@ import Document from '../../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import DocumentDate from '../../../../../../database/models/document-date.model';
-import DocumentContent from '../../../../../../database/models/document-content.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
-import { OcrStatus } from '../../../../../../shared/enums/ocr-status.enum';
-import { TaskType } from '../../../../../../shared/enums/task-type.enum';
-import { CheckProductActiveUseCase } from '../../../document-intelligence/useCases/check-product-active.useCase';
-import { ScheduleTaskUseCase } from '../../../../../tasks/useCases/schedule-task.useCase';
+import { DocumentVersionCreatedPublisher } from '../../events/documentVersionCreated.publisher';
+import { DocumentCreatedPublisher } from '../../events/documentCreated.publisher';
 
 type Params = {
   organizationId: string;
@@ -58,8 +55,6 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
     private readonly folderModel: typeof DocumentFolder,
     @InjectModel(DocumentVersion)
     private readonly versionModel: typeof DocumentVersion,
-    @InjectModel(DocumentContent)
-    private readonly documentContentModel: typeof DocumentContent,
     @InjectModel(OrganizationDepartment)
     private readonly departmentModel: typeof OrganizationDepartment,
     @InjectModel(OrganizationMember)
@@ -69,8 +64,8 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
     @InjectModel(DocumentDate)
     private readonly documentDateModel: typeof DocumentDate,
     private readonly sequelize: Sequelize,
-    private readonly checkProductActiveUseCase: CheckProductActiveUseCase,
-    private readonly scheduleTaskUseCase: ScheduleTaskUseCase,
+    private readonly documentVersionCreatedPublisher: DocumentVersionCreatedPublisher,
+    private readonly documentCreatedPublisher: DocumentCreatedPublisher,
   ) {}
 
   public async execute(
@@ -143,6 +138,14 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
       { transaction },
     );
 
+    transaction.afterCommit(async () => {
+      await this.documentCreatedPublisher.execute({
+        documentId: document.id,
+        organizationId,
+        createdByUserId,
+      });
+    });
+
     // Associate departments if provided
     if (departments.length > 0) {
       await document.$set('departments', departments, { transaction });
@@ -161,44 +164,14 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
         { transaction },
       );
 
-      // Check if organization has "Busca Inteligente" product active
-      const hasIntelligence = await this.checkProductActiveUseCase.execute({
-        organizationId,
-        productSlug: 'document-intelligence',
-      });
-
-      if (hasIntelligence) {
-        this.logger.log(
-          `Organization ${organizationId} has OCR product active, scheduling OCR processing`,
-        );
-
-        // Create document content record with pending status
-        await this.documentContentModel.create(
-          {
-            documentVersionId: version.id,
-            ocrStatus: OcrStatus.PENDING,
-          },
-          { transaction },
-        );
-
-        await this.scheduleTaskUseCase.execute({
-          taskType: TaskType.PROCESS_DOCUMENT_OCR,
-          scheduledAt: new Date(),
-          payload: {
-            documentVersionId: version.id,
-            storageFileId: storageFile.id,
-            organizationId,
-            mimeType: storageFile.mimeType,
-          },
-          priority: 5,
-          maxRetries: 3,
-          createdBy: createdByUserId,
+      transaction.afterCommit(async () => {
+        await this.documentVersionCreatedPublisher.execute({
+          documentVersionId: version.id,
+          storageFileId: storageFile.id,
+          organizationId,
+          mimeType: storageFile.mimeType,
         });
-      } else {
-        this.logger.debug(
-          `Organization ${organizationId} does not have OCR product active`,
-        );
-      }
+      });
     }
 
     // Create dates if provided
@@ -226,39 +199,6 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
       ],
       transaction,
     });
-
-    // Get the member ID of the creator to schedule notification task
-    const creatorMember = await this.memberModel.findOne({
-      where: {
-        userId: createdByUserId,
-        organizationId,
-      },
-      transaction,
-    });
-
-    if (creatorMember) {
-      // Schedule task to send notifications to members with access
-      await this.scheduleTaskUseCase.execute({
-        taskType: TaskType.SEND_DOCUMENT_NOTIFICATIONS,
-        scheduledAt: new Date(),
-        payload: {
-          documentId: document.id,
-          organizationId,
-          createdByMemberId: creatorMember.id,
-        },
-        priority: 3,
-        maxRetries: 3,
-        createdBy: createdByUserId,
-      });
-
-      this.logger.log(
-        `Scheduled document notifications task for document ${document.id}`,
-      );
-    } else {
-      this.logger.warn(
-        `Creator member not found for user ${createdByUserId} in organization ${organizationId}`,
-      );
-    }
 
     return {
       id: document.id,

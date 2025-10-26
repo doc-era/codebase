@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
 import Notification from '../../../../database/models/notification.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
@@ -25,6 +25,9 @@ import { GetUnreadCountUseCase } from './useCases/get-unread-count.useCase';
 import { GetCurrentMemberUseCase } from './useCases/get-current-member.useCase';
 import { NotifyDocumentUploadedUseCase } from './useCases/notify-document-uploaded.useCase';
 import { NotifyDatesSuggestedUseCase } from './useCases/notify-dates-suggested.useCase';
+import { DatesSuggestedListener } from './events/datesSuggested.listener';
+import { DocumentCreatedListener } from './events/documentCreated.listener';
+import { DocumentsModule } from '../documents/documents.module';
 
 @Module({
   imports: [
@@ -34,6 +37,7 @@ import { NotifyDatesSuggestedUseCase } from './useCases/notify-dates-suggested.u
       Organization,
       Document,
     ]),
+    forwardRef(() => DocumentsModule),
   ],
   controllers: [
     ListNotificationsController,
@@ -55,6 +59,9 @@ import { NotifyDatesSuggestedUseCase } from './useCases/notify-dates-suggested.u
     GetCurrentMemberUseCase,
     NotifyDocumentUploadedUseCase,
     NotifyDatesSuggestedUseCase,
+
+    DatesSuggestedListener,
+    DocumentCreatedListener,
   ],
   exports: [
     CreateNotificationUseCase,

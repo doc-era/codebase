@@ -25,7 +25,7 @@ export class GetFileUseCase implements IUseCase<Params, Response> {
   async execute({ key }: Params): Promise<Response> {
     try {
       const bucketName =
-        this.configService.getOrThrow<string>('aws.s3BucketName');
+        this.configService.getOrThrow<string>('AWS_S3_BUCKET_NAME');
 
       const command = new GetObjectCommand({
         Bucket: bucketName,

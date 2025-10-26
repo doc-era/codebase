@@ -13,11 +13,13 @@ import { CustomLoggerService } from './shared/logger/custom-logger.service';
 import { HttpLoggingInterceptor } from './shared/interceptors/http-logging.interceptor';
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter';
 import { HealthController } from './health.controller';
+import { EventsModule } from './modules/events/events.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     DatabaseModule,
+    EventsModule,
     SharedModule,
     StorageModule,
     UsersModule,

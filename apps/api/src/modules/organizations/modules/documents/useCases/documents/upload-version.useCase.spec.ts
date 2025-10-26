@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../../../../../app.module';
 import { UploadVersionUseCase } from './upload-version.useCase';
-import { CheckProductActiveUseCase } from '../../../document-intelligence/useCases/check-product-active.useCase';
+import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
 import { ScheduleTaskUseCase } from '../../../../../tasks/useCases/schedule-task.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentVersion from '../../../../../../database/models/document-version.model';

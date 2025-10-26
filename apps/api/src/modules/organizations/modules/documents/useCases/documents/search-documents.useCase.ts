@@ -10,7 +10,7 @@ import DocumentFolder from '../../../../../../database/models/document-folder.mo
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
-import { CheckProductActiveUseCase } from '../../../document-intelligence/useCases/check-product-active.useCase';
+import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
 
 type Params = {
   organizationId: string;

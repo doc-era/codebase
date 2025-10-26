@@ -9,6 +9,7 @@ import { tap } from 'rxjs/operators';
 import { CustomLoggerService } from '../logger/custom-logger.service';
 import { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
+import { isRabbitContext } from '@golevelup/nestjs-rabbitmq';
 
 @Injectable()
 export class HttpLoggingInterceptor implements NestInterceptor {
@@ -20,6 +21,16 @@ export class HttpLoggingInterceptor implements NestInterceptor {
     const ctx = context.switchToHttp();
     const request = ctx.getRequest<Request>();
     const response = ctx.getResponse<Response>();
+
+    if (isRabbitContext(context)) {
+      return next.handle().pipe(
+        tap({
+          next: (_data) => {
+            console.log('RabbitMQ request completed');
+          },
+        }),
+      );
+    }
 
     const { method, url, headers, body, ip } = request;
     const userAgent = headers['user-agent'] || '';

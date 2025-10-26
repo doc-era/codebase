@@ -5,13 +5,13 @@ import { GenerateRandomTokenUseCase } from './useCases/generate-random-token.use
 
 @Global()
 @Module({
+  imports: [],
   providers: [
     EncryptTextUseCase,
     DecryptTextUseCase,
     GenerateRandomTokenUseCase,
   ],
   exports: [EncryptTextUseCase, DecryptTextUseCase, GenerateRandomTokenUseCase],
-  imports: [],
   controllers: [],
 })
 export class SharedModule {}

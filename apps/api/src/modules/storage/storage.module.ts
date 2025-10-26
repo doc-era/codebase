@@ -5,7 +5,6 @@ import { SequelizeModule } from '@nestjs/sequelize';
 import { MulterModule } from '@nestjs/platform-express';
 import { ScheduleModule } from '@nestjs/schedule';
 import * as multer from 'multer';
-import { GetFilePublicUrlUseCase } from './useCases/getFilePublicUrl.useCase';
 import { UploadFileUseCase } from './useCases/uploadFile.useCase';
 import { SaveFileRecordUseCase } from './useCases/saveFileRecord.useCase';
 import { DeleteFileUseCase } from './useCases/deleteFile.useCase';
@@ -43,8 +42,8 @@ import { GetFileUseCase } from './useCases/getFile.useCase';
       provide: 'S3_CLIENT',
       useFactory: (configService: ConfigService) => {
         if (
-          configService.get<string>('env') === 'development' ||
-          configService.get<string>('env') === 'test'
+          configService.get<string>('NODE_ENV') === 'development' ||
+          configService.get<string>('NODE_ENV') === 'test'
         ) {
           return new S3Client({
             region: 'us-east-1',
@@ -56,12 +55,11 @@ import { GetFileUseCase } from './useCases/getFile.useCase';
           });
         }
         return new S3Client({
-          region: configService.get<string>('aws.region') || 'us-east-1',
+          region: configService.get<string>('AWS_REGION') || 'us-east-1',
         });
       },
       inject: [ConfigService],
     },
-    GetFilePublicUrlUseCase,
     DeleteFileUseCase,
     UploadFileUseCase,
     SaveFileRecordUseCase,
@@ -74,7 +72,6 @@ import { GetFileUseCase } from './useCases/getFile.useCase';
     GetFileUseCase,
   ],
   exports: [
-    GetFilePublicUrlUseCase,
     DeleteFileUseCase,
     UploadFileUseCase,
     SaveFileRecordUseCase,

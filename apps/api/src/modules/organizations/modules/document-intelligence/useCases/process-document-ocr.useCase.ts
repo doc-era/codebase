@@ -13,8 +13,7 @@ import { TesseractOcrService } from '../services/tesseract-ocr.service';
 import { TrackOcrUsageUseCase } from './track-ocr-usage.useCase';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
-import { ScheduleTaskUseCase } from '../../../../tasks/useCases/schedule-task.useCase';
-import { TaskType } from '../../../../../shared/enums/task-type.enum';
+import { DocumentContentExtractedPublisher } from '../events/documentContentExtracted.publisher';
 
 type Params = {
   documentVersionId: string;
@@ -40,7 +39,7 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
     private readonly trackUsageUseCase: TrackOcrUsageUseCase,
     private readonly getFileUseCase: GetFileUseCase,
     private readonly sequelize: Sequelize,
-    private readonly scheduleTaskUseCase: ScheduleTaskUseCase,
+    private readonly documentContentExtractedPublisher: DocumentContentExtractedPublisher,
   ) {}
 
   public async execute(
@@ -149,28 +148,12 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
         );
 
         if (documentVersion) {
-          const document = await this.sequelize.models.Document.findByPk(
-            documentVersion.documentId,
-            { attributes: ['createdByUserId'], transaction },
-          );
-
-          if (document && document.get('createdByUserId')) {
-            await this.scheduleTaskUseCase.execute({
-              taskType: TaskType.EXTRACT_DOCUMENT_DATES,
-              scheduledAt: new Date(),
-              payload: {
-                documentVersionId,
-                organizationId,
-              },
-              priority: 4,
-              maxRetries: 2,
-              createdBy: document.get('createdByUserId') as string,
+          transaction.afterCommit(async () => {
+            await this.documentContentExtractedPublisher.execute({
+              documentVersionId,
+              organizationId,
             });
-
-            this.logger.log(
-              `Scheduled date extraction task for document version ${documentVersionId}`,
-            );
-          }
+          });
         }
       } catch (error) {
         this.logger.error(

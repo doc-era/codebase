@@ -17,13 +17,6 @@ import { CleanupStaleTasksUseCase } from './useCases/cleanup-stale-tasks.useCase
 // Services
 import { TaskWorkerService } from './services/task-worker.service';
 
-// Controllers
-import { ScheduleTaskController } from './controllers/schedule-task.controller';
-import { CancelTaskController } from './controllers/cancel-task.controller';
-import { RetryTaskController } from './controllers/retry-task.controller';
-import { GetTasksController } from './controllers/get-tasks.controller';
-import { GetTaskLogsController } from './controllers/get-task-logs.controller';
-
 @Module({
   imports: [
     SequelizeModule.forFeature([ScheduledTask, TaskWorker, TaskExecutionLog]),
@@ -40,13 +33,6 @@ import { GetTaskLogsController } from './controllers/get-task-logs.controller';
     CleanupStaleTasksUseCase,
     // Services
     TaskWorkerService,
-  ],
-  controllers: [
-    ScheduleTaskController,
-    CancelTaskController,
-    RetryTaskController,
-    GetTasksController,
-    GetTaskLogsController,
   ],
   exports: [
     ScheduleTaskUseCase,

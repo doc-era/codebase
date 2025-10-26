@@ -15,15 +15,17 @@ import { TesseractOcrService } from './services/tesseract-ocr.service';
 // Use Cases
 import { ProcessDocumentOcrUseCase } from './useCases/process-document-ocr.useCase';
 import { TrackOcrUsageUseCase } from './useCases/track-ocr-usage.useCase';
-import { CheckProductActiveUseCase } from './useCases/check-product-active.useCase';
 import { ParseTextDatesUseCase } from './useCases/parse-text-dates.useCase';
 import { ExtractDocumentDatesUseCase } from './useCases/extract-document-dates.useCase';
 
 // External Modules
 import { StorageModule } from '../../../storage/storage.module';
 import { StripeModule } from '../stripe/stripe.module';
-import { NotificationsModule } from '../notifications/notifications.module';
-import { TasksModule } from '../../../tasks/tasks.module';
+import { ExtractDocumentContentListener } from './events/extractDocumentContent.listener';
+import { OrganizationProductsModule } from '../products/products.module';
+import { DocumentContentExtractedPublisher } from './events/documentContentExtracted.publisher';
+import { ExtractRelevantDatesListener } from './events/extractRelevantDates.lisneter';
+import { DocumentSuggestedDateCreatedPublisher } from './events/documentSuggestedDateCreated.publisher';
 
 @Module({
   imports: [
@@ -37,8 +39,7 @@ import { TasksModule } from '../../../tasks/tasks.module';
     ]),
     StorageModule,
     StripeModule,
-    NotificationsModule,
-    forwardRef(() => TasksModule),
+    forwardRef(() => OrganizationProductsModule),
   ],
   providers: [
     // Services
@@ -47,14 +48,16 @@ import { TasksModule } from '../../../tasks/tasks.module';
     // Use Cases
     ProcessDocumentOcrUseCase,
     TrackOcrUsageUseCase,
-    CheckProductActiveUseCase,
     ParseTextDatesUseCase,
     ExtractDocumentDatesUseCase,
+    DocumentContentExtractedPublisher,
+    DocumentSuggestedDateCreatedPublisher,
+    ExtractDocumentContentListener,
+    ExtractRelevantDatesListener,
   ],
   exports: [
     ProcessDocumentOcrUseCase,
     TrackOcrUsageUseCase,
-    CheckProductActiveUseCase,
     ParseTextDatesUseCase,
     ExtractDocumentDatesUseCase,
   ],

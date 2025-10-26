@@ -27,8 +27,6 @@ export class OrganizationPermissionsGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
-    console.log('requiredPermissions', requiredPermissions);
-
     const request = context.switchToHttp().getRequest();
     const userId = request.user?.id;
     const orgId = request.params?.orgId;
