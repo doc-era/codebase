@@ -227,6 +227,10 @@ module "api_task_definition" {
     {
       name       = "ENCRYPTION_KEY"
       value_from = "${module.secrets.api_secret_arn}:ENCRYPTION_KEY::"
+    },
+    {
+      name       = "RABBITMQ_URI"
+      value_from = "${module.secrets.api_secret_arn}:RABBITMQ_URI::"
     }
   ]
 
