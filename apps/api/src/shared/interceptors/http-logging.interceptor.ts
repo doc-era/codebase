@@ -26,7 +26,10 @@ export class HttpLoggingInterceptor implements NestInterceptor {
       return next.handle().pipe(
         tap({
           next: (_data) => {
-            console.log('RabbitMQ request completed');
+            this.logger.log('RabbitMQ request completed');
+          },
+          error: (error) => {
+            this.logger.error('RabbitMQ request failed', error.stack);
           },
         }),
       );

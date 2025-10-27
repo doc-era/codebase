@@ -56,8 +56,6 @@ export default function Home() {
       (p) => p.slug === "gestao-de-documentos"
     );
 
-    console.log("@@@@@", baseProduct);
-
     // Format storage tiers from API
     let storageTiers: {
       range: string;

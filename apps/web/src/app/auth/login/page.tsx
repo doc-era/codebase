@@ -60,7 +60,6 @@ export default function LoginPage() {
     loginMutation.mutate(data, {
       onSuccess: (response) => {
         trackLoginSuccess();
-        console.log(response.organizations);
         // Save organizations to context
         setOrganizations(response.organizations);
 

@@ -45,7 +45,6 @@ export function ResolveDateDialog({
     dateId: date?.id || "",
   });
 
-  console.log(date?.resolved, "resolved");
   // Reset form when dialog opens with date data
   useEffect(() => {
     if (open && date) {

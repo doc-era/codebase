@@ -56,7 +56,6 @@ export class ExtractDocumentContentListener
           as: 'document',
         },
       ],
-      logging: console.log,
       where: { id: params.documentVersionId },
       transaction,
     });

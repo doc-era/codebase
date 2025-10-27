@@ -113,6 +113,10 @@ export class UpdateStripeSubscriptionUseCase
         (item) => item.price.id === product.stripePriceId,
       );
 
+      const meteredPriceToRemove = subscriptionItems.find(
+        (item) => item.price.id === product.storageMeteredPriceId,
+      );
+
       if (itemToRemove) {
         // IMPORTANT: Don't remove storage metered price items
         // Storage metered price is shared across all products
@@ -128,6 +132,13 @@ export class UpdateStripeSubscriptionUseCase
 
         // Remove from Stripe
         await this.stripeClient.subscriptionItems.del(itemToRemove.id);
+
+        if (meteredPriceToRemove) {
+          await this.stripeClient.subscriptionItems.del(
+            meteredPriceToRemove.id,
+          );
+        }
+
         this.logger.log(
           `Removed product ${product.name} from Stripe subscription`,
         );
@@ -149,13 +160,6 @@ export class UpdateStripeSubscriptionUseCase
         }
       }
     }
-
-    // Check if storage metered price exists on subscription
-    let hasStorageMeteredPrice = subscriptionItems.some(
-      (item) =>
-        item.price.recurring?.usage_type === 'metered' &&
-        item.price.recurring?.meter !== null,
-    );
 
     let storageMeteredPriceId: string | null = null;
 
@@ -201,28 +205,23 @@ export class UpdateStripeSubscriptionUseCase
         quantity: 1,
       });
 
-      if (product.storageMeteredPriceId) {
-        await this.stripeClient.subscriptionItems.create({
-          subscription: localSubscription.providerSubscriptionId,
-          price: product.storageMeteredPriceId,
-          quantity: 1,
-        });
-      }
-
       this.logger.log(`Added product ${product.name} to Stripe subscription`);
 
       // Add to local database
-      await this.subscriptionProductModel.create({
-        subscriptionId: localSubscription.id,
-        productId: product.id,
-        quantity: 1,
-        addedAt: new Date(),
-        removedAt: null,
-      });
+      await this.subscriptionProductModel.create(
+        {
+          subscriptionId: localSubscription.id,
+          productId: product.id,
+          quantity: 1,
+          addedAt: new Date(),
+          removedAt: null,
+        },
+        { transaction },
+      );
     }
 
     // Add storage metered price if not already present
-    if (!hasStorageMeteredPrice && storageMeteredPriceId) {
+    if (storageMeteredPriceId) {
       await this.stripeClient.subscriptionItems.create({
         subscription: localSubscription.providerSubscriptionId,
         price: storageMeteredPriceId,
@@ -251,6 +250,7 @@ export class UpdateStripeSubscriptionUseCase
             },
           },
         ],
+        transaction,
       },
     );
 
