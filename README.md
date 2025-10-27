@@ -1,135 +1,192 @@
-# Turborepo starter
+# Doc Era - Sistema de Gestão Documental
 
-This Turborepo starter is maintained by the Turborepo core team.
+Sistema multi-tenant completo de gestão empresarial com foco em documentos, colaboração e controle de acesso granular.
 
-## Using this example
+## 📚 Documentação
 
-Run the following command:
+- **[Visão Geral do Sistema](./SYSTEM_OVERVIEW.md)**: Descrição completa de todas as funcionalidades e casos de uso
+- **[Roadmap](./ROADMAP.md)**: Planejamento e status de desenvolvimento das features
+- **[Documentação Técnica](./documentation/)**: Guias técnicos e de referência
+  - [Use Cases Guide](./documentation/api/useCases.md): Como implementar Use Cases no backend
+  - [Frontend Guide](./documentation/frontend/components-and-structure.md): Como desenvolver componentes e estrutura frontend
+- **[Claude Context](./CLAUDE.md)**: Regras e contexto para assistentes de IA
 
-```sh
-npx create-turbo@latest
+## 🚀 Início Rápido
+
+### Pré-requisitos
+
+- Node.js 18+
+- pnpm 8+
+- PostgreSQL 14+
+- RabbitMQ
+- Redis
+
+### Instalação
+
+```bash
+# Instalar dependências
+pnpm install
+
+# Setup do banco de dados
+cd apps/api
+cp .env.example .env
+# Configure as variáveis de ambiente
+pnpm db:migrate
+
+# Iniciar em desenvolvimento
+pnpm dev
 ```
 
-## What's inside?
+## 🏗️ Estrutura do Projeto
 
-This Turborepo includes the following packages/apps:
+Este é um monorepo Turborepo que contém:
 
-### Apps and Packages
+### Apps
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+- **`api`**: Backend NestJS com PostgreSQL, Sequelize, RabbitMQ
+- **`web`**: Frontend Next.js com React, Shadcn UI, React Query
+- **`admin`**: Dashboard administrativo
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+### Packages
 
-### Utilities
+- **`@repo/eslint-config`**: Configurações ESLint compartilhadas
+- **`@repo/typescript-config`**: Configurações TypeScript compartilhadas
 
-This Turborepo has some additional tools already setup for you:
+Todo o projeto é 100% [TypeScript](https://www.typescriptlang.org/).
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+## 🛠️ Stack Tecnológica
+
+### Backend
+
+- **Framework**: NestJS
+- **Database**: PostgreSQL com Sequelize ORM
+- **Messaging**: RabbitMQ
+- **Cache**: Redis
+- **Storage**: AWS S3
+- **Payment**: Stripe
+- **OCR**: Tesseract.js
+
+### Frontend
+
+- **Framework**: Next.js 14+ (App Router)
+- **UI**: Shadcn UI, Tailwind CSS
+- **State**: React Query
+- **Forms**: React Hook Form + Zod
+
+### DevOps
+
+- [TypeScript](https://www.typescriptlang.org/) para type safety
+- [ESLint](https://eslint.org/) para code linting
+- [Prettier](https://prettier.io) para code formatting
+- Turborepo para monorepo management
+
+## 📦 Scripts Principais
 
 ### Build
 
-To build all apps and packages, run the following command:
+```bash
+# Build all apps
+pnpm build
 
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+# Build específico
+pnpm build --filter=api
+pnpm build --filter=web
 ```
 
-You can build a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+### Development
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
+```bash
+# Iniciar todos os apps
+pnpm dev
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
-
-### Develop
-
-To develop all apps and packages, run the following command:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
+# Iniciar app específico
+pnpm dev --filter=api
+pnpm dev --filter=web
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+### Testing
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
+```bash
+# Rodar todos os testes
+pnpm test
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
+# Rodar testes do backend
+pnpm test --filter=api
 
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
+# Rodar testes em watch mode
+pnpm test:watch --filter=api
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+### Database
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+```bash
+# Rodar migrations
+cd apps/api
+pnpm db:migrate
 
+# Criar nova migration
+pnpm db:migration:create migration-name
+
+# Reverter última migration
+pnpm db:migrate:undo
 ```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
-```
+## 🌟 Funcionalidades Principais
 
-## Useful Links
+- ✅ **Gestão de Documentos**: Upload, versionamento, organização em pastas
+- ✅ **Sistema de Comentários**: Threads, menções (@), Markdown, resolução
+- ✅ **Busca Inteligente**: OCR, full-text search, extração de datas
+- ✅ **Gestão de Organizações**: Multi-tenant, convites, membros
+- ✅ **Sistema de Permissões**: Granular, por permission sets
+- ✅ **Gestão de Departamentos**: Organização hierárquica
+- ✅ **Produtos e Assinaturas**: Modelo flexível de pricing
+- ✅ **Pagamentos**: Integração com Stripe
+- ✅ **Armazenamento**: AWS S3 com tracking de uso
 
-Learn more about the power of Turborepo:
+Veja mais detalhes no [SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md)
 
-- [Tasks](https://turborepo.com/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.com/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.com/docs/reference/configuration)
-- [CLI Usage](https://turborepo.com/docs/reference/command-line-reference)
+## 🔧 Desenvolvimento
+
+### Padrões de Código
+
+- **Backend**: Use Cases para lógica de negócio, Controllers para endpoints
+- **Frontend**: React Query para API, Shadcn UI para componentes
+- **Testing**: Jest + Sequelize com factories (sem mocking)
+- **Git**: Commits semânticos, PRs com descrição clara
+
+Consulte a [documentação técnica](./documentation/) para guias detalhados.
+
+### Estrutura de Use Cases
+
+Cada Use Case segue o padrão:
+
+1. Implementa `IUseCase<Params, Response>`
+2. Gerencia transações adequadamente
+3. Valida permissões e dados
+4. Publica eventos via RabbitMQ
+5. Retorna resposta formatada
+
+Veja o [Use Cases Guide](./documentation/api/useCases.md) para detalhes completos.
+
+## 🤝 Contribuindo
+
+1. Leia o [SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md) para entender o sistema
+2. Consulte o [ROADMAP.md](./ROADMAP.md) para ver features planejadas
+3. Siga os padrões da [documentação técnica](./documentation/)
+4. Crie testes para suas mudanças
+5. Faça PR com descrição clara
+
+## 📄 Licença
+
+Proprietary - Todos os direitos reservados
+
+## 📞 Suporte
+
+Para suporte e dúvidas:
+
+- Documentação: [./documentation/](./documentation/)
+- Issues: Use o sistema de issues do repositório
+
+---
+
+**Desenvolvido com ❤️ para empresas que valorizam organização, segurança e flexibilidade.**

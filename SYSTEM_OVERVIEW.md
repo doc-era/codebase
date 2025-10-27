@@ -67,7 +67,45 @@ Sistema completo de gerenciamento documental:
 
 **Valor de Negócio**: Reduz tempo de busca por documentos, elimina perda de informações importantes e mantém histórico completo para auditoria e compliance.
 
-### 5. Gestão de Departamentos
+### 5. Sistema de Comentários e Colaboração
+
+Sistema completo de comunicação contextualizada em documentos:
+
+- **Comentários em Documentos**: Adicione comentários diretamente vinculados aos documentos
+- **Threads de Discussão**: Responda comentários criando conversas organizadas
+- **Menções (@)**: Mencione colegas para trazê-los para a discussão
+  - Autocomplete inteligente ao digitar @
+  - Busca por nome do membro
+  - Notificação automática quando mencionado
+- **Editor Rico**: Suporte a Markdown para formatação
+  - **Negrito**, _itálico_, listas e links
+  - Preview em tempo real do comentário formatado
+- **Vinculação a Versões**: Comente em versões específicas do documento
+- **Sistema de Resolução**: Marque comentários como resolvidos quando o assunto foi tratado
+  - Resolução em cascata (resolver pai resolve todas as respostas)
+  - Histórico de quem resolveu e quando
+- **Filtros Avançados**:
+  - Por versão do documento
+  - Por status (todos, abertos, resolvidos)
+  - Contador em tempo real
+- **Controle de Autoria**: Apenas o autor pode editar ou deletar seus comentários
+- **Soft Delete**: Comentários com respostas são marcados como deletados mas mantidos para preservar contexto
+- **Sidebar Integrada**: Interface fluida sem sair da visualização do documento
+
+**Como Funciona**:
+
+1. **Adicionar Comentário**: Clique no botão "Comentários" no painel do documento
+2. **Escrever**: Use o editor rico com suporte a Markdown e menções
+3. **Mencionar**: Digite @ e selecione um colega para notificá-lo
+4. **Responder**: Crie threads de discussão respondendo comentários existentes
+5. **Acompanhar**: Filtre por status e versão para ver apenas o que importa
+6. **Resolver**: Marque como resolvido quando o assunto foi tratado
+
+**Exemplo Prático**: Ao revisar um contrato, o jurídico comenta "Verificar cláusula 5.2 @[João Silva] precisa aprovar este valor" na versão 3 do documento. João recebe uma notificação, responde concordando, e o comentário é marcado como resolvido. Todo o histórico fica registrado junto ao documento.
+
+**Valor de Negócio**: Elimina comunicação fragmentada por email, WhatsApp ou Slack sobre documentos. Todo contexto da discussão fica registrado junto ao documento específico, facilitando auditoria e onboarding de novos membros. Reduz mal-entendidos e aumenta colaboração entre equipes. Rastreabilidade completa de decisões tomadas sobre cada documento.
+
+### 6. Gestão de Departamentos
 
 Organize sua empresa por áreas:
 
@@ -78,7 +116,7 @@ Organize sua empresa por áreas:
 
 **Valor de Negócio**: Facilita organização interna e compartilhamento de documentos entre áreas específicas, respeitando a estrutura organizacional.
 
-### 6. Sistema de Produtos e Assinaturas
+### 7. Sistema de Produtos e Assinaturas
 
 Modelo de negócio flexível e escalável:
 
@@ -92,7 +130,7 @@ Modelo de negócio flexível e escalável:
 
 **Valor de Negócio**: Pague apenas pelo que usar. Comece pequeno e escale conforme sua empresa cresce, sem contratos inflexíveis.
 
-### 7. Pagamentos e Faturamento
+### 8. Pagamentos e Faturamento
 
 Sistema de cobrança transparente e automatizado:
 
@@ -108,7 +146,7 @@ Sistema de cobrança transparente e automatizado:
 
 **Valor de Negócio**: Transparência total nos custos, sem surpresas. Modelo escalável que cresce com sua empresa.
 
-### 8. Sistema de Armazenamento
+### 9. Sistema de Armazenamento
 
 Armazenamento seguro e escalável na nuvem:
 
@@ -121,7 +159,7 @@ Armazenamento seguro e escalável na nuvem:
 
 **Valor de Negócio**: Não se preocupe com limite de armazenamento. Use o quanto precisar e pague de forma proporcional.
 
-### 9. Sistema de Tarefas Agendadas
+### 10. Sistema de Tarefas Agendadas
 
 Automação de processos internos:
 
@@ -133,7 +171,7 @@ Automação de processos internos:
 
 **Valor de Negócio**: Automatize processos repetitivos como relatórios, sincronizações e cálculos, reduzindo trabalho manual.
 
-### 10. Busca Inteligente (Document Intelligence)
+### 11. Busca Inteligente (Document Intelligence)
 
 Sistema avançado de extração e busca de conteúdo em documentos:
 
@@ -188,7 +226,7 @@ Além de extrair o texto, o sistema também identifica automaticamente datas imp
 
 **Valor de Negócio**: Transforme documentos físicos escaneados em conteúdo pesquisável. Economize horas de trabalho manual procurando informações em pilhas de documentos. Encontre qualquer informação em segundos, mesmo que esteja dentro de um PDF escaneado de 100 páginas. Nunca mais perca um prazo importante - o sistema identifica e sugere datas automaticamente.
 
-### 11. Dashboard Administrativo
+### 12. Dashboard Administrativo
 
 Painel completo para gestão do sistema:
 
@@ -309,13 +347,15 @@ Que precisam compartilhar informações de forma controlada entre áreas.
 - Controle de acesso a documentos sensíveis
 - Versionamento de contratos e petições
 - Compartilhamento seguro com clientes
+- Discussão de cláusulas e alterações diretamente no documento com threads de comentários
 
 ### Empresas de Consultoria
 
 - Gestão de documentos por projeto
-- Colaboração entre equipes
+- Colaboração entre equipes com comentários contextualizados
 - Controle de entregas e versões
 - Acesso controlado para clientes
+- Menções para envolver especialistas específicos em discussões
 
 ### Departamentos de RH
 
@@ -330,6 +370,7 @@ Que precisam compartilhar informações de forma controlada entre áreas.
 - Compartilhamento com departamento financeiro
 - Histórico de negociações
 - Acesso móvel a documentos
+- Discussão contextualizada sobre propostas com comentários e menções
 
 ### Escritórios Contábeis
 
@@ -349,6 +390,16 @@ O sistema está em constante evolução. Futuras funcionalidades planejadas incl
 - **Mobile Apps**: Acesso completo via aplicativos nativos
 - **BI e Analytics**: Relatórios e dashboards customizáveis
 - **API Pública**: Integre com sistemas próprios
+- **Sistema de Comentários Aprimorado**:
+  - ✅ Comentários e threads de discussão
+  - ✅ Menções (@) com autocomplete
+  - ✅ Sistema de resolução de comentários
+  - ✅ Editor rico com Markdown
+  - Anotações inline em PDF (marcar trechos específicos)
+  - Notificações por email quando mencionado
+  - Indicador de comentários não lidos
+  - Histórico de edições para auditoria
+  - Comentários de usuários externos (guests)
 - **Busca Inteligente Aprimorada**:
   - ✅ Extração automática de datas importantes com sugestão inteligente
   - Extração automática de valores monetários, CNPJs e outros dados estruturados

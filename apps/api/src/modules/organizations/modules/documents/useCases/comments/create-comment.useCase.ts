@@ -180,17 +180,18 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
-    // Publish event for notifications
     const authorName = `${comment.author.user.firstName} ${comment.author.user.lastName}`;
-    await this.commentCreatedPublisher.execute({
-      organizationId,
-      documentId: comment.documentId,
-      documentName: document.name,
-      commentId: comment.id,
-      parentCommentId: comment.parentCommentId || undefined,
-      authorMemberId: comment.authorMemberId,
-      authorName,
-      mentions: comment.mentions,
+    transaction.afterCommit(async () => {
+      await this.commentCreatedPublisher.execute({
+        organizationId,
+        documentId: comment.documentId,
+        documentName: document.name,
+        commentId: comment.id,
+        parentCommentId: comment.parentCommentId || undefined,
+        authorMemberId: comment.authorMemberId,
+        authorName,
+        mentions: comment.mentions,
+      });
     });
 
     return {
