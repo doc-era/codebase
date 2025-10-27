@@ -1,0 +1,52 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAxios } from "../../useAxios";
+import { DocumentComment } from "@/types/comment";
+import { toast } from "sonner";
+import { AxiosError } from "axios";
+
+interface CreateCommentParams {
+  organizationId: string;
+  documentId: string;
+  content: string;
+  documentVersionId?: string;
+  parentCommentId?: string;
+}
+
+export function useCreateCommentMutation() {
+  const api = useAxios();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (params: CreateCommentParams) => {
+      const { organizationId, documentId, ...body } = params;
+
+      const response = await api.post<DocumentComment>(
+        `/organizations/${organizationId}/documents/${documentId}/comments`,
+        body
+      );
+
+      return response.data;
+    },
+    onSuccess: (data, variables) => {
+      toast.success("Comentário criado com sucesso!");
+
+      // Invalidate comments list
+      queryClient.invalidateQueries({
+        queryKey: ["comments", variables.organizationId, variables.documentId],
+      });
+
+      // Invalidate document details (to update comment count)
+      queryClient.invalidateQueries({
+        queryKey: ["document", variables.organizationId, variables.documentId],
+      });
+    },
+    onError: (error: AxiosError<{ message?: string }>) => {
+      toast.error(
+        error?.response?.data?.message ||
+          "Erro ao criar comentário. Tente novamente."
+      );
+    },
+  });
+}

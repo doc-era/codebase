@@ -1,0 +1,223 @@
+"use client";
+
+import { useState } from "react";
+import { CommentThread } from "./CommentThread";
+import { CommentEditor } from "./CommentEditor";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
+import { X, MessageSquare } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  useListCommentsQuery,
+  useCreateCommentMutation,
+} from "@/hooks/api/documents/comments";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+
+interface Member {
+  id: string;
+  name: string;
+  email: string;
+}
+
+interface DocumentVersion {
+  id: string;
+  versionNumber: number;
+  uploadNotes: string | null;
+  createdAt: string;
+  uploadedBy: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+}
+
+interface CommentsSidebarProps {
+  organizationId: string;
+  documentId: string;
+  documentName: string;
+  currentUserId: string;
+  currentMemberId: string;
+  members?: Member[];
+  versions?: DocumentVersion[];
+  onClose: () => void;
+}
+
+export function CommentsSidebar({
+  organizationId,
+  documentId,
+  documentName,
+  currentUserId,
+  currentMemberId,
+  members = [],
+  versions = [],
+  onClose,
+}: CommentsSidebarProps) {
+  const [activeTab, setActiveTab] = useState<"all" | "unresolved" | "resolved">(
+    "all"
+  );
+  const [selectedVersionId, setSelectedVersionId] = useState<
+    string | undefined
+  >(undefined);
+  const [newCommentContent, setNewCommentContent] = useState("");
+
+  // Build query params based on active tab
+  const queryParams = {
+    organizationId,
+    documentId,
+    documentVersionId: selectedVersionId,
+    isResolved: activeTab === "all" ? undefined : activeTab === "resolved",
+    page: 1,
+    limit: 50,
+  };
+
+  const { data: commentsData, isLoading } = useListCommentsQuery(queryParams);
+  const createCommentMutation = useCreateCommentMutation();
+
+  const handleCreateComment = async () => {
+    if (!newCommentContent.trim()) return;
+
+    await createCommentMutation.mutateAsync({
+      organizationId,
+      documentId,
+      content: newCommentContent,
+      documentVersionId: selectedVersionId,
+    });
+
+    setNewCommentContent("");
+  };
+
+  const comments = commentsData?.comments || [];
+  const totalComments = commentsData?.pagination.total || 0;
+
+  return (
+    <div className="flex h-full flex-col border-l bg-background">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b px-4 py-3">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="h-5 w-5" />
+          <div>
+            <h3 className="font-semibold">Comentários</h3>
+            <p className="text-xs text-muted-foreground">{documentName}</p>
+          </div>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <div className="border-b px-4 py-3 space-y-3">
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as typeof activeTab)}
+        >
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="all">Todos</TabsTrigger>
+            <TabsTrigger value="unresolved">Abertos</TabsTrigger>
+            <TabsTrigger value="resolved">Resolvidos</TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        {versions.length > 0 && (
+          <Select
+            value={selectedVersionId || "all"}
+            onValueChange={(value) =>
+              setSelectedVersionId(value === "all" ? undefined : value)
+            }
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Filtrar por versão" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as versões</SelectItem>
+              {versions.map((version) => (
+                <SelectItem key={version.id} value={version.id}>
+                  Versão {version.versionNumber}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+
+      {/* New Comment Editor */}
+      <OrganizationPermissionGuard permission="comments.create">
+        <div className="border-b px-4 py-3">
+          <CommentEditor
+            value={newCommentContent}
+            onChange={setNewCommentContent}
+            onSubmit={handleCreateComment}
+            placeholder="Adicione um comentário..."
+            submitLabel="Comentar"
+            isSubmitting={createCommentMutation.isPending}
+            members={members}
+          />
+        </div>
+      </OrganizationPermissionGuard>
+
+      {/* Comments List */}
+      <ScrollArea className="flex-1">
+        <div className="px-4 py-4 space-y-4">
+          {isLoading ? (
+            <>
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="space-y-2">
+                  <div className="flex items-start gap-3">
+                    <Skeleton className="h-8 w-8 rounded-full" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-16 w-full" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </>
+          ) : comments.length > 0 ? (
+            <>
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-sm text-muted-foreground">
+                  {totalComments}{" "}
+                  {totalComments === 1 ? "comentário" : "comentários"}
+                </span>
+              </div>
+
+              {comments.map((comment) => (
+                <CommentThread
+                  key={comment.id}
+                  comment={comment}
+                  organizationId={organizationId}
+                  documentId={documentId}
+                  currentUserId={currentUserId}
+                  currentMemberId={currentMemberId}
+                  members={members}
+                />
+              ))}
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <MessageSquare className="h-12 w-12 text-muted-foreground mb-4" />
+              <h4 className="font-semibold mb-1">Nenhum comentário</h4>
+              <p className="text-sm text-muted-foreground mb-4">
+                Seja o primeiro a comentar neste documento
+              </p>
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+
+      {/* Footer */}
+      <div className="border-t px-4 py-2 text-xs text-muted-foreground">
+        <p>Use @ para mencionar membros da organização</p>
+      </div>
+    </div>
+  );
+}

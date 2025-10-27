@@ -27,7 +27,11 @@ import { NotifyDocumentUploadedUseCase } from './useCases/notify-document-upload
 import { NotifyDatesSuggestedUseCase } from './useCases/notify-dates-suggested.useCase';
 import { DatesSuggestedListener } from './events/datesSuggested.listener';
 import { DocumentCreatedListener } from './events/documentCreated.listener';
+import { CommentCreatedListener } from './events/commentCreated.listener';
 import { DocumentsModule } from '../documents/documents.module';
+import { NotifyCommentMentionUseCase } from './useCases/notify-comment-mention.useCase';
+import { NotifyCommentReplyUseCase } from './useCases/notify-comment-reply.useCase';
+import DocumentComment from '../../../../database/models/document-comment.model';
 
 @Module({
   imports: [
@@ -36,6 +40,7 @@ import { DocumentsModule } from '../documents/documents.module';
       OrganizationMember,
       Organization,
       Document,
+      DocumentComment,
     ]),
     forwardRef(() => DocumentsModule),
   ],
@@ -59,9 +64,12 @@ import { DocumentsModule } from '../documents/documents.module';
     GetCurrentMemberUseCase,
     NotifyDocumentUploadedUseCase,
     NotifyDatesSuggestedUseCase,
+    NotifyCommentMentionUseCase,
+    NotifyCommentReplyUseCase,
 
     DatesSuggestedListener,
     DocumentCreatedListener,
+    CommentCreatedListener,
   ],
   exports: [
     CreateNotificationUseCase,
@@ -74,6 +82,8 @@ import { DocumentsModule } from '../documents/documents.module';
     GetCurrentMemberUseCase,
     NotifyDocumentUploadedUseCase,
     NotifyDatesSuggestedUseCase,
+    NotifyCommentMentionUseCase,
+    NotifyCommentReplyUseCase,
   ],
 })
 export class NotificationsModule {}

@@ -106,6 +106,7 @@ export class InitializeOrganizationPermissionSetsUseCase
       'documents.view',
       'folders.view',
       'dates.view',
+      'comments.view',
     ];
     const viewerPermissions = viewerPermissionNames
       .filter((name) => permissionMap[name])
@@ -128,6 +129,9 @@ export class InitializeOrganizationPermissionSetsUseCase
       'dates.create',
       'dates.edit',
       'dates.delete',
+      'comments.create',
+      'comments.edit',
+      'comments.delete',
     ];
     const editorPermissions = editorPermissionNames
       .filter((name) => permissionMap[name])

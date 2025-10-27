@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Clock,
+  MessageSquare,
 } from "lucide-react";
 import { TreeNode } from "@/types/document";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +65,7 @@ import { DeleteFolderDialog } from "./DeleteFolderDialog";
 import { DeleteDocumentDialog } from "./DeleteDocumentDialog";
 import { ResolveDateDialog } from "./ResolveDateDialog";
 import { SuggestedDatesCard } from "./SuggestedDatesCard";
+import { CommentsSidebar } from "./comments/CommentsSidebar";
 import {
   parseDate,
   formatBytes,
@@ -71,6 +73,7 @@ import {
   getDaysUntilDate,
 } from "@/lib/baseUtils";
 import { OrganizationPermissionGuard } from "../guards/OrganizationPermissionGuard";
+import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 
 interface DocumentDetailsPanelProps {
   selectedNode: TreeNode | null;
@@ -93,6 +96,7 @@ export function DocumentDetailsPanel({
   const [isAddingDate, setIsAddingDate] = useState(false);
   const [newDateLabel, setNewDateLabel] = useState("");
   const [newDateValue, setNewDateValue] = useState("");
+  const [showCommentsSidebar, setShowCommentsSidebar] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{
     versionId: string;
     versionNumber: number;
@@ -106,6 +110,7 @@ export function DocumentDetailsPanel({
     date: import("@/types/document").DocumentDate;
   } | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string>("");
+  const [currentMemberId, setCurrentMemberId] = useState<string>("");
 
   // Get current user ID from localStorage
   useEffect(() => {
@@ -119,6 +124,26 @@ export function DocumentDetailsPanel({
       }
     }
   }, []);
+
+  // Fetch organization members
+  const { data: membersData } = useMembersQuery({
+    orgId: orgId as string,
+    page: 1,
+    limit: 100, // Get enough members for the comments sidebar
+    enabled: !!orgId,
+  });
+
+  // Find current member ID from members list
+  useEffect(() => {
+    if (membersData && currentUserId) {
+      const currentMember = membersData.data.find(
+        (member) => member.user.id === currentUserId
+      );
+      if (currentMember) {
+        setCurrentMemberId(currentMember.id);
+      }
+    }
+  }, [membersData, currentUserId]);
 
   const { data: versionsData, isLoading: isLoadingVersions } =
     useDocumentVersionsQuery({
@@ -259,6 +284,17 @@ export function DocumentDetailsPanel({
         <div className="flex gap-2 flex-wrap">
           {selectedNode.type === "document" && (
             <>
+              <OrganizationPermissionGuard permission="comments.view">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setShowCommentsSidebar(!showCommentsSidebar)}
+                >
+                  <MessageSquare className="h-4 w-4 mr-2" />
+                  Comentários
+                </Button>
+              </OrganizationPermissionGuard>
+
               <OrganizationPermissionGuard permission="documents.edit">
                 <Button
                   size="sm"
@@ -988,6 +1024,28 @@ export function DocumentDetailsPanel({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Comments Sidebar */}
+      {selectedNode.type === "document" && showCommentsSidebar && (
+        <div className="fixed right-0 top-0 h-full w-[400px] z-50 shadow-lg">
+          <CommentsSidebar
+            organizationId={orgId as string}
+            documentId={selectedNode.id}
+            documentName={selectedNode.name}
+            currentUserId={currentUserId}
+            currentMemberId={currentMemberId}
+            members={
+              membersData?.data.map((member) => ({
+                id: member.id,
+                name: `${member.user.firstName} ${member.user.lastName}`,
+                email: member.user.email,
+              })) || []
+            }
+            versions={versionsData?.versions || []}
+            onClose={() => setShowCommentsSidebar(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }

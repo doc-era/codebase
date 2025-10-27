@@ -1,0 +1,213 @@
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { Transaction } from 'sequelize';
+import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
+import DocumentComment from '../../../../../../database/models/document-comment.model';
+import Document from '../../../../../../database/models/document.model';
+import DocumentVersion from '../../../../../../database/models/document-version.model';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
+import User from '../../../../../../database/models/user.model';
+import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
+import { CommentCreatedPublisher } from '../../events/commentCreated.publisher';
+import { Sequelize } from 'sequelize-typescript';
+
+type Params = {
+  organizationId: string;
+  documentId: string;
+  documentVersionId?: string;
+  parentCommentId?: string;
+  content: string;
+  userId: string;
+};
+
+type Response = {
+  id: string;
+  documentId: string;
+  documentVersionId: string | null;
+  parentCommentId: string | null;
+  content: string;
+  isResolved: boolean;
+  mentions: string[];
+  author: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+};
+
+@Injectable()
+export class CreateCommentUseCase implements IUseCase<Params, Response> {
+  constructor(
+    @InjectModel(DocumentComment)
+    private readonly documentCommentModel: typeof DocumentComment,
+    @InjectModel(Document)
+    private readonly documentModel: typeof Document,
+    @InjectModel(DocumentVersion)
+    private readonly documentVersionModel: typeof DocumentVersion,
+    @InjectModel(OrganizationMember)
+    private readonly organizationMemberModel: typeof OrganizationMember,
+    private readonly checkDocumentAccessUseCase: CheckDocumentAccessUseCase,
+    private readonly commentCreatedPublisher: CommentCreatedPublisher,
+    private readonly sequelize: Sequelize,
+  ) {}
+
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
+    const {
+      organizationId,
+      documentId,
+      documentVersionId,
+      parentCommentId,
+      content,
+      userId,
+    } = params;
+
+    // Validate document exists and user has access
+    const accessCheck = await this.checkDocumentAccessUseCase.execute(
+      {
+        documentId,
+        organizationId,
+        userId,
+      },
+      transaction,
+    );
+
+    if (!accessCheck.hasAccess) {
+      throw new ForbiddenException('Você não tem acesso a este documento');
+    }
+
+    // Get the document to ensure it exists
+    const document = await this.documentModel.findOne({
+      where: { id: documentId, organizationId },
+      transaction,
+    });
+
+    if (!document) {
+      throw new NotFoundException('Documento não encontrado');
+    }
+
+    // If documentVersionId is provided, validate it exists and belongs to the document
+    if (documentVersionId) {
+      const version = await this.documentVersionModel.findOne({
+        where: { id: documentVersionId, documentId },
+        transaction,
+      });
+
+      if (!version) {
+        throw new NotFoundException('Versão do documento não encontrada');
+      }
+    }
+
+    // If parentCommentId is provided, validate parent comment exists
+    if (parentCommentId) {
+      const parentComment = await this.documentCommentModel.findOne({
+        where: { id: parentCommentId, documentId },
+        transaction,
+      });
+
+      if (!parentComment) {
+        throw new NotFoundException('Comentário pai não encontrado');
+      }
+    }
+
+    // Get organization member
+    const member = await this.organizationMemberModel.findOne({
+      where: { organizationId, userId },
+      transaction,
+    });
+
+    if (!member) {
+      throw new NotFoundException('Membro não encontrado na organização');
+    }
+
+    // Extract mentions from content
+    // Pattern: @[MemberName](memberId)
+    const mentionRegex = /@\[([^\]]+)\]\(([^)]+)\)/g;
+    const mentions: string[] = [];
+    let match;
+
+    while ((match = mentionRegex.exec(content)) !== null) {
+      const memberId = match[2];
+      if (memberId && !mentions.includes(memberId)) {
+        mentions.push(memberId);
+      }
+    }
+
+    // Create comment
+    const comment = await this.documentCommentModel.create(
+      {
+        documentId,
+        documentVersionId: documentVersionId || null,
+        authorMemberId: member.id,
+        content,
+        parentCommentId: parentCommentId || null,
+        mentions,
+        isResolved: false,
+      },
+      { transaction },
+    );
+
+    // Load comment with associations
+    await comment.reload({
+      include: [
+        {
+          model: OrganizationMember,
+          as: 'author',
+          attributes: ['id'],
+          include: [
+            {
+              model: User,
+              as: 'user',
+              attributes: ['id', 'firstName', 'lastName', 'email'],
+            },
+          ],
+        },
+      ],
+      transaction,
+    });
+
+    // Publish event for notifications
+    const authorName = `${comment.author.user.firstName} ${comment.author.user.lastName}`;
+    await this.commentCreatedPublisher.execute({
+      organizationId,
+      documentId: comment.documentId,
+      documentName: document.name,
+      commentId: comment.id,
+      parentCommentId: comment.parentCommentId || undefined,
+      authorMemberId: comment.authorMemberId,
+      authorName,
+      mentions: comment.mentions,
+    });
+
+    return {
+      id: comment.id,
+      documentId: comment.documentId,
+      documentVersionId: comment.documentVersionId,
+      parentCommentId: comment.parentCommentId,
+      content: comment.content,
+      isResolved: comment.isResolved,
+      mentions: comment.mentions,
+      author: {
+        id: comment.author.id,
+        name: authorName,
+        email: comment.author.user.email,
+      },
+      createdAt: comment.createdAt.toISOString(),
+      updatedAt: comment.updatedAt.toISOString(),
+    };
+  }
+}

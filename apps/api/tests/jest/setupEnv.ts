@@ -8,5 +8,6 @@ dotenv.config({
     __dirname,
     process.env.IS_CI ? '../../.env.ci' : '../../.env.test',
   ),
+  quiet: true,
   override: true,
 });

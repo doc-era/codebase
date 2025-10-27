@@ -34,6 +34,7 @@ import DocumentContent from './models/document-content.model';
 import OcrUsageRecord from './models/ocr-usage-record.model';
 import Notification from './models/notification.model';
 import SuggestedDocumentDate from './models/suggested-document-date.model';
+import DocumentComment from './models/document-comment.model';
 
 @Module({
   imports: [
@@ -104,6 +105,7 @@ import SuggestedDocumentDate from './models/suggested-document-date.model';
             OcrUsageRecord,
             Notification,
             SuggestedDocumentDate,
+            DocumentComment,
           ],
           synchronize: true,
         };

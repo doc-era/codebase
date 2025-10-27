@@ -146,9 +146,10 @@ Elimina necessidade de enviar documentos por email ou ferramentas não seguras (
 ### 3. Sistema de Comentários e Anotações
 
 **Prioridade**: Alta  
-**Status**: 🟡 Planejado  
+**Status**: 🟢 Parcialmente Implementado  
 **Estimativa**: L  
-**Dependências**: Sistema de Notificações
+**Dependências**: Sistema de Notificações (para integração futura)  
+**Última Atualização**: 27/10/2025
 
 #### Descrição
 
@@ -158,50 +159,110 @@ Sistema completo de comentários em documentos e versões, com suporte a threads
 
 Elimina comunicação fragmentada por email, WhatsApp ou Slack sobre documentos. Todo contexto fica registrado junto ao documento, facilitando auditoria e onboarding de novos membros. Aumenta colaboração e reduz mal-entendidos.
 
+#### Status da Implementação
+
+**✅ Implementado**:
+
+**Backend**:
+
+- ✅ Modelo `DocumentComment` completo com todos os campos
+- ✅ Suporte a comentários em documentos e versões específicas
+- ✅ Sistema de threads/respostas (parentCommentId)
+- ✅ Sistema de menções (@mentions) com array de memberIds
+- ✅ Funcionalidade de resolver/marcar como resolvido
+- ✅ Soft delete para comentários com respostas
+- ✅ Todos os endpoints CRUD:
+  - `POST /organizations/:orgId/documents/:docId/comments`
+  - `GET /organizations/:orgId/documents/:docId/comments` (com paginação e filtros)
+  - `GET /organizations/:orgId/comments/:id/replies`
+  - `PUT /organizations/:orgId/comments/:id`
+  - `DELETE /organizations/:orgId/comments/:id`
+  - `POST /organizations/:orgId/comments/:id/resolve`
+- ✅ Publicação de eventos via RabbitMQ (commentCreated)
+- ✅ Integração com sistema de permissões
+- ✅ Testes unitários completos (create, update, delete, resolve, list, replies)
+
+**Frontend**:
+
+- ✅ Sidebar de comentários integrado ao documento
+- ✅ Editor rico com suporte a Markdown (bold, italic, lists, links)
+- ✅ Sistema de menções com autocomplete (@)
+- ✅ Visualização e renderização correta de menções
+- ✅ Threads de respostas colapsáveis
+- ✅ Filtros por versão do documento
+- ✅ Filtros por status (todos, abertos, resolvidos)
+- ✅ Contador de comentários
+- ✅ Botão de resolver/reabrir comentários
+- ✅ Edição inline de comentários (apenas autor)
+- ✅ Deleção de comentários (soft delete se tiver respostas)
+- ✅ Hooks completos:
+  - `useListCommentsQuery`
+  - `useCreateCommentMutation`
+  - `useUpdateCommentMutation`
+  - `useDeleteCommentMutation`
+  - `useResolveCommentMutation`
+  - `useCommentRepliesQuery`
+
+**🟡 Pendente**:
+
+- ⏳ Modelo `DocumentAnnotation` para anotações inline em PDF
+- ⏳ Visualização de anotações inline no PDF viewer
+- ⏳ Integração completa com Sistema de Notificações (envio de emails/push)
+- ⏳ Indicador de comentários não lidos
+- ⏳ Histórico de edições para auditoria
+
 #### Escopo Técnico
 
 **Backend**:
 
-- Modelo `DocumentComment` com campos:
+- ✅ Modelo `DocumentComment` com campos:
   - `documentId`, `documentVersionId` (opcional, para comentar versão específica)
   - `authorMemberId`, `content`, `parentCommentId` (para threads)
   - `isResolved`, `resolvedByMemberId`, `resolvedAt`
   - `mentions` (array de memberIds mencionados)
-- Modelo `DocumentAnnotation` para anotações inline:
+- ⏳ Modelo `DocumentAnnotation` para anotações inline:
   - `documentCommentId`, `pageNumber`, `positionX`, `positionY`
   - `annotationType` (highlight, comment, stamp)
   - `coordinates` (JSON com área selecionada)
-- Endpoints:
+- ✅ Endpoints:
   - `POST /organizations/:orgId/documents/:docId/comments`
   - `GET /organizations/:orgId/documents/:docId/comments`
   - `PUT /organizations/:orgId/comments/:id`
   - `DELETE /organizations/:orgId/comments/:id`
   - `POST /organizations/:orgId/comments/:id/resolve`
-- Use case para enviar notificações quando mencionado
-- Webhook de "novo comentário" para integração externa
+- ✅ Publicação de eventos (RabbitMQ) para notificações
+- ⏳ Integração completa com Sistema de Notificações
 
 **Frontend**:
 
-- Sidebar de comentários no documento
-- Editor rico para comentários (markdown support)
-- Componente de menção com autocomplete
-- Visualização de anotações inline no PDF viewer
-- Thread de respostas colapsável
-- Indicador de comentários não lidos
-- Hooks: `useDocumentComments`, `useCreateComment`, `useResolveComment`
+- ✅ Sidebar de comentários no documento
+- ✅ Editor rico para comentários (markdown support)
+- ✅ Componente de menção com autocomplete
+- ⏳ Visualização de anotações inline no PDF viewer
+- ✅ Thread de respostas colapsável
+- ⏳ Indicador de comentários não lidos
+- ✅ Hooks: `useDocumentComments`, `useCreateComment`, `useResolveComment`
 
 #### Casos de Uso Principais
 
-1. **Revisão de Contrato**: Jurídico menciona financeiro para revisar cláusula de pagamento
-2. **Aprovação de Proposta**: Gerente comenta em PDF "Aprovar após ajustar preço na página 3"
-3. **Feedback de Cliente**: Cliente externo comenta em documento compartilhado (se habilitado)
+1. **Revisão de Contrato**: Jurídico menciona financeiro para revisar cláusula de pagamento ✅
+2. **Aprovação de Proposta**: Gerente comenta em PDF "Aprovar após ajustar preço na página 3" (⏳ comentário geral implementado, anotação inline pendente)
+3. **Feedback de Cliente**: Cliente externo comenta em documento compartilhado (⏳ pendente - apenas membros da organização por enquanto)
 
 #### Riscos e Considerações
 
-- Volume alto de comentários pode impactar performance, implementar paginação
-- Anotações inline em PDF requerem biblioteca específica (PDF.js, react-pdf)
-- Notificações de menções podem ser spammy, permitir configuração
-- Edição de comentários precisa de histórico para auditoria
+- ✅ Volume alto de comentários: Paginação implementada (limite configurável)
+- ⏳ Anotações inline em PDF requerem biblioteca específica (PDF.js, react-pdf)
+- ⏳ Notificações de menções: Aguardando integração com Sistema de Notificações
+- ⏳ Edição de comentários: Histórico de auditoria pendente
+
+#### Próximos Passos
+
+1. Implementar anotações inline em PDF (DocumentAnnotation model + visualização)
+2. Integrar com Sistema de Notificações (envio de emails quando mencionado)
+3. Adicionar indicador de comentários não lidos
+4. Implementar histórico de edições para auditoria
+5. Permitir comentários de usuários externos (guests) em documentos compartilhados
 
 ---
 

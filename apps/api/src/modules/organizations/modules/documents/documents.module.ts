@@ -15,6 +15,7 @@ import DocumentDateNotification from '../../../../database/models/document-date-
 import DocumentDepartment from '../../../../database/models/document-department.model';
 import DocumentFolderDepartment from '../../../../database/models/document-folder-department.model';
 import DocumentContent from '../../../../database/models/document-content.model';
+import DocumentComment from '../../../../database/models/document-comment.model';
 import OrganizationDepartment from '../../../../database/models/organization-department.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
 import OrganizationPermissionSet from '../../../../database/models/organization-permission-set.model';
@@ -80,6 +81,14 @@ import { RestoreItemUseCase } from './useCases/trash/restore-item.useCase';
 import { PermanentDeleteUseCase } from './useCases/trash/permanent-delete.useCase';
 import { EmptyTrashUseCase } from './useCases/trash/empty-trash.useCase';
 
+// Use Cases - Comments
+import { CreateCommentUseCase } from './useCases/comments/create-comment.useCase';
+import { ListCommentsUseCase } from './useCases/comments/list-comments.useCase';
+import { UpdateCommentUseCase } from './useCases/comments/update-comment.useCase';
+import { DeleteCommentUseCase } from './useCases/comments/delete-comment.useCase';
+import { ResolveCommentUseCase } from './useCases/comments/resolve-comment.useCase';
+import { GetCommentRepliesUseCase } from './useCases/comments/get-comment-replies.useCase';
+
 // Controllers - Folders
 import { CreateFolderController } from './controllers/folders/create-folder.controller';
 import { ListFoldersController } from './controllers/folders/list-folders.controller';
@@ -131,11 +140,20 @@ import { RestoreItemController } from './controllers/trash/restore-item.controll
 import { PermanentDeleteController } from './controllers/trash/permanent-delete.controller';
 import { EmptyTrashController } from './controllers/trash/empty-trash.controller';
 
+// Controllers - Comments
+import { CreateCommentController } from './controllers/comments/create-comment.controller';
+import { ListCommentsController } from './controllers/comments/list-comments.controller';
+import { UpdateCommentController } from './controllers/comments/update-comment.controller';
+import { DeleteCommentController } from './controllers/comments/delete-comment.controller';
+import { ResolveCommentController } from './controllers/comments/resolve-comment.controller';
+import { GetCommentRepliesController } from './controllers/comments/get-comment-replies.controller';
+
 // Tasks
 import { CleanupTrashTask } from './tasks/cleanup-trash.task';
 import { DocumentVersionCreatedPublisher } from './events/documentVersionCreated.publisher';
 import { OrganizationProductsModule } from '../products/products.module';
 import { DocumentCreatedPublisher } from './events/documentCreated.publisher';
+import { CommentCreatedPublisher } from './events/commentCreated.publisher';
 
 @Module({
   imports: [
@@ -148,6 +166,7 @@ import { DocumentCreatedPublisher } from './events/documentCreated.publisher';
       DocumentDepartment,
       DocumentFolderDepartment,
       DocumentContent,
+      DocumentComment,
       OrganizationDepartment,
       OrganizationMember,
       OrganizationPermissionSet,
@@ -210,6 +229,14 @@ import { DocumentCreatedPublisher } from './events/documentCreated.publisher';
     RestoreItemController,
     PermanentDeleteController,
     EmptyTrashController,
+
+    // Comment controllers
+    CreateCommentController,
+    ListCommentsController,
+    UpdateCommentController,
+    DeleteCommentController,
+    ResolveCommentController,
+    GetCommentRepliesController,
   ],
   providers: [
     // Folder use cases
@@ -271,10 +298,19 @@ import { DocumentCreatedPublisher } from './events/documentCreated.publisher';
     PermanentDeleteUseCase,
     EmptyTrashUseCase,
 
+    // Comment use cases
+    CreateCommentUseCase,
+    ListCommentsUseCase,
+    UpdateCommentUseCase,
+    DeleteCommentUseCase,
+    ResolveCommentUseCase,
+    GetCommentRepliesUseCase,
+
     // Tasks
     CleanupTrashTask,
     DocumentVersionCreatedPublisher,
     DocumentCreatedPublisher,
+    CommentCreatedPublisher,
   ],
   exports: [
     CheckDocumentAccessUseCase,
