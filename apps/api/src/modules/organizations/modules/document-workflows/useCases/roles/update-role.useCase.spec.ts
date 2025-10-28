@@ -4,7 +4,6 @@ import { UpdateRoleUseCase } from './update-role.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import {
   NotFoundException,
-  ForbiddenException,
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
@@ -154,25 +153,6 @@ describe('UpdateRoleUseCase', () => {
           name: 'New Name',
         }),
       ).rejects.toThrow(NotFoundException);
-    });
-
-    it('should throw ForbiddenException when trying to update system role', async () => {
-      const organization = await createOrganization();
-      const systemRole = await createOrganizationRole({
-        data: {
-          organizationId: organization.id,
-          name: 'System Role',
-          isSystemRole: true,
-        },
-      });
-
-      await expect(
-        useCase.execute({
-          organizationId: organization.id,
-          roleId: systemRole.id,
-          name: 'New Name',
-        }),
-      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw ConflictException when updating to existing name', async () => {

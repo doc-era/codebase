@@ -7,6 +7,7 @@ export interface OrganizationRole {
   description: string | null;
   isSystemRole: boolean;
   isActive: boolean;
+  membersCount: number;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../../../../../app.module';
 import { GetApprovalPolicyUseCase } from './get-approval-policy.useCase';
-import { Sequelize } from 'sequelize-typescript';
 import { NotFoundException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
@@ -14,7 +13,6 @@ import { randomUUID } from 'node:crypto';
 describe('GetApprovalPolicyUseCase', () => {
   let module: TestingModule;
   let useCase: GetApprovalPolicyUseCase;
-  let sequelize: Sequelize;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
@@ -22,7 +20,6 @@ describe('GetApprovalPolicyUseCase', () => {
     }).compile();
 
     useCase = module.get<GetApprovalPolicyUseCase>(GetApprovalPolicyUseCase);
-    sequelize = module.get<Sequelize>(Sequelize);
   });
 
   afterAll(async () => {

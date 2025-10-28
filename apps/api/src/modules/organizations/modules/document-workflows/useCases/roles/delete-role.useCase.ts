@@ -1,7 +1,6 @@
 import {
   Injectable,
   NotFoundException,
-  ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
@@ -54,13 +53,6 @@ export class DeleteRoleUseCase implements IUseCase<Params, Response> {
 
     if (!role) {
       throw new NotFoundException('Cargo não encontrado');
-    }
-
-    // Cannot delete system roles
-    if (role.isSystemRole) {
-      throw new ForbiddenException(
-        'Cargos do sistema não podem ser excluídos. Apenas cargos personalizados podem ser removidos.',
-      );
     }
 
     // Check if role is used in any approval policy steps

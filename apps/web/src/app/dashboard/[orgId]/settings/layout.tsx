@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { Settings, Users, Shield, CreditCard } from "lucide-react";
+import { Settings, Users, Shield, CreditCard, GitBranch } from "lucide-react";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useOrganizationProduct } from "../../../../hooks/use-product";
 
 const settingsSections = [
   {
@@ -28,6 +29,13 @@ const settingsSections = [
     permission: "members.view",
   },
   {
+    id: "workflows",
+    label: "Workflows",
+    icon: GitBranch,
+    permission: "workflows.read",
+    productSlug: "document-workflows",
+  },
+  {
     id: "subscription",
     label: "Assinatura",
     icon: CreditCard,
@@ -44,6 +52,8 @@ export default function SettingsLayout({
   const pathname = usePathname();
   const router = useRouter();
   const orgId = params.orgId as string;
+
+  const hasProduct = useOrganizationProduct(orgId);
 
   const isActive = (sectionId: string) => {
     const sectionPath = `/dashboard/${orgId}/settings/${sectionId}`;
@@ -112,38 +122,43 @@ export default function SettingsLayout({
         {/* Sidebar de navegação */}
         <nav className="w-56 flex-shrink-0">
           <div className="space-y-1">
-            {settingsSections.map((section) => {
-              const href = `/dashboard/${orgId}/settings/${section.id}`;
+            {settingsSections
+              .filter(
+                (section) =>
+                  !section.productSlug || hasProduct(section.productSlug)
+              )
+              .map((section) => {
+                const href = `/dashboard/${orgId}/settings/${section.id}`;
 
-              const NavItem = (
-                <Link
-                  key={section.id}
-                  href={href}
-                  className={cn(
-                    "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-lg font-medium transition-colors",
-                    isActive(section.id)
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-secondary/50 hover:text-secondary-foreground"
-                  )}
-                >
-                  <section.icon className="!size-5" />
-                  {section.label}
-                </Link>
-              );
-
-              if (section.permission) {
-                return (
-                  <OrganizationPermissionGuard
+                const NavItem = (
+                  <Link
                     key={section.id}
-                    permission={section.permission}
+                    href={href}
+                    className={cn(
+                      "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-lg font-medium transition-colors",
+                      isActive(section.id)
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-secondary/50 hover:text-secondary-foreground"
+                    )}
                   >
-                    {NavItem}
-                  </OrganizationPermissionGuard>
+                    <section.icon className="!size-5" />
+                    {section.label}
+                  </Link>
                 );
-              }
 
-              return NavItem;
-            })}
+                if (section.permission) {
+                  return (
+                    <OrganizationPermissionGuard
+                      key={section.id}
+                      permission={section.permission}
+                    >
+                      {NavItem}
+                    </OrganizationPermissionGuard>
+                  );
+                }
+
+                return NavItem;
+              })}
           </div>
         </nav>
 

@@ -1,0 +1,41 @@
+"use client";
+
+import { Loader2 } from "lucide-react";
+import { useListMemberRolesQuery } from "@/hooks/api/workflows/roles/use-list-member-roles.query";
+import { RoleBadge } from "../../workflows/shared/RoleBadge";
+
+interface MemberRolesCellProps {
+  orgId: string;
+  memberId: string;
+}
+
+export function MemberRolesCell({ orgId, memberId }: MemberRolesCellProps) {
+  const { data, isLoading } = useListMemberRolesQuery({
+    orgId,
+    memberId,
+    enabled: true,
+  });
+
+  if (isLoading) {
+    return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
+  }
+
+  const roles = data?.roles || [];
+
+  if (roles.length === 0) {
+    return <span className="text-sm text-muted-foreground">-</span>;
+  }
+
+  return (
+    <div className="flex flex-wrap gap-1">
+      {roles.slice(0, 2).map((role) => (
+        <RoleBadge key={role.id} role={role} size="sm" />
+      ))}
+      {roles.length > 2 && (
+        <span className="text-xs text-muted-foreground">
+          +{roles.length - 2}
+        </span>
+      )}
+    </div>
+  );
+}

@@ -10,6 +10,7 @@ import {
   ChevronsUpDown,
   MoreVertical,
   Shield,
+  UserCog,
 } from "lucide-react";
 import {
   Table,
@@ -40,6 +41,8 @@ import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
 import { ManagePermissionsSheet } from "./ManagePermissionsSheet";
 import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
+import { AssignRolesDialog } from "../../workflows/roles/AssignRolesDialog";
+import { MemberRolesCell } from "./MemberRolesCell";
 
 type MembersTableProps = {
   orgId: string;
@@ -75,10 +78,16 @@ export function MembersTable({ orgId }: MembersTableProps) {
   );
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [permissionsSheetOpen, setPermissionsSheetOpen] = useState(false);
+  const [rolesDialogOpen, setRolesDialogOpen] = useState(false);
 
   const handleManagePermissions = (member: Member) => {
     setSelectedMember(member);
     setPermissionsSheetOpen(true);
+  };
+
+  const handleManageRoles = (member: Member) => {
+    setSelectedMember(member);
+    setRolesDialogOpen(true);
   };
 
   const { data: permissionSets } = useOrganizationPermissionSetsQuery(
@@ -226,6 +235,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
                   </Button>
                 </TableHead>
                 <TableHead>Permissões</TableHead>
+                <TableHead>Cargos</TableHead>
                 <TableHead>
                   <Button
                     variant="ghost"
@@ -243,7 +253,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32">
+                  <TableCell colSpan={7} className="h-32">
                     <div className="flex items-center justify-center">
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
@@ -251,7 +261,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
                 </TableRow>
               ) : members.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32">
+                  <TableCell colSpan={7} className="h-32">
                     <div className="flex flex-col items-center justify-center text-center">
                       <div className="rounded-full bg-muted p-3 mb-4">
                         <Users className="h-6 w-6 text-muted-foreground" />
@@ -284,6 +294,9 @@ export function MembersTable({ orgId }: MembersTableProps) {
                       </div>
                     </TableCell>
                     <TableCell>
+                      <MemberRolesCell orgId={orgId} memberId={member.id} />
+                    </TableCell>
+                    <TableCell>
                       {new Date(member.joinedAt).toLocaleDateString("pt-BR")}
                     </TableCell>
                     <TableCell>
@@ -307,6 +320,12 @@ export function MembersTable({ orgId }: MembersTableProps) {
                             >
                               <Shield className="mr-2 h-4 w-4" />
                               Gerenciar Permissões
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleManageRoles(member)}
+                            >
+                              <UserCog className="mr-2 h-4 w-4" />
+                              Gerenciar Cargos
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -370,6 +389,12 @@ export function MembersTable({ orgId }: MembersTableProps) {
                           <Shield className="mr-2 h-4 w-4" />
                           Gerenciar Permissões
                         </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleManageRoles(member)}
+                        >
+                          <UserCog className="mr-2 h-4 w-4" />
+                          Gerenciar Cargos
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </OrganizationPermissionGuard>
@@ -392,6 +417,11 @@ export function MembersTable({ orgId }: MembersTableProps) {
                       </Badge>
                     ))}
                   </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Cargos:</span>
+                  <MemberRolesCell orgId={orgId} memberId={member.id} />
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -478,6 +508,16 @@ export function MembersTable({ orgId }: MembersTableProps) {
         member={selectedMember}
         orgId={orgId}
       />
+
+      {selectedMember && (
+        <AssignRolesDialog
+          orgId={orgId}
+          memberId={selectedMember.id}
+          memberName={`${selectedMember.user.firstName} ${selectedMember.user.lastName}`}
+          open={rolesDialogOpen}
+          onOpenChange={setRolesDialogOpen}
+        />
+      )}
     </div>
   );
 }

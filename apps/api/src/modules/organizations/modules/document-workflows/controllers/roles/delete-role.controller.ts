@@ -25,8 +25,7 @@ export class DeleteRoleController {
   @RequireOrgPermission('roles.delete')
   @ApiOperation({
     summary: 'Excluir cargo organizacional',
-    description:
-      'Exclui (desativa) um cargo personalizado. Cargos do sistema não podem ser excluídos. Cargos em uso em políticas não podem ser removidos.',
+    description: 'Exclui (desativa) um cargo personalizado.',
   })
   async handle(
     @Param('orgId') organizationId: string,

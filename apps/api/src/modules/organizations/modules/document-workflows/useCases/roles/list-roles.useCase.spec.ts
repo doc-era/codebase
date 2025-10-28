@@ -1,14 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../../../../../app.module';
 import { ListRolesUseCase } from './list-roles.useCase';
-import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
+import { createUser } from '../../../../../../../tests/factories/user.factory';
+import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
+import { createOrganizationMemberRole } from '../../../../../../../tests/factories/organizationMemberRole.factory';
 
 describe('ListRolesUseCase', () => {
   let module: TestingModule;
   let useCase: ListRolesUseCase;
-  let sequelize: Sequelize;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
@@ -16,7 +17,6 @@ describe('ListRolesUseCase', () => {
     }).compile();
 
     useCase = module.get<ListRolesUseCase>(ListRolesUseCase);
-    sequelize = module.get<Sequelize>(Sequelize);
   });
 
   afterAll(async () => {
@@ -50,8 +50,10 @@ describe('ListRolesUseCase', () => {
       expect(result.roles).toHaveLength(2);
       expect(result.roles[0].name).toBe('Role 1');
       expect(result.roles[0].isSystemRole).toBe(true);
+      expect(result.roles[0].membersCount).toBe(0);
       expect(result.roles[1].name).toBe('Role 2');
       expect(result.roles[1].isSystemRole).toBe(false);
+      expect(result.roles[1].membersCount).toBe(0);
     });
 
     it('should filter out inactive roles by default', async () => {
@@ -179,6 +181,114 @@ describe('ListRolesUseCase', () => {
       });
 
       expect(result.roles).toEqual([]);
+    });
+
+    it('should count members assigned to each role', async () => {
+      const organization = await createOrganization();
+
+      const role1 = await createOrganizationRole({
+        data: {
+          organizationId: organization.id,
+          name: 'Role 1',
+        },
+      });
+
+      const role2 = await createOrganizationRole({
+        data: {
+          organizationId: organization.id,
+          name: 'Role 2',
+        },
+      });
+
+      // Create 3 active members
+      const user1 = await createUser();
+      const user2 = await createUser();
+      const user3 = await createUser();
+
+      const member1 = await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user1.id,
+          isActive: true,
+        },
+      });
+
+      const member2 = await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user2.id,
+          isActive: true,
+        },
+      });
+
+      const member3 = await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user3.id,
+          isActive: true,
+        },
+      });
+
+      // Create an inactive member (should not be counted)
+      const user4 = await createUser();
+      const member4 = await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user4.id,
+          isActive: false,
+        },
+      });
+
+      // Assign members to roles
+      // Role 1 should have 2 active members
+      await createOrganizationMemberRole({
+        data: {
+          organizationMemberId: member1.id,
+          organizationRoleId: role1.id,
+          assignedByMemberId: member1.id,
+        },
+      });
+
+      await createOrganizationMemberRole({
+        data: {
+          organizationMemberId: member2.id,
+          organizationRoleId: role1.id,
+          assignedByMemberId: member1.id,
+        },
+      });
+
+      // Assign inactive member to role1 (should not be counted)
+      await createOrganizationMemberRole({
+        data: {
+          organizationMemberId: member4.id,
+          organizationRoleId: role1.id,
+          assignedByMemberId: member1.id,
+        },
+      });
+
+      // Role 2 should have 1 active member
+      await createOrganizationMemberRole({
+        data: {
+          organizationMemberId: member3.id,
+          organizationRoleId: role2.id,
+          assignedByMemberId: member1.id,
+        },
+      });
+
+      const result = await useCase.execute({
+        organizationId: organization.id,
+      });
+
+      expect(result.roles).toHaveLength(2);
+
+      const resultRole1 = result.roles.find((r) => r.id === role1.id);
+      const resultRole2 = result.roles.find((r) => r.id === role2.id);
+
+      expect(resultRole1).toBeDefined();
+      expect(resultRole1!.membersCount).toBe(2);
+
+      expect(resultRole2).toBeDefined();
+      expect(resultRole2!.membersCount).toBe(1);
     });
   });
 });

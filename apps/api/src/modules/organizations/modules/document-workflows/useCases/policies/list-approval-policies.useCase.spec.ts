@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../../../../../app.module';
 import { ListApprovalPoliciesUseCase } from './list-approval-policies.useCase';
-import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -10,7 +9,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 describe('ListApprovalPoliciesUseCase', () => {
   let module: TestingModule;
   let useCase: ListApprovalPoliciesUseCase;
-  let sequelize: Sequelize;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
@@ -20,7 +18,6 @@ describe('ListApprovalPoliciesUseCase', () => {
     useCase = module.get<ListApprovalPoliciesUseCase>(
       ListApprovalPoliciesUseCase,
     );
-    sequelize = module.get<Sequelize>(Sequelize);
   });
 
   afterAll(async () => {

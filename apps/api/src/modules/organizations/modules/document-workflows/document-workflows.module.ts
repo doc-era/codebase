@@ -37,6 +37,7 @@ import { DeleteRoleController } from './controllers/roles/delete-role.controller
 import { AssignRoleController } from './controllers/roles/assign-role.controller';
 import { RemoveRoleController } from './controllers/roles/remove-role.controller';
 import { ListMemberRolesController } from './controllers/roles/list-member-roles.controller';
+import { ListMembersByRoleController } from './controllers/roles/list-members-by-role.controller';
 
 // Controllers - Policies
 import { CreateApprovalPolicyController } from './controllers/policies/create-approval-policy.controller';
@@ -69,6 +70,7 @@ import { WorkflowsProductGuard } from '../../guards/workflows-product.guard';
     AssignRoleController,
     RemoveRoleController,
     ListMemberRolesController,
+    ListMembersByRoleController,
 
     // Policy controllers
     CreateApprovalPolicyController,
