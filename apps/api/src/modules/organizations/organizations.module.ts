@@ -59,6 +59,7 @@ import { OrganizationProductsModule } from './modules/products/products.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { StripeModule } from './modules/stripe/stripe.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { DocumentWorkflowsModule } from './modules/document-workflows/document-workflows.module';
 
 @Module({
   imports: [
@@ -83,6 +84,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     SubscriptionsModule,
     StripeModule,
     NotificationsModule,
+    DocumentWorkflowsModule,
   ],
   controllers: [
     ListPermissionSetsController,
@@ -126,6 +128,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     DocumentIntelligenceModule,
     SubscriptionsModule,
     NotificationsModule,
+    DocumentWorkflowsModule,
   ],
 })
 export class OrganizationsModule {}

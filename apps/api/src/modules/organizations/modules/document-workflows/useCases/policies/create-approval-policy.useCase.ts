@@ -1,0 +1,188 @@
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
+import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
+import ApprovalPolicy, {
+  ApprovalPolicyTriggerType,
+} from '../../../../../../database/models/approval-policy.model';
+import ApprovalPolicyStep from '../../../../../../database/models/approval-policy-step.model';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
+import OrganizationRole from '../../../../../../database/models/organization-role.model';
+
+type PolicyStepInput = {
+  stepName: string;
+  approverRoleIds: string[];
+  isRequired?: boolean;
+  slaHours?: number;
+};
+
+type Params = {
+  organizationId: string;
+  userId: string;
+  name: string;
+  description?: string;
+  triggerType?: ApprovalPolicyTriggerType;
+  documentTypes?: string[];
+  steps: PolicyStepInput[];
+};
+
+type Response = {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  triggerType: ApprovalPolicyTriggerType;
+  documentTypes: string[] | null;
+  steps: Array<{
+    id: string;
+    stepOrder: number;
+    stepName: string;
+    approverRoleIds: string[];
+    isRequired: boolean;
+    slaHours: number | null;
+  }>;
+  createdAt: string;
+  updatedAt: string;
+};
+
+@Injectable()
+export class CreateApprovalPolicyUseCase implements IUseCase<Params, Response> {
+  constructor(
+    @InjectModel(ApprovalPolicy)
+    private readonly approvalPolicyModel: typeof ApprovalPolicy,
+    @InjectModel(ApprovalPolicyStep)
+    private readonly approvalPolicyStepModel: typeof ApprovalPolicyStep,
+    @InjectModel(OrganizationMember)
+    private readonly organizationMemberModel: typeof OrganizationMember,
+    @InjectModel(OrganizationRole)
+    private readonly organizationRoleModel: typeof OrganizationRole,
+    private readonly sequelize: Sequelize,
+  ) {}
+
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
+    const {
+      organizationId,
+      userId,
+      name,
+      description,
+      triggerType,
+      documentTypes,
+      steps,
+    } = params;
+
+    // Validate inputs
+    if (!name || name.trim().length === 0) {
+      throw new BadRequestException('Nome da política é obrigatório');
+    }
+
+    if (!steps || steps.length === 0) {
+      throw new BadRequestException(
+        'É necessário definir pelo menos uma etapa para a política',
+      );
+    }
+
+    // Find member creating the policy
+    const member = await this.organizationMemberModel.findOne({
+      where: {
+        userId,
+        organizationId,
+        isActive: true,
+      },
+      transaction,
+    });
+
+    if (!member) {
+      throw new NotFoundException('Membro não encontrado');
+    }
+
+    // Validate all roles exist
+    const allRoleIds = new Set<string>();
+    steps.forEach((step) => {
+      if (!step.approverRoleIds || step.approverRoleIds.length === 0) {
+        throw new BadRequestException(
+          `Etapa "${step.stepName}" deve ter pelo menos um cargo de aprovador`,
+        );
+      }
+      step.approverRoleIds.forEach((roleId) => allRoleIds.add(roleId));
+    });
+
+    const roles = await this.organizationRoleModel.findAll({
+      where: {
+        id: Array.from(allRoleIds),
+        organizationId,
+        isActive: true,
+      },
+      transaction,
+    });
+
+    if (roles.length !== allRoleIds.size) {
+      throw new BadRequestException(
+        'Um ou mais cargos especificados não foram encontrados ou estão inativos',
+      );
+    }
+
+    // Create policy
+    const policy = await this.approvalPolicyModel.create(
+      {
+        organizationId,
+        name: name.trim(),
+        description: description?.trim() || null,
+        isActive: true,
+        triggerType: triggerType || ApprovalPolicyTriggerType.MANUAL,
+        documentTypes: documentTypes || null,
+        createdByMemberId: member.id,
+      },
+      { transaction },
+    );
+
+    // Create steps
+    const policySteps = await Promise.all(
+      steps.map((step, index) =>
+        this.approvalPolicyStepModel.create(
+          {
+            approvalPolicyId: policy.id,
+            stepOrder: index + 1,
+            stepName: step.stepName.trim(),
+            approverRoleIds: step.approverRoleIds,
+            isRequired: step.isRequired !== false, // Default to true
+            slaHours: step.slaHours || null,
+          },
+          { transaction },
+        ),
+      ),
+    );
+
+    return {
+      id: policy.id,
+      name: policy.name,
+      description: policy.description,
+      isActive: policy.isActive,
+      triggerType: policy.triggerType,
+      documentTypes: policy.documentTypes,
+      steps: policySteps.map((step) => ({
+        id: step.id,
+        stepOrder: step.stepOrder,
+        stepName: step.stepName,
+        approverRoleIds: step.approverRoleIds,
+        isRequired: step.isRequired,
+        slaHours: step.slaHours,
+      })),
+      createdAt: policy.createdAt.toISOString(),
+      updatedAt: policy.updatedAt.toISOString(),
+    };
+  }
+}

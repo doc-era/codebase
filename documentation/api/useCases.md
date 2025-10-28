@@ -586,11 +586,6 @@ describe("CreateCommentUseCase", () => {
     await module.close();
   });
 
-  beforeEach(async () => {
-    await sequelize.sync({ force: true });
-    jest.clearAllMocks();
-  });
-
   describe("Success Cases", () => {
     it("should create a comment successfully", async () => {
       // Arrange
@@ -937,14 +932,6 @@ userId: req.user.id
    await entity.save({ transaction });
    transaction.afterCommit(async () => {
      await this.eventPublisher.execute(data);
-   });
-   ```
-
-6. **Não esquecer de limpar mocks**
-   ```typescript
-   beforeEach(async () => {
-     await sequelize.sync({ force: true });
-     jest.clearAllMocks(); // ← Importante!
    });
    ```
 

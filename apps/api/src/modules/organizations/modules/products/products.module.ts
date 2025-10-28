@@ -9,11 +9,20 @@ import { ListProductsUseCase } from './useCases/list-products.useCase';
 // Controllers
 import { ListProductsController } from './controllers/list-products.controller';
 import { CheckProductActiveUseCase } from './useCases/check-product-active.useCase';
+import { CheckWorkflowsProductActiveUseCase } from './useCases/check-workflows-product-active.useCase';
 
 @Module({
   imports: [SequelizeModule.forFeature([Product, Subscription])],
   controllers: [ListProductsController],
-  providers: [ListProductsUseCase, CheckProductActiveUseCase],
-  exports: [ListProductsUseCase, CheckProductActiveUseCase],
+  providers: [
+    ListProductsUseCase,
+    CheckProductActiveUseCase,
+    CheckWorkflowsProductActiveUseCase,
+  ],
+  exports: [
+    ListProductsUseCase,
+    CheckProductActiveUseCase,
+    CheckWorkflowsProductActiveUseCase,
+  ],
 })
 export class OrganizationProductsModule {}

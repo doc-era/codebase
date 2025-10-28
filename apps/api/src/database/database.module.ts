@@ -35,6 +35,10 @@ import OcrUsageRecord from './models/ocr-usage-record.model';
 import Notification from './models/notification.model';
 import SuggestedDocumentDate from './models/suggested-document-date.model';
 import DocumentComment from './models/document-comment.model';
+import OrganizationRole from './models/organization-role.model';
+import OrganizationMemberRole from './models/organization-member-role.model';
+import ApprovalPolicy from './models/approval-policy.model';
+import ApprovalPolicyStep from './models/approval-policy-step.model';
 
 @Module({
   imports: [
@@ -106,6 +110,10 @@ import DocumentComment from './models/document-comment.model';
             Notification,
             SuggestedDocumentDate,
             DocumentComment,
+            OrganizationRole,
+            OrganizationMemberRole,
+            ApprovalPolicy,
+            ApprovalPolicyStep,
           ],
           synchronize: true,
         };
