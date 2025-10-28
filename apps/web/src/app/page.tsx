@@ -35,6 +35,7 @@ import {
   breadcrumbSchema,
 } from "@/components/seo/structured-data";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
+import { ContactForm } from "@/components/landing/contact-form";
 
 export default function Home() {
   const router = useRouter();
@@ -1041,6 +1042,38 @@ export default function Home() {
                 </motion.article>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* Contact Section */}
+        <section id="contact" className="py-32 px-4 bg-muted/30">
+          <div className="container mx-auto max-w-4xl">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="space-y-12"
+            >
+              <header className="text-center space-y-6">
+                <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
+                  Fale Conosco
+                </h2>
+                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                  Tem dúvidas sobre o Doc Era? Envie uma mensagem e nossa equipe
+                  entrará em contato com você em breve.
+                </p>
+              </header>
+
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.2 }}
+                className="bg-background rounded-3xl p-8 md:p-12 border-2 shadow-lg"
+              >
+                <ContactForm />
+              </motion.div>
+            </motion.div>
           </div>
         </section>
 
