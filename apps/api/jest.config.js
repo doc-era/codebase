@@ -29,7 +29,7 @@ const integration = {
 };
 
 module.exports = {
-  workerIdleMemoryLimit: '1500mb',
+  workerIdleMemoryLimit: '3000mb',
   collectCoverage: false,
   collectCoverageFrom: ['src/**/*.{js,ts}'],
   coverageDirectory: '<rootDir>/results/html-reports/coverage',

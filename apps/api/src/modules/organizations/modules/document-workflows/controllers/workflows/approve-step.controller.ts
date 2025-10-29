@@ -14,7 +14,6 @@ import { InjectModel } from '@nestjs/sequelize';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
 import { WorkflowsProductGuard } from '../../../../guards/workflows-product.guard';
-import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 import { ApproveStepDto } from '../../dto/workflows/approve-step.dto';
 import { ApproveStepUseCase } from '../../useCases/actions/approve-step.useCase';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
@@ -32,7 +31,6 @@ export class ApproveStepController {
 
   @Post(':workflowId/steps/:stepId/approve')
   @HttpCode(HttpStatus.OK)
-  @RequireOrgPermission('workflows.approve')
   @ApiOperation({
     summary: 'Aprovar etapa do workflow',
     description: 'Registra a aprovação de uma etapa por um membro aprovador.',

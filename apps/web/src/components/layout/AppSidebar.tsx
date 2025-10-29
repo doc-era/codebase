@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { Home, Settings, FileText, Users, Trash2 } from "lucide-react";
+import {
+  Home,
+  Settings,
+  FileText,
+  Users,
+  Trash2,
+  CheckCircle2,
+} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -18,6 +25,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { useOrganizationProduct } from "../../hooks/use-product";
 
 const navItems = [
   {
@@ -31,6 +39,13 @@ const navItems = [
     icon: FileText,
     href: (orgId: string) => `/dashboard/${orgId}/documents`,
     permission: "documents.view",
+  },
+  {
+    title: "Aprovações",
+    icon: CheckCircle2,
+    href: (orgId: string) => `/dashboard/${orgId}/approvals`,
+    permission: "workflows.read",
+    productSlug: "document-workflows",
   },
   {
     title: "Departamentos",
@@ -57,6 +72,8 @@ export function AppSidebar() {
   const pathname = usePathname();
   const orgId = params.orgId as string;
 
+  const hasProduct = useOrganizationProduct(orgId);
+
   const isActive = (href: string) => {
     if (href === `/dashboard/${orgId}`) {
       return pathname === href;
@@ -81,14 +98,18 @@ export function AppSidebar() {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="group-data-[state=collapsed]:gap-1">
-                {navItems.map((item) => {
-                  const href = item.href(orgId);
-                  const NavItem = (
-                    <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={isActive(href)}
-                        className="
+                {navItems
+                  .filter(
+                    (item) => !item.productSlug || hasProduct(item.productSlug)
+                  )
+                  .map((item) => {
+                    const href = item.href(orgId);
+                    const NavItem = (
+                      <SidebarMenuItem key={item.title}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={isActive(href)}
+                          className="
                           h-11 gap-3
                           group-data-[state=collapsed]:h-auto 
                           group-data-[state=collapsed]:w-14 
@@ -102,28 +123,31 @@ export function AppSidebar() {
                           [&>span]:font-medium
                           [&>span]:group-data-[state=collapsed]:text-xs
                         "
-                      >
-                        <Link href={href}>
-                          <item.icon />
-                          <span>{item.title}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-
-                  if (item.permission) {
-                    return (
-                      <OrganizationPermissionGuard
-                        key={item.title}
-                        permission={item.permission}
-                      >
-                        {NavItem}
-                      </OrganizationPermissionGuard>
+                        >
+                          <Link href={href}>
+                            <item.icon />
+                            <span>{item.title}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
                     );
-                  }
 
-                  return NavItem;
-                })}
+                    let renderedItem = NavItem;
+
+                    // Wrap with permission guard if needed
+                    if (item.permission) {
+                      renderedItem = (
+                        <OrganizationPermissionGuard
+                          key={item.title}
+                          permission={item.permission}
+                        >
+                          {renderedItem}
+                        </OrganizationPermissionGuard>
+                      );
+                    }
+
+                    return renderedItem;
+                  })}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

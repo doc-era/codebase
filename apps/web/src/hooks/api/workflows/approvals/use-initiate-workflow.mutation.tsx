@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../../useAxios";
-import { useToast } from "../../../use-toast";
+import { toast } from "sonner";
 import {
   ApprovalWorkflow,
   InitiateApprovalWorkflowDto,
@@ -15,7 +15,6 @@ type InitiateWorkflowParams = {
 export const useInitiateWorkflowMutation = () => {
   const axios = useAxios();
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   return useMutation<ApprovalWorkflow, Error, InitiateWorkflowParams>({
     mutationFn: async ({ orgId, documentId, data }) => {
@@ -38,17 +37,10 @@ export const useInitiateWorkflowMutation = () => {
       queryClient.invalidateQueries({
         queryKey: ["organizations", orgId, "approval-workflows", "pending"],
       });
-      toast({
-        title: "Sucesso",
-        description: "Workflow de aprovação iniciado com sucesso",
-      });
+      toast.success("Workflow de aprovação iniciado com sucesso");
     },
     onError: (error) => {
-      toast({
-        title: "Erro",
-        description: error.message || "Erro ao iniciar workflow de aprovação",
-        variant: "destructive",
-      });
+      toast.error(error.message || "Erro ao iniciar workflow de aprovação");
     },
   });
 };

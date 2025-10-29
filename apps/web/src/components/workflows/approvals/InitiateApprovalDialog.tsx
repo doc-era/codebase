@@ -19,13 +19,15 @@ import {
 import { Label } from "@/components/ui/label";
 import { useListApprovalPoliciesQuery } from "@/hooks/api/workflows/policies/use-list-approval-policies.query";
 import { useInitiateWorkflowMutation } from "@/hooks/api/workflows/approvals/use-initiate-workflow.mutation";
-import { PlayCircle } from "lucide-react";
 import { ApprovalPolicy } from "@/types/approval-workflows";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface InitiateApprovalDialogProps {
-  orgId: string;
+  organizationId: string;
   documentId: string;
+  documentName: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
 }
 
@@ -58,16 +60,23 @@ function PolicyDetails({ policy }: { policy: ApprovalPolicy }) {
 }
 
 export function InitiateApprovalDialog({
-  orgId,
+  organizationId,
   documentId,
+  documentName,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
   trigger,
 }: InitiateApprovalDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [selectedPolicyId, setSelectedPolicyId] = useState<string>("");
+
+  // Use controlled or uncontrolled mode
+  const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const setOpen = controlledOnOpenChange || setInternalOpen;
 
   const { data: policiesData, isLoading: loadingPolicies } =
     useListApprovalPoliciesQuery({
-      orgId,
+      orgId: organizationId,
       isActive: true,
       enabled: open,
     });
@@ -82,7 +91,7 @@ export function InitiateApprovalDialog({
 
     initiateMutation.mutate(
       {
-        orgId,
+        orgId: organizationId,
         documentId,
         data: { policyId: selectedPolicyId },
       },
@@ -97,20 +106,13 @@ export function InitiateApprovalDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger || (
-          <Button>
-            <PlayCircle className="mr-2" size={16} />
-            Iniciar Aprovação
-          </Button>
-        )}
-      </DialogTrigger>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Iniciar Workflow de Aprovação</DialogTitle>
           <DialogDescription>
             Selecione uma política de aprovação para iniciar o processo de
-            aprovação deste documento.
+            aprovação do documento <strong>{documentName}</strong>.
           </DialogDescription>
         </DialogHeader>
 

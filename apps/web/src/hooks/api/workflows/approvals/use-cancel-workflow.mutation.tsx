@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../../useAxios";
-import { useToast } from "../../../use-toast";
+import { toast } from "sonner";
 
 type CancelWorkflowParams = {
   orgId: string;
@@ -15,7 +15,6 @@ type CancelWorkflowResponse = {
 export const useCancelWorkflowMutation = () => {
   const axios = useAxios();
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   return useMutation<CancelWorkflowResponse, Error, CancelWorkflowParams>({
     mutationFn: async ({ orgId, workflowId }) => {
@@ -32,17 +31,10 @@ export const useCancelWorkflowMutation = () => {
       queryClient.invalidateQueries({
         queryKey: ["organizations", orgId, "documents"],
       });
-      toast({
-        title: "Sucesso",
-        description: "Workflow cancelado com sucesso",
-      });
+      toast.success("Workflow cancelado com sucesso");
     },
     onError: (error) => {
-      toast({
-        title: "Erro",
-        description: error.message || "Erro ao cancelar workflow",
-        variant: "destructive",
-      });
+      toast.error(error.message || "Erro ao cancelar workflow");
     },
   });
 };

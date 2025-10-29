@@ -11,6 +11,10 @@ import {
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { TreeNode } from "@/types/document";
 import { cn } from "@/lib/utils";
+import { useParams } from "next/navigation";
+import { WorkflowsFeatureGate } from "../workflows/WorkflowsFeatureGate";
+import { useDocumentWorkflowsQuery } from "@/hooks/api/workflows/approvals/use-document-workflows.query";
+import { ApprovalStatusBadge } from "../workflows/approvals/ApprovalStatusBadge";
 
 interface DocumentTreeNodeProps {
   node: TreeNode;
@@ -31,6 +35,7 @@ export function DocumentTreeNode({
   onExpandedChange,
   overId,
 }: DocumentTreeNodeProps) {
+  const { orgId } = useParams();
   const selectedItemRef = useRef<HTMLDivElement>(null);
   const [autoExpandTimer, setAutoExpandTimer] = useState<NodeJS.Timeout | null>(
     null
@@ -39,6 +44,19 @@ export function DocumentTreeNode({
   const isExpanded = expandedIds.includes(node.id);
   const hasChildren =
     node.type === "folder" && node.children && node.children.length > 0;
+
+  // Fetch workflow status for documents
+  const { data: workflowsData } = useDocumentWorkflowsQuery({
+    orgId: orgId as string,
+    documentId: node.id,
+    enabled: node.type === "document",
+  });
+
+  // Get the most recent active workflow
+  const activeWorkflow =
+    workflowsData?.find(
+      (w) => w.status === "pending" || w.status === "in_progress"
+    ) || workflowsData?.[0];
 
   // Setup draggable
   const {
@@ -169,6 +187,15 @@ export function DocumentTreeNode({
 
         {/* Name */}
         <span className="text-sm truncate flex-1 min-w-0">{node.name}</span>
+
+        {/* Approval Status Badge - only for documents */}
+        {node.type === "document" && activeWorkflow && (
+          <WorkflowsFeatureGate orgId={orgId as string}>
+            <div className="flex-shrink-0">
+              <ApprovalStatusBadge status={activeWorkflow.status} size="sm" />
+            </div>
+          </WorkflowsFeatureGate>
+        )}
       </div>
 
       {/* Render children if expanded */}

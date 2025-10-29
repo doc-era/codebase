@@ -32,7 +32,7 @@ export class ListPendingApprovalsController {
 
   @Get('pending')
   @HttpCode(HttpStatus.OK)
-  @RequireOrgPermission('workflows.approve')
+  @RequireOrgPermission('workflows.read')
   @ApiOperation({
     summary: 'Listar aprovações pendentes do usuário',
     description:
