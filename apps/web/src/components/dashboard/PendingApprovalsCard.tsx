@@ -78,7 +78,7 @@ export function PendingApprovalsCard() {
                   className="flex items-start gap-3 p-3 border rounded-md hover:bg-muted/50 transition-colors cursor-pointer"
                   onClick={() =>
                     router.push(
-                      `/dashboard/${orgId}/documents?selectedId=${workflow.document.id}&type=document`
+                      `/dashboard/${orgId}/documents?itemId=${workflow.document.id}&itemType=document`
                     )
                   }
                 >

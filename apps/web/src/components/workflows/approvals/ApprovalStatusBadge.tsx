@@ -25,14 +25,9 @@ const statusConfig: Record<
   ApprovalStatus,
   {
     label: string;
-    variant:
-      | "default"
-      | "secondary"
-      | "destructive"
-      | "outline"
-      | "success"
-      | "warning";
+    variant: "default" | "secondary" | "destructive" | "outline";
     icon: typeof Clock;
+    className?: string;
   }
 > = {
   pending: {
@@ -42,13 +37,15 @@ const statusConfig: Record<
   },
   in_progress: {
     label: "Em Andamento",
-    variant: "warning",
+    variant: "secondary",
     icon: PlayCircle,
+    className: "bg-yellow-100 text-yellow-800 border-yellow-200",
   },
   approved: {
     label: "Aprovado",
-    variant: "success",
+    variant: "outline",
     icon: CheckCircle2,
+    className: "bg-green-100 text-green-800 border-green-200",
   },
   rejected: {
     label: "Rejeitado",
@@ -87,7 +84,10 @@ export function ApprovalStatusBadge({
   };
 
   return (
-    <Badge variant={config.variant} className={sizeClasses[size]}>
+    <Badge
+      variant={config.variant}
+      className={`${sizeClasses[size]} ${config.className || ""}`}
+    >
       <Icon className="mr-1" size={iconSize[size]} />
       {config.label}
     </Badge>
