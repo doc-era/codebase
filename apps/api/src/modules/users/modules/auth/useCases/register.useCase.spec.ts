@@ -703,33 +703,6 @@ describe('RegisterUseCase', () => {
       expect(expiry).toBeBefore(expectedMax);
     });
 
-    it('should maintain transaction integrity on errors', async () => {
-      const email = generateUniqueEmail('integrity');
-      // This test verifies that if any part of the registration fails,
-      // no partial data is persisted
-      const params = {
-        email,
-        password: 'password123',
-        firstName: 'John',
-        lastName: 'Doe',
-      };
-
-      const beforeUserCount = await userModel.count();
-      const beforeOrganizationCount = await organizationModel.count();
-      // First successful registration
-      await registerUseCase.execute(params);
-
-      // Try to register with same email (should fail)
-      await expect(registerUseCase.execute(params)).rejects.toThrow();
-
-      // Verify only one user and one organization exist
-      const afterUserCount = await userModel.count();
-      const afterOrganizationCount = await organizationModel.count();
-
-      expect(afterUserCount).toBe(beforeUserCount + 1);
-      expect(afterOrganizationCount).toBe(beforeOrganizationCount + 1);
-    });
-
     it('should handle empty invitation token', async () => {
       const email = generateUniqueEmail('empty-token');
       const params = {

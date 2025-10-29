@@ -1,0 +1,141 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ApprovalWorkflow } from "@/types/approval-workflows";
+import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
+import { Progress } from "@/components/ui/progress";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { User, Calendar, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useCancelWorkflowMutation } from "@/hooks/api/workflows/approvals/use-cancel-workflow.mutation";
+import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+interface ApprovalWorkflowCardProps {
+  workflow: ApprovalWorkflow;
+  orgId: string;
+  showCancelButton?: boolean;
+}
+
+export function ApprovalWorkflowCard({
+  workflow,
+  orgId,
+  showCancelButton = false,
+}: ApprovalWorkflowCardProps) {
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const cancelMutation = useCancelWorkflowMutation();
+
+  const totalSteps = workflow.steps.length;
+  const completedSteps = workflow.steps.filter(
+    (s) =>
+      s.status === "approved" ||
+      s.status === "rejected" ||
+      s.status === "skipped"
+  ).length;
+  const progress = (completedSteps / totalSteps) * 100;
+
+  const handleCancel = () => {
+    cancelMutation.mutate({
+      orgId,
+      workflowId: workflow.id,
+    });
+    setShowCancelDialog(false);
+  };
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-start justify-between">
+            <div className="space-y-1">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <FileText size={18} />
+                {workflow.policy.name}
+              </CardTitle>
+              <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                <div className="flex items-center gap-1">
+                  <User size={14} />
+                  {workflow.initiatedBy.name}
+                </div>
+                <div className="flex items-center gap-1">
+                  <Calendar size={14} />
+                  {format(new Date(workflow.createdAt), "dd/MM/yyyy HH:mm", {
+                    locale: ptBR,
+                  })}
+                </div>
+              </div>
+            </div>
+            <ApprovalStatusBadge status={workflow.status} />
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Progresso</span>
+              <span className="font-medium">
+                {completedSteps} de {totalSteps} etapas
+              </span>
+            </div>
+            <Progress value={progress} className="h-2" />
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Etapas:</p>
+            <div className="space-y-1">
+              {workflow.steps.map((step) => (
+                <div
+                  key={step.id}
+                  className="flex items-center justify-between text-sm"
+                >
+                  <span className="text-muted-foreground">
+                    {step.stepOrder}. {step.stepName}
+                  </span>
+                  <ApprovalStatusBadge status={step.status} size="sm" />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {showCancelButton &&
+            (workflow.status === "pending" ||
+              workflow.status === "in_progress") && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowCancelDialog(true)}
+                disabled={cancelMutation.isPending}
+              >
+                Cancelar Workflow
+              </Button>
+            )}
+        </CardContent>
+      </Card>
+
+      <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancelar Workflow</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja cancelar este workflow de aprovação? Esta
+              ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCancel}>
+              Cancelar Workflow
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

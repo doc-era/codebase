@@ -1,0 +1,662 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AppModule } from '../../../../../../app.module';
+import { ApproveStepUseCase } from './approve-step.useCase';
+import {
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
+import { createUser } from '../../../../../../../tests/factories/user.factory';
+import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
+import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
+import { createOrganizationMemberRole } from '../../../../../../../tests/factories/organizationMemberRole.factory';
+import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
+import { createApprovalPolicyStep } from '../../../../../../../tests/factories/approval-policy-step.factory';
+import { createDocument } from '../../../../../../../tests/factories/document.factory';
+import { createApprovalWorkflow } from '../../../../../../../tests/factories/approval-workflow.factory';
+import { createApprovalWorkflowStep } from '../../../../../../../tests/factories/approval-workflow-step.factory';
+import { createApprovalAction } from '../../../../../../../tests/factories/approval-action.factory';
+import { ApprovalWorkflowStatus } from '../../../../../../database/models/approval-workflow.model';
+import { ApprovalWorkflowStepStatus } from '../../../../../../database/models/approval-workflow-step.model';
+import ApprovalAction, {
+  ApprovalActionType,
+} from '../../../../../../database/models/approval-action.model';
+import { randomUUID } from 'node:crypto';
+import { EventsModule } from '../../../../../events/events.module';
+import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
+
+describe('ApproveStepUseCase', () => {
+  let module: TestingModule;
+  let useCase: ApproveStepUseCase;
+
+  beforeAll(async () => {
+    module = await Test.createTestingModule({
+      imports: [AppModule],
+    })
+      .overrideModule(EventsModule)
+      .useModule(MockEventsModule)
+      .compile();
+
+    useCase = module.get<ApproveStepUseCase>(ApproveStepUseCase);
+  });
+
+  afterAll(async () => {
+    await module.close();
+  });
+
+  describe('Success Cases', () => {
+    it('should successfully approve a step', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const role = await createOrganizationRole({
+        data: { organizationId: organization.id, name: 'Approver' },
+      });
+
+      // Assign role to member
+      await createOrganizationMemberRole({
+        data: {
+          organizationMemberId: member.id,
+          organizationRoleId: role.id,
+          assignedByMemberId: member.id,
+        },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      const policyStep = await createApprovalPolicyStep({
+        data: {
+          approvalPolicyId: policy.id,
+          stepOrder: 1,
+          stepName: 'Step 1',
+          approverRoleIds: [role.id],
+        },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: user.id,
+        },
+      });
+
+      // Create workflow
+      const workflow = await createApprovalWorkflow({
+        data: {
+          documentId: document.id,
+          approvalPolicyId: policy.id,
+          status: ApprovalWorkflowStatus.IN_PROGRESS,
+          currentStepOrder: 1,
+          initiatedByMemberId: member.id,
+        },
+      });
+
+      // Create workflow step
+      const workflowStep = await createApprovalWorkflowStep({
+        data: {
+          approvalWorkflowId: workflow.id,
+          approvalPolicyStepId: policyStep.id,
+          stepOrder: 1,
+          stepName: 'Step 1',
+          approverRoleIds: [role.id],
+          status: ApprovalWorkflowStepStatus.PENDING,
+          isRequired: true,
+          slaHours: null,
+          dueAt: null,
+        },
+      });
+
+      const result = await useCase.execute({
+        workflowId: workflow.id,
+        stepId: workflowStep.id,
+        memberId: member.id,
+        organizationId: organization.id,
+        comment: 'Approved',
+      });
+
+      expect(result.id).toBeDefined();
+      expect(result.action).toBe('approved');
+      expect(result.step.id).toBe(workflowStep.id);
+      expect(result.step.status).toBe(ApprovalWorkflowStepStatus.APPROVED);
+
+      // Verify action was created
+      const action = await ApprovalAction.findByPk(result.id);
+      expect(action).toBeDefined();
+      expect(action?.action).toBe('approved');
+      expect(action?.comment).toBe('Approved');
+
+      // Verify step was updated
+      await workflowStep.reload();
+      expect(workflowStep.status).toBe(ApprovalWorkflowStepStatus.APPROVED);
+      expect(workflowStep.completedAt).toBeDefined();
+    });
+
+    it('should complete workflow when it is the last step', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const role = await createOrganizationRole({
+        data: { organizationId: organization.id, name: 'Approver' },
+      });
+
+      await createOrganizationMemberRole({
+        data: {
+          organizationMemberId: member.id,
+          organizationRoleId: role.id,
+          assignedByMemberId: member.id,
+        },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      const policyStep = await createApprovalPolicyStep({
+        data: {
+          approvalPolicyId: policy.id,
+          stepOrder: 1,
+          stepName: 'Final Step',
+          approverRoleIds: [role.id],
+        },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: user.id,
+        },
+      });
+
+      const workflow = await createApprovalWorkflow({
+        data: {
+          documentId: document.id,
+          approvalPolicyId: policy.id,
+          status: ApprovalWorkflowStatus.IN_PROGRESS,
+          currentStepOrder: 1,
+          initiatedByMemberId: member.id,
+        },
+      });
+
+      const workflowStep = await createApprovalWorkflowStep({
+        data: {
+          approvalWorkflowId: workflow.id,
+          approvalPolicyStepId: policyStep.id,
+          stepOrder: 1,
+          stepName: 'Final Step',
+          approverRoleIds: [role.id],
+          status: ApprovalWorkflowStepStatus.PENDING,
+          isRequired: true,
+          slaHours: null,
+          dueAt: null,
+        },
+      });
+
+      const result = await useCase.execute({
+        workflowId: workflow.id,
+        stepId: workflowStep.id,
+        memberId: member.id,
+        organizationId: organization.id,
+      });
+
+      expect(result.workflow.status).toBe(ApprovalWorkflowStatus.APPROVED);
+
+      // Verify workflow was completed
+      await workflow.reload();
+      expect(workflow.status).toBe(ApprovalWorkflowStatus.APPROVED);
+      expect(workflow.completedAt).toBeDefined();
+    });
+  });
+
+  describe('Failure Cases', () => {
+    it('should throw NotFoundException if workflow is not found', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      await expect(
+        useCase.execute({
+          workflowId: randomUUID(),
+          stepId: randomUUID(),
+          memberId: member.id,
+          organizationId: organization.id,
+        }),
+      ).rejects.toThrow(
+        new NotFoundException('Workflow de aprovação não encontrado'),
+      );
+    });
+
+    it('should throw BadRequestException if workflow is not in progress', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: user.id,
+        },
+      });
+
+      const workflow = await createApprovalWorkflow({
+        data: {
+          documentId: document.id,
+          approvalPolicyId: policy.id,
+          status: ApprovalWorkflowStatus.APPROVED,
+          currentStepOrder: 1,
+          initiatedByMemberId: member.id,
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          workflowId: workflow.id,
+          stepId: randomUUID(),
+          memberId: member.id,
+          organizationId: organization.id,
+        }),
+      ).rejects.toThrow(
+        new BadRequestException(
+          'O workflow não está em andamento e não pode ser aprovado',
+        ),
+      );
+    });
+
+    it('should throw NotFoundException if step is not found', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: user.id,
+        },
+      });
+
+      const workflow = await createApprovalWorkflow({
+        data: {
+          documentId: document.id,
+          approvalPolicyId: policy.id,
+          status: ApprovalWorkflowStatus.IN_PROGRESS,
+          currentStepOrder: 1,
+          initiatedByMemberId: member.id,
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          workflowId: workflow.id,
+          stepId: randomUUID(),
+          memberId: member.id,
+          organizationId: organization.id,
+        }),
+      ).rejects.toThrow(
+        new NotFoundException('Etapa de aprovação não encontrada'),
+      );
+    });
+
+    it('should throw BadRequestException if step is already processed', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const role = await createOrganizationRole({
+        data: { organizationId: organization.id, name: 'Approver' },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      const policyStep = await createApprovalPolicyStep({
+        data: {
+          approvalPolicyId: policy.id,
+          stepOrder: 1,
+          stepName: 'Step 1',
+          approverRoleIds: [role.id],
+        },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: user.id,
+        },
+      });
+
+      const workflow = await createApprovalWorkflow({
+        data: {
+          documentId: document.id,
+          approvalPolicyId: policy.id,
+          status: ApprovalWorkflowStatus.IN_PROGRESS,
+          currentStepOrder: 1,
+          initiatedByMemberId: member.id,
+        },
+      });
+
+      const workflowStep = await createApprovalWorkflowStep({
+        data: {
+          approvalWorkflowId: workflow.id,
+          approvalPolicyStepId: policyStep.id,
+          stepOrder: 1,
+          stepName: 'Step 1',
+          approverRoleIds: [role.id],
+          status: ApprovalWorkflowStepStatus.APPROVED,
+          isRequired: true,
+          slaHours: null,
+          dueAt: null,
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          workflowId: workflow.id,
+          stepId: workflowStep.id,
+          memberId: member.id,
+          organizationId: organization.id,
+        }),
+      ).rejects.toThrow(
+        new BadRequestException('Esta etapa já foi processada'),
+      );
+    });
+
+    it('should throw NotFoundException if member is not found', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const role = await createOrganizationRole({
+        data: { organizationId: organization.id, name: 'Approver' },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      const policyStep = await createApprovalPolicyStep({
+        data: {
+          approvalPolicyId: policy.id,
+          stepOrder: 1,
+          stepName: 'Step 1',
+          approverRoleIds: [role.id],
+        },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: user.id,
+        },
+      });
+
+      const workflow = await createApprovalWorkflow({
+        data: {
+          documentId: document.id,
+          approvalPolicyId: policy.id,
+          status: ApprovalWorkflowStatus.IN_PROGRESS,
+          currentStepOrder: 1,
+          initiatedByMemberId: member.id,
+        },
+      });
+
+      const workflowStep = await createApprovalWorkflowStep({
+        data: {
+          approvalWorkflowId: workflow.id,
+          approvalPolicyStepId: policyStep.id,
+          stepOrder: 1,
+          stepName: 'Step 1',
+          approverRoleIds: [role.id],
+          status: ApprovalWorkflowStepStatus.PENDING,
+          isRequired: true,
+          slaHours: null,
+          dueAt: null,
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          workflowId: workflow.id,
+          stepId: workflowStep.id,
+          memberId: randomUUID(),
+          organizationId: organization.id,
+        }),
+      ).rejects.toThrow(
+        new NotFoundException('Membro da organização não encontrado'),
+      );
+    });
+
+    it('should throw ForbiddenException if member does not have required role', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const role1 = await createOrganizationRole({
+        data: { organizationId: organization.id, name: 'Role 1' },
+      });
+
+      const role2 = await createOrganizationRole({
+        data: { organizationId: organization.id, name: 'Role 2' },
+      });
+
+      // Member has role2, but step requires role1
+      await createOrganizationMemberRole({
+        data: {
+          organizationMemberId: member.id,
+          organizationRoleId: role2.id,
+          assignedByMemberId: member.id,
+        },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      const policyStep = await createApprovalPolicyStep({
+        data: {
+          approvalPolicyId: policy.id,
+          stepOrder: 1,
+          stepName: 'Step 1',
+          approverRoleIds: [role1.id],
+        },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: user.id,
+        },
+      });
+
+      const workflow = await createApprovalWorkflow({
+        data: {
+          documentId: document.id,
+          approvalPolicyId: policy.id,
+          status: ApprovalWorkflowStatus.IN_PROGRESS,
+          currentStepOrder: 1,
+          initiatedByMemberId: member.id,
+        },
+      });
+
+      const workflowStep = await createApprovalWorkflowStep({
+        data: {
+          approvalWorkflowId: workflow.id,
+          approvalPolicyStepId: policyStep.id,
+          stepOrder: 1,
+          stepName: 'Step 1',
+          approverRoleIds: [role1.id],
+          status: ApprovalWorkflowStepStatus.PENDING,
+          isRequired: true,
+          slaHours: null,
+          dueAt: null,
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          workflowId: workflow.id,
+          stepId: workflowStep.id,
+          memberId: member.id,
+          organizationId: organization.id,
+        }),
+      ).rejects.toThrow(
+        new ForbiddenException(
+          'Você não tem permissão para aprovar esta etapa',
+        ),
+      );
+    });
+
+    it('should throw BadRequestException if member already took action', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const role = await createOrganizationRole({
+        data: { organizationId: organization.id, name: 'Approver' },
+      });
+
+      await createOrganizationMemberRole({
+        data: {
+          organizationMemberId: member.id,
+          organizationRoleId: role.id,
+          assignedByMemberId: member.id,
+        },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      const policyStep = await createApprovalPolicyStep({
+        data: {
+          approvalPolicyId: policy.id,
+          stepOrder: 1,
+          stepName: 'Step 1',
+          approverRoleIds: [role.id],
+        },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: user.id,
+        },
+      });
+
+      const workflow = await createApprovalWorkflow({
+        data: {
+          documentId: document.id,
+          approvalPolicyId: policy.id,
+          status: ApprovalWorkflowStatus.IN_PROGRESS,
+          currentStepOrder: 1,
+          initiatedByMemberId: member.id,
+        },
+      });
+
+      const workflowStep = await createApprovalWorkflowStep({
+        data: {
+          approvalWorkflowId: workflow.id,
+          approvalPolicyStepId: policyStep.id,
+          stepOrder: 1,
+          stepName: 'Step 1',
+          approverRoleIds: [role.id],
+          status: ApprovalWorkflowStepStatus.PENDING,
+          isRequired: true,
+          slaHours: null,
+          dueAt: null,
+        },
+      });
+
+      // Create existing action
+      await createApprovalAction({
+        data: {
+          approvalWorkflowStepId: workflowStep.id,
+          approverMemberId: member.id,
+          action: ApprovalActionType.APPROVED,
+          actionAt: new Date(),
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          workflowId: workflow.id,
+          stepId: workflowStep.id,
+          memberId: member.id,
+          organizationId: organization.id,
+        }),
+      ).rejects.toThrow(
+        new BadRequestException('Você já registrou uma ação nesta etapa'),
+      );
+    });
+  });
+});

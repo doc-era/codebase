@@ -143,3 +143,98 @@ export interface ListApprovalPoliciesResponse {
   limit: number;
   totalPages: number;
 }
+
+// Approval Workflows
+export interface ApprovalAction {
+  id: string;
+  action: "approved" | "rejected";
+  comment: string | null;
+  actionAt: string;
+  approver: {
+    id: string;
+    name: string;
+  };
+}
+
+export interface ApprovalWorkflowStep {
+  id: string;
+  stepOrder: number;
+  stepName: string;
+  status: "pending" | "approved" | "rejected" | "skipped";
+  isRequired: boolean;
+  dueAt: string | null;
+  completedAt: string | null;
+  actions: ApprovalAction[];
+}
+
+export interface ApprovalWorkflow {
+  id: string;
+  documentId: string;
+  approvalPolicyId: string;
+  status: "pending" | "in_progress" | "approved" | "rejected" | "cancelled";
+  currentStepOrder: number;
+  policy: {
+    id: string;
+    name: string;
+  };
+  initiatedBy: {
+    id: string;
+    name: string;
+  };
+  steps: ApprovalWorkflowStep[];
+  createdAt: string;
+  completedAt: string | null;
+}
+
+export interface InitiateApprovalWorkflowDto {
+  policyId: string;
+}
+
+export interface ApproveStepDto {
+  comment?: string;
+}
+
+export interface RejectStepDto {
+  comment: string;
+}
+
+export interface ListPendingApprovalsQuery {
+  page?: number;
+  limit?: number;
+}
+
+export interface PendingApprovalWorkflow {
+  id: string;
+  status: string;
+  currentStepOrder: number;
+  document: {
+    id: string;
+    name: string;
+    type: string;
+  };
+  policy: {
+    id: string;
+    name: string;
+  };
+  currentStep: {
+    id: string;
+    stepOrder: number;
+    stepName: string;
+    dueAt: string | null;
+  };
+  initiatedBy: {
+    id: string;
+    name: string;
+  };
+  createdAt: string;
+}
+
+export interface ListPendingApprovalsResponse {
+  workflows: PendingApprovalWorkflow[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}

@@ -7,9 +7,14 @@ import OrganizationMemberRole from '../../../../database/models/organization-mem
 import ApprovalPolicy from '../../../../database/models/approval-policy.model';
 import ApprovalPolicyStep from '../../../../database/models/approval-policy-step.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
+import ApprovalWorkflow from '../../../../database/models/approval-workflow.model';
+import ApprovalWorkflowStep from '../../../../database/models/approval-workflow-step.model';
+import ApprovalAction from '../../../../database/models/approval-action.model';
+import Document from '../../../../database/models/document.model';
 
 // Modules
 import { OrganizationProductsModule } from '../products/products.module';
+import { EventsModule } from '../../../events/events.module';
 
 // Use Cases - Roles
 import { ListRolesUseCase } from './useCases/roles/list-roles.useCase';
@@ -30,6 +35,16 @@ import { UpdateApprovalPolicyStepsUseCase } from './useCases/policies/update-app
 import { DeleteApprovalPolicyUseCase } from './useCases/policies/delete-approval-policy.useCase';
 import { ValidatePolicyUseCase } from './useCases/policies/validate-policy.useCase';
 
+// Use Cases - Workflows
+import { InitiateApprovalWorkflowUseCase } from './useCases/workflows/initiate-approval-workflow.useCase';
+import { GetDocumentWorkflowsUseCase } from './useCases/workflows/get-document-workflows.useCase';
+import { CancelApprovalWorkflowUseCase } from './useCases/workflows/cancel-approval-workflow.useCase';
+
+// Use Cases - Actions
+import { ApproveStepUseCase } from './useCases/actions/approve-step.useCase';
+import { RejectStepUseCase } from './useCases/actions/reject-step.useCase';
+import { ListPendingApprovalsUseCase } from './useCases/actions/list-pending-approvals.useCase';
+
 // Controllers - Roles
 import { CreateRoleController } from './controllers/roles/create-role.controller';
 import { ListRolesController } from './controllers/roles/list-roles.controller';
@@ -49,6 +64,23 @@ import { UpdateApprovalPolicyStepsController } from './controllers/policies/upda
 import { DeleteApprovalPolicyController } from './controllers/policies/delete-approval-policy.controller';
 import { ValidatePolicyController } from './controllers/policies/validate-policy.controller';
 
+// Controllers - Workflows
+import { InitiateApprovalWorkflowController } from './controllers/workflows/initiate-approval-workflow.controller';
+import { GetDocumentWorkflowsController } from './controllers/workflows/get-document-workflows.controller';
+import { ApproveStepController } from './controllers/workflows/approve-step.controller';
+import { RejectStepController } from './controllers/workflows/reject-step.controller';
+import { ListPendingApprovalsController } from './controllers/workflows/list-pending-approvals.controller';
+import { CancelWorkflowController } from './controllers/workflows/cancel-workflow.controller';
+
+// Publishers
+import { ApprovalWorkflowCreatedPublisher } from './events/approvalWorkflowCreated.publisher';
+import { ApprovalWorkflowCompletedPublisher } from './events/approvalWorkflowCompleted.publisher';
+import { ApprovalStepCompletedPublisher } from './events/approvalStepCompleted.publisher';
+
+// Listeners
+import { DocumentCreatedListener } from './events/documentCreated.listener';
+import { DocumentVersionCreatedListener } from './events/documentVersionCreated.listener';
+
 // Guards
 import { WorkflowsProductGuard } from '../../guards/workflows-product.guard';
 
@@ -60,8 +92,13 @@ import { WorkflowsProductGuard } from '../../guards/workflows-product.guard';
       ApprovalPolicy,
       ApprovalPolicyStep,
       OrganizationMember,
+      ApprovalWorkflow,
+      ApprovalWorkflowStep,
+      ApprovalAction,
+      Document,
     ]),
     OrganizationProductsModule,
+    EventsModule,
   ],
   controllers: [
     // Role controllers
@@ -82,6 +119,14 @@ import { WorkflowsProductGuard } from '../../guards/workflows-product.guard';
     UpdateApprovalPolicyStepsController,
     DeleteApprovalPolicyController,
     ValidatePolicyController,
+
+    // Workflow controllers
+    InitiateApprovalWorkflowController,
+    GetDocumentWorkflowsController,
+    ApproveStepController,
+    RejectStepController,
+    ListPendingApprovalsController,
+    CancelWorkflowController,
   ],
   providers: [
     // Role use cases
@@ -103,6 +148,25 @@ import { WorkflowsProductGuard } from '../../guards/workflows-product.guard';
     DeleteApprovalPolicyUseCase,
     ValidatePolicyUseCase,
 
+    // Workflow use cases
+    InitiateApprovalWorkflowUseCase,
+    GetDocumentWorkflowsUseCase,
+    CancelApprovalWorkflowUseCase,
+
+    // Action use cases
+    ApproveStepUseCase,
+    RejectStepUseCase,
+    ListPendingApprovalsUseCase,
+
+    // Publishers
+    ApprovalWorkflowCreatedPublisher,
+    ApprovalWorkflowCompletedPublisher,
+    ApprovalStepCompletedPublisher,
+
+    // Listeners
+    DocumentCreatedListener,
+    DocumentVersionCreatedListener,
+
     // Guards
     WorkflowsProductGuard,
   ],
@@ -112,6 +176,9 @@ import { WorkflowsProductGuard } from '../../guards/workflows-product.guard';
     ListMemberRolesUseCase,
     ListMembersByRoleUseCase,
     ValidatePolicyUseCase,
+    InitiateApprovalWorkflowUseCase,
+    GetDocumentWorkflowsUseCase,
+    ListPendingApprovalsUseCase,
   ],
 })
 export class DocumentWorkflowsModule {}

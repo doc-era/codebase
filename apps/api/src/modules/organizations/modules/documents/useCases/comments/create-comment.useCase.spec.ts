@@ -425,7 +425,7 @@ describe('CreateCommentUseCase', () => {
       };
 
       await expect(createCommentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+        ForbiddenException,
       );
     });
 
