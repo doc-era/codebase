@@ -11,6 +11,8 @@ import ApprovalWorkflow from '../../../../database/models/approval-workflow.mode
 import ApprovalWorkflowStep from '../../../../database/models/approval-workflow-step.model';
 import ApprovalAction from '../../../../database/models/approval-action.model';
 import Document from '../../../../database/models/document.model';
+import { DocumentType } from '../../../../database/models/document-type.model';
+import { ApprovalPolicyDocumentType } from '../../../../database/models/approval-policy-document-type.model';
 
 // Modules
 import { OrganizationProductsModule } from '../products/products.module';
@@ -83,6 +85,7 @@ import { DocumentVersionCreatedListener } from './events/documentVersionCreated.
 
 // Guards
 import { WorkflowsProductGuard } from '../../guards/workflows-product.guard';
+import { DocumentDocumentType } from '../../../../database/models/document-document-type.model';
 
 @Module({
   imports: [
@@ -96,6 +99,9 @@ import { WorkflowsProductGuard } from '../../guards/workflows-product.guard';
       ApprovalWorkflowStep,
       ApprovalAction,
       Document,
+      DocumentType,
+      ApprovalPolicyDocumentType,
+      DocumentDocumentType,
     ]),
     OrganizationProductsModule,
     EventsModule,

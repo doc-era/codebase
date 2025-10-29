@@ -8,11 +8,14 @@ import {
   ForeignKey,
   BelongsTo,
   HasMany,
+  BelongsToMany,
   CreatedAt,
   UpdatedAt,
 } from 'sequelize-typescript';
 import { Organization } from './organization.model';
 import { DocumentDocumentType } from './document-document-type.model';
+import { ApprovalPolicy } from './approval-policy.model';
+import { ApprovalPolicyDocumentType } from './approval-policy-document-type.model';
 
 export interface DocumentTypeAttributes {
   id: string;
@@ -58,4 +61,7 @@ export class DocumentType extends Model<DocumentTypeAttributes> {
 
   @HasMany(() => DocumentDocumentType)
   documentAssignments!: DocumentDocumentType[];
+
+  @BelongsToMany(() => ApprovalPolicy, () => ApprovalPolicyDocumentType)
+  approvalPolicies!: ApprovalPolicy[];
 }

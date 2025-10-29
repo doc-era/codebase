@@ -10,6 +10,7 @@ import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import ApprovalPolicy, {
   ApprovalPolicyTriggerType,
 } from '../../../../../../database/models/approval-policy.model';
+import { DocumentType } from '../../../../../../database/models/document-type.model';
 
 type Params = {
   organizationId: string;
@@ -18,7 +19,7 @@ type Params = {
   description?: string;
   isActive?: boolean;
   triggerType?: ApprovalPolicyTriggerType;
-  documentTypes?: string[];
+  documentTypeIds?: string[];
 };
 
 type Response = {
@@ -27,7 +28,10 @@ type Response = {
   description: string | null;
   isActive: boolean;
   triggerType: ApprovalPolicyTriggerType;
-  documentTypes: string[] | null;
+  documentTypes: Array<{
+    id: string;
+    name: string;
+  }>;
   updatedAt: string;
 };
 
@@ -36,6 +40,8 @@ export class UpdateApprovalPolicyUseCase implements IUseCase<Params, Response> {
   constructor(
     @InjectModel(ApprovalPolicy)
     private readonly approvalPolicyModel: typeof ApprovalPolicy,
+    @InjectModel(DocumentType)
+    private readonly documentTypeModel: typeof DocumentType,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -56,7 +62,7 @@ export class UpdateApprovalPolicyUseCase implements IUseCase<Params, Response> {
       description,
       isActive,
       triggerType,
-      documentTypes,
+      documentTypeIds,
     } = params;
 
     // Find policy
@@ -77,6 +83,30 @@ export class UpdateApprovalPolicyUseCase implements IUseCase<Params, Response> {
       throw new BadRequestException('Nome da política não pode ser vazio');
     }
 
+    // Validate document types if provided
+    if (documentTypeIds !== undefined) {
+      if (documentTypeIds.length > 0) {
+        const documentTypes = await this.documentTypeModel.findAll({
+          where: {
+            id: documentTypeIds,
+            organizationId,
+          },
+          transaction,
+        });
+
+        if (documentTypes.length !== documentTypeIds.length) {
+          throw new BadRequestException(
+            'Um ou mais tipos de documentos especificados não foram encontrados',
+          );
+        }
+      }
+
+      // Update document types relationship
+      await policy.$set('documentTypesRelation', documentTypeIds, {
+        transaction,
+      });
+    }
+
     // Update policy metadata (not steps - steps have separate use cases)
     await policy.update(
       {
@@ -86,10 +116,23 @@ export class UpdateApprovalPolicyUseCase implements IUseCase<Params, Response> {
         }),
         ...(isActive !== undefined && { isActive }),
         ...(triggerType !== undefined && { triggerType }),
-        ...(documentTypes !== undefined && { documentTypes }),
       },
       { transaction },
     );
+
+    // Fetch updated document types
+    const updatedDocumentTypes = await this.documentTypeModel.findAll({
+      include: [
+        {
+          model: ApprovalPolicy,
+          as: 'approvalPolicies',
+          where: { id: policy.id },
+          attributes: [],
+          through: { attributes: [] },
+        },
+      ],
+      transaction,
+    });
 
     return {
       id: policy.id,
@@ -97,7 +140,10 @@ export class UpdateApprovalPolicyUseCase implements IUseCase<Params, Response> {
       description: policy.description,
       isActive: policy.isActive,
       triggerType: policy.triggerType,
-      documentTypes: policy.documentTypes,
+      documentTypes: updatedDocumentTypes.map((dt) => ({
+        id: dt.id,
+        name: dt.name,
+      })),
       updatedAt: policy.updatedAt.toISOString(),
     };
   }

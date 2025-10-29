@@ -7,6 +7,7 @@ import { createOrganization } from '../../../../../../../tests/factories/organiz
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
+import { createDocumentType } from '../../../../../../../tests/factories/documentType.factory';
 import ApprovalPolicy from '../../../../../../database/models/approval-policy.model';
 import { randomUUID } from 'node:crypto';
 import { ApprovalPolicyTriggerType } from '../../../../../../database/models/approval-policy.model';
@@ -147,18 +148,38 @@ describe('UpdateApprovalPolicyUseCase', () => {
         data: {
           organizationId: organization.id,
           name: 'Test Policy',
-          documentTypes: null,
           createdByMemberId: member.id,
+        },
+      });
+
+      // Create document types
+      const docType1 = await createDocumentType({
+        data: {
+          organizationId: organization.id,
+          name: 'Contract',
+        },
+      });
+
+      const docType2 = await createDocumentType({
+        data: {
+          organizationId: organization.id,
+          name: 'Invoice',
         },
       });
 
       const result = await useCase.execute({
         organizationId: organization.id,
         policyId: policy.id,
-        documentTypes: ['contract', 'invoice'],
+        documentTypeIds: [docType1.id, docType2.id],
       });
 
-      expect(result.documentTypes).toEqual(['contract', 'invoice']);
+      expect(result.documentTypes).toHaveLength(2);
+      expect(result.documentTypes).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: docType1.id, name: 'Contract' }),
+          expect.objectContaining({ id: docType2.id, name: 'Invoice' }),
+        ]),
+      );
     });
 
     it('should update multiple fields at once', async () => {
@@ -278,6 +299,62 @@ describe('UpdateApprovalPolicyUseCase', () => {
         }),
       ).rejects.toThrow(BadRequestException);
     });
+
+    it('should throw BadRequestException when document type IDs are invalid', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          organizationId: organization.id,
+          policyId: policy.id,
+          documentTypeIds: [randomUUID()],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException when document types belong to different organization', async () => {
+      const organization = await createOrganization();
+      const otherOrganization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      const docType = await createDocumentType({
+        data: {
+          organizationId: otherOrganization.id,
+          name: 'Contract',
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          organizationId: organization.id,
+          policyId: policy.id,
+          documentTypeIds: [docType.id],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
   });
 
   describe('Edge Cases', () => {
@@ -340,6 +417,45 @@ describe('UpdateApprovalPolicyUseCase', () => {
         await transaction.rollback();
         throw error;
       }
+    });
+
+    it('should allow clearing document types with empty array', async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const policy = await createApprovalPolicy({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Policy',
+          createdByMemberId: member.id,
+        },
+      });
+
+      // First add some document types
+      const docType = await createDocumentType({
+        data: {
+          organizationId: organization.id,
+          name: 'Contract',
+        },
+      });
+
+      await useCase.execute({
+        organizationId: organization.id,
+        policyId: policy.id,
+        documentTypeIds: [docType.id],
+      });
+
+      // Now clear them
+      const result = await useCase.execute({
+        organizationId: organization.id,
+        policyId: policy.id,
+        documentTypeIds: [],
+      });
+
+      expect(result.documentTypes).toHaveLength(0);
     });
   });
 });

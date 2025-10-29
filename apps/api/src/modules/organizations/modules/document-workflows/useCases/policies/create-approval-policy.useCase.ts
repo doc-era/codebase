@@ -13,6 +13,7 @@ import ApprovalPolicy, {
 import ApprovalPolicyStep from '../../../../../../database/models/approval-policy-step.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import OrganizationRole from '../../../../../../database/models/organization-role.model';
+import { DocumentType } from '../../../../../../database/models/document-type.model';
 
 type PolicyStepInput = {
   stepName: string;
@@ -27,7 +28,7 @@ type Params = {
   name: string;
   description?: string;
   triggerType?: ApprovalPolicyTriggerType;
-  documentTypes?: string[];
+  documentTypeIds?: string[];
   steps: PolicyStepInput[];
 };
 
@@ -37,7 +38,10 @@ type Response = {
   description: string | null;
   isActive: boolean;
   triggerType: ApprovalPolicyTriggerType;
-  documentTypes: string[] | null;
+  documentTypes: Array<{
+    id: string;
+    name: string;
+  }>;
   steps: Array<{
     id: string;
     stepOrder: number;
@@ -61,6 +65,8 @@ export class CreateApprovalPolicyUseCase implements IUseCase<Params, Response> {
     private readonly organizationMemberModel: typeof OrganizationMember,
     @InjectModel(OrganizationRole)
     private readonly organizationRoleModel: typeof OrganizationRole,
+    @InjectModel(DocumentType)
+    private readonly documentTypeModel: typeof DocumentType,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -80,7 +86,7 @@ export class CreateApprovalPolicyUseCase implements IUseCase<Params, Response> {
       name,
       description,
       triggerType,
-      documentTypes,
+      documentTypeIds,
       steps,
     } = params;
 
@@ -135,6 +141,24 @@ export class CreateApprovalPolicyUseCase implements IUseCase<Params, Response> {
       );
     }
 
+    // Validate document types if provided
+    let documentTypes: DocumentType[] = [];
+    if (documentTypeIds && documentTypeIds.length > 0) {
+      documentTypes = await this.documentTypeModel.findAll({
+        where: {
+          id: documentTypeIds,
+          organizationId,
+        },
+        transaction,
+      });
+
+      if (documentTypes.length !== documentTypeIds.length) {
+        throw new BadRequestException(
+          'Um ou mais tipos de documentos especificados não foram encontrados',
+        );
+      }
+    }
+
     // Create policy
     const policy = await this.approvalPolicyModel.create(
       {
@@ -143,11 +167,17 @@ export class CreateApprovalPolicyUseCase implements IUseCase<Params, Response> {
         description: description?.trim() || null,
         isActive: true,
         triggerType: triggerType || ApprovalPolicyTriggerType.MANUAL,
-        documentTypes: documentTypes || null,
         createdByMemberId: member.id,
       },
       { transaction },
     );
+
+    // Associate document types if provided
+    if (documentTypeIds && documentTypeIds.length > 0) {
+      await policy.$set('documentTypesRelation', documentTypeIds, {
+        transaction,
+      });
+    }
 
     // Create steps
     const policySteps = await Promise.all(
@@ -172,7 +202,10 @@ export class CreateApprovalPolicyUseCase implements IUseCase<Params, Response> {
       description: policy.description,
       isActive: policy.isActive,
       triggerType: policy.triggerType,
-      documentTypes: policy.documentTypes,
+      documentTypes: documentTypes.map((dt) => ({
+        id: dt.id,
+        name: dt.name,
+      })),
       steps: policySteps.map((step) => ({
         id: step.id,
         stepOrder: step.stepOrder,

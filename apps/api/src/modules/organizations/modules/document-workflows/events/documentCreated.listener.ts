@@ -10,6 +10,8 @@ import ApprovalPolicy from '../../../../../database/models/approval-policy.model
 import Document from '../../../../../database/models/document.model';
 import { InitiateApprovalWorkflowUseCase } from '../useCases/workflows/initiate-approval-workflow.useCase';
 import { ApprovalPolicyTriggerType } from '../../../../../database/models/approval-policy.model';
+import { DocumentType } from '../../../../../database/models/document-type.model';
+import { DocumentDocumentType } from '../../../../../database/models/document-document-type.model';
 
 type Response = Nack | undefined | void;
 
@@ -23,6 +25,8 @@ export class DocumentCreatedListener
     private readonly approvalPolicyModel: typeof ApprovalPolicy,
     @InjectModel(Document)
     private readonly documentModel: typeof Document,
+    @InjectModel(DocumentDocumentType)
+    private readonly documentDocumentTypeModel: typeof DocumentDocumentType,
     private readonly initiateApprovalWorkflowUseCase: InitiateApprovalWorkflowUseCase,
   ) {}
 
@@ -45,7 +49,7 @@ export class DocumentCreatedListener
   ): Promise<Response> {
     const { documentId, organizationId, createdByUserId } = params;
 
-    // Get document with type
+    // Get document
     const document = await this.documentModel.findOne({
       where: { id: documentId },
       transaction,
@@ -55,31 +59,64 @@ export class DocumentCreatedListener
       return;
     }
 
-    // Find active policies with AUTO_ON_UPLOAD trigger
+    // Get document's assigned types
+    const documentTypeAssignments =
+      await this.documentDocumentTypeModel.findAll({
+        where: { documentId },
+        attributes: ['documentTypeId'],
+        transaction,
+      });
+
+    const documentTypeIds = documentTypeAssignments.map(
+      (assignment) => assignment.documentTypeId,
+    );
+
+    // Find active policies with AUTO_ON_UPLOAD trigger, including their document types
     const policies = await this.approvalPolicyModel.findAll({
       where: {
         organizationId,
         isActive: true,
         triggerType: ApprovalPolicyTriggerType.AUTO_ON_UPLOAD,
       },
+      include: [
+        {
+          model: DocumentType,
+          as: 'documentTypesRelation',
+          attributes: ['id'],
+          through: { attributes: [] },
+          required: false,
+        },
+      ],
       transaction,
     });
 
-    // For now, use first policy without filtering by document type
-    // Document type filtering can be added later when needed
-    // In the future, we could add logic to select the most appropriate policy
-    if (policies.length > 0) {
-      const policy = policies[0];
-
-      await this.initiateApprovalWorkflowUseCase.execute(
-        {
-          documentId: document.id,
-          policyId: policy.id,
-          organizationId,
-          userId: createdByUserId,
-        },
-        transaction,
+    // Find first matching policy
+    for (const policy of policies) {
+      const policyTypeIds = (policy.documentTypesRelation || []).map(
+        (dt) => dt.id,
       );
+
+      // Policy matches if:
+      // 1. Policy has NO document types (applies to all documents)
+      // 2. Document has at least one type that matches the policy's types
+      const policyMatches =
+        policyTypeIds.length === 0 ||
+        (documentTypeIds.length > 0 &&
+          documentTypeIds.some((id) => policyTypeIds.includes(id)));
+
+      if (policyMatches) {
+        await this.initiateApprovalWorkflowUseCase.execute(
+          {
+            documentId: document.id,
+            policyId: policy.id,
+            organizationId,
+            userId: createdByUserId,
+          },
+          transaction,
+        );
+        // Only initiate one workflow per document
+        break;
+      }
     }
   }
 }

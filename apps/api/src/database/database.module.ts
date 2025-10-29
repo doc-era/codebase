@@ -45,6 +45,7 @@ import ApprovalAction from './models/approval-action.model';
 import { Sequelize } from 'sequelize-typescript';
 import { DocumentType } from './models/document-type.model';
 import { DocumentDocumentType } from './models/document-document-type.model';
+import ApprovalPolicyDocumentType from './models/approval-policy-document-type.model';
 
 @Module({
   imports: [
@@ -125,6 +126,7 @@ import { DocumentDocumentType } from './models/document-document-type.model';
             ApprovalAction,
             DocumentType,
             DocumentDocumentType,
+            ApprovalPolicyDocumentType,
           ],
           synchronize: true,
         };

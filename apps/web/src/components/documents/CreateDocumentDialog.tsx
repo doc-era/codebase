@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, FilePlus } from "lucide-react";
+import { Loader2, FilePlus, Check, Plus, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -19,9 +19,24 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useCurrentMemberDepartmentsQuery } from "@/hooks/api/organizations/departments/use-current-member-departments.query";
 import { useCreateDocumentMutation } from "@/hooks/api/documents/use-create-document.mutation";
 import { useUploadFileMutation } from "@/hooks/api/storage/use-upload-file.mutation";
+import { useListDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-list-document-types.query";
+import { DocumentType } from "@/types/document";
 import { DocumentUploadDropzone } from "./DocumentUploadDropzone";
 import {
   DocumentDatesManager,
@@ -50,6 +65,10 @@ export function CreateDocumentDialog({
   folderId,
 }: CreateDocumentDialogProps) {
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
+  const [selectedDocumentTypes, setSelectedDocumentTypes] = useState<string[]>(
+    []
+  );
+  const [documentTypesOpen, setDocumentTypesOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [documentDates, setDocumentDates] = useState<DocumentDateInput[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -68,6 +87,12 @@ export function CreateDocumentDialog({
       organizationId,
       enabled: open,
     });
+
+  const { data: documentTypesData } = useListDocumentTypesQuery({
+    organizationId,
+    page: 1,
+    limit: 100,
+  });
 
   const uploadMutation = useUploadFileMutation({
     organizationId,
@@ -102,6 +127,8 @@ export function CreateDocumentDialog({
         folderId,
         departmentIds:
           selectedDepartments.length > 0 ? selectedDepartments : undefined,
+        documentTypeIds:
+          selectedDocumentTypes.length > 0 ? selectedDocumentTypes : undefined,
         storageFileId: uploadResult.id,
         dates: documentDates.length > 0 ? documentDates : undefined,
       });
@@ -109,6 +136,7 @@ export function CreateDocumentDialog({
       // Success
       reset();
       setSelectedDepartments([]);
+      setSelectedDocumentTypes([]);
       setSelectedFile(null);
       setDocumentDates([]);
       onOpenChange(false);
@@ -123,6 +151,7 @@ export function CreateDocumentDialog({
     if (!isUploading && !createMutation.isPending) {
       reset();
       setSelectedDepartments([]);
+      setSelectedDocumentTypes([]);
       setSelectedFile(null);
       setDocumentDates([]);
       onOpenChange(false);
@@ -244,6 +273,91 @@ export function CreateDocumentDialog({
               )}
             </div>
           )}
+
+          <div className="space-y-3">
+            <Label>Tipos de Documento (opcional)</Label>
+            <p className="text-xs text-muted-foreground">
+              Selecione os tipos que classificam este documento.
+            </p>
+
+            <Popover
+              open={documentTypesOpen}
+              onOpenChange={setDocumentTypesOpen}
+            >
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className="w-full justify-between"
+                  type="button"
+                  disabled={isPending}
+                >
+                  {selectedDocumentTypes.length > 0
+                    ? `${selectedDocumentTypes.length} tipo(s) selecionado(s)`
+                    : "Selecione tipos de documento"}
+                  <Plus className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-full p-0">
+                <Command>
+                  <CommandInput placeholder="Buscar tipo de documento..." />
+                  <CommandEmpty>Nenhum tipo encontrado.</CommandEmpty>
+                  <CommandGroup>
+                    {documentTypesData?.documentTypes.map(
+                      (docType: DocumentType) => (
+                        <CommandItem
+                          key={docType.id}
+                          onSelect={() => {
+                            setSelectedDocumentTypes((prev) =>
+                              prev.includes(docType.id)
+                                ? prev.filter((id) => id !== docType.id)
+                                : [...prev, docType.id]
+                            );
+                          }}
+                        >
+                          <Check
+                            className={`mr-2 h-4 w-4 ${
+                              selectedDocumentTypes.includes(docType.id)
+                                ? "opacity-100"
+                                : "opacity-0"
+                            }`}
+                          />
+                          {docType.name}
+                        </CommandItem>
+                      )
+                    )}
+                  </CommandGroup>
+                </Command>
+              </PopoverContent>
+            </Popover>
+
+            {selectedDocumentTypes.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {selectedDocumentTypes.map((typeId) => {
+                  const docType = documentTypesData?.documentTypes.find(
+                    (dt: DocumentType) => dt.id === typeId
+                  );
+                  return (
+                    <Badge key={typeId} variant="secondary">
+                      {docType?.name || typeId}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedDocumentTypes((prev) =>
+                            prev.filter((id) => id !== typeId)
+                          )
+                        }
+                        className="ml-2"
+                        disabled={isPending}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <DocumentDatesManager
             dates={documentDates}

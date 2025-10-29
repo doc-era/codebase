@@ -44,7 +44,7 @@ export class CreateApprovalPolicyController {
       name: body.name,
       description: body.description,
       triggerType: body.triggerType,
-      documentTypes: body.documentTypes,
+      documentTypeIds: body.documentTypeIds,
       steps: body.steps,
     });
   }

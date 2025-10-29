@@ -48,4 +48,12 @@ export class CreateDocumentDto {
   @ValidateNested({ each: true })
   @Type(() => DocumentDateInput)
   dates?: DocumentDateInput[];
+
+  @IsOptional()
+  @IsArray({ message: 'Tipos de documento deve ser um array' })
+  @IsUUID('4', {
+    each: true,
+    message: 'Cada tipo de documento deve ser um UUID válido',
+  })
+  documentTypeIds?: string[];
 }

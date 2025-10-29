@@ -6,6 +6,7 @@ import ApprovalPolicy from '../../../../../../database/models/approval-policy.mo
 import ApprovalPolicyStep from '../../../../../../database/models/approval-policy-step.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import User from '../../../../../../database/models/user.model';
+import { DocumentType } from '../../../../../../database/models/document-type.model';
 
 type Params = {
   organizationId: string;
@@ -18,7 +19,10 @@ type Response = {
   description: string | null;
   isActive: boolean;
   triggerType: string;
-  documentTypes: string[] | null;
+  documentTypes: Array<{
+    id: string;
+    name: string;
+  }>;
   steps: Array<{
     id: string;
     stepOrder: number;
@@ -71,6 +75,13 @@ export class GetApprovalPolicyUseCase implements IUseCase<Params, Response> {
             },
           ],
         },
+        {
+          model: DocumentType,
+          as: 'documentTypesRelation',
+          attributes: ['id', 'name'],
+          through: { attributes: [] },
+          required: false,
+        },
       ],
       transaction,
     });
@@ -90,7 +101,10 @@ export class GetApprovalPolicyUseCase implements IUseCase<Params, Response> {
       description: policy.description,
       isActive: policy.isActive,
       triggerType: policy.triggerType,
-      documentTypes: policy.documentTypes,
+      documentTypes: (policy.documentTypesRelation || []).map((dt) => ({
+        id: dt.id,
+        name: dt.name,
+      })),
       steps: sortedSteps.map((step) => ({
         id: step.id,
         stepOrder: step.stepOrder,

@@ -41,7 +41,10 @@ export interface ApprovalPolicy {
   description: string | null;
   isActive: boolean;
   triggerType: ApprovalPolicyTriggerType;
-  documentTypes: string[] | null;
+  documentTypes?: Array<{
+    id: string;
+    name: string;
+  }>;
   createdByMemberId: string;
   steps: ApprovalPolicyStep[];
   createdAt: string;
@@ -74,7 +77,7 @@ export interface CreateApprovalPolicyDto {
   name: string;
   description?: string;
   triggerType?: ApprovalPolicyTriggerType;
-  documentTypes?: string[];
+  documentTypeIds?: string[];
   steps: CreateApprovalPolicyStepDto[];
 }
 
@@ -83,7 +86,7 @@ export interface UpdateApprovalPolicyDto {
   description?: string;
   isActive?: boolean;
   triggerType?: ApprovalPolicyTriggerType;
-  documentTypes?: string[];
+  documentTypeIds?: string[];
 }
 
 export interface UpdateApprovalPolicyStepsDto {

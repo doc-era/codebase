@@ -95,6 +95,7 @@ export interface CreateDocumentData {
   description?: string;
   folderId?: string;
   departmentIds?: string[];
+  documentTypeIds?: string[];
   storageFileId?: string;
   dates?: Array<{ label: string; date: string }>;
 }

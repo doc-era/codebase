@@ -86,15 +86,15 @@ export class CreateApprovalPolicyDto {
   triggerType?: ApprovalPolicyTriggerType;
 
   @ApiProperty({
-    description: 'Tipos de documentos que ativam esta política',
-    example: ['contrato', 'proposta'],
+    description: 'IDs dos tipos de documentos que ativam esta política',
+    example: ['123e4567-e89b-12d3-a456-426614174000'],
     type: [String],
     required: false,
   })
   @IsArray()
-  @IsString({ each: true })
+  @IsUUID('4', { each: true, message: 'IDs de tipos de documentos inválidos' })
   @IsOptional()
-  documentTypes?: string[];
+  documentTypeIds?: string[];
 
   @ApiProperty({
     description: 'Etapas da política',

@@ -114,20 +114,24 @@ export function ViewPolicyDialog({
                   </Badge>
                 </div>
 
-                {data.documentTypes && data.documentTypes.length > 0 && (
-                  <div>
-                    <h4 className="text-sm font-medium mb-2">
-                      Tipos de Documento
-                    </h4>
+                <div>
+                  <h4 className="text-sm font-medium mb-2">
+                    Tipos de Documento
+                  </h4>
+                  {data.documentTypes && data.documentTypes.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
-                      {data.documentTypes.map((type) => (
-                        <Badge key={type} variant="outline">
-                          {type}
+                      {data.documentTypes.map((docType) => (
+                        <Badge key={docType.id} variant="outline">
+                          {docType.name}
                         </Badge>
                       ))}
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Aplica-se a todos os documentos
+                    </p>
+                  )}
+                </div>
               </div>
 
               <Separator />
@@ -224,5 +228,3 @@ export function ViewPolicyDialog({
     </>
   );
 }
-
-

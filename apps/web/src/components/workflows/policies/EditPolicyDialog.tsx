@@ -36,10 +36,24 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUpdateApprovalPolicyMutation } from "@/hooks/api/workflows/policies/use-update-approval-policy.mutation";
 import { useUpdateApprovalPolicyStepsMutation } from "@/hooks/api/workflows/policies/use-update-approval-policy-steps.mutation";
+import { useListDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-list-document-types.query";
 import { ApprovalPolicy } from "@/types/approval-workflows";
 import { ApprovalPolicyTriggerType } from "@/types/enums";
-import { X } from "lucide-react";
+import { DocumentType } from "@/types/document";
+import { X, Plus, Check } from "lucide-react";
 import { PolicyStepsForm, PolicyStepFormData } from "./PolicyStepsForm";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 const editPolicySchema = z.object({
   name: z
@@ -49,7 +63,7 @@ const editPolicySchema = z.object({
   description: z.string().max(1000).optional(),
   isActive: z.boolean(),
   triggerType: z.enum(ApprovalPolicyTriggerType),
-  documentTypes: z.array(z.string()).optional(),
+  documentTypeIds: z.array(z.string().uuid()).optional(),
 });
 
 type EditPolicyFormData = z.infer<typeof editPolicySchema>;
@@ -67,7 +81,7 @@ export function EditPolicyDialog({
   open,
   onOpenChange,
 }: EditPolicyDialogProps) {
-  const [documentTypeInput, setDocumentTypeInput] = useState("");
+  const [documentTypesOpen, setDocumentTypesOpen] = useState(false);
   const [currentTab, setCurrentTab] = useState("info");
   const [steps, setSteps] = useState<PolicyStepFormData[]>([]);
   const [stepsError, setStepsError] = useState<string>("");
@@ -82,6 +96,12 @@ export function EditPolicyDialog({
     policyId: policy.id,
   });
 
+  const { data: documentTypesData } = useListDocumentTypesQuery({
+    organizationId: orgId,
+    page: 1,
+    limit: 100,
+  });
+
   const form = useForm<EditPolicyFormData>({
     resolver: zodResolver(editPolicySchema),
     defaultValues: {
@@ -89,7 +109,7 @@ export function EditPolicyDialog({
       description: policy.description || "",
       isActive: policy.isActive,
       triggerType: policy.triggerType,
-      documentTypes: policy.documentTypes || [],
+      documentTypeIds: policy.documentTypes?.map((dt) => dt.id) || [],
     },
   });
 
@@ -101,7 +121,7 @@ export function EditPolicyDialog({
         description: policy.description || "",
         isActive: policy.isActive,
         triggerType: policy.triggerType,
-        documentTypes: policy.documentTypes || [],
+        documentTypeIds: policy.documentTypes?.map((dt) => dt.id) || [],
       });
 
       // Initialize steps from policy
@@ -118,29 +138,6 @@ export function EditPolicyDialog({
       setStepsError("");
     }
   }, [policy, open, form]);
-
-  console.log(policy);
-
-  const handleAddDocumentType = () => {
-    if (documentTypeInput.trim()) {
-      const currentTypes = form.getValues("documentTypes") || [];
-      if (!currentTypes.includes(documentTypeInput.trim())) {
-        form.setValue("documentTypes", [
-          ...currentTypes,
-          documentTypeInput.trim(),
-        ]);
-      }
-      setDocumentTypeInput("");
-    }
-  };
-
-  const handleRemoveDocumentType = (type: string) => {
-    const currentTypes = form.getValues("documentTypes") || [];
-    form.setValue(
-      "documentTypes",
-      currentTypes.filter((t) => t !== type)
-    );
-  };
 
   const validateSteps = (): boolean => {
     if (steps.length === 0) {
@@ -173,8 +170,8 @@ export function EditPolicyDialog({
         description: data.description,
         isActive: data.isActive,
         triggerType: data.triggerType,
-        documentTypes: data.documentTypes?.length
-          ? data.documentTypes
+        documentTypeIds: data.documentTypeIds?.length
+          ? data.documentTypeIds
           : undefined,
       },
       {
@@ -323,50 +320,91 @@ export function EditPolicyDialog({
 
                 <FormField
                   control={form.control}
-                  name="documentTypes"
+                  name="documentTypeIds"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Tipos de Documento (Opcional)</FormLabel>
-                      <div className="space-y-2">
-                        <div className="flex gap-2">
-                          <Input
-                            placeholder="Ex: Contrato"
-                            value={documentTypeInput}
-                            onChange={(e) =>
-                              setDocumentTypeInput(e.target.value)
-                            }
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                handleAddDocumentType();
-                              }
-                            }}
-                          />
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={handleAddDocumentType}
-                          >
-                            Adicionar
-                          </Button>
-                        </div>
-                        {field.value && field.value.length > 0 && (
-                          <div className="flex flex-wrap gap-2">
-                            {field.value.map((type) => (
-                              <Badge key={type} variant="secondary">
-                                {type}
+                      <Popover
+                        open={documentTypesOpen}
+                        onOpenChange={setDocumentTypesOpen}
+                      >
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className="w-full justify-between"
+                            >
+                              {field.value && field.value.length > 0
+                                ? `${field.value.length} tipo(s) selecionado(s)`
+                                : "Selecione tipos de documento"}
+                              <Plus className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0">
+                          <Command>
+                            <CommandInput placeholder="Buscar tipo de documento..." />
+                            <CommandEmpty>Nenhum tipo encontrado.</CommandEmpty>
+                            <CommandGroup>
+                              {documentTypesData?.documentTypes.map(
+                                (docType: DocumentType) => (
+                                  <CommandItem
+                                    key={docType.id}
+                                    onSelect={() => {
+                                      const currentValue = field.value || [];
+                                      const newValue = currentValue.includes(
+                                        docType.id
+                                      )
+                                        ? currentValue.filter(
+                                            (id) => id !== docType.id
+                                          )
+                                        : [...currentValue, docType.id];
+                                      field.onChange(newValue);
+                                    }}
+                                  >
+                                    <Check
+                                      className={`mr-2 h-4 w-4 ${
+                                        field.value?.includes(docType.id)
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      }`}
+                                    />
+                                    {docType.name}
+                                  </CommandItem>
+                                )
+                              )}
+                            </CommandGroup>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                      {field.value && field.value.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {field.value.map((typeId) => {
+                            const docType =
+                              documentTypesData?.documentTypes.find(
+                                (dt: DocumentType) => dt.id === typeId
+                              );
+                            return (
+                              <Badge key={typeId} variant="secondary">
+                                {docType?.name || typeId}
                                 <button
                                   type="button"
-                                  onClick={() => handleRemoveDocumentType(type)}
+                                  onClick={() => {
+                                    const newValue = (field.value || []).filter(
+                                      (id) => id !== typeId
+                                    );
+                                    field.onChange(newValue);
+                                  }}
                                   className="ml-2"
                                 >
                                   <X className="h-3 w-3" />
                                 </button>
                               </Badge>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                            );
+                          })}
+                        </div>
+                      )}
                       <FormDescription>
                         Limite a política a tipos específicos de documentos
                       </FormDescription>

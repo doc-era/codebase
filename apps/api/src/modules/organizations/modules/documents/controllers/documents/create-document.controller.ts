@@ -34,6 +34,7 @@ export class CreateDocumentController {
       description: body.description,
       folderId: body.folderId,
       departmentIds: body.departmentIds,
+      documentTypeIds: body.documentTypeIds,
       storageFileId: body.storageFileId,
       dates: body.dates,
       createdByUserId: req.user.id,

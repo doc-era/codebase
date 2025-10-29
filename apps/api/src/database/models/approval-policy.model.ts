@@ -11,10 +11,13 @@ import {
   ForeignKey,
   BelongsTo,
   HasMany,
+  BelongsToMany,
 } from 'sequelize-typescript';
 import Organization from './organization.model';
 import OrganizationMember from './organization-member.model';
 import ApprovalPolicyStep from './approval-policy-step.model';
+import { DocumentType } from './document-type.model';
+import { ApprovalPolicyDocumentType } from './approval-policy-document-type.model';
 
 export enum ApprovalPolicyTriggerType {
   MANUAL = 'manual',
@@ -127,6 +130,9 @@ export class ApprovalPolicy extends Model<ApprovalPolicyAttributes> {
 
   @HasMany(() => ApprovalPolicyStep)
   steps!: ApprovalPolicyStep[];
+
+  @BelongsToMany(() => DocumentType, () => ApprovalPolicyDocumentType)
+  documentTypesRelation!: DocumentType[];
 }
 
 export default ApprovalPolicy;

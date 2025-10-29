@@ -95,13 +95,33 @@ export function PolicyCard({ policy, orgId }: PolicyCardProps) {
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-2">
+        <CardContent className="space-y-3">
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Tipo de gatilho:</span>
             <Badge variant="secondary">
               {getTriggerTypeLabel(policy.triggerType)}
             </Badge>
           </div>
+
+          {policy.documentTypes && policy.documentTypes.length > 0 ? (
+            <div className="space-y-1">
+              <span className="text-sm text-muted-foreground">
+                Tipos de documento:
+              </span>
+              <div className="flex flex-wrap gap-1">
+                {policy.documentTypes.map((docType) => (
+                  <Badge key={docType.id} variant="outline" className="text-xs">
+                    {docType.name}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="text-sm text-muted-foreground">
+              Aplica-se a todos os documentos
+            </div>
+          )}
+
           <div className="flex items-center text-sm text-muted-foreground">
             <ListOrdered className="mr-2 h-4 w-4" />
             {policy.steps.length}{" "}
@@ -133,4 +153,3 @@ export function PolicyCard({ policy, orgId }: PolicyCardProps) {
     </>
   );
 }
-
