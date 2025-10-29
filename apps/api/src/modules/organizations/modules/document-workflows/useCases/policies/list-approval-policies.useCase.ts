@@ -23,7 +23,16 @@ type Response = {
     description: string | null;
     isActive: boolean;
     triggerType: string;
+    documentTypes: string[] | null;
     stepsCount: number;
+    steps: Array<{
+      id: string;
+      stepOrder: number;
+      stepName: string;
+      approverRoleIds: string[];
+      isRequired: boolean;
+      slaHours: number | null;
+    }>;
     createdBy: {
       id: string;
       name: string;
@@ -76,7 +85,15 @@ export class ListApprovalPoliciesUseCase implements IUseCase<Params, Response> {
           {
             model: ApprovalPolicyStep,
             as: 'steps',
-            attributes: ['id'],
+            attributes: [
+              'id',
+              'stepOrder',
+              'stepName',
+              'approverRoleIds',
+              'isRequired',
+              'slaHours',
+            ],
+            order: [['stepOrder', 'ASC']],
           },
           {
             model: OrganizationMember,
@@ -104,7 +121,18 @@ export class ListApprovalPoliciesUseCase implements IUseCase<Params, Response> {
         description: policy.description,
         isActive: policy.isActive,
         triggerType: policy.triggerType,
+        documentTypes: policy.documentTypes,
         stepsCount: policy.steps?.length || 0,
+        steps: (policy.steps || [])
+          .sort((a, b) => a.stepOrder - b.stepOrder)
+          .map((step) => ({
+            id: step.id,
+            stepOrder: step.stepOrder,
+            stepName: step.stepName,
+            approverRoleIds: step.approverRoleIds,
+            isRequired: step.isRequired,
+            slaHours: step.slaHours,
+          })),
         createdBy: {
           id: policy.createdBy.id,
           name: `${policy.createdBy.user.firstName} ${policy.createdBy.user.lastName}`,

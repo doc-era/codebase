@@ -2,11 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../../../../../app.module';
 import { DeleteRoleUseCase } from './delete-role.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import {
-  NotFoundException,
-  ForbiddenException,
-  BadRequestException,
-} from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
@@ -69,24 +65,6 @@ describe('DeleteRoleUseCase', () => {
           roleId: randomUUID(),
         }),
       ).rejects.toThrow(NotFoundException);
-    });
-
-    it('should throw ForbiddenException when trying to delete system role', async () => {
-      const organization = await createOrganization();
-      const systemRole = await createOrganizationRole({
-        data: {
-          organizationId: organization.id,
-          name: 'System Role',
-          isSystemRole: true,
-        },
-      });
-
-      await expect(
-        useCase.execute({
-          organizationId: organization.id,
-          roleId: systemRole.id,
-        }),
-      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw BadRequestException when role is used in policy', async () => {

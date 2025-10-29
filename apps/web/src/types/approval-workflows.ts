@@ -86,6 +86,10 @@ export interface UpdateApprovalPolicyDto {
   documentTypes?: string[];
 }
 
+export interface UpdateApprovalPolicyStepsDto {
+  steps: CreateApprovalPolicyStepDto[];
+}
+
 export interface PolicyValidationWarning {
   stepOrder: number;
   stepName: string;

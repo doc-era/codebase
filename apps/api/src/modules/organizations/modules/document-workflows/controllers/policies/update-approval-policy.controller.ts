@@ -30,7 +30,7 @@ export class UpdateApprovalPolicyController {
   @ApiOperation({
     summary: 'Atualizar política de aprovação',
     description:
-      'Atualiza os metadados de uma política de aprovação. Para alterar etapas, use endpoints específicos.',
+      'Atualiza os metadados de uma política de aprovação. Para alterar etapas, use PUT /organizations/:orgId/approval-policies/:policyId/steps.',
   })
   async handle(
     @Param('orgId') organizationId: string,

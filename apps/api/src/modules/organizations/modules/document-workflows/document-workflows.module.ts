@@ -26,6 +26,7 @@ import { CreateApprovalPolicyUseCase } from './useCases/policies/create-approval
 import { ListApprovalPoliciesUseCase } from './useCases/policies/list-approval-policies.useCase';
 import { GetApprovalPolicyUseCase } from './useCases/policies/get-approval-policy.useCase';
 import { UpdateApprovalPolicyUseCase } from './useCases/policies/update-approval-policy.useCase';
+import { UpdateApprovalPolicyStepsUseCase } from './useCases/policies/update-approval-policy-steps.useCase';
 import { DeleteApprovalPolicyUseCase } from './useCases/policies/delete-approval-policy.useCase';
 import { ValidatePolicyUseCase } from './useCases/policies/validate-policy.useCase';
 
@@ -44,6 +45,7 @@ import { CreateApprovalPolicyController } from './controllers/policies/create-ap
 import { ListApprovalPoliciesController } from './controllers/policies/list-approval-policies.controller';
 import { GetApprovalPolicyController } from './controllers/policies/get-approval-policy.controller';
 import { UpdateApprovalPolicyController } from './controllers/policies/update-approval-policy.controller';
+import { UpdateApprovalPolicyStepsController } from './controllers/policies/update-approval-policy-steps.controller';
 import { DeleteApprovalPolicyController } from './controllers/policies/delete-approval-policy.controller';
 import { ValidatePolicyController } from './controllers/policies/validate-policy.controller';
 
@@ -77,6 +79,7 @@ import { WorkflowsProductGuard } from '../../guards/workflows-product.guard';
     ListApprovalPoliciesController,
     GetApprovalPolicyController,
     UpdateApprovalPolicyController,
+    UpdateApprovalPolicyStepsController,
     DeleteApprovalPolicyController,
     ValidatePolicyController,
   ],
@@ -96,6 +99,7 @@ import { WorkflowsProductGuard } from '../../guards/workflows-product.guard';
     ListApprovalPoliciesUseCase,
     GetApprovalPolicyUseCase,
     UpdateApprovalPolicyUseCase,
+    UpdateApprovalPolicyStepsUseCase,
     DeleteApprovalPolicyUseCase,
     ValidatePolicyUseCase,
 

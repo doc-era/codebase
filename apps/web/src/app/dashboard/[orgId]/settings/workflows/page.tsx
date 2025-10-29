@@ -4,12 +4,7 @@ import { useParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WorkflowsFeatureGate } from "@/components/workflows/WorkflowsFeatureGate";
 import { RolesManagement } from "@/components/workflows/roles/RolesManagement";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { PoliciesManagement } from "@/components/workflows/policies/PoliciesManagement";
 
 export default function WorkflowsPage() {
   const params = useParams();
@@ -29,29 +24,15 @@ export default function WorkflowsPage() {
         <Tabs defaultValue="roles" className="space-y-6">
           <TabsList>
             <TabsTrigger value="roles">Cargos Organizacionais</TabsTrigger>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <TabsTrigger value="policies" disabled>
-                    Políticas de Aprovação
-                    <span className="ml-2 text-xs opacity-70">(Em breve)</span>
-                  </TabsTrigger>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Funcionalidade será disponibilizada em breve</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <TabsTrigger value="policies">Políticas de Aprovação</TabsTrigger>
           </TabsList>
 
           <TabsContent value="roles" className="space-y-4">
             <RolesManagement orgId={orgId} />
           </TabsContent>
 
-          <TabsContent value="policies">
-            <div className="text-center py-12 text-muted-foreground">
-              Políticas de Aprovação estarão disponíveis em breve
-            </div>
+          <TabsContent value="policies" className="space-y-4">
+            <PoliciesManagement orgId={orgId} />
           </TabsContent>
         </Tabs>
       </div>
