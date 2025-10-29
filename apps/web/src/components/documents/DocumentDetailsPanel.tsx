@@ -79,6 +79,10 @@ import { WorkflowsFeatureGate } from "../workflows/WorkflowsFeatureGate";
 import { useDocumentWorkflowsQuery } from "@/hooks/api/workflows/approvals/use-document-workflows.query";
 import { ApprovalWorkflowCard } from "../workflows/approvals/ApprovalWorkflowCard";
 import { InitiateApprovalDialog } from "../workflows/approvals/InitiateApprovalDialog";
+import { useDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-document-types.query";
+import { DocumentTypesBadges } from "./document-types/DocumentTypesBadges";
+import { AssignDocumentTypesDialog } from "./document-types/AssignDocumentTypesDialog";
+import { Tag } from "lucide-react";
 
 interface DocumentDetailsPanelProps {
   selectedNode: TreeNode | null;
@@ -117,6 +121,7 @@ export function DocumentDetailsPanel({
   const [currentUserId, setCurrentUserId] = useState<string>("");
   const [currentMemberId, setCurrentMemberId] = useState<string>("");
   const [initiateApprovalOpen, setInitiateApprovalOpen] = useState(false);
+  const [assignTypesOpen, setAssignTypesOpen] = useState(false);
 
   // Get current user ID from localStorage
   useEffect(() => {
@@ -170,6 +175,12 @@ export function DocumentDetailsPanel({
       orgId: orgId as string,
       documentId: selectedNode?.id || "",
       enabled: selectedNode?.type === "document",
+    });
+
+  const { data: documentTypesData, isLoading: isLoadingDocumentTypes } =
+    useDocumentTypesQuery({
+      organizationId: orgId as string,
+      documentId: selectedNode?.id || "",
     });
 
   const downloadMutation = useDownloadFileMutation();
@@ -397,6 +408,56 @@ export function DocumentDetailsPanel({
           )}
         </CardContent>
       </Card>
+
+      {/* Document Types - only for documents */}
+      {selectedNode.type === "document" && (
+        <OrganizationPermissionGuard permission="document-types.read">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Tag className="h-4 w-4" />
+                  Tipos
+                </CardTitle>
+                <OrganizationPermissionGuard permission="document-types.update">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAssignTypesOpen(true)}
+                  >
+                    Gerenciar Tipos
+                  </Button>
+                </OrganizationPermissionGuard>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoadingDocumentTypes ? (
+                <Skeleton className="h-6 w-full" />
+              ) : documentTypesData &&
+                documentTypesData.documentTypes.length > 0 ? (
+                <DocumentTypesBadges
+                  documentTypes={documentTypesData.documentTypes}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Nenhum tipo atribuído a este documento
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </OrganizationPermissionGuard>
+      )}
+
+      {/* Document Types Dialog */}
+      {selectedNode.type === "document" && (
+        <AssignDocumentTypesDialog
+          organizationId={orgId as string}
+          documentId={selectedNode.id}
+          documentName={selectedNode.name}
+          open={assignTypesOpen}
+          onOpenChange={setAssignTypesOpen}
+        />
+      )}
 
       {/* Approval Workflows - only for documents */}
       {selectedNode.type === "document" && (

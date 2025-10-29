@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { Settings, Users, Shield, CreditCard, GitBranch } from "lucide-react";
+import {
+  Settings,
+  Users,
+  Shield,
+  CreditCard,
+  GitBranch,
+  Tag,
+} from "lucide-react";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -34,6 +41,12 @@ const settingsSections = [
     icon: GitBranch,
     permission: "workflows.read",
     productSlug: "document-workflows",
+  },
+  {
+    id: "document-types",
+    label: "Tipos de Documento",
+    icon: Tag,
+    permission: "document-types.read",
   },
   {
     id: "subscription",

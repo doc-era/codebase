@@ -21,6 +21,8 @@ import OrganizationMember from '../../../../database/models/organization-member.
 import OrganizationPermissionSet from '../../../../database/models/organization-permission-set.model';
 import StorageFile from '../../../../database/models/storage-file.model';
 import SuggestedDocumentDate from '../../../../database/models/suggested-document-date.model';
+import { DocumentType } from '../../../../database/models/document-type.model';
+import { DocumentDocumentType } from '../../../../database/models/document-document-type.model';
 
 // Use Cases - Folders
 import { CreateFolderUseCase } from './useCases/folders/create-folder.useCase';
@@ -89,6 +91,15 @@ import { DeleteCommentUseCase } from './useCases/comments/delete-comment.useCase
 import { ResolveCommentUseCase } from './useCases/comments/resolve-comment.useCase';
 import { GetCommentRepliesUseCase } from './useCases/comments/get-comment-replies.useCase';
 
+// Use Cases - Document Types
+import { CreateDocumentTypeUseCase } from './useCases/document-types/create-document-type.useCase';
+import { UpdateDocumentTypeUseCase } from './useCases/document-types/update-document-type.useCase';
+import { DeleteDocumentTypeUseCase } from './useCases/document-types/delete-document-type.useCase';
+import { ListDocumentTypesUseCase } from './useCases/document-types/list-document-types.useCase';
+import { GetDocumentTypeUseCase } from './useCases/document-types/get-document-type.useCase';
+import { AssignDocumentTypesUseCase } from './useCases/document-types/assign-document-types.useCase';
+import { ListDocumentTypesByDocumentUseCase } from './useCases/document-types/list-document-types-by-document.useCase';
+
 // Controllers - Folders
 import { CreateFolderController } from './controllers/folders/create-folder.controller';
 import { ListFoldersController } from './controllers/folders/list-folders.controller';
@@ -148,6 +159,15 @@ import { DeleteCommentController } from './controllers/comments/delete-comment.c
 import { ResolveCommentController } from './controllers/comments/resolve-comment.controller';
 import { GetCommentRepliesController } from './controllers/comments/get-comment-replies.controller';
 
+// Controllers - Document Types
+import { CreateDocumentTypeController } from './controllers/document-types/create-document-type.controller';
+import { UpdateDocumentTypeController } from './controllers/document-types/update-document-type.controller';
+import { DeleteDocumentTypeController } from './controllers/document-types/delete-document-type.controller';
+import { ListDocumentTypesController } from './controllers/document-types/list-document-types.controller';
+import { GetDocumentTypeController } from './controllers/document-types/get-document-type.controller';
+import { AssignDocumentTypesController } from './controllers/document-types/assign-document-types.controller';
+import { ListDocumentTypesByDocumentController } from './controllers/document-types/list-document-types-by-document.controller';
+
 // Tasks
 import { CleanupTrashTask } from './tasks/cleanup-trash.task';
 import { DocumentVersionCreatedPublisher } from './events/documentVersionCreated.publisher';
@@ -172,6 +192,8 @@ import { CommentCreatedPublisher } from './events/commentCreated.publisher';
       OrganizationPermissionSet,
       StorageFile,
       SuggestedDocumentDate,
+      DocumentType,
+      DocumentDocumentType,
     ]),
     StorageModule,
     DocumentIntelligenceModule,
@@ -237,6 +259,15 @@ import { CommentCreatedPublisher } from './events/commentCreated.publisher';
     DeleteCommentController,
     ResolveCommentController,
     GetCommentRepliesController,
+
+    // Document Type controllers
+    CreateDocumentTypeController,
+    UpdateDocumentTypeController,
+    DeleteDocumentTypeController,
+    ListDocumentTypesController,
+    GetDocumentTypeController,
+    AssignDocumentTypesController,
+    ListDocumentTypesByDocumentController,
   ],
   providers: [
     // Folder use cases
@@ -305,6 +336,15 @@ import { CommentCreatedPublisher } from './events/commentCreated.publisher';
     DeleteCommentUseCase,
     ResolveCommentUseCase,
     GetCommentRepliesUseCase,
+
+    // Document Type use cases
+    CreateDocumentTypeUseCase,
+    UpdateDocumentTypeUseCase,
+    DeleteDocumentTypeUseCase,
+    ListDocumentTypesUseCase,
+    GetDocumentTypeUseCase,
+    AssignDocumentTypesUseCase,
+    ListDocumentTypesByDocumentUseCase,
 
     // Tasks
     CleanupTrashTask,

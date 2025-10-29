@@ -43,6 +43,8 @@ import ApprovalWorkflowStep from './models/approval-workflow-step.model';
 import ApprovalWorkflow from './models/approval-workflow.model';
 import ApprovalAction from './models/approval-action.model';
 import { Sequelize } from 'sequelize-typescript';
+import { DocumentType } from './models/document-type.model';
+import { DocumentDocumentType } from './models/document-document-type.model';
 
 @Module({
   imports: [
@@ -121,6 +123,8 @@ import { Sequelize } from 'sequelize-typescript';
             ApprovalWorkflow,
             ApprovalWorkflowStep,
             ApprovalAction,
+            DocumentType,
+            DocumentDocumentType,
           ],
           synchronize: true,
         };
