@@ -8,6 +8,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import ApprovalPolicy from '../../../../../database/models/approval-policy.model';
 import Document from '../../../../../database/models/document.model';
+import DocumentVersion from '../../../../../database/models/document-version.model';
 import { InitiateApprovalWorkflowUseCase } from '../useCases/workflows/initiate-approval-workflow.useCase';
 import { ApprovalPolicyTriggerType } from '../../../../../database/models/approval-policy.model';
 import { DocumentType } from '../../../../../database/models/document-type.model';
@@ -25,6 +26,8 @@ export class DocumentCreatedListener
     private readonly approvalPolicyModel: typeof ApprovalPolicy,
     @InjectModel(Document)
     private readonly documentModel: typeof Document,
+    @InjectModel(DocumentVersion)
+    private readonly documentVersionModel: typeof DocumentVersion,
     @InjectModel(DocumentDocumentType)
     private readonly documentDocumentTypeModel: typeof DocumentDocumentType,
     private readonly initiateApprovalWorkflowUseCase: InitiateApprovalWorkflowUseCase,
@@ -56,6 +59,17 @@ export class DocumentCreatedListener
     });
 
     if (!document) {
+      return;
+    }
+
+    // Get the first version of the document (version_number = 1)
+    const firstVersion = await this.documentVersionModel.findOne({
+      where: { documentId, versionNumber: 1 },
+      transaction,
+    });
+
+    if (!firstVersion) {
+      // Document created without a version, skip approval workflow
       return;
     }
 
@@ -108,13 +122,14 @@ export class DocumentCreatedListener
         await this.initiateApprovalWorkflowUseCase.execute(
           {
             documentId: document.id,
+            documentVersionId: firstVersion.id,
             policyId: policy.id,
             organizationId,
             userId: createdByUserId,
           },
           transaction,
         );
-        // Only initiate one workflow per document
+        // Only initiate one workflow per document version
         break;
       }
     }

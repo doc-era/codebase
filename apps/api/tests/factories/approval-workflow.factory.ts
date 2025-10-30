@@ -10,6 +10,7 @@ export const buildApprovalWorkflow = ({
 } = {}) => {
   return ApprovalWorkflow.build({
     documentId: data?.documentId || '',
+    documentVersionId: data?.documentVersionId || '',
     approvalPolicyId: data?.approvalPolicyId || '',
     status: data?.status || ApprovalWorkflowStatus.IN_PROGRESS,
     currentStepOrder: data?.currentStepOrder || 1,

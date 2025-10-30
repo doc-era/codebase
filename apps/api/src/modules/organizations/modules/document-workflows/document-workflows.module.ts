@@ -11,6 +11,7 @@ import ApprovalWorkflow from '../../../../database/models/approval-workflow.mode
 import ApprovalWorkflowStep from '../../../../database/models/approval-workflow-step.model';
 import ApprovalAction from '../../../../database/models/approval-action.model';
 import Document from '../../../../database/models/document.model';
+import DocumentVersion from '../../../../database/models/document-version.model';
 import { DocumentType } from '../../../../database/models/document-type.model';
 import { ApprovalPolicyDocumentType } from '../../../../database/models/approval-policy-document-type.model';
 
@@ -99,6 +100,7 @@ import { DocumentDocumentType } from '../../../../database/models/document-docum
       ApprovalWorkflowStep,
       ApprovalAction,
       Document,
+      DocumentVersion,
       DocumentType,
       ApprovalPolicyDocumentType,
       DocumentDocumentType,

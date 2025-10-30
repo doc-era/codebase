@@ -34,6 +34,7 @@ export const useListDocumentTypesQuery = ({
       "document-types",
       { search, page, limit },
     ],
+    enabled: Boolean(organizationId),
     queryFn: async () => {
       const params = new URLSearchParams();
       if (search) params.append("search", search);

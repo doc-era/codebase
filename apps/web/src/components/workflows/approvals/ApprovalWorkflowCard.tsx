@@ -4,7 +4,7 @@ import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { User, Calendar, FileText } from "lucide-react";
+import { User, Calendar, FileText, FileStack } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCancelWorkflowMutation } from "@/hooks/api/workflows/approvals/use-cancel-workflow.mutation";
 import { useState } from "react";
@@ -61,6 +61,12 @@ export function ApprovalWorkflowCard({
                 {workflow.policy.name}
               </CardTitle>
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                {workflow.version && (
+                  <div className="flex items-center gap-1">
+                    <FileStack size={14} />
+                    Versão {workflow.version.versionNumber}
+                  </div>
+                )}
                 <div className="flex items-center gap-1">
                   <User size={14} />
                   {workflow.initiatedBy.name}

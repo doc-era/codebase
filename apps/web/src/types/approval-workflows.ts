@@ -173,12 +173,21 @@ export interface ApprovalWorkflowStep {
 export interface ApprovalWorkflow {
   id: string;
   documentId: string;
+  documentVersionId: string;
   approvalPolicyId: string;
   status: "pending" | "in_progress" | "approved" | "rejected" | "cancelled";
   currentStepOrder: number;
   policy: {
     id: string;
     name: string;
+  };
+  version?: {
+    id: string;
+    versionNumber: number;
+    uploadedBy: {
+      name: string;
+    };
+    createdAt: string;
   };
   initiatedBy: {
     id: string;
@@ -191,6 +200,7 @@ export interface ApprovalWorkflow {
 
 export interface InitiateApprovalWorkflowDto {
   policyId: string;
+  documentVersionId: string;
 }
 
 export interface ApproveStepDto {

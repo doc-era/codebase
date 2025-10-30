@@ -19,8 +19,11 @@ import {
 import { Label } from "@/components/ui/label";
 import { useListApprovalPoliciesQuery } from "@/hooks/api/workflows/policies/use-list-approval-policies.query";
 import { useInitiateWorkflowMutation } from "@/hooks/api/workflows/approvals/use-initiate-workflow.mutation";
+import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { ApprovalPolicy } from "@/types/approval-workflows";
 import { Card, CardContent } from "@/components/ui/card";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 
 interface InitiateApprovalDialogProps {
   organizationId: string;
@@ -69,6 +72,7 @@ export function InitiateApprovalDialog({
 }: InitiateApprovalDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [selectedPolicyId, setSelectedPolicyId] = useState<string>("");
+  const [selectedVersionId, setSelectedVersionId] = useState<string>("");
 
   // Use controlled or uncontrolled mode
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
@@ -81,24 +85,44 @@ export function InitiateApprovalDialog({
       enabled: open,
     });
 
+  const { data: versionsData, isLoading: loadingVersions } =
+    useDocumentVersionsQuery({
+      organizationId,
+      documentId,
+      enabled: open,
+    });
+
   const initiateMutation = useInitiateWorkflowMutation();
 
   const policies = policiesData?.policies || [];
+  const versions = versionsData?.versions || [];
   const selectedPolicy = policies.find((p) => p.id === selectedPolicyId);
 
+  // Auto-select the latest version (highest version number) when versions are loaded
+  if (versions.length > 0 && !selectedVersionId) {
+    const latestVersion = versions.reduce((latest, current) =>
+      current.versionNumber > latest.versionNumber ? current : latest
+    );
+    setSelectedVersionId(latestVersion.id);
+  }
+
   const handleInitiate = () => {
-    if (!selectedPolicyId) return;
+    if (!selectedPolicyId || !selectedVersionId) return;
 
     initiateMutation.mutate(
       {
         orgId: organizationId,
         documentId,
-        data: { policyId: selectedPolicyId },
+        data: {
+          policyId: selectedPolicyId,
+          documentVersionId: selectedVersionId,
+        },
       },
       {
         onSuccess: () => {
           setOpen(false);
           setSelectedPolicyId("");
+          setSelectedVersionId("");
         },
       }
     );
@@ -117,6 +141,48 @@ export function InitiateApprovalDialog({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="version">Versão do Documento</Label>
+            <Select
+              value={selectedVersionId}
+              onValueChange={setSelectedVersionId}
+            >
+              <SelectTrigger id="version">
+                <SelectValue placeholder="Selecione uma versão" />
+              </SelectTrigger>
+              <SelectContent>
+                {loadingVersions ? (
+                  <SelectItem value="loading" disabled>
+                    Carregando...
+                  </SelectItem>
+                ) : versions.length === 0 ? (
+                  <SelectItem value="empty" disabled>
+                    Nenhuma versão encontrada
+                  </SelectItem>
+                ) : (
+                  versions
+                    .sort((a, b) => b.versionNumber - a.versionNumber)
+                    .map((version) => (
+                      <SelectItem key={version.id} value={version.id}>
+                        Versão {version.versionNumber} -{" "}
+                        {format(
+                          new Date(version.createdAt),
+                          "dd/MM/yyyy HH:mm",
+                          {
+                            locale: ptBR,
+                          }
+                        )}
+                        {version.uploadNotes && ` - ${version.uploadNotes}`}
+                      </SelectItem>
+                    ))
+                )}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Selecione qual versão do documento deve ser aprovada
+            </p>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="policy">Política de Aprovação</Label>
             <Select
@@ -159,7 +225,11 @@ export function InitiateApprovalDialog({
           </Button>
           <Button
             onClick={handleInitiate}
-            disabled={!selectedPolicyId || initiateMutation.isPending}
+            disabled={
+              !selectedPolicyId ||
+              !selectedVersionId ||
+              initiateMutation.isPending
+            }
           >
             {initiateMutation.isPending ? "Iniciando..." : "Iniciar Workflow"}
           </Button>

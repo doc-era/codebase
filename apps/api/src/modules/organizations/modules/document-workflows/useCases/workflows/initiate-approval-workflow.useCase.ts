@@ -16,12 +16,14 @@ import ApprovalWorkflowStep, {
   ApprovalWorkflowStepStatus,
 } from '../../../../../../database/models/approval-workflow-step.model';
 import Document from '../../../../../../database/models/document.model';
+import DocumentVersion from '../../../../../../database/models/document-version.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import { ApprovalWorkflowCreatedPublisher } from '../../events/approvalWorkflowCreated.publisher';
 import { Op } from 'sequelize';
 
 type Params = {
   documentId: string;
+  documentVersionId: string;
   policyId: string;
   organizationId: string;
   userId: string;
@@ -30,6 +32,7 @@ type Params = {
 type Response = {
   id: string;
   documentId: string;
+  documentVersionId: string;
   approvalPolicyId: string;
   status: ApprovalWorkflowStatus;
   currentStepOrder: number;
@@ -57,6 +60,8 @@ export class InitiateApprovalWorkflowUseCase
     private readonly approvalWorkflowStepModel: typeof ApprovalWorkflowStep,
     @InjectModel(Document)
     private readonly documentModel: typeof Document,
+    @InjectModel(DocumentVersion)
+    private readonly documentVersionModel: typeof DocumentVersion,
     @InjectModel(OrganizationMember)
     private readonly organizationMemberModel: typeof OrganizationMember,
     private readonly approvalWorkflowCreatedPublisher: ApprovalWorkflowCreatedPublisher,
@@ -73,7 +78,8 @@ export class InitiateApprovalWorkflowUseCase
       });
     }
 
-    const { documentId, policyId, organizationId, userId } = params;
+    const { documentId, documentVersionId, policyId, organizationId, userId } =
+      params;
 
     // Get member from userId
     const member = await this.organizationMemberModel.findOne({
@@ -95,10 +101,22 @@ export class InitiateApprovalWorkflowUseCase
       throw new NotFoundException('Documento não encontrado');
     }
 
-    // Check if there's already an active workflow for this document
+    // Validate document version exists and belongs to the document
+    const documentVersion = await this.documentVersionModel.findOne({
+      where: { id: documentVersionId, documentId },
+      transaction,
+    });
+
+    if (!documentVersion) {
+      throw new NotFoundException(
+        'Versão do documento não encontrada ou não pertence a este documento',
+      );
+    }
+
+    // Check if there's already an active workflow for this document version
     const existingWorkflow = await this.approvalWorkflowModel.findOne({
       where: {
-        documentId,
+        documentVersionId,
         status: {
           [Op.in]: [
             ApprovalWorkflowStatus.PENDING,
@@ -111,7 +129,7 @@ export class InitiateApprovalWorkflowUseCase
 
     if (existingWorkflow) {
       throw new BadRequestException(
-        'Este documento já possui um workflow de aprovação ativo',
+        'Esta versão do documento já possui um workflow de aprovação ativo',
       );
     }
 
@@ -153,6 +171,7 @@ export class InitiateApprovalWorkflowUseCase
     const workflow = await this.approvalWorkflowModel.create(
       {
         documentId,
+        documentVersionId,
         approvalPolicyId: policy.id,
         status: ApprovalWorkflowStatus.IN_PROGRESS,
         currentStepOrder: 1,
@@ -164,6 +183,16 @@ export class InitiateApprovalWorkflowUseCase
 
     // Create workflow steps
     const now = new Date();
+    console.log('[InitiateApprovalWorkflow] Creating workflow steps:', {
+      workflowId: workflow.id,
+      stepsCount: sortedSteps.length,
+      steps: sortedSteps.map((s) => ({
+        stepOrder: s.stepOrder,
+        stepName: s.stepName,
+        approverRoleIds: s.approverRoleIds,
+      })),
+    });
+
     const workflowSteps = await Promise.all(
       sortedSteps.map(async (step) => {
         // Calculate due date based on SLA
@@ -173,7 +202,7 @@ export class InitiateApprovalWorkflowUseCase
           dueAt.setHours(dueAt.getHours() + step.slaHours);
         }
 
-        return this.approvalWorkflowStepModel.create(
+        const createdStep = await this.approvalWorkflowStepModel.create(
           {
             approvalWorkflowId: workflow.id,
             approvalPolicyStepId: step.id,
@@ -188,6 +217,15 @@ export class InitiateApprovalWorkflowUseCase
           },
           { transaction },
         );
+
+        console.log('[InitiateApprovalWorkflow] Created step:', {
+          id: createdStep.id,
+          stepName: createdStep.stepName,
+          approverRoleIds: createdStep.approverRoleIds,
+          status: createdStep.status,
+        });
+
+        return createdStep;
       }),
     );
 
@@ -202,6 +240,7 @@ export class InitiateApprovalWorkflowUseCase
     return {
       id: workflow.id,
       documentId: workflow.documentId,
+      documentVersionId: workflow.documentVersionId,
       approvalPolicyId: workflow.approvalPolicyId,
       status: workflow.status,
       currentStepOrder: workflow.currentStepOrder,

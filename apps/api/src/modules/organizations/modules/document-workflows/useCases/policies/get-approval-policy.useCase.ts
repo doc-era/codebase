@@ -5,6 +5,7 @@ import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import ApprovalPolicy from '../../../../../../database/models/approval-policy.model';
 import ApprovalPolicyStep from '../../../../../../database/models/approval-policy-step.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
+import OrganizationRole from '../../../../../../database/models/organization-role.model';
 import User from '../../../../../../database/models/user.model';
 import { DocumentType } from '../../../../../../database/models/document-type.model';
 
@@ -28,6 +29,12 @@ type Response = {
     stepOrder: number;
     stepName: string;
     approverRoleIds: string[];
+    approverRoles: Array<{
+      id: string;
+      name: string;
+      description: string | null;
+      isSystemRole: boolean;
+    }>;
     isRequired: boolean;
     slaHours: number | null;
   }>;
@@ -45,6 +52,8 @@ export class GetApprovalPolicyUseCase implements IUseCase<Params, Response> {
   constructor(
     @InjectModel(ApprovalPolicy)
     private readonly approvalPolicyModel: typeof ApprovalPolicy,
+    @InjectModel(OrganizationRole)
+    private readonly organizationRoleModel: typeof OrganizationRole,
   ) {}
 
   public async execute(
@@ -95,6 +104,46 @@ export class GetApprovalPolicyUseCase implements IUseCase<Params, Response> {
       (a, b) => a.stepOrder - b.stepOrder,
     );
 
+    // Get all unique role IDs from all steps
+    const allRoleIds = [
+      ...new Set(sortedSteps.flatMap((step) => step.approverRoleIds || [])),
+    ];
+
+    // Fetch all roles at once for efficiency
+    const roles = await this.organizationRoleModel.findAll({
+      where: {
+        id: allRoleIds,
+        organizationId,
+      },
+      attributes: ['id', 'name', 'description', 'isSystemRole'],
+      transaction,
+    });
+
+    // Create a map for quick lookup
+    const rolesMap = new Map(roles.map((role) => [role.id, role]));
+
+    // Map steps with their approver roles
+    const stepsWithRoles = sortedSteps.map((step) => ({
+      id: step.id,
+      stepOrder: step.stepOrder,
+      stepName: step.stepName,
+      approverRoleIds: step.approverRoleIds,
+      approverRoles: (step.approverRoleIds || [])
+        .map((roleId) => {
+          const role = rolesMap.get(roleId);
+          if (!role) return null;
+          return {
+            id: role.id,
+            name: role.name,
+            description: role.description,
+            isSystemRole: role.isSystemRole,
+          };
+        })
+        .filter((role) => role !== null),
+      isRequired: step.isRequired,
+      slaHours: step.slaHours,
+    }));
+
     return {
       id: policy.id,
       name: policy.name,
@@ -105,14 +154,7 @@ export class GetApprovalPolicyUseCase implements IUseCase<Params, Response> {
         id: dt.id,
         name: dt.name,
       })),
-      steps: sortedSteps.map((step) => ({
-        id: step.id,
-        stepOrder: step.stepOrder,
-        stepName: step.stepName,
-        approverRoleIds: step.approverRoleIds,
-        isRequired: step.isRequired,
-        slaHours: step.slaHours,
-      })),
+      steps: stepsWithRoles,
       createdBy: {
         id: policy.createdBy.id,
         name: `${policy.createdBy.user.firstName} ${policy.createdBy.user.lastName}`,

@@ -25,6 +25,7 @@ export const useDocumentTypesQuery = ({
       documentId,
       "types",
     ],
+    enabled: Boolean(organizationId) && Boolean(documentId),
     queryFn: async () => {
       const response = await axios.get<DocumentTypesResponse>(
         `/organizations/${organizationId}/documents/${documentId}/types`

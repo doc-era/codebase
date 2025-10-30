@@ -9,4 +9,12 @@ export class InitiateApprovalWorkflowDto {
   @IsUUID()
   @IsNotEmpty()
   policyId!: string;
+
+  @ApiProperty({
+    description: 'ID da versão do documento a ser aprovada',
+    example: '123e4567-e89b-12d3-a456-426614174001',
+  })
+  @IsUUID()
+  @IsNotEmpty()
+  documentVersionId!: string;
 }

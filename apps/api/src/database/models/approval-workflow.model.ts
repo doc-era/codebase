@@ -12,6 +12,7 @@ import {
   HasMany,
 } from 'sequelize-typescript';
 import Document from './document.model';
+import DocumentVersion from './document-version.model';
 import ApprovalPolicy from './approval-policy.model';
 import OrganizationMember from './organization-member.model';
 import ApprovalWorkflowStep from './approval-workflow-step.model';
@@ -27,6 +28,7 @@ export enum ApprovalWorkflowStatus {
 export interface ApprovalWorkflowAttributes {
   id: string;
   documentId: string;
+  documentVersionId: string;
   approvalPolicyId: string;
   status: ApprovalWorkflowStatus;
   currentStepOrder: number;
@@ -44,6 +46,14 @@ export interface ApprovalWorkflowAttributes {
     {
       fields: ['document_id'],
       name: 'approval_workflows_document_id_idx',
+    },
+    {
+      fields: ['document_version_id'],
+      name: 'approval_workflows_document_version_id_idx',
+    },
+    {
+      fields: ['document_id', 'document_version_id'],
+      name: 'approval_workflows_document_version_composite_idx',
     },
     {
       fields: ['approval_policy_id'],
@@ -71,6 +81,14 @@ export class ApprovalWorkflow extends Model<ApprovalWorkflowAttributes> {
     field: 'document_id',
   })
   documentId!: string;
+
+  @ForeignKey(() => DocumentVersion)
+  @AllowNull(false)
+  @Column({
+    type: DataType.UUID,
+    field: 'document_version_id',
+  })
+  documentVersionId!: string;
 
   @ForeignKey(() => ApprovalPolicy)
   @AllowNull(false)
@@ -124,6 +142,9 @@ export class ApprovalWorkflow extends Model<ApprovalWorkflowAttributes> {
 
   @BelongsTo(() => Document)
   document!: Document;
+
+  @BelongsTo(() => DocumentVersion)
+  documentVersion!: DocumentVersion;
 
   @BelongsTo(() => ApprovalPolicy)
   approvalPolicy!: ApprovalPolicy;

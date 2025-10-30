@@ -41,6 +41,7 @@ export class InitiateApprovalWorkflowController {
   ) {
     return this.initiateApprovalWorkflowUseCase.execute({
       documentId,
+      documentVersionId: body.documentVersionId,
       policyId: body.policyId,
       organizationId,
       userId: req.user.id,
