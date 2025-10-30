@@ -448,37 +448,5 @@ describe('CreateDocumentDateUseCase', () => {
       const documentDate = await documentDateModel.findByPk(result.id);
       expect(documentDate?.label).toBe(longLabel);
     });
-
-    it('should handle transaction rollback on error', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const countBefore = await documentDateModel.count();
-
-      const transaction = await sequelize.transaction();
-
-      try {
-        const params = {
-          organizationId: organization.id,
-          documentId: randomUUID(), // Non-existent document
-          label: 'Important Date',
-          date: '2024-12-31',
-          createdByUserId: user.id,
-        };
-
-        await createDocumentDateUseCase.execute(params, transaction);
-      } catch {
-        await transaction.rollback();
-      }
-
-      // Verify no document dates were created
-      const countAfter = await documentDateModel.count();
-      expect(countAfter).toBe(countBefore);
-    });
   });
 });

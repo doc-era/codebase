@@ -46,6 +46,8 @@ import { Sequelize } from 'sequelize-typescript';
 import { DocumentType } from './models/document-type.model';
 import { DocumentDocumentType } from './models/document-document-type.model';
 import ApprovalPolicyDocumentType from './models/approval-policy-document-type.model';
+import AuditLog from './models/audit-log.model';
+import SecurityAlert from './models/security-alert.model';
 
 @Module({
   imports: [
@@ -127,6 +129,8 @@ import ApprovalPolicyDocumentType from './models/approval-policy-document-type.m
             DocumentType,
             DocumentDocumentType,
             ApprovalPolicyDocumentType,
+            AuditLog,
+            SecurityAlert,
           ],
           synchronize: true,
         };

@@ -13,12 +13,15 @@ import { HttpLoggingInterceptor } from './shared/interceptors/http-logging.inter
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter';
 import { HealthController } from './health.controller';
 import { EventsModule } from './modules/events/events.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { AuditInterceptor } from './modules/audit/audit.interceptor';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     DatabaseModule,
     EventsModule,
+    AuditModule,
     SharedModule,
     StorageModule,
     UsersModule,
@@ -32,6 +35,10 @@ import { EventsModule } from './modules/events/events.module';
     {
       provide: APP_INTERCEPTOR,
       useClass: HttpLoggingInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: AuditInterceptor,
     },
     {
       provide: APP_FILTER,

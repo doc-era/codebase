@@ -64,11 +64,9 @@ export function TrashList({ organizationId }: TrashListProps) {
   const [type, setType] = useState<"all" | "document" | "folder" | "version">(
     "all"
   );
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const _debouncedSearch = useDebounce(search, 500);
   // Note: debouncedSearch is kept for future search functionality
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [restoreItem, setRestoreItem] = useState<{
+  const [_restoreItem, setRestoreItem] = useState<{
     id: string;
     type: "document" | "folder" | "version";
   } | null>(null);
