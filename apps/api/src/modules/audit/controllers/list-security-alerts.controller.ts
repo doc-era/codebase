@@ -17,7 +17,10 @@ import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../organizations/guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../organizations/decorators/require-org-permission.decorator';
 import { ListSecurityAlertsUseCase } from '../useCases/list-security-alerts.useCase';
-import { SecurityAlertType, SecurityAlertSeverity } from '../../../database/models/security-alert.model';
+import {
+  SecurityAlertType,
+  SecurityAlertSeverity,
+} from '../../../database/models/security-alert.model';
 
 @ApiTags('Organizations - Audit')
 @ApiBearerAuth()
@@ -35,7 +38,13 @@ export class ListSecurityAlertsController {
     name: 'alertType',
     required: false,
     description: 'Filtrar por tipo de alerta',
-    enum: ['mass_download', 'unusual_access', 'failed_attempts', 'suspicious_location', 'privilege_escalation'],
+    enum: [
+      'mass_download',
+      'unusual_access',
+      'failed_attempts',
+      'suspicious_location',
+      'privilege_escalation',
+    ],
   })
   @ApiQuery({
     name: 'severity',
@@ -65,7 +74,8 @@ export class ListSecurityAlertsController {
     @Param('orgId') organizationId: string,
     @Query('alertType') alertType?: SecurityAlertType,
     @Query('severity') severity?: SecurityAlertSeverity,
-    @Query('resolved', new ParseBoolPipe({ optional: true })) resolved?: boolean,
+    @Query('resolved', new ParseBoolPipe({ optional: true }))
+    resolved?: boolean,
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
     @Query('offset', new ParseIntPipe({ optional: true })) offset?: number,
   ) {
@@ -79,4 +89,3 @@ export class ListSecurityAlertsController {
     });
   }
 }
-

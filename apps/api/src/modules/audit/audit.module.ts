@@ -4,7 +4,6 @@ import { AuditService } from './audit.service';
 import { AuditInterceptor } from './audit.interceptor';
 import { GeolocationService } from './services/geolocation.service';
 import { SecurityAlertService } from './services/security-alert.service';
-import { DocumentCreatedAuditListener } from './listeners/document-created.listener';
 import { DocumentVersionCreatedAuditListener } from './listeners/document-version-created.listener';
 import { ApprovalStepCompletedAuditListener } from './listeners/approval-step-completed.listener';
 import { ApprovalWorkflowCreatedAuditListener } from './listeners/approval-workflow-created.listener';
@@ -23,6 +22,9 @@ import { GenerateComplianceReportController } from './controllers/generate-compl
 import AuditLog from '../../database/models/audit-log.model';
 import SecurityAlert from '../../database/models/security-alert.model';
 import OrganizationMember from '../../database/models/organization-member.model';
+import Document from '../../database/models/document.model';
+import DocumentVersion from '../../database/models/document-version.model';
+import ApprovalAction from '../../database/models/approval-action.model';
 
 /**
  * Audit Module
@@ -33,7 +35,14 @@ import OrganizationMember from '../../database/models/organization-member.model'
 @Global()
 @Module({
   imports: [
-    SequelizeModule.forFeature([AuditLog, SecurityAlert, OrganizationMember]),
+    SequelizeModule.forFeature([
+      AuditLog,
+      SecurityAlert,
+      OrganizationMember,
+      Document,
+      DocumentVersion,
+      ApprovalAction,
+    ]),
   ],
   providers: [
     AuditService,
@@ -41,7 +50,6 @@ import OrganizationMember from '../../database/models/organization-member.model'
     GeolocationService,
     SecurityAlertService,
     // Event listeners for automatic audit logging
-    DocumentCreatedAuditListener,
     DocumentVersionCreatedAuditListener,
     ApprovalStepCompletedAuditListener,
     ApprovalWorkflowCreatedAuditListener,

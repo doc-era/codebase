@@ -4,12 +4,12 @@ import { Op, WhereOptions } from 'sequelize';
 import { createHash } from 'crypto';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import AuditLog, {
-  AuditAction,
   AuditSeverity,
   ResourceType,
 } from '../../../database/models/audit-log.model';
 import OrganizationMember from '../../../database/models/organization-member.model';
 import User from '../../../database/models/user.model';
+import { AuditAction } from '../../../database/enums/audit-action.enum';
 
 type Params = {
   organizationId: string;

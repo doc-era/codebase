@@ -10,13 +10,17 @@ import {
   ApiBearerAuth,
   ApiOperation,
   ApiTags,
+  ApiProperty,
 } from '@nestjs/swagger';
+import { IsString } from 'class-validator';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../organizations/guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../organizations/decorators/require-org-permission.decorator';
 import { ResolveSecurityAlertUseCase } from '../useCases/resolve-security-alert.useCase';
 
 class ResolveSecurityAlertDto {
+  @ApiProperty()
+  @IsString()
   resolutionNotes: string;
 }
 
@@ -49,4 +53,3 @@ export class ResolveSecurityAlertController {
     });
   }
 }
-

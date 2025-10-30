@@ -1,14 +1,5 @@
-import {
-  Controller,
-  Get,
-  Param,
-  UseGuards,
-} from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../organizations/guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../organizations/decorators/require-org-permission.decorator';
@@ -36,4 +27,3 @@ export class GetAuditLogDetailsController {
     });
   }
 }
-

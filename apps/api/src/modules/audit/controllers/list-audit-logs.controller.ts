@@ -16,7 +16,11 @@ import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../organizations/guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../organizations/decorators/require-org-permission.decorator';
 import { ListAuditLogsUseCase } from '../useCases/list-audit-logs.useCase';
-import { AuditAction, AuditSeverity, ResourceType } from '../../../database/models/audit-log.model';
+import {
+  AuditSeverity,
+  ResourceType,
+} from '../../../database/models/audit-log.model';
+import { AuditAction } from '../../../database/enums/audit-action.enum';
 
 @ApiTags('Organizations - Audit')
 @ApiBearerAuth()
@@ -42,13 +46,33 @@ export class ListAuditLogsController {
     name: 'action',
     required: false,
     description: 'Filtrar por tipo de ação',
-    enum: ['view', 'download', 'print', 'edit', 'delete', 'create', 'share', 'approve', 'reject', 'delegate', 'comment'],
+    enum: [
+      'view',
+      'download',
+      'print',
+      'edit',
+      'delete',
+      'create',
+      'share',
+      'approve',
+      'reject',
+      'delegate',
+      'comment',
+    ],
   })
   @ApiQuery({
     name: 'resourceType',
     required: false,
     description: 'Filtrar por tipo de recurso',
-    enum: ['document', 'folder', 'user', 'member', 'policy', 'approval', 'comment'],
+    enum: [
+      'document',
+      'folder',
+      'user',
+      'member',
+      'policy',
+      'approval',
+      'comment',
+    ],
   })
   @ApiQuery({
     name: 'memberId',
@@ -97,4 +121,3 @@ export class ListAuditLogsController {
     });
   }
 }
-

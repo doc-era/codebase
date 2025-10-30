@@ -12,23 +12,8 @@ import {
 import Organization from './organization.model';
 import User from './user.model';
 import OrganizationMember from './organization-member.model';
-
-export type AuditAction =
-  | 'view'
-  | 'download'
-  | 'print'
-  | 'edit'
-  | 'delete'
-  | 'create'
-  | 'share'
-  | 'approve'
-  | 'reject'
-  | 'delegate'
-  | 'comment'
-  | 'restore'
-  | 'update_permissions'
-  | 'invite'
-  | 'remove';
+import { AuditAction } from '../enums/audit-action.enum';
+import { AuditResourceType } from '../enums/audit-resource-type.enum';
 
 export type ResourceType =
   | 'document'
@@ -143,15 +128,15 @@ export class AuditLog extends Model<AuditLogAttributes> {
 
   @Column({
     field: 'action',
-    type: DataType.STRING(50),
+    type: DataType.ENUM(...Object.values(AuditAction)),
   })
   action: AuditAction;
 
   @Column({
     field: 'resource_type',
-    type: DataType.STRING(50),
+    type: DataType.ENUM(...Object.values(AuditResourceType)),
   })
-  resourceType: ResourceType;
+  resourceType: AuditResourceType;
 
   @AllowNull
   @Column({ field: 'resource_id', type: DataType.UUID })
@@ -210,4 +195,3 @@ export class AuditLog extends Model<AuditLogAttributes> {
 }
 
 export default AuditLog;
-

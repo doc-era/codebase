@@ -11,16 +11,30 @@ import {
   ApiBearerAuth,
   ApiOperation,
   ApiTags,
+  ApiProperty,
 } from '@nestjs/swagger';
+import { IsEnum, IsDateString, IsOptional, IsString } from 'class-validator';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../organizations/guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../organizations/decorators/require-org-permission.decorator';
 import { GenerateComplianceReportUseCase } from '../useCases/generate-compliance-report.useCase';
 
 class GenerateComplianceReportDto {
+  @ApiProperty({ enum: ['lgpd', 'iso27001', 'soc2'] })
+  @IsEnum(['lgpd', 'iso27001', 'soc2'])
   standard: 'lgpd' | 'iso27001' | 'soc2';
+
+  @ApiProperty()
+  @IsDateString()
   dateFrom: string;
+
+  @ApiProperty()
+  @IsDateString()
   dateTo: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
   targetUserId?: string; // For LGPD reports
 }
 
@@ -54,4 +68,3 @@ export class GenerateComplianceReportController {
     });
   }
 }
-

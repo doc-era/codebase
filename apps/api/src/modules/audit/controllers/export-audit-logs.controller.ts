@@ -11,20 +11,102 @@ import {
   ApiBearerAuth,
   ApiOperation,
   ApiTags,
+  ApiProperty,
 } from '@nestjs/swagger';
+import { IsOptional, IsString, IsEnum, IsDateString } from 'class-validator';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../organizations/guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../organizations/decorators/require-org-permission.decorator';
 import { ExportAuditLogsUseCase } from '../useCases/export-audit-logs.useCase';
-import { AuditAction, AuditSeverity, ResourceType } from '../../../database/models/audit-log.model';
+import {
+  AuditSeverity,
+  ResourceType,
+} from '../../../database/models/audit-log.model';
+import { AuditAction } from '../../../database/enums/audit-action.enum';
 
 class ExportAuditLogsDto {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsDateString()
   dateFrom?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsDateString()
   dateTo?: string;
+
+  @ApiProperty({
+    required: false,
+    enum: [
+      'create',
+      'edit',
+      'delete',
+      'view',
+      'download',
+      'share',
+      'approve',
+      'reject',
+      'delegate',
+      'update_permissions',
+      'add',
+      'remove',
+    ],
+  })
+  @IsOptional()
+  @IsEnum([
+    'create',
+    'edit',
+    'delete',
+    'view',
+    'download',
+    'share',
+    'approve',
+    'reject',
+    'delegate',
+    'update_permissions',
+    'add',
+    'remove',
+  ])
   action?: AuditAction;
+
+  @ApiProperty({
+    required: false,
+    enum: [
+      'document',
+      'folder',
+      'user',
+      'organization',
+      'approval',
+      'permission_set',
+      'role',
+      'department',
+    ],
+  })
+  @IsOptional()
+  @IsEnum([
+    'document',
+    'folder',
+    'user',
+    'organization',
+    'approval',
+    'permission_set',
+    'role',
+    'department',
+  ])
   resourceType?: ResourceType;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
   memberId?: string;
+
+  @ApiProperty({ required: false, enum: ['info', 'warning', 'critical'] })
+  @IsOptional()
+  @IsEnum(['info', 'warning', 'critical'])
   severity?: AuditSeverity;
+
+  @ApiProperty({ enum: ['json', 'csv'] })
+  @IsEnum(['json', 'csv'])
   format: 'json' | 'csv';
 }
 
@@ -42,7 +124,8 @@ export class ExportAuditLogsController {
   @RequireOrgPermission('audit.export')
   @ApiOperation({
     summary: 'Exportar logs de auditoria',
-    description: 'Exporta logs de auditoria em formato JSON ou CSV com hash SHA-256 para verificação de integridade',
+    description:
+      'Exporta logs de auditoria em formato JSON ou CSV com hash SHA-256 para verificação de integridade',
   })
   async handle(
     @Param('orgId') organizationId: string,
@@ -60,4 +143,3 @@ export class ExportAuditLogsController {
     });
   }
 }
-

@@ -1,12 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import AuditLog, {
-  AuditAction,
   AuditLogAttributes,
   AuditSeverity,
   ResourceType,
 } from '../../database/models/audit-log.model';
 import { Transaction } from 'sequelize';
+import { AuditAction } from '../../database/enums/audit-action.enum';
 
 export interface CreateAuditLogParams {
   organizationId: string;
@@ -83,15 +83,15 @@ export class AuditService {
    */
   private determineSeverity(action: AuditAction): AuditSeverity {
     const criticalActions: AuditAction[] = [
-      'delete',
-      'update_permissions',
-      'remove',
+      AuditAction.DELETE,
+      AuditAction.UPDATE_PERMISSIONS,
+      AuditAction.REMOVE,
     ];
     const warningActions: AuditAction[] = [
-      'share',
-      'download',
-      'reject',
-      'delegate',
+      AuditAction.SHARE,
+      AuditAction.DOWNLOAD,
+      AuditAction.REJECT,
+      AuditAction.DELEGATE,
     ];
 
     if (criticalActions.includes(action)) {
@@ -119,7 +119,7 @@ export class AuditService {
       {
         organizationId,
         memberId,
-        action: 'view',
+        action: AuditAction.VIEW,
         resourceType,
         resourceId,
         ipAddress,
@@ -145,7 +145,7 @@ export class AuditService {
       {
         organizationId,
         memberId,
-        action: 'download',
+        action: AuditAction.DOWNLOAD,
         resourceType,
         resourceId,
         ipAddress,
@@ -172,7 +172,7 @@ export class AuditService {
       {
         organizationId,
         memberId,
-        action: 'create',
+        action: AuditAction.CREATE,
         resourceType,
         resourceId,
         metadata: { after },
@@ -201,7 +201,7 @@ export class AuditService {
       {
         organizationId,
         memberId,
-        action: 'edit',
+        action: AuditAction.EDIT,
         resourceType,
         resourceId,
         metadata: { before, after },
@@ -230,7 +230,7 @@ export class AuditService {
       {
         organizationId,
         memberId,
-        action: 'delete',
+        action: AuditAction.DELETE,
         resourceType,
         resourceId,
         metadata: { before, reason },
@@ -259,7 +259,7 @@ export class AuditService {
       {
         organizationId,
         memberId,
-        action: 'update_permissions',
+        action: AuditAction.UPDATE_PERMISSIONS,
         resourceType,
         resourceId,
         metadata: { before, after },
@@ -271,4 +271,3 @@ export class AuditService {
     );
   }
 }
-

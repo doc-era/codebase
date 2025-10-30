@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
 import { APPROVAL_EXCHANGE } from '../../events/exchanges';
 import { AuditService } from '../audit.service';
+import { AuditAction } from '../../../database/enums/audit-action.enum';
 
 export type ApprovalWorkflowCreatedEvent = {
   workflowId: string;
@@ -26,7 +27,7 @@ export class ApprovalWorkflowCreatedAuditListener {
   public async handle(event: ApprovalWorkflowCreatedEvent): Promise<void> {
     await this.auditService.log({
       organizationId: event.organizationId,
-      action: 'create',
+      action: AuditAction.CREATE,
       resourceType: 'approval',
       resourceId: event.workflowId,
       metadata: {

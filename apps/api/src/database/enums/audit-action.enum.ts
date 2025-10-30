@@ -1,0 +1,17 @@
+export enum AuditAction {
+  VIEW = 'view',
+  DOWNLOAD = 'download',
+  PRINT = 'print',
+  EDIT = 'edit',
+  DELETE = 'delete',
+  CREATE = 'create',
+  SHARE = 'share',
+  APPROVE = 'approve',
+  REJECT = 'reject',
+  DELEGATE = 'delegate',
+  COMMENT = 'comment',
+  RESTORE = 'restore',
+  UPDATE_PERMISSIONS = 'update_permissions',
+  INVITE = 'invite',
+  REMOVE = 'remove',
+}
