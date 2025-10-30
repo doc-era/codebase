@@ -269,71 +269,88 @@ Elimina comunicação fragmentada por email, WhatsApp ou Slack sobre documentos.
 ### 4. Workflows de Aprovação
 
 **Prioridade**: Alta  
-**Status**: 🟡 Planejado  
+**Status**: 🟢 Concluído  
 **Estimativa**: XL  
-**Dependências**: Sistema de Permissões, Sistema de Notificações
+**Dependências**: Sistema de Permissões, Sistema de Notificações  
+**Data de Conclusão**: Outubro 2025
 
 #### Descrição
 
-Sistema configurável de fluxos de aprovação para documentos. Permite criar workflows sequenciais ou paralelos com aprovadores, prazos (SLA), delegação, e histórico completo. Documentos seguem etapas definidas até aprovação final ou rejeição.
+Sistema configurável de fluxos de aprovação para documentos. Permite criar workflows sequenciais com múltiplos níveis de aprovação (Revisor, Aprovador, Responsável), triggers automáticos baseados em regras, delegação, e histórico completo. Documentos seguem etapas definidas até aprovação final ou rejeição.
 
 #### Valor de Negócio
 
 Automatiza processos burocráticos que atualmente são manuais (emails, impressões, assinaturas). Reduz gargalos, aumenta transparência e rastreabilidade. Essencial para compliance e auditoria. ROI alto em redução de tempo administrativo.
 
-#### Escopo Técnico
+#### Implementação Realizada
 
 **Backend**:
 
-- Modelo `WorkflowTemplate` com campos:
-  - `organizationId`, `name`, `description`, `isActive`
-  - `triggerType` (manual, auto_on_upload, scheduled)
-  - `documentTypes` (quais tipos de doc usam este workflow)
-- Modelo `WorkflowStep` com campos:
-  - `workflowTemplateId`, `stepOrder`, `stepType` (approval, review, notification)
-  - `approverRoles` (permission sets que podem aprovar)
-  - `approverMembers` (membros específicos)
-  - `isParallel` (aprovações simultâneas vs sequenciais)
-  - `slaHours`, `autoEscalateToMember`
-- Modelo `WorkflowInstance` com campos:
-  - `documentId`, `workflowTemplateId`, `status` (in_progress, approved, rejected, cancelled)
-  - `currentStepId`, `initiatedByMemberId`, `startedAt`, `completedAt`
-- Modelo `WorkflowStepExecution` com campos:
-  - `workflowInstanceId`, `workflowStepId`, `assignedToMemberId`
-  - `status` (pending, approved, rejected, delegated)
-  - `actionByMemberId`, `actionAt`, `comments`, `delegatedToMemberId`
-- Endpoints:
-  - `POST /organizations/:orgId/workflow-templates`
-  - `POST /organizations/:orgId/documents/:docId/workflows/start`
-  - `POST /organizations/:orgId/workflows/:id/steps/:stepId/approve`
-  - `POST /organizations/:orgId/workflows/:id/steps/:stepId/reject`
-  - `POST /organizations/:orgId/workflows/:id/steps/:stepId/delegate`
-  - `GET /organizations/:orgId/workflows/pending` (meus pendentes)
-- Scheduled task para verificar SLA e escalar
+- ✅ Modelo `ApprovalPolicy` (equivalente a WorkflowTemplate):
+  - Nome, descrição, status ativo/inativo
+  - Triggers automáticos configuráveis (pastas, tipos de documento)
+  - Três níveis de aprovação: Revisor, Aprovador, Responsável
+  - Cada nível com múltiplos membros possíveis
+- ✅ Modelo `ApprovalPolicyRole` para papéis de aprovação
+- ✅ Modelo `ApprovalInstance` (equivalente a WorkflowInstance):
+  - Vinculação com documento e política
+  - Status completo (pending, in_progress, approved, rejected, cancelled)
+  - Rastreamento de etapas e responsáveis
+- ✅ Modelo `ApprovalAction` para histórico de ações:
+  - Ações de aprovação, rejeição e delegação
+  - Comentários e justificativas
+  - Timestamps e rastreamento de autoria
+- ✅ Sistema de eventos via RabbitMQ:
+  - `document.created` → inicia aprovação automática
+  - `approval.action.completed` → notificações
+- ✅ Use Cases completos:
+  - Criar, editar, deletar políticas
+  - Atribuir membros a papéis
+  - Iniciar aprovação (manual e automática)
+  - Aprovar, rejeitar, delegar
+  - Listar aprovações pendentes
+- ✅ Endpoints REST completos:
+  - CRUD de políticas
+  - Gestão de papéis e membros
+  - Ações de aprovação
+  - Listagem de pendências
+- ✅ Testes unitários completos para todos os use cases
+- ✅ Permissões granulares (`approval-policies.*`, `approvals.*`)
 
 **Frontend**:
 
-- Interface de criação de workflow templates (drag-and-drop de etapas)
-- Modal de iniciar workflow ao fazer upload
-- Dashboard de workflows pendentes por usuário
-- Visualização de status do workflow (timeline com etapas)
-- Botões de ação (Aprovar, Rejeitar, Delegar) no documento
-- Notificações push de novas aprovações pendentes
-- Hooks: `useWorkflowTemplates`, `useStartWorkflow`, `useApproveStep`, `usePendingWorkflows`
+- ✅ Página de gestão de políticas (`/settings/workflows`)
+- ✅ Formulários de criação e edição de políticas
+- ✅ Configuração de triggers (pastas, tipos de documento)
+- ✅ Atribuição de membros a cada papel
+- ✅ Dashboard de aprovações pendentes
+- ✅ Interface de aprovação no painel do documento
+- ✅ Timeline de status da aprovação
+- ✅ Botões de ação (Aprovar, Rejeitar, Delegar)
+- ✅ Notificações in-app para aprovações pendentes
+- ✅ Hooks React Query completos:
+  - `useListApprovalPoliciesQuery`
+  - `useCreateApprovalPolicyMutation`
+  - `useUpdateApprovalPolicyMutation`
+  - `useListPendingApprovalsQuery`
+  - `useApproveActionMutation`
+  - `useRejectActionMutation`
+  - `useDelegateActionMutation`
 
 #### Casos de Uso Principais
 
-1. **Aprovação de Contrato**: Jurídico revisa → CFO aprova → CEO assina (sequencial)
-2. **Proposta Comercial**: Comercial cria → Técnico + Financeiro aprovam em paralelo → Gerente libera
-3. **Documento RH**: RH envia → Gestor aprova → Arquivado automaticamente
+1. **Aprovação de Contrato**: Jurídico revisa → CFO aprova → CEO assina (sequencial) ✅
+2. **Proposta Comercial**: Comercial cria → Financeiro aprova → Diretoria aprova ✅
+3. **Documento RH**: RH envia → Gestor aprova → Arquivado automaticamente ✅
 
-#### Riscos e Considerações
+#### Melhorias Futuras
 
-- Complexidade alta, pode levar 1+ mês de desenvolvimento
-- Workflows mal configurados podem travar documentos indefinidamente
-- Ausências (férias, demissões) precisam ser tratadas com delegação automática
-- Interface de criação de workflows precisa ser intuitiva (considerar builder visual)
-- Integração futura com assinatura eletrônica
+- Aprovações paralelas (múltiplos aprovadores simultâneos)
+- SLA e escalação automática
+- Builder visual drag-and-drop para criação de workflows
+- Integração com assinatura eletrônica
+- Notificações por email (atualmente apenas in-app)
+- Analytics de tempo médio de aprovação
 
 ---
 
@@ -1177,9 +1194,9 @@ Facilita backup, migração, e compartilhamento de múltiplos documentos. Featur
 ### Fase 3 - Automação (Q3 2024)
 
 9. **Templates de Documentos** (1 semana) - Reduz trabalho repetitivo
-10. **Workflows de Aprovação** (4+ semanas) - Feature complexa mas valiosa
+10. ✅ **Workflows de Aprovação** (4+ semanas) - Feature complexa mas valiosa - **CONCLUÍDO**
 
-**Resultado**: Automação que economiza horas em ~5 semanas
+**Resultado**: Automação que economiza horas em ~5 semanas (1 feature já concluída)
 
 ### Fase 4 - Diferenciação (Q4 2024)
 

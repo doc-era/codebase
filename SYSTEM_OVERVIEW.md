@@ -226,7 +226,88 @@ Além de extrair o texto, o sistema também identifica automaticamente datas imp
 
 **Valor de Negócio**: Transforme documentos físicos escaneados em conteúdo pesquisável. Economize horas de trabalho manual procurando informações em pilhas de documentos. Encontre qualquer informação em segundos, mesmo que esteja dentro de um PDF escaneado de 100 páginas. Nunca mais perca um prazo importante - o sistema identifica e sugere datas automaticamente.
 
-### 12. Dashboard Administrativo
+### 12. Sistema de Aprovações e Workflows
+
+Sistema completo de aprovações de documentos com workflows configuráveis:
+
+- **Políticas de Aprovação Customizáveis**: Crie regras que definem quando e como documentos devem ser aprovados
+- **Triggers Automáticos**: Aprovações iniciadas automaticamente baseadas em regras (tipo de documento, pasta, etc.)
+- **Múltiplos Níveis de Aprovação**: Configure múltiplos papéis aprovadores (Revisor, Aprovador, Responsável)
+  - Cada nível pode ter múltiplos membros
+  - Ordem sequencial de aprovação
+  - Controle de quem pode aprovar em cada etapa
+- **Filtros Avançados**: Políticas se aplicam baseadas em:
+  - Pastas específicas
+  - Tipos de documento
+  - Qualquer combinação de critérios
+- **Notificações Automáticas**: Sistema envia notificações quando:
+  - Nova aprovação é solicitada
+  - Aprovação é concedida ou rejeitada
+  - Workflow é concluído
+- **Histórico Completo**: Rastreamento de todas as ações de aprovação
+  - Quem aprovou/rejeitou
+  - Quando e por quê
+  - Comentários em cada etapa
+- **Delegação**: Responsáveis podem delegar aprovações para outros membros
+- **Gestão de Políticas**: Interface completa para criar, editar e gerenciar políticas
+  - Ativar/desativar políticas
+  - Visualizar histórico de uso
+  - Configuração granular de permissões
+
+**Como Funciona**:
+
+1. **Criar Política**: Administrador cria uma política de aprovação definindo:
+   - Nome e descrição
+   - Filtros (pastas, tipos de documento)
+   - Papéis aprovadores (Revisor → Aprovador → Responsável)
+   - Membros em cada papel
+   - Se será ativada automaticamente ou manualmente
+
+2. **Upload de Documento**: Quando um documento é criado:
+   - Sistema verifica políticas aplicáveis
+   - Se houver política com trigger automático, inicia aprovação automaticamente
+   - Caso contrário, aprovação pode ser iniciada manualmente
+
+3. **Fluxo de Aprovação**: Documento passa por cada nível:
+   - Revisor analisa e aprova/rejeita
+   - Após aprovação do revisor, vai para Aprovador
+   - Após aprovação do aprovador, vai para Responsável
+   - Cada membro pode adicionar comentários
+
+4. **Ações Disponíveis**:
+   - **Aprovar**: Avança documento para próximo nível
+   - **Rejeitar**: Bloqueia workflow com justificativa
+   - **Delegar**: Transfere responsabilidade para outro membro
+
+5. **Notificações**: Todos os envolvidos recebem notificações in-app
+   - Quando têm nova aprovação pendente
+   - Quando workflow em que participam é atualizado
+   - Quando workflow é concluído
+
+6. **Monitoramento**: Interface mostra:
+   - Status atual de cada aprovação
+   - Quem já aprovou
+   - Quem está pendente
+   - Histórico completo de ações
+
+**Exemplo Prático**: Empresa configura política "Contratos acima de R$ 10.000" que requer aprovação de Jurídico (revisor), CFO (aprovador) e CEO (responsável). Ao fazer upload de contrato na pasta "Contratos/Alto Valor", o sistema automaticamente:
+
+1. Notifica equipe jurídica para revisão
+2. Após aprovação do jurídico, notifica CFO
+3. Após aprovação do CFO, notifica CEO
+4. CEO aprova e documento é marcado como aprovado
+5. Todos recebem notificação de conclusão
+
+**Casos de Uso Comuns**:
+
+- **Contratos Comerciais**: Vendas cria → Jurídico revisa → Financeiro aprova → Diretoria assina
+- **Documentos Financeiros**: Solicitante envia → Gestor aprova → Financeiro processa
+- **Políticas Internas**: RH propõe → Jurídico revisa → Diretoria aprova
+- **Documentos de Compliance**: Área técnica cria → Compliance revisa → Diretoria homologa
+
+**Valor de Negócio**: Automatiza processos de aprovação que antes eram feitos por email ou papel. Elimina gargalos, aumenta rastreabilidade e transparência. Garante que documentos importantes passem pelas pessoas certas antes de serem finalizados. Essencial para compliance, auditoria e controle de qualidade. Reduz drasticamente o tempo de ciclo de aprovação e elimina documentos "esquecidos".
+
+### 13. Dashboard Administrativo
 
 Painel completo para gestão do sistema:
 
@@ -385,11 +466,11 @@ Que precisam compartilhar informações de forma controlada entre áreas.
 O sistema está em constante evolução. Futuras funcionalidades planejadas incluem:
 
 - **Assinatura Eletrônica**: Assine documentos diretamente na plataforma
-- **Workflows Personalizados**: Aprove documentos em fluxos configuráveis
 - **Integrações**: Conecte com ferramentas que sua empresa já usa
 - **Mobile Apps**: Acesso completo via aplicativos nativos
 - **BI e Analytics**: Relatórios e dashboards customizáveis
 - **API Pública**: Integre com sistemas próprios
+- **Lembretes Avançados**: Configuração de lembretes recorrentes e integrações com calendários
 - **Sistema de Comentários Aprimorado**:
   - ✅ Comentários e threads de discussão
   - ✅ Menções (@) com autocomplete
