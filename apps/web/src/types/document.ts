@@ -95,6 +95,7 @@ export interface CreateDocumentData {
   description?: string;
   folderId?: string;
   departmentIds?: string[];
+  documentTypeIds?: string[];
   storageFileId?: string;
   dates?: Array<{ label: string; date: string }>;
 }
@@ -190,4 +191,36 @@ export interface SearchDocumentsParams {
   departmentIds?: string[];
   page?: number;
   limit?: number;
+}
+
+export interface DocumentType {
+  id: string;
+  organizationId: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentDocumentType {
+  id: string;
+  documentId: string;
+  documentTypeId: string;
+  assignedAt: string;
+  assignedByMember: {
+    id: string;
+    name: string;
+  };
+  documentType: DocumentType;
+}
+
+export interface CreateDocumentTypeDto {
+  name: string;
+}
+
+export interface UpdateDocumentTypeDto {
+  name?: string;
+}
+
+export interface AssignDocumentTypesDto {
+  documentTypeIds: string[];
 }

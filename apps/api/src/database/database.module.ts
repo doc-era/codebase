@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, OnModuleDestroy } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
 import User from './models/user.model';
 import Admin from './models/admin.model';
@@ -35,6 +35,17 @@ import OcrUsageRecord from './models/ocr-usage-record.model';
 import Notification from './models/notification.model';
 import SuggestedDocumentDate from './models/suggested-document-date.model';
 import DocumentComment from './models/document-comment.model';
+import OrganizationRole from './models/organization-role.model';
+import OrganizationMemberRole from './models/organization-member-role.model';
+import ApprovalPolicy from './models/approval-policy.model';
+import ApprovalPolicyStep from './models/approval-policy-step.model';
+import ApprovalWorkflowStep from './models/approval-workflow-step.model';
+import ApprovalWorkflow from './models/approval-workflow.model';
+import ApprovalAction from './models/approval-action.model';
+import { Sequelize } from 'sequelize-typescript';
+import { DocumentType } from './models/document-type.model';
+import { DocumentDocumentType } from './models/document-document-type.model';
+import ApprovalPolicyDocumentType from './models/approval-policy-document-type.model';
 
 @Module({
   imports: [
@@ -106,6 +117,16 @@ import DocumentComment from './models/document-comment.model';
             Notification,
             SuggestedDocumentDate,
             DocumentComment,
+            OrganizationRole,
+            OrganizationMemberRole,
+            ApprovalPolicy,
+            ApprovalPolicyStep,
+            ApprovalWorkflow,
+            ApprovalWorkflowStep,
+            ApprovalAction,
+            DocumentType,
+            DocumentDocumentType,
+            ApprovalPolicyDocumentType,
           ],
           synchronize: true,
         };
@@ -114,4 +135,10 @@ import DocumentComment from './models/document-comment.model';
     }),
   ],
 })
-export class DatabaseModule {}
+export class DatabaseModule implements OnModuleDestroy {
+  constructor(private readonly sequelize: Sequelize) {}
+
+  async onModuleDestroy() {
+    await this.sequelize.close();
+  }
+}

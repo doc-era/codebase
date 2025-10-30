@@ -10,7 +10,10 @@ const common = {
   clearMocks: true,
   watchPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/results/'],
   setupFiles: ['<rootDir>/tests/jest/setupEnv.ts'],
-  setupFilesAfterEnv: ['jest-extended/all'],
+  setupFilesAfterEnv: [
+    'jest-extended/all',
+    '<rootDir>/tests/jest/setupAfterEnv.ts',
+  ],
 };
 
 const unit = {
@@ -26,7 +29,7 @@ const integration = {
 };
 
 module.exports = {
-  workerIdleMemoryLimit: '1500mb',
+  workerIdleMemoryLimit: '3000mb',
   collectCoverage: false,
   collectCoverageFrom: ['src/**/*.{js,ts}'],
   coverageDirectory: '<rootDir>/results/html-reports/coverage',

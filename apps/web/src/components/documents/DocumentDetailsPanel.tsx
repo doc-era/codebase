@@ -19,6 +19,7 @@ import {
   AlertCircle,
   Clock,
   MessageSquare,
+  PlayCircle,
 } from "lucide-react";
 import { TreeNode } from "@/types/document";
 import { Badge } from "@/components/ui/badge";
@@ -74,6 +75,14 @@ import {
 } from "@/lib/baseUtils";
 import { OrganizationPermissionGuard } from "../guards/OrganizationPermissionGuard";
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
+import { WorkflowsFeatureGate } from "../workflows/WorkflowsFeatureGate";
+import { useDocumentWorkflowsQuery } from "@/hooks/api/workflows/approvals/use-document-workflows.query";
+import { ApprovalWorkflowCard } from "../workflows/approvals/ApprovalWorkflowCard";
+import { InitiateApprovalDialog } from "../workflows/approvals/InitiateApprovalDialog";
+import { useDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-document-types.query";
+import { DocumentTypesBadges } from "./document-types/DocumentTypesBadges";
+import { AssignDocumentTypesDialog } from "./document-types/AssignDocumentTypesDialog";
+import { Tag } from "lucide-react";
 
 interface DocumentDetailsPanelProps {
   selectedNode: TreeNode | null;
@@ -111,6 +120,8 @@ export function DocumentDetailsPanel({
   } | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string>("");
   const [currentMemberId, setCurrentMemberId] = useState<string>("");
+  const [initiateApprovalOpen, setInitiateApprovalOpen] = useState(false);
+  const [assignTypesOpen, setAssignTypesOpen] = useState(false);
 
   // Get current user ID from localStorage
   useEffect(() => {
@@ -157,6 +168,19 @@ export function DocumentDetailsPanel({
       organizationId: orgId as string,
       documentId: selectedNode?.id || "",
       enabled: selectedNode?.type === "document",
+    });
+
+  const { data: workflowsData, isLoading: isLoadingWorkflows } =
+    useDocumentWorkflowsQuery({
+      orgId: orgId as string,
+      documentId: selectedNode?.id || "",
+      enabled: selectedNode?.type === "document",
+    });
+
+  const { data: documentTypesData, isLoading: isLoadingDocumentTypes } =
+    useDocumentTypesQuery({
+      organizationId: orgId as string,
+      documentId: selectedNode?.id || "",
     });
 
   const downloadMutation = useDownloadFileMutation();
@@ -284,6 +308,19 @@ export function DocumentDetailsPanel({
         <div className="flex gap-2 flex-wrap">
           {selectedNode.type === "document" && (
             <>
+              <WorkflowsFeatureGate orgId={orgId as string}>
+                <OrganizationPermissionGuard permission="approvals.initiate">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setInitiateApprovalOpen(true)}
+                  >
+                    <CheckCircle2 className="h-4 w-4 mr-2" />
+                    Iniciar Aprovação
+                  </Button>
+                </OrganizationPermissionGuard>
+              </WorkflowsFeatureGate>
+
               <OrganizationPermissionGuard permission="comments.view">
                 <Button
                   size="sm"
@@ -371,6 +408,103 @@ export function DocumentDetailsPanel({
           )}
         </CardContent>
       </Card>
+
+      {/* Document Types - only for documents */}
+      {selectedNode.type === "document" && (
+        <OrganizationPermissionGuard permission="document-types.read">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Tag className="h-4 w-4" />
+                  Tipos
+                </CardTitle>
+                <OrganizationPermissionGuard permission="document-types.update">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAssignTypesOpen(true)}
+                  >
+                    Gerenciar Tipos
+                  </Button>
+                </OrganizationPermissionGuard>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoadingDocumentTypes ? (
+                <Skeleton className="h-6 w-full" />
+              ) : documentTypesData &&
+                documentTypesData.documentTypes.length > 0 ? (
+                <DocumentTypesBadges
+                  documentTypes={documentTypesData.documentTypes}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Nenhum tipo atribuído a este documento
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </OrganizationPermissionGuard>
+      )}
+
+      {/* Document Types Dialog */}
+      {selectedNode.type === "document" && (
+        <AssignDocumentTypesDialog
+          organizationId={orgId as string}
+          documentId={selectedNode.id}
+          documentName={selectedNode.name}
+          open={assignTypesOpen}
+          onOpenChange={setAssignTypesOpen}
+        />
+      )}
+
+      {/* Approval Workflows - only for documents */}
+      {selectedNode.type === "document" && (
+        <WorkflowsFeatureGate orgId={orgId as string}>
+          <OrganizationPermissionGuard permission="approvals.view">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Aprovações
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {isLoadingWorkflows && (
+                  <div className="space-y-3">
+                    {[1, 2].map((i) => (
+                      <Skeleton key={i} className="h-20 w-full" />
+                    ))}
+                  </div>
+                )}
+
+                {!isLoadingWorkflows &&
+                  (!workflowsData || workflowsData.length === 0) && (
+                    <p className="text-sm text-muted-foreground">
+                      Nenhum workflow de aprovação encontrado para este
+                      documento.
+                    </p>
+                  )}
+
+                {!isLoadingWorkflows &&
+                  workflowsData &&
+                  workflowsData.length > 0 && (
+                    <div className="space-y-3">
+                      {workflowsData.map((workflow) => (
+                        <ApprovalWorkflowCard
+                          key={workflow.id}
+                          workflow={workflow}
+                          orgId={orgId as string}
+                        />
+                      ))}
+                    </div>
+                  )}
+              </CardContent>
+            </Card>
+          </OrganizationPermissionGuard>
+        </WorkflowsFeatureGate>
+      )}
 
       {/* Suggested Dates - only for documents */}
       {selectedNode.type === "document" && (
@@ -1024,6 +1158,23 @@ export function DocumentDetailsPanel({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Initiate Approval Dialog */}
+      {selectedNode.type === "document" && (
+        <InitiateApprovalDialog
+          open={initiateApprovalOpen}
+          onOpenChange={setInitiateApprovalOpen}
+          organizationId={orgId as string}
+          documentId={selectedNode.id}
+          documentName={selectedNode.name}
+          trigger={
+            <Button>
+              <PlayCircle className="mr-2" size={16} />
+              Iniciar Aprovação
+            </Button>
+          }
+        />
+      )}
 
       {/* Comments Sidebar */}
       {selectedNode.type === "document" && showCommentsSidebar && (

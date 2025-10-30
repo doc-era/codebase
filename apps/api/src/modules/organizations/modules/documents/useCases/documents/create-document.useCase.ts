@@ -15,6 +15,8 @@ import DocumentDate from '../../../../../../database/models/document-date.model'
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
+import { DocumentType } from '../../../../../../database/models/document-type.model';
+import { DocumentDocumentType } from '../../../../../../database/models/document-document-type.model';
 import { DocumentVersionCreatedPublisher } from '../../events/documentVersionCreated.publisher';
 import { DocumentCreatedPublisher } from '../../events/documentCreated.publisher';
 
@@ -24,6 +26,7 @@ type Params = {
   description?: string;
   folderId?: string;
   departmentIds?: string[];
+  documentTypeIds?: string[];
   storageFileId?: string;
   dates?: Array<{ label: string; date: string }>;
   createdByUserId: string;
@@ -63,6 +66,10 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
     private readonly storageFileModel: typeof StorageFile,
     @InjectModel(DocumentDate)
     private readonly documentDateModel: typeof DocumentDate,
+    @InjectModel(DocumentType)
+    private readonly documentTypeModel: typeof DocumentType,
+    @InjectModel(DocumentDocumentType)
+    private readonly documentDocumentTypeModel: typeof DocumentDocumentType,
     private readonly sequelize: Sequelize,
     private readonly documentVersionCreatedPublisher: DocumentVersionCreatedPublisher,
     private readonly documentCreatedPublisher: DocumentCreatedPublisher,
@@ -84,6 +91,7 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
       description,
       folderId,
       departmentIds,
+      documentTypeIds,
       storageFileId,
       dates,
       createdByUserId,
@@ -113,6 +121,16 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
       }
     }
 
+    // Get member for document type assignment
+    const member = await this.memberModel.findOne({
+      where: { userId: createdByUserId, organizationId },
+      transaction,
+    });
+
+    if (!member) {
+      throw new NotFoundException('Membro não encontrado');
+    }
+
     // Validate departments if provided
     let departments: OrganizationDepartment[] = [];
     if (departmentIds && departmentIds.length > 0) {
@@ -123,6 +141,20 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
 
       if (departments.length !== departmentIds.length) {
         throw new BadRequestException('Um ou mais departamentos inválidos');
+      }
+    }
+
+    // Validate document types if provided
+    if (documentTypeIds && documentTypeIds.length > 0) {
+      const documentTypes = await this.documentTypeModel.findAll({
+        where: { id: documentTypeIds, organizationId },
+        transaction,
+      });
+
+      if (documentTypes.length !== documentTypeIds.length) {
+        throw new BadRequestException(
+          'Um ou mais tipos de documento são inválidos',
+        );
       }
     }
 
@@ -149,6 +181,21 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
     // Associate departments if provided
     if (departments.length > 0) {
       await document.$set('departments', departments, { transaction });
+    }
+
+    // Associate document types if provided
+    if (documentTypeIds && documentTypeIds.length > 0) {
+      for (const typeId of documentTypeIds) {
+        await this.documentDocumentTypeModel.create(
+          {
+            documentId: document.id,
+            documentTypeId: typeId,
+            assignedAt: new Date(),
+            assignedByMemberId: member.id,
+          },
+          { transaction },
+        );
+      }
     }
 
     // Create first version if storage file provided

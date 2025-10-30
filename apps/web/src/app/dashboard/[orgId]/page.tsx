@@ -14,6 +14,8 @@ import { ImportantDatesCalendar } from "@/components/dashboard/ImportantDatesCal
 import { useDashboardStatsQuery } from "@/hooks/api/dashboard/use-dashboard-stats.query";
 import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
 import { formatBytes } from "@/lib/baseUtils";
+import { WorkflowsFeatureGate } from "@/components/workflows/WorkflowsFeatureGate";
+import { PendingApprovalsCard } from "@/components/dashboard/PendingApprovalsCard";
 
 export default function DashboardPage() {
   const { orgId } = useParams();
@@ -72,6 +74,9 @@ export default function DashboardPage() {
       <div className="grid gap-4 @[900px]:grid-cols-2">
         {/* Coluna Esquerda */}
         <div className="space-y-4">
+          <WorkflowsFeatureGate orgId={orgId as string}>
+            <PendingApprovalsCard />
+          </WorkflowsFeatureGate>
           <OverdueDatesCard />
           <UpcomingDatesCard />
           <RecentActivitiesCard />
