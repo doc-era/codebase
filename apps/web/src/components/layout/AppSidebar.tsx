@@ -9,6 +9,7 @@ import {
   Users,
   Trash2,
   CheckCircle2,
+  Shield,
 } from "lucide-react";
 import {
   Sidebar,
@@ -58,6 +59,12 @@ const navItems = [
     icon: Trash2,
     href: (orgId: string) => `/dashboard/${orgId}/trash`,
     permission: "documents.view",
+  },
+  {
+    title: "Auditoria",
+    icon: Shield,
+    href: (orgId: string) => `/dashboard/${orgId}/audit`,
+    permission: "audit.view",
   },
   {
     title: "Configurações",

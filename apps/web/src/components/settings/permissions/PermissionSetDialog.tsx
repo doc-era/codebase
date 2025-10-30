@@ -32,6 +32,11 @@ const ACTION_TRANSLATIONS: Record<string, string> = {
   create: "Criar",
   delete: "Deletar",
   update: "Atualizar",
+  download: "Baixar",
+  export: "Exportar",
+  read: "Ler",
+  "security_alerts.view": "Visualizar Alertas",
+  "security_alerts.resolve": "Resolver Alertas",
 };
 
 const translateAction = (action: string): string => {
