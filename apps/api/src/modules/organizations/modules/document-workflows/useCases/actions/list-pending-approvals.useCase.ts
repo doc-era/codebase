@@ -102,14 +102,7 @@ export class ListPendingApprovalsUseCase implements IUseCase<Params, Response> {
 
     const memberRoleIds = member.roles?.map((role) => role.id) || [];
 
-    console.log('[ListPendingApprovals] Member:', {
-      memberId: member.id,
-      roleIds: memberRoleIds,
-      rolesCount: memberRoleIds.length,
-    });
-
     if (memberRoleIds.length === 0) {
-      console.log('[ListPendingApprovals] Member has no roles');
       return {
         workflows: [],
         pagination: { page, limit, total: 0, totalPages: 0 },
@@ -118,14 +111,6 @@ export class ListPendingApprovalsUseCase implements IUseCase<Params, Response> {
 
     // Find pending workflow steps where member has required role
     // and hasn't already taken action
-    console.log(
-      '[ListPendingApprovals] Searching for pending steps with query:',
-      {
-        roleIds: memberRoleIds,
-        sqlFragment: `approver_role_ids ?| ARRAY[${memberRoleIds.map((id) => `'${id}'`).join(', ')}]`,
-      },
-    );
-
     const pendingSteps = await this.approvalWorkflowStepModel.findAll({
       where: {
         status: ApprovalWorkflowStepStatus.PENDING,
@@ -180,25 +165,10 @@ export class ListPendingApprovalsUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
-    console.log('[ListPendingApprovals] Found pending steps:', {
-      count: pendingSteps.length,
-      steps: pendingSteps.map((s) => ({
-        id: s.id,
-        stepName: s.stepName,
-        approverRoleIds: s.approverRoleIds,
-        workflowId: s.workflow?.id,
-        actionsCount: s.actions?.length || 0,
-      })),
-    });
-
     // Filter out steps where member already took action
     const stepsWithoutAction = pendingSteps.filter(
       (step) => step.actions.length === 0,
     );
-
-    console.log('[ListPendingApprovals] Steps without member action:', {
-      count: stepsWithoutAction.length,
-    });
 
     // Get unique workflows
     const uniqueWorkflows = Array.from(
@@ -208,15 +178,6 @@ export class ListPendingApprovalsUseCase implements IUseCase<Params, Response> {
         (s) => s.workflow.id === workflowId,
       )!;
       return step.workflow;
-    });
-
-    console.log('[ListPendingApprovals] Unique workflows found:', {
-      count: uniqueWorkflows.length,
-      workflows: uniqueWorkflows.map((w) => ({
-        id: w.id,
-        status: w.status,
-        documentName: w.document?.name,
-      })),
     });
 
     // Apply pagination

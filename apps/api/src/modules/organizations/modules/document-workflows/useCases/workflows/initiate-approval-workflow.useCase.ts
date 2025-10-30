@@ -183,16 +183,6 @@ export class InitiateApprovalWorkflowUseCase
 
     // Create workflow steps
     const now = new Date();
-    console.log('[InitiateApprovalWorkflow] Creating workflow steps:', {
-      workflowId: workflow.id,
-      stepsCount: sortedSteps.length,
-      steps: sortedSteps.map((s) => ({
-        stepOrder: s.stepOrder,
-        stepName: s.stepName,
-        approverRoleIds: s.approverRoleIds,
-      })),
-    });
-
     const workflowSteps = await Promise.all(
       sortedSteps.map(async (step) => {
         // Calculate due date based on SLA
@@ -202,7 +192,7 @@ export class InitiateApprovalWorkflowUseCase
           dueAt.setHours(dueAt.getHours() + step.slaHours);
         }
 
-        const createdStep = await this.approvalWorkflowStepModel.create(
+        return this.approvalWorkflowStepModel.create(
           {
             approvalWorkflowId: workflow.id,
             approvalPolicyStepId: step.id,
@@ -217,15 +207,6 @@ export class InitiateApprovalWorkflowUseCase
           },
           { transaction },
         );
-
-        console.log('[InitiateApprovalWorkflow] Created step:', {
-          id: createdStep.id,
-          stepName: createdStep.stepName,
-          approverRoleIds: createdStep.approverRoleIds,
-          status: createdStep.status,
-        });
-
-        return createdStep;
       }),
     );
 

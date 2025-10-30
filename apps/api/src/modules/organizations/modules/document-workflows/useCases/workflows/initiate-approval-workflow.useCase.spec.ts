@@ -7,6 +7,8 @@ import { createOrganization } from '../../../../../../../tests/factories/organiz
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { createDocument } from '../../../../../../../tests/factories/document.factory';
+import { createDocumentVersion } from '../../../../../../../tests/factories/documentVersion.factory';
+import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
 import { createApprovalPolicyStep } from '../../../../../../../tests/factories/approval-policy-step.factory';
 import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
@@ -56,6 +58,20 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           createdByUserId: user.id,
         },
       });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: org.id,
+          uploadedBy: user.id,
+        },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
+        },
+      });
       const role1 = await createOrganizationRole({
         data: {
           organizationId: org.id,
@@ -103,6 +119,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       // Act
       const result = await useCase.execute({
         documentId: document.id,
+        documentVersionId: documentVersion.id,
         policyId: policy.id,
         organizationId: org.id,
         userId: user.id,
@@ -112,6 +129,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
       expect(result.documentId).toBe(document.id);
+      expect(result.documentVersionId).toBe(documentVersion.id);
       expect(result.approvalPolicyId).toBe(policy.id);
       expect(result.status).toBe(ApprovalWorkflowStatus.IN_PROGRESS);
       expect(result.currentStepOrder).toBe(1);
@@ -154,6 +172,20 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           createdByUserId: user.id,
         },
       });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: org.id,
+          uploadedBy: user.id,
+        },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
+        },
+      });
       const policy = await createApprovalPolicy({
         data: {
           organizationId: org.id,
@@ -168,6 +200,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await expect(
         useCase.execute({
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           policyId: policy.id,
           organizationId: org.id,
           userId: nonExistentUserId,
@@ -176,6 +209,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await expect(
         useCase.execute({
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           policyId: policy.id,
           organizationId: org.id,
           userId: nonExistentUserId,
@@ -204,9 +238,11 @@ describe('InitiateApprovalWorkflowUseCase', () => {
 
       // Act & Assert
       const nonExistentDocId = '00000000-0000-0000-0000-000000000000';
+      const nonExistentVersionId = '00000000-0000-0000-0000-000000000001';
       await expect(
         useCase.execute({
           documentId: nonExistentDocId,
+          documentVersionId: nonExistentVersionId,
           policyId: policy.id,
           organizationId: org.id,
           userId: user.id,
@@ -215,6 +251,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await expect(
         useCase.execute({
           documentId: nonExistentDocId,
+          documentVersionId: nonExistentVersionId,
           policyId: policy.id,
           organizationId: org.id,
           userId: user.id,
@@ -236,6 +273,20 @@ describe('InitiateApprovalWorkflowUseCase', () => {
         data: {
           organizationId: org.id,
           createdByUserId: user.id,
+        },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: org.id,
+          uploadedBy: user.id,
+        },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
         },
       });
       const policy = await createApprovalPolicy({
@@ -261,6 +312,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await createApprovalWorkflow({
         data: {
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           approvalPolicyId: policy.id,
           status: ApprovalWorkflowStatus.IN_PROGRESS,
           currentStepOrder: 1,
@@ -272,6 +324,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await expect(
         useCase.execute({
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           policyId: policy.id,
           organizationId: org.id,
           userId: user.id,
@@ -280,12 +333,13 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await expect(
         useCase.execute({
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           policyId: policy.id,
           organizationId: org.id,
           userId: user.id,
         }),
       ).rejects.toThrow(
-        'Este documento já possui um workflow de aprovação ativo',
+        'Esta versão do documento já possui um workflow de aprovação ativo',
       );
     });
 
@@ -303,6 +357,28 @@ describe('InitiateApprovalWorkflowUseCase', () => {
         data: {
           organizationId: org.id,
           createdByUserId: user.id,
+        },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: org.id,
+          uploadedBy: user.id,
+        },
+      });
+      const documentVersion1 = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
+        },
+      });
+      const documentVersion2 = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 2,
         },
       });
       const role = await createOrganizationRole({
@@ -330,10 +406,11 @@ describe('InitiateApprovalWorkflowUseCase', () => {
         },
       });
 
-      // Create a completed workflow
+      // Create a completed workflow for version 1
       await createApprovalWorkflow({
         data: {
           documentId: document.id,
+          documentVersionId: documentVersion1.id,
           approvalPolicyId: policy.id,
           status: ApprovalWorkflowStatus.APPROVED,
           currentStepOrder: 1,
@@ -345,6 +422,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       // Act
       const result = await useCase.execute({
         documentId: document.id,
+        documentVersionId: documentVersion2.id,
         policyId: policy.id,
         organizationId: org.id,
         userId: user.id,
@@ -371,12 +449,27 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           createdByUserId: user.id,
         },
       });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: org.id,
+          uploadedBy: user.id,
+        },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
+        },
+      });
 
       // Act & Assert
       const nonExistentPolicyId = '00000000-0000-0000-0000-000000000000';
       await expect(
         useCase.execute({
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           policyId: nonExistentPolicyId,
           organizationId: org.id,
           userId: user.id,
@@ -385,6 +478,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await expect(
         useCase.execute({
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           policyId: nonExistentPolicyId,
           organizationId: org.id,
           userId: user.id,
@@ -406,6 +500,20 @@ describe('InitiateApprovalWorkflowUseCase', () => {
         data: {
           organizationId: org.id,
           createdByUserId: user.id,
+        },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: org.id,
+          uploadedBy: user.id,
+        },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
         },
       });
       const policy = await createApprovalPolicy({
@@ -431,6 +539,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await expect(
         useCase.execute({
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           policyId: policy.id,
           organizationId: org.id,
           userId: user.id,
@@ -439,6 +548,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await expect(
         useCase.execute({
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           policyId: policy.id,
           organizationId: org.id,
           userId: user.id,
@@ -462,6 +572,20 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           createdByUserId: user.id,
         },
       });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: org.id,
+          uploadedBy: user.id,
+        },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
+        },
+      });
       const policy = await createApprovalPolicy({
         data: {
           organizationId: org.id,
@@ -475,6 +599,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await expect(
         useCase.execute({
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           policyId: policy.id,
           organizationId: org.id,
           userId: user.id,
@@ -483,6 +608,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       await expect(
         useCase.execute({
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           policyId: policy.id,
           organizationId: org.id,
           userId: user.id,
@@ -506,6 +632,20 @@ describe('InitiateApprovalWorkflowUseCase', () => {
         data: {
           organizationId: org.id,
           createdByUserId: user.id,
+        },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: org.id,
+          uploadedBy: user.id,
+        },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
         },
       });
       const role = await createOrganizationRole({
@@ -540,6 +680,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       // Act
       const result = await useCase.execute({
         documentId: document.id,
+        documentVersionId: documentVersion.id,
         policyId: policy.id,
         organizationId: org.id,
         userId: user.id,
@@ -580,6 +721,20 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           createdByUserId: user.id,
         },
       });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: org.id,
+          uploadedBy: user.id,
+        },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
+        },
+      });
       const role = await createOrganizationRole({
         data: {
           organizationId: org.id,
@@ -609,6 +764,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       // Act
       const result = await useCase.execute({
         documentId: document.id,
+        documentVersionId: documentVersion.id,
         policyId: policy.id,
         organizationId: org.id,
         userId: user.id,
@@ -632,6 +788,20 @@ describe('InitiateApprovalWorkflowUseCase', () => {
         data: {
           organizationId: org.id,
           createdByUserId: user.id,
+        },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: org.id,
+          uploadedBy: user.id,
+        },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
         },
       });
       const role = await createOrganizationRole({
@@ -683,6 +853,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       // Act
       const result = await useCase.execute({
         documentId: document.id,
+        documentVersionId: documentVersion.id,
         policyId: policy.id,
         organizationId: org.id,
         userId: user.id,

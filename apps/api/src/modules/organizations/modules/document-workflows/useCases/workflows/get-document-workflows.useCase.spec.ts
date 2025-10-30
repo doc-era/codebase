@@ -10,6 +10,8 @@ import { createOrganizationMemberRole } from '../../../../../../../tests/factori
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
 import { createApprovalPolicyStep } from '../../../../../../../tests/factories/approval-policy-step.factory';
 import { createDocument } from '../../../../../../../tests/factories/document.factory';
+import { createDocumentVersion } from '../../../../../../../tests/factories/documentVersion.factory';
+import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
 import { createApprovalWorkflow } from '../../../../../../../tests/factories/approval-workflow.factory';
 import { createApprovalWorkflowStep } from '../../../../../../../tests/factories/approval-workflow-step.factory';
 import { createApprovalAction } from '../../../../../../../tests/factories/approval-action.factory';
@@ -81,9 +83,26 @@ describe('GetDocumentWorkflowsUseCase', () => {
         },
       });
 
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+        },
+      });
+
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
+        },
+      });
+
       const workflow = await createApprovalWorkflow({
         data: {
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           approvalPolicyId: policy.id,
           status: ApprovalWorkflowStatus.IN_PROGRESS,
           currentStepOrder: 1,
@@ -175,9 +194,26 @@ describe('GetDocumentWorkflowsUseCase', () => {
         },
       });
 
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+        },
+      });
+
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
+        },
+      });
+
       const workflow = await createApprovalWorkflow({
         data: {
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           approvalPolicyId: policy.id,
           status: ApprovalWorkflowStatus.APPROVED,
           currentStepOrder: 1,
@@ -267,10 +303,27 @@ describe('GetDocumentWorkflowsUseCase', () => {
         },
       });
 
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+        },
+      });
+
+      const documentVersion1 = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
+        },
+      });
+
       // Create first workflow
       const workflow1 = await createApprovalWorkflow({
         data: {
           documentId: document.id,
+          documentVersionId: documentVersion1.id,
           approvalPolicyId: policy.id,
           status: ApprovalWorkflowStatus.APPROVED,
           currentStepOrder: 1,
@@ -296,10 +349,20 @@ describe('GetDocumentWorkflowsUseCase', () => {
       // Wait a bit to ensure different timestamps
       await new Promise((resolve) => setTimeout(resolve, 10));
 
+      const documentVersion2 = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 2,
+        },
+      });
+
       // Create second workflow (more recent)
       const workflow2 = await createApprovalWorkflow({
         data: {
           documentId: document.id,
+          documentVersionId: documentVersion2.id,
           approvalPolicyId: policy.id,
           status: ApprovalWorkflowStatus.IN_PROGRESS,
           currentStepOrder: 1,
@@ -393,9 +456,26 @@ describe('GetDocumentWorkflowsUseCase', () => {
         },
       });
 
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+        },
+      });
+
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+          versionNumber: 1,
+        },
+      });
+
       const workflow = await createApprovalWorkflow({
         data: {
           documentId: document.id,
+          documentVersionId: documentVersion.id,
           approvalPolicyId: policy.id,
           status: ApprovalWorkflowStatus.IN_PROGRESS,
           currentStepOrder: 1,
