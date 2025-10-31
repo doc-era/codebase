@@ -19,6 +19,8 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
+import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
+import { EventsModule } from '../../../../../events/events.module';
 
 describe('MoveFolderUseCase', () => {
   let module: TestingModule;
@@ -29,7 +31,10 @@ describe('MoveFolderUseCase', () => {
   beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideModule(EventsModule)
+      .useModule(MockEventsModule)
+      .compile();
 
     moveFolderUseCase = module.get<MoveFolderUseCase>(MoveFolderUseCase);
     sequelize = module.get<Sequelize>(Sequelize);

@@ -19,6 +19,7 @@ import { DocumentType } from '../../../../../../database/models/document-type.mo
 import { DocumentDocumentType } from '../../../../../../database/models/document-document-type.model';
 import { DocumentVersionCreatedPublisher } from '../../events/documentVersionCreated.publisher';
 import { DocumentCreatedPublisher } from '../../events/documentCreated.publisher';
+import { RecalculateDocumentDepartmentsPublisher } from '../../events/recalculate-document-departments.publisher';
 
 type Params = {
   organizationId: string;
@@ -73,6 +74,7 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
     private readonly sequelize: Sequelize,
     private readonly documentVersionCreatedPublisher: DocumentVersionCreatedPublisher,
     private readonly documentCreatedPublisher: DocumentCreatedPublisher,
+    private readonly recalculateDocumentDepartmentsPublisher: RecalculateDocumentDepartmentsPublisher,
   ) {}
 
   public async execute(
@@ -175,6 +177,12 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
         documentId: document.id,
         organizationId,
         createdByUserId,
+      });
+
+      // Emit event to recalculate resolved department IDs asynchronously
+      await this.recalculateDocumentDepartmentsPublisher.execute({
+        documentId: document.id,
+        organizationId,
       });
     });
 

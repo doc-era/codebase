@@ -10,6 +10,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import { CheckFolderAccessUseCase } from './check-folder-access.useCase';
+import { RecalculateFolderDepartmentsPublisher } from '../../events/recalculate-folder-departments.publisher';
 
 type Params = {
   folderId: string;
@@ -32,6 +33,7 @@ export class MoveFolderUseCase implements IUseCase<Params, Response> {
     private readonly folderModel: typeof DocumentFolder,
     private readonly checkFolderAccessUseCase: CheckFolderAccessUseCase,
     private readonly sequelize: Sequelize,
+    private readonly recalculateFolderDepartmentsPublisher: RecalculateFolderDepartmentsPublisher,
   ) {}
 
   public async execute(
@@ -129,6 +131,16 @@ export class MoveFolderUseCase implements IUseCase<Params, Response> {
     // Atualizar parentFolderId da pasta
     folder.parentFolderId = targetParentFolderId || null;
     await folder.save({ transaction });
+
+    // Emit event to recalculate resolved department IDs after commit
+    // Propagate to all children since moving changes hierarchy
+    transaction.afterCommit(async () => {
+      await this.recalculateFolderDepartmentsPublisher.execute({
+        folderId: folder.id,
+        organizationId,
+        propagateToChildren: true, // Propagate to entire subtree
+      });
+    });
 
     return {
       id: folder.id,

@@ -11,6 +11,7 @@ import Document from '../../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 import { CheckFolderAccessUseCase } from '../folders/check-folder-access.useCase';
+import { RecalculateDocumentDepartmentsPublisher } from '../../events/recalculate-document-departments.publisher';
 
 type Params = {
   documentId: string;
@@ -36,6 +37,7 @@ export class MoveDocumentUseCase implements IUseCase<Params, Response> {
     private readonly checkDocumentAccessUseCase: CheckDocumentAccessUseCase,
     private readonly checkFolderAccessUseCase: CheckFolderAccessUseCase,
     private readonly sequelize: Sequelize,
+    private readonly recalculateDocumentDepartmentsPublisher: RecalculateDocumentDepartmentsPublisher,
   ) {}
 
   public async execute(
@@ -107,6 +109,14 @@ export class MoveDocumentUseCase implements IUseCase<Params, Response> {
     // Atualizar folderId do documento
     document.folderId = targetFolderId || null;
     await document.save({ transaction });
+
+    // Emit event to recalculate resolved department IDs after commit
+    transaction.afterCommit(async () => {
+      await this.recalculateDocumentDepartmentsPublisher.execute({
+        documentId: document.id,
+        organizationId,
+      });
+    });
 
     return {
       id: document.id,

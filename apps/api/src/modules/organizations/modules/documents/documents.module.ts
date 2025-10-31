@@ -66,6 +66,7 @@ import { GetDashboardChartsUseCase } from './useCases/dashboard/get-dashboard-ch
 
 // Use Cases - Access Control
 import { CheckDocumentAccessUseCase } from './useCases/check-document-access.useCase';
+import { ResolveDepartmentIdsUseCase } from './useCases/resolve-department-ids.useCase';
 
 // Use Cases - Notifications
 import { GetMembersWithDocumentAccessUseCase } from './useCases/get-members-with-document-access.useCase';
@@ -170,10 +171,17 @@ import { ListDocumentTypesByDocumentController } from './controllers/document-ty
 
 // Tasks
 import { CleanupTrashTask } from './tasks/cleanup-trash.task';
+
+// Events
 import { DocumentVersionCreatedPublisher } from './events/documentVersionCreated.publisher';
-import { OrganizationProductsModule } from '../products/products.module';
 import { DocumentCreatedPublisher } from './events/documentCreated.publisher';
 import { CommentCreatedPublisher } from './events/commentCreated.publisher';
+import { RecalculateDocumentDepartmentsPublisher } from './events/recalculate-document-departments.publisher';
+import { RecalculateFolderDepartmentsPublisher } from './events/recalculate-folder-departments.publisher';
+import { RecalculateDocumentDepartmentsListener } from './events/recalculate-document-departments.listener';
+import { RecalculateFolderDepartmentsListener } from './events/recalculate-folder-departments.listener';
+
+import { OrganizationProductsModule } from '../products/products.module';
 
 @Module({
   imports: [
@@ -312,6 +320,7 @@ import { CommentCreatedPublisher } from './events/commentCreated.publisher';
 
     // Access control
     CheckDocumentAccessUseCase,
+    ResolveDepartmentIdsUseCase,
 
     // Notifications
     GetMembersWithDocumentAccessUseCase,
@@ -348,9 +357,17 @@ import { CommentCreatedPublisher } from './events/commentCreated.publisher';
 
     // Tasks
     CleanupTrashTask,
+
+    // Events - Publishers
     DocumentVersionCreatedPublisher,
     DocumentCreatedPublisher,
     CommentCreatedPublisher,
+    RecalculateDocumentDepartmentsPublisher,
+    RecalculateFolderDepartmentsPublisher,
+
+    // Events - Listeners
+    RecalculateDocumentDepartmentsListener,
+    RecalculateFolderDepartmentsListener,
   ],
   exports: [
     CheckDocumentAccessUseCase,
@@ -364,6 +381,9 @@ import { CommentCreatedPublisher } from './events/commentCreated.publisher';
     SendDocumentNotificationsUseCase,
     DocumentVersionCreatedPublisher,
     DocumentCreatedPublisher,
+    RecalculateDocumentDepartmentsPublisher,
+    RecalculateFolderDepartmentsPublisher,
+    ResolveDepartmentIdsUseCase,
   ],
 })
 export class DocumentsModule {}

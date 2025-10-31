@@ -14,6 +14,7 @@ export const buildDocument = ({
     name: data?.name || 'Test Document',
     description: data?.description || 'Test document description',
     createdByUserId: data?.createdByUserId,
+    resolvedDepartmentIds: data?.resolvedDepartmentIds || [],
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: data?.deletedAt || null,

@@ -12,6 +12,8 @@ import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
 import { NotFoundException } from '@nestjs/common';
+import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
+import { EventsModule } from '../../../../../events/events.module';
 
 describe('MoveDocumentUseCase', () => {
   let module: TestingModule;
@@ -22,7 +24,10 @@ describe('MoveDocumentUseCase', () => {
   beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideModule(EventsModule)
+      .useModule(MockEventsModule)
+      .compile();
 
     moveDocumentUseCase = module.get<MoveDocumentUseCase>(MoveDocumentUseCase);
     sequelize = module.get<Sequelize>(Sequelize);

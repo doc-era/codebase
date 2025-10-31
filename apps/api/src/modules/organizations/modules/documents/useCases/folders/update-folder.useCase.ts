@@ -11,6 +11,7 @@ import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import { CheckFolderAccessUseCase } from './check-folder-access.useCase';
+import { RecalculateFolderDepartmentsPublisher } from '../../events/recalculate-folder-departments.publisher';
 
 type Params = {
   folderId: string;
@@ -45,6 +46,7 @@ export class UpdateFolderUseCase implements IUseCase<Params, Response> {
     private readonly departmentModel: typeof OrganizationDepartment,
     private readonly checkFolderAccessUseCase: CheckFolderAccessUseCase,
     private readonly sequelize: Sequelize,
+    private readonly recalculateFolderDepartmentsPublisher: RecalculateFolderDepartmentsPublisher,
   ) {}
 
   public async execute(
@@ -123,6 +125,16 @@ export class UpdateFolderUseCase implements IUseCase<Params, Response> {
         // Remove all departments
         await folder.$set('departments', [], { transaction });
       }
+
+      // Emit event to recalculate resolved department IDs after commit
+      // Propagate to all children since changing folder departments affects them
+      transaction.afterCommit(async () => {
+        await this.recalculateFolderDepartmentsPublisher.execute({
+          folderId: folder.id,
+          organizationId,
+          propagateToChildren: true, // Propagate to entire subtree
+        });
+      });
     }
 
     // Load updated folder with departments

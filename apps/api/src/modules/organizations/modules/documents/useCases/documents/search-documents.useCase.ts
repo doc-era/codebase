@@ -153,32 +153,34 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
       );
     }
 
-    whereConditions[Op.or] = searchConditions;
+    // Apply search conditions
+    if (searchConditions.length > 0) {
+      whereConditions[Op.and] = whereConditions[Op.and] || [];
+      whereConditions[Op.and].push({ [Op.or]: searchConditions });
+    }
 
-    // Apply department access filter
+    // Apply department access filter using resolved_department_ids
     // Rule: User has access if:
-    // 1. Document has NO departments (visible to all in organization), OR
-    // 2. User is member of at least one of the document's departments
+    // 1. resolved_department_ids = [] (visible to all organization members), OR
+    // 2. User is member of at least one of the resolved_department_ids
+    whereConditions[Op.and] = whereConditions[Op.and] || [];
+
     if (userDepartmentIds.length > 0) {
-      whereConditions[Op.and] = literal(`(
-        NOT EXISTS (
-          SELECT 1 FROM "document_departments" 
-          WHERE "document_departments"."document_id" = "Document"."id"
-        )
-        OR EXISTS (
-          SELECT 1 FROM "document_departments"
-          WHERE "document_departments"."document_id" = "Document"."id"
-          AND "document_departments"."department_id" IN (${userDepartmentIds.map((id) => `'${id}'`).join(', ')})
-        )
-      )`);
+      // Use JSONB ?| operator to check if any department ID exists in the array
+      // ?| checks if any of the provided keys exist in the JSONB array
+      const departmentIdsArray = userDepartmentIds
+        .map((id) => `'${id}'`)
+        .join(',');
+      whereConditions[Op.and].push(
+        literal(
+          `("Document"."resolved_department_ids" = '[]'::jsonb OR "Document"."resolved_department_ids" ?| ARRAY[${departmentIdsArray}])`,
+        ),
+      );
     } else {
-      // User has no departments, can only see documents without departments
-      whereConditions[Op.and] = literal(`
-        NOT EXISTS (
-          SELECT 1 FROM "document_departments" 
-          WHERE "document_departments"."document_id" = "Document"."id"
-        )
-      `);
+      // User has no departments, can only see documents without departments (empty array)
+      whereConditions[Op.and].push(
+        literal(`"Document"."resolved_department_ids" = '[]'::jsonb`),
+      );
     }
 
     // Calculate offset

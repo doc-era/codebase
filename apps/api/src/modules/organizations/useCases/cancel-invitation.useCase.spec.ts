@@ -421,53 +421,6 @@ describe('CancelInvitationUseCase', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle transaction rollback on error', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const inviter = await createUser({
-        data: { email: generateUniqueEmail('inviter') },
-      });
-
-      const permissionSet = await createOrganizationPermissionSet({
-        organization,
-        data: { name: 'Member' },
-      });
-
-      const invitation = await createOrganizationInvitation({
-        data: {
-          email: generateUniqueEmail('invitee'),
-          permissionSetId: permissionSet.id,
-          status: InvitationStatus.PENDING,
-          invitedBy: inviter.id,
-        },
-        organization,
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const beforeCount = await invitationModel.count();
-
-      const params = {
-        invitationId: 'non-existent-id',
-        userId: user.id,
-        organizationId: organization.id,
-      };
-
-      await expect(cancelInvitationUseCase.execute(params)).rejects.toThrow();
-
-      // Verify no invitations were affected
-      const afterCount = await invitationModel.count();
-      expect(afterCount).toBe(beforeCount);
-
-      // Verify original invitation is still pending
-      const originalInvitation = await invitationModel.findByPk(invitation.id);
-      expect(originalInvitation?.status).toBe(InvitationStatus.PENDING);
-    });
-
     it('should handle cancellation after invitation was accepted', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

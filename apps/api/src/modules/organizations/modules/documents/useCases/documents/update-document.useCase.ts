@@ -11,6 +11,7 @@ import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import Document from '../../../../../../database/models/document.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
+import { RecalculateDocumentDepartmentsPublisher } from '../../events/recalculate-document-departments.publisher';
 
 type Params = {
   documentId: string;
@@ -45,6 +46,7 @@ export class UpdateDocumentUseCase implements IUseCase<Params, Response> {
     private readonly departmentModel: typeof OrganizationDepartment,
     private readonly checkDocumentAccessUseCase: CheckDocumentAccessUseCase,
     private readonly sequelize: Sequelize,
+    private readonly recalculateDocumentDepartmentsPublisher: RecalculateDocumentDepartmentsPublisher,
   ) {}
 
   public async execute(
@@ -130,6 +132,14 @@ export class UpdateDocumentUseCase implements IUseCase<Params, Response> {
         // Remove all departments
         await document.$set('departments', [], { transaction });
       }
+
+      // Emit event to recalculate resolved department IDs after commit
+      transaction.afterCommit(async () => {
+        await this.recalculateDocumentDepartmentsPublisher.execute({
+          documentId: document.id,
+          organizationId,
+        });
+      });
     }
 
     // Load updated document with departments

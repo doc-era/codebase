@@ -30,6 +30,7 @@ export interface DocumentFolderAttributes {
   name: string;
   description: string | null;
   createdByUserId: string;
+  resolvedDepartmentIds: string[];
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -127,6 +128,18 @@ export class DocumentFolder extends Model<DocumentFolderAttributes> {
   @AllowNull(true)
   @Column({ type: DataType.UUID, field: 'deleted_by_member_id' })
   deletedByMemberId!: string | null;
+
+  /**
+   * Cached array of department IDs that have access to this folder.
+   * - Empty array [] means visible to all organization members
+   * - Calculated automatically via RabbitMQ events
+   * - Should not be modified manually
+   * - May have a delay of a few seconds until calculated
+   */
+  @AllowNull(false)
+  @Default([])
+  @Column({ type: DataType.JSONB, field: 'resolved_department_ids' })
+  resolvedDepartmentIds!: string[];
 
   // Associations
   @BelongsTo(() => Organization)

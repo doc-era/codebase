@@ -22,6 +22,8 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
+import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
+import { EventsModule } from '../../../../../events/events.module';
 
 describe('UpdateDocumentUseCase', () => {
   let module: TestingModule;
@@ -32,7 +34,10 @@ describe('UpdateDocumentUseCase', () => {
   beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideModule(EventsModule)
+      .useModule(MockEventsModule)
+      .compile();
 
     updateDocumentUseCase = module.get<UpdateDocumentUseCase>(
       UpdateDocumentUseCase,

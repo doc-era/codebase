@@ -14,6 +14,7 @@ export const buildDocumentFolder = ({
     name: data?.name || 'Test Folder',
     description: data?.description || 'Test folder description',
     createdByUserId: data?.createdByUserId,
+    resolvedDepartmentIds: data?.resolvedDepartmentIds || [],
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: data?.deletedAt || null,

@@ -16,6 +16,8 @@ import {
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
+import { EventsModule } from '../../../../../events/events.module';
 
 describe('CreateFolderUseCase', () => {
   let module: TestingModule;
@@ -26,7 +28,10 @@ describe('CreateFolderUseCase', () => {
   beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideModule(EventsModule)
+      .useModule(MockEventsModule)
+      .compile();
 
     createFolderUseCase = module.get<CreateFolderUseCase>(CreateFolderUseCase);
     sequelize = module.get<Sequelize>(Sequelize);

@@ -9,6 +9,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
+import { RecalculateFolderDepartmentsPublisher } from '../../events/recalculate-folder-departments.publisher';
 
 type Params = {
   organizationId: string;
@@ -42,12 +43,19 @@ export class CreateFolderUseCase implements IUseCase<Params, Response> {
     @InjectModel(OrganizationDepartment)
     private readonly departmentModel: typeof OrganizationDepartment,
     private readonly sequelize: Sequelize,
+    private readonly recalculateFolderDepartmentsPublisher: RecalculateFolderDepartmentsPublisher,
   ) {}
 
   public async execute(
     params: Params,
     transaction?: Transaction,
   ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const {
       organizationId,
       name,
@@ -57,87 +65,82 @@ export class CreateFolderUseCase implements IUseCase<Params, Response> {
       createdByUserId,
     } = params;
 
-    const shouldCommit = !transaction;
-    const trans = transaction || (await this.sequelize.transaction());
-
-    try {
-      // Validate parent folder if provided
-      if (parentFolderId) {
-        const parentFolder = await this.folderModel.findOne({
-          where: { id: parentFolderId, organizationId },
-          transaction: trans,
-        });
-
-        if (!parentFolder) {
-          throw new NotFoundException('Pasta pai não encontrada');
-        }
-      }
-
-      // Validate departments if provided
-      let departments: OrganizationDepartment[] = [];
-      if (departmentIds && departmentIds.length > 0) {
-        departments = await this.departmentModel.findAll({
-          where: { id: departmentIds, organizationId },
-          transaction: trans,
-        });
-
-        if (departments.length !== departmentIds.length) {
-          throw new BadRequestException('Um ou mais departamentos inválidos');
-        }
-      }
-
-      // Create folder
-      const folder = await this.folderModel.create(
-        {
-          organizationId,
-          parentFolderId: parentFolderId || null,
-          name,
-          description: description || null,
-          createdByUserId,
-        },
-        { transaction: trans },
-      );
-
-      // Associate departments if provided
-      if (departments.length > 0) {
-        await folder.$set('departments', departments, { transaction: trans });
-      }
-
-      // Load departments for response
-      await folder.reload({
-        include: [
-          {
-            model: OrganizationDepartment,
-            as: 'departments',
-            through: { attributes: [] },
-          },
-        ],
-        transaction: trans,
+    // Validate parent folder if provided
+    if (parentFolderId) {
+      const parentFolder = await this.folderModel.findOne({
+        where: { id: parentFolderId, organizationId },
+        transaction,
       });
 
-      if (shouldCommit) {
-        await trans.commit();
+      if (!parentFolder) {
+        throw new NotFoundException('Pasta pai não encontrada');
       }
-
-      return {
-        id: folder.id,
-        organizationId: folder.organizationId,
-        parentFolderId: folder.parentFolderId,
-        name: folder.name,
-        description: folder.description,
-        createdByUserId: folder.createdByUserId,
-        departments: folder.departments.map((dept) => ({
-          id: dept.id,
-          name: dept.name,
-        })),
-        createdAt: folder.createdAt,
-        updatedAt: folder.updatedAt,
-      };
-    } catch (error) {
-      if (shouldCommit) {
-        await trans.rollback();
-      }
-      throw error;
     }
+
+    // Validate departments if provided
+    let departments: OrganizationDepartment[] = [];
+    if (departmentIds && departmentIds.length > 0) {
+      departments = await this.departmentModel.findAll({
+        where: { id: departmentIds, organizationId },
+        transaction,
+      });
+
+      if (departments.length !== departmentIds.length) {
+        throw new BadRequestException('Um ou mais departamentos inválidos');
+      }
+    }
+
+    // Create folder
+    const folder = await this.folderModel.create(
+      {
+        organizationId,
+        parentFolderId: parentFolderId || null,
+        name,
+        description: description || null,
+        createdByUserId,
+      },
+      { transaction },
+    );
+
+    // Associate departments if provided
+    if (departments.length > 0) {
+      await folder.$set('departments', departments, { transaction });
+    }
+
+    // Load departments for response
+    await folder.reload({
+      include: [
+        {
+          model: OrganizationDepartment,
+          as: 'departments',
+          through: { attributes: [] },
+        },
+      ],
+      transaction,
+    });
+
+    // Emit event to recalculate resolved department IDs asynchronously after commit
+    transaction.afterCommit(async () => {
+      await this.recalculateFolderDepartmentsPublisher.execute({
+        folderId: folder.id,
+        organizationId,
+        propagateToChildren: true, // Propagate to all children
+      });
+    });
+
+    return {
+      id: folder.id,
+      organizationId: folder.organizationId,
+      parentFolderId: folder.parentFolderId,
+      name: folder.name,
+      description: folder.description,
+      createdByUserId: folder.createdByUserId,
+      departments: folder.departments.map((dept) => ({
+        id: dept.id,
+        name: dept.name,
+      })),
+      createdAt: folder.createdAt,
+      updatedAt: folder.updatedAt,
+    };
   }
 }
