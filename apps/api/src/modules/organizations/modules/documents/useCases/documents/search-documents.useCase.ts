@@ -11,6 +11,7 @@ import OrganizationMember from '../../../../../../database/models/organization-m
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
 import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
+import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 
 type Params = {
   organizationId: string;
@@ -73,6 +74,7 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
     private readonly memberModel: typeof OrganizationMember,
     private readonly sequelize: Sequelize,
     private readonly checkProductActiveUseCase: CheckProductActiveUseCase,
+    private readonly checkDocumentAccessUseCase: CheckDocumentAccessUseCase,
   ) {}
 
   public async execute(
@@ -153,21 +155,30 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
 
     whereConditions[Op.or] = searchConditions;
 
-    // Build department access filter
-    const departmentFilter =
-      departmentIds && departmentIds.length > 0
-        ? { '$departments.id$': { [Op.in]: departmentIds } }
-        : userDepartmentIds.length > 0
-          ? {
-              [Op.or]: [
-                { '$departments.id$': null },
-                { '$departments.id$': { [Op.in]: userDepartmentIds } },
-              ],
-            }
-          : {};
-
-    if (Object.keys(departmentFilter).length > 0) {
-      Object.assign(whereConditions, departmentFilter);
+    // Apply department access filter
+    // Rule: User has access if:
+    // 1. Document has NO departments (visible to all in organization), OR
+    // 2. User is member of at least one of the document's departments
+    if (userDepartmentIds.length > 0) {
+      whereConditions[Op.and] = literal(`(
+        NOT EXISTS (
+          SELECT 1 FROM "document_departments" 
+          WHERE "document_departments"."document_id" = "Document"."id"
+        )
+        OR EXISTS (
+          SELECT 1 FROM "document_departments"
+          WHERE "document_departments"."document_id" = "Document"."id"
+          AND "document_departments"."department_id" IN (${userDepartmentIds.map((id) => `'${id}'`).join(', ')})
+        )
+      )`);
+    } else {
+      // User has no departments, can only see documents without departments
+      whereConditions[Op.and] = literal(`
+        NOT EXISTS (
+          SELECT 1 FROM "document_departments" 
+          WHERE "document_departments"."document_id" = "Document"."id"
+        )
+      `);
     }
 
     // Calculate offset
@@ -178,7 +189,7 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
         model: OrganizationDepartment,
         as: 'departments',
         through: { attributes: [] },
-        required: true,
+        required: false,
       },
       {
         model: DocumentFolder,
@@ -188,7 +199,7 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
       },
     ];
 
-    // Find documents with count (without versions to avoid separate query issues)
+    // Find documents with count
     const { rows: documents, count: total } =
       await this.documentModel.findAndCountAll({
         where: whereConditions,

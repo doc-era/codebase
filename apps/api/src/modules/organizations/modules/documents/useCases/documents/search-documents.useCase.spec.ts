@@ -4,6 +4,7 @@ import { SearchDocumentsUseCase } from './search-documents.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentContent from '../../../../../../database/models/document-content.model';
 import DocumentDepartment from '../../../../../../database/models/document-department.model';
+import OrganizationMemberDepartment from '../../../../../../database/models/organization-member-department.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createDocument } from '../../../../../../../tests/factories/document.factory';
@@ -272,7 +273,7 @@ describe('SearchDocumentsUseCase', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      await createOrganizationMember({
+      const member = await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,
@@ -284,6 +285,12 @@ describe('SearchDocumentsUseCase', () => {
           name: 'Legal Department',
         },
         organizationId: organization.id,
+      });
+
+      // Associate member with department
+      await OrganizationMemberDepartment.create({
+        organizationMemberId: member.id,
+        departmentId: department.id,
       });
 
       const document = await createDocument({
