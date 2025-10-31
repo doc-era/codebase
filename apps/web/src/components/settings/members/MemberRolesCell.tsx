@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useListMemberRolesQuery } from "@/hooks/api/workflows/roles/use-list-member-roles.query";
 import { RoleBadge } from "../../workflows/shared/RoleBadge";
+import { useOrganizationProduct } from "../../../hooks/use-product";
 
 interface MemberRolesCellProps {
   orgId: string;
@@ -10,10 +11,12 @@ interface MemberRolesCellProps {
 }
 
 export function MemberRolesCell({ orgId, memberId }: MemberRolesCellProps) {
+  const hasProduct = useOrganizationProduct(orgId);
+
   const { data, isLoading } = useListMemberRolesQuery({
     orgId,
     memberId,
-    enabled: true,
+    enabled: Boolean(hasProduct("document-workflows")),
   });
 
   if (isLoading) {

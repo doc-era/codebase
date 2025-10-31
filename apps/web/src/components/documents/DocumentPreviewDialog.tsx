@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { OrganizationPermissionGuard } from "../guards/OrganizationPermissionGuard";
+import { PdfViewer } from "./PdfViewer";
 
 interface DocumentPreviewDialogProps {
   open: boolean;
@@ -95,11 +96,7 @@ export function DocumentPreviewDialog({
           )}
 
           {data?.url && isPdf && (
-            <iframe
-              src={data.url}
-              className="w-full h-[calc(95vh-200px)] border rounded-lg"
-              title={fileName}
-            />
+            <PdfViewer url={data.url} fileName={fileName} />
           )}
 
           {data?.url && isImage && (

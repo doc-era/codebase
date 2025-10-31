@@ -26,7 +26,10 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
-import { useOrganizationProduct } from "../../hooks/use-product";
+import {
+  OrganizationProductSlugs,
+  useOrganizationProduct,
+} from "../../hooks/use-product";
 
 const navItems = [
   {
@@ -107,7 +110,9 @@ export function AppSidebar() {
               <SidebarMenu className="group-data-[state=collapsed]:gap-1">
                 {navItems
                   .filter(
-                    (item) => !item.productSlug || hasProduct(item.productSlug)
+                    (item) =>
+                      !item.productSlug ||
+                      hasProduct(item.productSlug as OrganizationProductSlugs)
                   )
                   .map((item) => {
                     const href = item.href(orgId);
@@ -116,6 +121,7 @@ export function AppSidebar() {
                         <SidebarMenuButton
                           asChild
                           isActive={isActive(href)}
+                          tooltip={item.title}
                           className="
                           h-11 gap-3
                           group-data-[state=collapsed]:h-auto 

@@ -14,7 +14,10 @@ import {
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useOrganizationProduct } from "../../../../hooks/use-product";
+import {
+  OrganizationProductSlugs,
+  useOrganizationProduct,
+} from "../../../../hooks/use-product";
 
 const settingsSections = [
   {
@@ -138,7 +141,8 @@ export default function SettingsLayout({
             {settingsSections
               .filter(
                 (section) =>
-                  !section.productSlug || hasProduct(section.productSlug)
+                  !section.productSlug ||
+                  hasProduct(section.productSlug as OrganizationProductSlugs)
               )
               .map((section) => {
                 const href = `/dashboard/${orgId}/settings/${section.id}`;

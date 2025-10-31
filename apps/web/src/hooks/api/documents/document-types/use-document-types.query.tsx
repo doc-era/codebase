@@ -5,6 +5,7 @@ import { useAxios } from "../../useAxios";
 interface UseDocumentTypesQueryProps {
   organizationId: string;
   documentId: string;
+  enabled?: boolean;
 }
 
 interface DocumentTypesResponse {
@@ -14,6 +15,7 @@ interface DocumentTypesResponse {
 export const useDocumentTypesQuery = ({
   organizationId,
   documentId,
+  enabled = true,
 }: UseDocumentTypesQueryProps) => {
   const axios = useAxios();
 
@@ -25,7 +27,7 @@ export const useDocumentTypesQuery = ({
       documentId,
       "types",
     ],
-    enabled: Boolean(organizationId) && Boolean(documentId),
+    enabled: Boolean(organizationId) && Boolean(documentId) && enabled,
     queryFn: async () => {
       const response = await axios.get<DocumentTypesResponse>(
         `/organizations/${organizationId}/documents/${documentId}/types`

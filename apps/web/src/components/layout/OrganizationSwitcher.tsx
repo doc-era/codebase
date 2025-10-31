@@ -30,17 +30,6 @@ type Organization = {
   }>;
 };
 
-function getHighestRole(org: Organization): string {
-  // Verifica permission sets da org para determinar o role mais alto
-  const hasOwner = org.permissionSets.some((set) => set.name === "Owner");
-  if (hasOwner) return "Owner";
-
-  const hasAdmin = org.permissionSets.some((set) => set.name === "Admin");
-  if (hasAdmin) return "Admin";
-
-  return "Member";
-}
-
 export function OrganizationSwitcher() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -76,7 +65,7 @@ export function OrganizationSwitcher() {
                 {currentOrganization.name}
               </span>
               <span className="text-xs text-muted-foreground font-medium">
-                {getHighestRole(currentOrganization)}
+                {currentOrganization.permissionSets[0].name}
               </span>
             </div>
           </div>
@@ -104,7 +93,7 @@ export function OrganizationSwitcher() {
                   <div className="flex flex-1 items-center justify-between gap-2 min-w-0">
                     <span className="truncate font-medium">{org.name}</span>
                     <Badge variant="secondary" className="shrink-0 text-xs">
-                      {getHighestRole(org)}
+                      {org.permissionSets[0].name}
                     </Badge>
                   </div>
                 </CommandItem>

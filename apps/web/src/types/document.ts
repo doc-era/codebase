@@ -117,6 +117,7 @@ export interface UploadVersionData {
 export interface TreeNode {
   id: string;
   name: string;
+  description: string | null;
   type: "folder" | "document";
   departments: Array<{
     id: string;

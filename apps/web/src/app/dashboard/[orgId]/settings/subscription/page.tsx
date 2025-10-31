@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/card";
 import { AlertCircle, AlertTriangle } from "lucide-react";
 import { StripeProvider } from "../../../../../components/providers/StripeProvider";
+import { OrganizationPermissionGuard } from "../../../../../components/guards/OrganizationPermissionGuard";
 
 export default function SubscriptionSettingsPage() {
   const params = useParams();
@@ -109,10 +110,10 @@ export default function SubscriptionSettingsPage() {
 
       {/* Cenário C: Assinatura Completamente Cancelada */}
       {isCanceled && (
-        <>
+        <OrganizationPermissionGuard permission="billing.manage">
           <Separator />
           <ReactivateSubscriptionCard />
-        </>
+        </OrganizationPermissionGuard>
       )}
 
       <Separator />
@@ -136,10 +137,12 @@ export default function SubscriptionSettingsPage() {
 
       {/* Activation Card - Show for trial/canceled with products */}
       {shouldShowActivation && hasActiveProducts && (
-        <StripeProvider>
-          <Separator />
-          <ActivateSubscriptionCard />
-        </StripeProvider>
+        <OrganizationPermissionGuard permission="billing.manage">
+          <StripeProvider>
+            <Separator />
+            <ActivateSubscriptionCard />
+          </StripeProvider>
+        </OrganizationPermissionGuard>
       )}
 
       {/* Cenário A: Zona de Perigo - Cancelar Assinatura Ativa */}

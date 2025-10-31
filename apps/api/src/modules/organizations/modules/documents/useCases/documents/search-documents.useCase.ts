@@ -178,7 +178,7 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
         model: OrganizationDepartment,
         as: 'departments',
         through: { attributes: [] },
-        required: false,
+        required: true,
       },
       {
         model: DocumentFolder,

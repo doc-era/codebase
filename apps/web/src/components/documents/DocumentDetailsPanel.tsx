@@ -19,9 +19,8 @@ import {
   AlertCircle,
   Clock,
   MessageSquare,
-  PlayCircle,
 } from "lucide-react";
-import { TreeNode } from "@/types/document";
+import { DocumentDate, TreeNode } from "@/types/document";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,7 +56,6 @@ import { useDeleteVersionMutation } from "@/hooks/api/documents/use-delete-versi
 import { useCreateDocumentDateMutation } from "@/hooks/api/documents/dates/use-create-document-date.mutation";
 import { useDeleteDocumentDateMutation } from "@/hooks/api/documents/dates/use-delete-document-date.mutation";
 import { useListDocumentDatesQuery } from "@/hooks/api/documents/dates/use-list-document-dates.query";
-import { DocumentPreviewDialog } from "./DocumentPreviewDialog";
 import { UploadVersionDialog } from "./UploadVersionDialog";
 import { DateNotificationsManager } from "./DateNotificationsManager";
 import { EditDocumentDialog } from "./EditDocumentDialog";
@@ -83,6 +81,8 @@ import { useDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-
 import { DocumentTypesBadges } from "./document-types/DocumentTypesBadges";
 import { AssignDocumentTypesDialog } from "./document-types/AssignDocumentTypesDialog";
 import { Tag } from "lucide-react";
+import { useOrganizationProduct } from "../../hooks/use-product";
+import { DocumentPreviewDialog } from "./DocumentPreviewDialog";
 
 interface DocumentDetailsPanelProps {
   selectedNode: TreeNode | null;
@@ -91,7 +91,7 @@ interface DocumentDetailsPanelProps {
 export function DocumentDetailsPanel({
   selectedNode,
 }: DocumentDetailsPanelProps) {
-  const { orgId } = useParams();
+  const { orgId } = useParams<{ orgId: string }>();
   const [previewVersion, setPreviewVersion] = useState<{
     storageFileId: string;
     mimeType: string;
@@ -116,12 +116,13 @@ export function DocumentDetailsPanel({
   } | null>(null);
   const [showResolvedDates, setShowResolvedDates] = useState(true);
   const [resolveDateDialog, setResolveDateDialog] = useState<{
-    date: import("@/types/document").DocumentDate;
+    date: DocumentDate;
   } | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string>("");
   const [currentMemberId, setCurrentMemberId] = useState<string>("");
   const [initiateApprovalOpen, setInitiateApprovalOpen] = useState(false);
   const [assignTypesOpen, setAssignTypesOpen] = useState(false);
+  const hasProduct = useOrganizationProduct(orgId);
 
   // Get current user ID from localStorage
   useEffect(() => {
@@ -174,13 +175,16 @@ export function DocumentDetailsPanel({
     useDocumentWorkflowsQuery({
       orgId: orgId as string,
       documentId: selectedNode?.id || "",
-      enabled: selectedNode?.type === "document",
+      enabled:
+        selectedNode?.type === "document" && hasProduct("document-workflows"),
     });
 
   const { data: documentTypesData, isLoading: isLoadingDocumentTypes } =
     useDocumentTypesQuery({
       organizationId: orgId as string,
       documentId: selectedNode?.id || "",
+      enabled:
+        selectedNode?.type === "document" && hasProduct("document-workflows"),
     });
 
   const downloadMutation = useDownloadFileMutation();
@@ -300,16 +304,18 @@ export function DocumentDetailsPanel({
             <h2 className="text-xl @[600px]:text-2xl font-bold truncate">
               {selectedNode.name}
             </h2>
-            <p className="text-sm text-muted-foreground capitalize">
-              {selectedNode.type === "folder" ? "Pasta" : "Documento"}
-            </p>
+            {selectedNode.description && (
+              <p className="text-sm text-muted-foreground capitalize">
+                {selectedNode.description}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
           {selectedNode.type === "document" && (
             <>
               <WorkflowsFeatureGate orgId={orgId as string}>
-                <OrganizationPermissionGuard permission="approvals.initiate">
+                <OrganizationPermissionGuard permission="workflows.create">
                   <Button
                     size="sm"
                     variant="outline"
@@ -410,7 +416,7 @@ export function DocumentDetailsPanel({
       </Card>
 
       {/* Document Types - only for documents */}
-      {selectedNode.type === "document" && (
+      {selectedNode.type === "document" && hasProduct("document-workflows") && (
         <OrganizationPermissionGuard permission="document-types.read">
           <Card>
             <CardHeader>
@@ -460,7 +466,7 @@ export function DocumentDetailsPanel({
       )}
 
       {/* Approval Workflows - only for documents */}
-      {selectedNode.type === "document" && (
+      {selectedNode.type === "document" && hasProduct("document-workflows") && (
         <WorkflowsFeatureGate orgId={orgId as string}>
           <OrganizationPermissionGuard permission="approvals.view">
             <Card>
@@ -1160,19 +1166,13 @@ export function DocumentDetailsPanel({
       </AlertDialog>
 
       {/* Initiate Approval Dialog */}
-      {selectedNode.type === "document" && (
+      {selectedNode.type === "document" && hasProduct("document-workflows") && (
         <InitiateApprovalDialog
           open={initiateApprovalOpen}
           onOpenChange={setInitiateApprovalOpen}
           organizationId={orgId as string}
           documentId={selectedNode.id}
           documentName={selectedNode.name}
-          trigger={
-            <Button>
-              <PlayCircle className="mr-2" size={16} />
-              Iniciar Aprovação
-            </Button>
-          }
         />
       )}
 

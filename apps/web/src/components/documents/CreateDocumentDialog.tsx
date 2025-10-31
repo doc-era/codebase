@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -43,6 +43,7 @@ import {
   DocumentDateInput,
 } from "./DocumentDatesManager";
 import { toast } from "sonner";
+import { WorkflowsFeatureGate } from "../workflows/WorkflowsFeatureGate";
 
 const createDocumentSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório").max(255, "Nome muito longo"),
@@ -78,9 +79,21 @@ export function CreateDocumentDialog({
     handleSubmit,
     formState: { errors },
     reset,
+    setValue,
+    getValues,
   } = useForm<CreateDocumentFormData>({
     resolver: zodResolver(createDocumentSchema),
   });
+
+  useEffect(() => {
+    if (!selectedFile) {
+      return;
+    }
+
+    if (getValues("name") === "") {
+      setValue("name", selectedFile.name.split(".")[0]);
+    }
+  }, [selectedFile, setValue, getValues]);
 
   const { data: departmentsData, isLoading: isLoadingDepartments } =
     useCurrentMemberDepartmentsQuery({
@@ -274,90 +287,92 @@ export function CreateDocumentDialog({
             </div>
           )}
 
-          <div className="space-y-3">
-            <Label>Tipos de Documento (opcional)</Label>
-            <p className="text-xs text-muted-foreground">
-              Selecione os tipos que classificam este documento.
-            </p>
+          <WorkflowsFeatureGate orgId={organizationId}>
+            <div className="space-y-3">
+              <Label>Tipos de Documento (opcional)</Label>
+              <p className="text-xs text-muted-foreground">
+                Selecione os tipos que classificam este documento.
+              </p>
 
-            <Popover
-              open={documentTypesOpen}
-              onOpenChange={setDocumentTypesOpen}
-            >
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  className="w-full justify-between"
-                  type="button"
-                  disabled={isPending}
-                >
-                  {selectedDocumentTypes.length > 0
-                    ? `${selectedDocumentTypes.length} tipo(s) selecionado(s)`
-                    : "Selecione tipos de documento"}
-                  <Plus className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-full p-0">
-                <Command>
-                  <CommandInput placeholder="Buscar tipo de documento..." />
-                  <CommandEmpty>Nenhum tipo encontrado.</CommandEmpty>
-                  <CommandGroup>
-                    {documentTypesData?.documentTypes.map(
-                      (docType: DocumentType) => (
-                        <CommandItem
-                          key={docType.id}
-                          onSelect={() => {
+              <Popover
+                open={documentTypesOpen}
+                onOpenChange={setDocumentTypesOpen}
+              >
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full justify-between"
+                    type="button"
+                    disabled={isPending}
+                  >
+                    {selectedDocumentTypes.length > 0
+                      ? `${selectedDocumentTypes.length} tipo(s) selecionado(s)`
+                      : "Selecione tipos de documento"}
+                    <Plus className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0">
+                  <Command>
+                    <CommandInput placeholder="Buscar tipo de documento..." />
+                    <CommandEmpty>Nenhum tipo encontrado.</CommandEmpty>
+                    <CommandGroup>
+                      {documentTypesData?.documentTypes.map(
+                        (docType: DocumentType) => (
+                          <CommandItem
+                            key={docType.id}
+                            onSelect={() => {
+                              setSelectedDocumentTypes((prev) =>
+                                prev.includes(docType.id)
+                                  ? prev.filter((id) => id !== docType.id)
+                                  : [...prev, docType.id]
+                              );
+                            }}
+                          >
+                            <Check
+                              className={`mr-2 h-4 w-4 ${
+                                selectedDocumentTypes.includes(docType.id)
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              }`}
+                            />
+                            {docType.name}
+                          </CommandItem>
+                        )
+                      )}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+
+              {selectedDocumentTypes.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {selectedDocumentTypes.map((typeId) => {
+                    const docType = documentTypesData?.documentTypes.find(
+                      (dt: DocumentType) => dt.id === typeId
+                    );
+                    return (
+                      <Badge key={typeId} variant="secondary">
+                        {docType?.name || typeId}
+                        <button
+                          type="button"
+                          onClick={() =>
                             setSelectedDocumentTypes((prev) =>
-                              prev.includes(docType.id)
-                                ? prev.filter((id) => id !== docType.id)
-                                : [...prev, docType.id]
-                            );
-                          }}
+                              prev.filter((id) => id !== typeId)
+                            )
+                          }
+                          className="ml-2"
+                          disabled={isPending}
                         >
-                          <Check
-                            className={`mr-2 h-4 w-4 ${
-                              selectedDocumentTypes.includes(docType.id)
-                                ? "opacity-100"
-                                : "opacity-0"
-                            }`}
-                          />
-                          {docType.name}
-                        </CommandItem>
-                      )
-                    )}
-                  </CommandGroup>
-                </Command>
-              </PopoverContent>
-            </Popover>
-
-            {selectedDocumentTypes.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {selectedDocumentTypes.map((typeId) => {
-                  const docType = documentTypesData?.documentTypes.find(
-                    (dt: DocumentType) => dt.id === typeId
-                  );
-                  return (
-                    <Badge key={typeId} variant="secondary">
-                      {docType?.name || typeId}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedDocumentTypes((prev) =>
-                            prev.filter((id) => id !== typeId)
-                          )
-                        }
-                        className="ml-2"
-                        disabled={isPending}
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </Badge>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </WorkflowsFeatureGate>
 
           <DocumentDatesManager
             dates={documentDates}

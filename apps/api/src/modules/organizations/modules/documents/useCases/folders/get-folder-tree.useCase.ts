@@ -197,6 +197,7 @@ export class GetFolderTreeUseCase {
           id: folder.id,
           name: folder.name,
           type: 'folder' as const,
+          description: folder.description,
           departments: folder.departments.map((d) => ({
             id: d.id,
             name: d.name,
@@ -223,6 +224,7 @@ export class GetFolderTreeUseCase {
             id: d.id,
             name: d.name,
           })),
+          description: document.description,
           latestVersion: document.versions?.[0]
             ? {
                 id: document.versions[0].id,

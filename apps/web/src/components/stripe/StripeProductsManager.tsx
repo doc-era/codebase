@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Check, Plus, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { usePermissions } from "../../hooks/use-permissions";
 
 export function StripeProductsManager() {
   const params = useParams();
@@ -28,6 +29,7 @@ export function StripeProductsManager() {
   const { data: subscription, isLoading: loadingSubscription } =
     useSubscriptionQuery(orgId);
   const updateProducts = useUpdateSubscriptionProductsMutation();
+  const { hasBillingManage } = usePermissions();
 
   const isLoading = loadingProducts || loadingSubscription;
 
@@ -226,7 +228,9 @@ export function StripeProductsManager() {
                 <Button
                   onClick={() => handleToggleProduct(product.id, isActive)}
                   disabled={
-                    isLoading || product.slug === "gestao-de-documentos"
+                    isLoading ||
+                    product.slug === "gestao-de-documentos" ||
+                    !hasBillingManage
                   }
                   variant={isActive ? "outline" : "default"}
                   className="w-full"
