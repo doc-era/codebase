@@ -5,9 +5,10 @@ import { toast } from "sonner";
 type ComplianceReportType = "lgpd" | "iso27001" | "soc2";
 
 interface GenerateComplianceReportData {
-  reportType: ComplianceReportType;
-  dateFrom?: Date;
-  dateTo?: Date;
+  standard: ComplianceReportType;
+  dateFrom: Date;
+  dateTo: Date;
+  targetUserId?: string;
 }
 
 interface UseGenerateComplianceReportMutationProps {
@@ -22,11 +23,12 @@ export const useGenerateComplianceReportMutation = ({
   return useMutation({
     mutationFn: async (data: GenerateComplianceReportData) => {
       const response = await axios.post(
-        `/organizations/${organizationId}/audit/compliance-report`,
+        `/organizations/${organizationId}/audit/compliance/reports`,
         {
-          reportType: data.reportType,
-          dateFrom: data.dateFrom?.toISOString(),
-          dateTo: data.dateTo?.toISOString(),
+          standard: data.standard,
+          dateFrom: data.dateFrom.toISOString(),
+          dateTo: data.dateTo.toISOString(),
+          targetUserId: data.targetUserId,
         }
       );
       return response.data;
@@ -39,14 +41,14 @@ export const useGenerateComplianceReportMutation = ({
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `compliance-report-${variables.reportType}-${new Date().toISOString()}.json`;
+      a.download = `compliance-report-${variables.standard}-${new Date().toISOString()}.json`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
       toast.success("Relatório gerado", {
-        description: `Relatório de compliance ${variables.reportType.toUpperCase()} gerado com sucesso`,
+        description: `Relatório de compliance ${variables.standard.toUpperCase()} gerado com sucesso`,
       });
     },
     onError: (error) => {

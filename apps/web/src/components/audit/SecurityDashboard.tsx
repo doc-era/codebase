@@ -74,39 +74,13 @@ export function SecurityDashboard({ orgId }: SecurityDashboardProps) {
   });
 
   const handleGenerateReport = async (
-    reportType: "lgpd" | "iso27001" | "soc2"
+    standard: "lgpd" | "iso27001" | "soc2"
   ) => {
-    try {
-      const result = await generateReportMutation.mutateAsync({
-        reportType,
-        dateFrom,
-        dateTo,
-      });
-
-      // Create download link
-      const blob = new Blob([JSON.stringify(result, null, 2)], {
-        type: "application/json",
-      });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `compliance-report-${reportType}-${new Date().toISOString()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-
-      toast.success("Relatório gerado", {
-        description: `Relatório de compliance ${reportType.toUpperCase()} gerado com sucesso`,
-      });
-    } catch (error) {
-      toast.error("Erro ao gerar relatório", {
-        description:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível gerar o relatório de compliance",
-      });
-    }
+    await generateReportMutation.mutateAsync({
+      standard,
+      dateFrom,
+      dateTo,
+    });
   };
 
   const totalAlerts = allAlerts?.total || 0;
