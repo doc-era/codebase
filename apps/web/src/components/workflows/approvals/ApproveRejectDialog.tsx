@@ -13,7 +13,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useApproveStepMutation } from "@/hooks/api/workflows/approvals/use-approve-step.mutation";
 import { useRejectStepMutation } from "@/hooks/api/workflows/approvals/use-reject-step.mutation";
-import { CheckCircle, XCircle } from "lucide-react";
 import { ApprovalWorkflowStep } from "@/types/approval-workflows";
 
 interface ApproveRejectDialogProps {
@@ -22,6 +21,8 @@ interface ApproveRejectDialogProps {
   step: ApprovalWorkflowStep;
   action: "approve" | "reject";
   trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function ApproveRejectDialog({
@@ -30,9 +31,15 @@ export function ApproveRejectDialog({
   step,
   action,
   trigger,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: ApproveRejectDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [comment, setComment] = useState("");
+
+  // Use controlled or internal state
+  const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const setOpen = controlledOnOpenChange || setInternalOpen;
 
   const approveMutation = useApproveStepMutation();
   const rejectMutation = useRejectStepMutation();
@@ -81,23 +88,7 @@ export function ApproveRejectDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger || (
-          <Button variant={isApprove ? "default" : "destructive"} size="sm">
-            {isApprove ? (
-              <>
-                <CheckCircle className="mr-2" size={16} />
-                Aprovar
-              </>
-            ) : (
-              <>
-                <XCircle className="mr-2" size={16} />
-                Rejeitar
-              </>
-            )}
-          </Button>
-        )}
-      </DialogTrigger>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>

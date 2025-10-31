@@ -19,6 +19,7 @@ import {
   AlertCircle,
   Clock,
   MessageSquare,
+  MoreVertical,
 } from "lucide-react";
 import { DocumentDate, TreeNode } from "@/types/document";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +48,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useParams } from "next/navigation";
@@ -75,6 +83,7 @@ import { OrganizationPermissionGuard } from "../guards/OrganizationPermissionGua
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { WorkflowsFeatureGate } from "../workflows/WorkflowsFeatureGate";
 import { useDocumentWorkflowsQuery } from "@/hooks/api/workflows/approvals/use-document-workflows.query";
+import { usePendingApprovalsQuery } from "@/hooks/api/workflows/approvals/use-pending-approvals.query";
 import { ApprovalWorkflowCard } from "../workflows/approvals/ApprovalWorkflowCard";
 import { InitiateApprovalDialog } from "../workflows/approvals/InitiateApprovalDialog";
 import { useDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-document-types.query";
@@ -178,6 +187,16 @@ export function DocumentDetailsPanel({
       enabled:
         selectedNode?.type === "document" && hasProduct("document-workflows"),
     });
+
+  const { data: pendingApprovalsData } = usePendingApprovalsQuery({
+    orgId: orgId as string,
+    enabled: hasProduct("document-workflows"),
+  });
+
+  // Create a Set of workflow IDs that user can approve
+  const approvableWorkflowIds = new Set(
+    pendingApprovalsData?.workflows?.map((w) => w.id) || []
+  );
 
   const { data: documentTypesData, isLoading: isLoadingDocumentTypes } =
     useDocumentTypesQuery({
@@ -311,79 +330,93 @@ export function DocumentDetailsPanel({
             )}
           </div>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 items-center">
           {selectedNode.type === "document" && (
             <>
-              <WorkflowsFeatureGate orgId={orgId as string}>
-                <OrganizationPermissionGuard permission="workflows.create">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setInitiateApprovalOpen(true)}
-                  >
-                    <CheckCircle2 className="h-4 w-4 mr-2" />
-                    Iniciar Aprovação
+              {/* Menu dropdown - contém todas as ações */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline">
+                    <MoreVertical className="h-4 w-4" />
+                    <span className="sr-only">Mais opções</span>
                   </Button>
-                </OrganizationPermissionGuard>
-              </WorkflowsFeatureGate>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <WorkflowsFeatureGate orgId={orgId as string}>
+                    <OrganizationPermissionGuard permission="workflows.create">
+                      <DropdownMenuItem
+                        onClick={() => setInitiateApprovalOpen(true)}
+                        className="@[600px]:hidden"
+                      >
+                        <CheckCircle2 className="h-4 w-4 mr-2" />
+                        Iniciar Aprovação
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="@[600px]:hidden" />
+                    </OrganizationPermissionGuard>
+                  </WorkflowsFeatureGate>
 
-              <OrganizationPermissionGuard permission="comments.view">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setShowCommentsSidebar(!showCommentsSidebar)}
-                >
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  Comentários
-                </Button>
-              </OrganizationPermissionGuard>
+                  <OrganizationPermissionGuard permission="comments.view">
+                    <DropdownMenuItem
+                      onClick={() =>
+                        setShowCommentsSidebar(!showCommentsSidebar)
+                      }
+                    >
+                      <MessageSquare className="h-4 w-4 mr-2" />
+                      Comentários
+                    </DropdownMenuItem>
+                  </OrganizationPermissionGuard>
 
-              <OrganizationPermissionGuard permission="documents.edit">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setEditDocumentOpen(true)}
-                >
-                  <Edit2 className="h-4 w-4 mr-2" />
-                  Editar
-                </Button>
-              </OrganizationPermissionGuard>
+                  <OrganizationPermissionGuard permission="documents.edit">
+                    <DropdownMenuItem onClick={() => setEditDocumentOpen(true)}>
+                      <Edit2 className="h-4 w-4 mr-2" />
+                      Editar
+                    </DropdownMenuItem>
+                  </OrganizationPermissionGuard>
 
-              <OrganizationPermissionGuard permission="documents.delete">
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => setDeleteDocumentOpen(true)}
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Excluir
-                </Button>
-              </OrganizationPermissionGuard>
+                  <DropdownMenuSeparator />
+
+                  <OrganizationPermissionGuard permission="documents.delete">
+                    <DropdownMenuItem
+                      onClick={() => setDeleteDocumentOpen(true)}
+                      className="text-destructive focus:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Excluir
+                    </DropdownMenuItem>
+                  </OrganizationPermissionGuard>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           )}
           {selectedNode.type === "folder" && (
-            <>
-              <OrganizationPermissionGuard permission="folders.edit">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setEditFolderOpen(true)}
-                >
-                  <Edit2 className="h-4 w-4 mr-2" />
-                  Editar
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline">
+                  <MoreVertical className="h-4 w-4" />
+                  <span className="sr-only">Mais opções</span>
                 </Button>
-              </OrganizationPermissionGuard>
-              <OrganizationPermissionGuard permission="folders.delete">
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => setDeleteFolderOpen(true)}
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Excluir
-                </Button>
-              </OrganizationPermissionGuard>
-            </>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <OrganizationPermissionGuard permission="folders.edit">
+                  <DropdownMenuItem onClick={() => setEditFolderOpen(true)}>
+                    <Edit2 className="h-4 w-4 mr-2" />
+                    Editar
+                  </DropdownMenuItem>
+                </OrganizationPermissionGuard>
+
+                <DropdownMenuSeparator />
+
+                <OrganizationPermissionGuard permission="folders.delete">
+                  <DropdownMenuItem
+                    onClick={() => setDeleteFolderOpen(true)}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Excluir
+                  </DropdownMenuItem>
+                </OrganizationPermissionGuard>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
       </div>
@@ -468,7 +501,7 @@ export function DocumentDetailsPanel({
       {/* Approval Workflows - only for documents */}
       {selectedNode.type === "document" && hasProduct("document-workflows") && (
         <WorkflowsFeatureGate orgId={orgId as string}>
-          <OrganizationPermissionGuard permission="approvals.view">
+          <OrganizationPermissionGuard permission="workflows.read">
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
@@ -502,6 +535,9 @@ export function DocumentDetailsPanel({
                           key={workflow.id}
                           workflow={workflow}
                           orgId={orgId as string}
+                          showApprovalActions={approvableWorkflowIds.has(
+                            workflow.id
+                          )}
                         />
                       ))}
                     </div>

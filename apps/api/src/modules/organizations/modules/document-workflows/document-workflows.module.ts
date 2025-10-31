@@ -81,7 +81,6 @@ import { ApprovalWorkflowCompletedPublisher } from './events/approvalWorkflowCom
 import { ApprovalStepCompletedPublisher } from './events/approvalStepCompleted.publisher';
 
 // Listeners
-import { DocumentCreatedListener } from './events/documentCreated.listener';
 import { DocumentVersionCreatedListener } from './events/documentVersionCreated.listener';
 
 // Guards
@@ -172,7 +171,6 @@ import { DocumentDocumentType } from '../../../../database/models/document-docum
     ApprovalStepCompletedPublisher,
 
     // Listeners
-    DocumentCreatedListener,
     DocumentVersionCreatedListener,
 
     // Guards

@@ -14,7 +14,6 @@ import { InjectModel } from '@nestjs/sequelize';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
 import { WorkflowsProductGuard } from '../../../../guards/workflows-product.guard';
-import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 import { RejectStepDto } from '../../dto/workflows/reject-step.dto';
 import { RejectStepUseCase } from '../../useCases/actions/reject-step.useCase';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
@@ -32,7 +31,6 @@ export class RejectStepController {
 
   @Post(':workflowId/steps/:stepId/reject')
   @HttpCode(HttpStatus.OK)
-  @RequireOrgPermission('workflows.approve')
   @ApiOperation({
     summary: 'Rejeitar etapa do workflow',
     description:
