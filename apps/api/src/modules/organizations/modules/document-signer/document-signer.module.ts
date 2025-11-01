@@ -3,6 +3,7 @@ import { SequelizeModule } from '@nestjs/sequelize';
 
 // Shared
 import { SharedModule } from '../../../../shared/shared.module';
+import { StorageModule } from '../../../storage/storage.module';
 
 // Models
 import { SignatureRequest } from '../../../../database/models/signature-request.model';
@@ -32,11 +33,17 @@ import { CancelSignatureRequestUseCase } from './useCases/cancel-signature-reque
 import { AuthenticateAndSignUseCase } from './useCases/authenticate-and-sign.useCase';
 import { DeclineSignatureUseCase } from './useCases/decline-signature.useCase';
 import { ListSignedVersionsUseCase } from './useCases/list-signed-versions.useCase';
+import { GenerateSignedDocumentUseCase } from './useCases/generate-signed-document.useCase';
+
+// Services
+import { EmailPasswordSignatureProvider } from './services/email-password-signature-provider.service';
+import { PdfSignatureRendererService } from './services/pdf-signature-renderer.service';
 
 // Events
 import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreated.publisher';
 import { DocumentSignedPublisher } from './events/documentSigned.publisher';
 import { SignatureRequestCompletedPublisher } from './events/signatureRequestCompleted.publisher';
+import { SignatureRequestCompletedConsumer } from './events/signatureRequestCompleted.consumer';
 
 @Module({
   imports: [
@@ -52,6 +59,7 @@ import { SignatureRequestCompletedPublisher } from './events/signatureRequestCom
       StorageFile,
     ]),
     SharedModule,
+    StorageModule,
   ],
   controllers: [
     CreateSignatureRequestController,
@@ -71,11 +79,17 @@ import { SignatureRequestCompletedPublisher } from './events/signatureRequestCom
     AuthenticateAndSignUseCase,
     DeclineSignatureUseCase,
     ListSignedVersionsUseCase,
+    GenerateSignedDocumentUseCase,
+
+    // Services
+    EmailPasswordSignatureProvider,
+    PdfSignatureRendererService,
 
     // Events
     SignatureRequestCreatedPublisher,
     DocumentSignedPublisher,
     SignatureRequestCompletedPublisher,
+    SignatureRequestCompletedConsumer,
   ],
   exports: [
     CreateSignatureRequestUseCase,
@@ -87,4 +101,3 @@ import { SignatureRequestCompletedPublisher } from './events/signatureRequestCom
   ],
 })
 export class DocumentSignerModule {}
-
