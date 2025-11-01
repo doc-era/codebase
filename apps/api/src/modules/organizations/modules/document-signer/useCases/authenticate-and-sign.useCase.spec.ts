@@ -20,11 +20,7 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import {
-  BadRequestException,
-  NotFoundException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
 import { EventsModule } from '../../../../events/events.module';
 import * as bcrypt from 'bcrypt';
@@ -670,7 +666,7 @@ describe('AuthenticateAndSignUseCase', () => {
       };
 
       await expect(authenticateAndSignUseCase.execute(params)).rejects.toThrow(
-        UnauthorizedException,
+        BadRequestException,
       );
     });
 
@@ -752,7 +748,7 @@ describe('AuthenticateAndSignUseCase', () => {
       };
 
       await expect(authenticateAndSignUseCase.execute(params)).rejects.toThrow(
-        UnauthorizedException,
+        BadRequestException,
       );
     });
 
