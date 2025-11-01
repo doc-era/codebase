@@ -136,6 +136,15 @@ export class GenerateSignedDocumentUseCase
           geolocation: signer.signature!.geolocation,
           signatureMetadata: signer.signature!.metadata,
         },
+        position: signer.signaturePageNumber
+          ? {
+              page: signer.signaturePageNumber,
+              x: Number(signer.signaturePositionX!),
+              y: Number(signer.signaturePositionY!),
+              width: Number(signer.signatureWidth || 200),
+              height: Number(signer.signatureHeight || 80),
+            }
+          : undefined,
       }));
 
     this.logger.log(

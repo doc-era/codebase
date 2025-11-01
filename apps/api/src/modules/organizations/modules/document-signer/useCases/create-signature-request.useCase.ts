@@ -30,6 +30,13 @@ type SignerInput = {
   name: string;
   isExternal: boolean;
   order: number;
+  signaturePosition?: {
+    pageNumber: number;
+    x: number;
+    y: number;
+    width?: number;
+    height?: number;
+  };
 };
 
 type Params = {
@@ -248,6 +255,11 @@ export class CreateSignatureRequestUseCase
             declinedAt: null,
             declineReason: null,
             notifiedAt: null,
+            signaturePageNumber: signer.signaturePosition?.pageNumber || null,
+            signaturePositionX: signer.signaturePosition?.x || null,
+            signaturePositionY: signer.signaturePosition?.y || null,
+            signatureWidth: signer.signaturePosition?.width || null,
+            signatureHeight: signer.signaturePosition?.height || null,
           },
           { transaction },
         );

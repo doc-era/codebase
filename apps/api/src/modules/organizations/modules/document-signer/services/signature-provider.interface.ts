@@ -14,6 +14,13 @@ export interface SignatureInfo {
     serialNumber?: string;
   };
   additionalInfo?: Record<string, unknown>;
+  position?: {
+    page: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
 }
 
 export interface ISignatureProvider {

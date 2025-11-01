@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -26,14 +26,16 @@ import {
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SignersManager, SignerInput } from "./SignersManager";
-import { SignatureFlowType } from "@/types/signature";
+import { SignaturePositionSelector } from "./SignaturePositionSelector";
+import { SignatureFlowType, SignaturePosition } from "@/types/signature";
 import { useCreateSignatureRequestMutation } from "@/hooks/api/signatures/use-create-signature-request.mutation";
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
+import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
 import { toast } from "sonner";
 
 const createSignatureRequestSchema = z.object({
   documentVersionId: z.string().min(1, "Selecione uma versão do documento"),
-  flowType: z.nativeEnum(SignatureFlowType),
+  flowType: z.enum(SignatureFlowType),
   message: z.string().optional(),
   signers: z.array(z.any()).min(1, "Adicione pelo menos um assinante"),
 });
@@ -44,6 +46,7 @@ interface DocumentVersion {
   id: string;
   versionNumber: number;
   storageFile: {
+    id: string;
     originalName: string;
   };
 }
@@ -63,6 +66,11 @@ export function CreateSignatureRequestDialog({
   organizationId,
   versions,
 }: CreateSignatureRequestDialogProps) {
+  const [positioningSigner, setPositioningSigner] = useState<number | null>(
+    null
+  );
+  const [selectedVersion, setSelectedVersion] = useState<string>("");
+
   const createMutation = useCreateSignatureRequestMutation({ organizationId });
 
   const { data: membersData, isLoading: isLoadingMembers } = useMembersQuery({
@@ -70,6 +78,16 @@ export function CreateSignatureRequestDialog({
     limit: 100,
     isActive: true,
     enabled: open,
+  });
+
+  // Get the storage file ID for the selected version
+  const selectedVersionData = versions.find((v) => v.id === selectedVersion);
+  const storageFileId = selectedVersionData?.storageFile.id;
+
+  // Get PDF URL for positioning
+  const { data: fileUrlData } = useGetSignedUrl({
+    storageFileId: storageFileId || "",
+    enabled: !!storageFileId && positioningSigner !== null,
   });
 
   const {
@@ -99,14 +117,43 @@ export function CreateSignatureRequestDialog({
         current.versionNumber > prev.versionNumber ? current : prev
       );
       setValue("documentVersionId", latestVersion.id);
+      setSelectedVersion(latestVersion.id);
     }
   }, [open, versions, setValue, watch]);
 
   useEffect(() => {
     if (!open) {
       reset();
+      setPositioningSigner(null);
+      setSelectedVersion("");
     }
   }, [open, reset]);
+
+  const handleVersionChange = (versionId: string) => {
+    setValue("documentVersionId", versionId);
+    setSelectedVersion(versionId);
+  };
+
+  const handlePositionSignature = (index: number) => {
+    if (!selectedVersion) {
+      toast.error("Selecione uma versão do documento primeiro");
+      return;
+    }
+    setPositioningSigner(index);
+  };
+
+  const handleConfirmPosition = (position: SignaturePosition) => {
+    if (positioningSigner === null) return;
+
+    const currentSigners = watch("signers") as SignerInput[];
+    const updatedSigners = currentSigners.map((signer, index) =>
+      index === positioningSigner
+        ? { ...signer, signaturePosition: position }
+        : signer
+    );
+    setValue("signers", updatedSigners);
+    setPositioningSigner(null);
+  };
 
   const onSubmit = async (data: FormData) => {
     try {
@@ -147,7 +194,7 @@ export function CreateSignatureRequestDialog({
             <Label htmlFor="documentVersionId">Versão do Documento</Label>
             <Select
               value={watch("documentVersionId")}
-              onValueChange={(value) => setValue("documentVersionId", value)}
+              onValueChange={handleVersionChange}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Selecione uma versão" />
@@ -228,6 +275,7 @@ export function CreateSignatureRequestDialog({
                 onChange={(newSigners) => setValue("signers", newSigners)}
                 flowType={flowType}
                 members={members}
+                onPositionSignature={handlePositionSignature}
               />
             )}
             {errors.signers && (
@@ -274,6 +322,20 @@ export function CreateSignatureRequestDialog({
           </DialogFooter>
         </form>
       </DialogContent>
+
+      {/* Signature Position Selector */}
+      {positioningSigner !== null &&
+        fileUrlData?.url &&
+        signers[positioningSigner] && (
+          <SignaturePositionSelector
+            open={true}
+            onOpenChange={(open) => !open && setPositioningSigner(null)}
+            pdfUrl={fileUrlData.url}
+            signerName={signers[positioningSigner].name}
+            initialPosition={signers[positioningSigner].signaturePosition}
+            onConfirm={handleConfirmPosition}
+          />
+        )}
     </Dialog>
   );
 }

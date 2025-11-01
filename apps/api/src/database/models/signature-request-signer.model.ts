@@ -37,6 +37,11 @@ export interface SignatureRequestSignerAttributes {
   declinedAt: Date | null;
   declineReason: string | null;
   notifiedAt: Date | null;
+  signaturePageNumber: number | null;
+  signaturePositionX: number | null;
+  signaturePositionY: number | null;
+  signatureWidth: number | null;
+  signatureHeight: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -169,6 +174,43 @@ export class SignatureRequestSigner extends Model<SignatureRequestSignerAttribut
     field: 'notified_at',
   })
   notifiedAt!: Date | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.INTEGER,
+    field: 'signature_page_number',
+  })
+  signaturePageNumber!: number | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.DECIMAL(10, 2),
+    field: 'signature_position_x',
+  })
+  signaturePositionX!: number | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.DECIMAL(10, 2),
+    field: 'signature_position_y',
+  })
+  signaturePositionY!: number | null;
+
+  @AllowNull(true)
+  @Default(200)
+  @Column({
+    type: DataType.DECIMAL(10, 2),
+    field: 'signature_width',
+  })
+  signatureWidth!: number | null;
+
+  @AllowNull(true)
+  @Default(80)
+  @Column({
+    type: DataType.DECIMAL(10, 2),
+    field: 'signature_height',
+  })
+  signatureHeight!: number | null;
 
   @CreatedAt
   @Column({

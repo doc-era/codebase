@@ -63,6 +63,9 @@ export class PdfDigitalSignatureService {
       location: 'Brasil',
       contactInfo: this.configService.get<string>('PLATFORM_CONTACT_EMAIL'),
       name: this.configService.get<string>('PLATFORM_NAME', 'Doc Era'),
+      pdfPage: pdfDoc.getPage(1)!,
+      widgetRect: [100, 100, 200, 200],
+      appName: 'Doc Era',
     });
 
     const finalPdf = await pdfDoc.save();

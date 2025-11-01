@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { SignatureFlowType } from "@/types/signature";
+import { SignatureFlowType, SignaturePosition } from "@/types/signature";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Plus, X, ChevronUp, ChevronDown } from "lucide-react";
+import { Plus, X, ChevronUp, ChevronDown, MapPin } from "lucide-react";
 import {
   Command,
   CommandEmpty,
@@ -17,6 +17,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export interface SignerInput {
   userId?: string;
@@ -24,6 +30,7 @@ export interface SignerInput {
   name: string;
   isExternal: boolean;
   order: number;
+  signaturePosition?: SignaturePosition;
 }
 
 interface Member {
@@ -41,6 +48,7 @@ interface SignersManagerProps {
   onChange: (signers: SignerInput[]) => void;
   flowType: SignatureFlowType;
   members: Member[];
+  onPositionSignature?: (index: number) => void;
 }
 
 export function SignersManager({
@@ -48,6 +56,7 @@ export function SignersManager({
   onChange,
   flowType,
   members,
+  onPositionSignature,
 }: SignersManagerProps) {
   const [open, setOpen] = useState(false);
 
@@ -138,6 +147,31 @@ export function SignersManager({
                 {signer.email}
               </p>
             </div>
+
+            {onPositionSignature && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant={signer.signaturePosition ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => onPositionSignature(index)}
+                      className="h-7 w-7 p-0"
+                    >
+                      <MapPin className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>
+                      {signer.signaturePosition
+                        ? `Posicionada na página ${signer.signaturePosition.pageNumber}`
+                        : "Posicionar assinatura"}
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
 
             {flowType === SignatureFlowType.SEQUENTIAL &&
               signers.length > 1 && (

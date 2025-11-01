@@ -45,7 +45,6 @@ import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreat
 import { DocumentSignedPublisher } from './events/documentSigned.publisher';
 import { SignatureRequestCompletedPublisher } from './events/signatureRequestCompleted.publisher';
 import { SignatureRequestCompletedConsumer } from './events/signatureRequestCompleted.consumer';
-import { TestController } from './controllers/test';
 
 @Module({
   imports: [
@@ -71,7 +70,6 @@ import { TestController } from './controllers/test';
     SignDocumentController,
     DeclineSignatureController,
     ListSignedVersionsController,
-    TestController,
   ],
   providers: [
     // Use Cases

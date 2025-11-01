@@ -566,4 +566,255 @@ describe('CreateSignatureRequestUseCase', () => {
       ).rejects.toThrow(BadRequestException);
     });
   });
+
+  describe('Custom Signature Positions', () => {
+    it('should create signature request with custom positions', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const requester = await createUser({
+        data: { email: generateUniqueEmail('requester') },
+      });
+
+      const signer1 = await createUser({
+        data: { email: generateUniqueEmail('signer1') },
+      });
+
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: requester.id },
+      });
+
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: signer1.id },
+      });
+
+      const storageFile = await createStorageFile({
+        data: { originalFilename: 'test.pdf' },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: requester.id,
+        },
+      });
+
+      const version = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          versionNumber: 1,
+          storageFileId: storageFile.id,
+          uploadedByUserId: requester.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        documentVersionId: version.id,
+        flowType: SignatureFlowType.PARALLEL,
+        signers: [
+          {
+            userId: signer1.id,
+            email: signer1.email,
+            name: `${signer1.firstName} ${signer1.lastName}`,
+            isExternal: false,
+            order: 0,
+            signaturePosition: {
+              pageNumber: 1,
+              x: 100,
+              y: 200,
+              width: 250,
+              height: 100,
+            },
+          },
+        ],
+        requestedByUserId: requester.id,
+      };
+
+      const result = await createSignatureRequestUseCase.execute(params);
+
+      expect(result.id).toBeDefined();
+      expect(result.signers).toHaveLength(1);
+
+      // Check that position data was saved in the database
+      const dbSigner = await signerModel.findByPk(result.signers[0].id);
+      expect(dbSigner).toBeDefined();
+      expect(dbSigner?.signaturePageNumber).toBe(1);
+      expect(dbSigner?.signaturePositionX).toBe(100);
+      expect(dbSigner?.signaturePositionY).toBe(200);
+      expect(dbSigner?.signatureWidth).toBe(250);
+      expect(dbSigner?.signatureHeight).toBe(100);
+    });
+
+    it('should create signature request without custom positions (default behavior)', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const requester = await createUser({
+        data: { email: generateUniqueEmail('requester') },
+      });
+
+      const signer1 = await createUser({
+        data: { email: generateUniqueEmail('signer1') },
+      });
+
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: requester.id },
+      });
+
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: signer1.id },
+      });
+
+      const storageFile = await createStorageFile({
+        data: { originalFilename: 'test.pdf' },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: requester.id,
+        },
+      });
+
+      const version = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          versionNumber: 1,
+          storageFileId: storageFile.id,
+          uploadedByUserId: requester.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        documentVersionId: version.id,
+        flowType: SignatureFlowType.PARALLEL,
+        signers: [
+          {
+            userId: signer1.id,
+            email: signer1.email,
+            name: `${signer1.firstName} ${signer1.lastName}`,
+            isExternal: false,
+            order: 0,
+            // No signaturePosition provided
+          },
+        ],
+        requestedByUserId: requester.id,
+      };
+
+      const result = await createSignatureRequestUseCase.execute(params);
+
+      expect(result.id).toBeDefined();
+      expect(result.signers).toHaveLength(1);
+
+      // Check that position fields are null (default behavior)
+      const dbSigner = await signerModel.findByPk(result.signers[0].id);
+      expect(dbSigner).toBeDefined();
+      expect(dbSigner?.signaturePageNumber).toBeNull();
+      expect(dbSigner?.signaturePositionX).toBeNull();
+      expect(dbSigner?.signaturePositionY).toBeNull();
+    });
+
+    it('should create signature request with mixed positioning (some custom, some default)', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const requester = await createUser({
+        data: { email: generateUniqueEmail('requester') },
+      });
+
+      const signer1 = await createUser({
+        data: { email: generateUniqueEmail('signer1') },
+      });
+
+      const signer2 = await createUser({
+        data: { email: generateUniqueEmail('signer2') },
+      });
+
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: requester.id },
+      });
+
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: signer1.id },
+      });
+
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: signer2.id },
+      });
+
+      const storageFile = await createStorageFile({
+        data: { originalFilename: 'test.pdf' },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: requester.id,
+        },
+      });
+
+      const version = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          versionNumber: 1,
+          storageFileId: storageFile.id,
+          uploadedByUserId: requester.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        documentVersionId: version.id,
+        flowType: SignatureFlowType.PARALLEL,
+        signers: [
+          {
+            userId: signer1.id,
+            email: signer1.email,
+            name: `${signer1.firstName} ${signer1.lastName}`,
+            isExternal: false,
+            order: 0,
+            signaturePosition: {
+              pageNumber: 1,
+              x: 50,
+              y: 50,
+              width: 200,
+              height: 80,
+            },
+          },
+          {
+            userId: signer2.id,
+            email: signer2.email,
+            name: `${signer2.firstName} ${signer2.lastName}`,
+            isExternal: false,
+            order: 0,
+            // No position - will use default
+          },
+        ],
+        requestedByUserId: requester.id,
+      };
+
+      const result = await createSignatureRequestUseCase.execute(params);
+
+      expect(result.id).toBeDefined();
+      expect(result.signers).toHaveLength(2);
+
+      // Check first signer has custom position
+      const dbSigner1 = await signerModel.findByPk(result.signers[0].id);
+      expect(dbSigner1?.signaturePageNumber).toBe(1);
+      expect(dbSigner1?.signaturePositionX).toBe(50);
+
+      // Check second signer has null position (default)
+      const dbSigner2 = await signerModel.findByPk(result.signers[1].id);
+      expect(dbSigner2?.signaturePageNumber).toBeNull();
+      expect(dbSigner2?.signaturePositionX).toBeNull();
+    });
+  });
 });

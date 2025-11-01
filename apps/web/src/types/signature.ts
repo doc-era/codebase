@@ -106,6 +106,14 @@ export interface SignatureRequestListItem {
   completedAt: string | null;
 }
 
+export interface SignaturePosition {
+  pageNumber: number;
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+}
+
 export interface CreateSignatureRequestDto {
   documentVersionId: string;
   flowType: SignatureFlowType;
@@ -115,6 +123,7 @@ export interface CreateSignatureRequestDto {
     name: string;
     isExternal: boolean;
     order: number;
+    signaturePosition?: SignaturePosition;
   }[];
   message?: string;
   expiresAt?: string;
