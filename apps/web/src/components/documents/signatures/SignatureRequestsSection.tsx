@@ -1,0 +1,249 @@
+"use client";
+
+import { useState } from "react";
+import { FileSignature, Plus, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { SignatureRequestCard } from "./SignatureRequestCard";
+import { CreateSignatureRequestDialog } from "./CreateSignatureRequestDialog";
+import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
+import { useSignatureRequestsQuery } from "@/hooks/api/signatures/use-signature-requests.query";
+import { SignatureRequestStatus } from "@/types/signature";
+
+interface DocumentVersion {
+  id: string;
+  versionNumber: number;
+  storageFile: {
+    id: string;
+    originalName: string;
+    mimeType: string;
+    size: number;
+  };
+}
+
+interface SignatureRequestsSectionProps {
+  documentId: string;
+  organizationId: string;
+  versions: DocumentVersion[];
+  currentUserId: string;
+  onViewDocument?: (versionId: string) => void;
+}
+
+export function SignatureRequestsSection({
+  documentId,
+  organizationId,
+  versions,
+  currentUserId,
+  onViewDocument,
+}: SignatureRequestsSectionProps) {
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"all" | "active" | "completed" | "cancelled">("all");
+
+  const { data, isLoading, isError } = useSignatureRequestsQuery({
+    organizationId,
+    documentId,
+  });
+
+  const requests = data?.data || [];
+
+  const filteredRequests = requests.filter((request) => {
+    switch (activeTab) {
+      case "active":
+        return (
+          request.status === SignatureRequestStatus.PENDING ||
+          request.status === SignatureRequestStatus.IN_PROGRESS
+        );
+      case "completed":
+        return request.status === SignatureRequestStatus.COMPLETED;
+      case "cancelled":
+        return request.status === SignatureRequestStatus.CANCELLED;
+      default:
+        return true;
+    }
+  });
+
+  const activeCount = requests.filter(
+    (r) =>
+      r.status === SignatureRequestStatus.PENDING ||
+      r.status === SignatureRequestStatus.IN_PROGRESS
+  ).length;
+
+  const completedCount = requests.filter(
+    (r) => r.status === SignatureRequestStatus.COMPLETED
+  ).length;
+
+  const cancelledCount = requests.filter(
+    (r) => r.status === SignatureRequestStatus.CANCELLED
+  ).length;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <FileSignature className="h-5 w-5" />
+          <h3 className="font-semibold">Solicitações de Assinatura</h3>
+        </div>
+        <OrganizationPermissionGuard permission="document_signer.create_request">
+          <Button
+            size="sm"
+            onClick={() => setCreateDialogOpen(true)}
+            disabled={versions.length === 0}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Nova Solicitação
+          </Button>
+        </OrganizationPermissionGuard>
+      </div>
+
+      {isLoading && (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      )}
+
+      {isError && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            Erro ao carregar solicitações de assinatura. Tente novamente.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {!isLoading && !isError && (
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="all">
+              Todas {requests.length > 0 && `(${requests.length})`}
+            </TabsTrigger>
+            <TabsTrigger value="active">
+              Ativas {activeCount > 0 && `(${activeCount})`}
+            </TabsTrigger>
+            <TabsTrigger value="completed">
+              Concluídas {completedCount > 0 && `(${completedCount})`}
+            </TabsTrigger>
+            <TabsTrigger value="cancelled">
+              Canceladas {cancelledCount > 0 && `(${cancelledCount})`}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="all" className="space-y-4 mt-4">
+            {filteredRequests.length === 0 ? (
+              <div className="text-center py-8 border rounded-md border-dashed">
+                <FileSignature className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
+                <p className="text-sm text-muted-foreground mb-4">
+                  Nenhuma solicitação de assinatura ainda
+                </p>
+                <OrganizationPermissionGuard permission="document_signer.create_request">
+                  <Button
+                    size="sm"
+                    onClick={() => setCreateDialogOpen(true)}
+                    disabled={versions.length === 0}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Criar Primeira Solicitação
+                  </Button>
+                </OrganizationPermissionGuard>
+              </div>
+            ) : (
+              filteredRequests.map((request) => (
+                <SignatureRequestCard
+                  key={request.id}
+                  request={request}
+                  currentUserId={currentUserId}
+                  organizationId={organizationId}
+                  onViewDocument={
+                    onViewDocument
+                      ? () => onViewDocument(request.documentVersionId)
+                      : undefined
+                  }
+                />
+              ))
+            )}
+          </TabsContent>
+
+          <TabsContent value="active" className="space-y-4 mt-4">
+            {filteredRequests.length === 0 ? (
+              <div className="text-center py-8 border rounded-md border-dashed">
+                <p className="text-sm text-muted-foreground">
+                  Nenhuma solicitação ativa
+                </p>
+              </div>
+            ) : (
+              filteredRequests.map((request) => (
+                <SignatureRequestCard
+                  key={request.id}
+                  request={request}
+                  currentUserId={currentUserId}
+                  organizationId={organizationId}
+                  onViewDocument={
+                    onViewDocument
+                      ? () => onViewDocument(request.documentVersionId)
+                      : undefined
+                  }
+                />
+              ))
+            )}
+          </TabsContent>
+
+          <TabsContent value="completed" className="space-y-4 mt-4">
+            {filteredRequests.length === 0 ? (
+              <div className="text-center py-8 border rounded-md border-dashed">
+                <p className="text-sm text-muted-foreground">
+                  Nenhuma solicitação concluída
+                </p>
+              </div>
+            ) : (
+              filteredRequests.map((request) => (
+                <SignatureRequestCard
+                  key={request.id}
+                  request={request}
+                  currentUserId={currentUserId}
+                  organizationId={organizationId}
+                  onViewDocument={
+                    onViewDocument
+                      ? () => onViewDocument(request.documentVersionId)
+                      : undefined
+                  }
+                />
+              ))
+            )}
+          </TabsContent>
+
+          <TabsContent value="cancelled" className="space-y-4 mt-4">
+            {filteredRequests.length === 0 ? (
+              <div className="text-center py-8 border rounded-md border-dashed">
+                <p className="text-sm text-muted-foreground">
+                  Nenhuma solicitação cancelada
+                </p>
+              </div>
+            ) : (
+              filteredRequests.map((request) => (
+                <SignatureRequestCard
+                  key={request.id}
+                  request={request}
+                  currentUserId={currentUserId}
+                  organizationId={organizationId}
+                  onViewDocument={
+                    onViewDocument
+                      ? () => onViewDocument(request.documentVersionId)
+                      : undefined
+                  }
+                />
+              ))
+            )}
+          </TabsContent>
+        </Tabs>
+      )}
+
+      <CreateSignatureRequestDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+        documentId={documentId}
+        organizationId={organizationId}
+        versions={versions}
+      />
+    </div>
+  );
+}
+

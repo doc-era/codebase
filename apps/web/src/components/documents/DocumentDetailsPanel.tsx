@@ -89,9 +89,13 @@ import { InitiateApprovalDialog } from "../workflows/approvals/InitiateApprovalD
 import { useDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-document-types.query";
 import { DocumentTypesBadges } from "./document-types/DocumentTypesBadges";
 import { AssignDocumentTypesDialog } from "./document-types/AssignDocumentTypesDialog";
-import { Tag } from "lucide-react";
+import { Tag, FileSignature } from "lucide-react";
 import { useOrganizationProduct } from "../../hooks/use-product";
 import { DocumentPreviewDialog } from "./DocumentPreviewDialog";
+import { SignatureFeatureGate } from "./signatures/SignatureFeatureGate";
+import { SignatureRequestsSection } from "./signatures/SignatureRequestsSection";
+import { SignedVersionsSection } from "./signatures/SignedVersionsSection";
+import { CreateSignatureRequestDialog } from "./signatures/CreateSignatureRequestDialog";
 
 interface DocumentDetailsPanelProps {
   selectedNode: TreeNode | null;
@@ -131,6 +135,8 @@ export function DocumentDetailsPanel({
   const [currentMemberId, setCurrentMemberId] = useState<string>("");
   const [initiateApprovalOpen, setInitiateApprovalOpen] = useState(false);
   const [assignTypesOpen, setAssignTypesOpen] = useState(false);
+  const [createSignatureRequestOpen, setCreateSignatureRequestOpen] =
+    useState(false);
   const hasProduct = useOrganizationProduct(orgId);
 
   // Get current user ID from localStorage
@@ -355,6 +361,18 @@ export function DocumentDetailsPanel({
                     </OrganizationPermissionGuard>
                   </WorkflowsFeatureGate>
 
+                  {hasProduct("document-signer") && (
+                    <OrganizationPermissionGuard permission="document_signer.create_request">
+                      <DropdownMenuItem
+                        onClick={() => setCreateSignatureRequestOpen(true)}
+                      >
+                        <FileSignature className="h-4 w-4 mr-2" />
+                        Solicitar Assinatura
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </OrganizationPermissionGuard>
+                  )}
+
                   <OrganizationPermissionGuard permission="comments.view">
                     <DropdownMenuItem
                       onClick={() =>
@@ -546,6 +564,46 @@ export function DocumentDetailsPanel({
             </Card>
           </OrganizationPermissionGuard>
         </WorkflowsFeatureGate>
+      )}
+
+      {/* Signature Requests Section - only for documents */}
+      {selectedNode.type === "document" && hasProduct("document-signer") && (
+        <>
+          <Separator />
+          <SignatureFeatureGate organizationId={orgId as string}>
+            <SignatureRequestsSection
+              documentId={selectedNode.id}
+              organizationId={orgId as string}
+              versions={versionsData?.versions || []}
+              currentUserId={currentUserId}
+              onViewDocument={(versionId) => {
+                const version = versionsData?.versions?.find(
+                  (v) => v.id === versionId
+                );
+                if (version) {
+                  setPreviewVersion({
+                    storageFileId: version.storageFile.id,
+                    mimeType: version.storageFile.mimeType,
+                    fileName: version.storageFile.originalName,
+                  });
+                }
+              }}
+            />
+          </SignatureFeatureGate>
+        </>
+      )}
+
+      {/* Signed Versions Section - only for documents */}
+      {selectedNode.type === "document" && hasProduct("document-signer") && (
+        <>
+          <Separator />
+          <SignatureFeatureGate organizationId={orgId as string}>
+            <SignedVersionsSection
+              documentId={selectedNode.id}
+              organizationId={orgId as string}
+            />
+          </SignatureFeatureGate>
+        </>
       )}
 
       {/* Suggested Dates - only for documents */}
@@ -1209,6 +1267,17 @@ export function DocumentDetailsPanel({
           organizationId={orgId as string}
           documentId={selectedNode.id}
           documentName={selectedNode.name}
+        />
+      )}
+
+      {/* Create Signature Request Dialog */}
+      {selectedNode.type === "document" && hasProduct("document-signer") && (
+        <CreateSignatureRequestDialog
+          open={createSignatureRequestOpen}
+          onOpenChange={setCreateSignatureRequestOpen}
+          organizationId={orgId as string}
+          documentId={selectedNode.id}
+          versions={versionsData?.versions || []}
         />
       )}
 

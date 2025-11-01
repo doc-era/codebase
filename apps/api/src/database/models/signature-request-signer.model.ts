@@ -196,4 +196,3 @@ export class SignatureRequestSigner extends Model<SignatureRequestSignerAttribut
 }
 
 export default SignatureRequestSigner;
-

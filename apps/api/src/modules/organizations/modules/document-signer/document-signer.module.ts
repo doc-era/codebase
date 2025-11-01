@@ -22,6 +22,7 @@ import { GetSignatureRequestController } from './controllers/get-signature-reque
 import { CancelSignatureRequestController } from './controllers/cancel-signature-request.controller';
 import { SignDocumentController } from './controllers/sign-document.controller';
 import { DeclineSignatureController } from './controllers/decline-signature.controller';
+import { ListSignedVersionsController } from './controllers/list-signed-versions.controller';
 
 // Use Cases
 import { CreateSignatureRequestUseCase } from './useCases/create-signature-request.useCase';
@@ -30,6 +31,7 @@ import { GetSignatureRequestUseCase } from './useCases/get-signature-request.use
 import { CancelSignatureRequestUseCase } from './useCases/cancel-signature-request.useCase';
 import { AuthenticateAndSignUseCase } from './useCases/authenticate-and-sign.useCase';
 import { DeclineSignatureUseCase } from './useCases/decline-signature.useCase';
+import { ListSignedVersionsUseCase } from './useCases/list-signed-versions.useCase';
 
 // Events
 import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreated.publisher';
@@ -58,6 +60,7 @@ import { SignatureRequestCompletedPublisher } from './events/signatureRequestCom
     CancelSignatureRequestController,
     SignDocumentController,
     DeclineSignatureController,
+    ListSignedVersionsController,
   ],
   providers: [
     // Use Cases
@@ -67,6 +70,7 @@ import { SignatureRequestCompletedPublisher } from './events/signatureRequestCom
     CancelSignatureRequestUseCase,
     AuthenticateAndSignUseCase,
     DeclineSignatureUseCase,
+    ListSignedVersionsUseCase,
 
     // Events
     SignatureRequestCreatedPublisher,

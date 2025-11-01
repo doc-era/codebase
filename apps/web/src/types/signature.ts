@@ -55,7 +55,7 @@ export interface SignatureRequest {
     versionNumber: number;
     storageFile: {
       id: string;
-      originalFilename: string;
+      originalName: string;
       mimeType: string;
       size: number;
     };
@@ -141,7 +141,7 @@ export interface SignedDocumentVersion {
   documentHash: string;
   hashAlgorithm: string;
   signaturesCount: number;
-  metadata: Record<string, any> | null;
+  metadata: Record<string, unknown> | null;
   createdAt: string;
 }
 

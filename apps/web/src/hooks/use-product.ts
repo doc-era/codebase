@@ -3,11 +3,13 @@ import { useSubscriptionQuery } from "./api/organizations/subscriptions/use-subs
 export type OrganizationProductSlugs =
   | "document-intelligence"
   | "gestao-de-documentos"
-  | "document-workflows";
+  | "document-workflows"
+  | "document-signer";
 
 export const useOrganizationProduct = (orgId: string) => {
   const { data: product } = useSubscriptionQuery(orgId);
 
+  console.log(product);
   return (productSlug: OrganizationProductSlugs) =>
     Boolean(product?.products?.find((product) => product.slug === productSlug));
 };
