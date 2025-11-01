@@ -42,6 +42,18 @@ type Response = {
     status: SignatureRequestStatus;
     flowType: string;
     message: string | null;
+    signers: Array<{
+      id: string;
+      userId: string | null;
+      email: string;
+      name: string;
+      isExternal: boolean;
+      order: number;
+      status: string;
+      signedAt: Date | null;
+      declinedAt: Date | null;
+      declineReason: string | null;
+    }>;
     signersCount: number;
     signedCount: number;
     pendingCount: number;
@@ -112,7 +124,18 @@ export class ListSignatureRequestsUseCase implements IUseCase<Params, Response> 
           {
             model: SignatureRequestSigner,
             as: 'signers',
-            attributes: ['id', 'status'],
+            attributes: [
+              'id',
+              'userId',
+              'email',
+              'name',
+              'isExternal',
+              'order',
+              'status',
+              'signedAt',
+              'declinedAt',
+              'declineReason',
+            ],
           },
         ],
         order: [['createdAt', 'DESC']],
@@ -147,6 +170,18 @@ export class ListSignatureRequestsUseCase implements IUseCase<Params, Response> 
         status: request.status,
         flowType: request.flowType,
         message: request.message,
+        signers: signers.map((signer) => ({
+          id: signer.id,
+          userId: signer.userId,
+          email: signer.email,
+          name: signer.name,
+          isExternal: signer.isExternal,
+          order: signer.order,
+          status: signer.status,
+          signedAt: signer.signedAt,
+          declinedAt: signer.declinedAt,
+          declineReason: signer.declineReason,
+        })),
         signersCount: signers.length,
         signedCount,
         pendingCount,

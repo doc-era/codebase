@@ -64,7 +64,7 @@ export function CreateSignatureRequestDialog({
   versions,
 }: CreateSignatureRequestDialogProps) {
   const createMutation = useCreateSignatureRequestMutation({ organizationId });
-  
+
   const { data: membersData, isLoading: isLoadingMembers } = useMembersQuery({
     orgId: organizationId,
     limit: 100,
@@ -182,7 +182,10 @@ export function CreateSignatureRequestDialog({
                   value={SignatureFlowType.PARALLEL}
                   id="parallel"
                 />
-                <Label htmlFor="parallel" className="font-normal cursor-pointer">
+                <Label
+                  htmlFor="parallel"
+                  className="font-normal cursor-pointer"
+                >
                   <div>
                     <p className="font-medium">Paralelo</p>
                     <p className="text-sm text-muted-foreground">
@@ -197,7 +200,10 @@ export function CreateSignatureRequestDialog({
                   value={SignatureFlowType.SEQUENTIAL}
                   id="sequential"
                 />
-                <Label htmlFor="sequential" className="font-normal cursor-pointer">
+                <Label
+                  htmlFor="sequential"
+                  className="font-normal cursor-pointer"
+                >
                   <div>
                     <p className="font-medium">Sequencial</p>
                     <p className="text-sm text-muted-foreground">
@@ -225,7 +231,9 @@ export function CreateSignatureRequestDialog({
               />
             )}
             {errors.signers && (
-              <p className="text-sm text-destructive">{errors.signers.message}</p>
+              <p className="text-sm text-destructive">
+                {errors.signers.message}
+              </p>
             )}
           </div>
 
@@ -258,7 +266,9 @@ export function CreateSignatureRequestDialog({
               Cancelar
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
               Criar Solicitação
             </Button>
           </DialogFooter>
@@ -267,4 +277,3 @@ export function CreateSignatureRequestDialog({
     </Dialog>
   );
 }
-

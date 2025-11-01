@@ -18,14 +18,23 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Eye, X, User, Calendar, AlertCircle } from "lucide-react";
+import {
+  Eye,
+  X,
+  User,
+  Calendar,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   getFlowTypeLabel,
   canCancelRequest,
+  canSignRequest,
 } from "@/lib/signatureUtils";
 import { useCancelSignatureRequestMutation } from "@/hooks/api/signatures/use-cancel-signature-request.mutation";
+import { SignDocumentDialog } from "./SignDocumentDialog";
 import { toast } from "sonner";
 
 interface SignatureRequestCardProps {
@@ -43,13 +52,15 @@ export function SignatureRequestCard({
 }: SignatureRequestCardProps) {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
-  
+  const [showSignDialog, setShowSignDialog] = useState(false);
+
   const cancelMutation = useCancelSignatureRequestMutation({
     organizationId,
     requestId: request.id,
   });
 
   const canCancel = canCancelRequest(request, currentUserId);
+  const signCheck = canSignRequest(request, currentUserId);
   const progress = `${request.signedCount}/${request.signersCount}`;
 
   const handleCancel = async () => {
@@ -83,9 +94,13 @@ export function SignatureRequestCard({
                 </Badge>
                 <span className="text-xs text-muted-foreground">
                   Criado em{" "}
-                  {format(new Date(request.createdAt), "dd/MM/yyyy 'às' HH:mm", {
-                    locale: ptBR,
-                  })}
+                  {format(
+                    new Date(request.createdAt),
+                    "dd/MM/yyyy 'às' HH:mm",
+                    {
+                      locale: ptBR,
+                    }
+                  )}
                 </span>
               </div>
               <CardTitle className="text-base">
@@ -95,13 +110,19 @@ export function SignatureRequestCard({
 
             <div className="flex gap-2">
               {onViewDocument && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={onViewDocument}
-                >
+                <Button variant="outline" size="sm" onClick={onViewDocument}>
                   <Eye className="h-4 w-4 mr-2" />
                   Visualizar
+                </Button>
+              )}
+              {signCheck.canSign && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => setShowSignDialog(true)}
+                >
+                  <CheckCircle2 className="h-4 w-4 mr-2" />
+                  Assinar
                 </Button>
               )}
               {canCancel && (
@@ -144,9 +165,13 @@ export function SignatureRequestCard({
               <Calendar className="h-4 w-4 text-muted-foreground" />
               <span className="text-muted-foreground">Concluído em:</span>
               <span className="font-medium">
-                {format(new Date(request.completedAt), "dd/MM/yyyy 'às' HH:mm", {
-                  locale: ptBR,
-                })}
+                {format(
+                  new Date(request.completedAt),
+                  "dd/MM/yyyy 'às' HH:mm",
+                  {
+                    locale: ptBR,
+                  }
+                )}
               </span>
             </div>
           )}
@@ -160,6 +185,18 @@ export function SignatureRequestCard({
           )}
         </CardContent>
       </Card>
+
+      {/* Sign Document Dialog */}
+      {signCheck.canSign && signCheck.signerId && (
+        <SignDocumentDialog
+          open={showSignDialog}
+          onOpenChange={setShowSignDialog}
+          organizationId={organizationId}
+          signatureRequestId={request.id}
+          signerId={signCheck.signerId}
+          documentName={request.document.name}
+        />
+      )}
 
       {/* Cancel Dialog */}
       <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
@@ -201,4 +238,3 @@ export function SignatureRequestCard({
     </>
   );
 }
-

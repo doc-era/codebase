@@ -38,7 +38,9 @@ export function SignatureRequestsSection({
   onViewDocument,
 }: SignatureRequestsSectionProps) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"all" | "active" | "completed" | "cancelled">("all");
+  const [activeTab, setActiveTab] = useState<
+    "all" | "active" | "completed" | "cancelled"
+  >("all");
 
   const { data, isLoading, isError } = useSignatureRequestsQuery({
     organizationId,
@@ -111,7 +113,10 @@ export function SignatureRequestsSection({
       )}
 
       {!isLoading && !isError && (
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as typeof activeTab)}
+        >
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="all">
               Todas {requests.length > 0 && `(${requests.length})`}
@@ -246,4 +251,3 @@ export function SignatureRequestsSection({
     </div>
   );
 }
-

@@ -139,30 +139,31 @@ export function SignersManager({
               </p>
             </div>
 
-            {flowType === SignatureFlowType.SEQUENTIAL && signers.length > 1 && (
-              <div className="flex gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => moveSignerUp(index)}
-                  disabled={index === 0}
-                  className="h-7 w-7 p-0"
-                >
-                  <ChevronUp className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => moveSignerDown(index)}
-                  disabled={index === signers.length - 1}
-                  className="h-7 w-7 p-0"
-                >
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
+            {flowType === SignatureFlowType.SEQUENTIAL &&
+              signers.length > 1 && (
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => moveSignerUp(index)}
+                    disabled={index === 0}
+                    className="h-7 w-7 p-0"
+                  >
+                    <ChevronUp className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => moveSignerDown(index)}
+                    disabled={index === signers.length - 1}
+                    className="h-7 w-7 p-0"
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
 
             <Button
               type="button"
@@ -237,4 +238,3 @@ export function SignersManager({
     </div>
   );
 }
-

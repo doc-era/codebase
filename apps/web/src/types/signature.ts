@@ -97,6 +97,7 @@ export interface SignatureRequestListItem {
   status: SignatureRequestStatus;
   flowType: SignatureFlowType;
   message: string | null;
+  signers: SignatureRequestSigner[];
   signersCount: number;
   signedCount: number;
   pendingCount: number;

@@ -1,27 +1,29 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SignDocumentDto } from "@/types/signature";
 import { toast } from "sonner";
-import { usePublicAxios } from "../usePublicAxios";
+import { useAxios } from "../useAxios";
 import { AxiosError } from "axios";
 
 interface UseSignDocumentMutationProps {
-  requestId: string;
+  organizationId: string;
+  signatureRequestId: string;
   signerId: string;
   onSuccess?: () => void;
 }
 
 export const useSignDocumentMutation = ({
-  requestId,
+  organizationId,
+  signatureRequestId,
   signerId,
   onSuccess: onSuccessCallback,
 }: UseSignDocumentMutationProps) => {
   const queryClient = useQueryClient();
-  const axios = usePublicAxios();
+  const axios = useAxios();
 
   return useMutation({
     mutationFn: async (data: SignDocumentDto) => {
       const response = await axios.post(
-        `/signature-requests/${requestId}/signers/${signerId}/sign`,
+        `/organizations/${organizationId}/signature-requests/${signatureRequestId}/signers/${signerId}/sign`,
         data
       );
       return response.data;
@@ -29,16 +31,21 @@ export const useSignDocumentMutation = ({
     onSuccess: () => {
       // Invalidate all signature request queries
       queryClient.invalidateQueries({
-        queryKey: ["signature-requests", requestId],
+        queryKey: ["organizations", organizationId, "signature-requests"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [
+          "organizations",
+          organizationId,
+          "signature-requests",
+          signatureRequestId,
+        ],
       });
       toast.success("Documento assinado com sucesso");
       onSuccessCallback?.();
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(
-        error.response?.data?.message || "Erro ao assinar documento"
-      );
+      toast.error(error.response?.data?.message || "Erro ao assinar documento");
     },
   });
 };
-
