@@ -38,12 +38,14 @@ import { GenerateSignedDocumentUseCase } from './useCases/generate-signed-docume
 // Services
 import { EmailPasswordSignatureProvider } from './services/email-password-signature-provider.service';
 import { PdfSignatureRendererService } from './services/pdf-signature-renderer.service';
+import { PdfDigitalSignatureService } from './services/pdf-digital-signature.service';
 
 // Events
 import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreated.publisher';
 import { DocumentSignedPublisher } from './events/documentSigned.publisher';
 import { SignatureRequestCompletedPublisher } from './events/signatureRequestCompleted.publisher';
 import { SignatureRequestCompletedConsumer } from './events/signatureRequestCompleted.consumer';
+import { TestController } from './controllers/test';
 
 @Module({
   imports: [
@@ -69,6 +71,7 @@ import { SignatureRequestCompletedConsumer } from './events/signatureRequestComp
     SignDocumentController,
     DeclineSignatureController,
     ListSignedVersionsController,
+    TestController,
   ],
   providers: [
     // Use Cases
@@ -84,6 +87,7 @@ import { SignatureRequestCompletedConsumer } from './events/signatureRequestComp
     // Services
     EmailPasswordSignatureProvider,
     PdfSignatureRendererService,
+    PdfDigitalSignatureService,
 
     // Events
     SignatureRequestCreatedPublisher,

@@ -182,13 +182,13 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
       });
 
       if (!user) {
-        throw new UnauthorizedException('Usuário não encontrado');
+        throw new BadRequestException('Usuário não encontrado');
       }
 
       const isPasswordValid = await bcrypt.compare(password, user.password);
 
       if (!isPasswordValid) {
-        throw new UnauthorizedException('Senha inválida');
+        throw new BadRequestException('Senha inválida');
       }
 
       userId = user.id;

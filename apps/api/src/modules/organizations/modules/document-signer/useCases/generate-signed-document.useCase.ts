@@ -13,9 +13,12 @@ import DocumentVersion from '../../../../../database/models/document-version.mod
 import StorageFile from '../../../../../database/models/storage-file.model';
 import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
 import { SaveFileRecordUseCase } from '../../../../storage/useCases/saveFileRecord.useCase';
-import { PdfSignatureRendererService } from '../services/pdf-signature-renderer.service';
+
+import { PdfDigitalSignatureService } from '../services/pdf-digital-signature.service';
 import { EmailPasswordSignatureProvider } from '../services/email-password-signature-provider.service';
 import { SignatureInfo } from '../services/signature-provider.interface';
+import { PdfSignatureRendererService } from '../services/pdf-signature-renderer.service';
+import * as fs from 'node:fs';
 
 type Params = {
   signatureRequestId: string;
@@ -51,7 +54,8 @@ export class GenerateSignedDocumentUseCase
     private readonly configService: ConfigService,
     private readonly getFileUseCase: GetFileUseCase,
     private readonly saveFileRecordUseCase: SaveFileRecordUseCase,
-    private readonly pdfSignatureRenderer: PdfSignatureRendererService,
+    private readonly pdfSignatureRendererPdfKit: PdfSignatureRendererService,
+    private readonly pdfDigitalSignature: PdfDigitalSignatureService,
     private readonly emailPasswordProvider: EmailPasswordSignatureProvider,
   ) {}
 
@@ -141,15 +145,16 @@ export class GenerateSignedDocumentUseCase
     // 4. Create a temporary hash for the signature rendering (will be replaced with final hash)
     const tempHash = 'Calculando hash final...';
 
-    // 5. Add signatures to PDF
-    const signedPdfBuffer = await this.pdfSignatureRenderer.addSignaturesToPdf(
-      originalPdfBuffer,
-      {
-        signatures: signatureInfos,
-        provider: this.emailPasswordProvider,
-        documentHash: tempHash,
-      },
-    );
+    // 5. Add signatures to PDF using PDFKit (creates a new signature page)
+    const signedPdfBuffer =
+      await this.pdfSignatureRendererPdfKit.addSignaturesToPdf(
+        originalPdfBuffer,
+        {
+          signatures: signatureInfos,
+          provider: this.emailPasswordProvider,
+          documentHash: tempHash,
+        },
+      );
 
     // 6. Calculate SHA-256 hash of the final signed document
     const documentHash = createHash('sha256')
@@ -159,19 +164,32 @@ export class GenerateSignedDocumentUseCase
     this.logger.log(`Calculated document hash: ${documentHash}`);
 
     // 7. Re-render PDF with the actual hash
-    const finalSignedPdfBuffer =
-      await this.pdfSignatureRenderer.addSignaturesToPdf(originalPdfBuffer, {
-        signatures: signatureInfos,
-        provider: this.emailPasswordProvider,
-        documentHash: documentHash,
-      });
+    const pdfWithVisualSignatures =
+      await this.pdfSignatureRendererPdfKit.addSignaturesToPdf(
+        originalPdfBuffer,
+        {
+          signatures: signatureInfos,
+          provider: this.emailPasswordProvider,
+          documentHash: documentHash,
+        },
+      );
 
-    // 8. Recalculate hash for the final document (should match)
+    // 8. Apply digital signature to the PDF (cryptographic signature)
+    this.logger.log('Applying digital cryptographic signature to PDF');
+    const finalSignedPdfBuffer = await this.pdfDigitalSignature.signPdf(
+      pdfWithVisualSignatures,
+    );
+
+    // 9. Calculate final hash of the digitally signed document
     const finalDocumentHash = createHash('sha256')
       .update(finalSignedPdfBuffer)
       .digest('hex');
 
-    // 9. Upload signed PDF to storage
+    this.logger.log(
+      `Final digitally signed document hash: ${finalDocumentHash}`,
+    );
+
+    // 10. Upload signed PDF to storage
     const signedFileName = `documento-assinado-${signatureRequest.documentId}-${Date.now()}.pdf`;
     this.logger.log(`Uploading signed PDF: ${signedFileName}`);
 
@@ -181,6 +199,11 @@ export class GenerateSignedDocumentUseCase
     const fileExtension = 'pdf';
     const fileName = `${randomUUID()}.${fileExtension}`;
     const key = `signed-documents/${signatureRequest.organizationId}/${fileName}`;
+
+    fs.writeFileSync(
+      `/Users/thiagoramireskairala/Documents/Pessoal/shopee/repo/pdfs/${signedFileName}`,
+      finalSignedPdfBuffer,
+    );
 
     const putCommand = new PutObjectCommand({
       Bucket: bucketName,
@@ -204,7 +227,7 @@ export class GenerateSignedDocumentUseCase
       transaction,
     });
 
-    // 10. Create SignedDocumentVersion record
+    // 11. Create SignedDocumentVersion record
     this.logger.log('Creating SignedDocumentVersion record');
     const signedDocumentVersion = await this.signedDocumentVersionModel.create(
       {
