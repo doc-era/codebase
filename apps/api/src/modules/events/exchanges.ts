@@ -5,6 +5,7 @@ export const FOLDER_EXCHANGE = 'docera.folders';
 export const USER_EXCHANGE = 'docera.users';
 export const ORGANIZATION_EXCHANGE = 'docera.organizations';
 export const APPROVAL_EXCHANGE = 'docera.approvals';
+export const SIGNATURE_EXCHANGE = 'docera.signatures';
 
 export const DOCERA_EXCHANGES: RabbitMQExchangeConfig[] = [
   {
@@ -25,6 +26,10 @@ export const DOCERA_EXCHANGES: RabbitMQExchangeConfig[] = [
   },
   {
     name: APPROVAL_EXCHANGE,
+    type: 'topic',
+  },
+  {
+    name: SIGNATURE_EXCHANGE,
     type: 'topic',
   },
 ];

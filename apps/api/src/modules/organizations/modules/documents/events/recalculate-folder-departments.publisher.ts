@@ -13,10 +13,10 @@ type Response = void;
 
 /**
  * Publisher for folder.departments.recalculate event
- * 
+ *
  * Emits an event to trigger async recalculation of resolved department IDs
  * for a specific folder via RabbitMQ.
- * 
+ *
  * If propagateToChildren is true, the listener will also emit events for all
  * child folders and documents recursively.
  */
@@ -38,4 +38,3 @@ export class RecalculateFolderDepartmentsPublisher
     });
   }
 }
-

@@ -1,0 +1,147 @@
+export enum SignatureRequestStatus {
+  PENDING = 'pending',
+  IN_PROGRESS = 'in_progress',
+  COMPLETED = 'completed',
+  CANCELLED = 'cancelled',
+  EXPIRED = 'expired',
+}
+
+export enum SignatureFlowType {
+  SEQUENTIAL = 'sequential',
+  PARALLEL = 'parallel',
+}
+
+export enum SignerStatus {
+  PENDING = 'pending',
+  SIGNED = 'signed',
+  DECLINED = 'declined',
+}
+
+export enum SignatureAuthMethod {
+  EMAIL_PASSWORD = 'email_password',
+  CERTIFICATE = 'certificate',
+}
+
+export interface SignatureRequestSigner {
+  id: string;
+  userId: string | null;
+  email: string;
+  name: string;
+  isExternal: boolean;
+  order: number;
+  status: SignerStatus;
+  signedAt: string | null;
+  declinedAt: string | null;
+  declineReason: string | null;
+  signature: {
+    id: string;
+    authenticationMethod: SignatureAuthMethod;
+    createdAt: string;
+  } | null;
+}
+
+export interface SignatureRequest {
+  id: string;
+  organizationId: string;
+  documentId: string;
+  documentVersionId: string;
+  document: {
+    id: string;
+    name: string;
+    description: string | null;
+  };
+  version: {
+    id: string;
+    versionNumber: number;
+    storageFile: {
+      id: string;
+      originalFilename: string;
+      mimeType: string;
+      size: number;
+    };
+  };
+  requestedBy: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+  };
+  status: SignatureRequestStatus;
+  flowType: SignatureFlowType;
+  message: string | null;
+  expiresAt: string | null;
+  completedAt: string | null;
+  signers: SignatureRequestSigner[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SignatureRequestListItem {
+  id: string;
+  documentId: string;
+  documentVersionId: string;
+  document: {
+    id: string;
+    name: string;
+  };
+  version: {
+    id: string;
+    versionNumber: number;
+  };
+  requestedBy: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+  };
+  status: SignatureRequestStatus;
+  flowType: SignatureFlowType;
+  message: string | null;
+  signersCount: number;
+  signedCount: number;
+  pendingCount: number;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+}
+
+export interface CreateSignatureRequestDto {
+  documentVersionId: string;
+  flowType: SignatureFlowType;
+  signers: {
+    userId?: string;
+    email: string;
+    name: string;
+    isExternal: boolean;
+    order: number;
+  }[];
+  message?: string;
+  expiresAt?: string;
+}
+
+export interface SignDocumentDto {
+  email: string;
+  password: string;
+}
+
+export interface DeclineSignatureDto {
+  reason: string;
+}
+
+export interface CancelSignatureRequestDto {
+  reason: string;
+}
+
+export interface SignedDocumentVersion {
+  id: string;
+  signatureRequestId: string;
+  documentId: string;
+  originalVersionId: string;
+  storageFileId: string;
+  documentHash: string;
+  hashAlgorithm: string;
+  signaturesCount: number;
+  metadata: Record<string, any> | null;
+  createdAt: string;
+}
+

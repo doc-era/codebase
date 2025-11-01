@@ -1,0 +1,199 @@
+import {
+  Table,
+  Column,
+  Model,
+  DataType,
+  PrimaryKey,
+  Default,
+  AllowNull,
+  CreatedAt,
+  UpdatedAt,
+  ForeignKey,
+  BelongsTo,
+  HasOne,
+} from 'sequelize-typescript';
+import { SignatureRequest } from './signature-request.model';
+import User from './user.model';
+import { Signature } from './signature.model';
+
+export enum SignerStatus {
+  PENDING = 'pending',
+  SIGNED = 'signed',
+  DECLINED = 'declined',
+}
+
+export interface SignatureRequestSignerAttributes {
+  id: string;
+  signatureRequestId: string;
+  userId: string | null;
+  email: string;
+  name: string;
+  isExternal: boolean;
+  order: number;
+  status: SignerStatus;
+  accessToken: string | null;
+  tokenExpiresAt: Date | null;
+  signedAt: Date | null;
+  declinedAt: Date | null;
+  declineReason: string | null;
+  notifiedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+@Table({
+  tableName: 'signature_request_signers',
+  timestamps: true,
+  underscored: true,
+  indexes: [
+    {
+      fields: ['signature_request_id'],
+      name: 'signature_request_signers_request_id_idx',
+    },
+    {
+      fields: ['user_id'],
+      name: 'signature_request_signers_user_id_idx',
+    },
+    {
+      fields: ['email'],
+      name: 'signature_request_signers_email_idx',
+    },
+    {
+      fields: ['access_token'],
+      name: 'signature_request_signers_access_token_idx',
+    },
+    {
+      fields: ['status'],
+      name: 'signature_request_signers_status_idx',
+    },
+    {
+      fields: ['signature_request_id', 'order'],
+      name: 'signature_request_signers_request_order_idx',
+    },
+  ],
+})
+export class SignatureRequestSigner extends Model<SignatureRequestSignerAttributes> {
+  @PrimaryKey
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUID })
+  id!: string;
+
+  @ForeignKey(() => SignatureRequest)
+  @AllowNull(false)
+  @Column({
+    type: DataType.UUID,
+    field: 'signature_request_id',
+  })
+  signatureRequestId!: string;
+
+  @ForeignKey(() => User)
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'user_id',
+  })
+  userId!: string | null;
+
+  @AllowNull(false)
+  @Column({
+    type: DataType.STRING(255),
+  })
+  email!: string;
+
+  @AllowNull(false)
+  @Column({
+    type: DataType.STRING(255),
+  })
+  name!: string;
+
+  @AllowNull(false)
+  @Default(false)
+  @Column({
+    type: DataType.BOOLEAN,
+    field: 'is_external',
+  })
+  isExternal!: boolean;
+
+  @AllowNull(false)
+  @Default(0)
+  @Column({
+    type: DataType.INTEGER,
+  })
+  order!: number;
+
+  @AllowNull(false)
+  @Default(SignerStatus.PENDING)
+  @Column({
+    type: DataType.ENUM(...Object.values(SignerStatus)),
+  })
+  status!: SignerStatus;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.STRING(512),
+    field: 'access_token',
+  })
+  accessToken!: string | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.DATE,
+    field: 'token_expires_at',
+  })
+  tokenExpiresAt!: Date | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.DATE,
+    field: 'signed_at',
+  })
+  signedAt!: Date | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.DATE,
+    field: 'declined_at',
+  })
+  declinedAt!: Date | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.TEXT,
+    field: 'decline_reason',
+  })
+  declineReason!: string | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.DATE,
+    field: 'notified_at',
+  })
+  notifiedAt!: Date | null;
+
+  @CreatedAt
+  @Column({
+    type: DataType.DATE,
+    field: 'created_at',
+  })
+  createdAt!: Date;
+
+  @UpdatedAt
+  @Column({
+    type: DataType.DATE,
+    field: 'updated_at',
+  })
+  updatedAt!: Date;
+
+  // Associations
+  @BelongsTo(() => SignatureRequest)
+  signatureRequest!: SignatureRequest;
+
+  @BelongsTo(() => User)
+  user!: User;
+
+  @HasOne(() => Signature)
+  signature!: Signature;
+}
+
+export default SignatureRequestSigner;
+

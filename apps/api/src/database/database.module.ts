@@ -48,6 +48,10 @@ import { DocumentDocumentType } from './models/document-document-type.model';
 import ApprovalPolicyDocumentType from './models/approval-policy-document-type.model';
 import AuditLog from './models/audit-log.model';
 import SecurityAlert from './models/security-alert.model';
+import Signature from './models/signature.model';
+import SignatureRequest from './models/signature-request.model';
+import SignatureRequestSigner from './models/signature-request-signer.model';
+import SignedDocumentVersion from './models/signed-document-version.model';
 
 @Module({
   imports: [
@@ -131,6 +135,10 @@ import SecurityAlert from './models/security-alert.model';
             ApprovalPolicyDocumentType,
             AuditLog,
             SecurityAlert,
+            Signature,
+            SignatureRequest,
+            SignatureRequestSigner,
+            SignedDocumentVersion,
           ],
           synchronize: true,
         };
