@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
   Settings,
@@ -19,6 +19,7 @@ import {
   OrganizationProductSlugs,
   useOrganizationProduct,
 } from "../../../../hooks/use-product";
+import { use } from "react";
 
 const settingsSections = [
   {
@@ -66,15 +67,14 @@ const settingsSections = [
   },
 ];
 
-export default function SettingsLayout({
-  children,
-}: {
+type Props = {
   children: React.ReactNode;
-}) {
-  const params = useParams();
+  params: Promise<{ orgId: string }>;
+};
+export default function SettingsLayout({ children, params }: Props) {
+  const { orgId } = use(params);
   const pathname = usePathname();
   const router = useRouter();
-  const orgId = params.orgId as string;
 
   const hasProduct = useOrganizationProduct(orgId);
 

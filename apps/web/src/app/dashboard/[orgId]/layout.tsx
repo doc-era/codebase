@@ -1,19 +1,20 @@
 "use client";
 
 import { useOrganization } from "@/contexts/OrganizationContext";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, use, type CSSProperties } from "react";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { SubscriptionAccessProvider } from "@/components/providers/SubscriptionAccessProvider";
 
-export default function OrganizationLayout({
-  children,
-}: {
+type Props = {
   children: React.ReactNode;
-}) {
-  const { orgId } = useParams();
+  params: Promise<{ orgId: string }>;
+};
+
+export default function OrganizationLayout({ children, params }: Props) {
+  const { orgId } = use(params);
   const router = useRouter();
   const { organizations, setCurrentOrganization, currentOrganization } =
     useOrganization();

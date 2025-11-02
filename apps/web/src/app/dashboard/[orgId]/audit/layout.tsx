@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { FileText, Shield } from "lucide-react";
+import { use } from "react";
 
 const auditTabs = [
   {
@@ -18,14 +19,13 @@ const auditTabs = [
   },
 ];
 
-export default function AuditLayout({
-  children,
-}: {
+type Props = {
   children: React.ReactNode;
-}) {
-  const params = useParams();
+  params: Promise<{ orgId: string }>;
+};
+export default function AuditLayout({ children, params }: Props) {
+  const { orgId } = use(params);
   const pathname = usePathname();
-  const orgId = params.orgId as string;
 
   return (
     <div className="flex-1 overflow-hidden">
@@ -62,4 +62,3 @@ export default function AuditLayout({
     </div>
   );
 }
-

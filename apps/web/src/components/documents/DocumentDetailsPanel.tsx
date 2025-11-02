@@ -57,7 +57,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useParams } from "next/navigation";
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { useDeleteVersionMutation } from "@/hooks/api/documents/use-delete-version.mutation";
@@ -99,12 +98,13 @@ import { CreateSignatureRequestDialog } from "./signatures/CreateSignatureReques
 
 interface DocumentDetailsPanelProps {
   selectedNode: TreeNode | null;
+  orgId: string;
 }
 
 export function DocumentDetailsPanel({
   selectedNode,
+  orgId,
 }: DocumentDetailsPanelProps) {
-  const { orgId } = useParams<{ orgId: string }>();
   const [previewVersion, setPreviewVersion] = useState<{
     storageFileId: string;
     mimeType: string;

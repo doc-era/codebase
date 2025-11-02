@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useState, useEffect, useCallback, use } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -34,8 +34,11 @@ import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query"
 import { TreeNode } from "@/types/document";
 import { OrganizationPermissionGuard } from "../../../../components/guards/OrganizationPermissionGuard";
 
-export default function DocumentsPage() {
-  const { orgId } = useParams();
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+export default function DocumentsPage({ params }: Props) {
+  const { orgId } = use(params);
   const searchParams = useSearchParams();
   const router = useRouter();
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
@@ -125,10 +128,10 @@ export default function DocumentsPage() {
     setSelectedItem({ id, type });
 
     // Atualizar URL
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("itemId", id);
-    params.set("itemType", type);
-    router.push(`/dashboard/${orgId}/documents?${params.toString()}`);
+    const newParams = new URLSearchParams(searchParams.toString());
+    newParams.set("itemId", id);
+    newParams.set("itemType", type);
+    router.push(`/dashboard/${orgId}/documents?${newParams.toString()}`);
   };
 
   const handleClearSelection = () => {
@@ -263,7 +266,7 @@ export default function DocumentsPage() {
 
         {/* Details Panel */}
         <div className="flex-1 overflow-y-auto">
-          <DocumentDetailsPanel selectedNode={selectedNode} />
+          <DocumentDetailsPanel selectedNode={selectedNode} orgId={orgId} />
         </div>
       </div>
 
@@ -293,7 +296,7 @@ export default function DocumentsPage() {
           </SheetHeader>
 
           <div className="flex-1 overflow-y-auto">
-            <DocumentDetailsPanel selectedNode={selectedNode} />
+            <DocumentDetailsPanel selectedNode={selectedNode} orgId={orgId} />
           </div>
         </SheetContent>
       </Sheet>

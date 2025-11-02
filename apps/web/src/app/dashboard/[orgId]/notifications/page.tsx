@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useParams } from "next/navigation";
 import { Bell, CheckCheck, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -28,10 +27,13 @@ import { useMarkAsReadMutation } from "@/hooks/api/notifications/use-mark-as-rea
 import { useMarkAllAsReadMutation } from "@/hooks/api/notifications/use-mark-all-as-read.mutation";
 import { NotificationItem } from "@/components/notifications/NotificationItem";
 import { NotificationSeverity } from "@/types/notification";
+import { use } from "react";
 
-export default function NotificationsPage() {
-  const params = useParams();
-  const organizationId = params.orgId as string;
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+export default function NotificationsPage({ params }: Props) {
+  const { orgId: organizationId } = use(params);
 
   const [page, setPage] = useState(1);
   const [readFilter, setReadFilter] = useState<"all" | "unread" | "read">(

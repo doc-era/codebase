@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { use, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   XCircle,
@@ -28,8 +28,11 @@ import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { PendingApprovalWorkflow } from "@/types/approval-workflows";
 
-export default function ApprovalsPage() {
-  const { orgId } = useParams();
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+export default function ApprovalsPage({ params }: Props) {
+  const { orgId } = use(params);
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedWorkflow, setSelectedWorkflow] = useState<{
