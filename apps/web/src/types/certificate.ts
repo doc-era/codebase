@@ -1,7 +1,7 @@
 export enum CertificateType {
-  A1 = 'A1',
-  A3 = 'A3',
-  UNKNOWN = 'UNKNOWN',
+  A1 = "A1",
+  A3 = "A3",
+  UNKNOWN = "UNKNOWN",
 }
 
 export interface UserCertificate {
@@ -14,7 +14,7 @@ export interface UserCertificate {
   validUntil: string;
   isValid: boolean;
   serialNumber: string;
-  metadata: Record<string, any>;
+  metadata: Record<string, string>;
   createdAt: string;
 }
 
@@ -23,4 +23,3 @@ export interface UploadCertificateData {
   password: string;
   name: string;
 }
-

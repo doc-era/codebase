@@ -35,7 +35,8 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
     (validUntilDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
   );
 
-  const showExpirationWarning = daysUntilExpiration <= 30 && daysUntilExpiration > 0;
+  const showExpirationWarning =
+    daysUntilExpiration <= 30 && daysUntilExpiration > 0;
 
   const getCertificateTypeBadge = () => {
     switch (certificate.certificateType) {
@@ -60,7 +61,10 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
 
     if (showExpirationWarning) {
       return (
-        <Badge variant="outline" className="gap-1 border-orange-500 text-orange-600">
+        <Badge
+          variant="outline"
+          className="gap-1 border-orange-500 text-orange-600"
+        >
           <AlertCircle className="h-3 w-3" />
           Expira em {daysUntilExpiration} dias
         </Badge>
@@ -68,7 +72,10 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
     }
 
     return (
-      <Badge variant="outline" className="gap-1 border-green-500 text-green-600">
+      <Badge
+        variant="outline"
+        className="gap-1 border-green-500 text-green-600"
+      >
         <CheckCircle2 className="h-3 w-3" />
         Válido
       </Badge>
@@ -108,18 +115,24 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
 
             <div className="space-y-2 text-sm">
               <div>
-                <span className="font-medium text-muted-foreground">Titular:</span>
+                <span className="font-medium text-muted-foreground">
+                  Titular:
+                </span>
                 <p className="mt-0.5 break-all">{certificate.subjectName}</p>
               </div>
 
               <div>
-                <span className="font-medium text-muted-foreground">Emissor:</span>
+                <span className="font-medium text-muted-foreground">
+                  Emissor:
+                </span>
                 <p className="mt-0.5 break-all">{certificate.issuerName}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <span className="font-medium text-muted-foreground">Válido de:</span>
+                  <span className="font-medium text-muted-foreground">
+                    Válido de:
+                  </span>
                   <p className="mt-0.5">
                     {format(new Date(certificate.validFrom), "dd/MM/yyyy", {
                       locale: ptBR,
@@ -127,7 +140,9 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
                   </p>
                 </div>
                 <div>
-                  <span className="font-medium text-muted-foreground">Válido até:</span>
+                  <span className="font-medium text-muted-foreground">
+                    Válido até:
+                  </span>
                   <p className="mt-0.5">
                     {format(validUntilDate, "dd/MM/yyyy", { locale: ptBR })}
                   </p>
@@ -136,8 +151,12 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
 
               {certificate.metadata?.documentType && (
                 <div>
-                  <span className="font-medium text-muted-foreground">Tipo:</span>
-                  <p className="mt-0.5">{certificate.metadata.documentType}</p>
+                  <span className="font-medium text-muted-foreground">
+                    Tipo:
+                  </span>
+                  <p className="mt-0.5">
+                    {String(certificate.metadata.documentType)}
+                  </p>
                 </div>
               )}
 
@@ -147,13 +166,17 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
                     {certificate.metadata?.cpf ? "CPF:" : "CNPJ:"}
                   </span>
                   <p className="mt-0.5 font-mono">
-                    {certificate.metadata?.cpf || certificate.metadata?.cnpj}
+                    {String(
+                      certificate.metadata?.cpf || certificate.metadata?.cnpj
+                    )}
                   </p>
                 </div>
               )}
 
               <div>
-                <span className="font-medium text-muted-foreground">Número de série:</span>
+                <span className="font-medium text-muted-foreground">
+                  Número de série:
+                </span>
                 <p className="mt-0.5 font-mono text-xs break-all">
                   {certificate.serialNumber}
                 </p>
@@ -168,8 +191,8 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Deletar certificado?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja deletar o certificado "{certificate.name}"? Esta
-              ação não pode ser desfeita.
+              Tem certeza que deseja deletar o certificado &quot;
+              {certificate.name}&quot;? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -186,4 +209,3 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
     </>
   );
 }
-

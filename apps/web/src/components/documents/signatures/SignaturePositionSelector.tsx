@@ -2,15 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
-import { SignaturePosition } from "@/types/signature";
+import type { SignerWithPosition } from "./SignaturePositionSelectorClient";
 
 interface SignaturePositionSelectorProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pdfUrl: string;
-  signerName: string;
-  initialPosition?: SignaturePosition;
-  onConfirm: (position: SignaturePosition) => void;
+  signers: SignerWithPosition[];
+  onConfirm: (signersWithPositions: SignerWithPosition[]) => void;
 }
 
 // Dynamically import the client component with no SSR
@@ -34,3 +33,5 @@ export function SignaturePositionSelector(
 ) {
   return <SignaturePositionSelectorClient {...props} />;
 }
+
+export type { SignerWithPosition };

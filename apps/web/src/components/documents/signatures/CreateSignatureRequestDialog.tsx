@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, FileSignature } from "lucide-react";
+import { Loader2, FileSignature, MapPin } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -26,12 +26,30 @@ import {
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SignersManager, SignerInput } from "./SignersManager";
-import { SignaturePositionSelector } from "./SignaturePositionSelector";
-import { SignatureFlowType, SignaturePosition } from "@/types/signature";
+import {
+  SignaturePositionSelector,
+  SignerWithPosition,
+} from "./SignaturePositionSelector";
+import { SignatureFlowType } from "@/types/signature";
 import { useCreateSignatureRequestMutation } from "@/hooks/api/signatures/use-create-signature-request.mutation";
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
 import { toast } from "sonner";
+
+// Color palette for signers
+const SIGNER_COLORS = [
+  "#3B82F6", // blue
+  "#10B981", // green
+  "#F59E0B", // amber
+  "#EF4444", // red
+  "#8B5CF6", // purple
+  "#EC4899", // pink
+  "#06B6D4", // cyan
+  "#F97316", // orange
+];
+
+const getSignerColor = (index: number) =>
+  SIGNER_COLORS[index % SIGNER_COLORS.length];
 
 const createSignatureRequestSchema = z.object({
   documentVersionId: z.string().min(1, "Selecione uma versão do documento"),
@@ -66,9 +84,7 @@ export function CreateSignatureRequestDialog({
   organizationId,
   versions,
 }: CreateSignatureRequestDialogProps) {
-  const [positioningSigner, setPositioningSigner] = useState<number | null>(
-    null
-  );
+  const [positioningOpen, setPositioningOpen] = useState(false);
   const [selectedVersion, setSelectedVersion] = useState<string>("");
 
   const createMutation = useCreateSignatureRequestMutation({ organizationId });
@@ -87,7 +103,7 @@ export function CreateSignatureRequestDialog({
   // Get PDF URL for positioning
   const { data: fileUrlData } = useGetSignedUrl({
     storageFileId: storageFileId || "",
-    enabled: !!storageFileId && positioningSigner !== null,
+    enabled: !!storageFileId && positioningOpen,
   });
 
   const {
@@ -124,7 +140,7 @@ export function CreateSignatureRequestDialog({
   useEffect(() => {
     if (!open) {
       reset();
-      setPositioningSigner(null);
+      setPositioningOpen(false);
       setSelectedVersion("");
     }
   }, [open, reset]);
@@ -134,28 +150,56 @@ export function CreateSignatureRequestDialog({
     setSelectedVersion(versionId);
   };
 
-  const handlePositionSignature = (index: number) => {
+  const handleOpenPositioning = () => {
     if (!selectedVersion) {
       toast.error("Selecione uma versão do documento primeiro");
       return;
     }
-    setPositioningSigner(index);
+    if (signers.length === 0) {
+      toast.error("Adicione pelo menos um assinante primeiro");
+      return;
+    }
+    setPositioningOpen(true);
   };
 
-  const handleConfirmPosition = (position: SignaturePosition) => {
-    if (positioningSigner === null) return;
+  // Convert signers to SignerWithPosition
+  const signersWithPosition: SignerWithPosition[] = useMemo(
+    () =>
+      signers.map((signer, index) => ({
+        id: signer.userId || signer.email, // Use userId as unique ID
+        name: signer.name,
+        email: signer.email,
+        order: index,
+        position: signer.signaturePosition,
+        color: getSignerColor(index),
+      })),
+    [signers]
+  );
 
+  const handleConfirmPositions = (updatedSigners: SignerWithPosition[]) => {
+    // Update signers with new positions
     const currentSigners = watch("signers") as SignerInput[];
-    const updatedSigners = currentSigners.map((signer, index) =>
-      index === positioningSigner
-        ? { ...signer, signaturePosition: position }
-        : signer
-    );
-    setValue("signers", updatedSigners);
-    setPositioningSigner(null);
+    const updatedSignersWithPosition = currentSigners.map((signer, index) => {
+      const updated = updatedSigners.find((s) => s.order === index);
+      return updated
+        ? { ...signer, signaturePosition: updated.position }
+        : signer;
+    });
+    setValue("signers", updatedSignersWithPosition);
+    setPositioningOpen(false);
   };
+
+  // Check if all signers have positions
+  const allSignersPositioned =
+    signers.length > 0 && signers.every((s) => s.signaturePosition);
 
   const onSubmit = async (data: FormData) => {
+    // Validate that all signers have positions
+    if (!allSignersPositioned) {
+      toast.error("Todas as assinaturas devem ser posicionadas no documento");
+      return;
+    }
+
     try {
       await createMutation.mutateAsync({
         documentVersionId: data.documentVersionId,
@@ -275,7 +319,6 @@ export function CreateSignatureRequestDialog({
                 onChange={(newSigners) => setValue("signers", newSigners)}
                 flowType={flowType}
                 members={members}
-                onPositionSignature={handlePositionSignature}
               />
             )}
             {errors.signers && (
@@ -284,6 +327,29 @@ export function CreateSignatureRequestDialog({
               </p>
             )}
           </div>
+
+          {/* Position Signatures Button */}
+          {signers.length > 0 && (
+            <div className="space-y-2">
+              <Button
+                type="button"
+                variant={allSignersPositioned ? "secondary" : "default"}
+                onClick={handleOpenPositioning}
+                disabled={!selectedVersion}
+                className="w-full"
+              >
+                <MapPin className="mr-2 h-4 w-4" />
+                {allSignersPositioned
+                  ? `✓ Assinaturas Posicionadas (${signers.length})`
+                  : "Posicionar Assinaturas no Documento"}
+              </Button>
+              {!allSignersPositioned && (
+                <p className="text-sm text-muted-foreground">
+                  É obrigatório posicionar todas as assinaturas no documento
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Message */}
           <div className="space-y-2">
@@ -313,7 +379,10 @@ export function CreateSignatureRequestDialog({
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              disabled={isSubmitting || !allSignersPositioned}
+            >
               {isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
@@ -324,18 +393,15 @@ export function CreateSignatureRequestDialog({
       </DialogContent>
 
       {/* Signature Position Selector */}
-      {positioningSigner !== null &&
-        fileUrlData?.url &&
-        signers[positioningSigner] && (
-          <SignaturePositionSelector
-            open={true}
-            onOpenChange={(open) => !open && setPositioningSigner(null)}
-            pdfUrl={fileUrlData.url}
-            signerName={signers[positioningSigner].name}
-            initialPosition={signers[positioningSigner].signaturePosition}
-            onConfirm={handleConfirmPosition}
-          />
-        )}
+      {positioningOpen && fileUrlData?.url && signers.length > 0 && (
+        <SignaturePositionSelector
+          open={positioningOpen}
+          onOpenChange={setPositioningOpen}
+          pdfUrl={fileUrlData.url}
+          signers={signersWithPosition}
+          onConfirm={handleConfirmPositions}
+        />
+      )}
     </Dialog>
   );
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SignatureFlowType, SignaturePosition } from "@/types/signature";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Plus, X, ChevronUp, ChevronDown, MapPin } from "lucide-react";
+import { Plus, X, ChevronUp, ChevronDown, CheckCircle2 } from "lucide-react";
 import {
   Command,
   CommandEmpty,
@@ -17,12 +17,20 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+
+// Color palette for signers
+const SIGNER_COLORS = [
+  '#3B82F6', // blue
+  '#10B981', // green
+  '#F59E0B', // amber
+  '#EF4444', // red
+  '#8B5CF6', // purple
+  '#EC4899', // pink
+  '#06B6D4', // cyan
+  '#F97316', // orange
+];
+
+const getSignerColor = (index: number) => SIGNER_COLORS[index % SIGNER_COLORS.length];
 
 export interface SignerInput {
   userId?: string;
@@ -48,7 +56,6 @@ interface SignersManagerProps {
   onChange: (signers: SignerInput[]) => void;
   flowType: SignatureFlowType;
   members: Member[];
-  onPositionSignature?: (index: number) => void;
 }
 
 export function SignersManager({
@@ -56,7 +63,6 @@ export function SignersManager({
   onChange,
   flowType,
   members,
-  onPositionSignature,
 }: SignersManagerProps) {
   const [open, setOpen] = useState(false);
 
@@ -137,40 +143,31 @@ export function SignersManager({
             </Avatar>
 
             <div className="flex-1 min-w-0">
-              {flowType === SignatureFlowType.SEQUENTIAL && (
-                <span className="text-xs font-medium text-muted-foreground">
-                  #{index + 1}
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {flowType === SignatureFlowType.SEQUENTIAL && (
+                  <span className="text-xs font-medium text-muted-foreground">
+                    #{index + 1}
+                  </span>
+                )}
+                {/* Color badge */}
+                <div
+                  className="w-3 h-3 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: getSignerColor(index) }}
+                  title="Cor da assinatura"
+                />
+              </div>
               <p className="font-medium truncate text-sm">{signer.name}</p>
               <p className="text-xs text-muted-foreground truncate">
                 {signer.email}
               </p>
             </div>
 
-            {onPositionSignature && (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type="button"
-                      variant={signer.signaturePosition ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => onPositionSignature(index)}
-                      className="h-7 w-7 p-0"
-                    >
-                      <MapPin className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>
-                      {signer.signaturePosition
-                        ? `Posicionada na página ${signer.signaturePosition.pageNumber}`
-                        : "Posicionar assinatura"}
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+            {/* Position indicator */}
+            {signer.signaturePosition && (
+              <div className="flex items-center gap-1 text-green-600">
+                <CheckCircle2 className="h-4 w-4" />
+                <span className="text-xs">Pág. {signer.signaturePosition.pageNumber}</span>
+              </div>
             )}
 
             {flowType === SignatureFlowType.SEQUENTIAL &&
