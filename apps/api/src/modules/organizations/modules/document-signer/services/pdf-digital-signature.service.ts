@@ -20,34 +20,53 @@ export class PdfDigitalSignatureService {
    * Digitally sign a PDF document using a P12/PFX certificate
    * This creates a cryptographic signature that:
    * - Guarantees document integrity (not tampered)
-   * - Proves authenticity (signed by your platform)
+   * - Proves authenticity (signed by your platform or user)
    * - Provides non-repudiation (cannot deny authorship)
    * - Follows PAdES standards for legal validity
    *
    * @param pdfBuffer - PDF buffer to sign
+   * @param certificateData - Optional user certificate (if not provided, uses platform certificate)
    * @returns Digitally signed PDF buffer
    */
-  public async signPdf(pdfBuffer: Buffer): Promise<Buffer> {
-    this.logger.log('Starting digital signature process');
+  public async signPdf(
+    pdfBuffer: Buffer,
+    certificateData?: {
+      certificateBuffer: Buffer;
+      password: string;
+      signerName?: string;
+      signerEmail?: string;
+    },
+  ): Promise<Buffer> {
+    let certificateBuffer: Buffer;
+    let certificatePassword: string;
+    let signerName: string;
+    let signerEmail: string;
 
-    // Get certificate configuration from environment
-    const certificatePath = this.configService.get<string>(
-      'PDF_SIGNATURE_CERTIFICATE_PATH',
-    );
-    const certificatePassword = this.configService.get<string>(
-      'PDF_SIGNATURE_CERTIFICATE_PASSWORD',
-    );
-
-    if (!certificatePath || !certificatePassword) {
-      this.logger.warn(
-        'PDF digital signature certificate not configured. Skipping digital signature.',
+    if (certificateData) {
+      certificateBuffer = certificateData.certificateBuffer;
+      certificatePassword = certificateData.password;
+      signerName = certificateData.signerName || 'Usuário';
+      signerEmail = certificateData.signerEmail || 'Usuário';
+    } else {
+      const certificatePath = this.configService.get<string>(
+        'PDF_SIGNATURE_CERTIFICATE_PATH',
       );
-      throw new Error('PDF digital signature certificate not configured');
-    }
+      const platformPassword = this.configService.get<string>(
+        'PDF_SIGNATURE_CERTIFICATE_PASSWORD',
+      );
 
-    // Load the P12/PFX certificate
-    this.logger.log(`Loading certificate from: ${certificatePath}`);
-    const certificateBuffer = fs.readFileSync(certificatePath);
+      if (!certificatePath || !platformPassword) {
+        throw new Error('PDF digital signature certificate not configured');
+      }
+
+      certificateBuffer = fs.readFileSync(certificatePath);
+      certificatePassword = platformPassword;
+      signerName = this.configService.get<string>('PLATFORM_NAME', 'Doc Era');
+      signerEmail = this.configService.get<string>(
+        'PLATFORM_CONTACT_EMAIL',
+        'contato@docera.com.br',
+      );
+    }
 
     // Create P12 signer with certificate and password
     const signer = new P12Signer(certificateBuffer, {
@@ -55,27 +74,22 @@ export class PdfDigitalSignatureService {
     });
 
     const pdfDoc = await PDFDocument.load(pdfBuffer);
-    // Add placeholder for signature to the PDF
-    this.logger.log('Adding signature placeholder to PDF...');
+
     pdflibAddPlaceholder({
       pdfDoc,
-      reason: 'Documento assinado digitalmente pela plataforma',
+      reason: certificateData
+        ? 'Documento assinado digitalmente com certificado ICP-Brasil'
+        : 'Documento assinado digitalmente pela plataforma',
       location: 'Brasil',
-      contactInfo: this.configService.get<string>('PLATFORM_CONTACT_EMAIL'),
-      name: this.configService.get<string>('PLATFORM_NAME', 'Doc Era'),
-      pdfPage: pdfDoc.getPage(1)!,
-      widgetRect: [100, 100, 200, 200],
-      appName: 'Doc Era',
+      contactInfo: signerEmail,
+      name: signerName,
+      appName: this.configService.get<string>('PLATFORM_NAME', 'Doc Era'),
     });
 
-    const finalPdf = await pdfDoc.save();
+    const finalPdfUint8 = await pdfDoc.save();
+    const finalPdf = Buffer.from(finalPdfUint8);
 
-    // Sign the PDF with the certificate
-    this.logger.log('Applying cryptographic signature...');
-    const signedPdf = await SignPdf.sign(finalPdf, signer);
-
-    this.logger.log('✅ PDF digitally signed successfully');
-    return Buffer.from(signedPdf);
+    return SignPdf.sign(finalPdf, signer);
   }
 
   /**

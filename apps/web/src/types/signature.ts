@@ -132,6 +132,8 @@ export interface CreateSignatureRequestDto {
 export interface SignDocumentDto {
   email: string;
   password: string;
+  authenticationMethod?: 'email_password' | 'certificate';
+  certificateId?: string;
 }
 
 export interface DeclineSignatureDto {

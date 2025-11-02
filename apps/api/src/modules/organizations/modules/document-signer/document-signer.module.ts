@@ -4,6 +4,7 @@ import { SequelizeModule } from '@nestjs/sequelize';
 // Shared
 import { SharedModule } from '../../../../shared/shared.module';
 import { StorageModule } from '../../../storage/storage.module';
+import { CertificatesModule } from '../../../users/modules/certificates/certificates.module';
 
 // Models
 import { SignatureRequest } from '../../../../database/models/signature-request.model';
@@ -61,6 +62,7 @@ import { SignatureRequestCompletedConsumer } from './events/signatureRequestComp
     ]),
     SharedModule,
     StorageModule,
+    CertificatesModule,
   ],
   controllers: [
     CreateSignatureRequestController,

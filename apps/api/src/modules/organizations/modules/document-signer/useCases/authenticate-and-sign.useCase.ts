@@ -26,12 +26,15 @@ import {
 import User from '../../../../../database/models/user.model';
 import { DocumentSignedPublisher } from '../events/documentSigned.publisher';
 import { SignatureRequestCompletedPublisher } from '../events/signatureRequestCompleted.publisher';
+import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certificates/useCases/get-decrypted-certificate.useCase';
 
 type Params = {
   signatureRequestId: string;
   signerId: string;
   email: string;
   password: string;
+  authenticationMethod?: SignatureAuthMethod;
+  certificateId?: string;
   ipAddress?: string;
   userAgent?: string;
 };
@@ -67,6 +70,7 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
     private readonly sequelize: Sequelize,
     private readonly documentSignedPublisher: DocumentSignedPublisher,
     private readonly signatureRequestCompletedPublisher: SignatureRequestCompletedPublisher,
+    private readonly getDecryptedCertificateUseCase: GetDecryptedCertificateUseCase,
   ) {}
 
   public async execute(
@@ -84,6 +88,8 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
       signerId,
       email,
       password,
+      authenticationMethod = SignatureAuthMethod.EMAIL_PASSWORD,
+      certificateId,
       ipAddress,
       userAgent,
     } = params;
@@ -174,6 +180,7 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
 
     // Authenticate user
     let userId: string | null = null;
+    let validatedCertificateId: string | null = null;
 
     if (signer.userId) {
       // For organization members, validate against user password
@@ -185,6 +192,7 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
         throw new BadRequestException('Usuário não encontrado');
       }
 
+      // ALWAYS validate password for security
       const isPasswordValid = await bcrypt.compare(password, user.password);
 
       if (!isPasswordValid) {
@@ -192,7 +200,47 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
       }
 
       userId = user.id;
+
+      // If using certificate authentication, validate certificate
+      if (authenticationMethod === SignatureAuthMethod.CERTIFICATE) {
+        if (!certificateId) {
+          throw new BadRequestException(
+            'ID do certificado é obrigatório para assinatura com certificado digital',
+          );
+        }
+
+        // Validate certificate belongs to user and is valid
+        try {
+          const certificateData =
+            await this.getDecryptedCertificateUseCase.execute({
+              userId: user.id,
+              certificateId,
+            });
+
+          // If we reach here, certificate is valid and belongs to the user
+          validatedCertificateId = certificateId;
+
+          this.logger.log(
+            `User ${user.id} will sign with certificate ${certificateId}`,
+          );
+        } catch (error) {
+          this.logger.error(
+            `Certificate validation failed for user ${user.id}:`,
+            error,
+          );
+          throw new BadRequestException(
+            'Certificado inválido ou não pertence ao usuário',
+          );
+        }
+      }
     } else {
+      // For external users, only email/password is supported
+      if (authenticationMethod === SignatureAuthMethod.CERTIFICATE) {
+        throw new BadRequestException(
+          'Usuários externos não podem usar certificado digital',
+        );
+      }
+
       // For external users, we would need a separate mechanism
       // For now, we'll validate against a simple password sent via email
       // In a real scenario, you might want to create a temporary password system
@@ -217,14 +265,18 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
         signatureRequestId,
         signerId,
         userId,
-        authenticationMethod: SignatureAuthMethod.EMAIL_PASSWORD,
-        certificateId: null,
+        authenticationMethod,
+        certificateId: validatedCertificateId,
         ipAddress: ipAddress || null,
         userAgent: userAgent || null,
         geolocation: null,
         metadata: {
           signedAt: new Date().toISOString(),
           email,
+          authenticationMethod,
+          ...(validatedCertificateId && {
+            certificateId: validatedCertificateId,
+          }),
         },
       },
       { transaction },

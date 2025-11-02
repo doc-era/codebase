@@ -52,6 +52,7 @@ import Signature from './models/signature.model';
 import SignatureRequest from './models/signature-request.model';
 import SignatureRequestSigner from './models/signature-request-signer.model';
 import SignedDocumentVersion from './models/signed-document-version.model';
+import UserCertificate from './models/user-certificate.model';
 
 @Module({
   imports: [
@@ -139,6 +140,7 @@ import SignedDocumentVersion from './models/signed-document-version.model';
             SignatureRequest,
             SignatureRequestSigner,
             SignedDocumentVersion,
+            UserCertificate,
           ],
           synchronize: true,
         };

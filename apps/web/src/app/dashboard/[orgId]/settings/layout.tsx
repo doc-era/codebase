@@ -10,6 +10,7 @@ import {
   CreditCard,
   GitBranch,
   Tag,
+  FileKey,
 } from "lucide-react";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { Separator } from "@/components/ui/separator";
@@ -24,6 +25,12 @@ const settingsSections = [
     id: "general",
     label: "Geral",
     icon: Settings,
+    permission: null,
+  },
+  {
+    id: "certificates",
+    label: "Certificados",
+    icon: FileKey,
     permission: null,
   },
   {

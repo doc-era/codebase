@@ -37,6 +37,8 @@ export class SignDocumentController {
       signerId,
       email: body.email,
       password: body.password,
+      authenticationMethod: body.authenticationMethod,
+      certificateId: body.certificateId,
       ipAddress: request.ip,
       userAgent: request.headers['user-agent'],
     });

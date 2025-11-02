@@ -18,7 +18,10 @@ import { PdfDigitalSignatureService } from '../services/pdf-digital-signature.se
 import { EmailPasswordSignatureProvider } from '../services/email-password-signature-provider.service';
 import { SignatureInfo } from '../services/signature-provider.interface';
 import { PdfSignatureRendererService } from '../services/pdf-signature-renderer.service';
+import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certificates/useCases/get-decrypted-certificate.useCase';
+import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
 import * as fs from 'node:fs';
+import User from '../../../../../database/models/user.model';
 
 type Params = {
   signatureRequestId: string;
@@ -57,6 +60,7 @@ export class GenerateSignedDocumentUseCase
     private readonly pdfSignatureRendererPdfKit: PdfSignatureRendererService,
     private readonly pdfDigitalSignature: PdfDigitalSignatureService,
     private readonly emailPasswordProvider: EmailPasswordSignatureProvider,
+    private readonly getDecryptedCertificateUseCase: GetDecryptedCertificateUseCase,
   ) {}
 
   public async execute(
@@ -83,6 +87,12 @@ export class GenerateSignedDocumentUseCase
               model: Signature,
               as: 'signature',
               required: true,
+            },
+            {
+              model: User,
+              as: 'user',
+              attributes: ['email'],
+              required: false,
             },
           ],
         },
@@ -185,9 +195,62 @@ export class GenerateSignedDocumentUseCase
 
     // 8. Apply digital signature to the PDF (cryptographic signature)
     this.logger.log('Applying digital cryptographic signature to PDF');
-    const finalSignedPdfBuffer = await this.pdfDigitalSignature.signPdf(
-      pdfWithVisualSignatures,
+
+    // Collect user certificates if any signature uses CERTIFICATE method
+    const certificateSignatures = signatureRequest.signers.filter(
+      (signer) =>
+        signer.signature &&
+        signer.signature.authenticationMethod ===
+          SignatureAuthMethod.CERTIFICATE &&
+        signer.signature.certificateId,
     );
+
+    let finalSignedPdfBuffer: Buffer = pdfWithVisualSignatures;
+
+    if (certificateSignatures.length > 0) {
+      // Sign with user certificates sequentially
+      this.logger.log(
+        `Found ${certificateSignatures.length} signatures with user certificates`,
+      );
+
+      for (const certSigner of certificateSignatures) {
+        console.log('AQUIIIII');
+        const certificateId = certSigner.signature!.certificateId!;
+        const userId = certSigner.signature!.userId!;
+
+        this.logger.log(
+          `Fetching certificate ${certificateId} for user ${userId}`,
+        );
+        const certificateData =
+          await this.getDecryptedCertificateUseCase.execute({
+            userId,
+            certificateId,
+          });
+
+        this.logger.log(
+          `Signing PDF with user certificate for ${certSigner.name}`,
+        );
+        finalSignedPdfBuffer = await this.pdfDigitalSignature.signPdf(
+          finalSignedPdfBuffer,
+          {
+            certificateBuffer: certificateData.certificateBuffer,
+            password: certificateData.password,
+            signerName: certSigner.name,
+            signerEmail: certSigner.user?.email,
+          },
+        );
+
+        this.logger.log(
+          `✅ Successfully signed with certificate for ${certSigner.name}`,
+        );
+      }
+    } else {
+      // No certificate signatures, use platform certificate
+      this.logger.log('No user certificates, using platform certificate');
+      finalSignedPdfBuffer = await this.pdfDigitalSignature.signPdf(
+        pdfWithVisualSignatures,
+      );
+    }
 
     // 9. Calculate final hash of the digitally signed document
     const finalDocumentHash = createHash('sha256')

@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, FileSignature } from "lucide-react";
+import { Loader2, FileSignature, FileKey, Shield } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import {
   Dialog,
   DialogContent,
@@ -16,14 +18,38 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useSignDocumentMutation } from "@/hooks/api/signatures/use-sign-document.mutation";
+import { useCertificatesQuery } from "@/hooks/api/certificates/use-certificates.query";
 import { toast } from "sonner";
 
-const signDocumentSchema = z.object({
-  email: z.string().email("Email inválido"),
-  password: z.string().min(1, "Senha é obrigatória"),
-});
+const signDocumentSchema = z
+  .object({
+    email: z.string().email("Email inválido"),
+    password: z.string().min(1, "Senha é obrigatória"),
+    authenticationMethod: z.enum(["email_password", "certificate"]),
+    certificateId: z.string().optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.authenticationMethod === "certificate" && !data.certificateId) {
+        return false;
+      }
+      return true;
+    },
+    {
+      message: "Selecione um certificado para assinar com certificado digital",
+      path: ["certificateId"],
+    }
+  );
 
 type SignDocumentFormData = z.infer<typeof signDocumentSchema>;
 
@@ -50,19 +76,30 @@ export function SignDocumentDialog({
     signerId,
   });
 
+  const { data: certificates, isLoading: isLoadingCertificates } =
+    useCertificatesQuery();
+
+  const validCertificates = certificates?.filter((cert) => cert.isValid) || [];
+
   const {
     register,
     handleSubmit,
     formState: { errors },
     reset,
     setValue,
+    watch,
+    control,
   } = useForm<SignDocumentFormData>({
     resolver: zodResolver(signDocumentSchema),
     defaultValues: {
       email: "",
       password: "",
+      authenticationMethod: "email_password",
+      certificateId: undefined,
     },
   });
+
+  const authenticationMethod = watch("authenticationMethod");
 
   // Get user email from localStorage on mount
   useEffect(() => {
@@ -84,8 +121,14 @@ export function SignDocumentDialog({
       await signMutation.mutateAsync({
         email: data.email,
         password: data.password,
+        authenticationMethod: data.authenticationMethod,
+        certificateId: data.certificateId,
       });
-      toast.success("Documento assinado com sucesso!");
+      toast.success(
+        data.authenticationMethod === "certificate"
+          ? "Documento assinado com certificado digital ICP-Brasil!"
+          : "Documento assinado com sucesso!"
+      );
       onOpenChange(false);
       reset();
     } catch (error) {
@@ -109,11 +152,141 @@ export function SignDocumentDialog({
             Assinar Documento
           </DialogTitle>
           <DialogDescription>
-            Para assinar &quot;{documentName}&quot;, confirme seus dados de acesso.
+            Para assinar &quot;{documentName}&quot;, confirme seus dados de
+            acesso.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {/* Authentication Method Selection */}
+          <div className="space-y-3">
+            <Label>Método de Assinatura</Label>
+            <Controller
+              name="authenticationMethod"
+              control={control}
+              render={({ field }) => (
+                <RadioGroup
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={signMutation.isPending}
+                  className="space-y-2"
+                >
+                  <div className="flex items-start space-x-3 rounded-lg border p-4 hover:bg-accent">
+                    <RadioGroupItem
+                      value="email_password"
+                      id="email_password"
+                    />
+                    <div className="flex-1">
+                      <Label
+                        htmlFor="email_password"
+                        className="flex items-center gap-2 cursor-pointer"
+                      >
+                        <Shield className="h-4 w-4" />
+                        Assinatura Eletrônica
+                      </Label>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Assinatura com email e senha da sua conta
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start space-x-3 rounded-lg border p-4 hover:bg-accent">
+                    <RadioGroupItem value="certificate" id="certificate" />
+                    <div className="flex-1">
+                      <Label
+                        htmlFor="certificate"
+                        className="flex items-center gap-2 cursor-pointer"
+                      >
+                        <FileKey className="h-4 w-4" />
+                        Certificado Digital ICP-Brasil
+                      </Label>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Assinatura com certificado digital e-CPF ou e-CNPJ
+                      </p>
+                    </div>
+                  </div>
+                </RadioGroup>
+              )}
+            />
+          </div>
+
+          {/* Certificate Selection (only if certificate method is selected) */}
+          {authenticationMethod === "certificate" && (
+            <div className="space-y-2">
+              <Label htmlFor="certificateId">Certificado Digital</Label>
+              {isLoadingCertificates ? (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    Carregando certificados...
+                  </span>
+                </div>
+              ) : validCertificates.length === 0 ? (
+                <Alert>
+                  <FileKey className="h-4 w-4" />
+                  <AlertDescription>
+                    Você ainda não possui certificados digitais cadastrados.
+                    <br />
+                    <a
+                      href={`/dashboard/${organizationId}/settings/certificates`}
+                      className="underline text-primary"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Clique aqui para adicionar um certificado
+                    </a>
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Controller
+                  name="certificateId"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={signMutation.isPending}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione um certificado" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {validCertificates.map((cert) => (
+                          <SelectItem key={cert.id} value={cert.id}>
+                            <div className="flex flex-col">
+                              <span className="font-medium">
+                                {cert.metadata?.certificateType
+                                  ? `${cert.metadata.certificateType} - `
+                                  : ""}
+                                {cert.name || cert.subjectName.split(":")[0]}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                Válido até{" "}
+                                {format(
+                                  new Date(cert.validUntil),
+                                  "dd/MM/yyyy",
+                                  {
+                                    locale: ptBR,
+                                  }
+                                )}
+                              </span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              )}
+              {errors.certificateId && (
+                <p className="text-sm text-destructive">
+                  {errors.certificateId.message}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Email Field (read-only) */}
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -122,14 +295,16 @@ export function SignDocumentDialog({
               {...register("email")}
               placeholder="seu@email.com"
               disabled={signMutation.isPending}
+              readOnly
             />
             {errors.email && (
               <p className="text-sm text-destructive">{errors.email.message}</p>
             )}
           </div>
 
+          {/* Password Field (always required for security) */}
           <div className="space-y-2">
-            <Label htmlFor="password">Senha</Label>
+            <Label htmlFor="password">Senha da sua conta</Label>
             <Input
               id="password"
               type="password"
@@ -137,6 +312,9 @@ export function SignDocumentDialog({
               placeholder="Digite sua senha"
               disabled={signMutation.isPending}
             />
+            <p className="text-xs text-muted-foreground">
+              A senha é sempre necessária para confirmar sua identidade
+            </p>
             {errors.password && (
               <p className="text-sm text-destructive">
                 {errors.password.message}
@@ -155,8 +333,8 @@ export function SignDocumentDialog({
 
           <Alert>
             <AlertDescription className="text-sm">
-              Ao assinar este documento, você confirma que leu e concorda com seu
-              conteúdo. Esta ação não pode ser desfeita.
+              Ao assinar este documento, você confirma que leu e concorda com
+              seu conteúdo. Esta ação não pode ser desfeita.
             </AlertDescription>
           </Alert>
 
@@ -181,4 +359,3 @@ export function SignDocumentDialog({
     </Dialog>
   );
 }
-
