@@ -2,10 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'node:fs';
 import { P12Signer } from '@signpdf/signer-p12';
+import { plainAddPlaceholder } from '@signpdf/placeholder-plain';
 import SignPdf from '@signpdf/signpdf';
-import { pdflibAddPlaceholder } from '@signpdf/placeholder-pdf-lib';
-import { PDFDocument } from 'pdf-lib';
-
 /**
  * Service for digitally signing PDF documents with a certificate
  * This ensures document integrity, authenticity, and legal validity
@@ -73,10 +71,8 @@ export class PdfDigitalSignatureService {
       passphrase: certificatePassword,
     });
 
-    const pdfDoc = await PDFDocument.load(pdfBuffer);
-
-    pdflibAddPlaceholder({
-      pdfDoc,
+    const pdfWithPlaceholder = plainAddPlaceholder({
+      pdfBuffer,
       reason: certificateData
         ? 'Documento assinado digitalmente com certificado ICP-Brasil'
         : 'Documento assinado digitalmente pela plataforma',
@@ -86,10 +82,7 @@ export class PdfDigitalSignatureService {
       appName: this.configService.get<string>('PLATFORM_NAME', 'Doc Era'),
     });
 
-    const finalPdfUint8 = await pdfDoc.save();
-    const finalPdf = Buffer.from(finalPdfUint8);
-
-    return SignPdf.sign(finalPdf, signer);
+    return SignPdf.sign(pdfWithPlaceholder, signer);
   }
 
   /**

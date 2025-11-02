@@ -20,7 +20,6 @@ import { SignatureInfo } from '../services/signature-provider.interface';
 import { PdfSignatureRendererService } from '../services/pdf-signature-renderer.service';
 import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certificates/useCases/get-decrypted-certificate.useCase';
 import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
-import * as fs from 'node:fs';
 import User from '../../../../../database/models/user.model';
 
 type Params = {
@@ -207,6 +206,9 @@ export class GenerateSignedDocumentUseCase
 
     let finalSignedPdfBuffer: Buffer = pdfWithVisualSignatures;
 
+    // const pdfDoc = await PDFDocument.load(finalSignedPdfBuffer);
+    // let signers: P12Signer[] = [];
+
     if (certificateSignatures.length > 0) {
       // Sign with user certificates sequentially
       this.logger.log(
@@ -214,7 +216,6 @@ export class GenerateSignedDocumentUseCase
       );
 
       for (const certSigner of certificateSignatures) {
-        console.log('AQUIIIII');
         const certificateId = certSigner.signature!.certificateId!;
         const userId = certSigner.signature!.userId!;
 
@@ -247,9 +248,8 @@ export class GenerateSignedDocumentUseCase
     } else {
       // No certificate signatures, use platform certificate
       this.logger.log('No user certificates, using platform certificate');
-      finalSignedPdfBuffer = await this.pdfDigitalSignature.signPdf(
-        pdfWithVisualSignatures,
-      );
+      finalSignedPdfBuffer =
+        await this.pdfDigitalSignature.signPdf(finalSignedPdfBuffer);
     }
 
     // 9. Calculate final hash of the digitally signed document
@@ -271,11 +271,6 @@ export class GenerateSignedDocumentUseCase
     const fileExtension = 'pdf';
     const fileName = `${randomUUID()}.${fileExtension}`;
     const key = `signed-documents/${signatureRequest.organizationId}/${fileName}`;
-
-    fs.writeFileSync(
-      `/Users/thiagoramireskairala/Documents/Pessoal/shopee/repo/pdfs/${signedFileName}`,
-      finalSignedPdfBuffer,
-    );
 
     const putCommand = new PutObjectCommand({
       Bucket: bucketName,
