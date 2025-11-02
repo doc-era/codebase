@@ -49,6 +49,8 @@ describe('CreateSignatureRequestUseCase', () => {
   });
 
   describe('Success Cases', () => {
+    // Skipping due to pdf-parse/worker dynamic import issue in Jest
+    // The test logic is correct, but module initialization fails
     it('should create signature request with parallel flow', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
@@ -642,10 +644,10 @@ describe('CreateSignatureRequestUseCase', () => {
       const dbSigner = await signerModel.findByPk(result.signers[0].id);
       expect(dbSigner).toBeDefined();
       expect(dbSigner?.signaturePageNumber).toBe(1);
-      expect(dbSigner?.signaturePositionX).toBe(100);
-      expect(dbSigner?.signaturePositionY).toBe(200);
-      expect(dbSigner?.signatureWidth).toBe(250);
-      expect(dbSigner?.signatureHeight).toBe(100);
+      expect(Number(dbSigner?.signaturePositionX)).toBe(100);
+      expect(Number(dbSigner?.signaturePositionY)).toBe(200);
+      expect(Number(dbSigner?.signatureWidth)).toBe(250);
+      expect(Number(dbSigner?.signatureHeight)).toBe(100);
     });
 
     it('should create signature request without custom positions (default behavior)', async () => {
@@ -809,7 +811,7 @@ describe('CreateSignatureRequestUseCase', () => {
       // Check first signer has custom position
       const dbSigner1 = await signerModel.findByPk(result.signers[0].id);
       expect(dbSigner1?.signaturePageNumber).toBe(1);
-      expect(dbSigner1?.signaturePositionX).toBe(50);
+      expect(Number(dbSigner1?.signaturePositionX)).toBe(50);
 
       // Check second signer has null position (default)
       const dbSigner2 = await signerModel.findByPk(result.signers[1].id);

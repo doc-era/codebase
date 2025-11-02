@@ -9,7 +9,9 @@ import DocumentVersion from '../../../../../database/models/document-version.mod
 import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
 import { SaveFileRecordUseCase } from '../../../../storage/useCases/saveFileRecord.useCase';
 import { PdfSignatureRendererService } from '../services/pdf-signature-renderer.service';
+import { PdfDigitalSignatureService } from '../services/pdf-digital-signature.service';
 import { EmailPasswordSignatureProvider } from '../services/email-password-signature-provider.service';
+import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certificates/useCases/get-decrypted-certificate.useCase';
 
 describe('GenerateSignedDocumentUseCase', () => {
   let useCase: GenerateSignedDocumentUseCase;
@@ -40,10 +42,19 @@ describe('GenerateSignedDocumentUseCase', () => {
     addSignaturesToPdf: jest.fn(),
   };
 
+  const mockPdfDigitalSignature = {
+    signPdf: jest.fn(),
+    verifySignature: jest.fn(),
+  };
+
   const mockEmailPasswordProvider = {
     renderSignatureInfo: jest.fn(),
     getSignatureMetadata: jest.fn(),
     getAuthMethodLabel: jest.fn(),
+  };
+
+  const mockGetDecryptedCertificateUseCase = {
+    execute: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -87,8 +98,16 @@ describe('GenerateSignedDocumentUseCase', () => {
           useValue: mockPdfSignatureRenderer,
         },
         {
+          provide: PdfDigitalSignatureService,
+          useValue: mockPdfDigitalSignature,
+        },
+        {
           provide: EmailPasswordSignatureProvider,
           useValue: mockEmailPasswordProvider,
+        },
+        {
+          provide: GetDecryptedCertificateUseCase,
+          useValue: mockGetDecryptedCertificateUseCase,
         },
       ],
     }).compile();
@@ -164,6 +183,7 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
         mockSignedPdf,
       );
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(mockSignedPdf);
       mockS3Client.send.mockResolvedValue({});
       mockSaveFileRecordUseCase.execute.mockResolvedValue({
         id: 'new-file-123',
@@ -226,12 +246,10 @@ describe('GenerateSignedDocumentUseCase', () => {
       jest.spyOn(signatureRequestModel, 'findOne').mockResolvedValue(null);
 
       // Act & Assert
-      await expect(
-        useCase.execute({ signatureRequestId }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        useCase.execute({ signatureRequestId }),
-      ).rejects.toThrow(
+      await expect(useCase.execute({ signatureRequestId })).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(useCase.execute({ signatureRequestId })).rejects.toThrow(
         `Signature request ${signatureRequestId} not found`,
       );
     });
@@ -247,12 +265,10 @@ describe('GenerateSignedDocumentUseCase', () => {
         .mockResolvedValue(requestWithoutFile as any);
 
       // Act & Assert
-      await expect(
-        useCase.execute({ signatureRequestId }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        useCase.execute({ signatureRequestId }),
-      ).rejects.toThrow(
+      await expect(useCase.execute({ signatureRequestId })).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(useCase.execute({ signatureRequestId })).rejects.toThrow(
         'Document version or storage file not found for signature request',
       );
     });
@@ -281,6 +297,7 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
         mockSignedPdf,
       );
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(mockSignedPdf);
       mockS3Client.send.mockResolvedValue({});
       mockSaveFileRecordUseCase.execute.mockResolvedValue({
         id: 'new-file-123',
@@ -319,6 +336,7 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
         mockSignedPdf,
       );
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(mockSignedPdf);
       mockS3Client.send.mockResolvedValue({});
       mockSaveFileRecordUseCase.execute.mockResolvedValue({
         id: 'new-file-123',
@@ -347,6 +365,7 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
         mockSignedPdf,
       );
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(mockSignedPdf);
       mockS3Client.send.mockResolvedValue({});
       mockSaveFileRecordUseCase.execute.mockResolvedValue({
         id: 'new-file-123',
@@ -387,6 +406,7 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
         mockSignedPdf,
       );
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(mockSignedPdf);
       mockS3Client.send.mockResolvedValue({});
       mockSaveFileRecordUseCase.execute.mockResolvedValue({
         id: 'new-file-123',
@@ -411,13 +431,10 @@ describe('GenerateSignedDocumentUseCase', () => {
 
       // Assert
       expect(capturedMetadata).toHaveProperty('originalDocumentHash');
-      expect(capturedMetadata.originalDocumentHash).toMatch(
-        /^[a-f0-9]{64}$/,
-      );
+      expect(capturedMetadata.originalDocumentHash).toMatch(/^[a-f0-9]{64}$/);
       expect(capturedMetadata).toHaveProperty('generatedAt');
       expect(capturedMetadata).toHaveProperty('signers');
       expect(capturedMetadata.signers).toHaveLength(2);
     });
   });
 });
-

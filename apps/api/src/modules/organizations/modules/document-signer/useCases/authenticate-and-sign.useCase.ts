@@ -2,7 +2,6 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
-  UnauthorizedException,
   Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
@@ -149,7 +148,7 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
 
     // Validate email matches
     if (signer.email.toLowerCase() !== email.toLowerCase()) {
-      throw new UnauthorizedException('Email não corresponde ao signatário');
+      throw new BadRequestException('Email não corresponde ao signatário');
     }
 
     // Validate signer status
