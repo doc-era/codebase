@@ -19,6 +19,118 @@ export class PdfSignatureRendererService {
   private readonly logger = new Logger(PdfSignatureRendererService.name);
 
   /**
+   * Breaks text into multiple lines that fit within maxWidth
+   */
+  private breakTextIntoLines(
+    text: string,
+    maxWidth: number,
+    fontSize: number,
+    font: any,
+  ): string[] {
+    const words = text.split(' ');
+    const lines: string[] = [];
+    let currentLine = '';
+
+    for (const word of words) {
+      const testLine = currentLine ? `${currentLine} ${word}` : word;
+      const lineWidth = font.widthOfTextAtSize(testLine, fontSize);
+
+      if (lineWidth > maxWidth && currentLine) {
+        lines.push(currentLine);
+        currentLine = word;
+      } else {
+        currentLine = testLine;
+      }
+    }
+
+    if (currentLine) {
+      lines.push(currentLine);
+    }
+
+    return lines;
+  }
+
+  /**
+   * Calculates optimal font size to fit content in box
+   */
+  private calculateOptimalFontSize(
+    lines: string[],
+    maxWidth: number,
+    maxHeight: number,
+    font: any,
+    minFontSize: number = 6,
+    maxFontSize: number = 10,
+  ): { fontSize: number; lineHeight: number } {
+    let fontSize = maxFontSize;
+    const padding = 10; // Top and bottom padding
+
+    while (fontSize >= minFontSize) {
+      const lineHeight = fontSize + 2;
+      const totalHeight = lines.length * lineHeight + padding;
+
+      // Check if all lines fit with this font size
+      let allLinesFit = true;
+      for (const line of lines) {
+        const lineWidth = font.widthOfTextAtSize(line, fontSize);
+        if (lineWidth > maxWidth) {
+          allLinesFit = false;
+          break;
+        }
+      }
+
+      if (allLinesFit && totalHeight <= maxHeight) {
+        return { fontSize, lineHeight };
+      }
+
+      fontSize -= 0.5;
+    }
+
+    return { fontSize: minFontSize, lineHeight: minFontSize + 2 };
+  }
+
+  /**
+   * Renders text with automatic wrapping and size adjustment
+   */
+  private renderTextInBox(
+    page: any,
+    text: string,
+    x: number,
+    y: number,
+    maxWidth: number,
+    maxHeight: number,
+    font: any,
+    bold: boolean = false,
+  ): number {
+    const availableWidth = maxWidth - 10; // Padding
+    const lines = this.breakTextIntoLines(text, availableWidth, 8, font);
+    const { fontSize, lineHeight } = this.calculateOptimalFontSize(
+      lines,
+      availableWidth,
+      maxHeight,
+      font,
+    );
+
+    const color = rgb(0.3, 0.3, 0.3);
+    let currentY = y;
+
+    for (const line of lines) {
+      if (currentY < y - maxHeight) break; // Stop if we run out of space
+
+      page.drawText(line, {
+        x: x + 5,
+        y: currentY,
+        size: fontSize,
+        font: font,
+        color: color,
+      });
+
+      currentY -= lineHeight;
+    }
+
+    return currentY;
+  }
+
+  /**
    * Add visual signatures to PDF document
    * @param pdfBuffer - Original PDF buffer
    * @param options - Signature render options
@@ -34,8 +146,8 @@ export class PdfSignatureRendererService {
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-    const fontSize = 8;
-    const lineHeight = 10;
+    const defaultFontSize = 8;
+    const defaultLineHeight = 10;
     const margin = 10;
     const color = rgb(0.3, 0.3, 0.3);
 
@@ -67,7 +179,6 @@ export class PdfSignatureRendererService {
       }
 
       const page = pages[pageIndex];
-      const { height } = page.getSize();
 
       // Draw signature box background
       page.drawRectangle({
@@ -80,36 +191,84 @@ export class PdfSignatureRendererService {
         color: rgb(0.98, 0.98, 0.98),
       });
 
-      // Draw signature content
+      // Prepare all text content
       const signatureLines = options.provider.renderSignatureInfo(signature);
-      let currentY = posY + posHeight - 15;
+      const headerText = `Assinado por: ${signature.name}`;
+      const allLines = [headerText, ...signatureLines];
 
-      // Draw signature header
-      page.drawText(`Assinado por: ${signature.name}`, {
-        x: posX + 5,
-        y: currentY,
-        size: fontSize,
-        font: fontBold,
-        color: color,
-        maxWidth: posWidth - 10,
-      });
+      // Calculate optimal font size for all content
+      const availableWidth = posWidth - 10; // Padding
+      const availableHeight = posHeight - 10; // Padding
 
-      currentY -= lineHeight;
+      // Break all lines to fit width
+      const wrappedLines: string[] = [];
+      for (const line of allLines) {
+        const broken = this.breakTextIntoLines(
+          line,
+          availableWidth,
+          defaultFontSize,
+          font,
+        );
+        wrappedLines.push(...broken);
+      }
 
-      // Draw signature details (limit to what fits in the box)
-      for (const line of signatureLines) {
-        if (currentY < posY + 5) break; // Don't overflow the box
+      // Calculate optimal font size
+      const { fontSize, lineHeight } = this.calculateOptimalFontSize(
+        wrappedLines,
+        availableWidth,
+        availableHeight,
+        font,
+        5, // Min font size
+        9, // Max font size
+      );
+
+      // Render content
+      let currentY = posY + posHeight - 8; // Start from top with padding
+
+      // Draw header (first line) in bold if possible
+      const headerLines = this.breakTextIntoLines(
+        headerText,
+        availableWidth,
+        fontSize,
+        fontBold,
+      );
+
+      for (const line of headerLines) {
+        if (currentY < posY + 5) break;
 
         page.drawText(line, {
           x: posX + 5,
           y: currentY,
-          size: fontSize - 1,
-          font: font,
+          size: fontSize,
+          font: fontBold,
           color: color,
-          maxWidth: posWidth - 10,
         });
 
         currentY -= lineHeight;
+      }
+
+      // Draw remaining lines
+      for (let i = 1; i < allLines.length; i++) {
+        const broken = this.breakTextIntoLines(
+          allLines[i],
+          availableWidth,
+          fontSize,
+          font,
+        );
+
+        for (const line of broken) {
+          if (currentY < posY + 5) break;
+
+          page.drawText(line, {
+            x: posX + 5,
+            y: currentY,
+            size: fontSize,
+            font: font,
+            color: color,
+          });
+
+          currentY -= lineHeight;
+        }
       }
     }
 
@@ -123,14 +282,17 @@ export class PdfSignatureRendererService {
         }, 0) + 1; // +1 for spacing
 
       const totalHeight =
-        linesPerSignature * lineHeight * defaultPositionSignatures.length + 20;
+        linesPerSignature *
+          defaultLineHeight *
+          defaultPositionSignatures.length +
+        20;
 
       // Add hash at the bottom of each page
       const hashText = `Hash do documento (SHA-256): ${options.documentHash}`;
 
       // Add signatures to each page
       for (const page of pages) {
-        const { height, width } = page.getSize();
+        const { width } = page.getSize();
         let currentY = margin + 5;
 
         // Draw separator line
@@ -145,13 +307,12 @@ export class PdfSignatureRendererService {
         page.drawText(hashText, {
           x: margin,
           y: currentY,
-          size: fontSize - 1,
+          size: defaultFontSize - 1,
           font: font,
           color: color,
-          maxWidth: width - 2 * margin,
         });
 
-        currentY += lineHeight + 5;
+        currentY += defaultLineHeight + 5;
 
         // Draw each signature
         for (let i = 0; i < defaultPositionSignatures.length; i++) {
@@ -165,26 +326,25 @@ export class PdfSignatureRendererService {
             {
               x: margin,
               y: currentY,
-              size: fontSize,
+              size: defaultFontSize,
               font: fontBold,
               color: color,
             },
           );
 
-          currentY += lineHeight;
+          currentY += defaultLineHeight;
 
           // Draw signature details
           for (const line of signatureLines) {
             page.drawText(line, {
               x: margin + 10,
               y: currentY,
-              size: fontSize,
+              size: defaultFontSize,
               font: font,
               color: color,
-              maxWidth: width - 2 * margin - 10,
             });
 
-            currentY += lineHeight;
+            currentY += defaultLineHeight;
           }
 
           // Add spacing between signatures
