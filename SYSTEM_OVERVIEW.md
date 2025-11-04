@@ -321,6 +321,103 @@ Painel completo para gestão do sistema:
 
 **Valor de Negócio**: Controle total sobre o sistema para administradores, com visibilidade completa de operações e finanças.
 
+### 14. Sistema de Assinaturas Digitais
+
+Sistema completo de assinaturas digitais com validade jurídica para documentos eletrônicos:
+
+- **Assinaturas com Certificados Digitais**: Suporte completo a certificados ICP-Brasil (e-CPF, e-CNPJ)
+  - Certificados de usuários (upload via plataforma)
+  - Certificado da plataforma (para assinaturas automáticas)
+  - Validação automática de certificados
+  - Suporte a formato P12/PFX
+- **Múltiplos Signatários**: Configure documentos com vários assinantes
+  - Defina ordem de assinatura (sequencial)
+  - Cada signatário recebe convite por email
+  - Status em tempo real de cada assinatura
+  - Controle de quem já assinou e quem está pendente
+- **Posicionamento Customizado**: Escolha onde cada assinatura aparecerá no documento
+  - Interface visual para posicionar assinaturas
+  - Múltiplas páginas suportadas
+  - Tamanho e posição personalizáveis
+  - Preview em tempo real
+- **Dupla Autenticação**: Dois métodos de assinatura disponíveis
+  - **Email/Senha**: Token único enviado por email, autenticação simples
+  - **Certificado Digital**: Upload de certificado ICP-Brasil para máxima segurança
+- **Assinatura Completa**: Cada documento assinado contém
+  - Assinatura visual (box com informações do signatário)
+  - Assinatura criptográfica (padrão PAdES)
+  - Hash SHA-256 do documento
+  - Timestamp de assinatura
+  - Informações de rastreamento (IP, geolocalização, user agent)
+- **Histórico e Rastreabilidade**: Registro completo de todas as ações
+  - Quem assinou, quando e de onde
+  - Método de autenticação utilizado
+  - IP address e localização geográfica
+  - Dispositivo e navegador utilizado
+  - Hash do documento antes e depois
+- **Documentos Assinados**: Geração automática de PDF final
+  - Todas as assinaturas visuais no documento
+  - Assinatura digital criptográfica válida
+  - Hash final para verificação de integridade
+  - Verificável em Adobe Acrobat Reader
+  - Armazenamento seguro e versionado
+
+**Como Funciona**:
+
+1. **Criar Solicitação**: Usuário seleciona documento e define signatários
+   - Adiciona nome e email de cada assinante
+   - Define ordem de assinatura
+   - Configura método de autenticação permitido
+
+2. **Posicionar Assinaturas** (Opcional): Interface visual para definir onde cada assinatura aparecerá
+   - Visualize o PDF página por página
+   - Clique para posicionar cada assinatura
+   - Arraste para reposicionar
+   - Sistema salva coordenadas exatas
+
+3. **Envio de Convites**: Sistema envia email para cada signatário
+   - Link único e seguro
+   - Token de acesso temporário
+   - Instruções claras
+   - Prazo de validade configurável
+
+4. **Autenticação do Signatário**: Ao acessar o link
+   - Visualiza o documento
+   - Escolhe método de autenticação (email/senha ou certificado)
+   - Sistema valida identidade
+   - Registra dados de rastreamento
+
+5. **Assinatura**: Após autenticação
+   - Signatário revisa o documento
+   - Confirma assinatura
+   - Sistema registra todas as informações
+   - Status atualizado em tempo real
+
+6. **Próximo Signatário**: Se houver mais assinantes
+   - Sistema notifica automaticamente o próximo
+   - Processo se repete até todos assinarem
+   - Dashboard mostra progresso em tempo real
+
+7. **Geração do Documento Final**: Quando todos assinarem
+   - Sistema adiciona todas as assinaturas visuais ao PDF
+   - Aplica assinatura digital criptográfica
+   - Calcula hash SHA-256 final
+   - Armazena documento assinado
+   - Notifica todos os envolvidos
+
+**Exemplo Prático**: Empresa envia contrato para 3 assinantes: Cliente, Testemunha e Diretor. Sistema envia email ao Cliente, que acessa, autentica com certificado digital e assina. Automaticamente, Testemunha recebe convite, acessa, autentica com email/senha e assina. Por fim, Diretor recebe convite, autentica com certificado e assina. Sistema gera PDF final com as 3 assinaturas visuais e assinatura digital criptográfica, todos recebem notificação e podem baixar o documento assinado.
+
+**Casos de Uso Comuns**:
+
+- **Contratos Comerciais**: Feche negócios sem reuniões presenciais, com validade jurídica total
+- **Documentos Trabalhistas**: Contratos de trabalho, termos de rescisão, acordos coletivos
+- **Propostas e Acordos**: Propostas comerciais, memorandos de entendimento, termos de parceria
+- **Documentos Financeiros**: Contratos de empréstimo, notas promissórias, garantias
+- **Aprovações Formais**: Atas de reunião, deliberações, termos de consentimento
+- **Documentos de Compliance**: Políticas internas, termos de confidencialidade, acordos de NDA
+
+**Valor de Negócio**: Elimina completamente a necessidade de impressão, digitalização e envio físico de documentos para assinatura. Assinaturas possuem validade jurídica plena no Brasil (Lei 14.063/2020). Rastreabilidade completa com registro de IP, localização e horário. Reduz tempo de ciclo de assinatura de semanas (correio) para horas ou minutos. Reduz custos com papel, impressão, correio e armazenamento físico. Aumenta segurança com certificados digitais ICP-Brasil. Facilita auditoria e compliance com histórico completo e imutável. Melhora experiência do cliente com processo 100% digital.
+
 ## Benefícios do Sistema
 
 ### Centralização
@@ -365,6 +462,33 @@ O sistema utiliza um modelo transparente e escalável:
 
 - Cada produto/módulo tem uma taxa fixa mensal
 - Escolha quais funcionalidades sua empresa precisa
+
+### Produtos Disponíveis
+
+**Gestão de Documentos (Base)**:
+
+- Taxa fixa mensal
+- Inclui versionamento, organização em pastas, permissões e histórico
+- 100 GB de armazenamento incluídos
+
+**Busca Inteligente (Document Intelligence)**:
+
+- Taxa fixa mensal + cobrança por uso
+- OCR automático e extração de datas
+- Cobrança por página processada
+
+**Sistema de Workflows e Aprovações**:
+
+- Taxa fixa mensal
+- Políticas de aprovação configuráveis
+- Aprovações em múltiplos níveis
+
+**Assinaturas Digitais**:
+
+- Taxa fixa mensal
+- Assinaturas com certificados digitais ICP-Brasil
+- Múltiplos signatários e posicionamento customizado
+- Rastreabilidade completa e validade jurídica
 
 ### Cobrança por Uso
 
@@ -465,7 +589,6 @@ Que precisam compartilhar informações de forma controlada entre áreas.
 
 O sistema está em constante evolução. Futuras funcionalidades planejadas incluem:
 
-- **Assinatura Eletrônica**: Assine documentos diretamente na plataforma
 - **Integrações**: Conecte com ferramentas que sua empresa já usa
 - **Mobile Apps**: Acesso completo via aplicativos nativos
 - **BI e Analytics**: Relatórios e dashboards customizáveis
@@ -488,6 +611,12 @@ O sistema está em constante evolução. Futuras funcionalidades planejadas incl
   - Suporte a mais idiomas além do português
   - Busca semântica com IA
   - Classificação automática de documentos por tipo
+- **Assinaturas Digitais Aprimoradas**:
+  - ✅ Assinatura eletrônica com certificados digitais
+  - Assinatura com reconhecimento facial (biometria)
+  - Integração com Gov.br para e-CPF/e-CNPJ cloud
+  - Assinatura em lote (múltiplos documentos)
+  - Templates de documentos com campos de assinatura pré-definidos
 
 ## Começando
 

@@ -23,6 +23,8 @@ import {
   CheckCircle2,
   Play,
   Quote,
+  GitBranch,
+  PenTool,
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import React from "react";
@@ -186,6 +188,34 @@ export default function Home() {
         "Organização em pastas e subpastas",
         "Histórico completo de quem fez o quê",
         "Restauração de versões anteriores",
+      ],
+    },
+    {
+      icon: GitBranch,
+      title: "Workflows e Aprovações",
+      description:
+        "Sistema completo de aprovações com workflows configuráveis. Defina políticas, múltiplos níveis de aprovação e acompanhe o status em tempo real.",
+      badge: "Novo",
+      details: [
+        "Políticas de aprovação customizáveis",
+        "Múltiplos níveis (Revisor, Aprovador, Responsável)",
+        "Triggers automáticos por pasta ou tipo",
+        "Histórico completo de aprovações",
+        "Notificações automáticas",
+      ],
+    },
+    {
+      icon: PenTool,
+      title: "Assinaturas Digitais",
+      description:
+        "Assine documentos digitalmente com validade jurídica plena. Certificados ICP-Brasil, múltiplos signatários, rastreabilidade completa e conformidade com Lei 14.063/2020.",
+      badge: "Novo",
+      details: [
+        "Certificados digitais ICP-Brasil (e-CPF, e-CNPJ)",
+        "Múltiplos signatários com ordem definida",
+        "Posicionamento visual customizado",
+        "Autenticação por email/senha ou certificado",
+        "Rastreabilidade completa (IP, localização, timestamp)",
       ],
     },
     {
@@ -932,7 +962,7 @@ export default function Home() {
                     Expanda as funcionalidades conforme sua necessidade
                   </p>
                 </div>
-                <div className="grid md:grid-cols-2 gap-6">
+                <div className="grid md:grid-cols-3 gap-6">
                   <div className="bg-background/80 backdrop-blur-sm rounded-2xl p-6 space-y-3">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -975,20 +1005,80 @@ export default function Home() {
                   <div className="bg-background/80 backdrop-blur-sm rounded-2xl p-6 space-y-3">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                        <Sparkles className="h-6 w-6 text-primary" />
+                        <GitBranch className="h-6 w-6 text-primary" />
                       </div>
                       <div>
-                        <h4 className="font-bold">Mais Módulos em Breve</h4>
-                        <Badge variant="outline" className="text-xs">
-                          Em desenvolvimento
+                        <h4 className="font-bold">Workflows e Aprovações</h4>
+                        <Badge variant="secondary" className="text-xs">
+                          Sob consulta
                         </Badge>
                       </div>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      Estamos constantemente desenvolvendo novos módulos para
-                      expandir as capacidades da plataforma. Entre em contato
-                      para saber mais sobre o roadmap.
-                    </p>
+                    <ul className="space-y-2 text-sm">
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">
+                          Políticas de aprovação customizáveis
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">
+                          Múltiplos níveis de aprovação
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">
+                          Triggers automáticos por contexto
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">
+                          Histórico completo de aprovações
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div className="bg-background/80 backdrop-blur-sm rounded-2xl p-6 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                        <PenTool className="h-6 w-6 text-primary" />
+                      </div>
+                      <div>
+                        <h4 className="font-bold">Assinaturas Digitais</h4>
+                        <Badge variant="secondary" className="text-xs">
+                          Sob consulta
+                        </Badge>
+                      </div>
+                    </div>
+                    <ul className="space-y-2 text-sm">
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">
+                          Certificados digitais ICP-Brasil
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">
+                          Múltiplos signatários sequenciais
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">
+                          Validade jurídica (Lei 14.063/2020)
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">
+                          Rastreabilidade completa
+                        </span>
+                      </li>
+                    </ul>
                   </div>
                 </div>
               </motion.div>
