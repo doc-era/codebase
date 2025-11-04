@@ -22,8 +22,6 @@ import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certif
 import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
 import User from '../../../../../database/models/user.model';
 
-import * as fs from 'node:fs';
-
 type Params = {
   signatureRequestId: string;
 };
@@ -261,10 +259,6 @@ export class GenerateSignedDocumentUseCase
       `Final digitally signed document hash: ${finalDocumentHash}`,
     );
 
-    fs.writeFileSync(
-      '/Users/thiagoramireskairala/Documents/Pessoal/shopee/repo/pdfs/signed-document.pdf',
-      finalSignedPdfBuffer,
-    );
     // 10. Upload signed PDF to storage
     const signedFileName = `documento-assinado-${signatureRequest.documentId}-${Date.now()}.pdf`;
     this.logger.log(`Uploading signed PDF: ${signedFileName}`);

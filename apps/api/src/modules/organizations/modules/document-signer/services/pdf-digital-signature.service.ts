@@ -16,6 +16,53 @@ export class PdfDigitalSignatureService {
   constructor(private readonly configService: ConfigService) {}
 
   /**
+   * Load platform certificate from base64 string
+   * This is used in containerized environments where the certificate
+   * is injected as an environment variable
+   *
+   * @returns Certificate buffer or null if not configured
+   */
+  private loadCertificateFromBase64(): Buffer | null {
+    const base64Cert = this.configService.get<string>(
+      'PDF_SIGNATURE_CERTIFICATE_BASE64',
+    );
+
+    if (!base64Cert) {
+      return null;
+    }
+
+    try {
+      return Buffer.from(base64Cert, 'base64');
+    } catch (error) {
+      this.logger.error('Failed to decode base64 certificate', error);
+      throw new Error('Invalid base64 certificate format');
+    }
+  }
+
+  /**
+   * Load platform certificate from filesystem
+   * This is used in local development environments
+   *
+   * @returns Certificate buffer or null if not configured
+   */
+  private loadCertificateFromFile(): Buffer | null {
+    const certificatePath = this.configService.get<string>(
+      'PDF_SIGNATURE_CERTIFICATE_PATH',
+    );
+
+    if (!certificatePath) {
+      return null;
+    }
+
+    if (!fs.existsSync(certificatePath)) {
+      this.logger.error(`Certificate file not found: ${certificatePath}`);
+      throw new Error(`Certificate file not found: ${certificatePath}`);
+    }
+
+    return fs.readFileSync(certificatePath);
+  }
+
+  /**
    * Digitally sign a PDF document using a P12/PFX certificate
    * This creates a cryptographic signature that:
    * - Guarantees document integrity (not tampered)
@@ -42,28 +89,43 @@ export class PdfDigitalSignatureService {
     let signerEmail: string;
 
     if (certificateData) {
+      // Use provided user certificate
       certificateBuffer = certificateData.certificateBuffer;
       certificatePassword = certificateData.password;
       signerName = certificateData.signerName || 'Usuário';
       signerEmail = certificateData.signerEmail || 'Usuário';
     } else {
-      const certificatePath = this.configService.get<string>(
-        'PDF_SIGNATURE_CERTIFICATE_PATH',
-      );
-      const platformPassword = this.configService.get<string>(
+      // Load platform certificate
+      // Priority 1: Base64 from environment (for containers)
+      // Priority 2: File path (for local development)
+      const base64Buffer = this.loadCertificateFromBase64();
+      const fileBuffer = base64Buffer ? null : this.loadCertificateFromFile();
+
+      certificateBuffer = base64Buffer || fileBuffer;
+
+      if (!certificateBuffer) {
+        throw new Error(
+          'PDF digital signature certificate not configured. ' +
+            'Set either PDF_SIGNATURE_CERTIFICATE_BASE64 or PDF_SIGNATURE_CERTIFICATE_PATH',
+        );
+      }
+
+      certificatePassword = this.configService.get<string>(
         'PDF_SIGNATURE_CERTIFICATE_PASSWORD',
       );
 
-      if (!certificatePath || !platformPassword) {
-        throw new Error('PDF digital signature certificate not configured');
+      if (!certificatePassword) {
+        throw new Error('PDF_SIGNATURE_CERTIFICATE_PASSWORD not configured');
       }
 
-      certificateBuffer = fs.readFileSync(certificatePath);
-      certificatePassword = platformPassword;
       signerName = this.configService.get<string>('PLATFORM_NAME', 'Doc Era');
       signerEmail = this.configService.get<string>(
         'PLATFORM_CONTACT_EMAIL',
         'contato@docera.com.br',
+      );
+
+      this.logger.log(
+        `Loaded platform certificate from ${base64Buffer ? 'base64 env var' : 'file'}`,
       );
     }
 
