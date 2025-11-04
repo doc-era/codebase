@@ -89,48 +89,6 @@ export class PdfSignatureRendererService {
   }
 
   /**
-   * Renders text with automatic wrapping and size adjustment
-   */
-  private renderTextInBox(
-    page: any,
-    text: string,
-    x: number,
-    y: number,
-    maxWidth: number,
-    maxHeight: number,
-    font: any,
-    bold: boolean = false,
-  ): number {
-    const availableWidth = maxWidth - 10; // Padding
-    const lines = this.breakTextIntoLines(text, availableWidth, 8, font);
-    const { fontSize, lineHeight } = this.calculateOptimalFontSize(
-      lines,
-      availableWidth,
-      maxHeight,
-      font,
-    );
-
-    const color = rgb(0.3, 0.3, 0.3);
-    let currentY = y;
-
-    for (const line of lines) {
-      if (currentY < y - maxHeight) break; // Stop if we run out of space
-
-      page.drawText(line, {
-        x: x + 5,
-        y: currentY,
-        size: fontSize,
-        font: font,
-        color: color,
-      });
-
-      currentY -= lineHeight;
-    }
-
-    return currentY;
-  }
-
-  /**
    * Add visual signatures to PDF document
    * @param pdfBuffer - Original PDF buffer
    * @param options - Signature render options

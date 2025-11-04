@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import { P12Signer } from '@signpdf/signer-p12';
 import { plainAddPlaceholder } from '@signpdf/placeholder-plain';
 import SignPdf from '@signpdf/signpdf';
+import { SUBFILTER_ETSI_CADES_DETACHED } from '@signpdf/utils';
 /**
  * Service for digitally signing PDF documents with a certificate
  * This ensures document integrity, authenticity, and legal validity
@@ -73,13 +74,13 @@ export class PdfDigitalSignatureService {
 
     const pdfWithPlaceholder = plainAddPlaceholder({
       pdfBuffer,
-      reason: certificateData
-        ? 'Documento assinado digitalmente com certificado ICP-Brasil'
-        : 'Documento assinado digitalmente pela plataforma',
-      location: 'Brasil',
+      reason: 'Documento assinado digitalmente pela plataforma',
+      location: 'BrasiliaBrazil',
       contactInfo: signerEmail,
       name: signerName,
-      appName: this.configService.get<string>('PLATFORM_NAME', 'Doc Era'),
+      appName: this.configService.get<string>('PLATFORM_NAME', 'DocEra'),
+      subFilter: SUBFILTER_ETSI_CADES_DETACHED,
+      signingTime: new Date(),
     });
 
     return SignPdf.sign(pdfWithPlaceholder, signer);

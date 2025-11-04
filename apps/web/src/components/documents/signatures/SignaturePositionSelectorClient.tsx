@@ -73,6 +73,7 @@ export function SignaturePositionSelectorClient({
     if (initialSigners.length > 0 && !selectedSignerId) {
       setSelectedSignerId(initialSigners[0].id);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSigners]);
 
   const positionedCount = signers.filter((s) => s.position).length;

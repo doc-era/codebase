@@ -33,7 +33,6 @@ export function PoliciesManagement({ orgId }: PoliciesManagementProps) {
 
   const policies = data?.policies || [];
 
-  console.log(policies);
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">

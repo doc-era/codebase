@@ -9,7 +9,6 @@ export type OrganizationProductSlugs =
 export const useOrganizationProduct = (orgId: string) => {
   const { data: product } = useSubscriptionQuery(orgId);
 
-  console.log(product);
   return (productSlug: OrganizationProductSlugs) =>
     Boolean(product?.products?.find((product) => product.slug === productSlug));
 };
