@@ -73,7 +73,7 @@ export function SignaturePositionSelectorClient({
     if (initialSigners.length > 0 && !selectedSignerId) {
       setSelectedSignerId(initialSigners[0].id);
     }
-  }, [initialSigners, selectedSignerId]);
+  }, [initialSigners]);
 
   const positionedCount = signers.filter((s) => s.position).length;
   const allPositioned = positionedCount === signers.length;
