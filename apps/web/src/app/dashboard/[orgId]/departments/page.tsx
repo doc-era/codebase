@@ -1,12 +1,14 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import { DepartmentsList } from "@/components/settings/departments/DepartmentsList";
 import { CreateDepartmentDialog } from "@/components/settings/departments/CreateDepartmentDialog";
+import { use } from "react";
 
-export default function DepartmentsPage() {
-  const params = useParams();
-  const orgId = params.orgId as string;
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+export default function DepartmentsPage({ params }: Props) {
+  const { orgId } = use(params);
 
   return (
     <div className="space-y-6 @container">

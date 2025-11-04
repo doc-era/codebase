@@ -86,8 +86,14 @@ COPY --from=api-builder /app/apps/api/dist ./apps/api/dist
 COPY --from=api-builder /app/apps/api/db ./apps/api/db
 COPY --from=api-builder /app/apps/api/config ./apps/api/config
 
+# Copy entrypoint script
+COPY --from=api-builder /app/apps/api/scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
 # Ensure /tmp directory has correct permissions for os.tmpdir()
 RUN chmod 1777 /tmp
+
+# Make entrypoint executable
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # Use non-root user
 USER node
@@ -95,8 +101,8 @@ USER node
 # Expose API port
 EXPOSE 3000
 
-# Start application
-CMD ["node", "apps/api/dist/src/main.js"]
+# Start application via entrypoint
+CMD ["/usr/local/bin/docker-entrypoint.sh"]
 
 # ============================================
 # WEB STAGES

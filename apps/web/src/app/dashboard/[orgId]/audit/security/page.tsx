@@ -1,6 +1,5 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import { SecurityDashboard } from "@/components/audit/SecurityDashboard";
 import { SecurityAlertsTable } from "@/components/audit/SecurityAlertsTable";
 import {
@@ -11,10 +10,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { use } from "react";
 
-export default function SecurityPage() {
-  const params = useParams();
-  const orgId = params.orgId as string;
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+
+export default function SecurityPage({ params }: Props) {
+  const { orgId } = use(params);
 
   return (
     <div className="space-y-6 @container min-w-0 overflow-x-hidden p-4 @[600px]:p-6">
@@ -46,4 +49,3 @@ export default function SecurityPage() {
     </div>
   );
 }
-

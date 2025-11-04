@@ -72,6 +72,7 @@ import { GetFileUseCase } from './useCases/getFile.useCase';
     GetFileUseCase,
   ],
   exports: [
+    'S3_CLIENT',
     DeleteFileUseCase,
     UploadFileUseCase,
     SaveFileRecordUseCase,

@@ -231,6 +231,22 @@ module "api_task_definition" {
     {
       name       = "RABBITMQ_URI"
       value_from = "${module.secrets.api_secret_arn}:RABBITMQ_URI::"
+    },
+    {
+      name       = "PDF_SIGNATURE_CERTIFICATE_BASE64"
+      value_from = "${module.secrets.api_secret_arn}:PDF_SIGNATURE_CERTIFICATE_BASE64::"
+    },
+    {
+      name       = "PDF_SIGNATURE_CERTIFICATE_PASSWORD"
+      value_from = "${module.secrets.api_secret_arn}:PDF_SIGNATURE_CERTIFICATE_PASSWORD::"
+    },
+    {
+      name       = "PLATFORM_NAME"
+      value_from = "${module.secrets.api_secret_arn}:PLATFORM_NAME::"
+    },
+    {
+      name       = "PLATFORM_CONTACT_EMAIL"
+      value_from = "${module.secrets.api_secret_arn}:PLATFORM_CONTACT_EMAIL::"
     }
   ]
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { use } from "react";
 import { AuditLogsTable } from "@/components/audit/AuditLogsTable";
 import {
   Card,
@@ -10,9 +10,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-export default function AuditLogsPage() {
-  const params = useParams();
-  const orgId = params.orgId as string;
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+
+export default function AuditLogsPage({ params }: Props) {
+  const { orgId } = use(params);
 
   return (
     <div className="space-y-6 @container min-w-0 overflow-x-hidden p-4 @[600px]:p-6">
@@ -40,4 +43,3 @@ export default function AuditLogsPage() {
     </div>
   );
 }
-

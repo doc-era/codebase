@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { use } from "react";
 import { FileText, Folder, AlertCircle, HardDrive } from "lucide-react";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { StatCard } from "@/components/dashboard/StatCard";
@@ -17,8 +17,11 @@ import { formatBytes } from "@/lib/baseUtils";
 import { WorkflowsFeatureGate } from "@/components/workflows/WorkflowsFeatureGate";
 import { PendingApprovalsCard } from "@/components/dashboard/PendingApprovalsCard";
 
-export default function DashboardPage() {
-  const { orgId } = useParams();
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+export default function DashboardPage({ params }: Props) {
+  const { orgId } = use(params);
 
   const { data: stats, isLoading: isLoadingStats } = useDashboardStatsQuery({
     organizationId: orgId as string,

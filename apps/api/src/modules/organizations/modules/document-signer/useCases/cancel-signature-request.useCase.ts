@@ -1,0 +1,103 @@
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  Logger,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
+import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
+import {
+  SignatureRequest,
+  SignatureRequestStatus,
+} from '../../../../../database/models/signature-request.model';
+
+type Params = {
+  signatureRequestId: string;
+  organizationId: string;
+  cancelledByUserId: string;
+  reason: string;
+};
+
+type Response = {
+  id: string;
+  status: SignatureRequestStatus;
+  cancelledAt: Date;
+  cancellationReason: string;
+};
+
+@Injectable()
+export class CancelSignatureRequestUseCase
+  implements IUseCase<Params, Response>
+{
+  private readonly logger = new Logger(CancelSignatureRequestUseCase.name);
+
+  constructor(
+    @InjectModel(SignatureRequest)
+    private readonly signatureRequestModel: typeof SignatureRequest,
+    private readonly sequelize: Sequelize,
+  ) {}
+
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
+    const { signatureRequestId, organizationId, cancelledByUserId, reason } =
+      params;
+
+    const signatureRequest = await this.signatureRequestModel.findOne({
+      where: {
+        id: signatureRequestId,
+        organizationId,
+      },
+      transaction,
+    });
+
+    if (!signatureRequest) {
+      throw new NotFoundException('Solicitação de assinatura não encontrada');
+    }
+
+    if (signatureRequest.status === SignatureRequestStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Não é possível cancelar uma solicitação já concluída',
+      );
+    }
+
+    if (signatureRequest.status === SignatureRequestStatus.CANCELLED) {
+      throw new BadRequestException('Solicitação já foi cancelada');
+    }
+
+    const cancelledAt = new Date();
+
+    await this.signatureRequestModel.update(
+      {
+        status: SignatureRequestStatus.CANCELLED,
+        cancelledAt,
+        cancelledByUserId,
+        cancellationReason: reason,
+      },
+      {
+        where: { id: signatureRequestId },
+        transaction,
+      },
+    );
+
+    this.logger.log(
+      `Signature request ${signatureRequestId} cancelled by user ${cancelledByUserId}`,
+    );
+
+    return {
+      id: signatureRequestId,
+      status: SignatureRequestStatus.CANCELLED,
+      cancelledAt,
+      cancellationReason: reason,
+    };
+  }
+}

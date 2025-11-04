@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { use, useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-export default function SettingsPage() {
-  const params = useParams();
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+export default function SettingsPage({ params }: Props) {
+  const { orgId } = use(params);
   const router = useRouter();
-  const orgId = params.orgId as string;
 
   useEffect(() => {
     // Redireciona para a página general por padrão
