@@ -22,7 +22,10 @@ export function CodeInput({
   const [focusedIndex, setFocusedIndex] = useState(0);
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
-  const values = value.split("").concat(Array(length).fill("")).slice(0, length);
+  const values = value
+    .split("")
+    .concat(Array(length).fill(""))
+    .slice(0, length);
 
   useEffect(() => {
     if (inputsRef.current[focusedIndex]) {
@@ -82,7 +85,11 @@ export function CodeInput({
       {Array.from({ length }).map((_, index) => (
         <Input
           key={index}
-          ref={(el) => (inputsRef.current[index] = el)}
+          ref={(el: HTMLInputElement | null) => {
+            if (el) {
+              inputsRef.current[index] = el;
+            }
+          }}
           type="text"
           inputMode="numeric"
           maxLength={1}
@@ -102,4 +109,3 @@ export function CodeInput({
     </div>
   );
 }
-

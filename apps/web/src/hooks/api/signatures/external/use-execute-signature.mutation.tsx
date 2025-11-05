@@ -1,5 +1,4 @@
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { usePublicAxios } from "../../usePublicAxios";
 import { AxiosError } from "axios";
 
@@ -15,7 +14,13 @@ interface ExecuteSignatureResponse {
   signatureId: string;
 }
 
-export const useExecuteSignature = () => {
+export const useExecuteSignature = ({
+  onSuccess,
+  onError,
+}: {
+  onSuccess?: (data: ExecuteSignatureResponse) => void;
+  onError?: (error: AxiosError<{ message?: string }>) => void;
+}) => {
   const axios = usePublicAxios();
 
   return useMutation({
@@ -31,13 +36,10 @@ export const useExecuteSignature = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(data.message);
+      onSuccess?.(data);
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      const message =
-        error.response?.data?.message ||
-        "Erro ao executar assinatura. Tente novamente.";
-      toast.error(message);
+      onError?.(error);
     },
   });
 };

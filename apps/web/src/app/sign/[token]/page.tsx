@@ -62,15 +62,36 @@ export default function SignaturePage({ params }: Props) {
       setStep("verify-code");
     },
     onError: (error) => {
-      console.log(error.response?.data.message);
       toast.error(
         error.response?.data?.message ||
           "Erro ao solicitar código. Tente novamente."
       );
     },
   });
-  const verifyCodeMutation = useVerifySigningCode();
-  const executeSignatureMutation = useExecuteSignature();
+  const verifyCodeMutation = useVerifySigningCode({
+    onSuccess: (data) => {
+      setSessionToken(data.sessionToken);
+      setDocumentUrl(data.documentUrl);
+      setStep("view-document");
+    },
+    onError: (error) => {
+      toast.error(
+        error.response?.data?.message ||
+          "Código inválido ou expirado. Tente novamente."
+      );
+    },
+  });
+  const executeSignatureMutation = useExecuteSignature({
+    onSuccess: () => {
+      setStep("success");
+    },
+    onError: (error) => {
+      toast.error(
+        error.response?.data?.message ||
+          "Erro ao executar assinatura. Tente novamente."
+      );
+    },
+  });
 
   // Auto-transition to info step when data loads
   if (step === "loading" && signatureInfo && !isLoadingInfo) {
@@ -90,25 +111,13 @@ export default function SignaturePage({ params }: Props) {
   const handleRequestCode = async () => {
     if (!email) return;
 
-    try {
-      await requestCodeMutation.mutateAsync({ token, email });
-      setStep("verify-code");
-    } catch (error) {
-      // Error handled by mutation
-    }
+    requestCodeMutation.mutate({ token, email });
   };
 
   const handleVerifyCode = async () => {
     if (code.length !== 6) return;
 
-    try {
-      const result = await verifyCodeMutation.mutateAsync({ token, code });
-      setSessionToken(result.sessionToken);
-      setDocumentUrl(result.documentUrl);
-      setStep("view-document");
-    } catch (error) {
-      setCode("");
-    }
+    verifyCodeMutation.mutate({ token, code });
   };
 
   const handleExecuteSignature = async () => {
@@ -116,16 +125,11 @@ export default function SignaturePage({ params }: Props) {
       return;
     }
 
-    try {
-      await executeSignatureMutation.mutateAsync({
-        token,
-        sessionToken,
-        cpf: cleanCPF(cpf),
-      });
-      setStep("success");
-    } catch (error) {
-      // Error handled by mutation
-    }
+    executeSignatureMutation.mutate({
+      token,
+      sessionToken,
+      cpf: cleanCPF(cpf),
+    });
   };
 
   if (step === "loading" || isLoadingInfo) {

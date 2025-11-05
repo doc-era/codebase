@@ -79,6 +79,7 @@ export default function DownloadPage() {
     if (sessionToken && step === "downloading") {
       generateUrlMutation.mutate({ sessionToken });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionToken, step]);
 
   const handleRequestCode = () => {

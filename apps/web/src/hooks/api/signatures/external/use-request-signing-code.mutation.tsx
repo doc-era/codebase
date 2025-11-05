@@ -16,7 +16,7 @@ export const useRequestSigningCode = ({
   onSuccess,
   onError,
 }: {
-  onSuccess?: () => void;
+  onSuccess?: (data: RequestCodeResponse) => void;
   onError?: (error: AxiosError<{ message?: string }>) => void;
 }) => {
   const axios = usePublicAxios();
@@ -29,8 +29,8 @@ export const useRequestSigningCode = ({
       );
       return response.data;
     },
-    onSuccess: (data) => {
-      onSuccess?.();
+    onSuccess: (data: RequestCodeResponse) => {
+      onSuccess?.(data);
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       onError?.(error);

@@ -18,7 +18,13 @@ interface VerifyCodeResponse {
   expiresIn: number;
 }
 
-export const useVerifySigningCode = () => {
+export const useVerifySigningCode = ({
+  onSuccess,
+  onError,
+}: {
+  onSuccess?: (data: VerifyCodeResponse) => void;
+  onError?: (error: AxiosError<{ message?: string }>) => void;
+}) => {
   const axios = usePublicAxios();
 
   return useMutation({
@@ -29,13 +35,12 @@ export const useVerifySigningCode = () => {
       );
       return response.data;
     },
-    onSuccess: () => {
+    onSuccess: (data: VerifyCodeResponse) => {
       toast.success("Código verificado com sucesso!");
+      onSuccess?.(data);
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      const message =
-        error.response?.data?.message || "Código inválido ou expirado.";
-      toast.error(message);
+      onError?.(error);
     },
   });
 };

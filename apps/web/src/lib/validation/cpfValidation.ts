@@ -23,7 +23,7 @@ export function validateCPF(cpf: string): boolean {
     sum += parseInt(cleanCPF.charAt(i)) * (10 - i);
   }
   let remainder = 11 - (sum % 11);
-  let firstDigit = remainder >= 10 ? 0 : remainder;
+  const firstDigit = remainder >= 10 ? 0 : remainder;
 
   if (firstDigit !== parseInt(cleanCPF.charAt(9))) {
     return false;
@@ -35,7 +35,7 @@ export function validateCPF(cpf: string): boolean {
     sum += parseInt(cleanCPF.charAt(i)) * (11 - i);
   }
   remainder = 11 - (sum % 11);
-  let secondDigit = remainder >= 10 ? 0 : remainder;
+  const secondDigit = remainder >= 10 ? 0 : remainder;
 
   if (secondDigit !== parseInt(cleanCPF.charAt(10))) {
     return false;
@@ -95,4 +95,3 @@ export function maskCPF(cpf: string): string {
 
   return `${cleanCPF.slice(0, 3)}.***.***-${cleanCPF.slice(9, 11)}`;
 }
-
