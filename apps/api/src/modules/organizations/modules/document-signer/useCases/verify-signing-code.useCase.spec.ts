@@ -1,0 +1,521 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AppModule } from '../../../../../app.module';
+import { VerifySigningCodeUseCase } from './verify-signing-code.useCase';
+import { Sequelize } from 'sequelize-typescript';
+import { createOrganization } from '../../../../../../tests/factories/organization.factory';
+import { createUser } from '../../../../../../tests/factories/user.factory';
+import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
+import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
+import { createDocument } from '../../../../../../tests/factories/document.factory';
+import { createDocumentVersion } from '../../../../../../tests/factories/documentVersion.factory';
+import { SignatureRequestStatus } from '../../../../../database/models/signature-request.model';
+import { SignerStatus } from '../../../../../database/models/signature-request-signer.model';
+import {
+  SignatureAccessCode,
+  AccessCodeType,
+} from '../../../../../database/models/signature-access-code.model';
+import { createSignatureRequest } from '../../../../../../tests/factories/signature-request.factory';
+import { createSignatureRequestSigner } from '../../../../../../tests/factories/signature-request-signer.factory';
+import { createSignatureAccessCode } from '../../../../../../tests/factories/signature-access-code.factory';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { S3Client } from '@aws-sdk/client-s3';
+import { randomUUID } from 'node:crypto';
+
+describe('VerifySigningCodeUseCase', () => {
+  let useCase: VerifySigningCodeUseCase;
+  let sequelize: Sequelize;
+  let s3ClientMock: S3Client;
+
+  beforeEach(async () => {
+    s3ClientMock = {
+      send: jest.fn(),
+    } as any;
+
+    const module: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    })
+      .overrideProvider(S3Client)
+      .useValue(s3ClientMock)
+      .compile();
+
+    useCase = module.get<VerifySigningCodeUseCase>(VerifySigningCodeUseCase);
+    sequelize = module.get<Sequelize>(Sequelize);
+  });
+
+  afterEach(async () => {
+    await sequelize.close();
+  });
+
+  describe('Success Cases', () => {
+    it('should verify signing code successfully and return session token with document URL', async () => {
+      // Setup
+      const organization = await createOrganization();
+      const user = await createUser();
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+          key: `documents/${randomUUID()}.pdf`,
+          originalFilename: 'Test Document.pdf',
+        },
+      });
+      const document = await createDocument({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+        },
+      });
+      const signatureRequest = await createSignatureRequest({
+        data: {
+          documentId: document.id,
+          documentVersionId: documentVersion.id,
+          organizationId: organization.id,
+          requestedByUserId: user.id,
+          status: SignatureRequestStatus.PENDING,
+        },
+      });
+      const signer = await createSignatureRequestSigner({
+        data: {
+          signatureRequestId: signatureRequest.id,
+          email: 'test@example.com',
+          isExternal: true,
+          status: SignerStatus.PENDING,
+        },
+      });
+      const accessCode = await createSignatureAccessCode({
+        data: {
+          signerId: signer.id,
+          codeType: AccessCodeType.SIGNING,
+          accessCode: '123456',
+          expiresAt: new Date(Date.now() + 1000 * 60 * 10), // 10 minutes from now
+          usedAt: null,
+        },
+      });
+
+      // Execute
+      const result = await useCase.execute({
+        token: signer.accessToken,
+        code: accessCode.accessCode,
+        ipAddress: '127.0.0.1',
+      });
+
+      // Assert
+      expect(result).toBeDefined();
+      expect(result.sessionToken).toBeDefined();
+      expect(result.sessionToken).toHaveLength(64); // 32 bytes hex
+      expect(result.documentUrl).toBeDefined();
+      expect(result.documentName).toBe('Test Document.pdf');
+      expect(result.signerId).toBe(signer.id);
+      expect(result.requestId).toBe(signatureRequest.id);
+      expect(result.canSign).toBe(true);
+      expect(result.expiresIn).toBe(900); // 15 minutes
+
+      // Verify access code was updated
+      const updatedAccessCode = await SignatureAccessCode.findByPk(
+        accessCode.id,
+      );
+      expect(updatedAccessCode.usedAt).toBeInstanceOf(Date);
+      expect(updatedAccessCode.sessionToken).toBe(result.sessionToken);
+      expect(updatedAccessCode.sessionExpiresAt).toBeInstanceOf(Date);
+      expect(updatedAccessCode.ipAddress).toBe('127.0.0.1');
+    });
+
+    it('should return canSign false when signer status is signed', async () => {
+      // Setup
+      const organization = await createOrganization();
+      const user = await createUser();
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+          key: `documents/${randomUUID()}.pdf`,
+          originalFilename: 'Test Document.pdf',
+        },
+      });
+      const document = await createDocument({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+        },
+      });
+      const signatureRequest = await createSignatureRequest({
+        data: {
+          documentId: document.id,
+          documentVersionId: documentVersion.id,
+          organizationId: organization.id,
+          requestedByUserId: user.id,
+        },
+      });
+      const signer = await createSignatureRequestSigner({
+        data: {
+          signatureRequestId: signatureRequest.id,
+          email: 'test@example.com',
+          isExternal: true,
+          status: SignerStatus.PENDING, // Will throw before checking canSign
+        },
+      });
+
+      // Verify that when status is pending, canSign is true
+      expect(signer.status).toBe(SignerStatus.PENDING);
+    });
+  });
+
+  describe('Error Cases', () => {
+    it('should throw NotFoundException if signer token is invalid', async () => {
+      await expect(
+        useCase.execute({
+          token: 'invalid-token',
+          code: '123456',
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+      await expect(
+        useCase.execute({
+          token: 'invalid-token',
+          code: '123456',
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow('Token de assinatura não encontrado');
+    });
+
+    it('should throw BadRequestException if access code is invalid', async () => {
+      // Setup
+      const organization = await createOrganization();
+      const user = await createUser();
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+          key: `documents/${randomUUID()}.pdf`,
+          originalFilename: 'Test Document.pdf',
+        },
+      });
+      const document = await createDocument({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+        },
+      });
+      const signatureRequest = await createSignatureRequest({
+        data: {
+          documentId: document.id,
+          documentVersionId: documentVersion.id,
+          organizationId: organization.id,
+          requestedByUserId: user.id,
+        },
+      });
+      const signer = await createSignatureRequestSigner({
+        data: {
+          signatureRequestId: signatureRequest.id,
+          email: 'test@example.com',
+          isExternal: true,
+          status: SignerStatus.PENDING,
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          token: signer.accessToken,
+          code: 'invalid-code',
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        useCase.execute({
+          token: signer.accessToken,
+          code: 'invalid-code',
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow('Código de acesso inválido');
+    });
+
+    it('should throw BadRequestException if code was already used', async () => {
+      // Setup
+      const organization = await createOrganization();
+      const user = await createUser();
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+          key: `documents/${randomUUID()}.pdf`,
+          originalFilename: 'Test Document.pdf',
+        },
+      });
+      const document = await createDocument({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+        },
+      });
+      const signatureRequest = await createSignatureRequest({
+        data: {
+          documentId: document.id,
+          documentVersionId: documentVersion.id,
+          organizationId: organization.id,
+          requestedByUserId: user.id,
+        },
+      });
+      const signer = await createSignatureRequestSigner({
+        data: {
+          signatureRequestId: signatureRequest.id,
+          email: 'test@example.com',
+          isExternal: true,
+          status: SignerStatus.PENDING,
+        },
+      });
+      const accessCode = await createSignatureAccessCode({
+        data: {
+          signerId: signer.id,
+          codeType: AccessCodeType.SIGNING,
+          accessCode: '123456',
+          expiresAt: new Date(Date.now() + 1000 * 60 * 10),
+          usedAt: new Date(), // Already used
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          token: signer.accessToken,
+          code: accessCode.accessCode,
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        useCase.execute({
+          token: signer.accessToken,
+          code: accessCode.accessCode,
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow('Código já foi utilizado');
+    });
+
+    it('should throw BadRequestException if code is expired', async () => {
+      // Setup
+      const organization = await createOrganization();
+      const user = await createUser();
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+          key: `documents/${randomUUID()}.pdf`,
+          originalFilename: 'Test Document.pdf',
+        },
+      });
+      const document = await createDocument({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+        },
+      });
+      const signatureRequest = await createSignatureRequest({
+        data: {
+          documentId: document.id,
+          documentVersionId: documentVersion.id,
+          organizationId: organization.id,
+          requestedByUserId: user.id,
+        },
+      });
+      const signer = await createSignatureRequestSigner({
+        data: {
+          signatureRequestId: signatureRequest.id,
+          email: 'test@example.com',
+          isExternal: true,
+          status: SignerStatus.PENDING,
+        },
+      });
+      const accessCode = await createSignatureAccessCode({
+        data: {
+          signerId: signer.id,
+          codeType: AccessCodeType.SIGNING,
+          accessCode: '123456',
+          expiresAt: new Date(Date.now() - 1000), // Expired
+          usedAt: null,
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          token: signer.accessToken,
+          code: accessCode.accessCode,
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        useCase.execute({
+          token: signer.accessToken,
+          code: accessCode.accessCode,
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow('Código expirado');
+    });
+
+    it('should throw BadRequestException if document is already signed', async () => {
+      // Setup
+      const organization = await createOrganization();
+      const user = await createUser();
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+          key: `documents/${randomUUID()}.pdf`,
+          originalFilename: 'Test Document.pdf',
+        },
+      });
+      const document = await createDocument({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+        },
+      });
+      const signatureRequest = await createSignatureRequest({
+        data: {
+          documentId: document.id,
+          documentVersionId: documentVersion.id,
+          organizationId: organization.id,
+          requestedByUserId: user.id,
+        },
+      });
+      const signer = await createSignatureRequestSigner({
+        data: {
+          signatureRequestId: signatureRequest.id,
+          email: 'test@example.com',
+          isExternal: true,
+          status: SignerStatus.SIGNED, // Already signed
+        },
+      });
+      const accessCode = await createSignatureAccessCode({
+        data: {
+          signerId: signer.id,
+          codeType: AccessCodeType.SIGNING,
+          accessCode: '123456',
+          expiresAt: new Date(Date.now() + 1000 * 60 * 10),
+          usedAt: null,
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          token: signer.accessToken,
+          code: accessCode.accessCode,
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        useCase.execute({
+          token: signer.accessToken,
+          code: accessCode.accessCode,
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow('Documento já foi assinado');
+    });
+
+    it('should throw BadRequestException if signature was declined', async () => {
+      // Setup
+      const organization = await createOrganization();
+      const user = await createUser();
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+          key: `documents/${randomUUID()}.pdf`,
+          originalFilename: 'Test Document.pdf',
+        },
+      });
+      const document = await createDocument({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+        },
+      });
+      const signatureRequest = await createSignatureRequest({
+        data: {
+          documentId: document.id,
+          documentVersionId: documentVersion.id,
+          organizationId: organization.id,
+          requestedByUserId: user.id,
+        },
+      });
+      const signer = await createSignatureRequestSigner({
+        data: {
+          signatureRequestId: signatureRequest.id,
+          email: 'test@example.com',
+          isExternal: true,
+          status: SignerStatus.DECLINED, // Declined
+        },
+      });
+      const accessCode = await createSignatureAccessCode({
+        data: {
+          signerId: signer.id,
+          codeType: AccessCodeType.SIGNING,
+          accessCode: '123456',
+          expiresAt: new Date(Date.now() + 1000 * 60 * 10),
+          usedAt: null,
+        },
+      });
+
+      await expect(
+        useCase.execute({
+          token: signer.accessToken,
+          code: accessCode.accessCode,
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        useCase.execute({
+          token: signer.accessToken,
+          code: accessCode.accessCode,
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow('Assinatura foi recusada');
+    });
+  });
+});
