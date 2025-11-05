@@ -10,11 +10,12 @@ export class GetDownloadInfoController {
   ) {}
 
   @Get(':token/info')
-  @ApiOperation({ summary: 'Obter informações do documento para download por token' })
+  @ApiOperation({
+    summary: 'Obter informações do documento para download por token',
+  })
   @ApiResponse({ status: 200, description: 'Informações obtidas com sucesso' })
   @ApiResponse({ status: 404, description: 'Token inválido ou expirado' })
   async handle(@Param('token') token: string) {
     return this.getDownloadInfoByTokenUseCase.execute({ token });
   }
 }
-

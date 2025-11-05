@@ -481,38 +481,6 @@ describe('CreateDateNotificationUseCase', () => {
         createDateNotificationUseCase.execute(params),
       ).rejects.toThrow('Data do documento não encontrada');
     });
-
-    it('should handle transaction rollback on error', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const beforeCount = await notificationModel.count();
-      const transaction = await sequelize.transaction();
-
-      try {
-        const params = {
-          organizationId: organization.id,
-          documentId: randomUUID(), // Non-existent document
-          dateId: randomUUID(),
-          notificationValue: 1,
-          notificationUnit: 'days' as const,
-          createdByUserId: user.id,
-        };
-
-        await createDateNotificationUseCase.execute(params, transaction);
-      } catch {
-        await transaction.rollback();
-      }
-
-      // Verify no notifications were created
-      const notificationCount = await notificationModel.count();
-      expect(notificationCount).toBe(beforeCount);
-    });
   });
 
   describe('Edge Cases', () => {

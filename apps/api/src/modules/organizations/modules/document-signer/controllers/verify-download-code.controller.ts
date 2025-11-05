@@ -22,4 +22,3 @@ export class VerifyDownloadCodeController {
     return this.verifyDownloadCodeUseCase.execute({ token, code: body.code });
   }
 }
-
