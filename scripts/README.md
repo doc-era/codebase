@@ -37,6 +37,63 @@ Script para executar migrations no ECS Fargate de forma segura e com logs em tem
 
 ---
 
+### 🔐 `convert-pfx-to-p12.sh`
+
+Script para converter certificados digitais de formato PFX para P12 usando OpenSSL.
+
+#### Features
+
+- ✅ **Validação automática** - Verifica certificados de entrada e saída
+- ✅ **Senhas flexíveis** - Mantém ou altera senha durante conversão
+- ✅ **Informações detalhadas** - Exibe dados do certificado
+- ✅ **Modo verbose** - Debug detalhado do OpenSSL
+- ✅ **Interface colorida** - Output claro e organizado
+- ✅ **Proteção contra sobrescrita** - Confirmação antes de sobrescrever arquivos
+
+**Uso básico:**
+
+```bash
+# Conversão simples (mantém a mesma senha)
+./scripts/convert-pfx-to-p12.sh -i certificate.pfx -o certificate.p12 -p "mypassword"
+
+# Conversão alterando a senha
+./scripts/convert-pfx-to-p12.sh -i cert.pfx -o cert.p12 -p "oldpass" --output-password "newpass"
+
+# Modo verbose para debug
+./scripts/convert-pfx-to-p12.sh -i certificate.pfx -o certificate.p12 -p "mypassword" -v
+```
+
+**Parâmetros:**
+
+- `-i, --input` - Caminho do arquivo PFX de entrada (obrigatório)
+- `-o, --output` - Caminho do arquivo P12 de saída (obrigatório)
+- `-p, --password` - Senha do certificado de entrada (obrigatório)
+- `--output-password` - Senha do certificado de saída (opcional, padrão: mesma da entrada)
+- `-v, --verbose` - Modo verbose com saída detalhada do OpenSSL
+- `-h, --help` - Exibe ajuda
+
+**Ver documentação completa:** [CERTIFICATE_CONVERSION_GUIDE.md](./CERTIFICATE_CONVERSION_GUIDE.md)
+
+---
+
+### 📤 `upload-certificate-to-secrets.sh`
+
+Script para fazer upload de certificados P12/PFX para o AWS Secrets Manager.
+
+**Uso básico:**
+
+```bash
+# Upload para homologação
+./scripts/upload-certificate-to-secrets.sh -f certificate.p12 -p "mypassword" -e hml
+
+# Upload para produção com informações customizadas
+./scripts/upload-certificate-to-secrets.sh -f cert.p12 -p "pass123" -e prd \
+  --platform-name "Minha Empresa" \
+  --platform-email "docs@empresa.com"
+```
+
+---
+
 ## 🎯 Uso
 
 ### Forma Mais Simples (Recomendada)

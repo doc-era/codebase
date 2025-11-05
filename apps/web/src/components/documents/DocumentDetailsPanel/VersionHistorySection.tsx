@@ -1,0 +1,289 @@
+"use client";
+
+import { useState } from "react";
+import { Upload, Eye, Download, Trash2, Loader2 } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { formatDistanceToNow } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
+import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
+import { useDeleteVersionMutation } from "@/hooks/api/documents/use-delete-version.mutation";
+import { UploadVersionDialog } from "../UploadVersionDialog";
+import { formatBytes } from "@/lib/baseUtils";
+import { DocumentSectionProps, PreviewVersion } from "./types";
+
+interface VersionHistorySectionProps extends DocumentSectionProps {
+  currentUserId: string;
+  onPreviewVersion: (preview: PreviewVersion) => void;
+}
+
+export function VersionHistorySection({
+  selectedNode,
+  orgId,
+  currentUserId,
+  onPreviewVersion,
+}: VersionHistorySectionProps) {
+  const [uploadVersionOpen, setUploadVersionOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{
+    versionId: string;
+    versionNumber: number;
+  } | null>(null);
+
+  const { data: versionsData, isLoading: isLoadingVersions } =
+    useDocumentVersionsQuery({
+      organizationId: orgId,
+      documentId: selectedNode.id,
+      enabled: selectedNode.type === "document",
+    });
+
+  const downloadMutation = useDownloadFileMutation();
+
+  const deleteVersionMutation = useDeleteVersionMutation({
+    organizationId: orgId,
+    documentId: selectedNode.id,
+  });
+
+  const handleDownload = async (storageFileId: string) => {
+    try {
+      const data = await downloadMutation.mutateAsync(storageFileId);
+
+      // Trigger download
+      const link = document.createElement("a");
+      link.href = data.url;
+      link.download = "";
+      link.target = "_blank";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error("Failed to download file:", error);
+    }
+  };
+
+  const handleDeleteConfirm = () => {
+    if (deleteConfirmation) {
+      deleteVersionMutation.mutate(
+        { versionId: deleteConfirmation.versionId },
+        {
+          onSuccess: () => {
+            setDeleteConfirmation(null);
+          },
+        }
+      );
+    }
+  };
+
+  return (
+    <OrganizationPermissionGuard permission="documents.view">
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-base">Histórico de Versões</CardTitle>
+
+          <OrganizationPermissionGuard permission="documents.create">
+            <Button
+              size="sm"
+              onClick={() => setUploadVersionOpen(true)}
+              variant="outline"
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              Nova Versão
+            </Button>
+          </OrganizationPermissionGuard>
+        </CardHeader>
+        <CardContent>
+          {isLoadingVersions && (
+            <div className="space-y-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="space-y-2">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-3/4" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!isLoadingVersions && !versionsData?.versions?.length && (
+            <Alert>
+              <AlertDescription>
+                Nenhuma versão encontrada para este documento.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {!isLoadingVersions && versionsData?.versions && (
+            <div className="space-y-4">
+              {versionsData.versions.map((version, index) => (
+                <div
+                  key={version.id}
+                  className="border rounded-lg p-4 space-y-3"
+                >
+                  {/* Version Header */}
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-2">
+                      <Badge variant={index === 0 ? "default" : "secondary"}>
+                        v{version.versionNumber}
+                      </Badge>
+                      {index === 0 && <Badge variant="outline">Atual</Badge>}
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          onPreviewVersion({
+                            storageFileId: version.storageFile.id,
+                            mimeType: version.storageFile.mimeType,
+                            fileName: version.storageFile.originalName,
+                          })
+                        }
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Button>
+
+                      <OrganizationPermissionGuard permission="documents.download">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            handleDownload(version.storageFile.id)
+                          }
+                          disabled={downloadMutation.isPending}
+                        >
+                          {downloadMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Download className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </OrganizationPermissionGuard>
+
+                      <OrganizationPermissionGuard permission="documents.delete">
+                        {/* Show delete button only for author */}
+                        {currentUserId &&
+                          version.uploadedBy.id === currentUserId && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setDeleteConfirmation({
+                                  versionId: version.id,
+                                  versionNumber: version.versionNumber,
+                                })
+                              }
+                              disabled={deleteVersionMutation.isPending}
+                            >
+                              {deleteVersionMutation.isPending &&
+                              deleteConfirmation?.versionId === version.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              )}
+                            </Button>
+                          )}
+                      </OrganizationPermissionGuard>
+                    </div>
+                  </div>
+
+                  {/* File Info */}
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium truncate">
+                      {version.storageFile.originalName}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {version.storageFile.mimeType} •{" "}
+                      {formatBytes(version.storageFile.size)}
+                    </p>
+                  </div>
+
+                  {/* Upload Info */}
+                  <div className="text-xs text-muted-foreground">
+                    <p>
+                      Enviado por {version.uploadedBy.firstName}{" "}
+                      {version.uploadedBy.lastName}
+                    </p>
+                    <p>
+                      {formatDistanceToNow(new Date(version.createdAt), {
+                        addSuffix: true,
+                        locale: ptBR,
+                      })}
+                    </p>
+                  </div>
+
+                  {/* Upload Notes */}
+                  {version.uploadNotes && (
+                    <div className="pt-2 border-t">
+                      <p className="text-sm text-muted-foreground">
+                        {version.uploadNotes}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Upload Version Dialog */}
+      <UploadVersionDialog
+        open={uploadVersionOpen}
+        onOpenChange={setUploadVersionOpen}
+        organizationId={orgId}
+        documentId={selectedNode.id}
+        documentName={selectedNode.name}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={!!deleteConfirmation}
+        onOpenChange={(open) => !open && setDeleteConfirmation(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir versão?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir a versão v
+              {deleteConfirmation?.versionNumber}? Esta ação não pode ser
+              desfeita e o arquivo será permanentemente removido.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteVersionMutation.isPending}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteConfirm}
+              disabled={deleteVersionMutation.isPending}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {deleteVersionMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Excluindo...
+                </>
+              ) : (
+                "Excluir"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </OrganizationPermissionGuard>
+  );
+}
+

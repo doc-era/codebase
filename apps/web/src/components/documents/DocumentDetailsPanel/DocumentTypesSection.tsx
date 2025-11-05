@@ -1,0 +1,82 @@
+"use client";
+
+import { useState } from "react";
+import { Tag } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { useDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-document-types.query";
+import { DocumentTypesBadges } from "../document-types/DocumentTypesBadges";
+import { AssignDocumentTypesDialog } from "../document-types/AssignDocumentTypesDialog";
+import { DocumentSectionProps } from "./types";
+import { useOrganizationProduct } from "../../../hooks/use-product";
+
+interface DocumentTypesSectionProps extends DocumentSectionProps {}
+
+export function DocumentTypesSection({
+  selectedNode,
+  orgId,
+}: DocumentTypesSectionProps) {
+  const hasProduct = useOrganizationProduct(orgId);
+
+  const [assignTypesOpen, setAssignTypesOpen] = useState(false);
+
+  const { data: documentTypesData, isLoading: isLoadingDocumentTypes } =
+    useDocumentTypesQuery({
+      organizationId: orgId,
+      documentId: selectedNode.id,
+      enabled:
+        selectedNode.type === "document" && hasProduct("document-workflows"),
+    });
+
+  if (!hasProduct("document-workflows")) {
+    return null;
+  }
+
+  return (
+    <OrganizationPermissionGuard permission="document-types.read">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Tag className="h-4 w-4" />
+              Tipos
+            </CardTitle>
+            <OrganizationPermissionGuard permission="document-types.update">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setAssignTypesOpen(true)}
+              >
+                Gerenciar Tipos
+              </Button>
+            </OrganizationPermissionGuard>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {isLoadingDocumentTypes ? (
+            <Skeleton className="h-6 w-full" />
+          ) : documentTypesData &&
+            documentTypesData.documentTypes.length > 0 ? (
+            <DocumentTypesBadges
+              documentTypes={documentTypesData.documentTypes}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Nenhum tipo atribuído a este documento
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <AssignDocumentTypesDialog
+        organizationId={orgId}
+        documentId={selectedNode.id}
+        documentName={selectedNode.name}
+        open={assignTypesOpen}
+        onOpenChange={setAssignTypesOpen}
+      />
+    </OrganizationPermissionGuard>
+  );
+}
