@@ -1,0 +1,49 @@
+<h1>🔐 Seu código de acesso para assinatura</h1>
+
+<p>Olá <strong>{{signerName}}</strong>,</p>
+
+<p>
+  Você solicitou acesso para visualizar e assinar o documento
+  <strong>{{documentName}}</strong>.
+</p>
+
+<p>Use o código abaixo para continuar:</p>
+
+<div
+  style='text-align: center; margin: 32px 0; padding: 24px; background-color: #f0f9ff; border: 2px dashed #0ea5e9; border-radius: 8px;'
+>
+  <p style='margin: 0 0 8px 0; font-size: 14px; color: #525252;'>
+    Código de Acesso:
+  </p>
+  <p
+    style='margin: 0; font-size: 42px; font-weight: bold; letter-spacing: 8px; color: #0ea5e9; font-family: monospace;'
+  >
+    {{accessCode}}
+  </p>
+</div>
+
+<div class='info-box' style='background-color: #fef2f2; border-color: #ef4444;'>
+  <p><strong>⏱️ Atenção:</strong></p>
+  <p style='margin: 8px 0 0 0;'>
+    Este código é válido por
+    <strong>{{expiresIn}}</strong>
+    e pode ser usado apenas uma vez.
+  </p>
+</div>
+
+<div class='divider'></div>
+
+<div class='info-box'>
+  <p><strong>Próximos passos:</strong></p>
+  <ol style='margin: 8px 0 0 0; padding-left: 20px;'>
+    <li>Insira o código na página de assinatura</li>
+    <li>Visualize o documento</li>
+    <li>Confirme sua identidade com CPF</li>
+    <li>Assine o documento</li>
+  </ol>
+</div>
+
+<p style='color: #8b8b8b; font-size: 14px; margin-top: 32px;'>
+  Se você não solicitou este código, ignore este email. O código expirará
+  automaticamente.
+</p>

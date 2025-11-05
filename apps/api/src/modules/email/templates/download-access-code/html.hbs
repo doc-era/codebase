@@ -1,0 +1,47 @@
+<h1>🔐 Código de Acesso para Download</h1>
+
+<p>Olá <strong>{{signerName}}</strong>,</p>
+
+<p>
+  Use o código abaixo para fazer o download do documento assinado
+  <strong>{{documentName}}</strong>:
+</p>
+
+<div
+  class='code-box'
+  style='background-color: #f0f9ff; border: 2px solid #0ea5e9; border-radius: 8px; padding: 24px; text-align: center; margin: 32px 0;'
+>
+  <p style='margin: 0 0 8px 0; font-size: 14px; color: #64748b;'>
+    Código de Acesso
+  </p>
+  <p
+    style='margin: 0; font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #0ea5e9; font-family: monospace;'
+  >
+    {{accessCode}}
+  </p>
+</div>
+
+<div class='info-box' style='background-color: #fff3cd; border-color: #ffc107;'>
+  <p><strong>⏰ Atenção:</strong></p>
+  <p style='margin-top: 8px;'>
+    Este código expira em
+    <strong>{{expiresInMinutes}} minutos</strong>. Use-o imediatamente para
+    fazer o download do documento.
+  </p>
+</div>
+
+<div class='divider'></div>
+
+<div class='info-box'>
+  <p><strong>🔒 Segurança:</strong></p>
+  <ul style='margin: 8px 0 0 0; padding-left: 20px;'>
+    <li>Este código é de uso único</li>
+    <li>Não compartilhe este código com ninguém</li>
+    <li>Após o uso, o código será invalidado automaticamente</li>
+  </ul>
+</div>
+
+<p style='color: #8b8b8b; font-size: 14px; margin-top: 32px;'>
+  Se você não solicitou este código, ignore este email.
+</p>
+

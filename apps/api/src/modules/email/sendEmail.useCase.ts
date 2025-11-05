@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { IUseCase } from '../../shared/useCases/use_case.interface';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
 import { ConfigService } from '@nestjs/config';
+import { MailerService } from '@nestjs-modules/mailer';
 
 type Params = {
   to: string;
@@ -21,16 +22,25 @@ export class SendEmailUseCase implements IUseCase<Params, Response> {
   constructor(
     @Inject('SES_CLIENT') private readonly sesClient: SESClient,
     private readonly configService: ConfigService,
+    private readonly mailerService: MailerService,
   ) {}
 
   public async execute({ subject, text, html, to }: Params): Promise<Response> {
-    if (
-      this.configService.get('NODE_ENV') === 'development' ||
-      this.configService.get('NODE_ENV') === 'test'
-    ) {
+    if (this.configService.get<string>('NODE_ENV') === 'test') {
       this.logger.log(`Email sent to ${to} with subject ${subject}`);
       this.logger.log(`Text: ${text}`);
       this.logger.log(`HTML: ${html}`);
+      return { message: 'Email sent successfully' };
+    }
+
+    if (this.configService.get<string>('NODE_ENV') === 'development') {
+      await this.mailerService.sendMail({
+        to,
+        from: this.configService.getOrThrow<string>('FROM_EMAIL'),
+        subject,
+        text,
+        html,
+      });
       return { message: 'Email sent successfully' };
     }
 

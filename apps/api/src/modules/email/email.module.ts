@@ -8,9 +8,30 @@ import { BuildTextTemplateUseCase } from './buildTextTemplate.useCase';
 import { EmailVerificationEmailUseCase } from './emails/emailVerification.useCase';
 import { ResetPasswordEmailUseCase } from './emails/resetPassword.useCase';
 import { OrganizationInvitationEmailUseCase } from './emails/organizationInvitation.useCase';
+import { SignatureInvitationEmailUseCase } from './emails/signatureInvitation.useCase';
+import { InternalSignatureInvitationEmailUseCase } from './emails/internalSignatureInvitation.useCase';
+import { SigningAccessCodeEmailUseCase } from './emails/signingAccessCode.useCase';
+import { InternalSignedDocumentReadyEmailUseCase } from './emails/internalSignedDocumentReady.useCase';
+import { ExternalSignedDocumentReadyEmailUseCase } from './emails/externalSignedDocumentReady.useCase';
+import { DownloadAccessCodeEmailUseCase } from './emails/downloadAccessCode.useCase';
+import { MailerModule } from '@nestjs-modules/mailer';
 
 @Module({
-  imports: [ConfigModule],
+  imports: [
+    ConfigModule,
+    MailerModule.forRootAsync({
+      useFactory: () => ({
+        transport: {
+          host: '127.0.0.1',
+          port: 1025,
+          secure: false,
+          tls: {
+            rejectUnauthorized: false,
+          },
+        },
+      }),
+    }),
+  ],
   providers: [
     {
       provide: 'SES_CLIENT',
@@ -42,11 +63,23 @@ import { OrganizationInvitationEmailUseCase } from './emails/organizationInvitat
     EmailVerificationEmailUseCase,
     ResetPasswordEmailUseCase,
     OrganizationInvitationEmailUseCase,
+    SignatureInvitationEmailUseCase,
+    InternalSignatureInvitationEmailUseCase,
+    SigningAccessCodeEmailUseCase,
+    InternalSignedDocumentReadyEmailUseCase,
+    ExternalSignedDocumentReadyEmailUseCase,
+    DownloadAccessCodeEmailUseCase,
   ],
   exports: [
     EmailVerificationEmailUseCase,
     ResetPasswordEmailUseCase,
     OrganizationInvitationEmailUseCase,
+    SignatureInvitationEmailUseCase,
+    InternalSignatureInvitationEmailUseCase,
+    SigningAccessCodeEmailUseCase,
+    InternalSignedDocumentReadyEmailUseCase,
+    ExternalSignedDocumentReadyEmailUseCase,
+    DownloadAccessCodeEmailUseCase,
   ],
 })
 export class EmailModule {}

@@ -1,0 +1,25 @@
+SEU CÓDIGO DE ACESSO PARA ASSINATURA
+
+Olá {{signerName}},
+
+Você solicitou acesso para visualizar e assinar o documento "{{documentName}}".
+
+CÓDIGO DE ACESSO:
+{{accessCode}}
+
+ATENÇÃO:
+Este código é válido por {{expiresIn}} e pode ser usado apenas uma vez.
+
+PRÓXIMOS PASSOS:
+1. Insira o código na página de assinatura
+2. Visualize o documento
+3. Confirme sua identidade com CPF
+4. Assine o documento
+
+Se você não solicitou este código, ignore este email. O código expirará automaticamente.
+
+---
+
+Este é um email automático, por favor não responda a esta mensagem.
+© 2025 Doc Era. Todos os direitos reservados.
+

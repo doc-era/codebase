@@ -1,0 +1,27 @@
+VOCÊ TEM UM NOVO DOCUMENTO PARA ASSINAR
+
+Olá {{signerName}},
+
+{{requesterName}} solicitou sua assinatura para o documento "{{documentName}}" da organização {{organizationName}}.
+
+{{#if message}}
+Mensagem do solicitante:
+{{message}}
+
+{{/if}}
+PROCESSO SEGURO DE ASSINATURA:
+1. Acesse o link abaixo
+2. Solicite um código de acesso que será enviado para este email
+3. Insira o código para visualizar o documento
+4. Confirme sua identidade com CPF e assine
+
+LINK PARA ASSINAR:
+{{signLink}}
+
+---
+
+Se você não esperava esta solicitação de assinatura, por favor ignore este email ou entre em contato com {{requesterName}}.
+
+Este é um email automático, por favor não responda a esta mensagem.
+© 2025 Doc Era. Todos os direitos reservados.
+

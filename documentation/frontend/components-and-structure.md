@@ -205,7 +205,7 @@ export default function DashboardLayout({
 // app/dashboard/[orgId]/page.tsx
 "use client";
 
-import { useParams } from "next/navigation";
+import { use } from "react";
 
 type Props = {
   params: Promise<{ orgId: string }>
@@ -1189,7 +1189,7 @@ if (isLoading) {
 - [ ] Server Component por padrão (sem `"use client"`)
 - [ ] Layout apropriado (`layout.tsx`)
 - [ ] Metadata definido (title, description)
-- [ ] `useParams()` para rotas dinâmicas
+- [ ] Nunca use `useParams()` use `const {orgId} = use(params)`
 - [ ] Loading state (`loading.tsx`) ou Suspense
 - [ ] Error boundary (`error.tsx`)
 

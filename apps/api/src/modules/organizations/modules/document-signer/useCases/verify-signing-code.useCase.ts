@@ -1,0 +1,160 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Logger,
+  Inject,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { ConfigService } from '@nestjs/config';
+import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import * as crypto from 'crypto';
+import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
+import { SignatureAccessCode, AccessCodeType } from '../../../../../database/models/signature-access-code.model';
+import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
+import { SignatureRequest } from '../../../../../database/models/signature-request.model';
+import { DocumentVersion } from '../../../../../database/models/document-version.model';
+import StorageFile from '../../../../../database/models/storage-file.model';
+
+type Params = {
+  token: string;
+  code: string;
+  ipAddress?: string;
+};
+
+type Response = {
+  sessionToken: string;
+  documentUrl: string;
+  documentName: string;
+  signerId: string;
+  requestId: string;
+  canSign: boolean;
+  expiresIn: number;
+};
+
+@Injectable()
+export class VerifySigningCodeUseCase implements IUseCase<Params, Response> {
+  private readonly logger = new Logger(VerifySigningCodeUseCase.name);
+
+  constructor(
+    @InjectModel(SignatureAccessCode)
+    private readonly accessCodeModel: typeof SignatureAccessCode,
+    @InjectModel(SignatureRequestSigner)
+    private readonly signerModel: typeof SignatureRequestSigner,
+    @Inject('S3_CLIENT')
+    private readonly s3Client: S3Client,
+    private readonly configService: ConfigService,
+  ) {}
+
+  public async execute({ token, code, ipAddress }: Params): Promise<Response> {
+    // Find signer by access token
+    const signer = await this.signerModel.findOne({
+      where: {
+        accessToken: token,
+      },
+      include: [
+        {
+          model: SignatureRequest,
+          as: 'signatureRequest',
+          include: [
+            {
+              model: DocumentVersion,
+              as: 'documentVersion',
+              include: [
+                {
+                  model: StorageFile,
+                  as: 'storageFile',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    if (!signer) {
+      throw new NotFoundException('Token de assinatura não encontrado');
+    }
+
+    // Find access code
+    const accessCodeRecord = await this.accessCodeModel.findOne({
+      where: {
+        signerId: signer.id,
+        accessCode: code,
+        codeType: AccessCodeType.SIGNING,
+      },
+    });
+
+    if (!accessCodeRecord) {
+      throw new BadRequestException('Código de acesso inválido');
+    }
+
+    // Check if code was already used
+    if (accessCodeRecord.usedAt) {
+      throw new BadRequestException('Código já foi utilizado');
+    }
+
+    // Check if code is expired
+    if (new Date() > accessCodeRecord.expiresAt) {
+      throw new BadRequestException('Código expirado');
+    }
+
+    // Check if can sign
+    if (signer.status === 'signed') {
+      throw new BadRequestException('Documento já foi assinado');
+    }
+
+    if (signer.status === 'declined') {
+      throw new BadRequestException('Assinatura foi recusada');
+    }
+
+    // Generate session token
+    const sessionToken = crypto.randomBytes(32).toString('hex');
+    const sessionExpiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+
+    // Update access code with session token
+    await accessCodeRecord.update({
+      usedAt: new Date(),
+      sessionToken,
+      sessionExpiresAt,
+      ipAddress,
+    });
+
+    // Get bucket name
+    const bucketName =
+      this.configService.getOrThrow<string>('AWS_S3_BUCKET_NAME');
+
+    // Generate signed URL for PDF
+    const command = new GetObjectCommand({
+      Bucket: bucketName,
+      Key: signer.signatureRequest.documentVersion.storageFile.key,
+      ResponseContentDisposition: `inline; filename="${encodeURIComponent(
+        signer.signatureRequest.documentVersion.storageFile.originalFilename ||
+          'document.pdf',
+      )}"`,
+    });
+
+    const urlExpiresIn = 900; // 15 minutes
+    const documentUrl = await getSignedUrl(this.s3Client, command, {
+      expiresIn: urlExpiresIn,
+    });
+
+    this.logger.log(
+      `Signing code verified for signer ${signer.id}. Session token generated.`,
+    );
+
+    return {
+      sessionToken,
+      documentUrl,
+      documentName:
+        signer.signatureRequest.documentVersion.storageFile.originalFilename ||
+        'document.pdf',
+      signerId: signer.id,
+      requestId: signer.signatureRequest.id,
+      canSign: signer.status === 'pending',
+      expiresIn: 900, // 15 minutes in seconds
+    };
+  }
+}
+

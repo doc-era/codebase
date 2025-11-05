@@ -4,4 +4,3 @@ export { ResolveDateDialog } from "./dialogs/ResolveDateDialog";
 export { DateNotificationsManager } from "./DateNotificationsManager";
 export { DocumentDatesManager } from "./DocumentDatesManager";
 export { SuggestedDatesCard } from "./SuggestedDatesCard";
-

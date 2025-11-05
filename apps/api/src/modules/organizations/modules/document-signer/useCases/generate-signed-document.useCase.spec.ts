@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/sequelize';
 import { NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Sequelize } from 'sequelize-typescript';
 import { GenerateSignedDocumentUseCase } from './generate-signed-document.useCase';
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
 import { SignedDocumentVersion } from '../../../../../database/models/signed-document-version.model';
@@ -12,6 +13,8 @@ import { PdfSignatureRendererService } from '../services/pdf-signature-renderer.
 import { PdfDigitalSignatureService } from '../services/pdf-digital-signature.service';
 import { EmailPasswordSignatureProvider } from '../services/email-password-signature-provider.service';
 import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certificates/useCases/get-decrypted-certificate.useCase';
+import { SignedDocumentGeneratedPublisher } from '../events/signedDocumentGenerated.publisher';
+import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 
 describe('GenerateSignedDocumentUseCase', () => {
   let useCase: GenerateSignedDocumentUseCase;
@@ -57,6 +60,29 @@ describe('GenerateSignedDocumentUseCase', () => {
     execute: jest.fn(),
   };
 
+  const mockSignedDocumentGeneratedPublisher = {
+    publish: jest.fn(),
+    execute: jest.fn(),
+  };
+
+  const mockTransaction = {
+    afterCommit: jest.fn().mockImplementation((callback) => {
+      // Immediately execute the callback for testing purposes
+      if (typeof callback === 'function') {
+        Promise.resolve(callback());
+      }
+    }),
+  };
+
+  const mockSequelize = {
+    transaction: jest.fn().mockImplementation((callback) => {
+      if (typeof callback === 'function') {
+        return callback(mockTransaction);
+      }
+      return Promise.resolve(mockTransaction);
+    }),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -70,6 +96,7 @@ describe('GenerateSignedDocumentUseCase', () => {
         {
           provide: getModelToken(SignedDocumentVersion),
           useValue: {
+            findOne: jest.fn(),
             create: jest.fn(),
           },
         },
@@ -109,6 +136,14 @@ describe('GenerateSignedDocumentUseCase', () => {
           provide: GetDecryptedCertificateUseCase,
           useValue: mockGetDecryptedCertificateUseCase,
         },
+        {
+          provide: SignedDocumentGeneratedPublisher,
+          useValue: mockSignedDocumentGeneratedPublisher,
+        },
+        {
+          provide: Sequelize,
+          useValue: mockSequelize,
+        },
       ],
     }).compile();
 
@@ -133,6 +168,12 @@ describe('GenerateSignedDocumentUseCase', () => {
     jest.clearAllMocks();
   });
 
+  beforeEach(() => {
+    // Reset mocks to default behavior
+    jest.spyOn(signedDocumentVersionModel, 'findOne').mockResolvedValue(null);
+    jest.spyOn(SignatureRequestSigner, 'findAll').mockResolvedValue([]);
+  });
+
   describe('execute', () => {
     const signatureRequestId = 'request-123';
     const organizationId = 'org-123';
@@ -145,6 +186,10 @@ describe('GenerateSignedDocumentUseCase', () => {
       organizationId,
       documentId,
       documentVersionId: versionId,
+      document: {
+        id: documentId,
+        name: 'Test Document.pdf',
+      },
       documentVersion: {
         storageFile: {
           id: 'file-123',
@@ -213,11 +258,12 @@ describe('GenerateSignedDocumentUseCase', () => {
       const result = await useCase.execute({ signatureRequestId });
 
       // Assert
-      expect(signatureRequestModel.findOne).toHaveBeenCalledWith({
-        where: { id: signatureRequestId },
-        include: expect.any(Array),
-        transaction: undefined,
-      });
+      expect(signatureRequestModel.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: signatureRequestId },
+          include: expect.any(Array),
+        }),
+      );
       expect(mockGetFileUseCase.execute).toHaveBeenCalledWith({
         key: storageFileKey,
       });
@@ -235,7 +281,7 @@ describe('GenerateSignedDocumentUseCase', () => {
           hashAlgorithm: 'sha256',
           signaturesCount: 2,
         }),
-        { transaction: undefined },
+        expect.any(Object),
       );
       expect(result.signedDocumentVersion.id).toBe('signed-version-123');
       expect(result.signedDocumentVersion.signaturesCount).toBe(2);

@@ -11,6 +11,7 @@ import { Signature } from '../../../../../database/models/signature.model';
 import { SignedDocumentVersion } from '../../../../../database/models/signed-document-version.model';
 import DocumentVersion from '../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
+import { Document } from '../../../../../database/models/document.model';
 import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
 import { SaveFileRecordUseCase } from '../../../../storage/useCases/saveFileRecord.useCase';
 
@@ -20,7 +21,9 @@ import { SignatureInfo } from '../services/signature-provider.interface';
 import { PdfSignatureRendererService } from '../services/pdf-signature-renderer.service';
 import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certificates/useCases/get-decrypted-certificate.useCase';
 import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
+import { SignedDocumentGeneratedPublisher } from '../events/signedDocumentGenerated.publisher';
 import User from '../../../../../database/models/user.model';
+import { Sequelize } from 'sequelize-typescript';
 
 type Params = {
   signatureRequestId: string;
@@ -60,6 +63,8 @@ export class GenerateSignedDocumentUseCase
     private readonly pdfDigitalSignature: PdfDigitalSignatureService,
     private readonly emailPasswordProvider: EmailPasswordSignatureProvider,
     private readonly getDecryptedCertificateUseCase: GetDecryptedCertificateUseCase,
+    private readonly signedDocumentGeneratedPublisher: SignedDocumentGeneratedPublisher,
+    private readonly sequelize: Sequelize,
   ) {}
 
   public async execute(
@@ -68,11 +73,42 @@ export class GenerateSignedDocumentUseCase
   ): Promise<Response> {
     const { signatureRequestId } = params;
 
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     this.logger.log(
       `Generating signed document for signature request ${signatureRequestId}`,
     );
 
-    // 1. Fetch signature request with all related data
+    // Check if signed document already exists (prevent duplicates from multiple event processing)
+    const existingSignedDocument =
+      await this.signedDocumentVersionModel.findOne({
+        where: { signatureRequestId },
+        transaction,
+      });
+
+    if (existingSignedDocument) {
+      this.logger.log(
+        `Signed document already exists for request ${signatureRequestId}, skipping generation`,
+      );
+      return {
+        signedDocumentVersion: {
+          id: existingSignedDocument.id,
+          signatureRequestId: existingSignedDocument.signatureRequestId,
+          documentId: existingSignedDocument.documentId,
+          originalVersionId: existingSignedDocument.originalVersionId,
+          storageFileId: existingSignedDocument.storageFileId,
+          documentHash: existingSignedDocument.documentHash,
+          hashAlgorithm: existingSignedDocument.hashAlgorithm,
+          signaturesCount: existingSignedDocument.signaturesCount,
+        },
+      };
+    }
+
+    // 1. Fetch signature request with all related data (including ALL signers for notification)
     const signatureRequest = await this.signatureRequestModel.findOne({
       where: { id: signatureRequestId },
       include: [
@@ -105,6 +141,10 @@ export class GenerateSignedDocumentUseCase
             },
           ],
         },
+        {
+          model: Document,
+          as: 'document',
+        },
       ],
       transaction,
     });
@@ -114,6 +154,12 @@ export class GenerateSignedDocumentUseCase
         `Signature request ${signatureRequestId} not found`,
       );
     }
+
+    // Fetch ALL signers (including those not signed yet) for notification purposes
+    const allSigners = await SignatureRequestSigner.findAll({
+      where: { signatureRequestId },
+      transaction,
+    });
 
     if (!signatureRequest.documentVersion?.storageFile) {
       throw new NotFoundException(
@@ -319,6 +365,26 @@ export class GenerateSignedDocumentUseCase
     this.logger.log(
       `Successfully generated signed document version: ${signedDocumentVersion.id}`,
     );
+
+    transaction.afterCommit(async () => {
+      this.logger.log(
+        `Publishing signed-document.generated event for request ${signatureRequestId}`,
+      );
+
+      await this.signedDocumentGeneratedPublisher.execute({
+        signatureRequestId: signatureRequest.id,
+        signedDocumentVersionId: signedDocumentVersion.id,
+        organizationId: signatureRequest.organizationId,
+        documentId: signatureRequest.documentId,
+        documentName: signatureRequest.document.name,
+        signers: allSigners.map((signer) => ({
+          id: signer.id,
+          email: signer.email,
+          name: signer.name,
+          isExternal: signer.isExternal,
+        })),
+      });
+    });
 
     return {
       signedDocumentVersion: {

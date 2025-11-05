@@ -1,0 +1,23 @@
+🔐 CÓDIGO DE ACESSO PARA DOWNLOAD
+
+Olá {{signerName}},
+
+Use o código abaixo para fazer o download do documento assinado "{{documentName}}":
+
+═══════════════════════════
+  CÓDIGO DE ACESSO
+  {{accessCode}}
+═══════════════════════════
+
+⏰ ATENÇÃO:
+Este código expira em {{expiresInMinutes}} minutos. Use-o imediatamente para fazer o download do documento.
+
+🔒 SEGURANÇA:
+- Este código é de uso único
+- Não compartilhe este código com ninguém
+- Após o uso, o código será invalidado automaticamente
+
+---
+
+Se você não solicitou este código, ignore este email.
+

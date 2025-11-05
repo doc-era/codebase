@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SignatureFlowType, SignaturePosition } from "@/types/signature";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Plus, X, ChevronUp, ChevronDown, CheckCircle2 } from "lucide-react";
+import { Plus, X, ChevronUp, ChevronDown, CheckCircle2, Mail, UserPlus } from "lucide-react";
 import {
   Command,
   CommandEmpty,
@@ -17,6 +17,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 // Color palette for signers
 const SIGNER_COLORS = [
@@ -65,6 +75,10 @@ export function SignersManager({
   members,
 }: SignersManagerProps) {
   const [open, setOpen] = useState(false);
+  const [externalDialogOpen, setExternalDialogOpen] = useState(false);
+  const [externalUserName, setExternalUserName] = useState("");
+  const [externalUserEmail, setExternalUserEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
 
   const getInitials = (name: string) => {
     const parts = name.split(" ");
@@ -84,6 +98,53 @@ export function SignersManager({
     };
     onChange([...signers, newSigner]);
     setOpen(false);
+  };
+
+  const validateEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const handleAddExternalUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailError("");
+
+    // Validate email format
+    if (!validateEmail(externalUserEmail)) {
+      setEmailError("Formato de email inválido");
+      return;
+    }
+
+    // Check for duplicates
+    const isDuplicate = signers.some(
+      (s) => s.email.toLowerCase() === externalUserEmail.toLowerCase()
+    );
+    if (isDuplicate) {
+      setEmailError("Este email já está na lista de assinantes");
+      return;
+    }
+
+    // Add external signer
+    const newSigner: SignerInput = {
+      email: externalUserEmail,
+      name: externalUserName,
+      isExternal: true,
+      order: signers.length,
+    };
+    onChange([...signers, newSigner]);
+
+    // Reset form and close dialog
+    setExternalUserName("");
+    setExternalUserEmail("");
+    setEmailError("");
+    setExternalDialogOpen(false);
+  };
+
+  const handleOpenExternalDialog = () => {
+    setExternalUserName("");
+    setExternalUserEmail("");
+    setEmailError("");
+    setExternalDialogOpen(true);
   };
 
   const removeSigner = (index: number) => {
@@ -138,7 +199,11 @@ export function SignersManager({
           >
             <Avatar className="h-8 w-8">
               <AvatarFallback className="text-xs">
-                {getInitials(signer.name)}
+                {signer.isExternal ? (
+                  <Mail className="h-4 w-4" />
+                ) : (
+                  getInitials(signer.name)
+                )}
               </AvatarFallback>
             </Avatar>
 
@@ -224,7 +289,7 @@ export function SignersManager({
             disabled={availableMembers.length === 0}
           >
             <Plus className="h-4 w-4 mr-2" />
-            Adicionar Assinante
+            Adicionar Membro
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[400px] p-0">
@@ -260,12 +325,75 @@ export function SignersManager({
         </PopoverContent>
       </Popover>
 
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        onClick={handleOpenExternalDialog}
+      >
+        <UserPlus className="h-4 w-4 mr-2" />
+        Adicionar Usuário Externo
+      </Button>
+
       {flowType === SignatureFlowType.SEQUENTIAL && signers.length > 0 && (
         <p className="text-xs text-muted-foreground">
           Os assinantes irão assinar na ordem indicada. Use as setas para
           reordenar.
         </p>
       )}
+
+      {/* External User Dialog */}
+      <Dialog open={externalDialogOpen} onOpenChange={setExternalDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Adicionar Usuário Externo</DialogTitle>
+            <DialogDescription>
+              Adicione um assinante que não é membro da organização
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAddExternalUser}>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="external-name">Nome Completo</Label>
+                <Input
+                  id="external-name"
+                  placeholder="Ex: João da Silva"
+                  value={externalUserName}
+                  onChange={(e) => setExternalUserName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="external-email">Email</Label>
+                <Input
+                  id="external-email"
+                  type="email"
+                  placeholder="exemplo@email.com"
+                  value={externalUserEmail}
+                  onChange={(e) => {
+                    setExternalUserEmail(e.target.value);
+                    if (emailError) setEmailError("");
+                  }}
+                  required
+                />
+                {emailError && (
+                  <p className="text-sm text-destructive">{emailError}</p>
+                )}
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setExternalDialogOpen(false)}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit">Adicionar</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
