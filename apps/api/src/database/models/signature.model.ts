@@ -17,6 +17,7 @@ import User from './user.model';
 export enum SignatureAuthMethod {
   EMAIL_PASSWORD = 'email_password',
   CERTIFICATE = 'certificate',
+  EXTERNAL_EMAIL_CODE = 'external_email_code',
 }
 
 export interface SignatureAttributes {
@@ -30,6 +31,7 @@ export interface SignatureAttributes {
   userAgent: string | null;
   geolocation: Record<string, any> | null;
   metadata: Record<string, any> | null;
+  additionalValidation: Record<string, any> | null;
   createdAt: Date;
 }
 
@@ -127,6 +129,13 @@ export class Signature extends Model<SignatureAttributes> {
     type: DataType.JSONB,
   })
   metadata!: Record<string, any> | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.JSONB,
+    field: 'additional_validation',
+  })
+  additionalValidation!: Record<string, any> | null;
 
   @CreatedAt
   @Column({

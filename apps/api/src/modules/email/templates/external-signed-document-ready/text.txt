@@ -1,0 +1,22 @@
+✅ DOCUMENTO ASSINADO COM SUCESSO
+
+Olá {{signerName}},
+
+O documento "{{documentName}}" da organização "{{organizationName}}" foi assinado por todos os signatários.
+
+Clique no link abaixo para fazer o download do documento assinado:
+
+{{downloadLink}}
+
+🔒 PROCESSO SEGURO DE DOWNLOAD:
+
+1. Ao clicar no link, você será levado para uma página segura
+2. Solicite um código de acesso que será enviado para este email
+3. Insira o código para confirmar sua identidade
+4. Faça o download do documento assinado
+
+---
+
+Este link é pessoal e intransferível. Não o compartilhe.
+Este documento foi assinado digitalmente e possui validade jurídica.
+

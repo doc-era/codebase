@@ -1,0 +1,32 @@
+import { Controller, Post, Param, Body, Req } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Request } from 'express';
+import { RequestSigningCodeUseCase } from '../useCases/request-signing-code.useCase';
+import { RequestSigningCodeDto } from '../dto/external-signature.dto';
+
+@ApiTags('Public - Document Signer')
+@Controller('public/sign')
+export class RequestSigningCodeController {
+  constructor(
+    private readonly requestSigningCodeUseCase: RequestSigningCodeUseCase,
+  ) {}
+
+  @Post(':token/request-code')
+  @ApiOperation({
+    summary: 'Solicitar código de acesso para assinatura (público)',
+    description:
+      'Endpoint público que gera e envia um código de 6 dígitos por email para permitir acesso ao documento para assinatura. Código válido por 1 hora.',
+  })
+  async handle(
+    @Param('token') token: string,
+    @Body() body: RequestSigningCodeDto,
+    @Req() request: Request,
+  ) {
+    return this.requestSigningCodeUseCase.execute({
+      token,
+      email: body.email,
+      ipAddress: request.ip,
+    });
+  }
+}
+

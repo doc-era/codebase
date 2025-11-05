@@ -1,0 +1,51 @@
+<h1>📝 Você tem um novo documento para assinar</h1>
+
+<p>Olá <strong>{{signerName}}</strong>,</p>
+
+<p>
+  <strong>{{requesterName}}</strong>
+  solicitou sua assinatura para o documento
+  <strong>{{documentName}}</strong>
+  da organização
+  <strong>{{organizationName}}</strong>.
+</p>
+
+{{#if message}}
+  <div class='info-box'>
+    <p><strong>Mensagem do solicitante:</strong></p>
+    <p style='margin-top: 8px; font-style: italic;'>{{message}}</p>
+  </div>
+{{/if}}
+
+<p>Para visualizar e assinar o documento, clique no botão abaixo:</p>
+
+<div class='button-container'>
+  <a href='{{signLink}}' class='button'>Assinar Documento</a>
+</div>
+
+<div class='divider'></div>
+
+<div class='info-box' style='background-color: #f0f9ff; border-color: #0ea5e9;'>
+  <p><strong>🔒 Processo Seguro de Assinatura:</strong></p>
+  <ol style='margin: 8px 0 0 0; padding-left: 20px;'>
+    <li>Ao clicar no link, você será levado para uma página segura</li>
+    <li>Solicite um código de acesso que será enviado para este email</li>
+    <li>Insira o código para visualizar o documento</li>
+    <li>Confirme sua identidade com CPF e assine</li>
+  </ol>
+</div>
+
+<div class='divider'></div>
+
+<div class='info-box'>
+  <p><strong>Link alternativo:</strong></p>
+  <p style='margin-top: 8px; word-break: break-all; font-size: 13px;'>
+    {{signLink}}
+  </p>
+</div>
+
+<p style='color: #8b8b8b; font-size: 14px; margin-top: 32px;'>
+  Se você não esperava esta solicitação de assinatura, por favor ignore este
+  email ou entre em contato com
+  <strong>{{requesterName}}</strong>.
+</p>

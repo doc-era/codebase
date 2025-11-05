@@ -21,6 +21,15 @@ Quando algo muda, ninguém sabe quem alterou, quando ou qual era a versão anter
 **Crescimento sem estrutura**  
 À medida que a empresa cresce, a bagunça documental só aumenta, e ninguém tem tempo para resolver isso?
 
+**Aprovações que nunca acontecem**  
+Documentos importantes esperando aprovação em caixas de email, sem saber se a pessoa viu, se esqueceu ou se está esperando outra pessoa?
+
+**Discussões fragmentadas**  
+Conversas sobre documentos espalhadas em emails, WhatsApp, Slack - impossível acompanhar quem disse o quê e por quê?
+
+**Assinaturas que levam semanas**  
+Imprimir, assinar, escanear, enviar por correio ou email - um processo que poderia levar minutos acaba demorando dias ou semanas?
+
 **Custos imprevisíveis**  
 Sistemas que cobram valores fixos altos, independente do quanto você realmente usa?
 
@@ -32,6 +41,9 @@ Esses desafios não são apenas inconvenientes - eles custam dinheiro, tempo e o
 - **Segurança**: Falta de controle sobre acessos pode resultar em vazamentos de informações e problemas de compliance
 - **Crescimento**: Empresas não conseguem escalar eficientemente quando a gestão documental é caótica
 - **Financeiro**: Retrabalho, perda de prazos e falta de documentação adequada geram prejuízos
+- **Agilidade**: Processos de aprovação lentos impedem decisões rápidas e causam perda de oportunidades
+- **Colaboração**: Comunicação fragmentada gera retrabalho, mal-entendidos e perda de contexto
+- **Burocracia**: Processos manuais de assinatura atrasam fechamento de negócios e aumentam custos operacionais
 
 Se você identificou sua empresa em algum desses cenários, o Doc Era foi feito para você.
 
@@ -104,6 +116,89 @@ PDFs (nativos ou escaneados), imagens, Word, arquivos de texto - todos pesquisá
 **Processamento automático**  
 Ao fazer upload, o sistema automaticamente extrai o texto e prepara para busca. Você não precisa fazer nada.
 
+**Extração inteligente de datas importantes**  
+O sistema identifica automaticamente datas relevantes nos documentos (vencimentos, prazos, validades) e sugere para você adicionar ao calendário. Um clique e você nunca mais perde um prazo importante.
+
+### 💬 Colabore Diretamente nos Documentos
+
+**Discussões contextualizadas**  
+Comente diretamente nos documentos, criando threads de discussão organizadas. Sem mais emails perdidos ou mensagens de WhatsApp sobre arquivos específicos.
+
+**Mencione colegas (@)**  
+Traga pessoas para a conversa com menções. Digite @ e selecione quem precisa ver aquele comentário. A pessoa recebe notificação automática.
+
+**Editor rico com Markdown**  
+Formate seus comentários com negrito, itálico, listas e links. Preview em tempo real para facilitar a comunicação.
+
+**Resolva e acompanhe**  
+Marque comentários como resolvidos quando o assunto foi tratado. Filtre por status para ver apenas o que ainda precisa de atenção.
+
+**Histórico completo**  
+Todo o contexto das discussões fica registrado junto ao documento. Perfeito para auditoria e onboarding de novos membros.
+
+**Valor Real**: Elimine comunicação fragmentada sobre documentos. Toda discussão importante fica contextualizada e rastreável.
+
+### ✅ Workflows e Aprovações Automáticas
+
+**Políticas de aprovação customizáveis**  
+Configure regras que definem quando e como documentos devem ser aprovados. Contratos acima de determinado valor, documentos de certas pastas, ou qualquer critério que sua empresa precise.
+
+**Múltiplos níveis de aprovação**  
+Defina fluxos com vários níveis: Revisor → Aprovador → Responsável. Cada nível pode ter múltiplos membros com controle total de quem pode aprovar em cada etapa.
+
+**Triggers automáticos**  
+Aprovações iniciam automaticamente quando as condições são atendidas. Nada fica esquecido ou esperando alguém lembrar de enviar para aprovação.
+
+**Notificações inteligentes**  
+Sistema notifica automaticamente quando há aprovações pendentes, quando alguém aprova/rejeita, e quando o workflow é concluído.
+
+**Rastreabilidade total**  
+Histórico completo de quem aprovou, quando, por quê, e todos os comentários em cada etapa. Perfeito para compliance e auditoria.
+
+**Delegação de responsabilidade**  
+Responsáveis podem delegar aprovações para outros membros quando necessário, mantendo a flexibilidade operacional.
+
+**Casos de Uso**:
+
+- **Contratos Comerciais**: Vendas cria → Jurídico revisa → Financeiro aprova → Diretoria assina
+- **Documentos Financeiros**: Solicitante envia → Gestor aprova → Financeiro processa
+- **Políticas Internas**: RH propõe → Jurídico revisa → Diretoria aprova
+- **Compliance**: Área técnica cria → Compliance revisa → Diretoria homologa
+
+**Valor Real**: Automatize processos de aprovação que antes eram feitos por email. Elimine gargalos, aumente transparência e reduza drasticamente o tempo de ciclo. Nada mais fica "esquecido" esperando aprovação.
+
+### ✍️ Assinaturas Digitais com Validade Jurídica
+
+**Assine documentos eletronicamente**  
+Sistema completo de assinaturas digitais com certificados ICP-Brasil (e-CPF, e-CNPJ). Validade jurídica plena conforme Lei 14.063/2020.
+
+**Múltiplos signatários**  
+Configure documentos com vários assinantes. Defina ordem de assinatura, e cada pessoa recebe convite por email automaticamente.
+
+**Dois métodos de autenticação**
+
+- **Email/Senha**: Token único enviado por email para assinaturas simples
+- **Certificado Digital**: Upload de certificado ICP-Brasil para máxima segurança jurídica
+
+**Posicionamento customizado**  
+Interface visual para escolher exatamente onde cada assinatura aparecerá no documento. Preview em tempo real.
+
+**Rastreabilidade completa**  
+Registro de quem assinou, quando, de onde (IP e localização), com qual dispositivo. Hash SHA-256 para garantir integridade do documento.
+
+**Documento final verificável**  
+PDF assinado com todas as assinaturas visuais e assinatura digital criptográfica. Verificável em Adobe Acrobat Reader.
+
+**Casos de Uso**:
+
+- **Contratos Comerciais**: Feche negócios sem reuniões presenciais
+- **Documentos Trabalhistas**: Contratos, termos de rescisão, acordos
+- **Propostas e Acordos**: Propostas comerciais, termos de parceria
+- **Documentos Financeiros**: Contratos de empréstimo, notas promissórias
+- **Compliance**: Políticas internas, termos de confidencialidade, NDAs
+
+**Valor Real**: Elimine impressão, digitalização e envio físico de documentos. Reduza tempo de assinatura de semanas para horas. Rastreabilidade completa e validade jurídica plena. Economize custos com papel, correio e armazenamento físico.
+
 ### 💼 Flexibilidade Total no Modelo de Negócio
 
 **Escolha apenas o que precisa**  
@@ -162,6 +257,9 @@ Centenas de processos, milhares de documentos, necessidade de encontrar informa�
 - Controle rigoroso sobre quem acessa documentos de cada cliente
 - Histórico completo de todas as versões de petições e contratos
 - **Gerencie prazos processuais**: Adicione datas de audiências, vencimentos de recursos, e nunca mais perca um prazo
+- **Colabore em contratos**: Comente cláusulas específicas, mencione colegas para revisar pontos críticos
+- **Aprove documentos importantes**: Configure workflow para petições importantes passarem por sócio antes do envio
+- **Assine digitalmente**: Contratos com validade jurídica, sem necessidade de encontro presencial com cliente
 - Compartilhamento seguro com clientes quando necessário
 
 ### Empresas de Consultoria
@@ -173,8 +271,11 @@ Múltiplos projetos simultâneos, equipes diferentes em cada projeto, necessidad
 
 - Estruture documentos por projeto e cliente
 - Equipes colaboram com controle total de versões
+- **Discussões contextualizadas**: Comente diretamente em relatórios, mencione especialistas para trazer expertise específica
 - Compartilhe entregas com clientes de forma controlada
 - **Acompanhe deadlines**: Adicione datas de entregas, marcos do projeto e apresentações
+- **Aprove entregas**: Configure workflow para relatórios passarem por gerente de projeto antes do envio ao cliente
+- **Assine propostas**: Envie propostas para assinatura digital do cliente de forma profissional
 - Rastreie o histórico completo de cada projeto
 - Gerencie acesso por projeto: cada consultor vê apenas seus projetos
 
@@ -188,6 +289,8 @@ Documentos de funcionários (contratos, folhas de ponto, avaliações), necessid
 - Organize documentos por funcionário
 - Controle rigoroso: apenas RH e gestores autorizados têm acesso
 - **Gerencie datas críticas**: Vencimentos de contratos, períodos de experiência, renovações de certificações
+- **Aprove documentos sensíveis**: Políticas de RH passam por aprovação de jurídico e diretoria
+- **Assinatura digital de contratos**: Novos funcionários assinam contratos remotamente no primeiro dia
 - Rastreabilidade completa para auditorias de LGPD
 - Versionamento de contratos e alterações
 - Busque rapidamente por qualquer informação específica
@@ -200,8 +303,10 @@ Propostas comerciais, contratos, documentação de negociações, necessidade de
 **Com o Doc Era**
 
 - Organize propostas por cliente e estágio da negociação
-- Compartilhe automaticamente com financeiro para aprovação
+- **Workflow de aprovação automático**: Propostas acima de determinado valor passam automaticamente por gerente de vendas e financeiro
+- **Colabore em propostas**: Comente valores específicos, mencione gestor para aprovar condições especiais
 - **Acompanhe follow-ups**: Marque datas de retorno, vencimento de propostas e renovações de contratos
+- **Feche negócios remotamente**: Envie contratos para assinatura digital do cliente
 - Histórico completo de cada negociação
 - Acesso de qualquer lugar para vendedores externos
 - Versionamento de propostas e contratos
@@ -216,6 +321,8 @@ Milhares de documentos fiscais, notas fiscais escaneadas, necessidade de encontr
 - Digitalize e extraia automaticamente informações de notas fiscais
 - Busque por CNPJ, valores, datas dentro de milhares de documentos escaneados
 - **Controle obrigações fiscais**: Adicione datas de vencimento de tributos, entregas de declarações e obrigações acessórias
+- **Aprove documentos fiscais**: Balanços e demonstrações passam por revisor contábil antes da entrega
+- **Assinatura digital**: Documentos fiscais e declarações assinados digitalmente com certificado e-CPF/e-CNPJ
 - Organize documentação por cliente e período fiscal
 - Encontre qualquer informação fiscal ou tributária instantaneamente
 - Conformidade com requisitos de digitalização e armazenamento
@@ -231,9 +338,11 @@ O Doc Era opera com um modelo justo e transparente: **você paga apenas pelo que
 **Assinatura Modular**  
 Escolha os módulos que fazem sentido para sua empresa:
 
-- Gestão básica de documentos e membros
-- Busca inteligente com OCR para documentos escaneados
-- Recursos avançados de colaboração
+- **Gestão de Documentos (Base)**: Upload, versionamento, organização em pastas, permissões e histórico. Inclui 100 GB de armazenamento.
+- **Busca Inteligente**: OCR automático, extração de texto, busca por conteúdo, extração de datas importantes. Cobrança por página processada.
+- **Comentários e Colaboração**: Sistema completo de comentários, threads, menções (@), editor Markdown, resolução de discussões.
+- **Workflows e Aprovações**: Políticas de aprovação customizáveis, múltiplos níveis, triggers automáticos, notificações e rastreabilidade.
+- **Assinaturas Digitais**: Assinatura eletrônica com certificados ICP-Brasil, múltiplos signatários, validade jurídica plena.
 - E outros módulos conforme sua necessidade
 
 **Período de Experimentação**  
@@ -303,6 +412,18 @@ Não perca tempo gerenciando infraestrutura:
 - Atualizações automáticas, sempre na versão mais recente
 - Manutenção e backup por nossa conta
 - Você foca no que importa: seu negócio
+
+### Automação que Economiza Horas
+
+Deixe o sistema trabalhar por você:
+
+- **Extração automática**: OCR processa documentos e identifica datas importantes sem intervenção manual
+- **Workflows automáticos**: Aprovações disparam sozinhas quando condições são atendidas
+- **Notificações inteligentes**: Sistema avisa quem precisa agir, quando precisa agir
+- **Busca instantânea**: Encontre informações em segundos, não em horas
+- **Assinaturas remotas**: Feche negócios e assine contratos sem deslocamento
+
+**Cálculo Real**: Se sua equipe gasta 2 horas por dia procurando documentos e coordenando aprovações, com o Doc Era você recupera 40 horas por mês por pessoa. Para uma equipe de 10 pessoas, são 400 horas mensais - o equivalente a 2,5 funcionários em tempo integral.
 
 ### Suporte Quando Precisar
 
@@ -389,8 +510,53 @@ Basta digitalizá-los (escanear ou fotografar). Nosso módulo de Busca Inteligen
 **Posso importar documentos que já tenho?**  
 Sim. Você pode fazer upload de pastas inteiras, mantendo a estrutura organizacional. Suportamos todos os formatos comuns de arquivo.
 
+**As assinaturas digitais têm validade jurídica?**  
+Sim, plenamente. Suportamos certificados ICP-Brasil (e-CPF, e-CNPJ) com validade jurídica total conforme Lei 14.063/2020. Documentos assinados são verificáveis em Adobe Acrobat Reader.
+
+**Como funcionam os workflows de aprovação?**  
+Você cria políticas que definem quando documentos precisam de aprovação (por exemplo, contratos acima de R$ 10.000). O sistema automaticamente inicia o fluxo e notifica os responsáveis em cada etapa. Tudo rastreável e transparente.
+
+**O sistema de comentários funciona offline?**  
+Não, comentários e colaboração requerem conexão à internet para sincronização em tempo real. Mas você pode visualizar documentos e comentários existentes offline.
+
+**Posso usar apenas alguns módulos?**  
+Sim! O modelo é modular. Comece com gestão básica de documentos e adicione outros módulos (Busca Inteligente, Workflows, Assinaturas) conforme sua necessidade crescer.
+
 ---
 
-**Doc Era - Organize, Proteja e Encontre. Simples Assim.**
+## Conclusão: Transforme a Gestão da Sua Empresa
 
-_Transforme a gestão documental da sua empresa. Agende uma demonstração hoje._
+O Doc Era não é apenas um sistema de documentos. É uma plataforma completa que:
+
+✅ **Organiza** todos os seus documentos em um lugar seguro  
+✅ **Acelera** processos com workflows automáticos de aprovação  
+✅ **Conecta** sua equipe com colaboração contextualizada  
+✅ **Desburocratiza** com assinaturas digitais válidas juridicamente  
+✅ **Encontra** qualquer informação em segundos, até em documentos escaneados  
+✅ **Escala** conforme sua empresa cresce, sem retrabalho  
+✅ **Economiza** com modelo justo: pague apenas pelo que usar
+
+### Imagine Sua Empresa Daqui a 30 Dias
+
+- Todos os documentos organizados e acessíveis em segundos
+- Aprovações fluindo automaticamente, sem atrasos
+- Equipe colaborando diretamente nos documentos, sem emails perdidos
+- Contratos fechados em horas, não em semanas
+- Prazos importantes nunca mais esquecidos
+- Sua equipe focada no que realmente importa: fazer a empresa crescer
+
+### O Primeiro Passo É Simples
+
+Não precisa de projeto complexo ou meses de implementação. Comece hoje:
+
+1. **Agende uma demonstração** de 30 minutos (sem compromisso)
+2. **Experimente gratuitamente** no período de trial
+3. **Ative quando estiver pronto** e transforme sua operação
+
+---
+
+**Doc Era - Organize, Proteja, Colabore e Encontre. Simples Assim.**
+
+_Pare de perder tempo com documentos desorganizados. Agende uma demonstração hoje e veja como podemos transformar sua gestão documental._
+
+**[Agendar Demonstração]** | **[Falar com Especialista]** | **[Começar Trial Gratuito]**

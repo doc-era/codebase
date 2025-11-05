@@ -1,0 +1,26 @@
+📝 VOCÊ TEM UM NOVO DOCUMENTO PARA ASSINAR
+
+Olá {{signerName}},
+
+{{requesterName}} solicitou sua assinatura para o documento "{{documentName}}" da organização "{{organizationName}}".
+
+{{#if message}}
+MENSAGEM DO SOLICITANTE:
+{{message}}
+
+{{/if}}
+Para visualizar e assinar o documento, acesse a plataforma:
+
+{{platformLink}}
+
+🔒 COMO ASSINAR:
+
+1. Clique no link acima para acessar a plataforma
+2. Faça login com suas credenciais (se necessário)
+3. Você será direcionado para a página do documento
+4. Revise o documento e proceda com a assinatura
+
+---
+
+Se você não esperava esta solicitação de assinatura, por favor ignore este email ou entre em contato com {{requesterName}}.
+

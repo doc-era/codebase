@@ -5,12 +5,14 @@ import { SequelizeModule } from '@nestjs/sequelize';
 import { SharedModule } from '../../../../shared/shared.module';
 import { StorageModule } from '../../../storage/storage.module';
 import { CertificatesModule } from '../../../users/modules/certificates/certificates.module';
+import { EmailModule } from '../../../email/email.module';
 
 // Models
 import { SignatureRequest } from '../../../../database/models/signature-request.model';
 import { SignatureRequestSigner } from '../../../../database/models/signature-request-signer.model';
 import { Signature } from '../../../../database/models/signature.model';
 import { SignedDocumentVersion } from '../../../../database/models/signed-document-version.model';
+import { SignatureAccessCode } from '../../../../database/models/signature-access-code.model';
 import Document from '../../../../database/models/document.model';
 import DocumentVersion from '../../../../database/models/document-version.model';
 import User from '../../../../database/models/user.model';
@@ -25,6 +27,15 @@ import { CancelSignatureRequestController } from './controllers/cancel-signature
 import { SignDocumentController } from './controllers/sign-document.controller';
 import { DeclineSignatureController } from './controllers/decline-signature.controller';
 import { ListSignedVersionsController } from './controllers/list-signed-versions.controller';
+// Public Controllers
+import { GetSignatureInfoController } from './controllers/get-signature-info.controller';
+import { RequestSigningCodeController } from './controllers/request-signing-code.controller';
+import { VerifySigningCodeController } from './controllers/verify-signing-code.controller';
+import { ExecuteSignatureController } from './controllers/execute-signature.controller';
+import { GetDownloadInfoController } from './controllers/get-download-info.controller';
+import { RequestDownloadCodeController } from './controllers/request-download-code.controller';
+import { VerifyDownloadCodeController } from './controllers/verify-download-code.controller';
+import { DownloadDocumentFileController } from './controllers/download-document-file.controller';
 
 // Use Cases
 import { CreateSignatureRequestUseCase } from './useCases/create-signature-request.useCase';
@@ -35,6 +46,15 @@ import { AuthenticateAndSignUseCase } from './useCases/authenticate-and-sign.use
 import { DeclineSignatureUseCase } from './useCases/decline-signature.useCase';
 import { ListSignedVersionsUseCase } from './useCases/list-signed-versions.useCase';
 import { GenerateSignedDocumentUseCase } from './useCases/generate-signed-document.useCase';
+// Public Use Cases
+import { GetSignatureInfoByTokenUseCase } from './useCases/get-signature-info-by-token.useCase';
+import { RequestSigningCodeUseCase } from './useCases/request-signing-code.useCase';
+import { VerifySigningCodeUseCase } from './useCases/verify-signing-code.useCase';
+import { ExecuteExternalSignatureUseCase } from './useCases/execute-external-signature.useCase';
+import { GetDownloadInfoByTokenUseCase } from './useCases/get-download-info-by-token.useCase';
+import { RequestDownloadCodeUseCase } from './useCases/request-download-code.useCase';
+import { VerifyDownloadCodeUseCase } from './useCases/verify-download-code.useCase';
+import { GenerateDownloadUrlUseCase } from './useCases/generate-download-url.useCase';
 
 // Services
 import { EmailPasswordSignatureProvider } from './services/email-password-signature-provider.service';
@@ -43,9 +63,12 @@ import { PdfDigitalSignatureService } from './services/pdf-digital-signature.ser
 
 // Events
 import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreated.publisher';
+import { SignatureRequestCreatedConsumer } from './events/signatureRequestCreated.consumer';
 import { DocumentSignedPublisher } from './events/documentSigned.publisher';
 import { SignatureRequestCompletedPublisher } from './events/signatureRequestCompleted.publisher';
 import { SignatureRequestCompletedConsumer } from './events/signatureRequestCompleted.consumer';
+import { SignedDocumentGeneratedPublisher } from './events/signedDocumentGenerated.publisher';
+import { SignedDocumentGeneratedConsumer } from './events/signedDocumentGenerated.consumer';
 
 @Module({
   imports: [
@@ -54,6 +77,7 @@ import { SignatureRequestCompletedConsumer } from './events/signatureRequestComp
       SignatureRequestSigner,
       Signature,
       SignedDocumentVersion,
+      SignatureAccessCode,
       Document,
       DocumentVersion,
       User,
@@ -63,6 +87,7 @@ import { SignatureRequestCompletedConsumer } from './events/signatureRequestComp
     SharedModule,
     StorageModule,
     CertificatesModule,
+    EmailModule,
   ],
   controllers: [
     CreateSignatureRequestController,
@@ -72,6 +97,15 @@ import { SignatureRequestCompletedConsumer } from './events/signatureRequestComp
     SignDocumentController,
     DeclineSignatureController,
     ListSignedVersionsController,
+    // Public Controllers
+    GetSignatureInfoController,
+    RequestSigningCodeController,
+    VerifySigningCodeController,
+    ExecuteSignatureController,
+    GetDownloadInfoController,
+    RequestDownloadCodeController,
+    VerifyDownloadCodeController,
+    DownloadDocumentFileController,
   ],
   providers: [
     // Use Cases
@@ -83,6 +117,15 @@ import { SignatureRequestCompletedConsumer } from './events/signatureRequestComp
     DeclineSignatureUseCase,
     ListSignedVersionsUseCase,
     GenerateSignedDocumentUseCase,
+    // Public Use Cases
+    GetSignatureInfoByTokenUseCase,
+    RequestSigningCodeUseCase,
+    VerifySigningCodeUseCase,
+    ExecuteExternalSignatureUseCase,
+    GetDownloadInfoByTokenUseCase,
+    RequestDownloadCodeUseCase,
+    VerifyDownloadCodeUseCase,
+    GenerateDownloadUrlUseCase,
 
     // Services
     EmailPasswordSignatureProvider,
@@ -91,9 +134,12 @@ import { SignatureRequestCompletedConsumer } from './events/signatureRequestComp
 
     // Events
     SignatureRequestCreatedPublisher,
+    SignatureRequestCreatedConsumer,
     DocumentSignedPublisher,
     SignatureRequestCompletedPublisher,
     SignatureRequestCompletedConsumer,
+    SignedDocumentGeneratedPublisher,
+    SignedDocumentGeneratedConsumer,
   ],
   exports: [
     CreateSignatureRequestUseCase,

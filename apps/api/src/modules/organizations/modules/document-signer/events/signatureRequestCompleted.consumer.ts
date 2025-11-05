@@ -13,6 +13,7 @@ interface SignatureRequestCompletedEvent {
 /**
  * Consumer for signature-request.completed events
  * Generates signed document version when all signatures are collected
+ * The use case will automatically publish signed-document.generated event
  */
 @Injectable()
 export class SignatureRequestCompletedConsumer {

@@ -66,6 +66,13 @@ services:
       - DATABASE_LOGGING=true
     restart: "no"
 
+  mailhog.docera.local:
+    container_name: mailhog.docera.local
+    image: mailhog/mailhog:latest
+    ports:
+      - 1025:1025
+      - 8025:8025
+
   api.docera.local:
     container_name: api.docera.local
     build:

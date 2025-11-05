@@ -1,0 +1,22 @@
+✅ DOCUMENTO ASSINADO COM SUCESSO
+
+Olá {{signerName}},
+
+O documento "{{documentName}}" da organização "{{organizationName}}" foi assinado por todos os signatários.
+
+O documento assinado já está disponível para visualização e download na plataforma.
+
+ACESSAR PLATAFORMA:
+{{platformLink}}
+
+🔒 COMO ACESSAR:
+
+1. Clique no link acima para acessar a plataforma
+2. Faça login com suas credenciais (se necessário)
+3. Você será direcionado para a página do documento
+4. Faça o download do documento assinado quando desejar
+
+---
+
+Este documento foi assinado digitalmente e possui validade jurídica.
+

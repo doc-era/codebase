@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { PublicEnvScript } from "next-runtime-env";
 import { GoogleMarketingTools } from "../components/marketing/google";
+import { Toaster } from "../components/ui/sonner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -96,6 +97,8 @@ export default function RootLayout({
         <GoogleMarketingTools />
 
         <Providers>{children}</Providers>
+
+        <Toaster />
       </body>
     </html>
   );
