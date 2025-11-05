@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
-import { OrganizationPermissionGuard } from "../guards/OrganizationPermissionGuard";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { PdfViewer } from "./PdfViewer";
 
 interface DocumentPreviewDialogProps {

@@ -37,13 +37,13 @@ import { useCreateDocumentMutation } from "@/hooks/api/documents/use-create-docu
 import { useUploadFileMutation } from "@/hooks/api/storage/use-upload-file.mutation";
 import { useListDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-list-document-types.query";
 import { DocumentType } from "@/types/document";
-import { DocumentUploadDropzone } from "./DocumentUploadDropzone";
+import { DocumentUploadDropzone } from "../DocumentUploadDropzone";
 import {
   DocumentDatesManager,
   DocumentDateInput,
-} from "./DocumentDatesManager";
+} from "../../dates/DocumentDatesManager";
 import { toast } from "sonner";
-import { WorkflowsFeatureGate } from "../workflows/WorkflowsFeatureGate";
+import { WorkflowsFeatureGate } from "@/components/workflows/WorkflowsFeatureGate";
 
 const createDocumentSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório").max(255, "Nome muito longo"),

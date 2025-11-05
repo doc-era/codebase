@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -17,15 +17,15 @@ import { useOrganization } from "@/contexts/OrganizationContext";
 interface SubscriptionBlockedModalProps {
   hasBillingManage: boolean;
   reason: string;
+  orgId: string;
 }
 
 export function SubscriptionBlockedModal({
   hasBillingManage,
   reason,
+  orgId,
 }: SubscriptionBlockedModalProps) {
   const router = useRouter();
-  const params = useParams();
-  const orgId = params.orgId as string;
   const { currentOrganization } = useOrganization();
 
   const handleManageSubscription = () => {

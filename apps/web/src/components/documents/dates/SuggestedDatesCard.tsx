@@ -19,9 +19,9 @@ import {
   SuggestedDocumentDate,
   SuggestedDateStatus,
 } from "@/types/suggested-date";
-import { AcceptDateDialog } from "./AcceptDateDialog";
-import { RejectDateDialog } from "./RejectDateDialog";
-import { HighlightedText } from "./HighlightedText";
+import { AcceptDateDialog } from "./dialogs/AcceptDateDialog";
+import { RejectDateDialog } from "./dialogs/RejectDateDialog";
+import { HighlightedText } from "../search/HighlightedText";
 import {
   formatConfidenceScore,
   getConfidenceColor,

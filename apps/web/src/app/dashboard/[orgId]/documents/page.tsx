@@ -25,10 +25,10 @@ import {
   Folder,
   FileText,
 } from "lucide-react";
-import { CreateFolderDialog } from "@/components/documents/CreateFolderDialog";
-import { CreateDocumentDialog } from "@/components/documents/CreateDocumentDialog";
-import { DocumentSearchDialog } from "@/components/documents/DocumentSearchDialog";
-import { DocumentTreeView } from "@/components/documents/DocumentTreeView";
+import { CreateFolderDialog } from "@/components/documents/folders";
+import { CreateDocumentDialog } from "@/components/documents/documents";
+import { DocumentSearchDialog } from "@/components/documents/search";
+import { DocumentTreeView } from "@/components/documents/tree";
 import { DocumentDetailsPanel } from "@/components/documents/DocumentDetailsPanel";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
 import { TreeNode } from "@/types/document";

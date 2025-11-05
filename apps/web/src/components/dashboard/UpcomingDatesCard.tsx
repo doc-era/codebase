@@ -11,17 +11,17 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useParams } from "next/navigation";
 import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
 import { getDocumentUrl, parseDate, getDateUrgency } from "@/lib/baseUtils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-export function UpcomingDatesCard() {
-  const { orgId } = useParams();
-
+type Props = {
+  orgId: string;
+};
+export const UpcomingDatesCard = ({ orgId }: Props) => {
   const { data, isLoading } = useImportantDatesQuery({
-    organizationId: orgId as string,
+    organizationId: orgId,
     type: "upcoming",
     limit: 5,
   });
@@ -127,4 +127,4 @@ export function UpcomingDatesCard() {
       </CardContent>
     </Card>
   );
-}
+};

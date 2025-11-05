@@ -1,6 +1,5 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import { useSubscriptionQuery } from "@/hooks/api/organizations/subscriptions/use-subscription.query";
 import { SubscriptionCard } from "@/components/organizations/SubscriptionCard";
 import { StripeProductsManager } from "@/components/stripe/StripeProductsManager";
@@ -22,10 +21,13 @@ import {
 import { AlertCircle, AlertTriangle } from "lucide-react";
 import { StripeProvider } from "../../../../../components/providers/StripeProvider";
 import { OrganizationPermissionGuard } from "../../../../../components/guards/OrganizationPermissionGuard";
+import { use } from "react";
 
-export default function SubscriptionSettingsPage() {
-  const params = useParams();
-  const orgId = params.orgId as string;
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+export default function SubscriptionSettingsPage({ params }: Props) {
+  const { orgId } = use(params);
 
   const { data: subscription, isLoading } = useSubscriptionQuery(orgId);
 
@@ -119,7 +121,7 @@ export default function SubscriptionSettingsPage() {
       <Separator />
 
       {/* Products Manager - Sempre mostrar */}
-      <StripeProductsManager />
+      <StripeProductsManager orgId={orgId} />
 
       {/* Warning if no products selected */}
       {!hasActiveProducts && (
@@ -140,7 +142,7 @@ export default function SubscriptionSettingsPage() {
         <OrganizationPermissionGuard permission="billing.manage">
           <StripeProvider>
             <Separator />
-            <ActivateSubscriptionCard />
+            <ActivateSubscriptionCard orgId={orgId} />
           </StripeProvider>
         </OrganizationPermissionGuard>
       )}

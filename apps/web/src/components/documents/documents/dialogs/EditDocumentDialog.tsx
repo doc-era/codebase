@@ -28,7 +28,7 @@ import { useDeleteDocumentDateMutation } from "@/hooks/api/documents/dates/use-d
 import {
   DocumentDatesManager,
   DocumentDateInput,
-} from "./DocumentDatesManager";
+} from "../../dates/DocumentDatesManager";
 import { TreeNode } from "@/types/document";
 
 const editDocumentSchema = z.object({

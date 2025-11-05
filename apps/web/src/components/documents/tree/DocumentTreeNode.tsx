@@ -1,16 +1,11 @@
 "use client";
 
 import { useRef, useEffect, useState } from "react";
-import {
-  ChevronRight,
-  ChevronDown,
-  Folder,
-  FolderOpen,
-  FileText,
-} from "lucide-react";
+import { ChevronRight, ChevronDown, Folder, FolderOpen } from "lucide-react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { TreeNode } from "@/types/document";
 import { cn } from "@/lib/utils";
+import { FileIcon } from "./FileIcon";
 
 interface DocumentTreeNodeProps {
   node: TreeNode;
@@ -163,7 +158,10 @@ export function DocumentTreeNode({
               <Folder className="h-4 w-4 text-blue-500" />
             )
           ) : (
-            <FileText className="h-4 w-4 text-green-500" />
+            <FileIcon
+              mimeType={node.latestVersion?.storageFile.mimeType}
+              fileName={node.latestVersion?.storageFile.originalName}
+            />
           )}
         </div>
 

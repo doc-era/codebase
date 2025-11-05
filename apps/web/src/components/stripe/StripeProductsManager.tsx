@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useParams } from "next/navigation";
 import { useAvailableProductsQuery } from "@/hooks/api/stripe/use-available-products.query";
 import { useUpdateSubscriptionProductsMutation } from "@/hooks/api/stripe/use-update-subscription-products.mutation";
 import { useSubscriptionQuery } from "@/hooks/api/organizations/subscriptions/use-subscription.query";
@@ -19,9 +18,10 @@ import { Check, Plus, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { usePermissions } from "../../hooks/use-permissions";
 
-export function StripeProductsManager() {
-  const params = useParams();
-  const orgId = params.orgId as string;
+type Props = {
+  orgId: string;
+};
+export const StripeProductsManager = ({ orgId }: Props) => {
   const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
 
   const { data: products, isLoading: loadingProducts } =
@@ -261,4 +261,4 @@ export function StripeProductsManager() {
       </div>
     </div>
   );
-}
+};

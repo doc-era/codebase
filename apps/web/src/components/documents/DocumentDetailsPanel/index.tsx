@@ -6,12 +6,10 @@ import { Separator } from "@/components/ui/separator";
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { useOrganizationProduct } from "@/hooks/use-product";
-import { DocumentPreviewDialog } from "../DocumentPreviewDialog";
-import { EditDocumentDialog } from "../EditDocumentDialog";
-import { EditFolderDialog } from "../EditFolderDialog";
-import { DeleteFolderDialog } from "../DeleteFolderDialog";
-import { DeleteDocumentDialog } from "../DeleteDocumentDialog";
-import { SuggestedDatesCard } from "../SuggestedDatesCard";
+import { DocumentPreviewDialog } from "../preview/DocumentPreviewDialog";
+import { EditDocumentDialog, DeleteDocumentDialog } from "../documents";
+import { EditFolderDialog, DeleteFolderDialog } from "../folders";
+import { SuggestedDatesCard } from "../dates";
 import { CommentsSidebar } from "../comments/CommentsSidebar";
 import { InitiateApprovalDialog } from "../../workflows/approvals/InitiateApprovalDialog";
 import { CreateSignatureRequestDialog } from "../signatures/CreateSignatureRequestDialog";
@@ -53,9 +51,14 @@ export function DocumentDetailsPanel({
 
   const hasWorkflowsProduct = useMemo(
     () => hasProduct("document-workflows"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
-  const hasSignatureProduct = useMemo(() => hasProduct("document-signer"), []);
+  const hasSignatureProduct = useMemo(
+    () => hasProduct("document-signer"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   // Get current user ID from localStorage
   useEffect(() => {

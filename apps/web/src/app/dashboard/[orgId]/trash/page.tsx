@@ -1,12 +1,15 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import { TrashList } from "@/components/trash/TrashList";
 import { EmptyTrashDialog } from "@/components/trash/EmptyTrashDialog";
+import { use } from "react";
 
-export default function TrashPage() {
-  const params = useParams();
-  const orgId = params.orgId as string;
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+
+export default function TrashPage({ params }: Props) {
+  const { orgId } = use(params);
 
   return (
     <div className="space-y-6 @container">

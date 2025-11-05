@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FileCheck, Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SignedVersionCard } from "./SignedVersionCard";
-import { DocumentPreviewDialog } from "../DocumentPreviewDialog";
+import { DocumentPreviewDialog } from "../preview/DocumentPreviewDialog";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { useSignedDocumentVersionsQuery } from "@/hooks/api/signatures/use-signed-document-versions.query";
 

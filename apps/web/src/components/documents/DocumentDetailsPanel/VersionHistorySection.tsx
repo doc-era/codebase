@@ -23,7 +23,7 @@ import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPer
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { useDeleteVersionMutation } from "@/hooks/api/documents/use-delete-version.mutation";
-import { UploadVersionDialog } from "../UploadVersionDialog";
+import { UploadVersionDialog } from "../documents/dialogs/UploadVersionDialog";
 import { formatBytes } from "@/lib/baseUtils";
 import { DocumentSectionProps, PreviewVersion } from "./types";
 
@@ -159,9 +159,7 @@ export function VersionHistorySection({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() =>
-                            handleDownload(version.storageFile.id)
-                          }
+                          onClick={() => handleDownload(version.storageFile.id)}
                           disabled={downloadMutation.isPending}
                         >
                           {downloadMutation.isPending ? (
@@ -286,4 +284,3 @@ export function VersionHistorySection({
     </OrganizationPermissionGuard>
   );
 }
-

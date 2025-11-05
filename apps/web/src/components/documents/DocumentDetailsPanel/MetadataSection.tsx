@@ -19,8 +19,7 @@ export function MetadataSection({ selectedNode }: BaseSectionProps) {
         <div>
           <span className="text-sm font-medium">Criado por</span>
           <p className="text-sm text-muted-foreground">
-            {selectedNode.createdBy.firstName}{" "}
-            {selectedNode.createdBy.lastName}
+            {selectedNode.createdBy.firstName} {selectedNode.createdBy.lastName}
           </p>
           <p className="text-xs text-muted-foreground">
             {selectedNode.createdBy.email}
@@ -48,4 +47,3 @@ export function MetadataSection({ selectedNode }: BaseSectionProps) {
     </Card>
   );
 }
-

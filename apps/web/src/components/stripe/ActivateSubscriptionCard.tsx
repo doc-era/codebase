@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useParams } from "next/navigation";
 import { useStripe, useElements, CardElement } from "@stripe/react-stripe-js";
 import { useActivateSubscriptionMutation } from "@/hooks/api/stripe/use-activate-subscription.mutation";
 import {
@@ -33,9 +32,11 @@ const CARD_ELEMENT_OPTIONS = {
   hidePostalCode: false,
 };
 
-export function ActivateSubscriptionCard() {
-  const params = useParams();
-  const orgId = params.orgId as string;
+type Props = {
+  orgId: string;
+};
+
+export const ActivateSubscriptionCard = ({ orgId }: Props) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [cardComplete, setCardComplete] = useState(false);
 
@@ -178,4 +179,4 @@ export function ActivateSubscriptionCard() {
       </CardContent>
     </Card>
   );
-}
+};

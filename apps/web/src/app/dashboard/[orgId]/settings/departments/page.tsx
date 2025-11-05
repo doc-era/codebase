@@ -1,15 +1,19 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { use, useEffect } from "react";
 
-export default function OldDepartmentsPage() {
-  const params = useParams();
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+
+export default function OldDepartmentsPage({ params }: Props) {
+  const { orgId } = use(params);
   const router = useRouter();
 
   useEffect(() => {
-    router.replace(`/dashboard/${params.orgId}/departments`);
-  }, [params.orgId, router]);
+    router.replace(`/dashboard/${orgId}/departments`);
+  }, [orgId, router]);
 
   return null;
 }

@@ -20,6 +20,7 @@ import { PendingApprovalsCard } from "@/components/dashboard/PendingApprovalsCar
 type Props = {
   params: Promise<{ orgId: string }>;
 };
+
 export default function DashboardPage({ params }: Props) {
   const { orgId } = use(params);
 
@@ -38,7 +39,7 @@ export default function DashboardPage({ params }: Props) {
   return (
     <div className="space-y-6 @container">
       {/* Header com Quick Actions */}
-      <DashboardHeader overdueCount={overdueCount} />
+      <DashboardHeader overdueCount={overdueCount} orgId={orgId} />
 
       {/* Grid de Estatísticas (4 cards) */}
       <div className="grid gap-4 @[600px]:grid-cols-2 @[900px]:grid-cols-4">
@@ -71,25 +72,25 @@ export default function DashboardPage({ params }: Props) {
       </div>
 
       {/* Calendário de Datas Importantes */}
-      <ImportantDatesCalendar />
+      <ImportantDatesCalendar orgId={orgId} />
 
       {/* Grid 2 colunas */}
       <div className="grid gap-4 @[900px]:grid-cols-2">
         {/* Coluna Esquerda */}
         <div className="space-y-4">
           <WorkflowsFeatureGate orgId={orgId as string}>
-            <PendingApprovalsCard />
+            <PendingApprovalsCard orgId={orgId} />
           </WorkflowsFeatureGate>
-          <OverdueDatesCard />
-          <UpcomingDatesCard />
-          <RecentActivitiesCard />
+          <OverdueDatesCard orgId={orgId} />
+          <UpcomingDatesCard orgId={orgId} />
+          <RecentActivitiesCard orgId={orgId} />
         </div>
 
         {/* Coluna Direita */}
         <div className="space-y-4">
-          <DocumentsChartCard />
-          <DatesStatusCard />
-          <DocumentsByDepartmentCard />
+          <DocumentsChartCard orgId={orgId} />
+          <DatesStatusCard orgId={orgId} />
+          <DocumentsByDepartmentCard orgId={orgId} />
         </div>
       </div>
     </div>

@@ -12,16 +12,15 @@ import { DocumentSectionProps } from "./types";
 import { useOrganizationProduct } from "../../../hooks/use-product";
 import { useMemo } from "react";
 
-interface ApprovalWorkflowsSectionProps extends DocumentSectionProps {}
-
 export function ApprovalWorkflowsSection({
   selectedNode,
   orgId,
-}: ApprovalWorkflowsSectionProps) {
+}: DocumentSectionProps) {
   const hasProduct = useOrganizationProduct(orgId);
 
   const hasWorkflowsProduct = useMemo(
     () => hasProduct("document-workflows"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
 

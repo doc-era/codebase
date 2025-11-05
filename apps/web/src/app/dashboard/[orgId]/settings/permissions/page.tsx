@@ -1,7 +1,14 @@
 "use client";
 
 import { PermissionsSettings } from "@/components/settings/PermissionsSettings";
+import { use } from "react";
 
-export default function PermissionsSettingsPage() {
-  return <PermissionsSettings />;
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+
+export default function PermissionsSettingsPage({ params }: Props) {
+  const { orgId } = use(params);
+
+  return <PermissionsSettings orgId={orgId} />;
 }

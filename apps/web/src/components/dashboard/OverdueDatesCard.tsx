@@ -5,18 +5,19 @@ import { AlertCircle, FileText, ExternalLink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useParams } from "next/navigation";
 import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
 import { getDocumentUrl } from "@/lib/baseUtils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { parseDate } from "@/lib/baseUtils";
 
-export function OverdueDatesCard() {
-  const { orgId } = useParams();
+type Props = {
+  orgId: string;
+};
 
+export const OverdueDatesCard = ({ orgId }: Props) => {
   const { data, isLoading } = useImportantDatesQuery({
-    organizationId: orgId as string,
+    organizationId: orgId,
     type: "overdue",
     limit: 5,
   });
@@ -96,4 +97,4 @@ export function OverdueDatesCard() {
       </CardContent>
     </Card>
   );
-}
+};

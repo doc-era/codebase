@@ -10,16 +10,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useParams } from "next/navigation";
-import { CreateFolderDialog } from "@/components/documents/CreateFolderDialog";
-import { CreateDocumentDialog } from "@/components/documents/CreateDocumentDialog";
+import { CreateFolderDialog } from "@/components/documents/folders";
+import { CreateDocumentDialog } from "@/components/documents/documents";
 
 interface DashboardHeaderProps {
   overdueCount?: number;
+  orgId: string;
 }
 
-export function DashboardHeader({ overdueCount = 0 }: DashboardHeaderProps) {
-  const { orgId } = useParams();
+export function DashboardHeader({
+  overdueCount = 0,
+  orgId,
+}: DashboardHeaderProps) {
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
   const [createDocumentOpen, setCreateDocumentOpen] = useState(false);
 

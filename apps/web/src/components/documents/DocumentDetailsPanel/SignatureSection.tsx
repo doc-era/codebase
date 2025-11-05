@@ -7,9 +7,10 @@ import { SignedVersionsSection } from "../signatures/SignedVersionsSection";
 import { DocumentSectionProps } from "./types";
 import { useOrganizationProduct } from "../../../hooks/use-product";
 import { useMemo } from "react";
+import { DocumentVersion } from "@/types/document";
 
 interface SignatureSectionProps extends DocumentSectionProps {
-  versions: any[];
+  versions: DocumentVersion[];
   currentUserId: string;
   onViewDocument: (versionId: string) => void;
 }
@@ -22,7 +23,11 @@ export function SignatureSection({
   onViewDocument,
 }: SignatureSectionProps) {
   const hasProduct = useOrganizationProduct(orgId);
-  const hasSignatureProduct = useMemo(() => hasProduct("document-signer"), []);
+  const hasSignatureProduct = useMemo(
+    () => hasProduct("document-signer"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   // Check if there are any PDF versions
   const hasPdfVersion = useMemo(

@@ -2,7 +2,6 @@
 
 import { PieChart as PieChartIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useParams } from "next/navigation";
 import { useDashboardChartsQuery } from "@/hooks/api/dashboard/use-dashboard-charts.query";
 import { Label, Pie, PieChart } from "recharts";
 import {
@@ -26,11 +25,13 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export function DatesStatusCard() {
-  const { orgId } = useParams();
+type Props = {
+  orgId: string;
+};
 
+export const DatesStatusCard = ({ orgId }: Props) => {
   const { data, isLoading } = useDashboardChartsQuery({
-    organizationId: orgId as string,
+    organizationId: orgId,
   });
 
   const chartData = data?.datesResolvedVsPending
@@ -122,4 +123,4 @@ export function DatesStatusCard() {
       </CardContent>
     </Card>
   );
-}
+};

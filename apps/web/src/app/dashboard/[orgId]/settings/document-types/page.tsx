@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { useParams } from "next/navigation";
+import { use, useState } from "react";
 import {
   Card,
   CardContent,
@@ -15,9 +14,12 @@ import { CreateDocumentTypeDialog } from "@/components/documents/document-types/
 import { DocumentTypesList } from "@/components/documents/document-types/DocumentTypesList";
 import { OrganizationPermissionGuard } from "../../../../../components/guards/OrganizationPermissionGuard";
 
-export default function DocumentTypesPage() {
-  const params = useParams();
-  const orgId = params.orgId as string;
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+
+export default function DocumentTypesPage({ params }: Props) {
+  const { orgId } = use(params);
   const [search, setSearch] = useState("");
 
   return (

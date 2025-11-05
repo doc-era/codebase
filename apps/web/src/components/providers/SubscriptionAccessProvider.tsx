@@ -1,21 +1,21 @@
 "use client";
 
 import { ReactNode } from "react";
-import { useParams, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useSubscriptionAccessQuery } from "@/hooks/api/organizations/subscriptions/use-subscription-access.query";
 import { usePermissions } from "@/hooks/use-permissions";
 import { SubscriptionBlockedModal } from "@/components/subscription/SubscriptionBlockedModal";
 
 interface SubscriptionAccessProviderProps {
   children: ReactNode;
+  orgId: string;
 }
 
-export function SubscriptionAccessProvider({
+export const SubscriptionAccessProvider = ({
   children,
-}: SubscriptionAccessProviderProps) {
-  const params = useParams();
+  orgId,
+}: SubscriptionAccessProviderProps) => {
   const pathname = usePathname();
-  const orgId = params.orgId as string;
 
   const { data: accessData, isLoading } = useSubscriptionAccessQuery(orgId);
   const { hasBillingManage } = usePermissions();
@@ -47,7 +47,8 @@ export function SubscriptionAccessProvider({
       <SubscriptionBlockedModal
         hasBillingManage={hasBillingManage}
         reason={accessData.reason}
+        orgId={orgId}
       />
     </>
   );
-}
+};

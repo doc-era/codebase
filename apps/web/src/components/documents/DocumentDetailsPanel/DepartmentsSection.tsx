@@ -32,4 +32,3 @@ export function DepartmentsSection({ selectedNode }: BaseSectionProps) {
     </Card>
   );
 }
-

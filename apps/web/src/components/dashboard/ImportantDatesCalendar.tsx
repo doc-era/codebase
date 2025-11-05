@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -27,8 +27,11 @@ interface GroupedDate {
   urgency: UrgencyType;
 }
 
-export function ImportantDatesCalendar() {
-  const { orgId } = useParams();
+type Props = {
+  orgId: string;
+};
+
+export const ImportantDatesCalendar = ({ orgId }: Props) => {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const router = useRouter();
@@ -417,4 +420,4 @@ export function ImportantDatesCalendar() {
       </CardContent>
     </Card>
   );
-}
+};

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Tag } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,25 +12,28 @@ import { AssignDocumentTypesDialog } from "../document-types/AssignDocumentTypes
 import { DocumentSectionProps } from "./types";
 import { useOrganizationProduct } from "../../../hooks/use-product";
 
-interface DocumentTypesSectionProps extends DocumentSectionProps {}
-
 export function DocumentTypesSection({
   selectedNode,
   orgId,
-}: DocumentTypesSectionProps) {
+}: DocumentSectionProps) {
   const hasProduct = useOrganizationProduct(orgId);
 
   const [assignTypesOpen, setAssignTypesOpen] = useState(false);
+
+  const hasDocumentWorkflowsProduct = useMemo(
+    () => hasProduct("document-workflows"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   const { data: documentTypesData, isLoading: isLoadingDocumentTypes } =
     useDocumentTypesQuery({
       organizationId: orgId,
       documentId: selectedNode.id,
-      enabled:
-        selectedNode.type === "document" && hasProduct("document-workflows"),
+      enabled: selectedNode.type === "document" && hasDocumentWorkflowsProduct,
     });
 
-  if (!hasProduct("document-workflows")) {
+  if (!hasDocumentWorkflowsProduct) {
     return null;
   }
 

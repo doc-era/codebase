@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { use, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Mail, Building2, CheckCircle2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,10 +19,13 @@ import { useInvitationQuery } from "@/hooks/api/organizations/use-invitation.que
 import { useAcceptInvitationMutation } from "@/hooks/api/organizations/use-accept-invitation.mutation";
 import { AxiosError } from "axios";
 
-export default function InvitationPage() {
-  const params = useParams();
+type Props = {
+  params: Promise<{ token: string }>;
+};
+
+export default function InvitationPage({ params }: Props) {
+  const { token } = use(params);
   const router = useRouter();
-  const token = params.token as string;
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   const { data: invitation, isLoading, error } = useInvitationQuery(token);

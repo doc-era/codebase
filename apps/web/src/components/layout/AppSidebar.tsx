@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Home,
   Settings,
@@ -77,10 +77,11 @@ const navItems = [
   },
 ];
 
-export function AppSidebar() {
-  const params = useParams();
+type Props = {
+  orgId: string;
+};
+export const AppSidebar = ({ orgId }: Props) => {
   const pathname = usePathname();
-  const orgId = params.orgId as string;
 
   const hasProduct = useOrganizationProduct(orgId);
 
@@ -169,4 +170,4 @@ export function AppSidebar() {
       <SidebarRail />
     </Sidebar>
   );
-}
+};

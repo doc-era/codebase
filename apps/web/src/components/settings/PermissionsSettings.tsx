@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Plus, Loader2 } from "lucide-react";
-import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { PermissionSetCard } from "@/components/settings/permissions/PermissionSetCard";
 import { PermissionSetDialog } from "@/components/settings/permissions/PermissionSetDialog";
@@ -38,10 +37,10 @@ type PermissionSet = {
   memberCount: number;
 };
 
-export function PermissionsSettings() {
-  const params = useParams();
-  const orgId = (params.orgId as string) || "";
-
+type Props = {
+  orgId: string;
+};
+export const PermissionsSettings = ({ orgId }: Props) => {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editingSet, setEditingSet] = useState<PermissionSet | null>(null);
   const [deletingSet, setDeletingSet] = useState<PermissionSet | null>(null);
@@ -191,4 +190,4 @@ export function PermissionsSettings() {
       </AlertDialog>
     </div>
   );
-}
+};

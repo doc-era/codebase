@@ -2,7 +2,6 @@
 
 import { TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useParams } from "next/navigation";
 import { useDashboardChartsQuery } from "@/hooks/api/dashboard/use-dashboard-charts.query";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import {
@@ -19,11 +18,13 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export function DocumentsChartCard() {
-  const { orgId } = useParams();
+type Props = {
+  orgId: string;
+};
 
+export const DocumentsChartCard = ({ orgId }: Props) => {
   const { data, isLoading } = useDashboardChartsQuery({
-    organizationId: orgId as string,
+    organizationId: orgId,
   });
 
   return (
@@ -61,4 +62,4 @@ export function DocumentsChartCard() {
       </CardContent>
     </Card>
   );
-}
+};

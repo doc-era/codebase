@@ -2,14 +2,15 @@
 
 import { Building2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useParams } from "next/navigation";
 import { useDashboardStatsQuery } from "@/hooks/api/dashboard/use-dashboard-stats.query";
 
-export function DocumentsByDepartmentCard() {
-  const { orgId } = useParams();
+type Props = {
+  orgId: string;
+};
 
+export const DocumentsByDepartmentCard = ({ orgId }: Props) => {
   const { data, isLoading } = useDashboardStatsQuery({
-    organizationId: orgId as string,
+    organizationId: orgId,
   });
 
   return (
@@ -73,4 +74,4 @@ export function DocumentsByDepartmentCard() {
       </CardContent>
     </Card>
   );
-}
+};

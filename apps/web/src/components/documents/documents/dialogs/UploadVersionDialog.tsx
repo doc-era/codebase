@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { DocumentUploadDropzone } from "./DocumentUploadDropzone";
+import { DocumentUploadDropzone } from "../DocumentUploadDropzone";
 import { useUploadFileMutation } from "@/hooks/api/storage/use-upload-file.mutation";
 import { useUploadVersionMutation } from "@/hooks/api/documents/use-upload-version.mutation";
 

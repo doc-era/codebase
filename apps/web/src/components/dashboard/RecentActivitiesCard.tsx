@@ -3,18 +3,19 @@
 import Link from "next/link";
 import { Activity, FileText, Upload, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useParams } from "next/navigation";
 import { useRecentActivitiesQuery } from "@/hooks/api/dashboard/use-recent-activities.query";
 import { getDocumentUrl } from "@/lib/baseUtils";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { RecentActivity } from "../../types/dashboard";
 
-export function RecentActivitiesCard() {
-  const { orgId } = useParams();
+type Props = {
+  orgId: string;
+};
 
+export const RecentActivitiesCard = ({ orgId }: Props) => {
   const { data, isLoading } = useRecentActivitiesQuery({
-    organizationId: orgId as string,
+    organizationId: orgId,
     limit: 10,
     days: 7,
   });
@@ -113,4 +114,4 @@ export function RecentActivitiesCard() {
       </CardContent>
     </Card>
   );
-}
+};

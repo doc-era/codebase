@@ -63,13 +63,13 @@ export default function OrganizationLayout({ children, params }: Props) {
   }
 
   return (
-    <SubscriptionAccessProvider>
+    <SubscriptionAccessProvider orgId={orgId}>
       <div className="flex min-h-dvh w-full">
         <SidebarProvider
           defaultOpen={false}
           style={{ "--sidebar-width-icon": "4.5625rem" } as CSSProperties}
         >
-          <AppSidebar />
+          <AppSidebar orgId={orgId} />
           <div className="flex flex-1 flex-col">
             <DashboardHeader />
             <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">

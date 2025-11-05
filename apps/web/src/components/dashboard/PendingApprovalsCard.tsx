@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, AlertCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,15 @@ import { ApprovalStatusBadge } from "@/components/workflows/approvals/ApprovalSt
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-export function PendingApprovalsCard() {
-  const { orgId } = useParams();
+type Props = {
+  orgId: string;
+};
+
+export const PendingApprovalsCard = ({ orgId }: Props) => {
   const router = useRouter();
 
   const { data, isLoading } = usePendingApprovalsQuery({
-    orgId: orgId as string,
+    orgId: orgId,
   });
 
   const pendingCount = data?.workflows?.length || 0;
@@ -135,4 +138,4 @@ export function PendingApprovalsCard() {
       </CardContent>
     </Card>
   );
-}
+};

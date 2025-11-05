@@ -42,8 +42,7 @@ import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPer
 import { useListDocumentDatesQuery } from "@/hooks/api/documents/dates/use-list-document-dates.query";
 import { useCreateDocumentDateMutation } from "@/hooks/api/documents/dates/use-create-document-date.mutation";
 import { useDeleteDocumentDateMutation } from "@/hooks/api/documents/dates/use-delete-document-date.mutation";
-import { DateNotificationsManager } from "../DateNotificationsManager";
-import { ResolveDateDialog } from "../ResolveDateDialog";
+import { DateNotificationsManager, ResolveDateDialog } from "../dates";
 import { DocumentDate } from "@/types/document";
 import { parseDate, getDateUrgency, getDaysUntilDate } from "@/lib/baseUtils";
 import { DocumentSectionProps } from "./types";
