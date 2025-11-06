@@ -5,6 +5,7 @@ import { SequelizeModule } from '@nestjs/sequelize';
 import { StorageModule } from '../../../storage/storage.module';
 import { DocumentIntelligenceModule } from '../document-intelligence/document-intelligence.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { DocumentSignerModule } from '../document-signer/document-signer.module';
 
 // Models
 import Document from '../../../../database/models/document.model';
@@ -23,6 +24,7 @@ import StorageFile from '../../../../database/models/storage-file.model';
 import SuggestedDocumentDate from '../../../../database/models/suggested-document-date.model';
 import { DocumentType } from '../../../../database/models/document-type.model';
 import { DocumentDocumentType } from '../../../../database/models/document-document-type.model';
+import DocumentVersionExistingSignature from '../../../../database/models/document-version-existing-signature.model';
 
 // Use Cases - Folders
 import { CreateFolderUseCase } from './useCases/folders/create-folder.useCase';
@@ -101,6 +103,10 @@ import { GetDocumentTypeUseCase } from './useCases/document-types/get-document-t
 import { AssignDocumentTypesUseCase } from './useCases/document-types/assign-document-types.useCase';
 import { ListDocumentTypesByDocumentUseCase } from './useCases/document-types/list-document-types-by-document.useCase';
 
+// Use Cases - Signatures
+import { ExtractExistingSignaturesUseCase } from './useCases/signatures/extract-existing-signatures.useCase';
+import { ListVersionSignaturesUseCase } from './useCases/signatures/list-version-signatures.useCase';
+
 // Controllers - Folders
 import { CreateFolderController } from './controllers/folders/create-folder.controller';
 import { ListFoldersController } from './controllers/folders/list-folders.controller';
@@ -120,6 +126,7 @@ import { GetDocumentStatsController } from './controllers/documents/get-document
 import { DeleteDocumentController } from './controllers/documents/delete-document.controller';
 import { UpdateDocumentController } from './controllers/documents/update-document.controller';
 import { MoveDocumentController } from './controllers/documents/move-document.controller';
+import { ListVersionSignaturesController } from './controllers/documents/list-version-signatures.controller';
 
 // Controllers - Dates
 import { CreateDocumentDateController } from './controllers/dates/create-document-date.controller';
@@ -180,6 +187,7 @@ import { RecalculateDocumentDepartmentsPublisher } from './events/recalculate-do
 import { RecalculateFolderDepartmentsPublisher } from './events/recalculate-folder-departments.publisher';
 import { RecalculateDocumentDepartmentsListener } from './events/recalculate-document-departments.listener';
 import { RecalculateFolderDepartmentsListener } from './events/recalculate-folder-departments.listener';
+import { DocumentVersionCreatedSignatureExtractionListener } from './events/documentVersionCreatedSignatureExtraction.listener';
 
 import { OrganizationProductsModule } from '../products/products.module';
 
@@ -202,10 +210,12 @@ import { OrganizationProductsModule } from '../products/products.module';
       SuggestedDocumentDate,
       DocumentType,
       DocumentDocumentType,
+      DocumentVersionExistingSignature,
     ]),
     StorageModule,
     DocumentIntelligenceModule,
     NotificationsModule,
+    DocumentSignerModule,
     forwardRef(() => OrganizationProductsModule),
   ],
   controllers: [
@@ -234,6 +244,7 @@ import { OrganizationProductsModule } from '../products/products.module';
     DeleteDocumentController,
     UpdateDocumentController,
     MoveDocumentController,
+    ListVersionSignaturesController,
 
     // Date controllers
     CreateDocumentDateController,
@@ -355,6 +366,10 @@ import { OrganizationProductsModule } from '../products/products.module';
     AssignDocumentTypesUseCase,
     ListDocumentTypesByDocumentUseCase,
 
+    // Signature use cases
+    ExtractExistingSignaturesUseCase,
+    ListVersionSignaturesUseCase,
+
     // Tasks
     CleanupTrashTask,
 
@@ -368,6 +383,7 @@ import { OrganizationProductsModule } from '../products/products.module';
     // Events - Listeners
     RecalculateDocumentDepartmentsListener,
     RecalculateFolderDepartmentsListener,
+    DocumentVersionCreatedSignatureExtractionListener,
   ],
   exports: [
     CheckDocumentAccessUseCase,

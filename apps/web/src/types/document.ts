@@ -63,6 +63,7 @@ export interface DocumentVersion {
   versionNumber: number;
   uploadNotes: string | null;
   createdAt: string;
+  signaturesCount: number;
   uploadedBy: {
     id: string;
     firstName: string;
@@ -75,6 +76,24 @@ export interface DocumentVersion {
     mimeType: string;
     size: number;
   };
+}
+
+export interface ExistingSignature {
+  id: string;
+  signerName: string | null;
+  signerOrganization: string | null;
+  signingTime: string | null;
+  certificateIssuer: string | null;
+  certificateSerialNumber: string | null;
+  certificateValidFrom: string | null;
+  certificateValidTo: string | null;
+  signatureReason: string | null;
+  signatureLocation: string | null;
+  signatureContactInfo: string | null;
+  signatureFieldName: string | null;
+  metadata: Record<string, unknown> | null;
+  extractionError: string | null;
+  createdAt: string;
 }
 
 export interface CreateFolderData {
