@@ -5,6 +5,7 @@ import { SequelizeModule } from '@nestjs/sequelize';
 import { StorageModule } from '../../../storage/storage.module';
 import { DocumentIntelligenceModule } from '../document-intelligence/document-intelligence.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { DocumentSignerModule } from '../document-signer/document-signer.module';
 
 // Models
 import Document from '../../../../database/models/document.model';
@@ -23,6 +24,7 @@ import StorageFile from '../../../../database/models/storage-file.model';
 import SuggestedDocumentDate from '../../../../database/models/suggested-document-date.model';
 import { DocumentType } from '../../../../database/models/document-type.model';
 import { DocumentDocumentType } from '../../../../database/models/document-document-type.model';
+import DocumentVersionExistingSignature from '../../../../database/models/document-version-existing-signature.model';
 
 // Use Cases - Folders
 import { CreateFolderUseCase } from './useCases/folders/create-folder.useCase';
@@ -100,6 +102,9 @@ import { ListDocumentTypesUseCase } from './useCases/document-types/list-documen
 import { GetDocumentTypeUseCase } from './useCases/document-types/get-document-type.useCase';
 import { AssignDocumentTypesUseCase } from './useCases/document-types/assign-document-types.useCase';
 import { ListDocumentTypesByDocumentUseCase } from './useCases/document-types/list-document-types-by-document.useCase';
+
+// Use Cases - Signatures
+import { ExtractExistingSignaturesUseCase } from './useCases/signatures/extract-existing-signatures.useCase';
 
 // Controllers - Folders
 import { CreateFolderController } from './controllers/folders/create-folder.controller';
@@ -180,6 +185,7 @@ import { RecalculateDocumentDepartmentsPublisher } from './events/recalculate-do
 import { RecalculateFolderDepartmentsPublisher } from './events/recalculate-folder-departments.publisher';
 import { RecalculateDocumentDepartmentsListener } from './events/recalculate-document-departments.listener';
 import { RecalculateFolderDepartmentsListener } from './events/recalculate-folder-departments.listener';
+import { DocumentVersionCreatedSignatureExtractionListener } from './events/documentVersionCreatedSignatureExtraction.listener';
 
 import { OrganizationProductsModule } from '../products/products.module';
 
@@ -202,10 +208,12 @@ import { OrganizationProductsModule } from '../products/products.module';
       SuggestedDocumentDate,
       DocumentType,
       DocumentDocumentType,
+      DocumentVersionExistingSignature,
     ]),
     StorageModule,
     DocumentIntelligenceModule,
     NotificationsModule,
+    DocumentSignerModule,
     forwardRef(() => OrganizationProductsModule),
   ],
   controllers: [
@@ -355,6 +363,9 @@ import { OrganizationProductsModule } from '../products/products.module';
     AssignDocumentTypesUseCase,
     ListDocumentTypesByDocumentUseCase,
 
+    // Signature use cases
+    ExtractExistingSignaturesUseCase,
+
     // Tasks
     CleanupTrashTask,
 
@@ -368,6 +379,7 @@ import { OrganizationProductsModule } from '../products/products.module';
     // Events - Listeners
     RecalculateDocumentDepartmentsListener,
     RecalculateFolderDepartmentsListener,
+    DocumentVersionCreatedSignatureExtractionListener,
   ],
   exports: [
     CheckDocumentAccessUseCase,

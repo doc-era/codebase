@@ -10,6 +10,7 @@ import {
   ForeignKey,
   BelongsTo,
   HasOne,
+  HasMany,
   DefaultScope,
   Scopes,
 } from 'sequelize-typescript';
@@ -18,6 +19,7 @@ import Document from './document.model';
 import User from './user.model';
 import StorageFile from './storage-file.model';
 import DocumentContent from './document-content.model';
+import DocumentVersionExistingSignature from './document-version-existing-signature.model';
 
 export interface DocumentVersionAttributes {
   id: string;
@@ -136,6 +138,9 @@ export class DocumentVersion extends Model<DocumentVersionAttributes> {
 
   @HasOne(() => DocumentContent, 'documentVersionId')
   documentContent!: DocumentContent;
+
+  @HasMany(() => DocumentVersionExistingSignature, 'documentVersionId')
+  existingSignatures!: DocumentVersionExistingSignature[];
 }
 
 export default DocumentVersion;

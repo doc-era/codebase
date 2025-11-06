@@ -60,6 +60,7 @@ import { GenerateDownloadUrlUseCase } from './useCases/generate-download-url.use
 import { EmailPasswordSignatureProvider } from './services/email-password-signature-provider.service';
 import { PdfSignatureRendererService } from './services/pdf-signature-renderer.service';
 import { PdfDigitalSignatureService } from './services/pdf-digital-signature.service';
+import { PdfSignatureExtractorService } from './services/pdf-signature-extractor.service';
 
 // Events
 import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreated.publisher';
@@ -131,6 +132,7 @@ import { SignedDocumentGeneratedConsumer } from './events/signedDocumentGenerate
     EmailPasswordSignatureProvider,
     PdfSignatureRendererService,
     PdfDigitalSignatureService,
+    PdfSignatureExtractorService,
 
     // Events
     SignatureRequestCreatedPublisher,
@@ -148,6 +150,7 @@ import { SignedDocumentGeneratedConsumer } from './events/signedDocumentGenerate
     CancelSignatureRequestUseCase,
     AuthenticateAndSignUseCase,
     DeclineSignatureUseCase,
+    PdfSignatureExtractorService,
   ],
 })
 export class DocumentSignerModule {}
