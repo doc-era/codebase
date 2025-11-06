@@ -19,3 +19,5 @@ export class GetDownloadInfoController {
     return this.getDownloadInfoByTokenUseCase.execute({ token });
   }
 }
+
+
