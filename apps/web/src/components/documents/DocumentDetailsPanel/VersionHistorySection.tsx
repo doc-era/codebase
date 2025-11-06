@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Upload, Eye, Download, Trash2, Loader2 } from "lucide-react";
+import {
+  Upload,
+  Eye,
+  Download,
+  Trash2,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +31,7 @@ import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-ver
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { useDeleteVersionMutation } from "@/hooks/api/documents/use-delete-version.mutation";
 import { UploadVersionDialog } from "../documents/dialogs/UploadVersionDialog";
+import { ViewSignaturesDialog } from "./ViewSignaturesDialog";
 import { formatBytes } from "@/lib/baseUtils";
 import { DocumentSectionProps, PreviewVersion } from "./types";
 
@@ -40,6 +48,10 @@ export function VersionHistorySection({
 }: VersionHistorySectionProps) {
   const [uploadVersionOpen, setUploadVersionOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{
+    versionId: string;
+    versionNumber: number;
+  } | null>(null);
+  const [signaturesDialog, setSignaturesDialog] = useState<{
     versionId: string;
     versionNumber: number;
   } | null>(null);
@@ -141,6 +153,31 @@ export function VersionHistorySection({
                       {index === 0 && <Badge variant="outline">Atual</Badge>}
                     </div>
                     <div className="flex gap-2">
+                      {/* Signatures button - only show if version has signatures */}
+                      {version.signaturesCount > 0 && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setSignaturesDialog({
+                              versionId: version.id,
+                              versionNumber: version.versionNumber,
+                            })
+                          }
+                          className="relative"
+                        >
+                          <ShieldCheck className="h-4 w-4" />
+                          {version.signaturesCount > 1 && (
+                            <Badge
+                              variant="secondary"
+                              className="absolute -top-2 -right-2 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs"
+                            >
+                              {version.signaturesCount}
+                            </Badge>
+                          )}
+                        </Button>
+                      )}
+
                       <Button
                         size="sm"
                         variant="outline"
@@ -281,6 +318,18 @@ export function VersionHistorySection({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* View Signatures Dialog */}
+      {signaturesDialog && (
+        <ViewSignaturesDialog
+          open={!!signaturesDialog}
+          onOpenChange={(open) => !open && setSignaturesDialog(null)}
+          organizationId={orgId}
+          documentId={selectedNode.id}
+          versionId={signaturesDialog.versionId}
+          versionNumber={signaturesDialog.versionNumber}
+        />
+      )}
     </OrganizationPermissionGuard>
   );
 }

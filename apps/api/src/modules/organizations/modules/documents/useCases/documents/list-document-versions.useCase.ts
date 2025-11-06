@@ -6,6 +6,7 @@ import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
 import User from '../../../../../../database/models/user.model';
+import DocumentVersionExistingSignature from '../../../../../../database/models/document-version-existing-signature.model';
 
 type Params = {
   documentId: string;
@@ -17,6 +18,7 @@ type VersionData = {
   versionNumber: number;
   uploadNotes: string | null;
   createdAt: Date;
+  signaturesCount: number;
   uploadedBy: {
     id: string;
     firstName: string;
@@ -74,6 +76,12 @@ export class ListDocumentVersionsUseCase implements IUseCase<Params, Response> {
           as: 'storageFile',
           attributes: ['id', 'originalFilename', 'mimeType', 'size'],
         },
+        {
+          model: DocumentVersionExistingSignature,
+          as: 'existingSignatures',
+          attributes: ['id'],
+          required: false,
+        },
       ],
       order: [['version_number', 'DESC']],
       transaction,
@@ -85,6 +93,7 @@ export class ListDocumentVersionsUseCase implements IUseCase<Params, Response> {
         versionNumber: version.versionNumber,
         uploadNotes: version.uploadNotes,
         createdAt: version.createdAt,
+        signaturesCount: version.existingSignatures?.length || 0,
         uploadedBy: {
           id: version.uploadedBy.id,
           firstName: version.uploadedBy.firstName,

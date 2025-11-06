@@ -105,6 +105,7 @@ import { ListDocumentTypesByDocumentUseCase } from './useCases/document-types/li
 
 // Use Cases - Signatures
 import { ExtractExistingSignaturesUseCase } from './useCases/signatures/extract-existing-signatures.useCase';
+import { ListVersionSignaturesUseCase } from './useCases/signatures/list-version-signatures.useCase';
 
 // Controllers - Folders
 import { CreateFolderController } from './controllers/folders/create-folder.controller';
@@ -125,6 +126,7 @@ import { GetDocumentStatsController } from './controllers/documents/get-document
 import { DeleteDocumentController } from './controllers/documents/delete-document.controller';
 import { UpdateDocumentController } from './controllers/documents/update-document.controller';
 import { MoveDocumentController } from './controllers/documents/move-document.controller';
+import { ListVersionSignaturesController } from './controllers/documents/list-version-signatures.controller';
 
 // Controllers - Dates
 import { CreateDocumentDateController } from './controllers/dates/create-document-date.controller';
@@ -242,6 +244,7 @@ import { OrganizationProductsModule } from '../products/products.module';
     DeleteDocumentController,
     UpdateDocumentController,
     MoveDocumentController,
+    ListVersionSignaturesController,
 
     // Date controllers
     CreateDocumentDateController,
@@ -365,6 +368,7 @@ import { OrganizationProductsModule } from '../products/products.module';
 
     // Signature use cases
     ExtractExistingSignaturesUseCase,
+    ListVersionSignaturesUseCase,
 
     // Tasks
     CleanupTrashTask,
