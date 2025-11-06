@@ -22,6 +22,7 @@ export interface SignedDocumentVersionAttributes {
   originalVersionId: string;
   storageFileId: string;
   documentHash: string;
+  visualDocumentHash: string;
   hashAlgorithm: string;
   signaturesCount: number;
   metadata: Record<string, any> | null;
@@ -53,6 +54,10 @@ export interface SignedDocumentVersionAttributes {
     {
       fields: ['document_hash'],
       name: 'signed_document_versions_hash_idx',
+    },
+    {
+      fields: ['visual_document_hash'],
+      name: 'signed_document_versions_visual_hash_idx',
     },
     {
       fields: ['created_at'],
@@ -104,6 +109,13 @@ export class SignedDocumentVersion extends Model<SignedDocumentVersionAttributes
     field: 'document_hash',
   })
   documentHash!: string;
+
+  @AllowNull(false)
+  @Column({
+    type: DataType.STRING(64),
+    field: 'visual_document_hash',
+  })
+  visualDocumentHash!: string;
 
   @AllowNull(false)
   @Default('SHA-256')

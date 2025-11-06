@@ -1,3 +1,5 @@
+import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
+
 /**
  * Interface for signature providers
  * Allows different signature methods (email/password, ICP Brasil certificates, etc.)
@@ -39,7 +41,9 @@ export interface ISignatureProvider {
   getSignatureMetadata(signature: SignatureInfo): Record<string, unknown>;
 
   /**
-   * Get the authentication method name
+   * Get the authentication method label for display
+   * @param authMethod - The authentication method
+   * @returns Human-readable label
    */
-  getAuthMethodLabel(): string;
+  getAuthMethodLabel(authMethod: SignatureAuthMethod): string;
 }

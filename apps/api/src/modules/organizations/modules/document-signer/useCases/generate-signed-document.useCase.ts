@@ -37,6 +37,7 @@ type Response = {
     originalVersionId: string;
     storageFileId: string;
     documentHash: string;
+    visualDocumentHash: string;
     hashAlgorithm: string;
     signaturesCount: number;
   };
@@ -102,6 +103,7 @@ export class GenerateSignedDocumentUseCase
           originalVersionId: existingSignedDocument.originalVersionId,
           storageFileId: existingSignedDocument.storageFileId,
           documentHash: existingSignedDocument.documentHash,
+          visualDocumentHash: existingSignedDocument.visualDocumentHash,
           hashAlgorithm: existingSignedDocument.hashAlgorithm,
           signaturesCount: existingSignedDocument.signaturesCount,
         },
@@ -220,12 +222,12 @@ export class GenerateSignedDocumentUseCase
         },
       );
 
-    // 6. Calculate SHA-256 hash of the final signed document
-    const documentHash = createHash('sha256')
+    // 6. Calculate SHA-256 hash of the PDF with visual signatures (this will be displayed)
+    const visualDocumentHash = createHash('sha256')
       .update(signedPdfBuffer)
       .digest('hex');
 
-    this.logger.log(`Calculated document hash: ${documentHash}`);
+    this.logger.log(`Calculated visual document hash: ${visualDocumentHash}`);
 
     // 7. Re-render PDF with the actual hash
     const pdfWithVisualSignatures =
@@ -234,7 +236,7 @@ export class GenerateSignedDocumentUseCase
         {
           signatures: signatureInfos,
           provider: this.emailPasswordProvider,
-          documentHash: documentHash,
+          documentHash: visualDocumentHash,
         },
       );
 
@@ -347,6 +349,7 @@ export class GenerateSignedDocumentUseCase
         originalVersionId: signatureRequest.documentVersionId,
         storageFileId: uploadedFile.id,
         documentHash: finalDocumentHash,
+        visualDocumentHash: visualDocumentHash,
         hashAlgorithm: 'sha256',
         signaturesCount: signatureInfos.length,
         metadata: {
@@ -394,6 +397,7 @@ export class GenerateSignedDocumentUseCase
         originalVersionId: signedDocumentVersion.originalVersionId,
         storageFileId: signedDocumentVersion.storageFileId,
         documentHash: signedDocumentVersion.documentHash,
+        visualDocumentHash: signedDocumentVersion.visualDocumentHash,
         hashAlgorithm: signedDocumentVersion.hashAlgorithm,
         signaturesCount: signedDocumentVersion.signaturesCount,
       },

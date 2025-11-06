@@ -41,6 +41,7 @@ export class ListSignedVersionsUseCase {
         originalVersionId: version.originalVersionId,
         storageFileId: version.storageFileId,
         documentHash: version.documentHash,
+        visualDocumentHash: version.visualDocumentHash,
         hashAlgorithm: version.hashAlgorithm,
         signaturesCount: version.signaturesCount,
         metadata: version.metadata,

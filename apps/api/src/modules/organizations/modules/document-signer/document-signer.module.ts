@@ -36,6 +36,8 @@ import { GetDownloadInfoController } from './controllers/get-download-info.contr
 import { RequestDownloadCodeController } from './controllers/request-download-code.controller';
 import { VerifyDownloadCodeController } from './controllers/verify-download-code.controller';
 import { DownloadDocumentFileController } from './controllers/download-document-file.controller';
+import { ValidateDocumentByHashController } from './controllers/validate-document-by-hash.controller';
+import { ValidateDocumentByFileController } from './controllers/validate-document-by-file.controller';
 
 // Use Cases
 import { CreateSignatureRequestUseCase } from './useCases/create-signature-request.useCase';
@@ -55,6 +57,7 @@ import { GetDownloadInfoByTokenUseCase } from './useCases/get-download-info-by-t
 import { RequestDownloadCodeUseCase } from './useCases/request-download-code.useCase';
 import { VerifyDownloadCodeUseCase } from './useCases/verify-download-code.useCase';
 import { GenerateDownloadUrlUseCase } from './useCases/generate-download-url.useCase';
+import { ValidateSignedDocumentUseCase } from './useCases/validate-signed-document.useCase';
 
 // Services
 import { EmailPasswordSignatureProvider } from './services/email-password-signature-provider.service';
@@ -107,6 +110,8 @@ import { SignedDocumentGeneratedConsumer } from './events/signedDocumentGenerate
     RequestDownloadCodeController,
     VerifyDownloadCodeController,
     DownloadDocumentFileController,
+    ValidateDocumentByHashController,
+    ValidateDocumentByFileController,
   ],
   providers: [
     // Use Cases
@@ -127,6 +132,7 @@ import { SignedDocumentGeneratedConsumer } from './events/signedDocumentGenerate
     RequestDownloadCodeUseCase,
     VerifyDownloadCodeUseCase,
     GenerateDownloadUrlUseCase,
+    ValidateSignedDocumentUseCase,
 
     // Services
     EmailPasswordSignatureProvider,

@@ -38,6 +38,50 @@ export class PdfSignatureRendererService {
       if (lineWidth > maxWidth && currentLine) {
         lines.push(currentLine);
         currentLine = word;
+
+        // If a single word is too long, break it by characters
+        const wordWidth = font.widthOfTextAtSize(word, fontSize);
+        if (wordWidth > maxWidth) {
+          const brokenWord = this.breakLongWord(word, maxWidth, fontSize, font);
+          lines.push(...brokenWord.slice(0, -1));
+          currentLine = brokenWord[brokenWord.length - 1];
+        }
+      } else if (lineWidth > maxWidth && !currentLine) {
+        // First word is too long, break it by characters
+        const brokenWord = this.breakLongWord(word, maxWidth, fontSize, font);
+        lines.push(...brokenWord.slice(0, -1));
+        currentLine = brokenWord[brokenWord.length - 1];
+      } else {
+        currentLine = testLine;
+      }
+    }
+
+    if (currentLine) {
+      lines.push(currentLine);
+    }
+
+    return lines;
+  }
+
+  /**
+   * Breaks a long word (like a hash) into multiple lines by characters
+   */
+  private breakLongWord(
+    word: string,
+    maxWidth: number,
+    fontSize: number,
+    font: any,
+  ): string[] {
+    const lines: string[] = [];
+    let currentLine = '';
+
+    for (const char of word) {
+      const testLine = currentLine + char;
+      const lineWidth = font.widthOfTextAtSize(testLine, fontSize);
+
+      if (lineWidth > maxWidth && currentLine) {
+        lines.push(currentLine);
+        currentLine = char;
       } else {
         currentLine = testLine;
       }
@@ -149,30 +193,37 @@ export class PdfSignatureRendererService {
         color: rgb(0.98, 0.98, 0.98),
       });
 
-      // Prepare all text content
+      // Prepare text content
       const signatureLines = options.provider.renderSignatureInfo(signature);
       const headerText = `Assinado por: ${signature.name}`;
-      const allLines = [headerText, ...signatureLines];
+      const hashLabel = 'Hash:';
 
-      // Calculate optimal font size for all content
+      // Calculate available space
       const availableWidth = posWidth - 10; // Padding
       const availableHeight = posHeight - 10; // Padding
 
-      // Break all lines to fit width
-      const wrappedLines: string[] = [];
-      for (const line of allLines) {
+      // Build lines for font size calculation
+      const contentLines = [headerText, ...signatureLines, hashLabel];
+
+      // Break content lines to fit width for estimation
+      const estimateLines: string[] = [];
+      for (const line of contentLines) {
         const broken = this.breakTextIntoLines(
           line,
           availableWidth,
           defaultFontSize,
           font,
         );
-        wrappedLines.push(...broken);
+        estimateLines.push(...broken);
       }
+
+      // Add 2 lines for the hash (32 characters each)
+      estimateLines.push('x'.repeat(32)); // First half of hash
+      estimateLines.push('x'.repeat(32)); // Second half of hash
 
       // Calculate optimal font size
       const { fontSize, lineHeight } = this.calculateOptimalFontSize(
-        wrappedLines,
+        estimateLines,
         availableWidth,
         availableHeight,
         font,
@@ -183,15 +234,15 @@ export class PdfSignatureRendererService {
       // Render content
       let currentY = posY + posHeight - 8; // Start from top with padding
 
-      // Draw header (first line) in bold if possible
-      const headerLines = this.breakTextIntoLines(
+      // Draw header in bold (re-break with final fontSize)
+      const headerBrokenLines = this.breakTextIntoLines(
         headerText,
         availableWidth,
         fontSize,
         fontBold,
       );
 
-      for (const line of headerLines) {
+      for (const line of headerBrokenLines) {
         if (currentY < posY + 5) break;
 
         page.drawText(line, {
@@ -205,19 +256,19 @@ export class PdfSignatureRendererService {
         currentY -= lineHeight;
       }
 
-      // Draw remaining lines
-      for (let i = 1; i < allLines.length; i++) {
+      // Draw signature info lines (re-break with final fontSize)
+      for (const line of signatureLines) {
         const broken = this.breakTextIntoLines(
-          allLines[i],
+          line,
           availableWidth,
           fontSize,
           font,
         );
 
-        for (const line of broken) {
+        for (const brokenLine of broken) {
           if (currentY < posY + 5) break;
 
-          page.drawText(line, {
+          page.drawText(brokenLine, {
             x: posX + 5,
             y: currentY,
             size: fontSize,
@@ -228,6 +279,42 @@ export class PdfSignatureRendererService {
           currentY -= lineHeight;
         }
       }
+
+      // Draw hash label in bold
+      if (currentY >= posY + 5) {
+        page.drawText(hashLabel, {
+          x: posX + 5,
+          y: currentY,
+          size: fontSize,
+          font: fontBold,
+          color: color,
+        });
+        currentY -= lineHeight;
+      }
+
+      // Break hash into 2 lines of 32 characters each
+      const hashLine1 = options.documentHash.substring(0, 32);
+      const hashLine2 = options.documentHash.substring(32, 64);
+
+      // Draw first half of hash
+      page.drawText(hashLine1, {
+        x: posX + 5,
+        y: currentY,
+        size: fontSize,
+        font: font,
+        color: color,
+      });
+      currentY -= lineHeight;
+
+      // Draw second half of hash
+      page.drawText(hashLine2, {
+        x: posX + 5,
+        y: currentY,
+        size: fontSize,
+        font: font,
+        color: color,
+      });
+      currentY -= lineHeight;
     }
 
     // Handle default positioned signatures (footer of all pages)

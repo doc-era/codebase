@@ -3,6 +3,7 @@ import {
   ISignatureProvider,
   SignatureInfo,
 } from './signature-provider.interface';
+import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
 
 /**
  * Signature provider for email/password authentication
@@ -24,7 +25,7 @@ export class EmailPasswordSignatureProvider implements ISignatureProvider {
     return [
       `Assinado por: ${signature.name} (${signature.email})`,
       `Data/Hora: ${formattedDate}`,
-      `Autenticação: ${this.getAuthMethodLabel()}`,
+      `Autenticação: ${this.getAuthMethodLabel(signature.authenticationMethod as SignatureAuthMethod)}`,
     ];
   }
 
@@ -40,7 +41,16 @@ export class EmailPasswordSignatureProvider implements ISignatureProvider {
     };
   }
 
-  public getAuthMethodLabel(): string {
-    return 'Email e Senha';
+  public getAuthMethodLabel(authMethod: SignatureAuthMethod): string {
+    switch (authMethod) {
+      case SignatureAuthMethod.EMAIL_PASSWORD:
+        return 'Email e Senha';
+      case SignatureAuthMethod.CERTIFICATE:
+        return 'Certificado Digital';
+      case SignatureAuthMethod.EXTERNAL_EMAIL_CODE:
+        return 'Código por Email';
+      default:
+        return 'Desconhecido';
+    }
   }
 }

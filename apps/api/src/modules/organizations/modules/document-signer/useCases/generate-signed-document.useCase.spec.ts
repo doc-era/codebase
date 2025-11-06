@@ -246,6 +246,7 @@ describe('GenerateSignedDocumentUseCase', () => {
         originalVersionId: versionId,
         storageFileId: 'new-file-123',
         documentHash: expect.any(String),
+        visualDocumentHash: expect.any(String),
         hashAlgorithm: 'sha256',
         signaturesCount: 2,
       };
@@ -419,10 +420,12 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockEmailPasswordProvider.getSignatureMetadata.mockReturnValue({});
 
       let capturedHash: string = '';
+      let capturedVisualHash: string = '';
       jest
         .spyOn(signedDocumentVersionModel, 'create')
         .mockImplementation(async (data: any) => {
           capturedHash = data.documentHash;
+          capturedVisualHash = data.visualDocumentHash;
           return {
             ...data,
             id: 'version-123',
@@ -434,10 +437,12 @@ describe('GenerateSignedDocumentUseCase', () => {
 
       // Assert
       expect(capturedHash).toMatch(/^[a-f0-9]{64}$/); // SHA-256 hash is 64 hex characters
+      expect(capturedVisualHash).toMatch(/^[a-f0-9]{64}$/); // SHA-256 hash is 64 hex characters
       expect(signedDocumentVersionModel.create).toHaveBeenCalledWith(
         expect.objectContaining({
           hashAlgorithm: 'sha256',
           documentHash: expect.any(String),
+          visualDocumentHash: expect.any(String),
         }),
         expect.any(Object),
       );

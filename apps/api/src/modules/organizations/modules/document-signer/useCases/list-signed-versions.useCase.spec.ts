@@ -97,6 +97,7 @@ describe('ListSignedVersionsUseCase', () => {
         originalVersionId: documentVersion.id,
         storageFileId: signedStorageFile.id,
         documentHash: 'abc123hash',
+        visualDocumentHash: 'xyz789visualhash',
         hashAlgorithm: 'sha256',
         signaturesCount: 1,
         metadata: { test: 'metadata' },
@@ -115,6 +116,7 @@ describe('ListSignedVersionsUseCase', () => {
       expect(result.data[0].originalVersionId).toBe(documentVersion.id);
       expect(result.data[0].storageFileId).toBe(signedStorageFile.id);
       expect(result.data[0].documentHash).toBe('abc123hash');
+      expect(result.data[0].visualDocumentHash).toBe('xyz789visualhash');
       expect(result.data[0].hashAlgorithm).toBe('sha256');
       expect(result.data[0].signaturesCount).toBe(1);
       expect(result.data[0].metadata).toEqual({ test: 'metadata' });
@@ -201,6 +203,7 @@ describe('ListSignedVersionsUseCase', () => {
           originalVersionId: documentVersion.id,
           storageFileId: signedStorageFile.id,
           documentHash: `hash${i}`,
+          visualDocumentHash: `visualhash${i}`,
           hashAlgorithm: 'sha256',
           signaturesCount: 1,
           createdAt: new Date(Date.now() - (2 - i) * 1000), // Different timestamps
