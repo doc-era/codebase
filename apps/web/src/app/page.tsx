@@ -13,6 +13,7 @@ import {
   Search,
   Calendar,
   Shield,
+  ShieldCheck,
   Building2,
   Users,
   HardDrive,
@@ -445,6 +446,21 @@ export default function Home() {
                 >
                   <Play className="mr-2 h-5 w-5" />
                   Ver Demonstração
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="text-lg px-10 h-14"
+                  onClick={() => {
+                    trackCTAClick(
+                      "Verificar Assinatura Digital",
+                      "hero_section"
+                    );
+                    router.push("/validate");
+                  }}
+                >
+                  <ShieldCheck className="mr-2 h-5 w-5" />
+                  Verificar Assinatura Digital
                 </Button>
               </motion.div>
 
