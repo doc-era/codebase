@@ -39,6 +39,7 @@ import {
 } from "@/components/seo/structured-data";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
 import { ContactForm } from "@/components/landing/contact-form";
+import { useCTAButtonClick } from "../hooks/use-cta-button-click";
 
 export default function Home() {
   const router = useRouter();
@@ -98,29 +99,13 @@ export default function Home() {
     };
   }, [products]);
 
-  const handleAccessApp = () => {
-    // Track CTA click
+  const { handleCTAButtonClick } = useCTAButtonClick(() => {
     trackCTAClick("Começar Trial Grátis", "hero_section");
     trackTrialStart();
+  });
 
-    // Check if user is logged in
-    const token = localStorage.getItem("accessToken");
-    const user = localStorage.getItem("user");
-
-    if (token && user) {
-      // Check if user has a current organization saved
-      const currentOrgId = localStorage.getItem("currentOrgId");
-
-      if (currentOrgId) {
-        // Redirect to the current organization
-        router.push(`/dashboard/${currentOrgId}`);
-      } else {
-        // No organization saved, redirect to dashboard (will auto-select first org)
-        router.push("/dashboard");
-      }
-    } else {
-      router.push("/auth/login");
-    }
+  const handleAccessApp = () => {
+    handleCTAButtonClick();
   };
 
   const features = [

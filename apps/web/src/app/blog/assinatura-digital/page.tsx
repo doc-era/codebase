@@ -34,9 +34,11 @@ import {
   Award,
   GitBranch,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StructuredData } from "@/components/seo/structured-data";
 import Link from "next/link";
+import { useCTAButtonClick } from "../../../hooks/use-cta-button-click";
+import { useGoogleAnalytics } from "../../../hooks/use-google-analytics";
 
 // Article Structured Data
 const articleSchema = {
@@ -131,21 +133,20 @@ const faqSchema = {
 export default function AssinaturaDigitalBlog() {
   const router = useRouter();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const { trackCTAClick, trackTrialStart, trackPageView } =
+    useGoogleAnalytics();
+
+  useEffect(() => {
+    trackPageView("Assinatura Digital ICP Brasil - Doc Era");
+  }, []);
+
+  const { handleCTAButtonClick } = useCTAButtonClick(() => {
+    trackCTAClick("Começar Trial Grátis", "assinatura-digital-blog");
+    trackTrialStart();
+  });
 
   const handleStartTrial = () => {
-    const token = localStorage.getItem("accessToken");
-    const user = localStorage.getItem("user");
-
-    if (token && user) {
-      const currentOrgId = localStorage.getItem("currentOrgId");
-      if (currentOrgId) {
-        router.push(`/dashboard/${currentOrgId}`);
-      } else {
-        router.push("/dashboard");
-      }
-    } else {
-      router.push("/auth/login");
-    }
+    handleCTAButtonClick();
   };
 
   const faqItems = [
