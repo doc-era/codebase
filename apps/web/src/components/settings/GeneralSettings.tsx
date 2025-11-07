@@ -46,7 +46,7 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export function GeneralSettings() {
-  const { currentOrganization, setCurrentOrganization } = useOrganization();
+  const { currentOrganization } = useOrganization();
   const [documentValue, setDocumentValue] = useState("");
 
   const updateMutation = useUpdateOrganizationMutation(

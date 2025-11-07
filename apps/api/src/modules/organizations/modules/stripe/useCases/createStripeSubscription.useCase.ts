@@ -105,6 +105,12 @@ export class CreateStripeSubscriptionUseCase
       const stripeCustomer = await this.stripeClient.customers.create({
         email: customerEmail,
         name: organization.name,
+        tax_id_data: [
+          {
+            type: this.getTaxIdType(organization.document),
+            value: organization.document,
+          },
+        ],
         metadata: {
           organizationId: organization.id,
         },
@@ -228,5 +234,29 @@ export class CreateStripeSubscriptionUseCase
       subscription: localSubscription,
       stripeSubscription,
     };
+  }
+
+  /**
+   * Identifica se o documento é CPF ou CNPJ baseado no número de dígitos
+   * CPF: 11 dígitos
+   * CNPJ: 14 dígitos
+   */
+  private getTaxIdType(document: string): 'br_cpf' | 'br_cnpj' {
+    if (!document) {
+      throw new BadRequestException('Documento é obrigatório');
+    }
+
+    // Remove caracteres não numéricos para contar os dígitos
+    const cleanDocument = document.replace(/\D/g, '');
+
+    if (cleanDocument.length === 11) {
+      return 'br_cpf';
+    } else if (cleanDocument.length === 14) {
+      return 'br_cnpj';
+    }
+
+    throw new BadRequestException(
+      'Documento inválido. Deve ser um CPF (11 dígitos) ou CNPJ (14 dígitos)',
+    );
   }
 }

@@ -24,6 +24,10 @@ import { ProcessStripeInvoicePaymentUseCase } from './useCases/processStripeInvo
 import { CancelStripeSubscriptionUseCase } from './useCases/cancelStripeSubscription.useCase';
 import { ReportStorageToStripeUseCase } from './useCases/report-storage-to-stripe.useCase';
 import { ReportOcrPagesToStripeUseCase } from './useCases/reportOcrToStripe.useCase';
+import { ListPaymentMethodsUseCase } from './useCases/listPaymentMethods.useCase';
+import { AddPaymentMethodUseCase } from './useCases/addPaymentMethod.useCase';
+import { SetDefaultPaymentMethodUseCase } from './useCases/setDefaultPaymentMethod.useCase';
+import { RemovePaymentMethodUseCase } from './useCases/removePaymentMethod.useCase';
 
 // Controllers
 import { ListProductsController } from './controllers/listProducts.controlelr';
@@ -31,6 +35,8 @@ import { ActivateSubscriptionController } from './controllers/activateSubscripti
 import { UpdateSubscriptionProductsController } from './controllers/updateSubscriptionProducts.controller';
 import { StripeWebhookController } from './controllers/webhook.controller';
 import { CancelSubscriptionController } from './controllers/cancelSubscription.controller';
+import { PaymentMethodsController } from './controllers/paymentMethods.controller';
+import { ReportDocumentSignedToStripeUseCase } from './useCases/reportDocumentSignedToStripe.useCase';
 
 @Module({
   imports: [
@@ -67,6 +73,11 @@ import { CancelSubscriptionController } from './controllers/cancelSubscription.c
     CancelStripeSubscriptionUseCase,
     ReportStorageToStripeUseCase,
     ReportOcrPagesToStripeUseCase,
+    ListPaymentMethodsUseCase,
+    AddPaymentMethodUseCase,
+    SetDefaultPaymentMethodUseCase,
+    RemovePaymentMethodUseCase,
+    ReportDocumentSignedToStripeUseCase,
   ],
   controllers: [
     ListProductsController,
@@ -74,6 +85,7 @@ import { CancelSubscriptionController } from './controllers/cancelSubscription.c
     UpdateSubscriptionProductsController,
     StripeWebhookController,
     CancelSubscriptionController,
+    PaymentMethodsController,
   ],
   exports: [
     'STRIPE_CLIENT',
@@ -82,6 +94,7 @@ import { CancelSubscriptionController } from './controllers/cancelSubscription.c
     SyncStripeSubscriptionUseCase,
     ReportStorageToStripeUseCase,
     ReportOcrPagesToStripeUseCase,
+    ReportDocumentSignedToStripeUseCase,
   ],
 })
 export class StripeModule {}

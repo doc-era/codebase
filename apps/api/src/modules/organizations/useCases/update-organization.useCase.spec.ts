@@ -342,7 +342,7 @@ describe('UpdateOrganizationUseCase', () => {
 
       const result = await updateOrganizationUseCase.execute(params);
 
-      expect(result.name).toBe(12345);
+      expect(result.name).toBe('12345');
 
       // Verify organization was updated in database
       const updatedOrganization = await organizationModel.findByPk(

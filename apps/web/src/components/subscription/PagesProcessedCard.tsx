@@ -67,7 +67,7 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
     }
 
     return (usedPages / pagesIncluded) * 100;
-  }, [usedPages, pagesIncluded]);
+  }, [usedPages, pagesIncluded, ocrData]);
 
   const overagePages = useMemo(() => {
     if (!usedPages || !pagesIncluded) {

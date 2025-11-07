@@ -21,6 +21,8 @@ export class UpdateOrganizationController {
     return this.updateOrganizationUseCase.execute({
       organizationId: orgId,
       name: dto.name,
+      legalName: dto.legalName,
+      document: dto.document,
     });
   }
 }

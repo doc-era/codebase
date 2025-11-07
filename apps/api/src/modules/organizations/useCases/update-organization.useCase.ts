@@ -70,6 +70,9 @@ export class UpdateOrganizationUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
+    // Reload the organization to get updated values
+    await organization.reload({ transaction });
+
     return {
       id: organization.id,
       name: organization.name,

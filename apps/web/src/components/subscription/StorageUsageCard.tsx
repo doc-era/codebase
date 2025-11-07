@@ -58,7 +58,7 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
     }
 
     return (usedGB / storageIncludedGB) * 100;
-  }, [usedGB, storageIncludedGB]);
+  }, [usedGB, storageIncludedGB, storageData]);
 
   const overageGB = useMemo(() => {
     if (!usedGB || !storageIncludedGB) {
