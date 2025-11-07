@@ -1,19 +1,24 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
 
 type UpdateOrganizationData = {
   name: string;
+  legalName?: string;
+  document?: string;
 };
 
 type UpdateOrganizationResponse = {
   id: string;
   name: string;
+  legalName?: string | null;
+  document?: string | null;
 };
 
 export const useUpdateOrganizationMutation = (orgId: string) => {
   const axios = useAxios();
+  const queryClient = useQueryClient();
 
   return useMutation<UpdateOrganizationResponse, Error, UpdateOrganizationData>(
     {
@@ -22,6 +27,8 @@ export const useUpdateOrganizationMutation = (orgId: string) => {
         return response.data;
       },
       onSuccess: () => {
+        // Invalidate the organizations query to refetch fresh data
+        queryClient.invalidateQueries({ queryKey: ["user", "organizations"] });
         toast.success("Organização atualizada com sucesso!");
       },
       onError: (error: unknown) => {

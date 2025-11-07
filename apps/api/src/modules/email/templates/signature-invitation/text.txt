@@ -16,7 +16,7 @@ PROCESSO SEGURO DE ASSINATURA:
 4. Confirme sua identidade com CPF e assine
 
 LINK PARA ASSINAR:
-{{signLink}}
+{{{signLink}}}
 
 ---
 

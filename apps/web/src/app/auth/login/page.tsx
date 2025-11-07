@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useLoginMutation } from "@/hooks/api/auth/login.mutation";
-import { useOrganization } from "@/contexts/OrganizationContext";
+import { CURRENT_ORG_ID_KEY } from "@/contexts/OrganizationContext";
 import { AuthLogo } from "@/components/auth/AuthLogo";
 import { AuthSidePanel } from "@/components/auth/AuthSidePanel";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
@@ -37,7 +37,6 @@ interface ApiError {
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
-  const { setOrganizations, setCurrentOrganization } = useOrganization();
   const loginMutation = useLoginMutation();
   const {
     trackLoginStart,
@@ -60,13 +59,12 @@ export default function LoginPage() {
     loginMutation.mutate(data, {
       onSuccess: (response) => {
         trackLoginSuccess();
-        // Save organizations to context
-        setOrganizations(response.organizations);
 
         // Redirect to first organization
         if (response.organizations.length > 0) {
           const firstOrg = response.organizations[0];
-          setCurrentOrganization(firstOrg);
+          localStorage.setItem(CURRENT_ORG_ID_KEY, firstOrg.id);
+
           router.push(`/dashboard/${firstOrg.id}`);
         } else {
           // No organizations, redirect to a setup page or dashboard

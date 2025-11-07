@@ -38,8 +38,7 @@ export function DashboardHeader() {
   const handleLogout = () => {
     localStorage.removeItem("accessToken");
     localStorage.removeItem("user");
-    localStorage.removeItem("organizations");
-    localStorage.removeItem("currentOrganization");
+    localStorage.removeItem("currentOrgId");
     router.push("/auth/login");
   };
 

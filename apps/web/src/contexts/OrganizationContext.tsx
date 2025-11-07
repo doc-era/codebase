@@ -6,11 +6,15 @@ import {
   useState,
   useEffect,
   ReactNode,
+  useMemo,
 } from "react";
+import { useUserOrganizationsQuery } from "@/hooks/api/organizations/use-user-organizations.query";
 
-type Organization = {
+export type Organization = {
   id: string;
   name: string;
+  legalName?: string | null;
+  document?: string | null;
   joinedAt: string;
   permissionSets: Array<{
     id: string;
@@ -23,88 +27,77 @@ type OrganizationContextType = {
   organizations: Organization[];
   currentOrganization: Organization | null;
   currentPermissions: string[];
-  setOrganizations: (orgs: Organization[]) => void;
   setCurrentOrganization: (org: Organization | null) => void;
   hasPermission: (permission: string) => boolean;
+  isLoading: boolean;
 };
 
 const OrganizationContext = createContext<OrganizationContextType | undefined>(
   undefined
 );
 
-const ORGANIZATIONS_KEY = "organizations";
-const CURRENT_ORG_KEY = "currentOrganization";
+export const CURRENT_ORG_ID_KEY = "currentOrgId";
 
 export function OrganizationProvider({ children }: { children: ReactNode }) {
-  const [organizations, setOrganizationsState] = useState<Organization[]>([]);
-  const [currentOrganization, setCurrentOrganizationState] =
-    useState<Organization | null>(null);
-  const [currentPermissions, setCurrentPermissions] = useState<string[]>([]);
+  const [currentOrgId, setCurrentOrgId] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Initialize from localStorage on mount
+  // Fetch organizations using React Query
+  const { data: organizations = [], isLoading } = useUserOrganizationsQuery();
+
+  // Initialize currentOrgId from localStorage on mount
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const savedOrgs = localStorage.getItem(ORGANIZATIONS_KEY);
-      const savedCurrentOrg = localStorage.getItem(CURRENT_ORG_KEY);
-
-      if (savedOrgs) {
-        try {
-          const parsedOrgs = JSON.parse(savedOrgs);
-          setOrganizationsState(parsedOrgs);
-        } catch (error) {
-          console.error(
-            "Failed to parse organizations from localStorage",
-            error
-          );
-        }
+      const savedOrgId = localStorage.getItem(CURRENT_ORG_ID_KEY);
+      if (savedOrgId) {
+        setCurrentOrgId(savedOrgId);
       }
-
-      if (savedCurrentOrg) {
-        try {
-          const parsedCurrentOrg = JSON.parse(savedCurrentOrg);
-          setCurrentOrganizationState(parsedCurrentOrg);
-        } catch (error) {
-          console.error(
-            "Failed to parse current organization from localStorage",
-            error
-          );
-        }
-      }
-
       setIsInitialized(true);
     }
   }, []);
 
-  // Update current permissions whenever current organization changes
+  // Auto-select organization if orgId is saved and organizations are loaded
   useEffect(() => {
-    if (currentOrganization) {
-      // Flatten all permissions from all permission sets
-      const permissions = currentOrganization.permissionSets.flatMap(
-        (set) => set.permissions
-      );
-      // Remove duplicates
-      const uniquePermissions = Array.from(new Set(permissions));
-      setCurrentPermissions(uniquePermissions);
-    } else {
-      setCurrentPermissions([]);
+    if (isInitialized && !isLoading && organizations.length > 0) {
+      if (currentOrgId) {
+        // Check if the saved orgId exists in the fetched organizations
+        const orgExists = organizations.some((org) => org.id === currentOrgId);
+        if (!orgExists && organizations.length > 0) {
+          // If saved org doesn't exist, select the first one
+          setCurrentOrgId(organizations[0].id);
+        }
+      } else {
+        // If no orgId is saved, select the first organization
+        setCurrentOrgId(organizations[0].id);
+      }
     }
+  }, [isInitialized, isLoading, organizations, currentOrgId]);
+
+  // Calculate current organization from fetched organizations
+  const currentOrganization = useMemo(() => {
+    if (!currentOrgId || organizations.length === 0) return null;
+    return organizations.find((org) => org.id === currentOrgId) || null;
+  }, [currentOrgId, organizations]);
+
+  // Calculate current permissions
+  const currentPermissions = useMemo(() => {
+    if (!currentOrganization) return [];
+    // Flatten all permissions from all permission sets
+    const permissions = currentOrganization.permissionSets.flatMap(
+      (set) => set.permissions
+    );
+    // Remove duplicates
+    return Array.from(new Set(permissions));
   }, [currentOrganization]);
 
-  const setOrganizations = (orgs: Organization[]) => {
-    setOrganizationsState(orgs);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(ORGANIZATIONS_KEY, JSON.stringify(orgs));
-    }
-  };
-
   const setCurrentOrganization = (org: Organization | null) => {
-    setCurrentOrganizationState(org);
     if (typeof window !== "undefined") {
       if (org) {
-        localStorage.setItem(CURRENT_ORG_KEY, JSON.stringify(org));
+        setCurrentOrgId(org.id);
+        localStorage.setItem(CURRENT_ORG_ID_KEY, org.id);
       } else {
-        localStorage.removeItem(CURRENT_ORG_KEY);
+        setCurrentOrgId(null);
+        localStorage.removeItem(CURRENT_ORG_ID_KEY);
       }
     }
   };
@@ -119,9 +112,9 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
         organizations,
         currentOrganization,
         currentPermissions,
-        setOrganizations,
         setCurrentOrganization,
         hasPermission,
+        isLoading,
       }}
     >
       {isInitialized ? children : null}

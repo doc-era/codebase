@@ -17,6 +17,10 @@ import { ProcessDocumentOcrUseCase } from './useCases/process-document-ocr.useCa
 import { TrackOcrUsageUseCase } from './useCases/track-ocr-usage.useCase';
 import { ParseTextDatesUseCase } from './useCases/parse-text-dates.useCase';
 import { ExtractDocumentDatesUseCase } from './useCases/extract-document-dates.useCase';
+import { CalculateOcrUsageUseCase } from './useCases/calculate-ocr-usage.useCase';
+
+// Controllers
+import { GetOcrUsageController } from './controllers/get-ocr-usage.controller';
 
 // External Modules
 import { StorageModule } from '../../../storage/storage.module';
@@ -26,6 +30,7 @@ import { OrganizationProductsModule } from '../products/products.module';
 import { DocumentContentExtractedPublisher } from './events/documentContentExtracted.publisher';
 import { ExtractRelevantDatesListener } from './events/extractRelevantDates.lisneter';
 import { DocumentSuggestedDateCreatedPublisher } from './events/documentSuggestedDateCreated.publisher';
+import Organization from '../../../../database/models/organization.model';
 
 @Module({
   imports: [
@@ -36,11 +41,13 @@ import { DocumentSuggestedDateCreatedPublisher } from './events/documentSuggeste
       Subscription,
       SuggestedDocumentDate,
       DocumentVersion,
+      Organization,
     ]),
     StorageModule,
     StripeModule,
     forwardRef(() => OrganizationProductsModule),
   ],
+  controllers: [GetOcrUsageController],
   providers: [
     // Services
     TesseractOcrService,
@@ -50,6 +57,7 @@ import { DocumentSuggestedDateCreatedPublisher } from './events/documentSuggeste
     TrackOcrUsageUseCase,
     ParseTextDatesUseCase,
     ExtractDocumentDatesUseCase,
+    CalculateOcrUsageUseCase,
     DocumentContentExtractedPublisher,
     DocumentSuggestedDateCreatedPublisher,
     ExtractDocumentContentListener,
@@ -60,6 +68,7 @@ import { DocumentSuggestedDateCreatedPublisher } from './events/documentSuggeste
     TrackOcrUsageUseCase,
     ParseTextDatesUseCase,
     ExtractDocumentDatesUseCase,
+    CalculateOcrUsageUseCase,
   ],
 })
 export class DocumentIntelligenceModule {}

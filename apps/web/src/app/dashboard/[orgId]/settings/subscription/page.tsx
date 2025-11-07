@@ -8,6 +8,7 @@ import { CancelSubscriptionDialog } from "@/components/stripe/CancelSubscription
 import { CancellationPendingAlert } from "@/components/stripe/CancellationPendingAlert";
 import { ReactivateSubscriptionCard } from "@/components/stripe/ReactivateSubscriptionCard";
 import { StorageUsageCard } from "@/components/subscription/StorageUsageCard";
+import { PagesProcessedCard } from "@/components/subscription/PagesProcessedCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -71,6 +72,7 @@ export default function SubscriptionSettingsPage({ params }: Props) {
   // Determine what to show
   const canCancelSubscription =
     isActive && !hasCancellationPending && hasStripeSubscription;
+
   const shouldShowActivation =
     (isTrial || isCanceled) && !hasStripeSubscription;
   const hasActiveProducts = subscription.products?.length || 0 > 0;
@@ -87,14 +89,23 @@ export default function SubscriptionSettingsPage({ params }: Props) {
       {/* Current Subscription Status */}
       <SubscriptionCard subscription={subscription} />
 
+      {/* Activation Card - Show for trial/canceled with products */}
+      {shouldShowActivation && hasActiveProducts && (
+        <OrganizationPermissionGuard permission="billing.manage">
+          <StripeProvider>
+            <Separator />
+            <ActivateSubscriptionCard orgId={orgId} />
+          </StripeProvider>
+        </OrganizationPermissionGuard>
+      )}
+
       <Separator />
 
-      {/* Storage Usage */}
-      <StorageUsageCard
-        storageIncludedGB={100}
-        overagePricePerGB={0.1}
-        orgId={orgId}
-      />
+      {/* Usage Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr_1fr] gap-4">
+        <StorageUsageCard orgId={orgId} />
+        <PagesProcessedCard orgId={orgId} />
+      </div>
 
       {/* Cenário B: Assinatura Ativa mas Marcada para Cancelar */}
       {hasCancellationPending && (
@@ -118,8 +129,6 @@ export default function SubscriptionSettingsPage({ params }: Props) {
         </OrganizationPermissionGuard>
       )}
 
-      <Separator />
-
       {/* Products Manager - Sempre mostrar */}
       <StripeProductsManager orgId={orgId} />
 
@@ -135,16 +144,6 @@ export default function SubscriptionSettingsPage({ params }: Props) {
             </AlertDescription>
           </Alert>
         </>
-      )}
-
-      {/* Activation Card - Show for trial/canceled with products */}
-      {shouldShowActivation && hasActiveProducts && (
-        <OrganizationPermissionGuard permission="billing.manage">
-          <StripeProvider>
-            <Separator />
-            <ActivateSubscriptionCard orgId={orgId} />
-          </StripeProvider>
-        </OrganizationPermissionGuard>
       )}
 
       {/* Cenário A: Zona de Perigo - Cancelar Assinatura Ativa */}

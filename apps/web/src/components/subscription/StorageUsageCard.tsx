@@ -16,16 +16,10 @@ import { useAvailableProductsQuery } from "../../hooks/api/stripe/use-available-
 import { useMemo } from "react";
 
 interface StorageUsageCardProps {
-  storageIncludedGB?: number; // Base storage included in plan (e.g., 100 GB)
-  overagePricePerGB?: number; // Price per GB over the limit (e.g., 0.10)
   orgId: string;
 }
 
-export function StorageUsageCard({
-  storageIncludedGB = 100,
-  overagePricePerGB = 0.1,
-  orgId,
-}: StorageUsageCardProps) {
+export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
   const { data: products } = useAvailableProductsQuery(orgId);
 
   const defaultProduct = useMemo(() => {
@@ -33,6 +27,115 @@ export function StorageUsageCard({
   }, [products]);
 
   const { data: storageData, isLoading } = useStorageUsageQuery(orgId);
+
+  const storageIncludedGB = useMemo(() => {
+    if (!defaultProduct) {
+      return 0;
+    }
+
+    return defaultProduct.storageMeteredPrice?.tiers?.[0]?.up_to || 100;
+  }, [defaultProduct]);
+
+  const overagePricePerGB = useMemo(() => {
+    if (!defaultProduct) {
+      return 0;
+    }
+
+    return defaultProduct.storageMeteredPrice?.tiers?.[0]?.value || 0;
+  }, [defaultProduct]);
+
+  const usedGB = useMemo(() => {
+    if (!storageData) {
+      return 0;
+    }
+
+    return storageData.storageGB;
+  }, [storageData]);
+
+  const percentageUsed = useMemo(() => {
+    if (!storageData) {
+      return 0;
+    }
+
+    return (usedGB / storageIncludedGB) * 100;
+  }, [usedGB, storageIncludedGB]);
+
+  const overageGB = useMemo(() => {
+    if (!usedGB || !storageIncludedGB) {
+      return 0;
+    }
+
+    return Math.max(0, usedGB - storageIncludedGB);
+  }, [usedGB, storageIncludedGB]);
+
+  const isOverLimit = useMemo(() => {
+    if (!usedGB || !storageIncludedGB) {
+      return false;
+    }
+
+    return usedGB > storageIncludedGB;
+  }, [usedGB, storageIncludedGB]);
+
+  const isNearLimit = useMemo(() => {
+    if (!percentageUsed || !isOverLimit) {
+      return false;
+    }
+
+    return percentageUsed > 80 && !isOverLimit;
+  }, [percentageUsed, isOverLimit]);
+
+  // Calculate estimated cost based on tiers
+  const tiers = useMemo(() => {
+    return defaultProduct?.storageMeteredPrice?.tiers || [];
+  }, [defaultProduct]);
+
+  const estimatedCost = useMemo(() => {
+    if (!isOverLimit || tiers.length === 0) {
+      return 0;
+    }
+
+    let totalCost = 0;
+    let remainingGB = overageGB;
+
+    for (let i = 0; i < tiers.length; i++) {
+      const tier = tiers[i];
+      const tierStart = i === 0 ? storageIncludedGB : tiers[i - 1].up_to || 0;
+      const tierEnd = tier.up_to || Infinity;
+      const pricePerGB = tier.value / 100; // Convert from cents to reais (R$)
+
+      if (usedGB <= tierStart) break;
+
+      const gbInThisTier = Math.min(
+        remainingGB,
+        Math.max(0, Math.min(usedGB, tierEnd) - tierStart)
+      );
+
+      totalCost += gbInThisTier * pricePerGB;
+      remainingGB -= gbInThisTier;
+
+      if (remainingGB <= 0) {
+        break;
+      }
+    }
+
+    return totalCost.toFixed(2);
+  }, [isOverLimit, tiers, usedGB, storageIncludedGB, overageGB]);
+
+  if (!storageData) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <HardDrive className="h-5 w-5" />
+            Uso de Armazenamento
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">Nenhum dado disponível</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -52,60 +155,6 @@ export function StorageUsageCard({
       </Card>
     );
   }
-
-  if (!storageData) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <HardDrive className="h-5 w-5" />
-            Uso de Armazenamento
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">Nenhum dado disponível</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const usedGB = storageData.storageGB;
-  const percentageUsed = (usedGB / storageIncludedGB) * 100;
-  const overageGB = Math.max(0, usedGB - storageIncludedGB);
-  const isOverLimit = usedGB > storageIncludedGB;
-  const isNearLimit = percentageUsed > 80 && !isOverLimit;
-
-  // Calculate estimated cost based on tiers
-  const tiers = defaultProduct?.storageMeteredPrice?.tiers || [];
-  const calculateEstimatedCost = () => {
-    if (!isOverLimit || tiers.length === 0) return 0;
-
-    let totalCost = 0;
-    let remainingGB = overageGB;
-
-    for (let i = 0; i < tiers.length; i++) {
-      const tier = tiers[i];
-      const tierStart = i === 0 ? storageIncludedGB : tiers[i - 1].up_to || 0;
-      const tierEnd = tier.up_to || Infinity;
-      const pricePerGB = tier.value / 100; // Convert from cents to dollars
-
-      if (usedGB <= tierStart) break;
-
-      const gbInThisTier = Math.min(
-        remainingGB,
-        Math.max(0, Math.min(usedGB, tierEnd) - tierStart)
-      );
-
-      totalCost += gbInThisTier * pricePerGB;
-      remainingGB -= gbInThisTier;
-
-      if (remainingGB <= 0) break;
-    }
-
-    return totalCost;
-  };
-
-  const estimatedOverageCost = calculateEstimatedCost();
 
   return (
     <Card>
@@ -163,9 +212,7 @@ export function StorageUsageCard({
               <span className="font-semibold">{overageGB.toFixed(2)} GB</span>.
               <br />
               Custo estimado de excedente este período:{" "}
-              <span className="font-semibold">
-                ${estimatedOverageCost.toFixed(2)}
-              </span>
+              <span className="font-semibold">R$ {estimatedCost}</span>
             </AlertDescription>
           </Alert>
         )}

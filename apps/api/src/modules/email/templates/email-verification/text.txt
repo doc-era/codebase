@@ -2,4 +2,4 @@
 
 Para confirmar o seu cadastro entre no link:
 
-{{confirmationLink}}
+{{{confirmationLink}}}

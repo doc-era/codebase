@@ -3,16 +3,23 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
-import Organization from '../../../database/models/organization.model';
+import Organization, {
+  OrganizationAttributes,
+} from '../../../database/models/organization.model';
+import { cleanDocument } from '../../../shared/validators/document.validator';
 
 type Params = {
   organizationId: string;
   name: string;
+  legalName?: string;
+  document?: string;
 };
 
 type Response = {
   id: string;
   name: string;
+  legalName?: string | null;
+  document?: string | null;
 };
 
 @Injectable()
@@ -33,7 +40,7 @@ export class UpdateOrganizationUseCase implements IUseCase<Params, Response> {
       });
     }
 
-    const { organizationId, name } = params;
+    const { organizationId, name, legalName, document } = params;
 
     // Find organization
     const organization = await this.organizationModel.findOne({
@@ -45,13 +52,29 @@ export class UpdateOrganizationUseCase implements IUseCase<Params, Response> {
       throw new NotFoundException('Organização não encontrada');
     }
 
-    // Update name
-    organization.name = name;
-    await organization.save({ transaction });
+    let updatePayload: Partial<OrganizationAttributes> = {
+      name,
+    };
+
+    if (legalName !== undefined) {
+      updatePayload.legalName = legalName || null;
+    }
+
+    if (document !== undefined) {
+      // Clean document (remove formatting) before saving
+      updatePayload.document = document ? cleanDocument(document) : null;
+    }
+
+    await this.organizationModel.update(updatePayload, {
+      where: { id: organizationId },
+      transaction,
+    });
 
     return {
       id: organization.id,
       name: organization.name,
+      legalName: organization.legalName,
+      document: organization.document,
     };
   }
 }

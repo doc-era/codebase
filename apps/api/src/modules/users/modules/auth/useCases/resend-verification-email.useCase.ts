@@ -69,38 +69,30 @@ export class ResendVerificationEmailUseCase
     const { token: verificationToken } =
       await this.generateRandomTokenUseCase.execute();
     const verificationExpiresAt = new Date();
+
     verificationExpiresAt.setHours(verificationExpiresAt.getHours() + 24); // 24 hours
 
-    // Update user with new token
-    user.emailVerificationToken = verificationToken;
-    user.emailVerificationExpiresAt = verificationExpiresAt;
-    await user.save({ transaction });
+    await this.userModel.update(
+      {
+        emailVerificationToken: verificationToken,
+        emailVerificationExpiresAt: verificationExpiresAt,
+      },
+      { where: { id: user.id }, transaction },
+    );
 
     // Send verification email after commit (don't fail if email fails)
     transaction.afterCommit(async () => {
-      try {
-        const frontendUrl =
-          this.configService.getOrThrow<string>('FRONTEND_URL');
-        const confirmationLink = `${frontendUrl}/auth/confirm-email?token=${verificationToken}`;
+      const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
+      const confirmationLink = `${frontendUrl}/auth/confirm-email?token=${verificationToken}`;
 
-        await this.emailVerificationEmailUseCase.execute({
-          to: user.email,
-          subject: 'Confirme seu email',
-          data: {
-            firstName: user.firstName,
-            confirmationLink,
-          },
-        });
-      } catch (error) {
-        this.logger.error(
-          'Failed to send verification email',
-          error instanceof Error ? error.stack : '',
-          {
-            email: user.email,
-          },
-        );
-        // Don't fail if email fails
-      }
+      await this.emailVerificationEmailUseCase.execute({
+        to: user.email,
+        subject: 'Confirme seu email',
+        data: {
+          firstName: user.firstName,
+          confirmationLink,
+        },
+      });
     });
 
     return {

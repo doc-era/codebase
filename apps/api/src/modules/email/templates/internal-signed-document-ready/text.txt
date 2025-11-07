@@ -7,7 +7,7 @@ O documento "{{documentName}}" da organização "{{organizationName}}" foi assin
 O documento assinado já está disponível para visualização e download na plataforma.
 
 ACESSAR PLATAFORMA:
-{{platformLink}}
+{{{platformLink}}}
 
 🔒 COMO ACESSAR:
 

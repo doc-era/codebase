@@ -4,7 +4,7 @@ Recebemos uma solicitação para redefinir a senha da sua conta.
 
 Clique no link abaixo para criar uma nova senha:
 
-{{resetLink}}
+{{{resetLink}}}
 
 IMPORTANTE: Este link expira em 24 horas.
 

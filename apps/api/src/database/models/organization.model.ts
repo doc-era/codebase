@@ -21,6 +21,8 @@ import Subscription from './subscription.model';
 export interface OrganizationAttributes {
   id: string;
   name: string;
+  legalName?: string | null;
+  document?: string | null;
   isActive: boolean;
   metadata: Record<string, any>;
   storageBytes?: number;
@@ -50,6 +52,19 @@ export class Organization extends Model<OrganizationAttributes> {
     },
   })
   name!: string;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.STRING(200),
+    field: 'legal_name',
+  })
+  legalName?: string | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.STRING(20),
+  })
+  document?: string | null;
 
   @AllowNull(false)
   @Default(true)
