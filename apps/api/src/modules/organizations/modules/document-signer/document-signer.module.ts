@@ -73,6 +73,7 @@ import { SignatureRequestCompletedPublisher } from './events/signatureRequestCom
 import { SignatureRequestCompletedConsumer } from './events/signatureRequestCompleted.consumer';
 import { SignedDocumentGeneratedPublisher } from './events/signedDocumentGenerated.publisher';
 import { SignedDocumentGeneratedConsumer } from './events/signedDocumentGenerated.consumer';
+import { StripeModule } from '../stripe/stripe.module';
 
 @Module({
   imports: [
@@ -92,6 +93,7 @@ import { SignedDocumentGeneratedConsumer } from './events/signedDocumentGenerate
     StorageModule,
     CertificatesModule,
     EmailModule,
+    StripeModule,
   ],
   controllers: [
     CreateSignatureRequestController,

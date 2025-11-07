@@ -16,10 +16,18 @@ type Props = {
 export default function OrganizationLayout({ children, params }: Props) {
   const { orgId } = use(params);
   const router = useRouter();
-  const { organizations, setCurrentOrganization, currentOrganization } =
-    useOrganization();
+  const {
+    isLoading: isOrganizationsLoading,
+    organizations,
+    setCurrentOrganization,
+    currentOrganization,
+  } = useOrganization();
 
   useEffect(() => {
+    if (isOrganizationsLoading) {
+      return;
+    }
+
     if (!organizations || organizations.length === 0) {
       // No organizations loaded, redirect to login
       router.push("/auth/login");
@@ -46,6 +54,7 @@ export default function OrganizationLayout({ children, params }: Props) {
     currentOrganization,
     setCurrentOrganization,
     router,
+    isOrganizationsLoading,
   ]);
 
   // Show loading state while organizations are being set

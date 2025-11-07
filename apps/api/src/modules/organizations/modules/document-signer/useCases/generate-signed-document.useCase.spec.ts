@@ -15,6 +15,7 @@ import { EmailPasswordSignatureProvider } from '../services/email-password-signa
 import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certificates/useCases/get-decrypted-certificate.useCase';
 import { SignedDocumentGeneratedPublisher } from '../events/signedDocumentGenerated.publisher';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
+import { ReportDocumentSignedToStripeUseCase } from '../../stripe/useCases/reportDocumentSignedToStripe.useCase';
 
 describe('GenerateSignedDocumentUseCase', () => {
   let useCase: GenerateSignedDocumentUseCase;
@@ -62,6 +63,10 @@ describe('GenerateSignedDocumentUseCase', () => {
 
   const mockSignedDocumentGeneratedPublisher = {
     publish: jest.fn(),
+    execute: jest.fn(),
+  };
+
+  const mockReportDocumentSignedToStripeUseCase = {
     execute: jest.fn(),
   };
 
@@ -139,6 +144,10 @@ describe('GenerateSignedDocumentUseCase', () => {
         {
           provide: SignedDocumentGeneratedPublisher,
           useValue: mockSignedDocumentGeneratedPublisher,
+        },
+        {
+          provide: ReportDocumentSignedToStripeUseCase,
+          useValue: mockReportDocumentSignedToStripeUseCase,
         },
         {
           provide: Sequelize,

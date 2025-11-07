@@ -108,42 +108,15 @@ export default function Home() {
     const user = localStorage.getItem("user");
 
     if (token && user) {
-      // Check if user has organizations
-      const organizationsStr = localStorage.getItem("organizations");
+      // Check if user has a current organization saved
+      const currentOrgId = localStorage.getItem("currentOrgId");
 
-      if (organizationsStr) {
-        try {
-          const organizations = JSON.parse(organizationsStr);
-
-          if (organizations && organizations.length > 0) {
-            // Check if there's a current organization saved
-            const currentOrgStr = localStorage.getItem("currentOrganization");
-
-            if (currentOrgStr) {
-              try {
-                const currentOrg = JSON.parse(currentOrgStr);
-                // Redirect to the current organization
-                router.push(`/dashboard/${currentOrg.id}`);
-                return;
-              } catch {
-                // If parsing fails, continue to use first organization
-              }
-            }
-
-            // Redirect to the first organization
-            router.push(`/dashboard/${organizations[0].id}`);
-          } else {
-            // No organizations found, redirect to a setup page or login
-            // For now, redirect to login to fetch organizations
-            router.push("/auth/login");
-          }
-        } catch {
-          // If parsing fails, redirect to login
-          router.push("/auth/login");
-        }
+      if (currentOrgId) {
+        // Redirect to the current organization
+        router.push(`/dashboard/${currentOrgId}`);
       } else {
-        // No organizations in storage, redirect to login to fetch them
-        router.push("/auth/login");
+        // No organization saved, redirect to dashboard (will auto-select first org)
+        router.push("/dashboard");
       }
     } else {
       router.push("/auth/login");

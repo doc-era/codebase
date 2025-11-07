@@ -6,7 +6,7 @@ O documento "{{documentName}}" da organização "{{organizationName}}" foi assin
 
 Clique no link abaixo para fazer o download do documento assinado:
 
-{{downloadLink}}
+{{{downloadLink}}}
 
 🔒 PROCESSO SEGURO DE DOWNLOAD:
 

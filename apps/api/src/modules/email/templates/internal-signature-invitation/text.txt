@@ -11,7 +11,7 @@ MENSAGEM DO SOLICITANTE:
 {{/if}}
 Para visualizar e assinar o documento, acesse a plataforma:
 
-{{platformLink}}
+{{{platformLink}}}
 
 🔒 COMO ASSINAR:
 

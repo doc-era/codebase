@@ -33,6 +33,8 @@ type Response = {
   organizations: Array<{
     id: string;
     name: string;
+    legalName: string | null;
+    document: string | null;
     joinedAt: string;
     permissionSets: Array<{
       id: string;
@@ -170,6 +172,8 @@ export class LoginUseCase implements IUseCase<Params, Response> {
     const organizations = members.map((member) => ({
       id: member.organization.id,
       name: member.organization.name,
+      legalName: member.organization.legalName || null,
+      document: member.organization.document || null,
       joinedAt: member.joinedAt.toISOString(),
       permissionSets: member.permissionSets.map((set) => ({
         id: set.id,

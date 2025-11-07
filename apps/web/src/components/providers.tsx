@@ -3,7 +3,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { useState } from "react";
-import { OrganizationProvider } from "@/contexts/OrganizationContext";
 import { HubspotProvider } from "next-hubspot";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -23,11 +22,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <HubspotProvider>
       <QueryClientProvider client={queryClient}>
-        <OrganizationProvider>
-          {children}
+        {children}
 
-          <ReactQueryDevtools initialIsOpen={false} />
-        </OrganizationProvider>
+        <ReactQueryDevtools initialIsOpen={false} />
       </QueryClientProvider>
     </HubspotProvider>
   );

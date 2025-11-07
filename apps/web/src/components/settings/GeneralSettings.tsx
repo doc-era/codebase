@@ -17,18 +17,37 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useUpdateOrganizationMutation } from "@/hooks/api/organizations/use-update-organization.mutation";
+import {
+  isValidDocument,
+  maskDocument,
+  formatDocument,
+} from "@/lib/validators/document";
+import { useState, useEffect } from "react";
 
 const schema = z.object({
   name: z
     .string()
     .min(2, "Nome deve ter pelo menos 2 caracteres")
     .max(100, "Nome deve ter no máximo 100 caracteres"),
+  legalName: z
+    .string()
+    .max(200, "Razão social deve ter no máximo 200 caracteres")
+    .optional()
+    .or(z.literal("")),
+  document: z
+    .string()
+    .refine((val) => !val || isValidDocument(val), {
+      message: "CPF ou CNPJ inválido",
+    })
+    .optional()
+    .or(z.literal("")),
 });
 
 type FormData = z.infer<typeof schema>;
 
 export function GeneralSettings() {
-  const { currentOrganization, setCurrentOrganization } = useOrganization();
+  const { currentOrganization } = useOrganization();
+  const [documentValue, setDocumentValue] = useState("");
 
   const updateMutation = useUpdateOrganizationMutation(
     currentOrganization?.id || ""
@@ -37,25 +56,40 @@ export function GeneralSettings() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isDirty },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: currentOrganization?.name || "",
+      legalName: currentOrganization?.legalName || "",
+      document: "",
     },
   });
 
+  // Initialize document field with formatted value
+  useEffect(() => {
+    if (currentOrganization?.document) {
+      const formatted = formatDocument(currentOrganization.document);
+      setDocumentValue(formatted);
+      setValue("document", formatted);
+    }
+  }, [currentOrganization?.document, setValue]);
+
+  const handleDocumentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const masked = maskDocument(e.target.value);
+    setDocumentValue(masked);
+    setValue("document", masked, { shouldValidate: true, shouldDirty: true });
+  };
+
   const onSubmit = (data: FormData) => {
-    updateMutation.mutate(data, {
-      onSuccess: (response) => {
-        if (currentOrganization) {
-          setCurrentOrganization({
-            ...currentOrganization,
-            name: response.name,
-          });
-        }
-      },
-    });
+    const submitData = {
+      name: data.name,
+      legalName: data.legalName || undefined,
+      document: data.document || undefined,
+    };
+
+    updateMutation.mutate(submitData);
   };
 
   return (
@@ -88,6 +122,42 @@ export function GeneralSettings() {
               {errors.name && (
                 <Alert variant="destructive">
                   <AlertDescription>{errors.name.message}</AlertDescription>
+                </Alert>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="legalName">
+                Razão Social{" "}
+                <span className="text-muted-foreground">(opcional)</span>
+              </Label>
+              <Input
+                id="legalName"
+                placeholder="Razão social da empresa"
+                {...register("legalName")}
+              />
+              {errors.legalName && (
+                <Alert variant="destructive">
+                  <AlertDescription>
+                    {errors.legalName.message}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="document">
+                CPF/CNPJ{" "}
+                <span className="text-muted-foreground">(opcional)</span>
+              </Label>
+              <Input
+                id="document"
+                placeholder="000.000.000-00 ou 00.000.000/0000-00"
+                value={documentValue}
+                onChange={handleDocumentChange}
+                maxLength={18}
+              />
+              {errors.document && (
+                <Alert variant="destructive">
+                  <AlertDescription>{errors.document.message}</AlertDescription>
                 </Alert>
               )}
             </div>

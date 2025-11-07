@@ -80,9 +80,6 @@ export function SubscriptionCard({ subscription }: SubscriptionCardProps) {
                   className="flex items-center justify-between p-2 bg-muted rounded"
                 >
                   <span className="text-sm font-medium">{product.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    Quantidade: {product.SubscriptionProduct.quantity}
-                  </span>
                 </div>
               ))
             ) : (

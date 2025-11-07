@@ -6,7 +6,7 @@ Olá,
 
 Para aceitar o convite e começar a colaborar, acesse o link abaixo:
 
-{{acceptLink}}
+{{{acceptLink}}}
 
 Se você não esperava este convite, pode ignorar este email com segurança.
 

@@ -24,6 +24,7 @@ import { SignatureAuthMethod } from '../../../../../database/models/signature.mo
 import { SignedDocumentGeneratedPublisher } from '../events/signedDocumentGenerated.publisher';
 import User from '../../../../../database/models/user.model';
 import { Sequelize } from 'sequelize-typescript';
+import { ReportDocumentSignedToStripeUseCase } from '../../stripe/useCases/reportDocumentSignedToStripe.useCase';
 
 type Params = {
   signatureRequestId: string;
@@ -54,8 +55,6 @@ export class GenerateSignedDocumentUseCase
     private readonly signatureRequestModel: typeof SignatureRequest,
     @InjectModel(SignedDocumentVersion)
     private readonly signedDocumentVersionModel: typeof SignedDocumentVersion,
-    @InjectModel(DocumentVersion)
-    private readonly documentVersionModel: typeof DocumentVersion,
     @Inject('S3_CLIENT') private readonly s3Client: S3Client,
     private readonly configService: ConfigService,
     private readonly getFileUseCase: GetFileUseCase,
@@ -65,6 +64,7 @@ export class GenerateSignedDocumentUseCase
     private readonly emailPasswordProvider: EmailPasswordSignatureProvider,
     private readonly getDecryptedCertificateUseCase: GetDecryptedCertificateUseCase,
     private readonly signedDocumentGeneratedPublisher: SignedDocumentGeneratedPublisher,
+    private readonly reportDocumentSignedToStripeUseCase: ReportDocumentSignedToStripeUseCase,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -386,6 +386,10 @@ export class GenerateSignedDocumentUseCase
           name: signer.name,
           isExternal: signer.isExternal,
         })),
+      });
+
+      await this.reportDocumentSignedToStripeUseCase.execute({
+        organizationId: signatureRequest.organizationId,
       });
     });
 

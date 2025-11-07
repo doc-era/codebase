@@ -7,7 +7,9 @@ import { ActivateSubscriptionCard } from "@/components/stripe/ActivateSubscripti
 import { CancelSubscriptionDialog } from "@/components/stripe/CancelSubscriptionDialog";
 import { CancellationPendingAlert } from "@/components/stripe/CancellationPendingAlert";
 import { ReactivateSubscriptionCard } from "@/components/stripe/ReactivateSubscriptionCard";
+import { PaymentMethodsManager } from "@/components/stripe/PaymentMethodsManager";
 import { StorageUsageCard } from "@/components/subscription/StorageUsageCard";
+import { PagesProcessedCard } from "@/components/subscription/PagesProcessedCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -18,18 +20,57 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { AlertCircle, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AlertTriangle } from "lucide-react";
 import { StripeProvider } from "../../../../../components/providers/StripeProvider";
 import { OrganizationPermissionGuard } from "../../../../../components/guards/OrganizationPermissionGuard";
-import { use } from "react";
+import { useOrganization } from "@/contexts/OrganizationContext";
+import Link from "next/link";
+import { use, useMemo } from "react";
 
 type Props = {
   params: Promise<{ orgId: string }>;
 };
 export default function SubscriptionSettingsPage({ params }: Props) {
   const { orgId } = use(params);
+  const { currentOrganization } = useOrganization();
 
   const { data: subscription, isLoading } = useSubscriptionQuery(orgId);
+  // Determine subscription states
+  const isActive = useMemo(
+    () => subscription?.status === "active",
+    [subscription]
+  );
+  const isCanceled = useMemo(
+    () => subscription?.status === "canceled",
+    [subscription]
+  );
+  const isTrial = useMemo(
+    () => subscription?.status === "trial",
+    [subscription]
+  );
+  const hasCancellationPending = useMemo(
+    () => isActive && subscription?.canceledAt !== null,
+    [subscription, isActive]
+  );
+  const hasStripeSubscription = useMemo(
+    () =>
+      subscription?.paymentProvider === "stripe" &&
+      subscription?.providerSubscriptionId,
+    [subscription]
+  );
+  const canCancelSubscription = useMemo(
+    () => isActive && !hasCancellationPending && hasStripeSubscription,
+    [isActive, hasCancellationPending, hasStripeSubscription]
+  );
+  const shouldShowActivation = useMemo(
+    () => (isTrial || isCanceled) && !hasStripeSubscription,
+    [isTrial, isCanceled, hasStripeSubscription]
+  );
+  const hasActiveProducts = useMemo(
+    () => subscription?.products?.length || 0 > 0,
+    [subscription]
+  );
 
   if (isLoading) {
     return (
@@ -59,22 +100,6 @@ export default function SubscriptionSettingsPage({ params }: Props) {
     );
   }
 
-  // Determine subscription states
-  const isActive = subscription.status === "active";
-  const isCanceled = subscription.status === "canceled";
-  const isTrial = subscription.status === "trial";
-  const hasCancellationPending = isActive && subscription.canceledAt !== null;
-  const hasStripeSubscription =
-    subscription.paymentProvider === "stripe" &&
-    subscription.providerSubscriptionId;
-
-  // Determine what to show
-  const canCancelSubscription =
-    isActive && !hasCancellationPending && hasStripeSubscription;
-  const shouldShowActivation =
-    (isTrial || isCanceled) && !hasStripeSubscription;
-  const hasActiveProducts = subscription.products?.length || 0 > 0;
-
   return (
     <div className="space-y-6">
       <div>
@@ -87,14 +112,50 @@ export default function SubscriptionSettingsPage({ params }: Props) {
       {/* Current Subscription Status */}
       <SubscriptionCard subscription={subscription} />
 
+      {/* Payment Methods Manager - Show for active subscriptions with Stripe */}
+      {hasStripeSubscription && (
+        <OrganizationPermissionGuard permission="billing.manage">
+          <StripeProvider>
+            <PaymentMethodsManager orgId={orgId} />
+          </StripeProvider>
+        </OrganizationPermissionGuard>
+      )}
+
+      {/* Activation Card - Show for trial/canceled with products */}
+      {shouldShowActivation && hasActiveProducts && (
+        <OrganizationPermissionGuard permission="billing.manage">
+          <Separator />
+          {!currentOrganization?.document ? (
+            <Alert variant="destructive">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Documento da Organização Necessário</AlertTitle>
+              <AlertDescription className="space-y-3">
+                <p>
+                  Para ativar sua assinatura, é necessário configurar o CPF/CNPJ
+                  da organização.
+                </p>
+                <Link href={`/dashboard/${orgId}/settings/general`}>
+                  <Button variant="outline" size="sm">
+                    Configurar Documento
+                  </Button>
+                </Link>
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <StripeProvider>
+              <ActivateSubscriptionCard orgId={orgId} />
+            </StripeProvider>
+          )}
+        </OrganizationPermissionGuard>
+      )}
+
       <Separator />
 
-      {/* Storage Usage */}
-      <StorageUsageCard
-        storageIncludedGB={100}
-        overagePricePerGB={0.1}
-        orgId={orgId}
-      />
+      {/* Usage Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr_1fr] gap-4">
+        <StorageUsageCard orgId={orgId} />
+        <PagesProcessedCard orgId={orgId} />
+      </div>
 
       {/* Cenário B: Assinatura Ativa mas Marcada para Cancelar */}
       {hasCancellationPending && (
@@ -118,34 +179,8 @@ export default function SubscriptionSettingsPage({ params }: Props) {
         </OrganizationPermissionGuard>
       )}
 
-      <Separator />
-
       {/* Products Manager - Sempre mostrar */}
-      <StripeProductsManager orgId={orgId} />
-
-      {/* Warning if no products selected */}
-      {!hasActiveProducts && (
-        <>
-          <Separator />
-          <Alert>
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Nenhum produto selecionado</AlertTitle>
-            <AlertDescription>
-              Selecione pelo menos um produto para ativar sua assinatura.
-            </AlertDescription>
-          </Alert>
-        </>
-      )}
-
-      {/* Activation Card - Show for trial/canceled with products */}
-      {shouldShowActivation && hasActiveProducts && (
-        <OrganizationPermissionGuard permission="billing.manage">
-          <StripeProvider>
-            <Separator />
-            <ActivateSubscriptionCard orgId={orgId} />
-          </StripeProvider>
-        </OrganizationPermissionGuard>
-      )}
+      {hasStripeSubscription && <StripeProductsManager orgId={orgId} />}
 
       {/* Cenário A: Zona de Perigo - Cancelar Assinatura Ativa */}
       {canCancelSubscription && (
