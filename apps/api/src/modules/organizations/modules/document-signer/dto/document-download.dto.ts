@@ -9,18 +9,11 @@ export class RequestDownloadCodeDto {
 }
 
 export class VerifyDownloadCodeDto {
-  @ApiProperty({ description: 'Código de acesso de 6 dígitos enviado por email' })
+  @ApiProperty({
+    description: 'Código de acesso de 6 dígitos enviado por email',
+  })
   @IsNotEmpty()
   @IsString()
   @Length(6, 6)
   code!: string;
 }
-
-
-
-
-
-
-
-
-

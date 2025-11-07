@@ -54,11 +54,3 @@ export const useRequestDownloadCode = ({
     },
   });
 };
-
-
-
-
-
-
-
-

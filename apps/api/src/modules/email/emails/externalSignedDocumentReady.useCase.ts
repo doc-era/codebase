@@ -34,12 +34,3 @@ export class ExternalSignedDocumentReadyEmailUseCase
     });
   }
 }
-
-
-
-
-
-
-
-
-

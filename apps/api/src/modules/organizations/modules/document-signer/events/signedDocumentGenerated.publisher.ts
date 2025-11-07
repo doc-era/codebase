@@ -37,11 +37,3 @@ export class SignedDocumentGeneratedPublisher
     });
   }
 }
-
-
-
-
-
-
-
-

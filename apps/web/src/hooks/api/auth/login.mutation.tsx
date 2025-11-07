@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useAxios } from "../useAxios";
+import { usePublicAxios } from "../usePublicAxios";
 
 type LoginData = {
   email: string;
@@ -29,7 +29,7 @@ type LoginResponse = {
 };
 
 export const useLoginMutation = () => {
-  const axios = useAxios();
+  const axios = usePublicAxios();
 
   return useMutation<LoginResponse, Error, LoginData>({
     mutationFn: async (data: LoginData) => {

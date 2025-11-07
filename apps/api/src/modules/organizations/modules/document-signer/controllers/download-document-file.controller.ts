@@ -18,12 +18,3 @@ export class DownloadDocumentFileController {
     return this.generateDownloadUrlUseCase.execute({ token });
   }
 }
-
-
-
-
-
-
-
-
-

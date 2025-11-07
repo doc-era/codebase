@@ -19,15 +19,9 @@ export class RequestDownloadCodeController {
     @Param('token') token: string,
     @Body() body: RequestDownloadCodeDto,
   ) {
-    return this.requestDownloadCodeUseCase.execute({ token, email: body.email });
+    return this.requestDownloadCodeUseCase.execute({
+      token,
+      email: body.email,
+    });
   }
 }
-
-
-
-
-
-
-
-
-

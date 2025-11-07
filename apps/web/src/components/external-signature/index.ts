@@ -14,4 +14,3 @@ export { SignatureConfirmForm } from "./document/SignatureConfirmForm";
 
 // Types
 export type { SignatureInfo } from "./steps/SignatureInfoStep";
-

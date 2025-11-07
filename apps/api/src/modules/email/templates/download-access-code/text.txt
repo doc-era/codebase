@@ -20,12 +20,3 @@ Este código expira em {{expiresInMinutes}} minutos. Use-o imediatamente para fa
 ---
 
 Se você não solicitou este código, ignore este email.
-
-
-
-
-
-
-
-
-

@@ -28,4 +28,3 @@ export function SignatureViewDocumentStep({
     </div>
   );
 }
-
