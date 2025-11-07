@@ -10,6 +10,10 @@ import { ConfigService } from '@nestjs/config';
 import { SaveFileRecordUseCase } from './saveFileRecord.useCase';
 import { randomUUID } from 'crypto';
 import { Transaction } from 'sequelize';
+import { InjectModel } from '@nestjs/sequelize';
+import { Sequelize } from 'sequelize-typescript';
+import Subscription from '../../../database/models/subscription.model';
+import StorageFile from '../../../database/models/storage-file.model';
 
 export type UploadFileUseCaseParams = {
   file: Express.Multer.File;
@@ -37,6 +41,10 @@ export class UploadFileUseCase
     @Inject('S3_CLIENT') private s3Client: S3Client,
     private configService: ConfigService,
     private saveFileRecordUseCase: SaveFileRecordUseCase,
+    @InjectModel(Subscription)
+    private subscriptionModel: typeof Subscription,
+    @InjectModel(StorageFile)
+    private storageFileModel: typeof StorageFile,
   ) {}
 
   async execute({
@@ -49,6 +57,11 @@ export class UploadFileUseCase
     if (!file) {
       this.logger.error('No file provided');
       throw new BadRequestException('No file provided');
+    }
+
+    // Check storage limit for organizations without active Stripe subscription
+    if (organizationId) {
+      await this.checkStorageLimit(organizationId, file.size);
     }
 
     const bucketName =
@@ -83,5 +96,59 @@ export class UploadFileUseCase
     });
 
     return savedFile;
+  }
+
+  private async checkStorageLimit(
+    organizationId: string,
+    newFileSize: number,
+  ): Promise<void> {
+    const STORAGE_LIMIT_BYTES = 40 * 1024 * 1024 * 1024; // 40GB in bytes
+
+    // Check if organization has an active Stripe subscription
+    const subscription = await this.subscriptionModel.findOne({
+      where: { organizationId },
+      attributes: ['providerSubscriptionId'],
+    });
+
+    // If organization has a Stripe subscription, skip the limit check
+    if (subscription?.providerSubscriptionId) {
+      this.logger.debug(
+        `Organization ${organizationId} has active Stripe subscription, skipping storage limit check`,
+      );
+      return;
+    }
+
+    this.logger.log(
+      `Checking storage limit for organization ${organizationId} without Stripe subscription`,
+    );
+
+    // Calculate current storage for this organization
+    const result = await this.storageFileModel.findOne({
+      attributes: [[Sequelize.fn('SUM', Sequelize.col('size')), 'totalSize']],
+      where: {
+        organizationId,
+      },
+      raw: true,
+    });
+
+    const currentStorageBytes = parseInt((result as any)?.totalSize || '0', 10);
+    const totalStorageBytes = currentStorageBytes + newFileSize;
+    const totalStorageGB = (totalStorageBytes / (1024 * 1024 * 1024)).toFixed(
+      2,
+    );
+
+    this.logger.log(
+      `Organization ${organizationId} current storage: ${(currentStorageBytes / (1024 * 1024 * 1024)).toFixed(2)}GB, new file: ${(newFileSize / (1024 * 1024)).toFixed(2)}MB, total would be: ${totalStorageGB}GB`,
+    );
+
+    // Check if the upload would exceed the limit
+    if (totalStorageBytes > STORAGE_LIMIT_BYTES) {
+      this.logger.warn(
+        `Upload blocked: Organization ${organizationId} would exceed 40GB storage limit (${totalStorageGB}GB)`,
+      );
+      throw new BadRequestException(
+        'Seu período trial atingiu o limite de 40GB. Ative uma assinatura para continuar.',
+      );
+    }
   }
 }
