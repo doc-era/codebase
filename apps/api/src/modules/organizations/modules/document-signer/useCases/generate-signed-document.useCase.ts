@@ -279,7 +279,7 @@ export class GenerateSignedDocumentUseCase
         this.logger.log(
           `Signing PDF with user certificate for ${certSigner.name}`,
         );
-        finalSignedPdfBuffer = await this.pdfDigitalSignature.signPdf(
+        const userSignResult = await this.pdfDigitalSignature.signPdf(
           finalSignedPdfBuffer,
           {
             certificateBuffer: certificateData.certificateBuffer,
@@ -289,14 +289,23 @@ export class GenerateSignedDocumentUseCase
           },
         );
 
+        finalSignedPdfBuffer = userSignResult.signedPdf;
+
         this.logger.log(
-          `✅ Successfully signed with certificate for ${certSigner.name}`,
+          `✅ Successfully signed with certificate for ${certSigner.name} ` +
+            `(revocation checked via ${userSignResult.revocationStatus.method.toUpperCase()})`,
         );
       }
     }
 
-    finalSignedPdfBuffer =
+    // Sign with platform certificate
+    const platformSignResult =
       await this.pdfDigitalSignature.signPdf(finalSignedPdfBuffer);
+    finalSignedPdfBuffer = platformSignResult.signedPdf;
+
+    this.logger.log(
+      `✅ Signed with platform certificate (revocation checked via ${platformSignResult.revocationStatus.method.toUpperCase()})`,
+    );
 
     // 9. Calculate final hash of the digitally signed document
     const finalDocumentHash = createHash('sha256')

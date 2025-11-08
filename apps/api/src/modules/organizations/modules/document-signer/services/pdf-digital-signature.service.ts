@@ -1,10 +1,13 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'node:fs';
 import { P12Signer } from '@signpdf/signer-p12';
 import { plainAddPlaceholder } from '@signpdf/placeholder-plain';
 import SignPdf from '@signpdf/signpdf';
 import { SUBFILTER_ETSI_CADES_DETACHED } from '@signpdf/utils';
+import { CertificateRevocationCheckerService } from './certificate-revocation-checker.service';
+import { RevocationStatus } from '../types/revocation.types';
+
 /**
  * Service for digitally signing PDF documents with a certificate
  * This ensures document integrity, authenticity, and legal validity
@@ -13,7 +16,10 @@ import { SUBFILTER_ETSI_CADES_DETACHED } from '@signpdf/utils';
 export class PdfDigitalSignatureService {
   private readonly logger = new Logger(PdfDigitalSignatureService.name);
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly certificateRevocationChecker: CertificateRevocationCheckerService,
+  ) {}
 
   /**
    * Load platform certificate from base64 string
@@ -72,7 +78,7 @@ export class PdfDigitalSignatureService {
    *
    * @param pdfBuffer - PDF buffer to sign
    * @param certificateData - Optional user certificate (if not provided, uses platform certificate)
-   * @returns Digitally signed PDF buffer
+   * @returns Object with signed PDF buffer and revocation status
    */
   public async signPdf(
     pdfBuffer: Buffer,
@@ -82,7 +88,7 @@ export class PdfDigitalSignatureService {
       signerName?: string;
       signerEmail?: string;
     },
-  ): Promise<Buffer> {
+  ): Promise<{ signedPdf: Buffer; revocationStatus: RevocationStatus }> {
     let certificateBuffer: Buffer;
     let certificatePassword: string;
     let signerName: string;
@@ -129,6 +135,28 @@ export class PdfDigitalSignatureService {
       );
     }
 
+    // NEW: Validate certificate revocation status BEFORE signing
+    this.logger.log('Checking certificate revocation status...');
+    const revocationStatus =
+      await this.certificateRevocationChecker.checkRevocationStatus(
+        certificateBuffer,
+        certificatePassword,
+      );
+
+    if (revocationStatus.isRevoked) {
+      const errorMsg =
+        `Certificado revogado em ${revocationStatus.revocationDate?.toISOString()}. ` +
+        `Razão: ${revocationStatus.revocationReason || 'não especificada'}. ` +
+        `Método de verificação: ${revocationStatus.method.toUpperCase()}`;
+
+      this.logger.error(errorMsg);
+      throw new BadRequestException(errorMsg);
+    }
+
+    this.logger.log(
+      `Certificate is VALID (checked via ${revocationStatus.method.toUpperCase()})`,
+    );
+
     // Create P12 signer with certificate and password
     const signer = new P12Signer(certificateBuffer, {
       passphrase: certificatePassword,
@@ -137,7 +165,7 @@ export class PdfDigitalSignatureService {
     const pdfWithPlaceholder = plainAddPlaceholder({
       pdfBuffer,
       reason: 'Documento assinado digitalmente pela plataforma',
-      location: 'BrasiliaBrazil',
+      location: 'Brasil/Brazil',
       contactInfo: signerEmail,
       name: signerName,
       appName: this.configService.get<string>('PLATFORM_NAME', 'DocEra'),
@@ -145,7 +173,15 @@ export class PdfDigitalSignatureService {
       signingTime: new Date(),
     });
 
-    return SignPdf.sign(pdfWithPlaceholder, signer);
+    const signedPdf = await SignPdf.sign(pdfWithPlaceholder, signer);
+
+    // TODO: Embed revocation info in PDF for PAdES-LTV
+    // This will be implemented in a future step
+
+    return {
+      signedPdf,
+      revocationStatus,
+    };
   }
 
   /**
