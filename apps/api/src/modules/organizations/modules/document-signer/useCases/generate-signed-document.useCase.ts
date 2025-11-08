@@ -27,6 +27,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { ReportDocumentSignedToStripeUseCase } from '../../stripe/useCases/reportDocumentSignedToStripe.useCase';
 import { PadesLtvService } from '../services/pades-ltv.service';
 import { LTVData } from '../types/revocation.types';
+import { SignaturePolicyInfo } from '../types/signature-policy.types';
 
 type Params = {
   signatureRequestId: string;
@@ -259,6 +260,8 @@ export class GenerateSignedDocumentUseCase
 
     // Array to collect LTV data for PAdES-LTV
     const ltvDataArray: LTVData[] = [];
+    // Array to collect signature policy information
+    const signaturePolicies: SignaturePolicyInfo[] = [];
 
     // const pdfDoc = await PDFDocument.load(finalSignedPdfBuffer);
     // let signers: P12Signer[] = [];
@@ -304,9 +307,13 @@ export class GenerateSignedDocumentUseCase
           signatureFieldName: userSignResult.signatureFieldName,
         });
 
+        // Collect signature policy information
+        signaturePolicies.push(userSignResult.signaturePolicy);
+
         this.logger.log(
           `✅ Successfully signed with certificate for ${certSigner.name} ` +
-            `(revocation checked via ${userSignResult.revocationStatus.method.toUpperCase()})`,
+            `(revocation checked via ${userSignResult.revocationStatus.method.toUpperCase()}, ` +
+            `policy: ${userSignResult.signaturePolicy.type})`,
         );
       }
     }
@@ -323,8 +330,12 @@ export class GenerateSignedDocumentUseCase
       signatureFieldName: platformSignResult.signatureFieldName,
     });
 
+    // Collect signature policy information for platform
+    signaturePolicies.push(platformSignResult.signaturePolicy);
+
     this.logger.log(
-      `✅ Signed with platform certificate (revocation checked via ${platformSignResult.revocationStatus.method.toUpperCase()})`,
+      `✅ Signed with platform certificate (revocation checked via ${platformSignResult.revocationStatus.method.toUpperCase()}, ` +
+        `policy: ${platformSignResult.signaturePolicy.type})`,
     );
 
     // 9. Apply PAdES-LTV if enabled
@@ -417,6 +428,13 @@ export class GenerateSignedDocumentUseCase
           originalDocumentHash: createHash('sha256')
             .update(originalPdfBuffer)
             .digest('hex'),
+          signaturePolicies: signaturePolicies.map((policy) => ({
+            type: policy.type,
+            oid: policy.oid,
+            description: policy.description,
+            appliedAt: policy.appliedAt.toISOString(),
+            requirements: policy.requirements,
+          })),
         },
       },
       { transaction },

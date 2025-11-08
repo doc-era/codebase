@@ -1,5 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PDFDocument, PDFDict, PDFName, PDFArray, PDFStream, PDFString } from 'pdf-lib-incremental-save';
+import {
+  PDFDocument,
+  PDFDict,
+  PDFName,
+  PDFArray,
+  PDFString,
+} from 'pdf-lib-incremental-save';
 import { LTVData } from '../types/revocation.types';
 import * as crypto from 'crypto';
 
@@ -150,7 +156,7 @@ export class PadesLtvService {
       // saveIncremental returns only the new changes, not the entire PDF
       this.logger.log('Performing incremental save...');
       const incrementalBytes = await pdfDoc.saveIncremental(snapshot);
-      
+
       // Concatenate original PDF + incremental changes
       // This preserves the byte-exact original content including signatures
       const finalPdfBuffer = Buffer.concat([
@@ -158,11 +164,13 @@ export class PadesLtvService {
         Buffer.from(incrementalBytes),
       ]);
 
-      this.logger.log('✅ Successfully added PAdES-LTV information to PDF using incremental save');
+      this.logger.log(
+        '✅ Successfully added PAdES-LTV information to PDF using incremental save',
+      );
       this.logger.log(`   Original size: ${signedPdfBuffer.length} bytes`);
       this.logger.log(`   Incremental data: ${incrementalBytes.length} bytes`);
       this.logger.log(`   Final size: ${finalPdfBuffer.length} bytes`);
-      
+
       return finalPdfBuffer;
     } catch (error) {
       this.logger.error('Failed to add LTV to PDF', error);
@@ -230,7 +238,9 @@ export class PadesLtvService {
         if (certIndices.length > 0) {
           const certRefsArray = pdfDoc.context.obj(certIndices) as PDFArray;
           vriEntry.set(PDFName.of('Cert'), certRefsArray);
-          this.logger.log(`  - Added ${certIndices.length} certificate reference(s)`);
+          this.logger.log(
+            `  - Added ${certIndices.length} certificate reference(s)`,
+          );
         }
 
         // Add OCSP or CRL reference
@@ -328,4 +338,3 @@ export class PadesLtvService {
     return `${year}${month}${day}${hours}${minutes}${seconds}Z`;
   }
 }
-

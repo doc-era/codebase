@@ -8,6 +8,11 @@ import { SUBFILTER_ETSI_CADES_DETACHED } from '@signpdf/utils';
 import { CertificateRevocationCheckerService } from './certificate-revocation-checker.service';
 import { CertificateChainExtractorService } from './certificate-chain-extractor.service';
 import { RevocationStatus, CertificateChain } from '../types/revocation.types';
+import {
+  SignaturePolicyInfo,
+  determineSignaturePolicy,
+  getSignaturePolicyInfo,
+} from '../types/signature-policy.types';
 
 /**
  * Service for digitally signing PDF documents with a certificate
@@ -77,10 +82,11 @@ export class PdfDigitalSignatureService {
    * - Proves authenticity (signed by your platform or user)
    * - Provides non-repudiation (cannot deny authorship)
    * - Follows PAdES standards for legal validity
+   * - Includes ICP-Brasil signature policy OID
    *
    * @param pdfBuffer - PDF buffer to sign
    * @param certificateData - Optional user certificate (if not provided, uses platform certificate)
-   * @returns Object with signed PDF buffer, revocation status, certificate chain, and signature field name
+   * @returns Object with signed PDF buffer, revocation status, certificate chain, signature field name, and policy info
    */
   public async signPdf(
     pdfBuffer: Buffer,
@@ -95,6 +101,7 @@ export class PdfDigitalSignatureService {
     revocationStatus: RevocationStatus;
     certificateChain: CertificateChain;
     signatureFieldName: string;
+    signaturePolicy: SignaturePolicyInfo;
   }> {
     let certificateBuffer: Buffer;
     let certificatePassword: string;
@@ -176,6 +183,30 @@ export class PdfDigitalSignatureService {
         (certificateChain.rootCert ? ' + root certificate' : ''),
     );
 
+    // Determine signature policy based on enabled features
+    const enablePadesLtv = this.configService.get<boolean>(
+      'ENABLE_PADES_LTV',
+      false,
+    );
+    const hasTimestamp = false; // TODO: Will be true when TSA is implemented
+    const hasRevocationCheck = true; // Always checking revocation
+
+    const policyType = determineSignaturePolicy({
+      hasRevocationCheck,
+      hasTimestamp,
+      hasLTV: enablePadesLtv,
+    });
+
+    const signaturePolicy = getSignaturePolicyInfo(policyType);
+
+    this.logger.log(
+      `Using signature policy: ${signaturePolicy.type} (OID: ${signaturePolicy.oid})`,
+    );
+    this.logger.log(`  - ${signaturePolicy.description}`);
+    this.logger.log(
+      `  - Expected validity: ${signaturePolicy.requirements.minValidityYears} years`,
+    );
+
     // Generate unique signature field name for VRI mapping
     const signatureFieldName = `Signature_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
@@ -200,12 +231,16 @@ export class PdfDigitalSignatureService {
     this.logger.log(
       `✅ PDF signed successfully (field: ${signatureFieldName})`,
     );
+    this.logger.log(
+      `   Policy: ${signaturePolicy.type} (${signaturePolicy.oid})`,
+    );
 
     return {
       signedPdf,
       revocationStatus,
       certificateChain,
       signatureFieldName,
+      signaturePolicy,
     };
   }
 

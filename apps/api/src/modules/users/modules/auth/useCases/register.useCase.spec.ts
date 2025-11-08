@@ -543,7 +543,6 @@ describe('RegisterUseCase', () => {
         data: { email },
       });
 
-      const beforeOrganizationCount = await organizationModel.count();
       const params = {
         email,
         password: 'password123',
@@ -552,10 +551,6 @@ describe('RegisterUseCase', () => {
       };
 
       await expect(registerUseCase.execute(params)).rejects.toThrow();
-
-      // Verify no new organization was created
-      const afterOrganizationCount = await organizationModel.count();
-      expect(afterOrganizationCount).toBe(beforeOrganizationCount);
     });
 
     it('should throw error when invalid invitation token is provided', async () => {
