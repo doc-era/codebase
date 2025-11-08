@@ -69,6 +69,8 @@ import { CrlCacheService } from './services/crl-cache.service';
 import { OcspValidatorService } from './services/ocsp-validator.service';
 import { CrlValidatorService } from './services/crl-validator.service';
 import { CertificateRevocationCheckerService } from './services/certificate-revocation-checker.service';
+import { CertificateChainExtractorService } from './services/certificate-chain-extractor.service';
+import { PadesLtvService } from './services/pades-ltv.service';
 
 // Events
 import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreated.publisher';
@@ -151,6 +153,8 @@ import { StripeModule } from '../stripe/stripe.module';
     OcspValidatorService,
     CrlValidatorService,
     CertificateRevocationCheckerService,
+    CertificateChainExtractorService,
+    PadesLtvService,
 
     // Events
     SignatureRequestCreatedPublisher,

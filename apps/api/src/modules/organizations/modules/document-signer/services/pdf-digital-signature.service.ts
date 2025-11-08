@@ -6,7 +6,8 @@ import { plainAddPlaceholder } from '@signpdf/placeholder-plain';
 import SignPdf from '@signpdf/signpdf';
 import { SUBFILTER_ETSI_CADES_DETACHED } from '@signpdf/utils';
 import { CertificateRevocationCheckerService } from './certificate-revocation-checker.service';
-import { RevocationStatus } from '../types/revocation.types';
+import { CertificateChainExtractorService } from './certificate-chain-extractor.service';
+import { RevocationStatus, CertificateChain } from '../types/revocation.types';
 
 /**
  * Service for digitally signing PDF documents with a certificate
@@ -19,6 +20,7 @@ export class PdfDigitalSignatureService {
   constructor(
     private readonly configService: ConfigService,
     private readonly certificateRevocationChecker: CertificateRevocationCheckerService,
+    private readonly certificateChainExtractor: CertificateChainExtractorService,
   ) {}
 
   /**
@@ -78,7 +80,7 @@ export class PdfDigitalSignatureService {
    *
    * @param pdfBuffer - PDF buffer to sign
    * @param certificateData - Optional user certificate (if not provided, uses platform certificate)
-   * @returns Object with signed PDF buffer and revocation status
+   * @returns Object with signed PDF buffer, revocation status, certificate chain, and signature field name
    */
   public async signPdf(
     pdfBuffer: Buffer,
@@ -88,7 +90,12 @@ export class PdfDigitalSignatureService {
       signerName?: string;
       signerEmail?: string;
     },
-  ): Promise<{ signedPdf: Buffer; revocationStatus: RevocationStatus }> {
+  ): Promise<{
+    signedPdf: Buffer;
+    revocationStatus: RevocationStatus;
+    certificateChain: CertificateChain;
+    signatureFieldName: string;
+  }> {
     let certificateBuffer: Buffer;
     let certificatePassword: string;
     let signerName: string;
@@ -157,6 +164,21 @@ export class PdfDigitalSignatureService {
       `Certificate is VALID (checked via ${revocationStatus.method.toUpperCase()})`,
     );
 
+    // Extract certificate chain for PAdES-LTV
+    this.logger.log('Extracting certificate chain for LTV...');
+    const certificateChain = await this.certificateChainExtractor.extractChain(
+      certificateBuffer,
+      certificatePassword,
+    );
+
+    this.logger.log(
+      `Extracted certificate chain: 1 end-entity + ${certificateChain.intermediateCerts.length} intermediate(s)` +
+        (certificateChain.rootCert ? ' + root certificate' : ''),
+    );
+
+    // Generate unique signature field name for VRI mapping
+    const signatureFieldName = `Signature_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+
     // Create P12 signer with certificate and password
     const signer = new P12Signer(certificateBuffer, {
       passphrase: certificatePassword,
@@ -175,12 +197,15 @@ export class PdfDigitalSignatureService {
 
     const signedPdf = await SignPdf.sign(pdfWithPlaceholder, signer);
 
-    // TODO: Embed revocation info in PDF for PAdES-LTV
-    // This will be implemented in a future step
+    this.logger.log(
+      `✅ PDF signed successfully (field: ${signatureFieldName})`,
+    );
 
     return {
       signedPdf,
       revocationStatus,
+      certificateChain,
+      signatureFieldName,
     };
   }
 

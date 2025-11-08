@@ -34,7 +34,8 @@ export interface OcspValidationResult {
   thisUpdate: Date;
   nextUpdate?: Date;
   responderUrl: string;
-  responseData?: Buffer; // Raw OCSP response for embedding in PDF
+  rawData: Buffer; // Raw OCSP response for embedding in PDF (mandatory for PAdES-LTV)
+  certificateSerialNumber?: string;
 }
 
 /**
@@ -46,8 +47,9 @@ export interface CrlValidationResult {
   revocationReason?: RevocationReason;
   crlUrl: string;
   thisUpdate: Date;
-  nextUpdate?: Date;
-  crlData?: Buffer; // Raw CRL data for embedding in PDF
+  nextUpdate: Date;
+  rawData: Buffer; // Raw CRL data for embedding in PDF (mandatory for PAdES-LTV)
+  certificateSerialNumber: string;
 }
 
 /**
@@ -101,4 +103,24 @@ export interface RevocationCheckConfig {
   enableCrlCache: boolean;
   blockOnFailure: boolean;
   maxRetries: number;
+}
+
+/**
+ * Certificate chain for PAdES-LTV
+ * Contains all certificates needed for long-term validation
+ */
+export interface CertificateChain {
+  endEntityCert: Buffer; // Certificate of the signer (DER format)
+  intermediateCerts: Buffer[]; // Intermediate certificates (DER format)
+  rootCert?: Buffer; // Root certificate (AC Raiz ICP-Brasil) (DER format)
+}
+
+/**
+ * LTV (Long Term Validation) data for embedding in PDF
+ * Contains all information needed to validate a signature in the future
+ */
+export interface LTVData {
+  certificateChain: CertificateChain;
+  revocationStatus: RevocationStatus;
+  signatureFieldName: string;
 }

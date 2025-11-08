@@ -178,7 +178,7 @@ export class CertificateRevocationCheckerService {
           checkedAt: new Date(),
           method: 'ocsp',
           responderUrl: ocspResult.responderUrl,
-          rawData: ocspResult.responseData,
+          rawData: ocspResult.rawData,
           certificateSerialNumber: certInfo.serialNumber,
           issuerName: certInfo.issuerName,
         };
@@ -235,7 +235,7 @@ export class CertificateRevocationCheckerService {
           checkedAt: new Date(),
           method: 'crl',
           crlUrl: crlResult.crlUrl,
-          rawData: crlResult.crlData,
+          rawData: crlResult.rawData,
           certificateSerialNumber: certInfo.serialNumber,
           issuerName: certInfo.issuerName,
         };

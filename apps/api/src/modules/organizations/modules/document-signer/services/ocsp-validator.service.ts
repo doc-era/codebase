@@ -41,6 +41,7 @@ export class OcspValidatorService {
           status: OcspStatus.UNKNOWN,
           thisUpdate: new Date(),
           responderUrl: '',
+          rawData: Buffer.alloc(0), // Empty buffer - no OCSP response available
         };
       }
 
@@ -57,6 +58,7 @@ export class OcspValidatorService {
           status: OcspStatus.UNKNOWN,
           thisUpdate: new Date(),
           responderUrl: ocspUrl,
+          rawData: Buffer.alloc(0), // Empty buffer - no OCSP response available
         };
       }
 
@@ -342,6 +344,7 @@ export class OcspValidatorService {
           status: OcspStatus.UNKNOWN,
           thisUpdate: new Date(),
           responderUrl,
+          rawData: responseBuffer,
         };
       }
 
@@ -360,7 +363,7 @@ export class OcspValidatorService {
         thisUpdate: new Date(),
         nextUpdate: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
         responderUrl,
-        responseData: responseBuffer,
+        rawData: responseBuffer,
       };
     } catch (error) {
       this.logger.error('Failed to parse OCSP response', error);

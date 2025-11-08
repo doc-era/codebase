@@ -158,6 +158,9 @@ export class CrlValidatorService {
     // 5. Check if certificate is revoked
     const revocationInfo = this.isCertificateRevoked(cert, crl);
 
+    // Get certificate serial number for LTV
+    const serialNumber = cert.serialNumber;
+
     return {
       isRevoked: revocationInfo.isRevoked,
       revocationDate: revocationInfo.revocationDate,
@@ -165,7 +168,8 @@ export class CrlValidatorService {
       crlUrl,
       thisUpdate: crl.thisUpdate,
       nextUpdate: crl.nextUpdate,
-      crlData: crlBuffer,
+      rawData: crlBuffer,
+      certificateSerialNumber: serialNumber,
     };
   }
 
