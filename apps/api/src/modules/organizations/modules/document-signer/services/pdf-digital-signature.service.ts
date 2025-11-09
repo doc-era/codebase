@@ -1,10 +1,19 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'node:fs';
 import { P12Signer } from '@signpdf/signer-p12';
 import { plainAddPlaceholder } from '@signpdf/placeholder-plain';
 import SignPdf from '@signpdf/signpdf';
 import { SUBFILTER_ETSI_CADES_DETACHED } from '@signpdf/utils';
+import { CertificateRevocationCheckerService } from './certificate-revocation-checker.service';
+import { CertificateChainExtractorService } from './certificate-chain-extractor.service';
+import { RevocationStatus, CertificateChain } from '../types/revocation.types';
+import {
+  SignaturePolicyInfo,
+  determineSignaturePolicy,
+  getSignaturePolicyInfo,
+} from '../types/signature-policy.types';
+
 /**
  * Service for digitally signing PDF documents with a certificate
  * This ensures document integrity, authenticity, and legal validity
@@ -13,7 +22,11 @@ import { SUBFILTER_ETSI_CADES_DETACHED } from '@signpdf/utils';
 export class PdfDigitalSignatureService {
   private readonly logger = new Logger(PdfDigitalSignatureService.name);
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly certificateRevocationChecker: CertificateRevocationCheckerService,
+    private readonly certificateChainExtractor: CertificateChainExtractorService,
+  ) {}
 
   /**
    * Load platform certificate from base64 string
@@ -69,10 +82,11 @@ export class PdfDigitalSignatureService {
    * - Proves authenticity (signed by your platform or user)
    * - Provides non-repudiation (cannot deny authorship)
    * - Follows PAdES standards for legal validity
+   * - Includes ICP-Brasil signature policy OID
    *
    * @param pdfBuffer - PDF buffer to sign
    * @param certificateData - Optional user certificate (if not provided, uses platform certificate)
-   * @returns Digitally signed PDF buffer
+   * @returns Object with signed PDF buffer, revocation status, certificate chain, signature field name, and policy info
    */
   public async signPdf(
     pdfBuffer: Buffer,
@@ -82,7 +96,13 @@ export class PdfDigitalSignatureService {
       signerName?: string;
       signerEmail?: string;
     },
-  ): Promise<Buffer> {
+  ): Promise<{
+    signedPdf: Buffer;
+    revocationStatus: RevocationStatus;
+    certificateChain: CertificateChain;
+    signatureFieldName: string;
+    signaturePolicy: SignaturePolicyInfo;
+  }> {
     let certificateBuffer: Buffer;
     let certificatePassword: string;
     let signerName: string;
@@ -129,6 +149,67 @@ export class PdfDigitalSignatureService {
       );
     }
 
+    // NEW: Validate certificate revocation status BEFORE signing
+    this.logger.log('Checking certificate revocation status...');
+    const revocationStatus =
+      await this.certificateRevocationChecker.checkRevocationStatus(
+        certificateBuffer,
+        certificatePassword,
+      );
+
+    if (revocationStatus.isRevoked) {
+      const errorMsg =
+        `Certificado revogado em ${revocationStatus.revocationDate?.toISOString()}. ` +
+        `Razão: ${revocationStatus.revocationReason || 'não especificada'}. ` +
+        `Método de verificação: ${revocationStatus.method.toUpperCase()}`;
+
+      this.logger.error(errorMsg);
+      throw new BadRequestException(errorMsg);
+    }
+
+    this.logger.log(
+      `Certificate is VALID (checked via ${revocationStatus.method.toUpperCase()})`,
+    );
+
+    // Extract certificate chain for PAdES-LTV
+    this.logger.log('Extracting certificate chain for LTV...');
+    const certificateChain = await this.certificateChainExtractor.extractChain(
+      certificateBuffer,
+      certificatePassword,
+    );
+
+    this.logger.log(
+      `Extracted certificate chain: 1 end-entity + ${certificateChain.intermediateCerts.length} intermediate(s)` +
+        (certificateChain.rootCert ? ' + root certificate' : ''),
+    );
+
+    // Determine signature policy based on enabled features
+    const enablePadesLtv = this.configService.get<boolean>(
+      'ENABLE_PADES_LTV',
+      false,
+    );
+    const hasTimestamp = false; // TODO: Will be true when TSA is implemented
+    const hasRevocationCheck = true; // Always checking revocation
+
+    const policyType = determineSignaturePolicy({
+      hasRevocationCheck,
+      hasTimestamp,
+      hasLTV: enablePadesLtv,
+    });
+
+    const signaturePolicy = getSignaturePolicyInfo(policyType);
+
+    this.logger.log(
+      `Using signature policy: ${signaturePolicy.type} (OID: ${signaturePolicy.oid})`,
+    );
+    this.logger.log(`  - ${signaturePolicy.description}`);
+    this.logger.log(
+      `  - Expected validity: ${signaturePolicy.requirements.minValidityYears} years`,
+    );
+
+    // Generate unique signature field name for VRI mapping
+    const signatureFieldName = `Signature_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+
     // Create P12 signer with certificate and password
     const signer = new P12Signer(certificateBuffer, {
       passphrase: certificatePassword,
@@ -137,7 +218,7 @@ export class PdfDigitalSignatureService {
     const pdfWithPlaceholder = plainAddPlaceholder({
       pdfBuffer,
       reason: 'Documento assinado digitalmente pela plataforma',
-      location: 'BrasiliaBrazil',
+      location: 'Brasil/Brazil',
       contactInfo: signerEmail,
       name: signerName,
       appName: this.configService.get<string>('PLATFORM_NAME', 'DocEra'),
@@ -145,7 +226,22 @@ export class PdfDigitalSignatureService {
       signingTime: new Date(),
     });
 
-    return SignPdf.sign(pdfWithPlaceholder, signer);
+    const signedPdf = await SignPdf.sign(pdfWithPlaceholder, signer);
+
+    this.logger.log(
+      `✅ PDF signed successfully (field: ${signatureFieldName})`,
+    );
+    this.logger.log(
+      `   Policy: ${signaturePolicy.type} (${signaturePolicy.oid})`,
+    );
+
+    return {
+      signedPdf,
+      revocationStatus,
+      certificateChain,
+      signatureFieldName,
+      signaturePolicy,
+    };
   }
 
   /**

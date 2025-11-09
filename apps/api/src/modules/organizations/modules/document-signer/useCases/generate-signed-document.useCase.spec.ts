@@ -16,6 +16,8 @@ import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certif
 import { SignedDocumentGeneratedPublisher } from '../events/signedDocumentGenerated.publisher';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import { ReportDocumentSignedToStripeUseCase } from '../../stripe/useCases/reportDocumentSignedToStripe.useCase';
+import { PadesLtvService } from '../services/pades-ltv.service';
+import { SignaturePolicyType } from '../types/signature-policy.types';
 
 describe('GenerateSignedDocumentUseCase', () => {
   let useCase: GenerateSignedDocumentUseCase;
@@ -32,6 +34,12 @@ describe('GenerateSignedDocumentUseCase', () => {
 
   const mockConfigService = {
     getOrThrow: jest.fn().mockReturnValue('test-bucket'),
+    get: jest.fn((key: string, defaultValue?: any) => {
+      if (key === 'ENABLE_PADES_LTV') {
+        return false; // Default to false for tests
+      }
+      return defaultValue;
+    }),
   };
 
   const mockGetFileUseCase = {
@@ -68,6 +76,10 @@ describe('GenerateSignedDocumentUseCase', () => {
 
   const mockReportDocumentSignedToStripeUseCase = {
     execute: jest.fn(),
+  };
+
+  const mockPadesLtvService = {
+    addLtvToPdf: jest.fn(),
   };
 
   const mockTransaction = {
@@ -150,6 +162,10 @@ describe('GenerateSignedDocumentUseCase', () => {
           useValue: mockReportDocumentSignedToStripeUseCase,
         },
         {
+          provide: PadesLtvService,
+          useValue: mockPadesLtvService,
+        },
+        {
           provide: Sequelize,
           useValue: mockSequelize,
         },
@@ -228,6 +244,37 @@ describe('GenerateSignedDocumentUseCase', () => {
     const mockOriginalPdf = Buffer.from('original-pdf-content');
     const mockSignedPdf = Buffer.from('signed-pdf-content');
 
+    // Helper to create mock signPdf result
+    const createMockSignPdfResult = (pdfBuffer: Buffer = mockSignedPdf) => ({
+      signedPdf: pdfBuffer,
+      revocationStatus: {
+        isRevoked: false,
+        method: 'ocsp' as const,
+        checkedAt: new Date(),
+        responderUrl: 'http://ocsp.example.com',
+        rawData: Buffer.from('ocsp-response'),
+      },
+      certificateChain: {
+        endEntityCert: Buffer.from('end-entity-cert'),
+        intermediateCerts: [Buffer.from('intermediate-cert')],
+        rootCert: Buffer.from('root-cert'),
+      },
+      signatureFieldName: `Signature_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+      signaturePolicy: {
+        type: SignaturePolicyType.PA_AD_RB,
+        oid: '2.16.76.1.7.1.1.1',
+        description: 'Política de Assinatura Digital com Referências Básicas',
+        appliedAt: new Date(),
+        requirements: {
+          certificate: true,
+          revocationCheck: false,
+          timestamp: false,
+          ltv: false,
+          minValidityYears: 1,
+        },
+      },
+    });
+
     it('should generate signed document successfully', async () => {
       // Arrange
       jest
@@ -237,7 +284,9 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
         mockSignedPdf,
       );
-      mockPdfDigitalSignature.signPdf.mockResolvedValue(mockSignedPdf);
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(
+        createMockSignPdfResult(),
+      );
       mockS3Client.send.mockResolvedValue({});
       mockSaveFileRecordUseCase.execute.mockResolvedValue({
         id: 'new-file-123',
@@ -353,7 +402,9 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
         mockSignedPdf,
       );
-      mockPdfDigitalSignature.signPdf.mockResolvedValue(mockSignedPdf);
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(
+        createMockSignPdfResult(),
+      );
       mockS3Client.send.mockResolvedValue({});
       mockSaveFileRecordUseCase.execute.mockResolvedValue({
         id: 'new-file-123',
@@ -392,7 +443,9 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
         mockSignedPdf,
       );
-      mockPdfDigitalSignature.signPdf.mockResolvedValue(mockSignedPdf);
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(
+        createMockSignPdfResult(),
+      );
       mockS3Client.send.mockResolvedValue({});
       mockSaveFileRecordUseCase.execute.mockResolvedValue({
         id: 'new-file-123',
@@ -421,7 +474,9 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
         mockSignedPdf,
       );
-      mockPdfDigitalSignature.signPdf.mockResolvedValue(mockSignedPdf);
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(
+        createMockSignPdfResult(),
+      );
       mockS3Client.send.mockResolvedValue({});
       mockSaveFileRecordUseCase.execute.mockResolvedValue({
         id: 'new-file-123',
@@ -466,7 +521,9 @@ describe('GenerateSignedDocumentUseCase', () => {
       mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
         mockSignedPdf,
       );
-      mockPdfDigitalSignature.signPdf.mockResolvedValue(mockSignedPdf);
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(
+        createMockSignPdfResult(),
+      );
       mockS3Client.send.mockResolvedValue({});
       mockSaveFileRecordUseCase.execute.mockResolvedValue({
         id: 'new-file-123',

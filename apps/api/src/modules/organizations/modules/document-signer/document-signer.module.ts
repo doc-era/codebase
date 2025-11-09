@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
+import { HttpModule } from '@nestjs/axios';
 
 // Shared
 import { SharedModule } from '../../../../shared/shared.module';
@@ -64,6 +65,12 @@ import { EmailPasswordSignatureProvider } from './services/email-password-signat
 import { PdfSignatureRendererService } from './services/pdf-signature-renderer.service';
 import { PdfDigitalSignatureService } from './services/pdf-digital-signature.service';
 import { PdfSignatureExtractorService } from './services/pdf-signature-extractor.service';
+import { CrlCacheService } from './services/crl-cache.service';
+import { OcspValidatorService } from './services/ocsp-validator.service';
+import { CrlValidatorService } from './services/crl-validator.service';
+import { CertificateRevocationCheckerService } from './services/certificate-revocation-checker.service';
+import { CertificateChainExtractorService } from './services/certificate-chain-extractor.service';
+import { PadesLtvService } from './services/pades-ltv.service';
 
 // Events
 import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreated.publisher';
@@ -89,6 +96,7 @@ import { StripeModule } from '../stripe/stripe.module';
       OrganizationMember,
       StorageFile,
     ]),
+    HttpModule,
     SharedModule,
     StorageModule,
     CertificatesModule,
@@ -141,6 +149,12 @@ import { StripeModule } from '../stripe/stripe.module';
     PdfSignatureRendererService,
     PdfDigitalSignatureService,
     PdfSignatureExtractorService,
+    CrlCacheService,
+    OcspValidatorService,
+    CrlValidatorService,
+    CertificateRevocationCheckerService,
+    CertificateChainExtractorService,
+    PadesLtvService,
 
     // Events
     SignatureRequestCreatedPublisher,

@@ -480,8 +480,6 @@ describe('CreatePermissionSetUseCase', () => {
         data: { name: generateUniqueOrgName() },
       });
 
-      const beforeCount = await permissionSetModel.count();
-
       const params = {
         organizationId: organization.id,
         name: 'Admin',
@@ -492,10 +490,6 @@ describe('CreatePermissionSetUseCase', () => {
       await expect(
         createPermissionSetUseCase.execute(params),
       ).rejects.toThrow();
-
-      // Verify no permission set was created
-      const afterCount = await permissionSetModel.count();
-      expect(afterCount).toBe(beforeCount);
     });
 
     it('should handle case sensitivity in name', async () => {

@@ -25,6 +25,9 @@ import { SignedDocumentGeneratedPublisher } from '../events/signedDocumentGenera
 import User from '../../../../../database/models/user.model';
 import { Sequelize } from 'sequelize-typescript';
 import { ReportDocumentSignedToStripeUseCase } from '../../stripe/useCases/reportDocumentSignedToStripe.useCase';
+import { PadesLtvService } from '../services/pades-ltv.service';
+import { LTVData } from '../types/revocation.types';
+import { SignaturePolicyInfo } from '../types/signature-policy.types';
 
 type Params = {
   signatureRequestId: string;
@@ -65,6 +68,7 @@ export class GenerateSignedDocumentUseCase
     private readonly getDecryptedCertificateUseCase: GetDecryptedCertificateUseCase,
     private readonly signedDocumentGeneratedPublisher: SignedDocumentGeneratedPublisher,
     private readonly reportDocumentSignedToStripeUseCase: ReportDocumentSignedToStripeUseCase,
+    private readonly padesLtvService: PadesLtvService,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -254,6 +258,11 @@ export class GenerateSignedDocumentUseCase
 
     let finalSignedPdfBuffer: Buffer = pdfWithVisualSignatures;
 
+    // Array to collect LTV data for PAdES-LTV
+    const ltvDataArray: LTVData[] = [];
+    // Array to collect signature policy information
+    const signaturePolicies: SignaturePolicyInfo[] = [];
+
     // const pdfDoc = await PDFDocument.load(finalSignedPdfBuffer);
     // let signers: P12Signer[] = [];
 
@@ -279,7 +288,7 @@ export class GenerateSignedDocumentUseCase
         this.logger.log(
           `Signing PDF with user certificate for ${certSigner.name}`,
         );
-        finalSignedPdfBuffer = await this.pdfDigitalSignature.signPdf(
+        const userSignResult = await this.pdfDigitalSignature.signPdf(
           finalSignedPdfBuffer,
           {
             certificateBuffer: certificateData.certificateBuffer,
@@ -289,16 +298,75 @@ export class GenerateSignedDocumentUseCase
           },
         );
 
+        finalSignedPdfBuffer = userSignResult.signedPdf;
+
+        // Collect LTV data for this signature
+        ltvDataArray.push({
+          certificateChain: userSignResult.certificateChain,
+          revocationStatus: userSignResult.revocationStatus,
+          signatureFieldName: userSignResult.signatureFieldName,
+        });
+
+        // Collect signature policy information
+        signaturePolicies.push(userSignResult.signaturePolicy);
+
         this.logger.log(
-          `✅ Successfully signed with certificate for ${certSigner.name}`,
+          `✅ Successfully signed with certificate for ${certSigner.name} ` +
+            `(revocation checked via ${userSignResult.revocationStatus.method.toUpperCase()}, ` +
+            `policy: ${userSignResult.signaturePolicy.type})`,
         );
       }
     }
 
-    finalSignedPdfBuffer =
+    // Sign with platform certificate
+    const platformSignResult =
       await this.pdfDigitalSignature.signPdf(finalSignedPdfBuffer);
+    finalSignedPdfBuffer = platformSignResult.signedPdf;
 
-    // 9. Calculate final hash of the digitally signed document
+    // Collect LTV data for platform signature
+    ltvDataArray.push({
+      certificateChain: platformSignResult.certificateChain,
+      revocationStatus: platformSignResult.revocationStatus,
+      signatureFieldName: platformSignResult.signatureFieldName,
+    });
+
+    // Collect signature policy information for platform
+    signaturePolicies.push(platformSignResult.signaturePolicy);
+
+    this.logger.log(
+      `✅ Signed with platform certificate (revocation checked via ${platformSignResult.revocationStatus.method.toUpperCase()}, ` +
+        `policy: ${platformSignResult.signaturePolicy.type})`,
+    );
+
+    // 9. Apply PAdES-LTV if enabled
+    const enablePadesLtv = this.configService.get<boolean>(
+      'ENABLE_PADES_LTV',
+      false,
+    );
+
+    if (enablePadesLtv && ltvDataArray.length > 0) {
+      this.logger.log(
+        `Applying PAdES-LTV to PDF with ${ltvDataArray.length} signature(s)`,
+      );
+
+      try {
+        finalSignedPdfBuffer = await this.padesLtvService.addLtvToPdf(
+          finalSignedPdfBuffer,
+          ltvDataArray,
+        );
+        this.logger.log('✅ PAdES-LTV information added successfully');
+      } catch (error) {
+        this.logger.error('Failed to add PAdES-LTV information', error);
+        // Continue without LTV - not critical for basic signature validity
+        this.logger.warn('Continuing without LTV information');
+      }
+    } else {
+      if (!enablePadesLtv) {
+        this.logger.log('PAdES-LTV is disabled (ENABLE_PADES_LTV=false)');
+      }
+    }
+
+    // 10. Calculate final hash of the digitally signed document
     const finalDocumentHash = createHash('sha256')
       .update(finalSignedPdfBuffer)
       .digest('hex');
@@ -360,6 +428,13 @@ export class GenerateSignedDocumentUseCase
           originalDocumentHash: createHash('sha256')
             .update(originalPdfBuffer)
             .digest('hex'),
+          signaturePolicies: signaturePolicies.map((policy) => ({
+            type: policy.type,
+            oid: policy.oid,
+            description: policy.description,
+            appliedAt: policy.appliedAt.toISOString(),
+            requirements: policy.requirements,
+          })),
         },
       },
       { transaction },
