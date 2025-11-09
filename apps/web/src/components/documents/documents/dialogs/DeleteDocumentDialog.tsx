@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Loader2, AlertTriangle, FileText } from "lucide-react";
 import {
   Dialog,
@@ -56,7 +56,9 @@ export function DeleteDocumentDialog({
     }
   }, [open]);
 
-  const isConfirmationValid = confirmationText === document.name;
+  const isConfirmationValid = useMemo(() => {
+    return confirmationText?.trim() === "Deletar";
+  }, [confirmationText]);
 
   const handleDelete = () => {
     if (isConfirmationValid) {
@@ -149,14 +151,14 @@ export function DeleteDocumentDialog({
           {/* Confirmation Input */}
           <div className="space-y-2">
             <Label htmlFor="confirmation">
-              Para confirmar, digite o nome do documento:{" "}
-              <span className="font-mono font-bold">{document.name}</span>
+              Para confirmar, digite:{" "}
+              <span className="font-mono font-bold">Deletar</span>
             </Label>
             <Input
               id="confirmation"
               value={confirmationText}
               onChange={(e) => setConfirmationText(e.target.value)}
-              placeholder={document.name}
+              placeholder="Deletar"
               disabled={deleteMutation.isPending || isLoadingStats}
               className={
                 confirmationText && !isConfirmationValid
@@ -166,7 +168,7 @@ export function DeleteDocumentDialog({
             />
             {confirmationText && !isConfirmationValid && (
               <p className="text-sm text-destructive">
-                O nome não corresponde. Digite exatamente: {document.name}
+                Digite exatamente: Deletar
               </p>
             )}
           </div>

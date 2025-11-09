@@ -59,7 +59,6 @@ export function SignatureRequestCard({
     organizationId,
     requestId: request.id,
   });
-  console.log(request);
 
   const canCancel = canCancelRequest(request, currentUserId);
   const signCheck = canSignRequest(request, currentUserId);
