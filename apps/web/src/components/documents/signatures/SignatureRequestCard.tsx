@@ -35,6 +35,7 @@ import {
 } from "@/lib/signatureUtils";
 import { useCancelSignatureRequestMutation } from "@/hooks/api/signatures/use-cancel-signature-request.mutation";
 import { SignDocumentDialog } from "./SignDocumentDialog";
+import { SignatureProgressTimeline } from "./SignatureProgressTimeline";
 import { toast } from "sonner";
 
 interface SignatureRequestCardProps {
@@ -58,10 +59,10 @@ export function SignatureRequestCard({
     organizationId,
     requestId: request.id,
   });
+  console.log(request);
 
   const canCancel = canCancelRequest(request, currentUserId);
   const signCheck = canSignRequest(request, currentUserId);
-  const progress = `${request.signedCount}/${request.signersCount}`;
 
   const handleCancel = async () => {
     if (!cancelReason.trim()) {
@@ -153,10 +154,13 @@ export function SignatureRequestCard({
             </span>
           </div>
 
-          {/* Progress */}
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Progresso:</span>
-            <span className="font-medium">{progress} assinaram</span>
+          {/* Signature Progress Timeline */}
+          <div>
+            <p className="text-sm text-muted-foreground mb-3">Assinantes:</p>
+            <SignatureProgressTimeline
+              signers={request.signers}
+              flowType={request.flowType}
+            />
           </div>
 
           {/* Completion */}
