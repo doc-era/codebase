@@ -364,6 +364,23 @@ export default function Home() {
                 </h1>
               </header>
 
+              {/* CTA Buttons */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.6 }}
+                className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-8"
+              >
+                <Button
+                  size="lg"
+                  className="text-lg px-10 h-14 group"
+                  onClick={handleAccessApp}
+                >
+                  Accesso o App
+                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </motion.div>
+
               {/* Description */}
               <motion.p
                 initial={{ opacity: 0 }}
