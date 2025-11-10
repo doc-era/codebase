@@ -267,6 +267,8 @@ export class GenerateSignedDocumentUseCase
           signatures: signatureInfos,
           provider: this.emailPasswordProvider,
           documentHash: tempHash,
+          signatureRequestCreatedAt: signatureRequest.createdAt,
+          frontendUrl: this.configService.get<string>('FRONTEND_URL'),
         },
       );
 
@@ -285,6 +287,8 @@ export class GenerateSignedDocumentUseCase
           signatures: signatureInfos,
           provider: this.emailPasswordProvider,
           documentHash: visualDocumentHash,
+          signatureRequestCreatedAt: signatureRequest.createdAt,
+          frontendUrl: this.configService.get<string>('FRONTEND_URL'),
         },
       );
 

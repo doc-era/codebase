@@ -9,6 +9,8 @@ export interface SignatureRenderOptions {
   signatures: SignatureInfo[];
   provider: ISignatureProvider;
   documentHash: string;
+  signatureRequestCreatedAt: Date;
+  frontendUrl: string;
 }
 
 /**
@@ -133,6 +135,336 @@ export class PdfSignatureRendererService {
   }
 
   /**
+   * Add validation page to PDF document with complete signature information
+   * @param pdfDoc - PDF document
+   * @param options - Signature render options
+   */
+  private async addValidationPage(
+    pdfDoc: PDFDocument,
+    options: SignatureRenderOptions,
+  ): Promise<void> {
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+    // Add new page at the end
+    let page = pdfDoc.addPage();
+    const { width, height } = page.getSize();
+
+    // Colors
+    const darkGray = rgb(0.3, 0.3, 0.3); // #4D4D4D
+    const lightGray = rgb(0.7, 0.7, 0.7); // #B3B3B3
+    const veryLightGray = rgb(0.95, 0.95, 0.95); // Background for sections
+
+    // Layout constants
+    const margin = 50;
+    const lineHeight = 14;
+    const sectionSpacing = 20;
+    let currentY = height - margin;
+
+    // ========== SECTION 1: HEADER ==========
+    // Logo/System Name
+    page.drawText('Doc Era', {
+      x: margin,
+      y: currentY,
+      size: 24,
+      font: fontBold,
+      color: darkGray,
+    });
+    currentY -= 35;
+
+    // Title
+    page.drawText('Documento Assinado Digitalmente', {
+      x: margin,
+      y: currentY,
+      size: 16,
+      font: fontBold,
+      color: darkGray,
+    });
+    currentY -= 25;
+
+    // Validation URL
+    const validationUrl = `${options.frontendUrl}/validate`;
+    page.drawText(`Para validar este documento, acesse: ${validationUrl}`, {
+      x: margin,
+      y: currentY,
+      size: 10,
+      font: font,
+      color: darkGray,
+    });
+    currentY -= 30;
+
+    // Separator line
+    page.drawLine({
+      start: { x: margin, y: currentY },
+      end: { x: width - margin, y: currentY },
+      thickness: 1,
+      color: lightGray,
+    });
+    currentY -= sectionSpacing;
+
+    // ========== SECTION 2: REQUEST INFORMATION ==========
+    page.drawText('Informações da Solicitação', {
+      x: margin,
+      y: currentY,
+      size: 12,
+      font: fontBold,
+      color: darkGray,
+    });
+    currentY -= lineHeight + 5;
+
+    // Format request creation date
+    const createdAtFormatted = this.formatDate(
+      options.signatureRequestCreatedAt,
+    );
+
+    page.drawText(`Data de Criação: ${createdAtFormatted}`, {
+      x: margin + 10,
+      y: currentY,
+      size: 10,
+      font: font,
+      color: darkGray,
+    });
+    currentY -= lineHeight;
+
+    page.drawText(`Total de Assinantes: ${options.signatures.length}`, {
+      x: margin + 10,
+      y: currentY,
+      size: 10,
+      font: font,
+      color: darkGray,
+    });
+    currentY -= lineHeight + 5;
+
+    // Document Hash
+    page.drawText(`Hash do Documento (SHA-256):`, {
+      x: margin + 10,
+      y: currentY,
+      size: 10,
+      font: fontBold,
+      color: darkGray,
+    });
+    currentY -= lineHeight;
+
+    page.drawText(options.documentHash, {
+      x: margin + 10,
+      y: currentY,
+      size: 9,
+      font: font,
+      color: darkGray,
+    });
+    currentY -= lineHeight - 2;
+
+    // Separator line
+    page.drawLine({
+      start: { x: margin, y: currentY },
+      end: { x: width - margin, y: currentY },
+      thickness: 1,
+      color: lightGray,
+    });
+    currentY -= sectionSpacing;
+
+    // ========== SECTION 3: SIGNERS LIST ==========
+    page.drawText('Lista de Assinantes', {
+      x: margin,
+      y: currentY,
+      size: 12,
+      font: fontBold,
+      color: darkGray,
+    });
+    currentY -= lineHeight + 10;
+
+    for (let i = 0; i < options.signatures.length; i++) {
+      const signature = options.signatures[i];
+
+      // Check if we need a new page
+      if (currentY < 150) {
+        page = pdfDoc.addPage();
+        currentY = height - margin;
+      }
+
+      // Signer box background
+      page.drawRectangle({
+        x: margin,
+        y: currentY - 75,
+        width: width - 2 * margin,
+        height: 80,
+        color: veryLightGray,
+        borderColor: lightGray,
+        borderWidth: 0.5,
+      });
+
+      // Signer number
+      page.drawText(`Assinante ${i + 1}`, {
+        x: margin + 10,
+        y: currentY - 5,
+        size: 11,
+        font: fontBold,
+        color: darkGray,
+      });
+      currentY -= lineHeight + 3;
+
+      // Name
+      page.drawText(`Nome: ${signature.name}`, {
+        x: margin + 10,
+        y: currentY,
+        size: 10,
+        font: font,
+        color: darkGray,
+      });
+      currentY -= lineHeight;
+
+      // Email
+      page.drawText(`Email: ${signature.email}`, {
+        x: margin + 10,
+        y: currentY,
+        size: 10,
+        font: font,
+        color: darkGray,
+      });
+      currentY -= lineHeight;
+
+      // Authentication method
+      const authLabel = options.provider.getAuthMethodLabel(
+        signature.authenticationMethod as any,
+      );
+      page.drawText(`Método de Autenticação: ${authLabel}`, {
+        x: margin + 10,
+        y: currentY,
+        size: 10,
+        font: font,
+        color: darkGray,
+      });
+      currentY -= lineHeight;
+
+      // IP Address
+      const ipAddress =
+        (signature.additionalInfo?.ipAddress as string) || 'Não disponível';
+      page.drawText(`IP: ${ipAddress}`, {
+        x: margin + 10,
+        y: currentY,
+        size: 10,
+        font: font,
+        color: darkGray,
+      });
+      currentY -= lineHeight;
+
+      // Signed at
+      const signedAtFormatted = this.formatDate(signature.signedAt);
+
+      page.drawText(`Data/Hora da Assinatura: ${signedAtFormatted}`, {
+        x: margin + 10,
+        y: currentY,
+        size: 10,
+        font: font,
+        color: darkGray,
+      });
+      currentY -= 25; // Extra spacing between signers
+    }
+
+    currentY -= 10;
+
+    // Separator line
+    page.drawLine({
+      start: { x: margin, y: currentY },
+      end: { x: width - margin, y: currentY },
+      thickness: 1,
+      color: lightGray,
+    });
+    currentY -= sectionSpacing;
+
+    // ========== SECTION 4: SIGNATURE HISTORY/LOGS ==========
+    page.drawText('Histórico de Assinatura', {
+      x: margin,
+      y: currentY,
+      size: 12,
+      font: fontBold,
+      color: darkGray,
+    });
+    currentY -= lineHeight + 10;
+
+    // Create timeline of events
+    interface TimelineEvent {
+      date: Date;
+      description: string;
+    }
+
+    const timeline: TimelineEvent[] = [];
+
+    // Add request creation event
+    timeline.push({
+      date: options.signatureRequestCreatedAt,
+      description: 'Solicitação de assinatura criada',
+    });
+
+    // Add signature events
+    for (const signature of options.signatures) {
+      timeline.push({
+        date: signature.signedAt,
+        description: `${signature.name} (${signature.email}) assinou o documento`,
+      });
+    }
+
+    // Sort timeline chronologically
+    timeline.sort((a, b) => a.date.getTime() - b.date.getTime());
+
+    // Render timeline
+    for (const event of timeline) {
+      // Check if we need a new page
+      if (currentY < 100) {
+        page = pdfDoc.addPage();
+        currentY = height - margin;
+      }
+
+      const eventDateFormatted = this.formatDate(event.date);
+
+      // Event time
+      page.drawText(`• ${eventDateFormatted}`, {
+        x: margin + 10,
+        y: currentY,
+        size: 10,
+        font: fontBold,
+        color: darkGray,
+      });
+      currentY -= lineHeight;
+
+      // Event description
+      page.drawText(`  ${event.description}`, {
+        x: margin + 10,
+        y: currentY,
+        size: 10,
+        font: font,
+        color: darkGray,
+      });
+      currentY -= lineHeight + 5;
+    }
+
+    // Footer note
+    currentY -= 10;
+    page.drawText(
+      'Este documento foi assinado digitalmente e possui validade jurídica.',
+      {
+        x: margin,
+        y: currentY,
+        size: 9,
+        font: fontBold,
+        color: darkGray,
+      },
+    );
+  }
+
+  private formatDate(date: Date): string {
+    return date.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      timeZone: 'America/Sao_Paulo',
+    });
+  }
+
+  /**
    * Add visual signatures to PDF document
    * @param pdfBuffer - Original PDF buffer
    * @param options - Signature render options
@@ -153,16 +485,8 @@ export class PdfSignatureRendererService {
     const margin = 10;
     const color = rgb(0.3, 0.3, 0.3);
 
-    // Separate signatures by positioning mode
-    const customPositionSignatures = options.signatures.filter(
-      (sig) => sig.position,
-    );
-    const defaultPositionSignatures = options.signatures.filter(
-      (sig) => !sig.position,
-    );
-
     // Handle custom positioned signatures
-    for (const signature of customPositionSignatures) {
+    for (const signature of options.signatures) {
       if (!signature.position) continue;
 
       // Ensure position values are numbers (convert from string if necessary)
@@ -196,14 +520,13 @@ export class PdfSignatureRendererService {
       // Prepare text content
       const signatureLines = options.provider.renderSignatureInfo(signature);
       const headerText = `Assinado por: ${signature.name}`;
-      const hashLabel = 'Hash:';
 
       // Calculate available space
       const availableWidth = posWidth - 10; // Padding
       const availableHeight = posHeight - 10; // Padding
 
       // Build lines for font size calculation
-      const contentLines = [headerText, ...signatureLines, hashLabel];
+      const contentLines = [headerText, ...signatureLines];
 
       // Break content lines to fit width for estimation
       const estimateLines: string[] = [];
@@ -216,10 +539,6 @@ export class PdfSignatureRendererService {
         );
         estimateLines.push(...broken);
       }
-
-      // Add 2 lines for the hash (32 characters each)
-      estimateLines.push('x'.repeat(32)); // First half of hash
-      estimateLines.push('x'.repeat(32)); // Second half of hash
 
       // Calculate optimal font size
       const { fontSize, lineHeight } = this.calculateOptimalFontSize(
@@ -279,124 +598,10 @@ export class PdfSignatureRendererService {
           currentY -= lineHeight;
         }
       }
-
-      // Draw hash label in bold
-      if (currentY >= posY + 5) {
-        page.drawText(hashLabel, {
-          x: posX + 5,
-          y: currentY,
-          size: fontSize,
-          font: fontBold,
-          color: color,
-        });
-        currentY -= lineHeight;
-      }
-
-      // Break hash into 2 lines of 32 characters each
-      const hashLine1 = options.documentHash.substring(0, 32);
-      const hashLine2 = options.documentHash.substring(32, 64);
-
-      // Draw first half of hash
-      page.drawText(hashLine1, {
-        x: posX + 5,
-        y: currentY,
-        size: fontSize,
-        font: font,
-        color: color,
-      });
-      currentY -= lineHeight;
-
-      // Draw second half of hash
-      page.drawText(hashLine2, {
-        x: posX + 5,
-        y: currentY,
-        size: fontSize,
-        font: font,
-        color: color,
-      });
-      currentY -= lineHeight;
     }
 
-    // Handle default positioned signatures (footer of all pages)
-    if (defaultPositionSignatures.length > 0) {
-      // Calculate total height needed for default signatures
-      const linesPerSignature =
-        defaultPositionSignatures.reduce((max, sig) => {
-          const lines = options.provider.renderSignatureInfo(sig);
-          return Math.max(max, lines.length);
-        }, 0) + 1; // +1 for spacing
-
-      const totalHeight =
-        linesPerSignature *
-          defaultLineHeight *
-          defaultPositionSignatures.length +
-        20;
-
-      // Add hash at the bottom of each page
-      const hashText = `Hash do documento (SHA-256): ${options.documentHash}`;
-
-      // Add signatures to each page
-      for (const page of pages) {
-        const { width } = page.getSize();
-        let currentY = margin + 5;
-
-        // Draw separator line
-        page.drawLine({
-          start: { x: margin, y: totalHeight + margin },
-          end: { x: width - margin, y: totalHeight + margin },
-          thickness: 0.5,
-          color: rgb(0.7, 0.7, 0.7),
-        });
-
-        // Draw hash
-        page.drawText(hashText, {
-          x: margin,
-          y: currentY,
-          size: defaultFontSize - 1,
-          font: font,
-          color: color,
-        });
-
-        currentY += defaultLineHeight + 5;
-
-        // Draw each signature
-        for (let i = 0; i < defaultPositionSignatures.length; i++) {
-          const signature = defaultPositionSignatures[i];
-          const signatureLines =
-            options.provider.renderSignatureInfo(signature);
-
-          // Draw signature header
-          page.drawText(
-            `Assinatura ${i + 1} de ${defaultPositionSignatures.length}:`,
-            {
-              x: margin,
-              y: currentY,
-              size: defaultFontSize,
-              font: fontBold,
-              color: color,
-            },
-          );
-
-          currentY += defaultLineHeight;
-
-          // Draw signature details
-          for (const line of signatureLines) {
-            page.drawText(line, {
-              x: margin + 10,
-              y: currentY,
-              size: defaultFontSize,
-              font: font,
-              color: color,
-            });
-
-            currentY += defaultLineHeight;
-          }
-
-          // Add spacing between signatures
-          currentY += 3;
-        }
-      }
-    }
+    // Add validation page with complete signature information
+    await this.addValidationPage(pdfDoc, options);
 
     // Save and return the modified PDF
     // Use options that ensure compatibility with digital signature libraries
