@@ -10,7 +10,10 @@ import { CreateSignatureRequestDialog } from "./CreateSignatureRequestDialog";
 import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
 import { useSignatureRequestsQuery } from "@/hooks/api/signatures/use-signature-requests.query";
 import { useSignedDocumentVersionsQuery } from "@/hooks/api/signatures/use-signed-document-versions.query";
-import { SignatureRequestStatus } from "@/types/signature";
+import {
+  SignatureRequestStatus,
+  SignedDocumentVersion,
+} from "@/types/signature";
 
 interface DocumentVersion {
   id: string;
@@ -54,13 +57,16 @@ export function SignatureRequestsSection({
       documentId,
     });
 
-  const requests = data?.data || [];
-  const signedVersions = signedVersionsData?.data || [];
+  const requests = useMemo(() => data?.data || [], [data]);
+  const signedVersions = useMemo(
+    () => signedVersionsData?.data || [],
+    [signedVersionsData]
+  );
 
   // Create a mapping of signatureRequestId to SignedDocumentVersion
   const signedVersionsMap = useMemo(() => {
     const map = new Map();
-    signedVersions.forEach((version: any) => {
+    signedVersions.forEach((version: SignedDocumentVersion) => {
       map.set(version.signatureRequestId, version);
     });
     return map;

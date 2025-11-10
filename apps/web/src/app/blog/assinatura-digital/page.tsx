@@ -138,6 +138,7 @@ export default function AssinaturaDigitalBlog() {
 
   useEffect(() => {
     trackPageView("Assinatura Digital ICP Brasil - Doc Era");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const { handleCTAButtonClick } = useCTAButtonClick(() => {
