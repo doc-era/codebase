@@ -40,6 +40,23 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
     'termina',
     'conclusão',
     'concluir',
+    'vigência',
+    'dias',
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
+    'mes',
+    'mês',
+    'meses',
   ];
 
   public async execute(params: Params): Promise<Response> {
