@@ -6,6 +6,7 @@ import { DocumentSignedPublisherParams } from './documentSigned.publisher';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
 import { Document } from '../../../../../database/models/document.model';
+import Organization from '../../../../../database/models/organization.model';
 import User from '../../../../../database/models/user.model';
 import { SignatureInvitationEmailUseCase } from '../../../../email/emails/signatureInvitation.useCase';
 import { InternalSignatureInvitationEmailUseCase } from '../../../../email/emails/internalSignatureInvitation.useCase';
@@ -54,6 +55,10 @@ export class DocumentSignedConsumer {
             {
               model: User,
               as: 'requestedBy',
+            },
+            {
+              model: Organization,
+              as: 'organization',
             },
           ],
         },
@@ -121,6 +126,9 @@ export class DocumentSignedConsumer {
         .filter(Boolean)
         .join(' ');
 
+      const organizationName =
+        signatureRequest.organization?.name || signatureRequest.document.name;
+
       if (nextSigner.isExternal) {
         // External user: send public signing link with code verification
         const signLink = `${frontendUrl}/sign/${nextSigner.accessToken}`;
@@ -131,7 +139,7 @@ export class DocumentSignedConsumer {
           data: {
             signerName: nextSigner.name,
             requesterName,
-            organizationName: signatureRequest.document.name, // TODO: Get actual org name
+            organizationName,
             documentName: signatureRequest.document.name,
             message: signatureRequest.message || undefined,
             signLink,
@@ -151,7 +159,7 @@ export class DocumentSignedConsumer {
           data: {
             signerName: nextSigner.name,
             requesterName,
-            organizationName: signatureRequest.document.name, // TODO: Get actual org name
+            organizationName,
             documentName: signatureRequest.document.name,
             message: signatureRequest.message || undefined,
             platformLink,

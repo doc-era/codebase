@@ -18,6 +18,7 @@ import { SignatureAccessCode } from '../../../../database/models/signature-acces
 import Document from '../../../../database/models/document.model';
 import DocumentVersion from '../../../../database/models/document-version.model';
 import User from '../../../../database/models/user.model';
+import Organization from '../../../../database/models/organization.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
 import StorageFile from '../../../../database/models/storage-file.model';
 
@@ -97,6 +98,7 @@ import { StripeModule } from '../stripe/stripe.module';
       Document,
       DocumentVersion,
       User,
+      Organization,
       OrganizationMember,
       StorageFile,
     ]),

@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/sequelize';
 import { SIGNATURE_EXCHANGE } from '../../../../events/exchanges';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
+import Organization from '../../../../../database/models/organization.model';
 import { InternalSignedDocumentReadyEmailUseCase } from '../../../../email/emails/internalSignedDocumentReady.useCase';
 import { ExternalSignedDocumentReadyEmailUseCase } from '../../../../email/emails/externalSignedDocumentReady.useCase';
 import { SignedDocumentGeneratedPublisherParams } from './signedDocumentGenerated.publisher';
@@ -19,6 +20,8 @@ export class SignedDocumentGeneratedConsumer {
   constructor(
     @InjectModel(SignatureRequestSigner)
     private readonly signerModel: typeof SignatureRequestSigner,
+    @InjectModel(Organization)
+    private readonly organizationModel: typeof Organization,
     private readonly internalSignedDocumentReadyEmailUseCase: InternalSignedDocumentReadyEmailUseCase,
     private readonly externalSignedDocumentReadyEmailUseCase: ExternalSignedDocumentReadyEmailUseCase,
     private readonly configService: ConfigService,
@@ -41,6 +44,12 @@ export class SignedDocumentGeneratedConsumer {
         this.configService.get<string>('FRONTEND_URL') ||
         'http://localhost:3000';
 
+      // Fetch organization name
+      const organization = await this.organizationModel.findByPk(
+        event.organizationId,
+      );
+      const organizationName = organization?.name || event.documentName;
+
       // Send email to each signer
       for (const signerData of event.signers) {
         try {
@@ -61,7 +70,7 @@ export class SignedDocumentGeneratedConsumer {
               data: {
                 signerName: signerData.name,
                 documentName: event.documentName,
-                organizationName: event.documentName, // TODO: Get actual org name from event or DB
+                organizationName,
                 downloadLink,
               },
             });
@@ -79,7 +88,7 @@ export class SignedDocumentGeneratedConsumer {
               data: {
                 signerName: signerData.name,
                 documentName: event.documentName,
-                organizationName: event.documentName, // TODO: Get actual org name from event or DB
+                organizationName,
                 platformLink,
               },
             });
@@ -109,9 +118,3 @@ export class SignedDocumentGeneratedConsumer {
     }
   }
 }
-
-
-
-
-
-

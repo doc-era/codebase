@@ -8,6 +8,7 @@ import { SignatureInvitationEmailUseCase } from '../../../../email/emails/signat
 import { InternalSignatureInvitationEmailUseCase } from '../../../../email/emails/internalSignatureInvitation.useCase';
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
 import { Document } from '../../../../../database/models/document.model';
+import Organization from '../../../../../database/models/organization.model';
 import User from '../../../../../database/models/user.model';
 import { ConfigService } from '@nestjs/config';
 
@@ -57,6 +58,10 @@ export class SignatureRequestCreatedConsumer {
               model: User,
               as: 'requestedBy',
             },
+            {
+              model: Organization,
+              as: 'organization',
+            },
           ],
         },
       );
@@ -104,6 +109,10 @@ export class SignatureRequestCreatedConsumer {
             .filter(Boolean)
             .join(' ');
 
+          const organizationName =
+            signatureRequest.organization?.name ||
+            signatureRequest.document.name;
+
           if (signerData.isExternal) {
             // External user: send public signing link with code verification
             const signLink = `${frontendUrl}/sign/${signerData.accessToken}`;
@@ -114,7 +123,7 @@ export class SignatureRequestCreatedConsumer {
               data: {
                 signerName: signerData.name,
                 requesterName,
-                organizationName: signatureRequest.document.name, // TODO: Get actual org name
+                organizationName,
                 documentName: signatureRequest.document.name,
                 message: signatureRequest.message || undefined,
                 signLink,
@@ -134,7 +143,7 @@ export class SignatureRequestCreatedConsumer {
               data: {
                 signerName: signerData.name,
                 requesterName,
-                organizationName: signatureRequest.document.name, // TODO: Get actual org name
+                organizationName,
                 documentName: signatureRequest.document.name,
                 message: signatureRequest.message || undefined,
                 platformLink,
