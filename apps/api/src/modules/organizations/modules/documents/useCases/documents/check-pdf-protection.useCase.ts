@@ -167,4 +167,3 @@ export class CheckPdfProtectionUseCase implements IUseCase<Params, Response> {
     }
   }
 }
-

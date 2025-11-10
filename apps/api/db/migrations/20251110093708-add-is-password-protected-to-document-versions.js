@@ -4,12 +4,16 @@
 module.exports = {
   async up(queryInterface, Sequelize) {
     // Add is_password_protected column to document_versions table
-    await queryInterface.addColumn('document_versions', 'is_password_protected', {
-      type: Sequelize.BOOLEAN,
-      allowNull: true,
-      defaultValue: false,
-      comment: 'Indicates if the PDF document is password-protected',
-    });
+    await queryInterface.addColumn(
+      'document_versions',
+      'is_password_protected',
+      {
+        type: Sequelize.BOOLEAN,
+        allowNull: true,
+        defaultValue: false,
+        comment: 'Indicates if the PDF document is password-protected',
+      },
+    );
 
     // Add index for faster queries on protected documents
     await queryInterface.addIndex(
@@ -35,4 +39,3 @@ module.exports = {
     );
   },
 };
-
