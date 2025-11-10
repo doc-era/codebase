@@ -72,7 +72,7 @@ export class CheckPdfProtectionUseCase implements IUseCase<Params, Response> {
         `pdf-protection-check-${documentVersionId}${fileExtension}`,
       );
 
-      this.logger.log(`Downloading file to: ${tempFilePath}`);
+      this.logger.debug(`Downloading file to: ${tempFilePath}`);
       const fileBuffer = await this.getFileUseCase.execute({
         key: storageFile.key,
       });
@@ -97,7 +97,7 @@ export class CheckPdfProtectionUseCase implements IUseCase<Params, Response> {
           `Document version ${documentVersionId} is password-protected`,
         );
       } else {
-        this.logger.log(
+        this.logger.debug(
           `Document version ${documentVersionId} is not password-protected`,
         );
       }
@@ -112,7 +112,7 @@ export class CheckPdfProtectionUseCase implements IUseCase<Params, Response> {
       if (tempFilePath && fs.existsSync(tempFilePath)) {
         try {
           fs.unlinkSync(tempFilePath);
-          this.logger.log(`Cleaned up temp file: ${tempFilePath}`);
+          this.logger.debug(`Cleaned up temp file: ${tempFilePath}`);
         } catch (cleanupError) {
           this.logger.error(
             `Failed to clean up temp file: ${cleanupError.message}`,
@@ -146,7 +146,7 @@ export class CheckPdfProtectionUseCase implements IUseCase<Params, Response> {
           errorMessage.includes('protected')
         ) {
           // PDF is encrypted
-          this.logger.log(`PDF is encrypted: ${loadError.message}`);
+          this.logger.debug(`PDF is encrypted: ${loadError.message}`);
           return true;
         }
 

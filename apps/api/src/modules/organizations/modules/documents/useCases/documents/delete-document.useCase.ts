@@ -105,7 +105,7 @@ export class DeleteDocumentUseCase implements IUseCase<Params, Response> {
       throw new ForbiddenException('Membro da organização não encontrado');
     }
 
-    this.logger.log(
+    this.logger.debug(
       `Moving document ${documentId} to trash with ${document.versions.length} versions`,
     );
 
@@ -127,7 +127,7 @@ export class DeleteDocumentUseCase implements IUseCase<Params, Response> {
       { where: { documentId, deletedAt: null }, transaction },
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Successfully moved document ${documentId} and ${document.versions.length} versions to trash`,
     );
   }

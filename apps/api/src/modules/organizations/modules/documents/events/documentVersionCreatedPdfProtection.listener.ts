@@ -43,7 +43,7 @@ export class DocumentVersionCreatedPdfProtectionListener
 
     // Only process PDF files
     if (mimeType !== 'application/pdf') {
-      this.logger.log(
+      this.logger.debug(
         `Skipping PDF protection check - file is not a PDF (${mimeType})`,
       );
       return;
@@ -55,7 +55,7 @@ export class DocumentVersionCreatedPdfProtectionListener
         storageFileId,
       });
 
-      this.logger.log(
+      this.logger.debug(
         `Successfully checked PDF protection for document version ${documentVersionId}`,
       );
     } catch (error) {
@@ -68,4 +68,3 @@ export class DocumentVersionCreatedPdfProtectionListener
     }
   }
 }
-

@@ -176,7 +176,7 @@ export class ExecuteExternalSignatureUseCase
       { transaction },
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Signature created for signer ${signer.id} on request ${signer.signatureRequest.id}`,
     );
 
@@ -207,7 +207,7 @@ export class ExecuteExternalSignatureUseCase
         },
       );
 
-      this.logger.log(
+      this.logger.debug(
         `All signers completed for request ${signer.signatureRequest.id}. Publishing completion event.`,
       );
 

@@ -80,7 +80,7 @@ export class ExtractDocumentDatesUseCase implements IUseCase<Params, Response> {
       text: documentContent.extractedText,
     });
 
-    this.logger.log(
+    this.logger.debug(
       `Found ${extractedDates.length} dates in document version ${documentVersionId}`,
     );
 
@@ -102,7 +102,7 @@ export class ExtractDocumentDatesUseCase implements IUseCase<Params, Response> {
       { transaction },
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Saved ${suggestedDates.length} suggested dates for document version ${documentVersionId}`,
     );
 

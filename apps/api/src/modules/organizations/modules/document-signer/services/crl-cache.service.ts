@@ -40,12 +40,12 @@ export class CrlCacheService {
     // Check if CRL has expired (past nextUpdate)
     const now = new Date();
     if (entry.nextUpdate && now > entry.nextUpdate) {
-      this.logger.log(`CRL cache expired for ${url}`);
+      this.logger.debug(`CRL cache expired for ${url}`);
       this.cache.delete(url);
       return null;
     }
 
-    this.logger.log(`CRL cache hit for ${url}`);
+    this.logger.debug(`CRL cache hit for ${url}`);
     return entry;
   }
 
@@ -91,7 +91,7 @@ export class CrlCacheService {
 
     this.cache.set(url, entry);
 
-    this.logger.log(
+    this.logger.debug(
       `Cached CRL for ${url} (valid until ${nextUpdate.toISOString()})`,
     );
   }
@@ -101,7 +101,7 @@ export class CrlCacheService {
    */
   public clearCache(): void {
     this.cache.clear();
-    this.logger.log('CRL cache cleared');
+    this.logger.debug('CRL cache cleared');
   }
 
   /**
@@ -146,7 +146,7 @@ export class CrlCacheService {
     }
 
     if (removed > 0) {
-      this.logger.log(`Cleaned up ${removed} expired CRL(s) from cache`);
+      this.logger.debug(`Cleaned up ${removed} expired CRL(s) from cache`);
     }
 
     return removed;

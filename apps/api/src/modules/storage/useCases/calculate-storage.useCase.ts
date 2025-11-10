@@ -30,7 +30,7 @@ export class CalculateStorageUseCase {
   async execute(params: Params): Promise<Response> {
     const { organizationId } = params;
 
-    this.logger.log(`Calculating storage for organization ${organizationId}`);
+    this.logger.debug(`Calculating storage for organization ${organizationId}`);
 
     // Check if organization exists
     const organization = await this.organizationModel.findByPk(organizationId);

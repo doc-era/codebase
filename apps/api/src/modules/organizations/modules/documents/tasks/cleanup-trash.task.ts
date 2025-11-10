@@ -55,7 +55,7 @@ export class CleanupTrashTask {
         ],
       });
 
-    this.logger.log(
+    this.logger.debug(
       `Found ${expiredDocuments.length} expired documents, ` +
         `${expiredFolders.length} expired folders, ` +
         `${expiredVersions.length} expired versions`,
@@ -104,6 +104,6 @@ export class CleanupTrashTask {
       }
     }
 
-    this.logger.log('Trash cleanup task completed');
+    this.logger.debug('Trash cleanup task completed');
   }
 }

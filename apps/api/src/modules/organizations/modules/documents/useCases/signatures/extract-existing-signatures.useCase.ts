@@ -75,7 +75,7 @@ export class ExtractExistingSignaturesUseCase
 
     // Check if it's a PDF
     if (storageFile.mimeType !== 'application/pdf') {
-      this.logger.log(
+      this.logger.debug(
         `Skipping signature extraction - file is not a PDF (${storageFile.mimeType})`,
       );
       return {
@@ -95,7 +95,7 @@ export class ExtractExistingSignaturesUseCase
       await this.pdfSignatureExtractorService.extractSignatures(pdfBuffer);
 
     if (signatures.length === 0) {
-      this.logger.log('No signatures found in PDF');
+      this.logger.debug('No signatures found in PDF');
       return {
         signaturesFound: 0,
         signaturesSaved: 0,
@@ -103,7 +103,7 @@ export class ExtractExistingSignaturesUseCase
       };
     }
 
-    this.logger.log(`Found ${signatures.length} signature(s) in PDF`);
+    this.logger.debug(`Found ${signatures.length} signature(s) in PDF`);
 
     // Save all signatures to database
     let savedCount = 0;
@@ -131,7 +131,7 @@ export class ExtractExistingSignaturesUseCase
       savedCount++;
     }
 
-    this.logger.log(
+    this.logger.debug(
       `Successfully saved ${savedCount}/${signatures.length} signature(s)`,
     );
 

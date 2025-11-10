@@ -73,7 +73,7 @@ export class DocumentSignedConsumer {
 
       // 2. Check if flowType is SEQUENTIAL
       if (signatureRequest.flowType !== 'sequential') {
-        this.logger.log(
+        this.logger.debug(
           `Signature request ${event.signatureRequestId} is not sequential (flowType: ${signatureRequest.flowType}). Skipping next signer notification.`,
         );
         return;
@@ -90,7 +90,7 @@ export class DocumentSignedConsumer {
       const currentOrder = currentSigner.order;
       const nextOrder = currentOrder + 1;
 
-      this.logger.log(
+      this.logger.debug(
         `Current signer order: ${currentOrder}, looking for next signer with order: ${nextOrder}`,
       );
 
@@ -104,13 +104,13 @@ export class DocumentSignedConsumer {
       });
 
       if (!nextSigner) {
-        this.logger.log(
+        this.logger.debug(
           `No pending signer found with order ${nextOrder}. All signers may have completed.`,
         );
         return;
       }
 
-      this.logger.log(
+      this.logger.debug(
         `Found next signer: ${nextSigner.name} (${nextSigner.email}), order: ${nextSigner.order}`,
       );
 
@@ -146,7 +146,7 @@ export class DocumentSignedConsumer {
           },
         });
 
-        this.logger.log(
+        this.logger.debug(
           `Sent external signature invitation email to ${nextSigner.email}`,
         );
       } else {
@@ -166,7 +166,7 @@ export class DocumentSignedConsumer {
           },
         });
 
-        this.logger.log(
+        this.logger.debug(
           `Sent internal signature invitation email to ${nextSigner.email}`,
         );
       }
@@ -176,7 +176,7 @@ export class DocumentSignedConsumer {
         notifiedAt: new Date(),
       });
 
-      this.logger.log(
+      this.logger.debug(
         `Successfully notified next signer ${nextSigner.name} (order: ${nextOrder})`,
       );
     } catch (error) {

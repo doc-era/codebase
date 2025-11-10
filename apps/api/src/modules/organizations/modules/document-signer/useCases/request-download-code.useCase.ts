@@ -113,7 +113,7 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
     );
 
     if (invalidatedCount > 0) {
-      this.logger.log(
+      this.logger.debug(
         `Invalidated ${invalidatedCount} previous download code(s) for signer ${signer.id}`,
       );
     }
@@ -146,7 +146,7 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
       });
     });
 
-    this.logger.log(`Download code sent to ${signer.email}`);
+    this.logger.debug(`Download code sent to ${signer.email}`);
 
     return { message: 'Código de acesso enviado para seu email.' };
   }

@@ -92,7 +92,7 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
       { where: { documentId, deletedAt: { [Op.ne]: null } }, transaction },
     );
 
-    this.logger.log(`Restored document ${documentId} and all its versions`);
+    this.logger.debug(`Restored document ${documentId} and all its versions`);
   }
 
   private async restoreVersion(
@@ -128,7 +128,7 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
       { transaction },
     );
 
-    this.logger.log(`Restored version ${versionId}`);
+    this.logger.debug(`Restored version ${versionId}`);
   }
 
   private async restoreFolderRecursive(
@@ -205,6 +205,6 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
       );
     }
 
-    this.logger.log(`Restored folder ${folderId} and all its contents`);
+    this.logger.debug(`Restored folder ${folderId} and all its contents`);
   }
 }

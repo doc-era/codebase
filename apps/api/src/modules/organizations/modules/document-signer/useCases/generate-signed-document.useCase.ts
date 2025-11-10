@@ -103,7 +103,7 @@ export class GenerateSignedDocumentUseCase
       });
 
     if (existingSignedDocument) {
-      this.logger.log(
+      this.logger.warn(
         `Signed document already exists for request ${signatureRequestId}, skipping generation`,
       );
       return {
@@ -213,11 +213,11 @@ export class GenerateSignedDocumentUseCase
       : signatureRequest.documentVersion.storageFile;
 
     if (hasDecryptedFile) {
-      this.logger.log(
+      this.logger.debug(
         `Using decrypted PDF for password-protected document: ${pdfStorageFile.key}`,
       );
     } else {
-      this.logger.log(`Using original PDF: ${pdfStorageFile.key}`);
+      this.logger.debug(`Using original PDF: ${pdfStorageFile.key}`);
     }
 
     // 3. Download PDF from storage (decrypted or original)
@@ -252,7 +252,7 @@ export class GenerateSignedDocumentUseCase
           : undefined,
       }));
 
-    this.logger.log(
+    this.logger.debug(
       `Adding ${signatureInfos.length} signatures to PDF document`,
     );
 
@@ -277,7 +277,7 @@ export class GenerateSignedDocumentUseCase
       .update(signedPdfBuffer)
       .digest('hex');
 
-    this.logger.log(`Calculated visual document hash: ${visualDocumentHash}`);
+    this.logger.debug(`Calculated visual document hash: ${visualDocumentHash}`);
 
     // 8. Re-render PDF with the actual hash
     const pdfWithVisualSignatures =
@@ -293,7 +293,7 @@ export class GenerateSignedDocumentUseCase
       );
 
     // 9. Apply digital signature to the PDF (cryptographic signature)
-    this.logger.log('Applying digital cryptographic signature to PDF');
+    this.logger.debug('Applying digital cryptographic signature to PDF');
 
     // Collect user certificates if any signature uses CERTIFICATE method
     const certificateSignatures = signatureRequest.signers.filter(
@@ -316,7 +316,7 @@ export class GenerateSignedDocumentUseCase
 
     if (certificateSignatures.length > 0) {
       // Sign with user certificates sequentially
-      this.logger.log(
+      this.logger.debug(
         `Found ${certificateSignatures.length} signatures with user certificates`,
       );
 
@@ -324,7 +324,7 @@ export class GenerateSignedDocumentUseCase
         const certificateId = certSigner.signature!.certificateId!;
         const userId = certSigner.signature!.userId!;
 
-        this.logger.log(
+        this.logger.debug(
           `Fetching certificate ${certificateId} for user ${userId}`,
         );
         const certificateData =
@@ -333,7 +333,7 @@ export class GenerateSignedDocumentUseCase
             certificateId,
           });
 
-        this.logger.log(
+        this.logger.debug(
           `Signing PDF with user certificate for ${certSigner.name}`,
         );
         const userSignResult = await this.pdfDigitalSignature.signPdf(
@@ -358,7 +358,7 @@ export class GenerateSignedDocumentUseCase
         // Collect signature policy information
         signaturePolicies.push(userSignResult.signaturePolicy);
 
-        this.logger.log(
+        this.logger.debug(
           `✅ Successfully signed with certificate for ${certSigner.name} ` +
             `(revocation checked via ${userSignResult.revocationStatus.method.toUpperCase()}, ` +
             `policy: ${userSignResult.signaturePolicy.type})`,
@@ -381,7 +381,7 @@ export class GenerateSignedDocumentUseCase
     // Collect signature policy information for platform
     signaturePolicies.push(platformSignResult.signaturePolicy);
 
-    this.logger.log(
+    this.logger.debug(
       `✅ Signed with platform certificate (revocation checked via ${platformSignResult.revocationStatus.method.toUpperCase()}, ` +
         `policy: ${platformSignResult.signaturePolicy.type})`,
     );
@@ -393,7 +393,7 @@ export class GenerateSignedDocumentUseCase
     );
 
     if (enablePadesLtv && ltvDataArray.length > 0) {
-      this.logger.log(
+      this.logger.debug(
         `Applying PAdES-LTV to PDF with ${ltvDataArray.length} signature(s)`,
       );
 
@@ -402,7 +402,7 @@ export class GenerateSignedDocumentUseCase
           finalSignedPdfBuffer,
           ltvDataArray,
         );
-        this.logger.log('✅ PAdES-LTV information added successfully');
+        this.logger.debug('✅ PAdES-LTV information added successfully');
       } catch (error) {
         this.logger.error('Failed to add PAdES-LTV information', error);
         // Continue without LTV - not critical for basic signature validity
@@ -410,7 +410,7 @@ export class GenerateSignedDocumentUseCase
       }
     } else {
       if (!enablePadesLtv) {
-        this.logger.log('PAdES-LTV is disabled (ENABLE_PADES_LTV=false)');
+        this.logger.debug('PAdES-LTV is disabled (ENABLE_PADES_LTV=false)');
       }
     }
 
@@ -419,13 +419,13 @@ export class GenerateSignedDocumentUseCase
       .update(finalSignedPdfBuffer)
       .digest('hex');
 
-    this.logger.log(
+    this.logger.debug(
       `Final digitally signed document hash: ${finalDocumentHash}`,
     );
 
     // 12. Upload signed PDF to storage
     const signedFileName = `documento-assinado-${signatureRequest.documentId}-${Date.now()}.pdf`;
-    this.logger.log(`Uploading signed PDF: ${signedFileName}`);
+    this.logger.debug(`Uploading signed PDF: ${signedFileName}`);
 
     // Upload to S3
     const bucketName =
@@ -457,7 +457,7 @@ export class GenerateSignedDocumentUseCase
     });
 
     // 13. Create SignedDocumentVersion record
-    this.logger.log('Creating SignedDocumentVersion record');
+    this.logger.debug('Creating SignedDocumentVersion record');
     const signedDocumentVersion = await this.signedDocumentVersionModel.create(
       {
         signatureRequestId: signatureRequest.id,
@@ -488,12 +488,12 @@ export class GenerateSignedDocumentUseCase
       { transaction },
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Successfully generated signed document version: ${signedDocumentVersion.id}`,
     );
 
     transaction.afterCommit(async () => {
-      this.logger.log(
+      this.logger.debug(
         `Publishing signed-document.generated event for request ${signatureRequestId}`,
       );
 

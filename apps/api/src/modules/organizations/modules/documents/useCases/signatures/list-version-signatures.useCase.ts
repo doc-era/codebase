@@ -56,7 +56,7 @@ export class ListVersionSignaturesUseCase
   public async execute(params: Params): Promise<Response> {
     const { documentVersionId, organizationId, documentId } = params;
 
-    this.logger.log(
+    this.logger.debug(
       `Listing signatures for document version ${documentVersionId}`,
     );
 
@@ -95,7 +95,7 @@ export class ListVersionSignaturesUseCase
       ],
     });
 
-    this.logger.log(
+    this.logger.debug(
       `Found ${signatures.length} signature(s) for version ${documentVersionId}`,
     );
 

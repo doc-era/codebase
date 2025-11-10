@@ -32,7 +32,7 @@ export class GetFileUseCase implements IUseCase<Params, Response> {
         Key: key,
       });
 
-      this.logger.log(`Downloading file from S3: ${key}`);
+      this.logger.debug(`Downloading file from S3: ${key}`);
       const response = await this.s3Client.send(command);
 
       if (!response.Body) {

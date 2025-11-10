@@ -39,7 +39,7 @@ export class SignatureRequestCompletedConsumer {
       signatureRequestId: event.signatureRequestId,
     });
 
-    this.logger.log(
+    this.logger.debug(
       `Successfully generated signed document version ${result.signedDocumentVersion.id} for request ${event.signatureRequestId}`,
     );
   }

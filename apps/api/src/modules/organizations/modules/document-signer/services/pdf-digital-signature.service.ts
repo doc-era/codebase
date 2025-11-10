@@ -150,7 +150,7 @@ export class PdfDigitalSignatureService {
     }
 
     // NEW: Validate certificate revocation status BEFORE signing
-    this.logger.log('Checking certificate revocation status...');
+    this.logger.debug('Checking certificate revocation status...');
     const revocationStatus =
       await this.certificateRevocationChecker.checkRevocationStatus(
         certificateBuffer,
@@ -167,18 +167,18 @@ export class PdfDigitalSignatureService {
       throw new BadRequestException(errorMsg);
     }
 
-    this.logger.log(
+    this.logger.debug(
       `Certificate is VALID (checked via ${revocationStatus.method.toUpperCase()})`,
     );
 
     // Extract certificate chain for PAdES-LTV
-    this.logger.log('Extracting certificate chain for LTV...');
+    this.logger.debug('Extracting certificate chain for LTV...');
     const certificateChain = await this.certificateChainExtractor.extractChain(
       certificateBuffer,
       certificatePassword,
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Extracted certificate chain: 1 end-entity + ${certificateChain.intermediateCerts.length} intermediate(s)` +
         (certificateChain.rootCert ? ' + root certificate' : ''),
     );
@@ -199,11 +199,11 @@ export class PdfDigitalSignatureService {
 
     const signaturePolicy = getSignaturePolicyInfo(policyType);
 
-    this.logger.log(
+    this.logger.debug(
       `Using signature policy: ${signaturePolicy.type} (OID: ${signaturePolicy.oid})`,
     );
-    this.logger.log(`  - ${signaturePolicy.description}`);
-    this.logger.log(
+    this.logger.debug(`  - ${signaturePolicy.description}`);
+    this.logger.debug(
       `  - Expected validity: ${signaturePolicy.requirements.minValidityYears} years`,
     );
 
@@ -228,10 +228,10 @@ export class PdfDigitalSignatureService {
 
     const signedPdf = await SignPdf.sign(pdfWithPlaceholder, signer);
 
-    this.logger.log(
+    this.logger.debug(
       `✅ PDF signed successfully (field: ${signatureFieldName})`,
     );
-    this.logger.log(
+    this.logger.debug(
       `   Policy: ${signaturePolicy.type} (${signaturePolicy.oid})`,
     );
 
@@ -242,39 +242,5 @@ export class PdfDigitalSignatureService {
       signatureFieldName,
       signaturePolicy,
     };
-  }
-
-  /**
-   * Verify if a PDF has a valid digital signature
-   *
-   * @param pdfBuffer - PDF buffer to verify
-   * @returns Verification result
-   */
-  public async verifySignature(pdfBuffer: Buffer): Promise<{
-    isValid: boolean;
-    signerInfo?: {
-      name: string;
-      organization?: string;
-      validFrom?: Date;
-      validUntil?: Date;
-    };
-    error?: string;
-  }> {
-    try {
-      // Implementation depends on verification library
-      // This is a placeholder for future implementation
-      this.logger.log('PDF signature verification not yet fully implemented');
-
-      return {
-        isValid: false,
-        error: 'Verification not implemented',
-      };
-    } catch (error) {
-      this.logger.error('Error verifying PDF signature', error);
-      return {
-        isValid: false,
-        error: error.message,
-      };
-    }
   }
 }

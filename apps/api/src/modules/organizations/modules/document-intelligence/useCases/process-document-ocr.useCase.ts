@@ -95,14 +95,14 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
         `ocr-${documentVersionId}${fileExtension}`,
       );
 
-      this.logger.log(`Downloading file to: ${tempFilePath}`);
+      this.logger.debug(`Downloading file to: ${tempFilePath}`);
       const fileBuffer = await this.getFileUseCase.execute({
         key: storageFile.key,
       });
       fs.writeFileSync(tempFilePath, fileBuffer);
 
       // 4. Process OCR
-      this.logger.log(`Running OCR on file: ${tempFilePath}`);
+      this.logger.debug(`Running OCR on file: ${tempFilePath}`);
       const ocrResult = await this.ocrService.processDocument(
         tempFilePath,
         mimeType,
@@ -134,7 +134,7 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
         transaction,
       );
 
-      this.logger.log(
+      this.logger.debug(
         `OCR completed successfully for document version ${documentVersionId}. ` +
           `Extracted ${ocrResult.text.length} characters from ${ocrResult.pageCount} pages.`,
       );
@@ -166,7 +166,7 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
       // 8. Clean up temp file
       if (tempFilePath && fs.existsSync(tempFilePath)) {
         fs.unlinkSync(tempFilePath);
-        this.logger.log(`Cleaned up temp file: ${tempFilePath}`);
+        this.logger.debug(`Cleaned up temp file: ${tempFilePath}`);
       }
     } catch (error) {
       this.logger.error(

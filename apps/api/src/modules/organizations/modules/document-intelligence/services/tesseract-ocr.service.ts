@@ -60,7 +60,7 @@ export class TesseractOcrService implements IOcrService {
       await worker.terminate();
 
       const processingTimeMs = Date.now() - startTime;
-      this.logger.log(
+      this.logger.debug(
         `Image processed successfully in ${processingTimeMs}ms, confidence: ${confidence}`,
       );
 
@@ -89,7 +89,7 @@ export class TesseractOcrService implements IOcrService {
       // The password parameter is kept for future implementation with other libraries
       try {
         await PDFDocument.load(dataBuffer, { ignoreEncryption: false });
-        this.logger.log('PDF is not protected');
+        this.logger.debug('PDF is not protected');
         return { isProtected: false, canProcess: true };
       } catch (loadError) {
         // Check if error is related to encryption
@@ -105,7 +105,7 @@ export class TesseractOcrService implements IOcrService {
           // PDF is encrypted - pdf-lib cannot process encrypted PDFs
           // Future: implement password-based decryption with another library
           if (password) {
-            this.logger.log(
+            this.logger.debug(
               'Password provided but pdf-lib does not support password-protected PDFs. Consider using pdf-parse or qpdf for decryption.',
             );
           }
@@ -161,7 +161,9 @@ export class TesseractOcrService implements IOcrService {
 
       // If PDF has extractable text, return it
       if (text.text && text.text.trim().length > 100) {
-        this.logger.log(`PDF has extractable text (${text.text.length} chars)`);
+        this.logger.debug(
+          `PDF has extractable text (${text.text.length} chars)`,
+        );
         const processingTimeMs = Date.now() - startTime;
 
         return {
@@ -175,7 +177,7 @@ export class TesseractOcrService implements IOcrService {
       }
 
       // If not enough text, PDF is likely scanned - use OCR
-      this.logger.log('PDF appears to be scanned, using OCR');
+      this.logger.debug('PDF appears to be scanned, using OCR');
       return await this.processPdfWithOcr(pdfPath, text.pages?.length ?? 0);
     } catch (error) {
       const errorMessage = error.message?.toLowerCase() || '';
@@ -232,7 +234,7 @@ export class TesseractOcrService implements IOcrService {
     pageCount: number,
   ): Promise<OcrResult> {
     const startTime = Date.now();
-    this.logger.log(`Processing PDF with OCR (${pageCount} pages)`);
+    this.logger.debug(`Processing PDF with OCR (${pageCount} pages)`);
 
     // Note: For full OCR of PDF pages, you would need pdf-to-image conversion
     // This is a simplified implementation that processes the first page
@@ -263,7 +265,7 @@ export class TesseractOcrService implements IOcrService {
       const result = await mammoth.extractRawText({ path: docxPath });
       const processingTimeMs = Date.now() - startTime;
 
-      this.logger.log(
+      this.logger.debug(
         `DOCX processed successfully in ${processingTimeMs}ms (${result.value.length} chars)`,
       );
 
@@ -288,7 +290,7 @@ export class TesseractOcrService implements IOcrService {
       const text = fs.readFileSync(textPath, 'utf-8');
       const processingTimeMs = Date.now() - startTime;
 
-      this.logger.log(
+      this.logger.debug(
         `Text file processed successfully in ${processingTimeMs}ms (${text.length} chars)`,
       );
 

@@ -59,7 +59,9 @@ export class GetDecryptedCertificateUseCase
       certificate.certificatePassword,
     );
 
-    this.logger.log(`📦 Decrypted base64 length: ${certificateBase64.length}`);
+    this.logger.debug(
+      `📦 Decrypted base64 length: ${certificateBase64.length}`,
+    );
 
     const certificateBuffer = Buffer.from(certificateBase64, 'base64');
 
@@ -68,8 +70,8 @@ export class GetDecryptedCertificateUseCase
       .createHash('sha256')
       .update(certificateBuffer)
       .digest('hex');
-    this.logger.log(`📦 Decrypted certificate hash: ${decryptedHash}`);
-    this.logger.log(
+    this.logger.debug(`📦 Decrypted certificate hash: ${decryptedHash}`);
+    this.logger.debug(
       `📦 Decrypted certificate buffer size: ${certificateBuffer.length} bytes`,
     );
 

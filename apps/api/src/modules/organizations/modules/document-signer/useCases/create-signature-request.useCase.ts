@@ -232,7 +232,7 @@ export class CreateSignatureRequestUseCase
     const isPasswordProtected = version.isPasswordProtected;
 
     if (isPasswordProtected) {
-      this.logger.log(
+      this.logger.debug(
         `Document version ${documentVersionId} is password-protected. Will attempt to decrypt...`,
       );
 
@@ -278,7 +278,7 @@ export class CreateSignatureRequestUseCase
           transaction,
         );
 
-        this.logger.log(
+        this.logger.debug(
           `Successfully decrypted PDF for signature request ${signatureRequest.id}`,
         );
       } catch (error) {
@@ -336,7 +336,7 @@ export class CreateSignatureRequestUseCase
       }),
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Signature request ${signatureRequest.id} created for document version ${documentVersionId}`,
     );
 

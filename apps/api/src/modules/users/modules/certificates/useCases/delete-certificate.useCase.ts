@@ -42,6 +42,6 @@ export class DeleteCertificateUseCase implements IUseCase<Params, Response> {
 
     await certificate.destroy();
 
-    this.logger.log(`Certificate ${certificateId} deleted successfully`);
+    this.logger.debug(`Certificate ${certificateId} deleted successfully`);
   }
 }

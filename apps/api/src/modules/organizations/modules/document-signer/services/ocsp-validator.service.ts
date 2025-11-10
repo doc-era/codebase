@@ -45,7 +45,7 @@ export class OcspValidatorService {
         };
       }
 
-      this.logger.log(`OCSP URL found: ${ocspUrl}`);
+      this.logger.debug(`OCSP URL found: ${ocspUrl}`);
 
       // 3. Get issuer certificate (required for OCSP request)
       const issuerCert = this.extractIssuerCertificate(
@@ -295,7 +295,7 @@ export class OcspValidatorService {
     timeout: number,
   ): Promise<Buffer> {
     try {
-      this.logger.log(`Sending OCSP request to ${ocspUrl}`);
+      this.logger.debug(`Sending OCSP request to ${ocspUrl}`);
 
       const response = await firstValueFrom(
         this.httpService.post(ocspUrl, requestBuffer, {

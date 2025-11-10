@@ -46,7 +46,7 @@ export class CertificateChainExtractorService {
         throw new Error('No certificates found in P12');
       }
 
-      this.logger.log(`Found ${bags.length} certificate(s) in P12`);
+      this.logger.debug(`Found ${bags.length} certificate(s) in P12`);
 
       // First certificate is the end entity (signer)
       const endEntityCert = bags[0].cert;
@@ -73,7 +73,7 @@ export class CertificateChainExtractorService {
         }
       }
 
-      this.logger.log(
+      this.logger.debug(
         `Extracted ${intermediateCerts.length} intermediate certificate(s)`,
       );
 
@@ -91,7 +91,7 @@ export class CertificateChainExtractorService {
           if (lastCert) {
             const aiaUrls = this.extractAIAUrls(lastCert);
             if (aiaUrls.length > 0) {
-              this.logger.log(
+              this.logger.debug(
                 `Found ${aiaUrls.length} AIA URL(s), attempting to download root certificate`,
               );
               rootCert = await this.downloadRootCertificate(aiaUrls[0]);
@@ -104,7 +104,7 @@ export class CertificateChainExtractorService {
               'ICP_BRASIL_ROOT_CERT_URL',
             );
             if (icpBrasilRootUrl) {
-              this.logger.log(
+              this.logger.debug(
                 `Downloading ICP-Brasil root certificate from ${icpBrasilRootUrl}`,
               );
               rootCert = await this.downloadRootCertificate(icpBrasilRootUrl);
@@ -119,7 +119,7 @@ export class CertificateChainExtractorService {
       }
 
       if (rootCert) {
-        this.logger.log('✅ Root certificate downloaded successfully');
+        this.logger.debug('✅ Root certificate downloaded successfully');
       }
 
       return {
@@ -180,7 +180,7 @@ export class CertificateChainExtractorService {
    */
   public async downloadRootCertificate(issuerUrl: string): Promise<Buffer> {
     try {
-      this.logger.log(`Downloading certificate from ${issuerUrl}`);
+      this.logger.debug(`Downloading certificate from ${issuerUrl}`);
 
       const timeout = this.configService.get<number>(
         'ROOT_CERT_DOWNLOAD_TIMEOUT_MS',
@@ -204,17 +204,17 @@ export class CertificateChainExtractorService {
 
       if (certString.includes('BEGIN CERTIFICATE')) {
         // PEM format - convert to DER
-        this.logger.log('Certificate is in PEM format, converting to DER');
+        this.logger.debug('Certificate is in PEM format, converting to DER');
         const pemString = certBuffer.toString('utf8');
         const cert = forge.pki.certificateFromPem(pemString);
         const certAsn1 = forge.pki.certificateToAsn1(cert);
         const certDer = forge.asn1.toDer(certAsn1);
         certBuffer = Buffer.from(certDer.getBytes(), 'binary');
       } else {
-        this.logger.log('Certificate is in DER format');
+        this.logger.debug('Certificate is in DER format');
       }
 
-      this.logger.log(
+      this.logger.debug(
         `Downloaded certificate (${certBuffer.length} bytes) from ${issuerUrl}`,
       );
 

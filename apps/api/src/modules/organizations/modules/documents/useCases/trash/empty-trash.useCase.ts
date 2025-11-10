@@ -41,7 +41,7 @@ export class EmptyTrashUseCase implements IUseCase<Params, Response> {
 
     const { organizationId } = params;
 
-    this.logger.log(`Emptying trash for organization ${organizationId}`);
+    this.logger.debug(`Emptying trash for organization ${organizationId}`);
 
     // Find all deleted documents, folders, and versions
     const deletedDocuments = await this.documentModel
@@ -71,7 +71,7 @@ export class EmptyTrashUseCase implements IUseCase<Params, Response> {
         transaction,
       });
 
-    this.logger.log(
+    this.logger.debug(
       `Found ${deletedDocuments.length} documents, ${deletedFolders.length} folders, and ${deletedVersions.length} versions to permanently delete.`,
     );
 
@@ -111,6 +111,6 @@ export class EmptyTrashUseCase implements IUseCase<Params, Response> {
       );
     }
 
-    this.logger.log(`Trash emptied for organization ${organizationId}`);
+    this.logger.debug(`Trash emptied for organization ${organizationId}`);
   }
 }

@@ -219,7 +219,7 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
           // If we reach here, certificate is valid and belongs to the user
           validatedCertificateId = certificateId;
 
-          this.logger.log(
+          this.logger.debug(
             `User ${user.id} will sign with certificate ${certificateId}`,
           );
         } catch (error) {
@@ -323,7 +323,7 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
       },
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Document signed by ${email} for signature request ${signatureRequestId}`,
     );
 
