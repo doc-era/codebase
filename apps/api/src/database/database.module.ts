@@ -55,6 +55,7 @@ import SignedDocumentVersion from './models/signed-document-version.model';
 import UserCertificate from './models/user-certificate.model';
 import SignatureAccessCode from './models/signature-access-code.model';
 import DocumentVersionExistingSignature from './models/document-version-existing-signature.model';
+import SignatureRequestDecryptedFile from './models/signature-request-decrypted-file.model';
 
 @Module({
   imports: [
@@ -145,6 +146,7 @@ import DocumentVersionExistingSignature from './models/document-version-existing
             UserCertificate,
             SignatureAccessCode,
             DocumentVersionExistingSignature,
+            SignatureRequestDecryptedFile,
           ],
           synchronize: true,
         };

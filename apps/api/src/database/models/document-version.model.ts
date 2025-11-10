@@ -28,6 +28,7 @@ export interface DocumentVersionAttributes {
   storageFileId: string;
   uploadedByUserId: string;
   uploadNotes: string | null;
+  isPasswordProtected: boolean | null;
   createdAt: Date;
   deletedAt: Date | null;
   deletedByUserId: string | null;
@@ -109,6 +110,14 @@ export class DocumentVersion extends Model<DocumentVersionAttributes> {
     field: 'upload_notes',
   })
   uploadNotes!: string | null;
+
+  @AllowNull(true)
+  @Default(false)
+  @Column({
+    type: DataType.BOOLEAN,
+    field: 'is_password_protected',
+  })
+  isPasswordProtected!: boolean | null;
 
   @CreatedAt
   @Column({ type: DataType.DATE })

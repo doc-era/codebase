@@ -142,6 +142,14 @@ export class CreateSignatureRequestDto {
   message?: string;
 
   @ApiProperty({
+    description: 'Password for password-protected PDF documents. Required if the PDF is password-protected.',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  pdfPassword?: string;
+
+  @ApiProperty({
     description: 'Optional expiration date for the signature request',
     required: false,
   })

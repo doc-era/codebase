@@ -107,6 +107,9 @@ import { ListDocumentTypesByDocumentUseCase } from './useCases/document-types/li
 import { ExtractExistingSignaturesUseCase } from './useCases/signatures/extract-existing-signatures.useCase';
 import { ListVersionSignaturesUseCase } from './useCases/signatures/list-version-signatures.useCase';
 
+// Use Cases - PDF Protection
+import { CheckPdfProtectionUseCase } from './useCases/documents/check-pdf-protection.useCase';
+
 // Controllers - Folders
 import { CreateFolderController } from './controllers/folders/create-folder.controller';
 import { ListFoldersController } from './controllers/folders/list-folders.controller';
@@ -188,6 +191,7 @@ import { RecalculateFolderDepartmentsPublisher } from './events/recalculate-fold
 import { RecalculateDocumentDepartmentsListener } from './events/recalculate-document-departments.listener';
 import { RecalculateFolderDepartmentsListener } from './events/recalculate-folder-departments.listener';
 import { DocumentVersionCreatedSignatureExtractionListener } from './events/documentVersionCreatedSignatureExtraction.listener';
+import { DocumentVersionCreatedPdfProtectionListener } from './events/documentVersionCreatedPdfProtection.listener';
 
 import { OrganizationProductsModule } from '../products/products.module';
 
@@ -370,6 +374,9 @@ import { OrganizationProductsModule } from '../products/products.module';
     ExtractExistingSignaturesUseCase,
     ListVersionSignaturesUseCase,
 
+    // PDF Protection use cases
+    CheckPdfProtectionUseCase,
+
     // Tasks
     CleanupTrashTask,
 
@@ -384,6 +391,7 @@ import { OrganizationProductsModule } from '../products/products.module';
     RecalculateDocumentDepartmentsListener,
     RecalculateFolderDepartmentsListener,
     DocumentVersionCreatedSignatureExtractionListener,
+    DocumentVersionCreatedPdfProtectionListener,
   ],
   exports: [
     CheckDocumentAccessUseCase,

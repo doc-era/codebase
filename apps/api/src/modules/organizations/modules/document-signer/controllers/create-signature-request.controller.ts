@@ -36,9 +36,9 @@ export class CreateSignatureRequestController {
       flowType: body.flowType,
       signers: body.signers,
       message: body.message,
+      pdfPassword: body.pdfPassword,
       expiresAt: body.expiresAt ? new Date(body.expiresAt) : undefined,
       requestedByUserId: req.user.id,
     });
   }
 }
-

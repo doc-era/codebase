@@ -22,7 +22,9 @@ import Document from '../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../database/models/document-version.model';
 import User from '../../../../../database/models/user.model';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
+import StorageFile from '../../../../../database/models/storage-file.model';
 import { SignatureRequestCreatedPublisher } from '../events/signatureRequestCreated.publisher';
+import { DecryptProtectedPdfUseCase } from './decrypt-protected-pdf.useCase';
 
 type SignerInput = {
   userId?: string;
@@ -45,6 +47,7 @@ type Params = {
   flowType: SignatureFlowType;
   signers: SignerInput[];
   message?: string;
+  pdfPassword?: string;
   expiresAt?: Date;
   requestedByUserId: string;
 };
@@ -94,6 +97,7 @@ export class CreateSignatureRequestUseCase
     private readonly memberModel: typeof OrganizationMember,
     private readonly sequelize: Sequelize,
     private readonly signatureRequestCreatedPublisher: SignatureRequestCreatedPublisher,
+    private readonly decryptProtectedPdfUseCase: DecryptProtectedPdfUseCase,
   ) {}
 
   public async execute(
@@ -112,6 +116,7 @@ export class CreateSignatureRequestUseCase
       flowType,
       signers,
       message,
+      pdfPassword,
       expiresAt,
       requestedByUserId,
     } = params;
@@ -130,12 +135,22 @@ export class CreateSignatureRequestUseCase
           as: 'document',
           where: { organizationId },
         },
+        {
+          model: StorageFile,
+          as: 'storageFile',
+        },
       ],
       transaction,
     });
 
     if (!version) {
       throw new NotFoundException('Versão do documento não encontrada');
+    }
+
+    if (!version.storageFile) {
+      throw new NotFoundException(
+        'Arquivo da versão do documento não encontrado',
+      );
     }
 
     const documentId = version.documentId;
@@ -213,6 +228,19 @@ export class CreateSignatureRequestUseCase
       }
     }
 
+    // Check if document is password-protected and handle accordingly
+    const isPasswordProtected = version.isPasswordProtected;
+
+    if (isPasswordProtected) {
+      this.logger.log(
+        `Document version ${documentVersionId} is password-protected. Will attempt to decrypt...`,
+      );
+
+      // We'll create the signature request first to get its ID, then decrypt
+      // This is necessary because the decryption use case needs the signature request ID
+      // If no password provided, we'll try with empty password (for PDFs encrypted with empty password)
+    }
+
     // Create signature request
     const signatureRequest = await this.signatureRequestModel.create(
       {
@@ -223,6 +251,7 @@ export class CreateSignatureRequestUseCase
         status: SignatureRequestStatus.PENDING,
         flowType,
         message: message || null,
+        pdfPassword: pdfPassword || null,
         expiresAt: expiresAt || null,
         completedAt: null,
         cancelledAt: null,
@@ -231,6 +260,47 @@ export class CreateSignatureRequestUseCase
       },
       { transaction },
     );
+
+    // Decrypt PDF if password-protected
+    if (isPasswordProtected) {
+      try {
+        // Use provided password or empty string (for PDFs encrypted with empty password)
+        const passwordToUse = pdfPassword || '';
+
+        await this.decryptProtectedPdfUseCase.execute(
+          {
+            signatureRequestId: signatureRequest.id,
+            originalVersionId: documentVersionId,
+            storageFileId: version.storageFile.id,
+            password: passwordToUse,
+            organizationId,
+          },
+          transaction,
+        );
+
+        this.logger.log(
+          `Successfully decrypted PDF for signature request ${signatureRequest.id}`,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Failed to decrypt PDF for signature request ${signatureRequest.id}: ${error.message}`,
+        );
+
+        // If decryption failed, provide helpful error message
+        const errorMessage = error.message?.toLowerCase() || '';
+        if (
+          errorMessage.includes('senha incorreta') ||
+          errorMessage.includes('password')
+        ) {
+          throw new BadRequestException(
+            'O documento está protegido por senha. Por favor, forneça a senha correta para continuar.',
+          );
+        }
+
+        // The error will bubble up and the transaction will be rolled back
+        throw error;
+      }
+    }
 
     // Create signers
     const createdSigners = await Promise.all(

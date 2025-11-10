@@ -11,6 +11,7 @@ import { EmailModule } from '../../../email/email.module';
 // Models
 import { SignatureRequest } from '../../../../database/models/signature-request.model';
 import { SignatureRequestSigner } from '../../../../database/models/signature-request-signer.model';
+import { SignatureRequestDecryptedFile } from '../../../../database/models/signature-request-decrypted-file.model';
 import { Signature } from '../../../../database/models/signature.model';
 import { SignedDocumentVersion } from '../../../../database/models/signed-document-version.model';
 import { SignatureAccessCode } from '../../../../database/models/signature-access-code.model';
@@ -49,6 +50,7 @@ import { AuthenticateAndSignUseCase } from './useCases/authenticate-and-sign.use
 import { DeclineSignatureUseCase } from './useCases/decline-signature.useCase';
 import { ListSignedVersionsUseCase } from './useCases/list-signed-versions.useCase';
 import { GenerateSignedDocumentUseCase } from './useCases/generate-signed-document.useCase';
+import { DecryptProtectedPdfUseCase } from './useCases/decrypt-protected-pdf.useCase';
 // Public Use Cases
 import { GetSignatureInfoByTokenUseCase } from './useCases/get-signature-info-by-token.useCase';
 import { RequestSigningCodeUseCase } from './useCases/request-signing-code.useCase';
@@ -87,6 +89,7 @@ import { StripeModule } from '../stripe/stripe.module';
     SequelizeModule.forFeature([
       SignatureRequest,
       SignatureRequestSigner,
+      SignatureRequestDecryptedFile,
       Signature,
       SignedDocumentVersion,
       SignatureAccessCode,
@@ -133,6 +136,7 @@ import { StripeModule } from '../stripe/stripe.module';
     DeclineSignatureUseCase,
     ListSignedVersionsUseCase,
     GenerateSignedDocumentUseCase,
+    DecryptProtectedPdfUseCase,
     // Public Use Cases
     GetSignatureInfoByTokenUseCase,
     RequestSigningCodeUseCase,

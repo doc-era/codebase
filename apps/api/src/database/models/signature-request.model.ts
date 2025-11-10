@@ -20,6 +20,7 @@ import User from './user.model';
 import { SignatureRequestSigner } from './signature-request-signer.model';
 import { Signature } from './signature.model';
 import { SignedDocumentVersion } from './signed-document-version.model';
+import { SignatureRequestDecryptedFile } from './signature-request-decrypted-file.model';
 
 export enum SignatureRequestStatus {
   PENDING = 'pending',
@@ -43,6 +44,7 @@ export interface SignatureRequestAttributes {
   status: SignatureRequestStatus;
   flowType: SignatureFlowType;
   message: string | null;
+  pdfPassword: string | null;
   expiresAt: Date | null;
   completedAt: Date | null;
   cancelledAt: Date | null;
@@ -140,6 +142,13 @@ export class SignatureRequest extends Model<SignatureRequestAttributes> {
 
   @AllowNull(true)
   @Column({
+    type: DataType.TEXT,
+    field: 'pdf_password',
+  })
+  pdfPassword!: string | null;
+
+  @AllowNull(true)
+  @Column({
     type: DataType.DATE,
     field: 'expires_at',
   })
@@ -212,6 +221,9 @@ export class SignatureRequest extends Model<SignatureRequestAttributes> {
 
   @HasOne(() => SignedDocumentVersion)
   signedVersion!: SignedDocumentVersion;
+
+  @HasOne(() => SignatureRequestDecryptedFile)
+  decryptedFile!: SignatureRequestDecryptedFile;
 }
 
 export default SignatureRequest;

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -55,6 +56,7 @@ const createSignatureRequestSchema = z.object({
   documentVersionId: z.string().min(1, "Selecione uma versão do documento"),
   flowType: z.enum(SignatureFlowType),
   message: z.string().optional(),
+  pdfPassword: z.string().optional(),
   signers: z.array(z.any()).min(1, "Adicione pelo menos um assinante"),
 });
 
@@ -63,6 +65,7 @@ type FormData = z.infer<typeof createSignatureRequestSchema>;
 interface DocumentVersion {
   id: string;
   versionNumber: number;
+  isPasswordProtected?: boolean;
   storageFile: {
     id: string;
     originalName: string;
@@ -96,9 +99,20 @@ export function CreateSignatureRequestDialog({
     enabled: open,
   });
 
+  useEffect(() => {
+    if (open && versions.length > 0) {
+      console.log("versions", versions);
+      setSelectedVersion(versions[0].id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [versions]);
+
   // Get the storage file ID for the selected version
   const selectedVersionData = versions.find((v) => v.id === selectedVersion);
   const storageFileId = selectedVersionData?.storageFile.id;
+
+  console.log("versions", versions);
+  console.log("selectedVersionData", selectedVersion);
 
   // Get PDF URL for positioning
   const { data: fileUrlData } = useGetSignedUrl({
@@ -119,12 +133,16 @@ export function CreateSignatureRequestDialog({
       documentVersionId: "",
       flowType: SignatureFlowType.PARALLEL,
       message: "",
+      pdfPassword: "",
       signers: [],
     },
   });
 
   const flowType = watch("flowType");
   const signers = watch("signers") as SignerInput[];
+
+  // Check if selected version is password-protected
+  const isSelectedVersionProtected = selectedVersionData?.isPasswordProtected;
 
   useEffect(() => {
     if (open && versions.length > 0 && !watch("documentVersionId")) {
@@ -206,6 +224,7 @@ export function CreateSignatureRequestDialog({
         flowType: data.flowType,
         signers: data.signers,
         message: data.message || undefined,
+        pdfPassword: data.pdfPassword || undefined,
       });
 
       toast.success("Solicitação de assinatura criada com sucesso!");
@@ -258,6 +277,28 @@ export function CreateSignatureRequestDialog({
               </p>
             )}
           </div>
+
+          {/* PDF Password (conditional) */}
+          {isSelectedVersionProtected && (
+            <div className="space-y-2">
+              <Label htmlFor="pdfPassword">Senha do PDF (opcional)</Label>
+              <Input
+                id="pdfPassword"
+                type="password"
+                {...register("pdfPassword")}
+                placeholder="Digite a senha se o documento exigir"
+              />
+              <p className="text-sm text-muted-foreground">
+                Este documento pode estar protegido por senha. Deixe em branco
+                para tentar sem senha, ou forneça a senha se necessário.
+              </p>
+              {errors.pdfPassword && (
+                <p className="text-sm text-destructive">
+                  {errors.pdfPassword.message}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Flow Type */}
           <div className="space-y-2">

@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import 'pdf-parse/worker';
 import { PDFParse } from 'pdf-parse';
 import * as mammoth from 'mammoth';
+import { PDFDocument } from 'pdf-lib';
 import { IOcrService, OcrResult } from './ocr-service.interface';
 
 @Injectable()
@@ -13,12 +14,13 @@ export class TesseractOcrService implements IOcrService {
   async processDocument(
     filePath: string,
     mimeType: string,
+    password?: string,
   ): Promise<OcrResult> {
     this.logger.log(`Processing document: ${filePath}, type: ${mimeType}`);
 
     try {
       if (mimeType === 'application/pdf') {
-        return await this.processPdf(filePath);
+        return await this.processPdf(filePath, password);
       } else if (mimeType.startsWith('image/')) {
         return await this.processImage(filePath);
       } else if (
@@ -75,11 +77,80 @@ export class TesseractOcrService implements IOcrService {
     }
   }
 
-  async processPdf(pdfPath: string): Promise<OcrResult> {
+  private async checkPdfProtection(
+    pdfPath: string,
+    password?: string,
+  ): Promise<{ isProtected: boolean; canProcess: boolean }> {
+    try {
+      const dataBuffer = fs.readFileSync(pdfPath);
+
+      // Try to load PDF with pdf-lib to detect encryption
+      // Note: pdf-lib does not support password-protected PDFs directly
+      // The password parameter is kept for future implementation with other libraries
+      try {
+        await PDFDocument.load(dataBuffer, { ignoreEncryption: false });
+        this.logger.log('PDF is not protected');
+        return { isProtected: false, canProcess: true };
+      } catch (loadError) {
+        // Check if error is related to encryption
+        const errorMessage = loadError.message?.toLowerCase() || '';
+
+        if (
+          errorMessage.includes('encrypt') ||
+          errorMessage.includes('password') ||
+          errorMessage.includes('protected')
+        ) {
+          this.logger.warn(`PDF is encrypted: ${loadError.message}`);
+
+          // PDF is encrypted - pdf-lib cannot process encrypted PDFs
+          // Future: implement password-based decryption with another library
+          if (password) {
+            this.logger.log(
+              'Password provided but pdf-lib does not support password-protected PDFs. Consider using pdf-parse or qpdf for decryption.',
+            );
+          }
+
+          return { isProtected: true, canProcess: false };
+        }
+
+        // Some other error - try to process anyway
+        this.logger.warn(
+          `PDF load warning (will try to process): ${loadError.message}`,
+        );
+        return { isProtected: false, canProcess: true };
+      }
+    } catch (error) {
+      // File read error or other critical error
+      this.logger.error(`Error checking PDF protection: ${error.message}`);
+      // Default to trying to process
+      return { isProtected: false, canProcess: true };
+    }
+  }
+
+  async processPdf(pdfPath: string, password?: string): Promise<OcrResult> {
     const startTime = Date.now();
     this.logger.log(`Processing PDF: ${pdfPath}`);
 
     try {
+      // Check if PDF is protected before processing
+      const protectionCheck = await this.checkPdfProtection(pdfPath, password);
+
+      if (protectionCheck.isProtected && !protectionCheck.canProcess) {
+        this.logger.warn(
+          `PDF is password-protected and no valid password provided: ${pdfPath}`,
+        );
+        const processingTimeMs = Date.now() - startTime;
+
+        return {
+          text: '[Documento protegido por senha. Forneça a senha para processar este PDF.]',
+          confidence: 0,
+          pageCount: 0,
+          language: 'pt-BR',
+          processingTimeMs,
+          isProtected: true,
+        };
+      }
+
       // First, try to extract text directly from PDF
       const dataBuffer = fs.readFileSync(pdfPath);
       const pdfData = new PDFParse({
@@ -99,6 +170,7 @@ export class TesseractOcrService implements IOcrService {
           pageCount: text.pages.length,
           language: 'pt-BR',
           processingTimeMs,
+          isProtected: protectionCheck.isProtected,
         };
       }
 
@@ -106,7 +178,51 @@ export class TesseractOcrService implements IOcrService {
       this.logger.log('PDF appears to be scanned, using OCR');
       return await this.processPdfWithOcr(pdfPath, text.pages?.length ?? 0);
     } catch (error) {
-      this.logger.error(`Error processing PDF: ${error.message}`);
+      const errorMessage = error.message?.toLowerCase() || '';
+
+      // Check if error is related to encryption/password protection
+      if (
+        errorMessage.includes('encrypt') ||
+        errorMessage.includes('password') ||
+        errorMessage.includes('protected') ||
+        errorMessage.includes('decrypt')
+      ) {
+        this.logger.warn(
+          `PDF encryption error during processing: ${error.message}`,
+        );
+        const processingTimeMs = Date.now() - startTime;
+
+        return {
+          text: '[Documento protegido por senha ou corrompido. Não foi possível processar este PDF.]',
+          confidence: 0,
+          pageCount: 0,
+          language: 'pt-BR',
+          processingTimeMs,
+          isProtected: true,
+        };
+      }
+
+      // Check if error is related to corrupted PDF
+      if (
+        errorMessage.includes('corrupt') ||
+        errorMessage.includes('invalid') ||
+        errorMessage.includes('malformed')
+      ) {
+        this.logger.error(`PDF appears to be corrupted: ${error.message}`);
+        const processingTimeMs = Date.now() - startTime;
+
+        return {
+          text: '[Documento PDF corrompido ou inválido. Não foi possível processar este arquivo.]',
+          confidence: 0,
+          pageCount: 0,
+          language: 'pt-BR',
+          processingTimeMs,
+          isProtected: false,
+        };
+      }
+
+      // For other errors, log and rethrow
+      this.logger.error(`Error processing PDF: ${error.message}`, error.stack);
       throw error;
     }
   }
