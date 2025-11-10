@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SignatureRequestListItem } from "@/types/signature";
+import { SignatureRequestListItem, SignedDocumentVersion } from "@/types/signature";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,12 +19,21 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   Eye,
   X,
   User,
   Calendar,
   AlertCircle,
   CheckCircle2,
+  Download,
+  Hash,
+  FileCheck,
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -32,10 +41,13 @@ import {
   getFlowTypeLabel,
   canCancelRequest,
   canSignRequest,
+  formatSignatureHash,
 } from "@/lib/signatureUtils";
 import { useCancelSignatureRequestMutation } from "@/hooks/api/signatures/use-cancel-signature-request.mutation";
 import { SignDocumentDialog } from "./SignDocumentDialog";
 import { SignatureProgressTimeline } from "./SignatureProgressTimeline";
+import { DocumentPreviewDialog } from "../preview/DocumentPreviewDialog";
+import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { toast } from "sonner";
 
 interface SignatureRequestCardProps {
@@ -43,6 +55,7 @@ interface SignatureRequestCardProps {
   currentUserId: string;
   organizationId: string;
   onViewDocument?: () => void;
+  signedVersion?: SignedDocumentVersion;
 }
 
 export function SignatureRequestCard({
@@ -50,15 +63,23 @@ export function SignatureRequestCard({
   currentUserId,
   organizationId,
   onViewDocument,
+  signedVersion,
 }: SignatureRequestCardProps) {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [showSignDialog, setShowSignDialog] = useState(false);
+  const [previewSignedVersion, setPreviewSignedVersion] = useState<{
+    storageFileId: string;
+    mimeType: string;
+    fileName: string;
+  } | null>(null);
 
   const cancelMutation = useCancelSignatureRequestMutation({
     organizationId,
     requestId: request.id,
   });
+
+  const downloadMutation = useDownloadFileMutation();
 
   const canCancel = canCancelRequest(request, currentUserId);
   const signCheck = canSignRequest(request, currentUserId);
@@ -78,6 +99,23 @@ export function SignatureRequestCard({
       setCancelReason("");
     } catch (error) {
       console.error("Failed to cancel signature request:", error);
+    }
+  };
+
+  const handleDownloadSignedVersion = async (storageFileId: string, fileName: string) => {
+    try {
+      const downloadData = await downloadMutation.mutateAsync(storageFileId);
+
+      const link = document.createElement("a");
+      link.href = downloadData.url;
+      link.download = fileName;
+      link.target = "_blank";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error("Failed to download file:", error);
+      toast.error("Erro ao baixar documento assinado");
     }
   };
 
@@ -162,6 +200,104 @@ export function SignatureRequestCard({
             />
           </div>
 
+          {/* Signed Version */}
+          {signedVersion && (
+            <div className="p-4 bg-muted/50 rounded-lg border border-border space-y-3">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <FileCheck className="h-5 w-5 text-green-500" />
+                    <h4 className="font-medium">Documento Assinado</h4>
+                    <Badge variant="secondary" className="text-xs">
+                      {signedVersion.signaturesCount}{" "}
+                      {signedVersion.signaturesCount === 1 ? "assinatura" : "assinaturas"}
+                    </Badge>
+                  </div>
+
+                  <div className="text-sm text-muted-foreground space-y-1">
+                    <p>
+                      Criado em{" "}
+                      {format(new Date(signedVersion.createdAt), "dd/MM/yyyy 'às' HH:mm", {
+                        locale: ptBR,
+                      })}
+                    </p>
+
+                    <div className="flex items-center gap-2">
+                      <Hash className="h-3 w-3" />
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="font-mono text-xs cursor-help">
+                              {formatSignatureHash(signedVersion.documentHash)}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <div className="space-y-1">
+                              <p className="font-semibold text-xs">Hash do Documento</p>
+                              <p className="font-mono text-xs break-all max-w-[300px]">
+                                {signedVersion.documentHash}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Algoritmo: {signedVersion.hashAlgorithm}
+                              </p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            setPreviewSignedVersion({
+                              storageFileId: signedVersion.storageFileId,
+                              mimeType: "application/pdf",
+                              fileName: `documento-assinado-${signedVersion.id}.pdf`,
+                            })
+                          }
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Visualizar documento assinado</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            handleDownloadSignedVersion(
+                              signedVersion.storageFileId,
+                              `documento-assinado-${signedVersion.id}.pdf`
+                            )
+                          }
+                          disabled={downloadMutation.isPending}
+                        >
+                          <Download className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Baixar documento assinado</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Completion */}
           {request.completedAt && (
             <div className="flex items-center gap-2 text-sm">
@@ -238,6 +374,17 @@ export function SignatureRequestCard({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Preview Dialog for Signed Version */}
+      {previewSignedVersion && (
+        <DocumentPreviewDialog
+          open={!!previewSignedVersion}
+          onOpenChange={(open) => !open && setPreviewSignedVersion(null)}
+          storageFileId={previewSignedVersion.storageFileId}
+          mimeType={previewSignedVersion.mimeType}
+          fileName={previewSignedVersion.fileName}
+        />
+      )}
     </>
   );
 }

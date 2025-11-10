@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { FileSignature, Plus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -9,6 +9,7 @@ import { SignatureRequestCard } from "./SignatureRequestCard";
 import { CreateSignatureRequestDialog } from "./CreateSignatureRequestDialog";
 import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
 import { useSignatureRequestsQuery } from "@/hooks/api/signatures/use-signature-requests.query";
+import { useSignedDocumentVersionsQuery } from "@/hooks/api/signatures/use-signed-document-versions.query";
 import { SignatureRequestStatus } from "@/types/signature";
 
 interface DocumentVersion {
@@ -47,7 +48,23 @@ export function SignatureRequestsSection({
     documentId,
   });
 
+  const { data: signedVersionsData, isLoading: isLoadingSignedVersions } =
+    useSignedDocumentVersionsQuery({
+      organizationId,
+      documentId,
+    });
+
   const requests = data?.data || [];
+  const signedVersions = signedVersionsData?.data || [];
+
+  // Create a mapping of signatureRequestId to SignedDocumentVersion
+  const signedVersionsMap = useMemo(() => {
+    const map = new Map();
+    signedVersions.forEach((version: any) => {
+      map.set(version.signatureRequestId, version);
+    });
+    return map;
+  }, [signedVersions]);
 
   const filteredRequests = requests.filter((request) => {
     switch (activeTab) {
@@ -98,7 +115,7 @@ export function SignatureRequestsSection({
         </OrganizationPermissionGuard>
       </div>
 
-      {isLoading && (
+      {(isLoading || isLoadingSignedVersions) && (
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -162,6 +179,7 @@ export function SignatureRequestsSection({
                       ? () => onViewDocument(request.documentVersionId)
                       : undefined
                   }
+                  signedVersion={signedVersionsMap.get(request.id)}
                 />
               ))
             )}
@@ -186,6 +204,7 @@ export function SignatureRequestsSection({
                       ? () => onViewDocument(request.documentVersionId)
                       : undefined
                   }
+                  signedVersion={signedVersionsMap.get(request.id)}
                 />
               ))
             )}
@@ -210,6 +229,7 @@ export function SignatureRequestsSection({
                       ? () => onViewDocument(request.documentVersionId)
                       : undefined
                   }
+                  signedVersion={signedVersionsMap.get(request.id)}
                 />
               ))
             )}
@@ -234,6 +254,7 @@ export function SignatureRequestsSection({
                       ? () => onViewDocument(request.documentVersionId)
                       : undefined
                   }
+                  signedVersion={signedVersionsMap.get(request.id)}
                 />
               ))
             )}

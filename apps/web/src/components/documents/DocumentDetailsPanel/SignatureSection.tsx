@@ -3,7 +3,6 @@
 import { Separator } from "@/components/ui/separator";
 import { SignatureFeatureGate } from "../signatures/SignatureFeatureGate";
 import { SignatureRequestsSection } from "../signatures/SignatureRequestsSection";
-import { SignedVersionsSection } from "../signatures/SignedVersionsSection";
 import { DocumentSectionProps } from "./types";
 import { useOrganizationProduct } from "../../../hooks/use-product";
 import { useMemo } from "react";
@@ -52,14 +51,6 @@ export function SignatureSection({
           versions={versions}
           currentUserId={currentUserId}
           onViewDocument={onViewDocument}
-        />
-      </SignatureFeatureGate>
-
-      <Separator />
-      <SignatureFeatureGate organizationId={orgId}>
-        <SignedVersionsSection
-          documentId={selectedNode.id}
-          organizationId={orgId}
         />
       </SignatureFeatureGate>
     </>
