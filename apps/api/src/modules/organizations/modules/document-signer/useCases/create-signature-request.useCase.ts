@@ -232,18 +232,13 @@ export class CreateSignatureRequestUseCase
     const isPasswordProtected = version.isPasswordProtected;
 
     if (isPasswordProtected) {
-      if (!pdfPassword) {
-        throw new BadRequestException(
-          'O documento está protegido por senha. Por favor, forneça a senha para continuar.',
-        );
-      }
-
       this.logger.log(
-        `Document version ${documentVersionId} is password-protected. Attempting to decrypt...`,
+        `Document version ${documentVersionId} is password-protected. Will attempt to decrypt...`,
       );
 
       // We'll create the signature request first to get its ID, then decrypt
       // This is necessary because the decryption use case needs the signature request ID
+      // If no password provided, we'll try with empty password (for PDFs encrypted with empty password)
     }
 
     // Create signature request
@@ -267,14 +262,17 @@ export class CreateSignatureRequestUseCase
     );
 
     // Decrypt PDF if password-protected
-    if (isPasswordProtected && pdfPassword) {
+    if (isPasswordProtected) {
       try {
+        // Use provided password or empty string (for PDFs encrypted with empty password)
+        const passwordToUse = pdfPassword || '';
+
         await this.decryptProtectedPdfUseCase.execute(
           {
             signatureRequestId: signatureRequest.id,
             originalVersionId: documentVersionId,
             storageFileId: version.storageFile.id,
-            password: pdfPassword,
+            password: passwordToUse,
             organizationId,
           },
           transaction,
@@ -287,6 +285,18 @@ export class CreateSignatureRequestUseCase
         this.logger.error(
           `Failed to decrypt PDF for signature request ${signatureRequest.id}: ${error.message}`,
         );
+
+        // If decryption failed, provide helpful error message
+        const errorMessage = error.message?.toLowerCase() || '';
+        if (
+          errorMessage.includes('senha incorreta') ||
+          errorMessage.includes('password')
+        ) {
+          throw new BadRequestException(
+            'O documento está protegido por senha. Por favor, forneça a senha correta para continuar.',
+          );
+        }
+
         // The error will bubble up and the transaction will be rolled back
         throw error;
       }

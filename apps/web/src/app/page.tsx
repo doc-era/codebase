@@ -376,7 +376,7 @@ export default function Home() {
                   className="text-lg px-10 h-14 group"
                   onClick={handleAccessApp}
                 >
-                  Accesso o App
+                  Accesse o App
                   <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </motion.div>

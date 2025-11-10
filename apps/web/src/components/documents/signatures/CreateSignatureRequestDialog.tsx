@@ -281,16 +281,16 @@ export function CreateSignatureRequestDialog({
           {/* PDF Password (conditional) */}
           {isSelectedVersionProtected && (
             <div className="space-y-2">
-              <Label htmlFor="pdfPassword">Senha do PDF</Label>
+              <Label htmlFor="pdfPassword">Senha do PDF (opcional)</Label>
               <Input
                 id="pdfPassword"
                 type="password"
                 {...register("pdfPassword")}
-                placeholder="Digite a senha do documento PDF"
+                placeholder="Digite a senha se o documento exigir"
               />
               <p className="text-sm text-muted-foreground">
-                Este documento está protegido por senha. Forneça a senha para
-                prosseguir.
+                Este documento pode estar protegido por senha. Deixe em branco
+                para tentar sem senha, ou forneça a senha se necessário.
               </p>
               {errors.pdfPassword && (
                 <p className="text-sm text-destructive">
