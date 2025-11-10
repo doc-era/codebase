@@ -8,6 +8,7 @@ import { SignatureInvitationEmailUseCase } from '../../../../email/emails/signat
 import { InternalSignatureInvitationEmailUseCase } from '../../../../email/emails/internalSignatureInvitation.useCase';
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
 import { Document } from '../../../../../database/models/document.model';
+import Organization from '../../../../../database/models/organization.model';
 import User from '../../../../../database/models/user.model';
 import { ConfigService } from '@nestjs/config';
 
@@ -57,6 +58,10 @@ export class SignatureRequestCreatedConsumer {
               model: User,
               as: 'requestedBy',
             },
+            {
+              model: Organization,
+              as: 'organization',
+            },
           ],
         },
       );
@@ -72,8 +77,23 @@ export class SignatureRequestCreatedConsumer {
         this.configService.get<string>('FRONTEND_URL') ||
         'http://localhost:3000';
 
-      // Send email to each signer
-      for (const signerData of event.signers) {
+      // Filter signers based on flowType
+      let signersToNotify = event.signers;
+
+      if (event.flowType === 'sequential') {
+        // For sequential flow, send email only to the first signer (order = 0)
+        signersToNotify = event.signers.filter((s) => s.order === 0);
+        this.logger.log(
+          `Sequential flow: notifying only first signer (order=0) - ${signersToNotify.length} signer(s)`,
+        );
+      } else {
+        this.logger.log(
+          `Parallel flow: notifying all signers - ${signersToNotify.length} signer(s)`,
+        );
+      }
+
+      // Send email to each signer (filtered based on flow type)
+      for (const signerData of signersToNotify) {
         try {
           const signer = await this.signerModel.findByPk(signerData.id);
 
@@ -89,6 +109,10 @@ export class SignatureRequestCreatedConsumer {
             .filter(Boolean)
             .join(' ');
 
+          const organizationName =
+            signatureRequest.organization?.name ||
+            signatureRequest.document.name;
+
           if (signerData.isExternal) {
             // External user: send public signing link with code verification
             const signLink = `${frontendUrl}/sign/${signerData.accessToken}`;
@@ -99,7 +123,7 @@ export class SignatureRequestCreatedConsumer {
               data: {
                 signerName: signerData.name,
                 requesterName,
-                organizationName: signatureRequest.document.name, // TODO: Get actual org name
+                organizationName,
                 documentName: signatureRequest.document.name,
                 message: signatureRequest.message || undefined,
                 signLink,
@@ -119,7 +143,7 @@ export class SignatureRequestCreatedConsumer {
               data: {
                 signerName: signerData.name,
                 requesterName,
-                organizationName: signatureRequest.document.name, // TODO: Get actual org name
+                organizationName,
                 documentName: signatureRequest.document.name,
                 message: signatureRequest.message || undefined,
                 platformLink,

@@ -18,6 +18,7 @@ import { SignatureAccessCode } from '../../../../database/models/signature-acces
 import Document from '../../../../database/models/document.model';
 import DocumentVersion from '../../../../database/models/document-version.model';
 import User from '../../../../database/models/user.model';
+import Organization from '../../../../database/models/organization.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
 import StorageFile from '../../../../database/models/storage-file.model';
 
@@ -78,6 +79,7 @@ import { PadesLtvService } from './services/pades-ltv.service';
 import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreated.publisher';
 import { SignatureRequestCreatedConsumer } from './events/signatureRequestCreated.consumer';
 import { DocumentSignedPublisher } from './events/documentSigned.publisher';
+import { DocumentSignedConsumer } from './events/documentSigned.consumer';
 import { SignatureRequestCompletedPublisher } from './events/signatureRequestCompleted.publisher';
 import { SignatureRequestCompletedConsumer } from './events/signatureRequestCompleted.consumer';
 import { SignedDocumentGeneratedPublisher } from './events/signedDocumentGenerated.publisher';
@@ -96,6 +98,7 @@ import { StripeModule } from '../stripe/stripe.module';
       Document,
       DocumentVersion,
       User,
+      Organization,
       OrganizationMember,
       StorageFile,
     ]),
@@ -164,6 +167,7 @@ import { StripeModule } from '../stripe/stripe.module';
     SignatureRequestCreatedPublisher,
     SignatureRequestCreatedConsumer,
     DocumentSignedPublisher,
+    DocumentSignedConsumer,
     SignatureRequestCompletedPublisher,
     SignatureRequestCompletedConsumer,
     SignedDocumentGeneratedPublisher,
