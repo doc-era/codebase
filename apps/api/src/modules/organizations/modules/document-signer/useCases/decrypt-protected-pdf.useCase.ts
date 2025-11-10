@@ -90,7 +90,7 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
       });
 
       if (existingDecrypted) {
-        this.logger.log(
+        this.logger.debug(
           `Decrypted file already exists for request ${signatureRequestId}`,
         );
         return {
@@ -119,14 +119,14 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
         `decrypted-${signatureRequestId}.pdf`,
       );
 
-      this.logger.log(`Downloading protected PDF to: ${protectedPdfPath}`);
+      this.logger.debug(`Downloading protected PDF to: ${protectedPdfPath}`);
       const fileBuffer = await this.getFileUseCase.execute({
         key: storageFile.key,
       });
       fs.writeFileSync(protectedPdfPath, fileBuffer);
 
       // 4. Decrypt PDF using qpdf or pdf-lib
-      this.logger.log('Attempting to decrypt PDF...');
+      this.logger.debug('Attempting to decrypt PDF...');
       const decryptedBuffer = await this.decryptPdf(
         protectedPdfPath,
         decryptedPdfPath,
@@ -172,7 +172,7 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
         { transaction },
       );
 
-      this.logger.log(
+      this.logger.debug(
         `Successfully decrypted PDF and created record ${decryptedFile.id}`,
       );
 
@@ -205,7 +205,7 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
       if (protectedPdfPath && fs.existsSync(protectedPdfPath)) {
         try {
           fs.unlinkSync(protectedPdfPath);
-          this.logger.log(`Cleaned up temp file: ${protectedPdfPath}`);
+          this.logger.debug(`Cleaned up temp file: ${protectedPdfPath}`);
         } catch (cleanupError) {
           this.logger.error(
             `Failed to clean up temp file: ${cleanupError.message}`,
@@ -216,7 +216,7 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
       if (decryptedPdfPath && fs.existsSync(decryptedPdfPath)) {
         try {
           fs.unlinkSync(decryptedPdfPath);
-          this.logger.log(`Cleaned up temp file: ${decryptedPdfPath}`);
+          this.logger.debug(`Cleaned up temp file: ${decryptedPdfPath}`);
         } catch (cleanupError) {
           this.logger.error(
             `Failed to clean up temp file: ${cleanupError.message}`,
@@ -250,7 +250,7 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
     try {
       await this.decryptWithQpdf(inputPath, outputPath, password);
       const decryptedBuffer = fs.readFileSync(outputPath);
-      this.logger.log('Successfully decrypted PDF using qpdf');
+      this.logger.debug('Successfully decrypted PDF using qpdf');
       return decryptedBuffer;
     } catch (qpdfError) {
       this.logger.error(`qpdf decryption failed: ${qpdfError.message}`);
@@ -291,7 +291,7 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
         this.logger.warn(`qpdf stderr: ${stderr}`);
       }
       if (stdout) {
-        this.logger.log(`qpdf stdout: ${stdout}`);
+        this.logger.debug(`qpdf stdout: ${stdout}`);
       }
     } catch (error) {
       throw new Error(`qpdf execution failed: ${error.message}`);

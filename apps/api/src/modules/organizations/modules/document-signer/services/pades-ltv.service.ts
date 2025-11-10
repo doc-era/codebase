@@ -51,7 +51,7 @@ export class PadesLtvService {
       // CRITICAL: Create snapshot before making any modifications
       // This allows incremental save which preserves existing signatures
       const snapshot = pdfDoc.takeSnapshot();
-      this.logger.log('Created PDF snapshot for incremental save');
+      this.logger.debug('Created PDF snapshot for incremental save');
 
       // Get or create DSS dictionary
       const catalog = pdfDoc.catalog;
@@ -62,9 +62,9 @@ export class PadesLtvService {
         dssDict = pdfDoc.context.obj({}) as PDFDict;
         catalog.set(PDFName.of('DSS'), dssDict);
         isNewDss = true;
-        this.logger.log('Created new DSS dictionary');
+        this.logger.debug('Created new DSS dictionary');
       } else {
-        this.logger.log('DSS dictionary already exists, will update');
+        this.logger.debug('DSS dictionary already exists, will update');
       }
 
       // Mark DSS dictionary for incremental save
@@ -94,7 +94,7 @@ export class PadesLtvService {
           ltvData.revocationStatus.rawData
         ) {
           allOcsps.push(ltvData.revocationStatus.rawData);
-          this.logger.log(
+          this.logger.debug(
             `Added OCSP response for ${ltvData.signatureFieldName}`,
           );
         } else if (
@@ -102,7 +102,7 @@ export class PadesLtvService {
           ltvData.revocationStatus.rawData
         ) {
           allCrls.push(ltvData.revocationStatus.rawData);
-          this.logger.log(`Added CRL for ${ltvData.signatureFieldName}`);
+          this.logger.debug(`Added CRL for ${ltvData.signatureFieldName}`);
         }
       }
 
@@ -111,7 +111,7 @@ export class PadesLtvService {
       const uniqueOcsps = this.removeDuplicateBuffers(allOcsps);
       const uniqueCrls = this.removeDuplicateBuffers(allCrls);
 
-      this.logger.log(
+      this.logger.debug(
         `Total validation data: ${uniqueCerts.length} cert(s), ${uniqueOcsps.length} OCSP(s), ${uniqueCrls.length} CRL(s)`,
       );
 
@@ -119,14 +119,16 @@ export class PadesLtvService {
       if (uniqueCerts.length > 0) {
         const certsArray = this.createPdfStreamArray(pdfDoc, uniqueCerts);
         dssDict.set(PDFName.of('Certs'), certsArray);
-        this.logger.log(`✅ Added ${uniqueCerts.length} certificate(s) to DSS`);
+        this.logger.debug(
+          `✅ Added ${uniqueCerts.length} certificate(s) to DSS`,
+        );
       }
 
       // Add /OCSPs array to DSS
       if (uniqueOcsps.length > 0) {
         const ocspsArray = this.createPdfStreamArray(pdfDoc, uniqueOcsps);
         dssDict.set(PDFName.of('OCSPs'), ocspsArray);
-        this.logger.log(
+        this.logger.debug(
           `✅ Added ${uniqueOcsps.length} OCSP response(s) to DSS`,
         );
       }
@@ -135,7 +137,7 @@ export class PadesLtvService {
       if (uniqueCrls.length > 0) {
         const crlsArray = this.createPdfStreamArray(pdfDoc, uniqueCrls);
         dssDict.set(PDFName.of('CRLs'), crlsArray);
-        this.logger.log(`✅ Added ${uniqueCrls.length} CRL(s) to DSS`);
+        this.logger.debug(`✅ Added ${uniqueCrls.length} CRL(s) to DSS`);
       }
 
       // Add /VRI (Validation Related Information) for each signature
@@ -149,12 +151,12 @@ export class PadesLtvService {
 
       if (vriDict) {
         dssDict.set(PDFName.of('VRI'), vriDict);
-        this.logger.log('✅ Added VRI dictionary to DSS');
+        this.logger.debug('✅ Added VRI dictionary to DSS');
       }
 
       // CRITICAL: Use incremental save to preserve existing signatures
       // saveIncremental returns only the new changes, not the entire PDF
-      this.logger.log('Performing incremental save...');
+      this.logger.debug('Performing incremental save...');
       const incrementalBytes = await pdfDoc.saveIncremental(snapshot);
 
       // Concatenate original PDF + incremental changes
@@ -164,12 +166,14 @@ export class PadesLtvService {
         Buffer.from(incrementalBytes),
       ]);
 
-      this.logger.log(
+      this.logger.debug(
         '✅ Successfully added PAdES-LTV information to PDF using incremental save',
       );
-      this.logger.log(`   Original size: ${signedPdfBuffer.length} bytes`);
-      this.logger.log(`   Incremental data: ${incrementalBytes.length} bytes`);
-      this.logger.log(`   Final size: ${finalPdfBuffer.length} bytes`);
+      this.logger.debug(`   Original size: ${signedPdfBuffer.length} bytes`);
+      this.logger.debug(
+        `   Incremental data: ${incrementalBytes.length} bytes`,
+      );
+      this.logger.debug(`   Final size: ${finalPdfBuffer.length} bytes`);
 
       return finalPdfBuffer;
     } catch (error) {
@@ -220,7 +224,7 @@ export class PadesLtvService {
           .digest('hex')
           .toUpperCase();
 
-        this.logger.log(
+        this.logger.debug(
           `Creating VRI entry for signature ${ltvData.signatureFieldName} (hash: ${sigHash})`,
         );
 
@@ -238,7 +242,7 @@ export class PadesLtvService {
         if (certIndices.length > 0) {
           const certRefsArray = pdfDoc.context.obj(certIndices) as PDFArray;
           vriEntry.set(PDFName.of('Cert'), certRefsArray);
-          this.logger.log(
+          this.logger.debug(
             `  - Added ${certIndices.length} certificate reference(s)`,
           );
         }
@@ -254,7 +258,7 @@ export class PadesLtvService {
           if (ocspIndex >= 0) {
             const ocspArray = pdfDoc.context.obj([ocspIndex]) as PDFArray;
             vriEntry.set(PDFName.of('OCSP'), ocspArray);
-            this.logger.log(`  - Added OCSP reference (index ${ocspIndex})`);
+            this.logger.debug(`  - Added OCSP reference (index ${ocspIndex})`);
           }
         } else if (
           ltvData.revocationStatus.method === 'crl' &&
@@ -266,14 +270,14 @@ export class PadesLtvService {
           if (crlIndex >= 0) {
             const crlArray = pdfDoc.context.obj([crlIndex]) as PDFArray;
             vriEntry.set(PDFName.of('CRL'), crlArray);
-            this.logger.log(`  - Added CRL reference (index ${crlIndex})`);
+            this.logger.debug(`  - Added CRL reference (index ${crlIndex})`);
           }
         }
 
         // Add TU (Time of Update) - when validation was performed
         const tuDate = this.formatPdfDate(ltvData.revocationStatus.checkedAt);
         vriEntry.set(PDFName.of('TU'), PDFString.of(`D:${tuDate}`));
-        this.logger.log(`  - Added validation timestamp: ${tuDate}`);
+        this.logger.debug(`  - Added validation timestamp: ${tuDate}`);
 
         // Add VRI entry to dictionary
         vriDict.set(PDFName.of(sigHash), vriEntry);

@@ -38,7 +38,7 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
       expand: ['data.default_price'],
     });
 
-    this.logger.log(
+    this.logger.debug(
       `Found ${stripeProducts.data.length} active products in Stripe`,
     );
 
@@ -78,7 +78,7 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
         if (price.billing_scheme === 'tiered') {
           // This is a metered price, likely our storage price
           storageMeteredPriceId = price.id;
-          this.logger.log(
+          this.logger.debug(
             `Found storage metered price ${price.id} for product ${stripeProduct.id} with meter ${price.recurring.meter}`,
           );
           break;
@@ -177,7 +177,7 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
           storageMeteredPriceId: storageMeteredPriceId,
         });
 
-        this.logger.log(
+        this.logger.debug(
           `Created product: ${localProduct.name} (${slug}) with storage price: ${storageMeteredPriceId || 'none'}`,
         );
         created++;

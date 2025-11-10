@@ -37,7 +37,7 @@ export class RecalculateDocumentDepartmentsListener
   ): Promise<Response> {
     const { documentId, organizationId } = params;
 
-    this.logger.log(
+    this.logger.debug(
       `Recalculating resolved department IDs for document ${documentId} in organization ${organizationId}`,
     );
 
@@ -49,7 +49,7 @@ export class RecalculateDocumentDepartmentsListener
             transaction,
           });
 
-        this.logger.log(
+        this.logger.debug(
           `Successfully recalculated resolved department IDs for document ${documentId}. Resolved IDs: [${resolvedIds.join(', ')}]`,
         );
       });

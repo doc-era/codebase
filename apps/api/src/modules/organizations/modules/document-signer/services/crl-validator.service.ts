@@ -45,7 +45,7 @@ export class CrlValidatorService {
         throw new Error('No CRL distribution points found');
       }
 
-      this.logger.log(`Found ${crlUrls.length} CRL URL(s)`);
+      this.logger.debug(`Found ${crlUrls.length} CRL URL(s)`);
 
       // 3. Try each CRL URL until one works
       for (const crlUrl of crlUrls) {
@@ -128,7 +128,7 @@ export class CrlValidatorService {
     cert: forge.pki.Certificate,
     crlUrl: string,
   ): Promise<CrlValidationResult> {
-    this.logger.log(`Validating against CRL: ${crlUrl}`);
+    this.logger.debug(`Validating against CRL: ${crlUrl}`);
 
     // 1. Try to get CRL from cache
     const cachedCrl = await this.crlCacheService.getCachedCrl(crlUrl);
@@ -136,7 +136,7 @@ export class CrlValidatorService {
     let crl: any;
 
     if (cachedCrl) {
-      this.logger.log(`Using cached CRL for ${crlUrl}`);
+      this.logger.debug(`Using cached CRL for ${crlUrl}`);
       crlBuffer = cachedCrl.crlData;
       crl = this.parseCrl(crlBuffer);
     } else {
@@ -178,7 +178,7 @@ export class CrlValidatorService {
    */
   private async downloadCrl(crlUrl: string): Promise<Buffer> {
     try {
-      this.logger.log(`Downloading CRL from ${crlUrl}`);
+      this.logger.debug(`Downloading CRL from ${crlUrl}`);
 
       const timeout = this.configService.get<number>('CRL_TIMEOUT_MS', 15000);
 
@@ -191,7 +191,7 @@ export class CrlValidatorService {
       );
 
       const buffer = Buffer.from(response.data);
-      this.logger.log(`Downloaded CRL: ${buffer.length} bytes`);
+      this.logger.debug(`Downloaded CRL: ${buffer.length} bytes`);
 
       return buffer;
     } catch (error) {
@@ -328,7 +328,7 @@ export class CrlValidatorService {
         }
       }
 
-      this.logger.log(
+      this.logger.debug(
         `Parsed CRL: ${revokedCertificates.length} revoked certificate(s)`,
       );
 
@@ -409,7 +409,7 @@ export class CrlValidatorService {
       }
     }
 
-    this.logger.log(`Certificate ${certSerial} is NOT in CRL (valid)`);
+    this.logger.debug(`Certificate ${certSerial} is NOT in CRL (valid)`);
     return { isRevoked: false };
   }
 }

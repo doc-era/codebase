@@ -93,7 +93,7 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
           await this.deleteFileUseCase.execute({
             key: version.storageFile.key,
           });
-          this.logger.log(
+          this.logger.debug(
             `Deleted file ${version.storageFile.key} from storage`,
           );
         } catch (error) {
@@ -119,7 +119,7 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
     // Delete document (associations will be cascade deleted)
     await document.destroy({ transaction });
 
-    this.logger.log(
+    this.logger.debug(
       `Successfully permanently deleted document ${documentId} with ${document.versions.length} versions`,
     );
   }
@@ -164,7 +164,7 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
-    this.logger.log(
+    this.logger.debug(
       `Found ${documents.length} documents to permanently delete`,
     );
 
@@ -177,7 +177,7 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
             await this.deleteFileUseCase.execute({
               key: version.storageFile.key,
             });
-            this.logger.log(
+            this.logger.debug(
               `Deleted file ${version.storageFile.key} from storage`,
             );
           } catch (error) {
@@ -219,7 +219,7 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
-    this.logger.log(
+    this.logger.debug(
       `Successfully permanently deleted folder ${folderId}: ${allFolderIds.length} subfolders and ${documents.length} documents`,
     );
   }
@@ -250,7 +250,7 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
       throw new NotFoundException('Versão não encontrada na lixeira');
     }
 
-    this.logger.log(`Permanently deleting version ${versionId}`);
+    this.logger.debug(`Permanently deleting version ${versionId}`);
 
     // Delete file from S3/MinIO
     if (version.storageFile) {
@@ -258,7 +258,9 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
         await this.deleteFileUseCase.execute({
           key: version.storageFile.key,
         });
-        this.logger.log(`Deleted file ${version.storageFile.key} from storage`);
+        this.logger.debug(
+          `Deleted file ${version.storageFile.key} from storage`,
+        );
       } catch (error) {
         this.logger.error(
           `Failed to delete file ${version.storageFile.key} from storage: ${error.message}`,
@@ -278,7 +280,7 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
       });
     }
 
-    this.logger.log(`Successfully permanently deleted version ${versionId}`);
+    this.logger.debug(`Successfully permanently deleted version ${versionId}`);
   }
 
   /**

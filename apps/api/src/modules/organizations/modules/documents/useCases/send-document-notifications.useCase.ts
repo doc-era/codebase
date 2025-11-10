@@ -68,7 +68,7 @@ export class SendDocumentNotificationsUseCase
       transaction,
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Found ${accessResult.membersWithAccess} members with access to document ${documentId}`,
     );
 
@@ -98,7 +98,7 @@ export class SendDocumentNotificationsUseCase
       }
     }
 
-    this.logger.log(
+    this.logger.debug(
       `Sent ${notificationsSent} notifications for document ${documentId} (${notificationsFailed} failed)`,
     );
 

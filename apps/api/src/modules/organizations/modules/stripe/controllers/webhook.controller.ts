@@ -108,7 +108,7 @@ export class StripeWebhookController {
           break;
 
         default:
-          this.logger.log(`Unhandled event type: ${event.type}`);
+          this.logger.warn(`Unhandled event type: ${event.type}`);
       }
 
       return { received: true };

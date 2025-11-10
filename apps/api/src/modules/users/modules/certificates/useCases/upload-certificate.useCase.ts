@@ -45,9 +45,14 @@ export class UploadCertificateUseCase implements IUseCase<Params, Response> {
     // Create hash of original certificate buffer for verification
     const originalBuffer = Buffer.from(certificateFile, 'base64');
     const crypto = require('crypto');
-    const originalHash = crypto.createHash('sha256').update(originalBuffer).digest('hex');
-    this.logger.log(`📦 Original certificate hash: ${originalHash}`);
-    this.logger.log(`📦 Original certificate buffer size: ${originalBuffer.length} bytes`);
+    const originalHash = crypto
+      .createHash('sha256')
+      .update(originalBuffer)
+      .digest('hex');
+    this.logger.debug(`📦 Original certificate hash: ${originalHash}`);
+    this.logger.debug(
+      `📦 Original certificate buffer size: ${originalBuffer.length} bytes`,
+    );
 
     const encryptedCertificateData =
       await this.encryptTextUseCase.execute(certificateFile);

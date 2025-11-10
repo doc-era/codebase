@@ -75,7 +75,7 @@ export class SignedDocumentGeneratedConsumer {
               },
             });
 
-            this.logger.log(
+            this.logger.debug(
               `Sent external signed document ready email to ${signerData.email}`,
             );
           } else {
@@ -93,7 +93,7 @@ export class SignedDocumentGeneratedConsumer {
               },
             });
 
-            this.logger.log(
+            this.logger.debug(
               `Sent internal signed document ready email to ${signerData.email}`,
             );
           }
@@ -106,7 +106,7 @@ export class SignedDocumentGeneratedConsumer {
         }
       }
 
-      this.logger.log(
+      this.logger.debug(
         `Successfully processed signed-document.generated event for request ${event.signatureRequestId}`,
       );
     } catch (error) {

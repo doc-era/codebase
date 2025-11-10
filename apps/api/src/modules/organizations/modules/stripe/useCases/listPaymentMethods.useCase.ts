@@ -101,7 +101,7 @@ export class ListPaymentMethodsUseCase implements IUseCase<Params, Response> {
       }),
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Retrieved ${paymentMethodsInfo.length} payment methods for organization ${organizationId}`,
     );
 

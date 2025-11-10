@@ -112,7 +112,7 @@ export class GenerateDownloadUrlUseCase implements IUseCase<Params, Response> {
       storageFileId: signedDocumentVersion.storageFileId,
     });
 
-    this.logger.log(`Generated download URL for signer ${signer.id}`);
+    this.logger.debug(`Generated download URL for signer ${signer.id}`);
 
     return {
       downloadUrl: url,

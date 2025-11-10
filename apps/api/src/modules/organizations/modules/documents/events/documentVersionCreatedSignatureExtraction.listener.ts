@@ -43,7 +43,7 @@ export class DocumentVersionCreatedSignatureExtractionListener
 
     // Only process PDF files
     if (mimeType !== 'application/pdf') {
-      this.logger.log(
+      this.logger.debug(
         `Skipping signature extraction - file is not a PDF (${mimeType})`,
       );
       return;
@@ -57,7 +57,7 @@ export class DocumentVersionCreatedSignatureExtractionListener
       });
 
       if (result.signaturesFound > 0) {
-        this.logger.log(
+        this.logger.debug(
           `Successfully extracted ${result.signaturesSaved}/${result.signaturesFound} signature(s) ` +
             `from document version ${documentVersionId}`,
         );
@@ -68,7 +68,7 @@ export class DocumentVersionCreatedSignatureExtractionListener
           );
         }
       } else {
-        this.logger.log(
+        this.logger.debug(
           `No signatures found in document version ${documentVersionId}`,
         );
       }

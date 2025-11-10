@@ -96,7 +96,7 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
       throw new ForbiddenException('Membro da organização não encontrado');
     }
 
-    this.logger.log(
+    this.logger.debug(
       `Moving folder ${folderId} to trash with all subfolders and documents`,
     );
 
@@ -108,7 +108,7 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
       transaction,
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Successfully moved folder ${folderId} to trash with all subfolders and documents`,
     );
   }

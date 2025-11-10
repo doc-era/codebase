@@ -83,11 +83,11 @@ export class SignatureRequestCreatedConsumer {
       if (event.flowType === 'sequential') {
         // For sequential flow, send email only to the first signer (order = 0)
         signersToNotify = event.signers.filter((s) => s.order === 0);
-        this.logger.log(
+        this.logger.debug(
           `Sequential flow: notifying only first signer (order=0) - ${signersToNotify.length} signer(s)`,
         );
       } else {
-        this.logger.log(
+        this.logger.debug(
           `Parallel flow: notifying all signers - ${signersToNotify.length} signer(s)`,
         );
       }
@@ -130,7 +130,7 @@ export class SignatureRequestCreatedConsumer {
               },
             });
 
-            this.logger.log(
+            this.logger.debug(
               `Sent external signature invitation email to ${signerData.email}`,
             );
           } else {
@@ -150,7 +150,7 @@ export class SignatureRequestCreatedConsumer {
               },
             });
 
-            this.logger.log(
+            this.logger.debug(
               `Sent internal signature invitation email to ${signerData.email}`,
             );
           }
@@ -169,7 +169,7 @@ export class SignatureRequestCreatedConsumer {
         }
       }
 
-      this.logger.log(
+      this.logger.debug(
         `Successfully processed signature-request.created event for request ${event.signatureRequestId}`,
       );
     } catch (error) {

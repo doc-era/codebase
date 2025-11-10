@@ -45,14 +45,14 @@ export class PdfSignatureExtractorService {
       // Get the AcroForm (forms) from the PDF catalog
       const form = pdfDoc.catalog.lookup(PDFName.of('AcroForm'));
       if (!form || !(form instanceof PDFDict)) {
-        this.logger.log('No AcroForm found in PDF - no signature fields');
+        this.logger.debug('No AcroForm found in PDF - no signature fields');
         return signatures;
       }
 
       // Get the Fields array from AcroForm
       const fields = form.lookup(PDFName.of('Fields'));
       if (!fields || !(fields instanceof PDFArray)) {
-        this.logger.log('No Fields found in AcroForm');
+        this.logger.debug('No Fields found in AcroForm');
         return signatures;
       }
 
@@ -80,7 +80,7 @@ export class PdfSignatureExtractorService {
         }
       }
 
-      this.logger.log(`Extracted ${signatures.length} signature(s) from PDF`);
+      this.logger.debug(`Extracted ${signatures.length} signature(s) from PDF`);
       return signatures;
     } catch (error) {
       this.logger.error('Error extracting signatures from PDF', error.stack);
@@ -102,7 +102,7 @@ export class PdfSignatureExtractorService {
       // Get the signature value dictionary
       const sigValue = field.lookup(PDFName.of('V'));
       if (!sigValue || !(sigValue instanceof PDFDict)) {
-        this.logger.log(
+        this.logger.debug(
           `Signature field ${fieldName} has no value (unsigned placeholder)`,
         );
         return null;
@@ -180,7 +180,7 @@ export class PdfSignatureExtractorService {
       // Get the signing certificate (first certificate in the chain)
       const certs = p7.certificates || [];
       if (!Array.isArray(certs) || certs.length === 0) {
-        this.logger.log('No certificates found in PKCS#7 signature');
+        this.logger.debug('No certificates found in PKCS#7 signature');
         return {};
       }
 
@@ -213,7 +213,7 @@ export class PdfSignatureExtractorService {
         certificateValidTo: validTo,
       };
     } catch (error) {
-      this.logger.warn(
+      this.logger.debug(
         'Failed to parse PKCS#7 certificate data',
         error.message,
       );

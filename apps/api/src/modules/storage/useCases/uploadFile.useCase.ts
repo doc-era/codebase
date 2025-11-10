@@ -118,7 +118,7 @@ export class UploadFileUseCase
       return;
     }
 
-    this.logger.log(
+    this.logger.debug(
       `Checking storage limit for organization ${organizationId} without Stripe subscription`,
     );
 
@@ -137,7 +137,7 @@ export class UploadFileUseCase
       2,
     );
 
-    this.logger.log(
+    this.logger.debug(
       `Organization ${organizationId} current storage: ${(currentStorageBytes / (1024 * 1024 * 1024)).toFixed(2)}GB, new file: ${(newFileSize / (1024 * 1024)).toFixed(2)}MB, total would be: ${totalStorageGB}GB`,
     );
 

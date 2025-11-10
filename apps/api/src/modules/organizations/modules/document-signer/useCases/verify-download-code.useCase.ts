@@ -103,7 +103,7 @@ export class VerifyDownloadCodeUseCase implements IUseCase<Params, Response> {
     );
 
     if (invalidatedSessionsCount > 0) {
-      this.logger.log(
+      this.logger.debug(
         `Invalidated ${invalidatedSessionsCount} previous download session(s) for signer ${signer.id}`,
       );
     }
@@ -126,7 +126,7 @@ export class VerifyDownloadCodeUseCase implements IUseCase<Params, Response> {
     // Mark the download code as used for audit purposes
     await accessCode.update({ usedAt: new Date() }, { transaction });
 
-    this.logger.log(
+    this.logger.debug(
       `Download code verified successfully for signer ${signer.id}`,
     );
 

@@ -78,7 +78,7 @@ export class CertificateRevocationCheckerService {
         );
       }
     } else {
-      this.logger.log('OCSP disabled or no OCSP URLs found, skipping to CRL');
+      this.logger.warn('OCSP disabled or no OCSP URLs found, skipping to CRL');
     }
 
     // Fallback to CRL (slower: ~2-5s)
@@ -144,7 +144,7 @@ export class CertificateRevocationCheckerService {
 
     for (let attempt = 1; attempt <= config.maxRetries; attempt++) {
       try {
-        this.logger.log(
+        this.logger.debug(
           `OCSP validation attempt ${attempt}/${config.maxRetries}`,
         );
 
@@ -166,7 +166,7 @@ export class CertificateRevocationCheckerService {
             `Certificate ${certInfo.serialNumber} is REVOKED (via OCSP)`,
           );
         } else {
-          this.logger.log(
+          this.logger.debug(
             `Certificate ${certInfo.serialNumber} is VALID (via OCSP)`,
           );
         }
@@ -209,7 +209,7 @@ export class CertificateRevocationCheckerService {
 
     for (let attempt = 1; attempt <= config.maxRetries; attempt++) {
       try {
-        this.logger.log(
+        this.logger.debug(
           `CRL validation attempt ${attempt}/${config.maxRetries}`,
         );
 
@@ -223,7 +223,7 @@ export class CertificateRevocationCheckerService {
             `Certificate ${certInfo.serialNumber} is REVOKED (via CRL)`,
           );
         } else {
-          this.logger.log(
+          this.logger.debug(
             `Certificate ${certInfo.serialNumber} is VALID (via CRL)`,
           );
         }

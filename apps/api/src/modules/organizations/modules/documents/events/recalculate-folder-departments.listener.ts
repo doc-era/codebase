@@ -56,7 +56,7 @@ export class RecalculateFolderDepartmentsListener
   ): Promise<Response> {
     const { folderId, organizationId, propagateToChildren } = params;
 
-    this.logger.log(
+    this.logger.debug(
       `Recalculating resolved department IDs for folder ${folderId} in organization ${organizationId}. Propagate: ${propagateToChildren}`,
     );
 
@@ -69,7 +69,7 @@ export class RecalculateFolderDepartmentsListener
             transaction,
           });
 
-        this.logger.log(
+        this.logger.debug(
           `Successfully recalculated resolved department IDs for folder ${folderId}. Resolved IDs: [${resolvedIds.join(', ')}]`,
         );
       });
@@ -95,7 +95,7 @@ export class RecalculateFolderDepartmentsListener
     folderId: string,
     organizationId: string,
   ): Promise<void> {
-    this.logger.log(`Propagating to children of folder ${folderId}`);
+    this.logger.debug(`Propagating to children of folder ${folderId}`);
 
     // Find all direct child documents
     const childDocuments = await this.documentModel.findAll({
@@ -115,7 +115,7 @@ export class RecalculateFolderDepartmentsListener
       attributes: ['id'],
     });
 
-    this.logger.log(
+    this.logger.debug(
       `Found ${childDocuments.length} documents and ${childFolders.length} folders to propagate`,
     );
 
@@ -139,7 +139,7 @@ export class RecalculateFolderDepartmentsListener
     // Wait for all events to be emitted
     await Promise.all([...documentPromises, ...folderPromises]);
 
-    this.logger.log(
+    this.logger.debug(
       `Successfully emitted ${childDocuments.length + childFolders.length} propagation events for folder ${folderId}`,
     );
   }
