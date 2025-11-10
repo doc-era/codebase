@@ -62,6 +62,7 @@ export interface DocumentVersion {
   id: string;
   versionNumber: number;
   uploadNotes: string | null;
+  isPasswordProtected?: boolean;
   createdAt: string;
   signaturesCount: number;
   uploadedBy: {

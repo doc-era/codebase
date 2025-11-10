@@ -94,6 +94,7 @@ export class ListDocumentVersionsUseCase implements IUseCase<Params, Response> {
         uploadNotes: version.uploadNotes,
         createdAt: version.createdAt,
         signaturesCount: version.existingSignatures?.length || 0,
+        isPasswordProtected: version.isPasswordProtected,
         uploadedBy: {
           id: version.uploadedBy.id,
           firstName: version.uploadedBy.firstName,

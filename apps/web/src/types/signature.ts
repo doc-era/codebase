@@ -126,6 +126,7 @@ export interface CreateSignatureRequestDto {
     signaturePosition?: SignaturePosition;
   }[];
   message?: string;
+  pdfPassword?: string;
   expiresAt?: string;
 }
 

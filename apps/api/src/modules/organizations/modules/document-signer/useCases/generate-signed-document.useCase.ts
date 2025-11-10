@@ -1,4 +1,10 @@
-import { Injectable, Logger, NotFoundException, Inject } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  Inject,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { createHash, randomUUID } from 'crypto';
@@ -9,6 +15,7 @@ import { SignatureRequest } from '../../../../../database/models/signature-reque
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import { Signature } from '../../../../../database/models/signature.model';
 import { SignedDocumentVersion } from '../../../../../database/models/signed-document-version.model';
+import { SignatureRequestDecryptedFile } from '../../../../../database/models/signature-request-decrypted-file.model';
 import DocumentVersion from '../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
 import { Document } from '../../../../../database/models/document.model';
@@ -151,6 +158,17 @@ export class GenerateSignedDocumentUseCase
           model: Document,
           as: 'document',
         },
+        {
+          model: SignatureRequestDecryptedFile,
+          as: 'decryptedFile',
+          required: false,
+          include: [
+            {
+              model: StorageFile,
+              as: 'storageFile',
+            },
+          ],
+        },
       ],
       transaction,
     });
@@ -173,15 +191,41 @@ export class GenerateSignedDocumentUseCase
       );
     }
 
-    // 2. Download original PDF from storage
-    this.logger.log(
-      `Downloading original PDF: ${signatureRequest.documentVersion.storageFile.key}`,
-    );
+    // 2. Check if document is password-protected and needs decryption
+    const isPasswordProtected =
+      signatureRequest.documentVersion.isPasswordProtected;
+    const hasDecryptedFile = !!signatureRequest.decryptedFile?.storageFile;
+
+    if (isPasswordProtected && !hasDecryptedFile) {
+      this.logger.error(
+        `Document version ${signatureRequest.documentVersionId} is password-protected but no decrypted file exists. ` +
+          `This should have been handled during signature request creation.`,
+      );
+      throw new BadRequestException(
+        'O documento está protegido por senha e não foi possível descriptografá-lo. ' +
+          'Por favor, crie uma nova solicitação de assinatura com a senha correta.',
+      );
+    }
+
+    // Determine which file to use: decrypted if available, otherwise original
+    const pdfStorageFile = hasDecryptedFile
+      ? signatureRequest.decryptedFile!.storageFile
+      : signatureRequest.documentVersion.storageFile;
+
+    if (hasDecryptedFile) {
+      this.logger.log(
+        `Using decrypted PDF for password-protected document: ${pdfStorageFile.key}`,
+      );
+    } else {
+      this.logger.log(`Using original PDF: ${pdfStorageFile.key}`);
+    }
+
+    // 3. Download PDF from storage (decrypted or original)
     const originalPdfBuffer = await this.getFileUseCase.execute({
-      key: signatureRequest.documentVersion.storageFile.key,
+      key: pdfStorageFile.key,
     });
 
-    // 3. Prepare signature information
+    // 4. Prepare signature information
     const signatureInfos: SignatureInfo[] = signatureRequest.signers
       .filter((signer) => signer.signature)
       .map((signer) => ({
@@ -212,10 +256,10 @@ export class GenerateSignedDocumentUseCase
       `Adding ${signatureInfos.length} signatures to PDF document`,
     );
 
-    // 4. Create a temporary hash for the signature rendering (will be replaced with final hash)
+    // 5. Create a temporary hash for the signature rendering (will be replaced with final hash)
     const tempHash = 'Calculando hash final...';
 
-    // 5. Add signatures to PDF using PDFKit (creates a new signature page)
+    // 6. Add signatures to PDF using PDFKit (creates a new signature page)
     const signedPdfBuffer =
       await this.pdfSignatureRendererPdfKit.addSignaturesToPdf(
         originalPdfBuffer,
@@ -226,14 +270,14 @@ export class GenerateSignedDocumentUseCase
         },
       );
 
-    // 6. Calculate SHA-256 hash of the PDF with visual signatures (this will be displayed)
+    // 7. Calculate SHA-256 hash of the PDF with visual signatures (this will be displayed)
     const visualDocumentHash = createHash('sha256')
       .update(signedPdfBuffer)
       .digest('hex');
 
     this.logger.log(`Calculated visual document hash: ${visualDocumentHash}`);
 
-    // 7. Re-render PDF with the actual hash
+    // 8. Re-render PDF with the actual hash
     const pdfWithVisualSignatures =
       await this.pdfSignatureRendererPdfKit.addSignaturesToPdf(
         originalPdfBuffer,
@@ -244,7 +288,7 @@ export class GenerateSignedDocumentUseCase
         },
       );
 
-    // 8. Apply digital signature to the PDF (cryptographic signature)
+    // 9. Apply digital signature to the PDF (cryptographic signature)
     this.logger.log('Applying digital cryptographic signature to PDF');
 
     // Collect user certificates if any signature uses CERTIFICATE method
@@ -338,7 +382,7 @@ export class GenerateSignedDocumentUseCase
         `policy: ${platformSignResult.signaturePolicy.type})`,
     );
 
-    // 9. Apply PAdES-LTV if enabled
+    // 10. Apply PAdES-LTV if enabled
     const enablePadesLtv = this.configService.get<boolean>(
       'ENABLE_PADES_LTV',
       false,
@@ -366,7 +410,7 @@ export class GenerateSignedDocumentUseCase
       }
     }
 
-    // 10. Calculate final hash of the digitally signed document
+    // 11. Calculate final hash of the digitally signed document
     const finalDocumentHash = createHash('sha256')
       .update(finalSignedPdfBuffer)
       .digest('hex');
@@ -375,7 +419,7 @@ export class GenerateSignedDocumentUseCase
       `Final digitally signed document hash: ${finalDocumentHash}`,
     );
 
-    // 10. Upload signed PDF to storage
+    // 12. Upload signed PDF to storage
     const signedFileName = `documento-assinado-${signatureRequest.documentId}-${Date.now()}.pdf`;
     this.logger.log(`Uploading signed PDF: ${signedFileName}`);
 
@@ -408,7 +452,7 @@ export class GenerateSignedDocumentUseCase
       transaction,
     });
 
-    // 11. Create SignedDocumentVersion record
+    // 13. Create SignedDocumentVersion record
     this.logger.log('Creating SignedDocumentVersion record');
     const signedDocumentVersion = await this.signedDocumentVersionModel.create(
       {

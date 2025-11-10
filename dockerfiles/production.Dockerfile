@@ -14,7 +14,8 @@ RUN apk add --no-cache \
     gcc \
     g++ \
     make \
-    python3
+    python3 \
+    qpdf
 
 # Dependencies stage - install all dependencies
 FROM api-base AS api-deps
