@@ -1,0 +1,183 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { InjectModel } from '@nestjs/sequelize';
+import { SIGNATURE_EXCHANGE } from '../../../../events/exchanges';
+import { DocumentSignedPublisherParams } from './documentSigned.publisher';
+import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
+import { SignatureRequest } from '../../../../../database/models/signature-request.model';
+import { Document } from '../../../../../database/models/document.model';
+import User from '../../../../../database/models/user.model';
+import { SignatureInvitationEmailUseCase } from '../../../../email/emails/signatureInvitation.useCase';
+import { InternalSignatureInvitationEmailUseCase } from '../../../../email/emails/internalSignatureInvitation.useCase';
+import { ConfigService } from '@nestjs/config';
+
+/**
+ * Consumer for document.signed events
+ * For sequential flows, notifies the next signer in line after a document is signed
+ */
+@Injectable()
+export class DocumentSignedConsumer {
+  private readonly logger = new Logger(DocumentSignedConsumer.name);
+
+  constructor(
+    @InjectModel(SignatureRequestSigner)
+    private readonly signerModel: typeof SignatureRequestSigner,
+    @InjectModel(SignatureRequest)
+    private readonly signatureRequestModel: typeof SignatureRequest,
+    private readonly signatureInvitationEmailUseCase: SignatureInvitationEmailUseCase,
+    private readonly internalSignatureInvitationEmailUseCase: InternalSignatureInvitationEmailUseCase,
+    private readonly configService: ConfigService,
+  ) {}
+
+  @RabbitSubscribe({
+    exchange: SIGNATURE_EXCHANGE,
+    routingKey: 'document.signed',
+    queue: 'document-signed-next-signer',
+  })
+  public async handleDocumentSigned(
+    event: DocumentSignedPublisherParams,
+  ): Promise<void> {
+    this.logger.log(
+      `Received document.signed event for signature request ${event.signatureRequestId}, signer ${event.signerId}`,
+    );
+
+    try {
+      // 1. Fetch signature request with relations
+      const signatureRequest = await this.signatureRequestModel.findByPk(
+        event.signatureRequestId,
+        {
+          include: [
+            {
+              model: Document,
+              as: 'document',
+            },
+            {
+              model: User,
+              as: 'requestedBy',
+            },
+          ],
+        },
+      );
+
+      if (!signatureRequest) {
+        this.logger.error(
+          `Signature request ${event.signatureRequestId} not found`,
+        );
+        return;
+      }
+
+      // 2. Check if flowType is SEQUENTIAL
+      if (signatureRequest.flowType !== 'sequential') {
+        this.logger.log(
+          `Signature request ${event.signatureRequestId} is not sequential (flowType: ${signatureRequest.flowType}). Skipping next signer notification.`,
+        );
+        return;
+      }
+
+      // 3. Find current signer to get their order
+      const currentSigner = await this.signerModel.findByPk(event.signerId);
+
+      if (!currentSigner) {
+        this.logger.error(`Current signer ${event.signerId} not found`);
+        return;
+      }
+
+      const currentOrder = currentSigner.order;
+      const nextOrder = currentOrder + 1;
+
+      this.logger.log(
+        `Current signer order: ${currentOrder}, looking for next signer with order: ${nextOrder}`,
+      );
+
+      // 4. Find next signer with order = current + 1 and status PENDING
+      const nextSigner = await this.signerModel.findOne({
+        where: {
+          signatureRequestId: event.signatureRequestId,
+          order: nextOrder,
+          status: 'pending',
+        },
+      });
+
+      if (!nextSigner) {
+        this.logger.log(
+          `No pending signer found with order ${nextOrder}. All signers may have completed.`,
+        );
+        return;
+      }
+
+      this.logger.log(
+        `Found next signer: ${nextSigner.name} (${nextSigner.email}), order: ${nextSigner.order}`,
+      );
+
+      // 5. Send email to next signer
+      const frontendUrl =
+        this.configService.get<string>('FRONTEND_URL') ||
+        'http://localhost:3000';
+
+      const requesterName = [
+        signatureRequest.requestedBy.firstName,
+        signatureRequest.requestedBy.lastName,
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      if (nextSigner.isExternal) {
+        // External user: send public signing link with code verification
+        const signLink = `${frontendUrl}/sign/${nextSigner.accessToken}`;
+
+        await this.signatureInvitationEmailUseCase.execute({
+          to: nextSigner.email,
+          subject: `Você tem um novo documento para assinar - ${signatureRequest.document.name}`,
+          data: {
+            signerName: nextSigner.name,
+            requesterName,
+            organizationName: signatureRequest.document.name, // TODO: Get actual org name
+            documentName: signatureRequest.document.name,
+            message: signatureRequest.message || undefined,
+            signLink,
+          },
+        });
+
+        this.logger.log(
+          `Sent external signature invitation email to ${nextSigner.email}`,
+        );
+      } else {
+        // Internal user: send platform link to document page
+        const platformLink = `${frontendUrl}/dashboard/${signatureRequest.organizationId}/documents?itemId=${signatureRequest.documentId}&itemType=document`;
+
+        await this.internalSignatureInvitationEmailUseCase.execute({
+          to: nextSigner.email,
+          subject: `Você tem um novo documento para assinar - ${signatureRequest.document.name}`,
+          data: {
+            signerName: nextSigner.name,
+            requesterName,
+            organizationName: signatureRequest.document.name, // TODO: Get actual org name
+            documentName: signatureRequest.document.name,
+            message: signatureRequest.message || undefined,
+            platformLink,
+          },
+        });
+
+        this.logger.log(
+          `Sent internal signature invitation email to ${nextSigner.email}`,
+        );
+      }
+
+      // 6. Update notifiedAt timestamp
+      await nextSigner.update({
+        notifiedAt: new Date(),
+      });
+
+      this.logger.log(
+        `Successfully notified next signer ${nextSigner.name} (order: ${nextOrder})`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to process document.signed event: ${error.message}`,
+        error.stack,
+      );
+      throw error;
+    }
+  }
+}
+

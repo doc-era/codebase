@@ -72,8 +72,23 @@ export class SignatureRequestCreatedConsumer {
         this.configService.get<string>('FRONTEND_URL') ||
         'http://localhost:3000';
 
-      // Send email to each signer
-      for (const signerData of event.signers) {
+      // Filter signers based on flowType
+      let signersToNotify = event.signers;
+
+      if (event.flowType === 'sequential') {
+        // For sequential flow, send email only to the first signer (order = 0)
+        signersToNotify = event.signers.filter((s) => s.order === 0);
+        this.logger.log(
+          `Sequential flow: notifying only first signer (order=0) - ${signersToNotify.length} signer(s)`,
+        );
+      } else {
+        this.logger.log(
+          `Parallel flow: notifying all signers - ${signersToNotify.length} signer(s)`,
+        );
+      }
+
+      // Send email to each signer (filtered based on flow type)
+      for (const signerData of signersToNotify) {
         try {
           const signer = await this.signerModel.findByPk(signerData.id);
 
