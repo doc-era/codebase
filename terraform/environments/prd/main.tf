@@ -224,41 +224,53 @@ module "api_task_definition" {
       value_from = "${module.secrets.api_secret_arn}:PLATFORM_CONTACT_EMAIL::"
     },
 
-    { name  = "ENABLE_REVOCATION_CHECK",
-      value = "${module.secrets.api_secret_arn}:ENABLE_REVOCATION_CHECK::"
+    {
+      name       = "ENABLE_REVOCATION_CHECK",
+      value_from = "${module.secrets.api_secret_arn}:ENABLE_REVOCATION_CHECK::"
     },
-    { name  = "ENABLE_OCSP_CHECK",
-      value = "${module.secrets.api_secret_arn}:ENABLE_OCSP_CHECK::"
+    {
+      name       = "ENABLE_OCSP_CHECK",
+      value_from = "${module.secrets.api_secret_arn}:ENABLE_OCSP_CHECK::"
     },
-    { name  = "ENABLE_CRL_CHECK",
-      value = "${module.secrets.api_secret_arn}:ENABLE_CRL_CHECK::"
+    {
+      name       = "ENABLE_CRL_CHECK",
+      value_from = "${module.secrets.api_secret_arn}:ENABLE_CRL_CHECK::"
     },
-    { name  = "OCSP_TIMEOUT_MS",
-      value = "${module.secrets.api_secret_arn}:OCSP_TIMEOUT_MS::"
+    {
+      name       = "OCSP_TIMEOUT_MS",
+      value_from = "${module.secrets.api_secret_arn}:OCSP_TIMEOUT_MS::"
     },
-    { name  = "CRL_TIMEOUT_MS",
-      value = "${module.secrets.api_secret_arn}:CRL_TIMEOUT_MS::"
+    {
+      name       = "CRL_TIMEOUT_MS",
+      value_from = "${module.secrets.api_secret_arn}:CRL_TIMEOUT_MS::"
     },
-    { name  = "REVOCATION_CHECK_MAX_RETRIES",
-      value = "${module.secrets.api_secret_arn}:REVOCATION_CHECK_MAX_RETRIES::"
+    {
+      name       = "REVOCATION_CHECK_MAX_RETRIES",
+      value_from = "${module.secrets.api_secret_arn}:REVOCATION_CHECK_MAX_RETRIES::"
     },
-    { name  = "CRL_CACHE_ENABLED",
-      value = "${module.secrets.api_secret_arn}:CRL_CACHE_ENABLED::"
+    {
+      name       = "CRL_CACHE_ENABLED",
+      value_from = "${module.secrets.api_secret_arn}:CRL_CACHE_ENABLED::"
     },
-    { name  = "BLOCK_ON_REVOCATION_CHECK_FAILURE",
-      value = "${module.secrets.api_secret_arn}:BLOCK_ON_REVOCATION_CHECK_FAILURE::"
+    {
+      name       = "BLOCK_ON_REVOCATION_CHECK_FAILURE",
+      value_from = "${module.secrets.api_secret_arn}:BLOCK_ON_REVOCATION_CHECK_FAILURE::"
     },
-    { name  = "ENABLE_PADES_LTV",
-      value = "${module.secrets.api_secret_arn}:ENABLE_PADES_LTV::"
+    {
+      name       = "ENABLE_PADES_LTV",
+      value_from = "${module.secrets.api_secret_arn}:ENABLE_PADES_LTV::"
     },
-    { name  = "DOWNLOAD_ROOT_CERTIFICATES",
-      value = "${module.secrets.api_secret_arn}:DOWNLOAD_ROOT_CERTIFICATES::"
+    {
+      name       = "DOWNLOAD_ROOT_CERTIFICATES",
+      value_from = "${module.secrets.api_secret_arn}:DOWNLOAD_ROOT_CERTIFICATES::"
     },
-    { name  = "ICP_BRASIL_ROOT_CERT_URL",
-      value = "${module.secrets.api_secret_arn}:ICP_BRASIL_ROOT_CERT_URL::"
+    {
+      name       = "ICP_BRASIL_ROOT_CERT_URL",
+      value_from = "${module.secrets.api_secret_arn}:ICP_BRASIL_ROOT_CERT_URL::"
     },
-    { name  = "ROOT_CERT_DOWNLOAD_TIMEOUT_MS",
-      value = "${module.secrets.api_secret_arn}:ROOT_CERT_DOWNLOAD_TIMEOUT_MS::"
+    {
+      name       = "ROOT_CERT_DOWNLOAD_TIMEOUT_MS",
+      value_from = "${module.secrets.api_secret_arn}:ROOT_CERT_DOWNLOAD_TIMEOUT_MS::"
     },
   ]
 
