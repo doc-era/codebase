@@ -11,10 +11,10 @@ import OrganizationMember from '../../../../../database/models/organization-memb
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createDocument } from '../../../../../../tests/factories/document.factory';
-import { createOrganizationMember } from '../../../../../../tests/factories/organization-member.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { addDays, subDays, subHours, startOfDay } from 'date-fns';
+import { addDays, subDays, startOfDay } from 'date-fns';
+import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 
 describe('SendDateNotificationsTask', () => {
   let module: TestingModule;
@@ -100,13 +100,14 @@ describe('SendDateNotificationsTask', () => {
       await sendDateNotificationsTask.handleCron();
 
       // Verify notification was sent
-      const sentNotifications =
-        await documentDateNotificationSentModel.findAll({
+      const sentNotifications = await documentDateNotificationSentModel.findAll(
+        {
           where: {
             documentDateNotificationId: notification.id,
             sentToUserId: user.id,
           },
-        });
+        },
+      );
 
       expect(sentNotifications).toHaveLength(1);
       expect(sentNotifications[0].documentDateId).toBe(documentDate.id);
@@ -165,12 +166,13 @@ describe('SendDateNotificationsTask', () => {
       await sendDateNotificationsTask.handleCron();
 
       // Verify notifications were sent to both users
-      const sentNotifications =
-        await documentDateNotificationSentModel.findAll({
+      const sentNotifications = await documentDateNotificationSentModel.findAll(
+        {
           where: {
             documentDateNotificationId: notification.id,
           },
-        });
+        },
+      );
 
       expect(sentNotifications.length).toBeGreaterThanOrEqual(2);
       const sentUserIds = sentNotifications.map((n) => n.sentToUserId);
@@ -223,13 +225,14 @@ describe('SendDateNotificationsTask', () => {
       await sendDateNotificationsTask.handleCron();
 
       // Verify only one notification was sent
-      const sentNotifications =
-        await documentDateNotificationSentModel.findAll({
+      const sentNotifications = await documentDateNotificationSentModel.findAll(
+        {
           where: {
             documentDateNotificationId: notification.id,
             sentToUserId: user.id,
           },
-        });
+        },
+      );
 
       expect(sentNotifications).toHaveLength(1);
     });
@@ -347,12 +350,13 @@ describe('SendDateNotificationsTask', () => {
       await sendDateNotificationsTask.handleCron();
 
       // Verify no notification was sent
-      const sentNotifications =
-        await documentDateNotificationSentModel.findAll({
+      const sentNotifications = await documentDateNotificationSentModel.findAll(
+        {
           where: {
             documentDateNotificationId: notification.id,
           },
-        });
+        },
+      );
 
       expect(sentNotifications).toHaveLength(0);
     });
@@ -405,12 +409,13 @@ describe('SendDateNotificationsTask', () => {
 
       // Just verify the task runs without error
       // Actual sending depends on precise timing
-      const sentNotifications =
-        await documentDateNotificationSentModel.findAll({
+      const sentNotifications = await documentDateNotificationSentModel.findAll(
+        {
           where: {
             documentDateNotificationId: notification.id,
           },
-        });
+        },
+      );
 
       // Could be 0 or 1 depending on timing
       expect(sentNotifications.length).toBeGreaterThanOrEqual(0);
@@ -461,12 +466,13 @@ describe('SendDateNotificationsTask', () => {
       await sendDateNotificationsTask.handleCron();
 
       // Verify no notification was sent
-      const sentNotifications =
-        await documentDateNotificationSentModel.findAll({
+      const sentNotifications = await documentDateNotificationSentModel.findAll(
+        {
           where: {
             documentDateNotificationId: notification.id,
           },
-        });
+        },
+      );
 
       expect(sentNotifications).toHaveLength(0);
     });
@@ -519,16 +525,16 @@ describe('SendDateNotificationsTask', () => {
       ]);
 
       // Verify only one notification was sent despite race condition
-      const sentNotifications =
-        await documentDateNotificationSentModel.findAll({
+      const sentNotifications = await documentDateNotificationSentModel.findAll(
+        {
           where: {
             documentDateNotificationId: notification.id,
             sentToUserId: user.id,
           },
-        });
+        },
+      );
 
       expect(sentNotifications).toHaveLength(1);
     });
   });
 });
-

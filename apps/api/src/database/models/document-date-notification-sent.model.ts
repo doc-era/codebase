@@ -95,4 +95,3 @@ export class DocumentDateNotificationSent extends Model<DocumentDateNotification
 }
 
 export default DocumentDateNotificationSent;
-
