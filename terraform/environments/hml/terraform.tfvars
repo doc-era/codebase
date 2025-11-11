@@ -2,7 +2,7 @@
 # GENERAL CONFIGURATION
 # ============================================================================
 
-image_tag = "1.11.4"
+image_tag = "1.11.5"
 
 aws_region   = "us-east-1"
 project_name = "docera"

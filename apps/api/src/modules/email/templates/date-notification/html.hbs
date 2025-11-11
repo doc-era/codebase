@@ -1,0 +1,52 @@
+<h1>📅 {{dateLabel}}</h1>
+
+<p>Olá <strong>{{userName}}</strong>,</p>
+
+<p>
+  Este é um lembrete sobre uma data importante relacionada ao documento
+  <strong>"{{documentName}}"</strong>.
+</p>
+
+<div
+  class='info-box'
+  style='background: #f0f9ff; border: 1px solid #3b82f6; border-left: 4px solid #3b82f6;'
+>
+  <p
+    style='color: #0c4a6e; font-weight: 600; margin-bottom: 12px; font-size: 18px;'
+  >
+    📆 Data:
+    <span style='color: #0369a1;'>{{formattedDate}}</span>
+  </p>
+  <p
+    style='color: #475569; font-size: 14px; line-height: 1.6;'
+  >{{notificationText}}</p>
+</div>
+
+<p>Clique no botão abaixo para visualizar o documento:</p>
+
+<div class='button-container'>
+  <a href='{{{documentLink}}}' class='button'>Visualizar Documento</a>
+</div>
+
+<div class='divider'></div>
+
+<div class='info-box'>
+  <p><strong>Link alternativo:</strong></p>
+  <p style='margin-top: 8px; word-break: break-all;'>{{{documentLink}}}</p>
+</div>
+
+<div
+  class='info-box'
+  style='background: #fffbeb; border: 1px solid #fbbf24; border-left: 4px solid #f59e0b; margin-top: 20px;'
+>
+  <p style='color: #78350f; font-size: 14px; line-height: 1.6; margin: 0;'>
+    <strong>💡 Dica:</strong>
+    Para parar de receber lembretes sobre esta data, acesse o documento e marque
+    a data como
+    <strong>resolvida</strong>.
+  </p>
+</div>
+
+<p style='color: #8b8b8b; font-size: 14px; margin-top: 32px;'>
+  Acesse o documento para ver mais detalhes e gerenciar suas datas importantes.
+</p>

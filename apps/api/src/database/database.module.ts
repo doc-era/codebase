@@ -56,6 +56,7 @@ import UserCertificate from './models/user-certificate.model';
 import SignatureAccessCode from './models/signature-access-code.model';
 import DocumentVersionExistingSignature from './models/document-version-existing-signature.model';
 import SignatureRequestDecryptedFile from './models/signature-request-decrypted-file.model';
+import DocumentDateNotificationSent from './models/document-date-notification-sent.model';
 
 @Module({
   imports: [
@@ -147,6 +148,7 @@ import SignatureRequestDecryptedFile from './models/signature-request-decrypted-
             SignatureAccessCode,
             DocumentVersionExistingSignature,
             SignatureRequestDecryptedFile,
+            DocumentDateNotificationSent,
           ],
           synchronize: true,
         };

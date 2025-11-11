@@ -1,0 +1,18 @@
+📅 {{dateLabel}}
+
+Olá {{userName}},
+
+Este é um lembrete sobre uma data importante relacionada ao documento "{{documentName}}".
+
+📆 Data: {{formattedDate}}
+{{notificationText}}
+
+Para visualizar o documento, acesse o link abaixo:
+
+{{{documentLink}}}
+
+💡 Dica: Para parar de receber lembretes sobre esta data, acesse o documento e marque a data como resolvida.
+
+Acesse o documento para ver mais detalhes e gerenciar suas datas importantes.
+
+

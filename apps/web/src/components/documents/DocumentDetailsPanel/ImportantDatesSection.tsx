@@ -4,8 +4,6 @@ import { useState } from "react";
 import {
   Calendar,
   Plus,
-  Check,
-  X,
   CheckCircle2,
   AlertCircle,
   Clock,
@@ -15,10 +13,8 @@ import {
 import { CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "../../ui/CollapsibleCard";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -41,9 +37,12 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useListDocumentDatesQuery } from "@/hooks/api/documents/dates/use-list-document-dates.query";
-import { useCreateDocumentDateMutation } from "@/hooks/api/documents/dates/use-create-document-date.mutation";
 import { useDeleteDocumentDateMutation } from "@/hooks/api/documents/dates/use-delete-document-date.mutation";
-import { DateNotificationsManager, ResolveDateDialog } from "../dates";
+import {
+  DateNotificationsManager,
+  ResolveDateDialog,
+  AddDateDialog,
+} from "../dates";
 import { DocumentDate } from "@/types/document";
 import { parseDate, getDateUrgency, getDaysUntilDate } from "@/lib/baseUtils";
 import { DocumentSectionProps } from "./types";
@@ -52,9 +51,7 @@ export function ImportantDatesSection({
   selectedNode,
   orgId,
 }: DocumentSectionProps) {
-  const [isAddingDate, setIsAddingDate] = useState(false);
-  const [newDateLabel, setNewDateLabel] = useState("");
-  const [newDateValue, setNewDateValue] = useState("");
+  const [addDateDialogOpen, setAddDateDialogOpen] = useState(false);
   const [showResolvedDates, setShowResolvedDates] = useState(true);
   const [deleteDateConfirmation, setDeleteDateConfirmation] = useState<{
     dateId: string;
@@ -71,39 +68,10 @@ export function ImportantDatesSection({
       enabled: selectedNode.type === "document",
     });
 
-  const createDateMutation = useCreateDocumentDateMutation({
-    organizationId: orgId,
-    documentId: selectedNode.id,
-  });
-
   const deleteDateMutation = useDeleteDocumentDateMutation({
     organizationId: orgId,
     documentId: selectedNode.id,
   });
-
-  const handleAddDate = async () => {
-    if (!newDateLabel.trim() || !newDateValue) return;
-
-    createDateMutation.mutate(
-      {
-        label: newDateLabel.trim(),
-        date: newDateValue,
-      },
-      {
-        onSuccess: () => {
-          setNewDateLabel("");
-          setNewDateValue("");
-          setIsAddingDate(false);
-        },
-      }
-    );
-  };
-
-  const handleCancelAddDate = () => {
-    setNewDateLabel("");
-    setNewDateValue("");
-    setIsAddingDate(false);
-  };
 
   const handleDeleteDateConfirm = () => {
     if (deleteDateConfirmation) {
@@ -129,20 +97,17 @@ export function ImportantDatesSection({
               Datas Importantes
             </CardTitle>
             <OrganizationPermissionGuard permission="dates.create">
-              {!isAddingDate && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsAddingDate(true);
-                  }}
-                  disabled={createDateMutation.isPending}
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Adicionar Data
-                </Button>
-              )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAddDateDialogOpen(true);
+                }}
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Adicionar Data
+              </Button>
             </OrganizationPermissionGuard>
           </div>
         }
@@ -328,72 +293,22 @@ export function ImportantDatesSection({
               </div>
             )}
 
-          <OrganizationPermissionGuard permission="dates.create">
-            {/* Add date form */}
-            {isAddingDate && (
-              <div className="space-y-3 p-3 border rounded-md bg-muted/30">
-                <div className="space-y-2">
-                  <Label htmlFor="new-date-label">Descrição</Label>
-                  <Input
-                    id="new-date-label"
-                    value={newDateLabel}
-                    onChange={(e) => setNewDateLabel(e.target.value)}
-                    placeholder="Ex: Data de validade, Data de assinatura..."
-                    disabled={createDateMutation.isPending}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="new-date-value">Data</Label>
-                  <DatePicker
-                    value={newDateValue}
-                    onChange={setNewDateValue}
-                    disabled={createDateMutation.isPending}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={handleAddDate}
-                    disabled={
-                      createDateMutation.isPending ||
-                      !newDateLabel.trim() ||
-                      !newDateValue
-                    }
-                  >
-                    {createDateMutation.isPending ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                        Adicionando...
-                      </>
-                    ) : (
-                      <>
-                        <Check className="h-4 w-4 mr-1" />
-                        Adicionar
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleCancelAddDate}
-                    disabled={createDateMutation.isPending}
-                  >
-                    <X className="h-4 w-4 mr-1" />
-                    Cancelar
-                  </Button>
-                </div>
-              </div>
-            )}
-          </OrganizationPermissionGuard>
-
           {/* Empty state */}
-          {!isLoadingDates && !datesData?.dates?.length && !isAddingDate && (
+          {!isLoadingDates && !datesData?.dates?.length && (
             <p className="text-sm text-muted-foreground">
               Nenhuma data importante cadastrada.
             </p>
           )}
         </div>
       </CollapsibleCard>
+
+      {/* Add Date Dialog */}
+      <AddDateDialog
+        open={addDateDialogOpen}
+        onOpenChange={setAddDateDialogOpen}
+        organizationId={orgId}
+        documentId={selectedNode.id}
+      />
 
       {/* Resolve Date Dialog */}
       {resolveDateDialog && (

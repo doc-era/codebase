@@ -301,7 +301,7 @@ export const DateNotificationsManager = ({
               <Label className="text-xs">Unidade</Label>
               <Select
                 value={notificationUnit}
-                onValueChange={(value: "hours" | "days" | "months") =>
+                onValueChange={(value: "days" | "months") =>
                   setNotificationUnit(value)
                 }
               >
@@ -309,7 +309,6 @@ export const DateNotificationsManager = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="hours">Hora(s)</SelectItem>
                   <SelectItem value="days">Dia(s)</SelectItem>
                   <SelectItem value="months">Mês(es)</SelectItem>
                 </SelectContent>

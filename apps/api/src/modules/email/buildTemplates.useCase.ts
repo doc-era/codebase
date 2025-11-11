@@ -38,6 +38,7 @@ export class BuildTemplatesUseCase implements IUseCase<Params, Response> {
 
       return { html, text };
     } catch (error) {
+      console.error(error);
       this.logger.error('Failed to build templates:', error);
       throw new Error('Failed to build templates');
     }

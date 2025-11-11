@@ -3,6 +3,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { AppModule } from '../../../../../../app.module';
 import { CreateDocumentDateUseCase } from './create-document-date.useCase';
 import DocumentDate from '../../../../../../database/models/document-date.model';
+import DocumentDateNotification from '../../../../../../database/models/document-date-notification.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createDocument } from '../../../../../../../tests/factories/document.factory';
@@ -16,6 +17,7 @@ describe('CreateDocumentDateUseCase', () => {
   let sequelize: Sequelize;
 
   let documentDateModel: typeof DocumentDate;
+  let documentDateNotificationModel: typeof DocumentDateNotification;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
@@ -28,6 +30,8 @@ describe('CreateDocumentDateUseCase', () => {
     sequelize = module.get<Sequelize>(Sequelize);
 
     documentDateModel = sequelize.models.DocumentDate as typeof DocumentDate;
+    documentDateNotificationModel = sequelize.models
+      .DocumentDateNotification as typeof DocumentDateNotification;
   });
 
   afterAll(async () => {
@@ -208,6 +212,47 @@ describe('CreateDocumentDateUseCase', () => {
       expect(result.createdBy.id).toBe(user.id);
       expect(result.createdBy.firstName).toBe('John');
       expect(result.createdBy.lastName).toBe('Doe');
+    });
+
+    it('should automatically create a notification 1 day before the date', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: user.id,
+        },
+      });
+
+      const params = {
+        organizationId: organization.id,
+        documentId: document.id,
+        label: 'Important Date',
+        date: '2024-12-31',
+        createdByUserId: user.id,
+      };
+
+      const result = await createDocumentDateUseCase.execute(params);
+
+      // Verify document date was created
+      expect(result.id).toBeDefined();
+
+      // Verify default notification was created automatically
+      const notifications = await documentDateNotificationModel.findAll({
+        where: { documentDateId: result.id },
+      });
+
+      expect(notifications).toHaveLength(1);
+      expect(notifications[0].notificationValue).toBe(1);
+      expect(notifications[0].notificationUnit).toBe('days');
+      expect(notifications[0].createdByUserId).toBe(user.id);
     });
   });
 

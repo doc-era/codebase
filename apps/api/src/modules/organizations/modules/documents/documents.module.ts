@@ -6,6 +6,7 @@ import { StorageModule } from '../../../storage/storage.module';
 import { DocumentIntelligenceModule } from '../document-intelligence/document-intelligence.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { DocumentSignerModule } from '../document-signer/document-signer.module';
+import { EmailModule } from '../../../email/email.module';
 
 // Models
 import Document from '../../../../database/models/document.model';
@@ -13,6 +14,7 @@ import DocumentFolder from '../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../database/models/document-version.model';
 import DocumentDate from '../../../../database/models/document-date.model';
 import DocumentDateNotification from '../../../../database/models/document-date-notification.model';
+import DocumentDateNotificationSent from '../../../../database/models/document-date-notification-sent.model';
 import DocumentDepartment from '../../../../database/models/document-department.model';
 import DocumentFolderDepartment from '../../../../database/models/document-folder-department.model';
 import DocumentContent from '../../../../database/models/document-content.model';
@@ -181,6 +183,7 @@ import { ListDocumentTypesByDocumentController } from './controllers/document-ty
 
 // Tasks
 import { CleanupTrashTask } from './tasks/cleanup-trash.task';
+import { SendDateNotificationsTask } from './tasks/send-date-notifications.task';
 
 // Events
 import { DocumentVersionCreatedPublisher } from './events/documentVersionCreated.publisher';
@@ -194,6 +197,7 @@ import { DocumentVersionCreatedSignatureExtractionListener } from './events/docu
 import { DocumentVersionCreatedPdfProtectionListener } from './events/documentVersionCreatedPdfProtection.listener';
 
 import { OrganizationProductsModule } from '../products/products.module';
+import User from '../../../../database/models/user.model';
 
 @Module({
   imports: [
@@ -203,6 +207,7 @@ import { OrganizationProductsModule } from '../products/products.module';
       DocumentVersion,
       DocumentDate,
       DocumentDateNotification,
+      DocumentDateNotificationSent,
       DocumentDepartment,
       DocumentFolderDepartment,
       DocumentContent,
@@ -215,11 +220,13 @@ import { OrganizationProductsModule } from '../products/products.module';
       DocumentType,
       DocumentDocumentType,
       DocumentVersionExistingSignature,
+      User,
     ]),
     StorageModule,
     DocumentIntelligenceModule,
     NotificationsModule,
     DocumentSignerModule,
+    EmailModule,
     forwardRef(() => OrganizationProductsModule),
   ],
   controllers: [
@@ -379,6 +386,7 @@ import { OrganizationProductsModule } from '../products/products.module';
 
     // Tasks
     CleanupTrashTask,
+    SendDateNotificationsTask,
 
     // Events - Publishers
     DocumentVersionCreatedPublisher,

@@ -1,10 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import DocumentDate from '../../../../../../database/models/document-date.model';
 import Document from '../../../../../../database/models/document.model';
 import User from '../../../../../../database/models/user.model';
+import { CreateDateNotificationUseCase } from '../date-notifications/create-date-notification.useCase';
 
 type Params = {
   organizationId: string;
@@ -30,16 +32,24 @@ type Response = {
 @Injectable()
 export class CreateDocumentDateUseCase implements IUseCase<Params, Response> {
   constructor(
+    private readonly sequelize: Sequelize,
     @InjectModel(DocumentDate)
     private readonly documentDateModel: typeof DocumentDate,
     @InjectModel(Document)
     private readonly documentModel: typeof Document,
+    private readonly createDateNotificationUseCase: CreateDateNotificationUseCase,
   ) {}
 
   public async execute(
     params: Params,
     transaction?: Transaction,
   ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const { organizationId, documentId, label, date, createdByUserId } = params;
 
     // Validate document exists and belongs to organization
@@ -75,6 +85,24 @@ export class CreateDocumentDateUseCase implements IUseCase<Params, Response> {
       ],
       transaction,
     });
+
+    // Create default notification: 1 day before
+    try {
+      await this.createDateNotificationUseCase.execute(
+        {
+          organizationId,
+          documentId,
+          dateId: documentDate.id,
+          notificationValue: 1,
+          notificationUnit: 'days',
+          createdByUserId,
+        },
+        transaction,
+      );
+    } catch (error) {
+      // Log error but don't fail the date creation
+      console.error('Error creating default notification:', error);
+    }
 
     return {
       id: documentDate.id,
