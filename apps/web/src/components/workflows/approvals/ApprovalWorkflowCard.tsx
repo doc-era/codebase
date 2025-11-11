@@ -1,5 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ApprovalWorkflow } from "@/types/approval-workflows";
+import {
+  ApprovalWorkflow,
+  ApprovalWorkflowStatus,
+  ApprovalWorkflowStepStatus,
+} from "@/types/approval-workflows";
 import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
@@ -50,14 +54,16 @@ export function ApprovalWorkflowCard({
   const totalSteps = workflow.steps.length;
   const completedSteps = workflow.steps.filter(
     (s) =>
-      s.status === "approved" ||
-      s.status === "rejected" ||
-      s.status === "skipped"
+      s.status === ApprovalWorkflowStepStatus.APPROVED ||
+      s.status === ApprovalWorkflowStepStatus.REJECTED ||
+      s.status === ApprovalWorkflowStepStatus.SKIPPED
   ).length;
   const progress = (completedSteps / totalSteps) * 100;
 
   // Get current pending step that user can approve
-  const currentPendingStep = workflow.steps.find((s) => s.status === "pending");
+  const currentPendingStep = workflow.steps.find(
+    (s) => s.status === ApprovalWorkflowStepStatus.PENDING
+  );
 
   const handleCancel = () => {
     cancelMutation.mutate({
@@ -130,8 +136,8 @@ export function ApprovalWorkflowCard({
           {/* Approval Actions */}
           {showApprovalActions &&
             currentPendingStep &&
-            (workflow.status === "pending" ||
-              workflow.status === "in_progress") && (
+            (workflow.status === ApprovalWorkflowStatus.PENDING ||
+              workflow.status === ApprovalWorkflowStatus.IN_PROGRESS) && (
               <div className="flex gap-2 pt-2">
                 <Button
                   size="sm"
@@ -166,8 +172,8 @@ export function ApprovalWorkflowCard({
 
           {/* Cancel Button */}
           {showCancelButton &&
-            (workflow.status === "pending" ||
-              workflow.status === "in_progress") && (
+            (workflow.status === ApprovalWorkflowStatus.PENDING ||
+              workflow.status === ApprovalWorkflowStatus.IN_PROGRESS) && (
               <Button
                 variant="outline"
                 size="sm"

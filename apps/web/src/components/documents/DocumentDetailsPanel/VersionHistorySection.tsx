@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Upload,
   Eye,
@@ -30,10 +30,14 @@ import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPer
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { useDeleteVersionMutation } from "@/hooks/api/documents/use-delete-version.mutation";
+import { useDocumentWorkflowsQuery } from "@/hooks/api/workflows/approvals/use-document-workflows.query";
+import { ApprovalStatusBadge } from "@/components/workflows/approvals/ApprovalStatusBadge";
 import { UploadVersionDialog } from "../documents/dialogs/UploadVersionDialog";
 import { ViewSignaturesDialog } from "./ViewSignaturesDialog";
+import { VersionApprovalSheet } from "./VersionApprovalSheet";
 import { formatBytes } from "@/lib/baseUtils";
 import { DocumentSectionProps, PreviewVersion } from "./types";
+import { useOrganizationProduct } from "@/hooks/use-product";
 
 interface VersionHistorySectionProps extends DocumentSectionProps {
   currentUserId: string;
@@ -55,6 +59,17 @@ export function VersionHistorySection({
     versionId: string;
     versionNumber: number;
   } | null>(null);
+  const [approvalSheet, setApprovalSheet] = useState<{
+    versionId: string;
+    versionNumber: number;
+  } | null>(null);
+
+  const hasProduct = useOrganizationProduct(orgId);
+  const hasWorkflowsProduct = useMemo(
+    () => hasProduct("document-workflows"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   const { data: versionsData, isLoading: isLoadingVersions } =
     useDocumentVersionsQuery({
@@ -62,6 +77,22 @@ export function VersionHistorySection({
       documentId: selectedNode.id,
       enabled: selectedNode.type === "document",
     });
+
+  const { data: workflowsData } = useDocumentWorkflowsQuery({
+    orgId,
+    documentId: selectedNode.id,
+    enabled: selectedNode.type === "document" && hasWorkflowsProduct,
+  });
+
+  // Create a map of versionId to workflow for quick lookup
+  const versionWorkflowMap = useMemo(() => {
+    if (!workflowsData) return new Map();
+    const map = new Map();
+    workflowsData.forEach((workflow) => {
+      map.set(workflow.documentVersionId, workflow);
+    });
+    return map;
+  }, [workflowsData]);
 
   const downloadMutation = useDownloadFileMutation();
 
@@ -146,11 +177,32 @@ export function VersionHistorySection({
                 >
                   {/* Version Header */}
                   <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <Badge variant={index === 0 ? "default" : "secondary"}>
                         v{version.versionNumber}
                       </Badge>
                       {index === 0 && <Badge variant="outline">Atual</Badge>}
+
+                      {/* Approval Badge */}
+                      {hasWorkflowsProduct &&
+                        versionWorkflowMap.has(version.id) && (
+                          <div
+                            className="cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={() =>
+                              setApprovalSheet({
+                                versionId: version.id,
+                                versionNumber: version.versionNumber,
+                              })
+                            }
+                          >
+                            <ApprovalStatusBadge
+                              status={
+                                versionWorkflowMap.get(version.id)!.status
+                              }
+                              size="sm"
+                            />
+                          </div>
+                        )}
                     </div>
                     <div className="flex gap-2">
                       {/* Signatures button - only show if version has signatures */}
@@ -328,6 +380,17 @@ export function VersionHistorySection({
           documentId={selectedNode.id}
           versionId={signaturesDialog.versionId}
           versionNumber={signaturesDialog.versionNumber}
+        />
+      )}
+
+      {/* Version Approval Sheet */}
+      {approvalSheet && hasWorkflowsProduct && (
+        <VersionApprovalSheet
+          open={!!approvalSheet}
+          onOpenChange={(open) => !open && setApprovalSheet(null)}
+          workflow={versionWorkflowMap.get(approvalSheet.versionId)}
+          versionNumber={approvalSheet.versionNumber}
+          orgId={orgId}
         />
       )}
     </OrganizationPermissionGuard>

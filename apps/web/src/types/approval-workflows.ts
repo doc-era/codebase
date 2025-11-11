@@ -159,15 +159,30 @@ export interface ApprovalAction {
   };
 }
 
+export enum ApprovalWorkflowStepStatus {
+  PENDING = "pending",
+  APPROVED = "approved",
+  REJECTED = "rejected",
+  SKIPPED = "skipped",
+}
+
 export interface ApprovalWorkflowStep {
   id: string;
   stepOrder: number;
   stepName: string;
-  status: "pending" | "approved" | "rejected" | "skipped";
+  status: ApprovalWorkflowStepStatus;
   isRequired: boolean;
   dueAt: string | null;
   completedAt: string | null;
   actions: ApprovalAction[];
+}
+
+export enum ApprovalWorkflowStatus {
+  PENDING = "pending",
+  IN_PROGRESS = "in_progress",
+  APPROVED = "approved",
+  REJECTED = "rejected",
+  CANCELLED = "cancelled",
 }
 
 export interface ApprovalWorkflow {
@@ -175,13 +190,13 @@ export interface ApprovalWorkflow {
   documentId: string;
   documentVersionId: string;
   approvalPolicyId: string;
-  status: "pending" | "in_progress" | "approved" | "rejected" | "cancelled";
+  status: ApprovalWorkflowStatus;
   currentStepOrder: number;
   policy: {
     id: string;
     name: string;
   };
-  version?: {
+  version: {
     id: string;
     versionNumber: number;
     uploadedBy: {

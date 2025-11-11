@@ -1,7 +1,8 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Plus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { WorkflowsFeatureGate } from "@/components/workflows/WorkflowsFeatureGate";
@@ -12,10 +13,15 @@ import { DocumentSectionProps } from "./types";
 import { useOrganizationProduct } from "../../../hooks/use-product";
 import { useMemo } from "react";
 
+interface ApprovalWorkflowsSectionProps extends DocumentSectionProps {
+  onInitiateApproval?: () => void;
+}
+
 export function ApprovalWorkflowsSection({
   selectedNode,
   orgId,
-}: DocumentSectionProps) {
+  onInitiateApproval,
+}: ApprovalWorkflowsSectionProps) {
   const hasProduct = useOrganizationProduct(orgId);
 
   const hasWorkflowsProduct = useMemo(
@@ -50,10 +56,23 @@ export function ApprovalWorkflowsSection({
       <OrganizationPermissionGuard permission="workflows.read">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4" />
-              Aprovações
-            </CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Aprovações
+              </CardTitle>
+              <OrganizationPermissionGuard permission="workflows.create">
+                <Button
+                  onClick={onInitiateApproval}
+                  size="sm"
+                  variant="outline"
+                  className="gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  Iniciar Aprovação
+                </Button>
+              </OrganizationPermissionGuard>
+            </div>
           </CardHeader>
           <CardContent>
             {isLoadingWorkflows && (
