@@ -52,6 +52,7 @@ ${YELLOW}OPTIONS:${NC}
   --security-group SG_ID       Security Group ID
   --follow-logs                Seguir logs em tempo real (default: true)
   --timeout SECONDS            Timeout em segundos (default: 600)
+  --yes, -y                    Pular confirmação (auto-aprovar)
   --help                       Mostrar esta ajuda
 
 ${YELLOW}EXAMPLES:${NC}
@@ -66,6 +67,9 @@ ${YELLOW}EXAMPLES:${NC}
 
   # Executar sem seguir logs
   $0 hml --follow-logs false
+
+  # Executar sem confirmação (auto-aprovar)
+  $0 hml --yes
 
 ${YELLOW}REQUIREMENTS:${NC}
   - AWS CLI v2 instalado
@@ -113,6 +117,7 @@ parse_args() {
     SECURITY_GROUP=""
     FOLLOW_LOGS=true
     TIMEOUT=600
+    AUTO_APPROVE=false
     
     if [ $# -eq 0 ] || [ "$1" == "--help" ] || [ "$1" == "-h" ]; then
         usage
@@ -152,6 +157,10 @@ parse_args() {
             --timeout)
                 TIMEOUT="$2"
                 shift 2
+                ;;
+            --yes|-y)
+                AUTO_APPROVE=true
+                shift
                 ;;
             *)
                 print_error "Opção desconhecida: $1"
@@ -439,13 +448,17 @@ main() {
     echo "  Security Group: $SECURITY_GROUP"
     echo ""
     
-    # Confirmar execução
-    read -p "$(echo -e ${YELLOW}Continuar? \(y/n\):${NC}) " -n 1 -r
-    echo ""
-    
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        print_info "Cancelado pelo usuário"
-        exit 0
+    # Confirmar execução (pular se --yes foi passado)
+    if [ "$AUTO_APPROVE" != "true" ]; then
+        read -p "$(echo -e ${YELLOW}Continuar? \(y/n\):${NC}) " -n 1 -r
+        echo ""
+        
+        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+            print_info "Cancelado pelo usuário"
+            exit 0
+        fi
+    else
+        print_success "Auto-aprovado (--yes)"
     fi
     
     echo ""
