@@ -101,7 +101,6 @@ export function CreateSignatureRequestDialog({
 
   useEffect(() => {
     if (open && versions.length > 0) {
-      console.log("versions", versions);
       setSelectedVersion(versions[0].id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,9 +109,6 @@ export function CreateSignatureRequestDialog({
   // Get the storage file ID for the selected version
   const selectedVersionData = versions.find((v) => v.id === selectedVersion);
   const storageFileId = selectedVersionData?.storageFile.id;
-
-  console.log("versions", versions);
-  console.log("selectedVersionData", selectedVersion);
 
   // Get PDF URL for positioning
   const { data: fileUrlData } = useGetSignedUrl({

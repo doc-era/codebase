@@ -148,6 +148,7 @@ export function DocumentDetailsPanel({
         <ApprovalWorkflowsSection
           selectedNode={selectedNode as TreeNode & { type: "document" }}
           orgId={orgId}
+          onInitiateApproval={() => setInitiateApprovalOpen(true)}
         />
       )}
 

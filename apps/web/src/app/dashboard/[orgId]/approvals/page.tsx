@@ -26,7 +26,10 @@ import { ApproveRejectDialog } from "@/components/workflows/approvals/ApproveRej
 import { WorkflowsFeatureGate } from "@/components/workflows/WorkflowsFeatureGate";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import type { PendingApprovalWorkflow } from "@/types/approval-workflows";
+import {
+  ApprovalWorkflowStepStatus,
+  type PendingApprovalWorkflow,
+} from "@/types/approval-workflows";
 
 type Props = {
   params: Promise<{ orgId: string }>;
@@ -265,7 +268,7 @@ export default function ApprovalsPage({ params }: Props) {
               id: selectedWorkflow.workflow.currentStep.id,
               stepOrder: selectedWorkflow.workflow.currentStep.stepOrder,
               stepName: selectedWorkflow.workflow.currentStep.stepName,
-              status: "pending",
+              status: ApprovalWorkflowStepStatus.PENDING,
               isRequired: true,
               dueAt: selectedWorkflow.workflow.currentStep.dueAt,
               completedAt: null,

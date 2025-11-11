@@ -9,6 +9,7 @@ import ApprovalAction from '../../../../../../database/models/approval-action.mo
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import User from '../../../../../../database/models/user.model';
 import Document from '../../../../../../database/models/document.model';
+import DocumentVersion from '../../../../../../database/models/document-version.model';
 import ApprovalPolicy from '../../../../../../database/models/approval-policy.model';
 
 type Params = {
@@ -18,11 +19,22 @@ type Params = {
 
 type Response = Array<{
   id: string;
+  documentId: string;
+  documentVersionId: string;
+  approvalPolicyId: string;
   status: string;
   currentStepOrder: number;
   policy: {
     id: string;
     name: string;
+  };
+  version: {
+    id: string;
+    versionNumber: number;
+    uploadedBy: {
+      name: string;
+    };
+    createdAt: Date;
   };
   initiatedBy: {
     id: string;
@@ -93,6 +105,18 @@ export class GetDocumentWorkflowsUseCase implements IUseCase<Params, Response> {
           attributes: ['id', 'name'],
         },
         {
+          model: DocumentVersion,
+          as: 'documentVersion',
+          attributes: ['id', 'versionNumber', 'createdAt'],
+          include: [
+            {
+              model: User,
+              as: 'uploadedBy',
+              attributes: ['firstName', 'lastName'],
+            },
+          ],
+        },
+        {
           model: OrganizationMember,
           as: 'initiatedBy',
           attributes: ['id'],
@@ -144,11 +168,27 @@ export class GetDocumentWorkflowsUseCase implements IUseCase<Params, Response> {
 
     return workflows.map((workflow) => ({
       id: workflow.id,
+      documentId: workflow.documentId,
+      documentVersionId: workflow.documentVersionId,
+      approvalPolicyId: workflow.approvalPolicyId,
       status: workflow.status,
       currentStepOrder: workflow.currentStepOrder,
       policy: {
         id: workflow.approvalPolicy.id,
         name: workflow.approvalPolicy.name,
+      },
+      version: {
+        id: workflow.documentVersion.id,
+        versionNumber: workflow.documentVersion.versionNumber,
+        uploadedBy: {
+          name: [
+            workflow.documentVersion.uploadedBy.firstName,
+            workflow.documentVersion.uploadedBy.lastName,
+          ]
+            .filter(Boolean)
+            .join(' '),
+        },
+        createdAt: workflow.documentVersion.createdAt,
       },
       initiatedBy: {
         id: workflow.initiatedBy.id,
