@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Tag } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
@@ -11,6 +11,7 @@ import { DocumentTypesBadges } from "../document-types/DocumentTypesBadges";
 import { AssignDocumentTypesDialog } from "../document-types/AssignDocumentTypesDialog";
 import { DocumentSectionProps } from "./types";
 import { useOrganizationProduct } from "../../../hooks/use-product";
+import { CollapsibleCard } from "../../ui/CollapsibleCard";
 
 export function DocumentTypesSection({
   selectedNode,
@@ -22,8 +23,7 @@ export function DocumentTypesSection({
 
   const hasDocumentWorkflowsProduct = useMemo(
     () => hasProduct("document-workflows"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [hasProduct]
   );
 
   const { data: documentTypesData, isLoading: isLoadingDocumentTypes } =
@@ -39,9 +39,10 @@ export function DocumentTypesSection({
 
   return (
     <OrganizationPermissionGuard permission="document-types.read">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
+      <CollapsibleCard
+        id="document-types"
+        header={
+          <div className="flex items-center justify-between w-full">
             <CardTitle className="text-base flex items-center gap-2">
               <Tag className="h-4 w-4" />
               Tipos
@@ -50,28 +51,29 @@ export function DocumentTypesSection({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => setAssignTypesOpen(true)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAssignTypesOpen(true);
+                }}
               >
                 Gerenciar Tipos
               </Button>
             </OrganizationPermissionGuard>
           </div>
-        </CardHeader>
-        <CardContent>
-          {isLoadingDocumentTypes ? (
-            <Skeleton className="h-6 w-full" />
-          ) : documentTypesData &&
-            documentTypesData.documentTypes.length > 0 ? (
-            <DocumentTypesBadges
-              documentTypes={documentTypesData.documentTypes}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Nenhum tipo atribuído a este documento
-            </p>
-          )}
-        </CardContent>
-      </Card>
+        }
+      >
+        {isLoadingDocumentTypes ? (
+          <Skeleton className="h-6 w-full" />
+        ) : documentTypesData && documentTypesData.documentTypes.length > 0 ? (
+          <DocumentTypesBadges
+            documentTypes={documentTypesData.documentTypes}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Nenhum tipo atribuído a este documento
+          </p>
+        )}
+      </CollapsibleCard>
 
       <AssignDocumentTypesDialog
         organizationId={orgId}

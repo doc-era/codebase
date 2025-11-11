@@ -51,13 +51,11 @@ export function DocumentDetailsPanel({
 
   const hasWorkflowsProduct = useMemo(
     () => hasProduct("document-workflows"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [hasProduct]
   );
   const hasSignatureProduct = useMemo(
     () => hasProduct("document-signer"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [hasProduct]
   );
 
   // Get current user ID from localStorage
@@ -114,6 +112,11 @@ export function DocumentDetailsPanel({
   if (!selectedNode) {
     return <EmptyState />;
   }
+
+  console.log(selectedNode.type);
+  console.log(hasWorkflowsProduct);
+
+  console.log(selectedNode.type === "document" && hasWorkflowsProduct);
 
   return (
     <div className="space-y-4 @[600px]:space-y-6 p-3 @[600px]:p-4">

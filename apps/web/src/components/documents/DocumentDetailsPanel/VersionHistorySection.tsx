@@ -9,7 +9,8 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card";
+import { CollapsibleCard } from "../../ui/CollapsibleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -67,8 +68,7 @@ export function VersionHistorySection({
   const hasProduct = useOrganizationProduct(orgId);
   const hasWorkflowsProduct = useMemo(
     () => hasProduct("document-workflows"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [hasProduct]
   );
 
   const { data: versionsData, isLoading: isLoadingVersions } =
@@ -133,22 +133,29 @@ export function VersionHistorySection({
 
   return (
     <OrganizationPermissionGuard permission="documents.view">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-base">Histórico de Versões</CardTitle>
+      <CollapsibleCard
+        id="version-history"
+        header={
+          <div className="flex flex-row items-center justify-between w-full">
+            <CardTitle className="text-base">Histórico de Versões</CardTitle>
 
-          <OrganizationPermissionGuard permission="documents.create">
-            <Button
-              size="sm"
-              onClick={() => setUploadVersionOpen(true)}
-              variant="outline"
-            >
-              <Upload className="mr-2 h-4 w-4" />
-              Nova Versão
-            </Button>
-          </OrganizationPermissionGuard>
-        </CardHeader>
-        <CardContent>
+            <OrganizationPermissionGuard permission="documents.create">
+              <Button
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setUploadVersionOpen(true);
+                }}
+                variant="outline"
+              >
+                <Upload className="mr-2 h-4 w-4" />
+                Nova Versão
+              </Button>
+            </OrganizationPermissionGuard>
+          </div>
+        }
+      >
+        <div className="space-y-0">
           {isLoadingVersions && (
             <div className="space-y-4">
               {[1, 2, 3].map((i) => (
@@ -323,8 +330,8 @@ export function VersionHistorySection({
               ))}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </CollapsibleCard>
 
       {/* Upload Version Dialog */}
       <UploadVersionDialog

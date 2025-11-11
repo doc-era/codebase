@@ -3,8 +3,10 @@
 import { useState, useMemo } from "react";
 import { FileSignature, Plus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CollapsibleCard } from "../../ui/CollapsibleCard";
 import { SignatureRequestCard } from "./SignatureRequestCard";
 import { CreateSignatureRequestDialog } from "./CreateSignatureRequestDialog";
 import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
@@ -103,29 +105,36 @@ export function SignatureRequestsSection({
   ).length;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <FileSignature className="h-5 w-5" />
-          <h3 className="font-semibold">Solicitações de Assinatura</h3>
-        </div>
-        <OrganizationPermissionGuard permission="document_signer.create_request">
-          <Button
-            size="sm"
-            onClick={() => setCreateDialogOpen(true)}
-            disabled={versions.length === 0}
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Nova Solicitação
-          </Button>
-        </OrganizationPermissionGuard>
-      </div>
-
-      {(isLoading || isLoadingSignedVersions) && (
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      )}
+    <>
+      <CollapsibleCard
+        id="signature-requests"
+        header={
+          <div className="flex items-center justify-between w-full">
+            <CardTitle className="text-base flex items-center gap-2">
+              <FileSignature className="h-4 w-4" />
+              Solicitações de Assinatura
+            </CardTitle>
+            <OrganizationPermissionGuard permission="document_signer.create_request">
+              <Button
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCreateDialogOpen(true);
+                }}
+                disabled={versions.length === 0}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Nova Solicitação
+              </Button>
+            </OrganizationPermissionGuard>
+          </div>
+        }
+      >
+        {(isLoading || isLoadingSignedVersions) && (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        )}
 
       {isError && (
         <Alert variant="destructive">
@@ -267,6 +276,7 @@ export function SignatureRequestsSection({
           </TabsContent>
         </Tabs>
       )}
+      </CollapsibleCard>
 
       <CreateSignatureRequestDialog
         open={createDialogOpen}
@@ -275,6 +285,6 @@ export function SignatureRequestsSection({
         organizationId={organizationId}
         versions={versions}
       />
-    </div>
+    </>
   );
 }

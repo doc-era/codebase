@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Calendar, Check, X, Sparkles, Info } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Check, X, Sparkles, Info } from "lucide-react";
+import { CardTitle } from "@/components/ui/card";
+import { CollapsibleCard } from "../../ui/CollapsibleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -105,51 +106,50 @@ export function SuggestedDatesCard({
   // Loading state
   if (isLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Calendar className="h-5 w-5" />
-              Datas Sugeridas
-            </CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-          </div>
-        </CardContent>
-      </Card>
+      <CollapsibleCard
+        id="suggested-dates"
+        header={
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Sparkles className="h-4 w-4" />
+            Datas Sugeridas
+          </CardTitle>
+        }
+      >
+        <div className="space-y-3">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </div>
+      </CollapsibleCard>
     );
   }
 
   // Empty state
   if (!suggestedDates || suggestedDates.length === 0) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Calendar className="h-5 w-5" />
+      <CollapsibleCard
+        id="suggested-dates"
+        header={
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Sparkles className="h-4 w-4 text-yellow-500" />
             Datas Sugeridas
           </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground text-center py-4">
-            Nenhuma data sugerida pendente
-          </p>
-        </CardContent>
-      </Card>
+        }
+      >
+        <p className="text-sm text-muted-foreground text-center py-4">
+          Nenhuma data sugerida pendente
+        </p>
+      </CollapsibleCard>
     );
   }
 
   return (
     <>
-      <Card className="border-blue-200 dark:border-blue-800">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Sparkles className="h-5 w-5 text-blue-500" />
+      <CollapsibleCard
+        id="suggested-dates"
+        header={
+          <div className="flex items-center justify-between w-full">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Sparkles className="h-4 w-4 text-yellow-500" />
               Datas Sugeridas
               <Badge variant="secondary" className="ml-2">
                 {suggestedDates.length}
@@ -158,7 +158,10 @@ export function SuggestedDatesCard({
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                  <Info
+                    className="h-4 w-4 text-muted-foreground cursor-help"
+                    onClick={(e) => e.stopPropagation()}
+                  />
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs">
                   <p className="text-sm">
@@ -169,87 +172,84 @@ export function SuggestedDatesCard({
               </Tooltip>
             </TooltipProvider>
           </div>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {suggestedDates.map((date) => {
-              const formattedDate = format(
-                new Date(date.suggestedDate),
-                "dd/MM/yyyy",
-                { locale: ptBR }
-              );
-              const confidenceColors = getConfidenceColor(date.confidenceScore);
+        }
+      >
+        <div className="space-y-3">
+          {suggestedDates.map((date) => {
+            const formattedDate = format(
+              new Date(date.suggestedDate),
+              "dd/MM/yyyy",
+              { locale: ptBR }
+            );
+            const confidenceColors = getConfidenceColor(date.confidenceScore);
 
-              return (
-                <div
-                  key={date.id}
-                  className="border rounded-lg p-3 hover:bg-accent/50 transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold">{formattedDate}</span>
-                        <Badge variant="outline" className="text-xs">
-                          {date.labelSuggestion}
-                        </Badge>
-                        <Badge className={`text-xs ${confidenceColors.badge}`}>
-                          {formatConfidenceScore(date.confidenceScore)}
-                        </Badge>
-                      </div>
-
-                      {date.contextText && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <p className="text-xs text-muted-foreground cursor-help">
-                                <HighlightedText
-                                  parts={highlightDateInContext(
-                                    truncateContext(date.contextText, 60)
-                                  )}
-                                />
-                              </p>
-                            </TooltipTrigger>
-                            <TooltipContent className="max-w-sm">
-                              <p className="text-sm">
-                                <HighlightedText
-                                  parts={highlightDateInContext(
-                                    date.contextText
-                                  )}
-                                />
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
+            return (
+              <div
+                key={date.id}
+                className="border rounded-lg p-3 hover:bg-accent/50 transition-colors"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold">{formattedDate}</span>
+                      <Badge variant="outline" className="text-xs">
+                        {date.labelSuggestion}
+                      </Badge>
+                      <Badge className={`text-xs ${confidenceColors.badge}`}>
+                        {formatConfidenceScore(date.confidenceScore)}
+                      </Badge>
                     </div>
 
-                    <div className="flex items-center gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-950"
-                        onClick={() => handleAcceptClick(date)}
-                      >
-                        <Check className="h-4 w-4 mr-1" />
-                        Aceitar
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
-                        onClick={() => handleRejectClick(date)}
-                      >
-                        <X className="h-4 w-4 mr-1" />
-                        Rejeitar
-                      </Button>
-                    </div>
+                    {date.contextText && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <p className="text-xs text-muted-foreground cursor-help">
+                              <HighlightedText
+                                parts={highlightDateInContext(
+                                  truncateContext(date.contextText, 60)
+                                )}
+                              />
+                            </p>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-sm">
+                            <p className="text-sm">
+                              <HighlightedText
+                                parts={highlightDateInContext(date.contextText)}
+                              />
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-950"
+                      onClick={() => handleAcceptClick(date)}
+                    >
+                      <Check className="h-4 w-4 mr-1" />
+                      Aceitar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
+                      onClick={() => handleRejectClick(date)}
+                    >
+                      <X className="h-4 w-4 mr-1" />
+                      Rejeitar
+                    </Button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+              </div>
+            );
+          })}
+        </div>
+      </CollapsibleCard>
 
       {/* Dialogs */}
       <AcceptDateDialog
