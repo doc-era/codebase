@@ -245,3 +245,56 @@ export interface UpdateDocumentTypeDto {
 export interface AssignDocumentTypesDto {
   documentTypeIds: string[];
 }
+
+// Folder Upload Types
+export type UploadStatus = 'pending' | 'uploading' | 'success' | 'error';
+
+export interface FolderItem {
+  path: string;
+  name: string;
+  status: UploadStatus;
+  parentPath: string | null;
+  folderId?: string;
+  error?: string;
+}
+
+export interface FileItem {
+  path: string;
+  name: string;
+  file: File;
+  status: UploadStatus;
+  folderPath: string;
+  progress?: number;
+  error?: string;
+  documentId?: string;
+}
+
+export interface UploadProgress {
+  totalFolders: number;
+  completedFolders: number;
+  totalFiles: number;
+  completedFiles: number;
+  failedFiles: number;
+  currentFile?: string;
+}
+
+export interface UploadResult {
+  success: boolean;
+  totalFolders: number;
+  createdFolders: number;
+  totalFiles: number;
+  uploadedFiles: number;
+  failedFiles: number;
+  errors: Array<{
+    item: string;
+    error: string;
+  }>;
+}
+
+export interface FolderUploadState {
+  folders: FolderItem[];
+  files: FileItem[];
+  isUploading: boolean;
+  isPaused: boolean;
+  progress: UploadProgress;
+}

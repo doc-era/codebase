@@ -58,6 +58,8 @@ ${YELLOW}OPTIONS:${NC}
   --wait                       Aguardar serviços estabilizarem (default: true)
   --timeout SECONDS            Timeout para aguardar (default: 600)
   --no-rollback                Não fazer rollback automático em caso de falha
+  --skip-migrations            Pular execução de migrations
+  --yes, -y                    Pular confirmação (auto-aprovar)
   --help                       Mostrar esta ajuda
 
 ${YELLOW}EXAMPLES:${NC}
@@ -73,12 +75,20 @@ ${YELLOW}EXAMPLES:${NC}
   # Atualizar com timeout de 10 minutos
   $0 hml --timeout 600
 
+  # Atualizar sem rodar migrations (útil para rollback)
+  $0 hml --skip-migrations
+
+  # Atualizar sem confirmação (para CI/CD)
+  $0 hml --yes
+
 ${YELLOW}WHAT IT DOES:${NC}
-  1. Lista todos os serviços do cluster
-  2. Força novo deployment de cada serviço
-  3. Aguarda serviços estabilizarem
-  4. Verifica health checks dos targets
-  5. Mostra status final de cada serviço
+  1. Executa migrations no banco de dados (a menos que --skip-migrations)
+  2. Lista todos os serviços do cluster
+  3. Força novo deployment de cada serviço
+  4. Aguarda serviços estabilizarem
+  5. Verifica health checks dos targets
+  6. Mostra status final de cada serviço
+  7. Faz rollback automático em caso de falha (a menos que --no-rollback)
 
 ${YELLOW}REQUIREMENTS:${NC}
   - AWS CLI v2 instalado
@@ -118,6 +128,8 @@ parse_args() {
     WAIT_FOR_STABLE=true
     TIMEOUT=600
     AUTO_ROLLBACK=true
+    SKIP_MIGRATIONS=false
+    AUTO_APPROVE=false
     
     if [ $# -eq 0 ] || [ "$1" == "--help" ] || [ "$1" == "-h" ]; then
         usage
@@ -156,6 +168,14 @@ parse_args() {
                 ;;
             --no-rollback)
                 AUTO_ROLLBACK=false
+                shift
+                ;;
+            --skip-migrations)
+                SKIP_MIGRATIONS=true
+                shift
+                ;;
+            --yes|-y)
+                AUTO_APPROVE=true
                 shift
                 ;;
             *)
@@ -570,6 +590,7 @@ main() {
     echo "  Wait for stable: $WAIT_FOR_STABLE"
     echo "  Timeout: ${TIMEOUT}s"
     echo "  Auto-rollback: $AUTO_ROLLBACK"
+    echo "  Skip migrations: $SKIP_MIGRATIONS"
     echo ""
     
     # Confirmar execução
@@ -577,12 +598,61 @@ main() {
         print_warning "ATENÇÃO: Executando em PRODUÇÃO!"
     fi
     
-    read -p "$(echo -e ${YELLOW}Continuar com atualização? \(y/n\):${NC}) " -n 1 -r
-    echo ""
+    if [ "$AUTO_APPROVE" != "true" ]; then
+        read -p "$(echo -e ${YELLOW}Continuar com atualização? \(y/n\):${NC}) " -n 1 -r
+        echo ""
+        
+        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+            print_info "Cancelado pelo usuário"
+            exit 0
+        fi
+    else
+        print_success "Auto-aprovado (--yes)"
+        echo ""
+    fi
     
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        print_info "Cancelado pelo usuário"
-        exit 0
+    # Executar migrations antes dos serviços (a menos que --skip-migrations seja usado)
+    if [ "$SKIP_MIGRATIONS" = false ]; then
+        echo ""
+        print_step "Executando migrations antes de atualizar serviços..."
+        
+        # Caminho absoluto do script de migrations
+        SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+        MIGRATIONS_SCRIPT="${SCRIPT_DIR}/run-migrations.sh"
+        
+        if [ -f "$MIGRATIONS_SCRIPT" ]; then
+            if bash "$MIGRATIONS_SCRIPT" "$ENVIRONMENT" --yes; then
+                print_success "Migrations executadas com sucesso!"
+                echo ""
+            else
+                print_error "Migrations falharam!"
+                print_warning "Não é seguro continuar com atualização dos serviços"
+                echo ""
+                
+                if [ "$AUTO_APPROVE" != "true" ]; then
+                    read -p "$(echo -e ${YELLOW}Continuar mesmo assim? \(y/n\):${NC}) " -n 1 -r
+                    echo ""
+                    
+                    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+                        print_info "Atualização cancelada"
+                        exit 1
+                    fi
+                else
+                    print_error "Modo auto-approve ativado, mas migrations falharam. Abortando."
+                    exit 1
+                fi
+                
+                print_warning "Continuando apesar das migrations falharem..."
+                echo ""
+            fi
+        else
+            print_warning "Script de migrations não encontrado: $MIGRATIONS_SCRIPT"
+            print_info "Continuando sem executar migrations..."
+            echo ""
+        fi
+    else
+        print_info "Migrations puladas (--skip-migrations)"
+        echo ""
     fi
     
     # Processar cada serviço
