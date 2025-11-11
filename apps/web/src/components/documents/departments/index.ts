@@ -1,0 +1,2 @@
+export { AssignDepartmentsDialog } from "./AssignDepartmentsDialog";
+
