@@ -12,7 +12,8 @@ import {
   Trash2,
   Loader2,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card";
+import { CollapsibleCard } from "../../ui/CollapsibleCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -119,9 +120,10 @@ export function ImportantDatesSection({
 
   return (
     <OrganizationPermissionGuard permission="dates.view">
-      <Card>
-        <CardHeader className="space-y-3">
-          <div className="flex flex-row items-center justify-between space-y-0">
+      <CollapsibleCard
+        id="important-dates"
+        header={
+          <div className="flex flex-row items-center justify-between w-full">
             <CardTitle className="text-base flex items-center gap-2">
               <Calendar className="h-4 w-4" />
               Datas Importantes
@@ -131,7 +133,10 @@ export function ImportantDatesSection({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setIsAddingDate(true)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsAddingDate(true);
+                  }}
                   disabled={createDateMutation.isPending}
                 >
                   <Plus className="h-4 w-4 mr-1" />
@@ -140,6 +145,9 @@ export function ImportantDatesSection({
               )}
             </OrganizationPermissionGuard>
           </div>
+        }
+      >
+        <div className="space-y-4">
           {/* Filter toggle */}
           <div className="flex items-center space-x-2">
             <OrganizationPermissionGuard permission="dates.edit">
@@ -158,8 +166,6 @@ export function ImportantDatesSection({
               Mostrar datas resolvidas
             </Label>
           </div>
-        </CardHeader>
-        <CardContent>
           {/* Loading state */}
           {isLoadingDates && (
             <div className="space-y-3">
@@ -386,8 +392,8 @@ export function ImportantDatesSection({
               Nenhuma data importante cadastrada.
             </p>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </CollapsibleCard>
 
       {/* Resolve Date Dialog */}
       {resolveDateDialog && (

@@ -1,6 +1,5 @@
 "use client";
 
-import { Separator } from "@/components/ui/separator";
 import { SignatureFeatureGate } from "../signatures/SignatureFeatureGate";
 import { SignatureRequestsSection } from "../signatures/SignatureRequestsSection";
 import { DocumentSectionProps } from "./types";
@@ -42,17 +41,14 @@ export function SignatureSection({
   }
 
   return (
-    <>
-      <Separator />
-      <SignatureFeatureGate organizationId={orgId}>
-        <SignatureRequestsSection
-          documentId={selectedNode.id}
-          organizationId={orgId}
-          versions={versions}
-          currentUserId={currentUserId}
-          onViewDocument={onViewDocument}
-        />
-      </SignatureFeatureGate>
-    </>
+    <SignatureFeatureGate organizationId={orgId}>
+      <SignatureRequestsSection
+        documentId={selectedNode.id}
+        organizationId={orgId}
+        versions={versions}
+        currentUserId={currentUserId}
+        onViewDocument={onViewDocument}
+      />
+    </SignatureFeatureGate>
   );
 }

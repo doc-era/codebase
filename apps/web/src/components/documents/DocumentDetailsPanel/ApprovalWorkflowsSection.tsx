@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Plus } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
@@ -12,6 +12,7 @@ import { ApprovalWorkflowCard } from "@/components/workflows/approvals/ApprovalW
 import { DocumentSectionProps } from "./types";
 import { useOrganizationProduct } from "../../../hooks/use-product";
 import { useMemo } from "react";
+import { CollapsibleCard } from "../../ui/CollapsibleCard";
 
 interface ApprovalWorkflowsSectionProps extends DocumentSectionProps {
   onInitiateApproval?: () => void;
@@ -54,16 +55,20 @@ export function ApprovalWorkflowsSection({
   return (
     <WorkflowsFeatureGate orgId={orgId}>
       <OrganizationPermissionGuard permission="workflows.read">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
+        <CollapsibleCard
+          id="approval-workflows"
+          header={
+            <div className="flex items-center justify-between w-full">
               <CardTitle className="text-base flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4" />
                 Aprovações
               </CardTitle>
               <OrganizationPermissionGuard permission="workflows.create">
                 <Button
-                  onClick={onInitiateApproval}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onInitiateApproval?.();
+                  }}
                   size="sm"
                   variant="outline"
                   className="gap-2"
@@ -73,41 +78,36 @@ export function ApprovalWorkflowsSection({
                 </Button>
               </OrganizationPermissionGuard>
             </div>
-          </CardHeader>
-          <CardContent>
-            {isLoadingWorkflows && (
-              <div className="space-y-3">
-                {[1, 2].map((i) => (
-                  <Skeleton key={i} className="h-20 w-full" />
-                ))}
-              </div>
+          }
+        >
+          {isLoadingWorkflows && (
+            <div className="space-y-3">
+              {[1, 2].map((i) => (
+                <Skeleton key={i} className="h-20 w-full" />
+              ))}
+            </div>
+          )}
+
+          {!isLoadingWorkflows &&
+            (!workflowsData || workflowsData.length === 0) && (
+              <p className="text-sm text-muted-foreground">
+                Nenhum workflow de aprovação encontrado para este documento.
+              </p>
             )}
 
-            {!isLoadingWorkflows &&
-              (!workflowsData || workflowsData.length === 0) && (
-                <p className="text-sm text-muted-foreground">
-                  Nenhum workflow de aprovação encontrado para este documento.
-                </p>
-              )}
-
-            {!isLoadingWorkflows &&
-              workflowsData &&
-              workflowsData.length > 0 && (
-                <div className="space-y-3">
-                  {workflowsData.map((workflow) => (
-                    <ApprovalWorkflowCard
-                      key={workflow.id}
-                      workflow={workflow}
-                      orgId={orgId}
-                      showApprovalActions={approvableWorkflowIds.has(
-                        workflow.id
-                      )}
-                    />
-                  ))}
-                </div>
-              )}
-          </CardContent>
-        </Card>
+          {!isLoadingWorkflows && workflowsData && workflowsData.length > 0 && (
+            <div className="space-y-3">
+              {workflowsData.map((workflow) => (
+                <ApprovalWorkflowCard
+                  key={workflow.id}
+                  workflow={workflow}
+                  orgId={orgId}
+                  showApprovalActions={approvableWorkflowIds.has(workflow.id)}
+                />
+              ))}
+            </div>
+          )}
+        </CollapsibleCard>
       </OrganizationPermissionGuard>
     </WorkflowsFeatureGate>
   );
