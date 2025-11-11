@@ -23,8 +23,7 @@ export function SignatureSection({
   const hasProduct = useOrganizationProduct(orgId);
   const hasSignatureProduct = useMemo(
     () => hasProduct("document-signer"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [hasProduct]
   );
 
   // Check if there are any PDF versions

@@ -27,8 +27,7 @@ export function ApprovalWorkflowsSection({
 
   const hasWorkflowsProduct = useMemo(
     () => hasProduct("document-workflows"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [hasProduct]
   );
 
   const { data: workflowsData, isLoading: isLoadingWorkflows } =

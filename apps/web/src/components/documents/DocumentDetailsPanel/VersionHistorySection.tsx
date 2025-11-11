@@ -68,8 +68,7 @@ export function VersionHistorySection({
   const hasProduct = useOrganizationProduct(orgId);
   const hasWorkflowsProduct = useMemo(
     () => hasProduct("document-workflows"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [hasProduct]
   );
 
   const { data: versionsData, isLoading: isLoadingVersions } =
