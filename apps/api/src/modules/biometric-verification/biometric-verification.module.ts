@@ -43,11 +43,29 @@ import { RekognitionClient } from '@aws-sdk/client-rekognition';
     {
       provide: 'REKOGNITION_CLIENT',
       useFactory: (configService: ConfigService) => {
+        if (configService.get<string>('NODE_ENV') === 'test') {
+          return new RekognitionClient({
+            credentials: {
+              accessKeyId: 'admin',
+              secretAccessKey: 'admin123',
+            },
+            region: 'us-east-1',
+          });
+        }
+
+        if (configService.get<string>('NODE_ENV') === 'development') {
+          return new RekognitionClient({
+            credentials: {
+              accessKeyId: configService.get<string>('AWS_ACCESS_KEY_ID'),
+              secretAccessKey: configService.get<string>(
+                'AWS_SECRET_ACCESS_KEY',
+              ),
+            },
+            region: 'us-east-1',
+          });
+        }
+
         return new RekognitionClient({
-          credentials: {
-            accessKeyId: configService.get<string>('AWS_ACCESS_KEY_ID'),
-            secretAccessKey: configService.get<string>('AWS_SECRET_ACCESS_KEY'),
-          },
           region: configService.get<string>('AWS_REGION') || 'us-east-1',
         });
       },
