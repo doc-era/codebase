@@ -154,6 +154,26 @@ resource "aws_iam_role_policy" "api_ses_access" {
   })
 }
 
+# Rekognition Access Policy for API (Biometric Verification)
+resource "aws_iam_role_policy" "api_rekognition_access" {
+  name = "${var.project_name}-${var.environment}-api-rekognition-access"
+  role = aws_iam_role.api_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "rekognition:CompareFaces",
+          "rekognition:DetectFaces"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
 # ============================================================================
 # Task Role for Web (minimal permissions)
 # ============================================================================

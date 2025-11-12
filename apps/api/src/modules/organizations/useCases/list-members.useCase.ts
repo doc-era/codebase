@@ -19,6 +19,9 @@ type Params = {
 
 type MemberData = {
   id: string;
+  userId: string;
+  organizationId: string;
+  biometricVerificationId: string | null;
   user: {
     id: string;
     firstName: string;
@@ -32,6 +35,8 @@ type MemberData = {
   }>;
   isActive: boolean;
   joinedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
 type Response = {
@@ -132,6 +137,9 @@ export class ListMembersUseCase implements IUseCase<Params, Response> {
     return {
       data: rows.map((member) => ({
         id: member.id,
+        userId: member.userId,
+        organizationId: member.organizationId,
+        biometricVerificationId: member.biometricVerificationId,
         user: {
           id: member.user.id,
           firstName: member.user.firstName,
@@ -145,6 +153,8 @@ export class ListMembersUseCase implements IUseCase<Params, Response> {
         })),
         isActive: member.isActive,
         joinedAt: member.joinedAt,
+        createdAt: member.createdAt,
+        updatedAt: member.updatedAt,
       })),
       pagination: {
         page,

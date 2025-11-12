@@ -58,6 +58,7 @@ import DocumentVersionExistingSignature from './models/document-version-existing
 import SignatureRequestDecryptedFile from './models/signature-request-decrypted-file.model';
 import DocumentDateNotificationSent from './models/document-date-notification-sent.model';
 import SignatureBatch from './models/signature-batch.model';
+import BiometricVerification from './models/biometric-verification.model';
 
 @Module({
   imports: [
@@ -151,6 +152,7 @@ import SignatureBatch from './models/signature-batch.model';
             SignatureRequestDecryptedFile,
             DocumentDateNotificationSent,
             SignatureBatch,
+            BiometricVerification,
           ],
           synchronize: true,
         };

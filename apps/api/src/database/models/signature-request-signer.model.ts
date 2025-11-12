@@ -15,6 +15,7 @@ import {
 import { SignatureRequest } from './signature-request.model';
 import User from './user.model';
 import { Signature } from './signature.model';
+import BiometricVerification from './biometric-verification.model';
 
 export enum SignerStatus {
   PENDING = 'pending',
@@ -26,6 +27,7 @@ export interface SignatureRequestSignerAttributes {
   id: string;
   signatureRequestId: string;
   userId: string | null;
+  biometricVerificationId: string | null;
   email: string;
   name: string;
   isExternal: boolean;
@@ -98,6 +100,14 @@ export class SignatureRequestSigner extends Model<SignatureRequestSignerAttribut
     field: 'user_id',
   })
   userId!: string | null;
+
+  @ForeignKey(() => BiometricVerification)
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'biometric_verification_id',
+  })
+  biometricVerificationId!: string | null;
 
   @AllowNull(false)
   @Column({
@@ -232,6 +242,9 @@ export class SignatureRequestSigner extends Model<SignatureRequestSignerAttribut
 
   @BelongsTo(() => User)
   user!: User;
+
+  @BelongsTo(() => BiometricVerification)
+  biometricVerification!: BiometricVerification;
 
   @HasOne(() => Signature)
   signature!: Signature;

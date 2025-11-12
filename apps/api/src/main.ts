@@ -4,9 +4,21 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { setupSwagger } from './swagger';
 import { CustomLoggerService } from './shared/logger/custom-logger.service';
+import fs from 'node:fs';
+import { HttpsOptions } from '@nestjs/common/interfaces/external/https-options.interface';
 
 async function bootstrap() {
+  let httpsOptions: HttpsOptions;
+
+  if (process.env.ENABLE_HTTPS === 'true') {
+    httpsOptions = {
+      key: fs.readFileSync('./certificates/private-key.pem'),
+      cert: fs.readFileSync('./certificates/public-certificate.pem'),
+    };
+  }
+
   const app = await NestFactory.create(AppModule, {
+    httpsOptions,
     cors: {
       origin: '*',
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

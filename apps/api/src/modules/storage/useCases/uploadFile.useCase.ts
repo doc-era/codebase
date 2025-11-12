@@ -18,7 +18,7 @@ import StorageFile from '../../../database/models/storage-file.model';
 export type UploadFileUseCaseParams = {
   file: Express.Multer.File;
   folder: string;
-  userId: string;
+  userId?: string;
   organizationId?: string;
   transaction?: Transaction;
 };

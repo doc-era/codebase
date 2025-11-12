@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { SignatureRequestListItem, SignedDocumentVersion } from "@/types/signature";
+import {
+  SignatureRequestListItem,
+  SignedDocumentVersion,
+} from "@/types/signature";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +52,9 @@ import { SignatureProgressTimeline } from "./SignatureProgressTimeline";
 import { DocumentPreviewDialog } from "../preview/DocumentPreviewDialog";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { toast } from "sonner";
+import { BiometricVerificationModal } from "@/components/biometric-verification";
+import { useCurrentMemberQuery } from "@/hooks/api/organizations/use-current-member.query";
+import { useUpdateMemberBiometricVerificationMutation } from "@/hooks/api/organizations/use-update-member-biometric-verification.mutation";
 
 interface SignatureRequestCardProps {
   request: SignatureRequestListItem;
@@ -68,6 +74,7 @@ export function SignatureRequestCard({
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [showSignDialog, setShowSignDialog] = useState(false);
+  const [showBiometricModal, setShowBiometricModal] = useState(false);
   const [previewSignedVersion, setPreviewSignedVersion] = useState<{
     storageFileId: string;
     mimeType: string;
@@ -81,8 +88,26 @@ export function SignatureRequestCard({
 
   const downloadMutation = useDownloadFileMutation();
 
+  // Fetch current member to check biometric verification status
+  const { data: currentMember, isLoading: isLoadingMember } =
+    useCurrentMemberQuery({
+      orgId: organizationId,
+      enabled: !!organizationId,
+    });
+
+  const updateBiometricMutation = useUpdateMemberBiometricVerificationMutation({
+    orgId: organizationId,
+  });
+
   const canCancel = canCancelRequest(request, currentUserId);
   const signCheck = canSignRequest(request, currentUserId);
+
+  // Check if member needs biometric verification
+  const needsBiometricVerification =
+    signCheck.canSign &&
+    !isLoadingMember &&
+    currentMember &&
+    !currentMember.biometricVerificationId;
 
   const handleCancel = async () => {
     if (!cancelReason.trim()) {
@@ -102,7 +127,10 @@ export function SignatureRequestCard({
     }
   };
 
-  const handleDownloadSignedVersion = async (storageFileId: string, fileName: string) => {
+  const handleDownloadSignedVersion = async (
+    storageFileId: string,
+    fileName: string
+  ) => {
     try {
       const downloadData = await downloadMutation.mutateAsync(storageFileId);
 
@@ -116,6 +144,25 @@ export function SignatureRequestCard({
     } catch (error) {
       console.error("Failed to download file:", error);
       toast.error("Erro ao baixar documento assinado");
+    }
+  };
+
+  const handleBiometricSuccess = async (verificationId: string) => {
+    if (!currentMember?.id) {
+      toast.error("Erro: membro não encontrado");
+      return;
+    }
+
+    try {
+      await updateBiometricMutation.mutateAsync({
+        memberId: currentMember.id,
+        biometricVerificationId: verificationId,
+      });
+      toast.success("Identidade validada com sucesso!");
+      setShowBiometricModal(false);
+    } catch (error) {
+      console.error("Failed to update member biometric verification:", error);
+      toast.error("Erro ao atualizar verificação biométrica");
     }
   };
 
@@ -153,16 +200,29 @@ export function SignatureRequestCard({
                   Visualizar
                 </Button>
               )}
-              {signCheck.canSign && (
+              {needsBiometricVerification && (
                 <Button
                   variant="default"
                   size="sm"
-                  onClick={() => setShowSignDialog(true)}
+                  onClick={() => setShowBiometricModal(true)}
+                  disabled={isLoadingMember || !currentMember}
                 >
-                  <CheckCircle2 className="h-4 w-4 mr-2" />
-                  Assinar
+                  <User className="h-4 w-4 mr-2" />
+                  Validar Identidade
                 </Button>
               )}
+              {signCheck.canSign &&
+                !isLoadingMember &&
+                currentMember?.biometricVerificationId && (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => setShowSignDialog(true)}
+                  >
+                    <CheckCircle2 className="h-4 w-4 mr-2" />
+                    Assinar
+                  </Button>
+                )}
               {canCancel && (
                 <Button
                   variant="outline"
@@ -210,16 +270,22 @@ export function SignatureRequestCard({
                     <h4 className="font-medium">Documento Assinado</h4>
                     <Badge variant="secondary" className="text-xs">
                       {signedVersion.signaturesCount}{" "}
-                      {signedVersion.signaturesCount === 1 ? "assinatura" : "assinaturas"}
+                      {signedVersion.signaturesCount === 1
+                        ? "assinatura"
+                        : "assinaturas"}
                     </Badge>
                   </div>
 
                   <div className="text-sm text-muted-foreground space-y-1">
                     <p>
                       Criado em{" "}
-                      {format(new Date(signedVersion.createdAt), "dd/MM/yyyy 'às' HH:mm", {
-                        locale: ptBR,
-                      })}
+                      {format(
+                        new Date(signedVersion.createdAt),
+                        "dd/MM/yyyy 'às' HH:mm",
+                        {
+                          locale: ptBR,
+                        }
+                      )}
                     </p>
 
                     <div className="flex items-center gap-2">
@@ -233,7 +299,9 @@ export function SignatureRequestCard({
                           </TooltipTrigger>
                           <TooltipContent>
                             <div className="space-y-1">
-                              <p className="font-semibold text-xs">Hash do Documento</p>
+                              <p className="font-semibold text-xs">
+                                Hash do Documento
+                              </p>
                               <p className="font-mono text-xs break-all max-w-[300px]">
                                 {signedVersion.documentHash}
                               </p>
@@ -385,6 +453,14 @@ export function SignatureRequestCard({
           fileName={previewSignedVersion.fileName}
         />
       )}
+
+      {/* Biometric Verification Modal */}
+      <BiometricVerificationModal
+        open={showBiometricModal}
+        onOpenChange={setShowBiometricModal}
+        onSuccess={handleBiometricSuccess}
+        organizationId={organizationId}
+      />
     </>
   );
 }

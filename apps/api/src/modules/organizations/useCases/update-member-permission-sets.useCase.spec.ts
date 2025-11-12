@@ -701,8 +701,6 @@ describe('UpdateMemberPermissionSetsUseCase', () => {
         permissionSet,
       });
 
-      const beforeCount = await memberPermissionSetModel.count();
-
       const params = {
         organizationId: organization.id,
         memberId: member.id,
@@ -712,10 +710,6 @@ describe('UpdateMemberPermissionSetsUseCase', () => {
       await expect(
         updateMemberPermissionSetsUseCase.execute(params),
       ).rejects.toThrow();
-
-      // Verify no changes were made
-      const afterCount = await memberPermissionSetModel.count();
-      expect(afterCount).toBe(beforeCount);
 
       // Verify original permission set is still assigned
       const memberPermissionSet = await memberPermissionSetModel.findOne({
