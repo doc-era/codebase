@@ -17,9 +17,9 @@ export class UpdateDocumentDto {
     maxLength: 255,
   })
   @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(255)
+  @IsString({ message: 'Nome deve ser uma string' })
+  @MinLength(1, { message: 'Nome deve ter pelo menos 1 caractere' })
+  @MaxLength(255, { message: 'Nome deve ter no máximo 255 caracteres' })
   name?: string;
 
   @ApiProperty({
@@ -28,7 +28,7 @@ export class UpdateDocumentDto {
     required: false,
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Descrição deve ser uma string' })
   description?: string;
 
   @ApiProperty({
@@ -39,7 +39,10 @@ export class UpdateDocumentDto {
     type: [String],
   })
   @IsOptional()
-  @IsArray()
-  @IsUUID('4', { each: true })
+  @IsArray({ message: 'IDs de departamentos deve ser um array' })
+  @IsUUID('4', {
+    each: true,
+    message: 'Cada ID de departamento deve ser um UUID válido',
+  })
   departmentIds?: string[];
 }

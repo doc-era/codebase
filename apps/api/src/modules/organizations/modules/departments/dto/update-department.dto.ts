@@ -9,9 +9,9 @@ export class UpdateDepartmentDto {
     maxLength: 100,
   })
   @IsOptional()
-  @IsString()
-  @MinLength(2)
-  @MaxLength(100)
+  @IsString({ message: 'Nome deve ser uma string' })
+  @MinLength(2, { message: 'Nome deve ter pelo menos 2 caracteres' })
+  @MaxLength(100, { message: 'Nome deve ter no máximo 100 caracteres' })
   name?: string;
 
   @ApiPropertyOptional({
@@ -20,7 +20,7 @@ export class UpdateDepartmentDto {
     maxLength: 500,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(500)
+  @IsString({ message: 'Descrição deve ser uma string' })
+  @MaxLength(500, { message: 'Descrição deve ter no máximo 500 caracteres' })
   description?: string;
 }

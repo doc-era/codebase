@@ -10,7 +10,7 @@ export class AssignRolesDto {
     ],
     type: [String],
   })
-  @IsArray()
+  @IsArray({ message: 'IDs de cargos deve ser um array' })
   @ArrayMinSize(1, { message: 'É necessário fornecer pelo menos um cargo' })
   @IsUUID('4', { each: true, message: 'IDs de cargos inválidos' })
   roleIds!: string[];

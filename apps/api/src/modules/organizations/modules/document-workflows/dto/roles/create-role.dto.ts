@@ -6,7 +6,7 @@ export class CreateRoleDto {
     description: 'Nome do cargo',
     example: 'Coordenador de Projetos',
   })
-  @IsString()
+  @IsString({ message: 'Nome do cargo deve ser uma string' })
   @IsNotEmpty({ message: 'Nome do cargo é obrigatório' })
   @MaxLength(255, {
     message: 'Nome do cargo deve ter no máximo 255 caracteres',
@@ -18,7 +18,7 @@ export class CreateRoleDto {
     example: 'Responsável por coordenar projetos e equipes',
     required: false,
   })
-  @IsString()
+  @IsString({ message: 'Descrição deve ser uma string' })
   @IsOptional()
   description?: string;
 }

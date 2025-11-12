@@ -10,7 +10,7 @@ export class AssignDocumentTypesDto {
     ],
     type: [String],
   })
-  @IsArray()
-  @IsUUID('4', { each: true })
+  @IsArray({ message: 'IDs de tipos de documento deve ser um array' })
+  @IsUUID('4', { each: true, message: 'Cada ID de tipo de documento deve ser um UUID válido' })
   documentTypeIds!: string[];
 }

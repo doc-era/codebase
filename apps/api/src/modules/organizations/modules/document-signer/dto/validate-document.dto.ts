@@ -8,9 +8,9 @@ export class ValidateDocumentByHashDto {
     minLength: 64,
     maxLength: 64,
   })
-  @IsString()
-  @IsNotEmpty()
-  @Length(64, 64, { message: 'Hash must be exactly 64 characters (SHA-256)' })
+  @IsString({ message: 'Hash deve ser uma string' })
+  @IsNotEmpty({ message: 'Hash é obrigatório' })
+  @Length(64, 64, { message: 'Hash deve ter exatamente 64 caracteres (SHA-256)' })
   hash!: string;
 }
 

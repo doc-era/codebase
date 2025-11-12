@@ -15,10 +15,10 @@ export class ListApprovalPoliciesQueryDto {
     required: false,
     default: 1,
   })
-  @IsNumber()
+  @IsNumber({}, { message: 'Página deve ser um número' })
   @IsOptional()
   @Type(() => Number)
-  @Min(1)
+  @Min(1, { message: 'Página deve ser no mínimo 1' })
   page?: number;
 
   @ApiProperty({
@@ -27,10 +27,10 @@ export class ListApprovalPoliciesQueryDto {
     required: false,
     default: 20,
   })
-  @IsNumber()
+  @IsNumber({}, { message: 'Limite deve ser um número' })
   @IsOptional()
   @Type(() => Number)
-  @Min(1)
+  @Min(1, { message: 'Limite deve ser no mínimo 1' })
   limit?: number;
 
   @ApiProperty({
@@ -38,7 +38,7 @@ export class ListApprovalPoliciesQueryDto {
     example: 'contrato',
     required: false,
   })
-  @IsString()
+  @IsString({ message: 'Termo de busca deve ser uma string' })
   @IsOptional()
   search?: string;
 
@@ -47,7 +47,7 @@ export class ListApprovalPoliciesQueryDto {
     example: true,
     required: false,
   })
-  @IsBoolean()
+  @IsBoolean({ message: 'isActive deve ser um booleano' })
   @IsOptional()
   @Type(() => Boolean)
   isActive?: boolean;

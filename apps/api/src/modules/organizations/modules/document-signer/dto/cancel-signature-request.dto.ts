@@ -6,8 +6,7 @@ export class CancelSignatureRequestDto {
     description: 'Reason for cancelling the signature request',
     example: 'Nova versão do documento foi criada',
   })
-  @IsNotEmpty()
-  @IsString()
+  @IsNotEmpty({ message: 'Motivo é obrigatório' })
+  @IsString({ message: 'Motivo deve ser uma string' })
   reason!: string;
 }
-

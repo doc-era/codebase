@@ -446,13 +446,13 @@ describe('CreateSignatureBatchUseCase', () => {
         requestedByUserId: requester.id,
       };
 
-      await expect(
-        createSignatureBatchUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
+      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
+        BadRequestException,
+      );
 
-      await expect(
-        createSignatureBatchUseCase.execute(params),
-      ).rejects.toThrow('Pelo menos um documento é necessário');
+      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
+        'Pelo menos um documento é necessário',
+      );
     });
 
     it('should throw error if no signers provided', async () => {
@@ -502,13 +502,13 @@ describe('CreateSignatureBatchUseCase', () => {
         requestedByUserId: requester.id,
       };
 
-      await expect(
-        createSignatureBatchUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
+      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
+        BadRequestException,
+      );
 
-      await expect(
-        createSignatureBatchUseCase.execute(params),
-      ).rejects.toThrow('Pelo menos um signatário é necessário');
+      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
+        'Pelo menos um signatário é necessário',
+      );
     });
 
     it('should throw error if signers have custom positioning', async () => {
@@ -581,13 +581,11 @@ describe('CreateSignatureBatchUseCase', () => {
         requestedByUserId: requester.id,
       };
 
-      await expect(
-        createSignatureBatchUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
+      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
+        BadRequestException,
+      );
 
-      await expect(
-        createSignatureBatchUseCase.execute(params),
-      ).rejects.toThrow(
+      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
         'Assinaturas em lote não suportam posicionamento customizado',
       );
     });
@@ -833,4 +831,3 @@ describe('CreateSignatureBatchUseCase', () => {
     });
   });
 });
-

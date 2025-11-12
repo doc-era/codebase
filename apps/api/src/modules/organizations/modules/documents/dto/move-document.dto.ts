@@ -9,6 +9,6 @@ export class MoveDocumentDto {
     required: false,
   })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID('4', { message: 'ID da pasta de destino deve ser um UUID válido' })
   targetFolderId?: string | null;
 }
