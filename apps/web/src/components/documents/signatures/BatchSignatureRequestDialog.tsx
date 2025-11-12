@@ -51,7 +51,7 @@ export function BatchSignatureRequestDialog({
 
   const createMutation = useCreateSignatureBatchMutation({ organizationId });
 
-  const { data: membersData, isLoading: isLoadingMembers } = useMembersQuery({
+  const { data: membersData } = useMembersQuery({
     orgId: organizationId,
     limit: 100,
     isActive: true,
