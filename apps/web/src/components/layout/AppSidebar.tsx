@@ -10,6 +10,7 @@ import {
   Trash2,
   CheckCircle2,
   Shield,
+  FileSignature,
 } from "lucide-react";
 import {
   Sidebar,
@@ -43,6 +44,13 @@ const navItems = [
     icon: FileText,
     href: (orgId: string) => `/dashboard/${orgId}/documents`,
     permission: "documents.view",
+  },
+  {
+    title: "Assinaturas em Lote",
+    icon: FileSignature,
+    href: (orgId: string) => `/dashboard/${orgId}/signatures/batches`,
+    permission: "document_signer.view",
+    productSlug: "document-signer",
   },
   {
     title: "Aprovações",

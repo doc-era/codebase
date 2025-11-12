@@ -50,6 +50,7 @@ type Params = {
   pdfPassword?: string;
   expiresAt?: Date;
   requestedByUserId: string;
+  batchId?: string;
 };
 
 type Response = {
@@ -119,6 +120,7 @@ export class CreateSignatureRequestUseCase
       pdfPassword,
       expiresAt,
       requestedByUserId,
+      batchId,
     } = params;
 
     // Validate that we have at least one signer
@@ -248,6 +250,7 @@ export class CreateSignatureRequestUseCase
         documentId,
         documentVersionId,
         requestedByUserId,
+        batchId: batchId || null,
         status: SignatureRequestStatus.PENDING,
         flowType,
         message: message || null,

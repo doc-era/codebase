@@ -15,6 +15,7 @@ import { SignatureRequestDecryptedFile } from '../../../../database/models/signa
 import { Signature } from '../../../../database/models/signature.model';
 import { SignedDocumentVersion } from '../../../../database/models/signed-document-version.model';
 import { SignatureAccessCode } from '../../../../database/models/signature-access-code.model';
+import { SignatureBatch } from '../../../../database/models/signature-batch.model';
 import Document from '../../../../database/models/document.model';
 import DocumentVersion from '../../../../database/models/document-version.model';
 import User from '../../../../database/models/user.model';
@@ -30,6 +31,9 @@ import { CancelSignatureRequestController } from './controllers/cancel-signature
 import { SignDocumentController } from './controllers/sign-document.controller';
 import { DeclineSignatureController } from './controllers/decline-signature.controller';
 import { ListSignedVersionsController } from './controllers/list-signed-versions.controller';
+import { CreateSignatureBatchController } from './controllers/create-signature-batch.controller';
+import { GetSignatureBatchController } from './controllers/get-signature-batch.controller';
+import { ListSignatureBatchesController } from './controllers/list-signature-batches.controller';
 // Public Controllers
 import { GetSignatureInfoController } from './controllers/get-signature-info.controller';
 import { RequestSigningCodeController } from './controllers/request-signing-code.controller';
@@ -52,6 +56,9 @@ import { DeclineSignatureUseCase } from './useCases/decline-signature.useCase';
 import { ListSignedVersionsUseCase } from './useCases/list-signed-versions.useCase';
 import { GenerateSignedDocumentUseCase } from './useCases/generate-signed-document.useCase';
 import { DecryptProtectedPdfUseCase } from './useCases/decrypt-protected-pdf.useCase';
+import { CreateSignatureBatchUseCase } from './useCases/create-signature-batch.useCase';
+import { GetSignatureBatchUseCase } from './useCases/get-signature-batch.useCase';
+import { ListSignatureBatchesUseCase } from './useCases/list-signature-batches.useCase';
 // Public Use Cases
 import { GetSignatureInfoByTokenUseCase } from './useCases/get-signature-info-by-token.useCase';
 import { RequestSigningCodeUseCase } from './useCases/request-signing-code.useCase';
@@ -95,6 +102,7 @@ import { StripeModule } from '../stripe/stripe.module';
       Signature,
       SignedDocumentVersion,
       SignatureAccessCode,
+      SignatureBatch,
       Document,
       DocumentVersion,
       User,
@@ -117,6 +125,9 @@ import { StripeModule } from '../stripe/stripe.module';
     SignDocumentController,
     DeclineSignatureController,
     ListSignedVersionsController,
+    CreateSignatureBatchController,
+    GetSignatureBatchController,
+    ListSignatureBatchesController,
     // Public Controllers
     GetSignatureInfoController,
     RequestSigningCodeController,
@@ -140,6 +151,9 @@ import { StripeModule } from '../stripe/stripe.module';
     ListSignedVersionsUseCase,
     GenerateSignedDocumentUseCase,
     DecryptProtectedPdfUseCase,
+    CreateSignatureBatchUseCase,
+    GetSignatureBatchUseCase,
+    ListSignatureBatchesUseCase,
     // Public Use Cases
     GetSignatureInfoByTokenUseCase,
     RequestSigningCodeUseCase,

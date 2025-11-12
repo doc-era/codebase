@@ -57,6 +57,7 @@ import SignatureAccessCode from './models/signature-access-code.model';
 import DocumentVersionExistingSignature from './models/document-version-existing-signature.model';
 import SignatureRequestDecryptedFile from './models/signature-request-decrypted-file.model';
 import DocumentDateNotificationSent from './models/document-date-notification-sent.model';
+import SignatureBatch from './models/signature-batch.model';
 
 @Module({
   imports: [
@@ -149,6 +150,7 @@ import DocumentDateNotificationSent from './models/document-date-notification-se
             DocumentVersionExistingSignature,
             SignatureRequestDecryptedFile,
             DocumentDateNotificationSent,
+            SignatureBatch,
           ],
           synchronize: true,
         };

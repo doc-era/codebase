@@ -21,6 +21,156 @@ export class PdfSignatureRendererService {
   private readonly logger = new Logger(PdfSignatureRendererService.name);
 
   /**
+   * Add visual signatures to PDF document
+   * @param pdfBuffer - Original PDF buffer
+   * @param options - Signature render options
+   * @returns Modified PDF buffer with signatures
+   */
+  public async addSignaturesToPdf(
+    pdfBuffer: Buffer,
+    options: SignatureRenderOptions,
+  ): Promise<Buffer> {
+    // Load the PDF document
+    const pdfDoc = await PDFDocument.load(pdfBuffer);
+    const pages = pdfDoc.getPages();
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+    const defaultFontSize = 8;
+    const defaultLineHeight = 10;
+    const margin = 10;
+    const color = rgb(0.3, 0.3, 0.3);
+
+    // Handle custom positioned signatures
+    for (const signature of options.signatures) {
+      if (!signature.position) continue;
+
+      // Ensure position values are numbers (convert from string if necessary)
+      const posPage = Number(signature.position.page);
+      const posX = Number(signature.position.x);
+      const posY = Number(signature.position.y);
+      const posWidth = Number(signature.position.width);
+      const posHeight = Number(signature.position.height);
+
+      const pageIndex = posPage - 1; // Convert to 0-indexed
+      if (pageIndex < 0 || pageIndex >= pages.length) {
+        this.logger.warn(
+          `Signature position page ${posPage} is out of bounds. Skipping.`,
+        );
+        continue;
+      }
+
+      const page = pages[pageIndex];
+
+      // Draw signature box background
+      page.drawRectangle({
+        x: posX,
+        y: posY,
+        width: posWidth,
+        height: posHeight,
+        borderColor: rgb(0.7, 0.7, 0.7),
+        borderWidth: 1,
+        color: rgb(0.98, 0.98, 0.98),
+      });
+
+      // Prepare text content
+      const signatureLines = options.provider.renderSignatureInfo(signature);
+      const headerText = `Assinado por: ${signature.name}`;
+
+      // Calculate available space
+      const availableWidth = posWidth - 10; // Padding
+      const availableHeight = posHeight - 10; // Padding
+
+      // Build lines for font size calculation
+      const contentLines = [headerText, ...signatureLines];
+
+      // Break content lines to fit width for estimation
+      const estimateLines: string[] = [];
+      for (const line of contentLines) {
+        const broken = this.breakTextIntoLines(
+          line,
+          availableWidth,
+          defaultFontSize,
+          font,
+        );
+        estimateLines.push(...broken);
+      }
+
+      // Calculate optimal font size
+      const { fontSize, lineHeight } = this.calculateOptimalFontSize(
+        estimateLines,
+        availableWidth,
+        availableHeight,
+        font,
+        5, // Min font size
+        9, // Max font size
+      );
+
+      // Render content
+      let currentY = posY + posHeight - 8; // Start from top with padding
+
+      // Draw header in bold (re-break with final fontSize)
+      const headerBrokenLines = this.breakTextIntoLines(
+        headerText,
+        availableWidth,
+        fontSize,
+        fontBold,
+      );
+
+      for (const line of headerBrokenLines) {
+        if (currentY < posY + 5) break;
+
+        page.drawText(line, {
+          x: posX + 5,
+          y: currentY,
+          size: fontSize,
+          font: fontBold,
+          color: color,
+        });
+
+        currentY -= lineHeight;
+      }
+
+      // Draw signature info lines (re-break with final fontSize)
+      for (const line of signatureLines) {
+        const broken = this.breakTextIntoLines(
+          line,
+          availableWidth,
+          fontSize,
+          font,
+        );
+
+        for (const brokenLine of broken) {
+          if (currentY < posY + 5) break;
+
+          page.drawText(brokenLine, {
+            x: posX + 5,
+            y: currentY,
+            size: fontSize,
+            font: font,
+            color: color,
+          });
+
+          currentY -= lineHeight;
+        }
+      }
+    }
+
+    // Add validation page with complete signature information
+    await this.addValidationPage(pdfDoc, options);
+
+    // Save and return the modified PDF
+    // Use options that ensure compatibility with digital signature libraries
+    const modifiedPdfBytes = await pdfDoc.save({
+      useObjectStreams: false, // Disable object streams for better compatibility
+      addDefaultPage: false,
+      objectsPerTick: Infinity,
+      updateFieldAppearances: false, // Prevent invalid field appearances
+    });
+    return Buffer.from(modifiedPdfBytes);
+  }
+
+  /**
    * Breaks text into multiple lines that fit within maxWidth
    */
   private breakTextIntoLines(
@@ -462,155 +612,5 @@ export class PdfSignatureRendererService {
       second: '2-digit',
       timeZone: 'America/Sao_Paulo',
     });
-  }
-
-  /**
-   * Add visual signatures to PDF document
-   * @param pdfBuffer - Original PDF buffer
-   * @param options - Signature render options
-   * @returns Modified PDF buffer with signatures
-   */
-  public async addSignaturesToPdf(
-    pdfBuffer: Buffer,
-    options: SignatureRenderOptions,
-  ): Promise<Buffer> {
-    // Load the PDF document
-    const pdfDoc = await PDFDocument.load(pdfBuffer);
-    const pages = pdfDoc.getPages();
-    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-    const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-
-    const defaultFontSize = 8;
-    const defaultLineHeight = 10;
-    const margin = 10;
-    const color = rgb(0.3, 0.3, 0.3);
-
-    // Handle custom positioned signatures
-    for (const signature of options.signatures) {
-      if (!signature.position) continue;
-
-      // Ensure position values are numbers (convert from string if necessary)
-      const posPage = Number(signature.position.page);
-      const posX = Number(signature.position.x);
-      const posY = Number(signature.position.y);
-      const posWidth = Number(signature.position.width);
-      const posHeight = Number(signature.position.height);
-
-      const pageIndex = posPage - 1; // Convert to 0-indexed
-      if (pageIndex < 0 || pageIndex >= pages.length) {
-        this.logger.warn(
-          `Signature position page ${posPage} is out of bounds. Skipping.`,
-        );
-        continue;
-      }
-
-      const page = pages[pageIndex];
-
-      // Draw signature box background
-      page.drawRectangle({
-        x: posX,
-        y: posY,
-        width: posWidth,
-        height: posHeight,
-        borderColor: rgb(0.7, 0.7, 0.7),
-        borderWidth: 1,
-        color: rgb(0.98, 0.98, 0.98),
-      });
-
-      // Prepare text content
-      const signatureLines = options.provider.renderSignatureInfo(signature);
-      const headerText = `Assinado por: ${signature.name}`;
-
-      // Calculate available space
-      const availableWidth = posWidth - 10; // Padding
-      const availableHeight = posHeight - 10; // Padding
-
-      // Build lines for font size calculation
-      const contentLines = [headerText, ...signatureLines];
-
-      // Break content lines to fit width for estimation
-      const estimateLines: string[] = [];
-      for (const line of contentLines) {
-        const broken = this.breakTextIntoLines(
-          line,
-          availableWidth,
-          defaultFontSize,
-          font,
-        );
-        estimateLines.push(...broken);
-      }
-
-      // Calculate optimal font size
-      const { fontSize, lineHeight } = this.calculateOptimalFontSize(
-        estimateLines,
-        availableWidth,
-        availableHeight,
-        font,
-        5, // Min font size
-        9, // Max font size
-      );
-
-      // Render content
-      let currentY = posY + posHeight - 8; // Start from top with padding
-
-      // Draw header in bold (re-break with final fontSize)
-      const headerBrokenLines = this.breakTextIntoLines(
-        headerText,
-        availableWidth,
-        fontSize,
-        fontBold,
-      );
-
-      for (const line of headerBrokenLines) {
-        if (currentY < posY + 5) break;
-
-        page.drawText(line, {
-          x: posX + 5,
-          y: currentY,
-          size: fontSize,
-          font: fontBold,
-          color: color,
-        });
-
-        currentY -= lineHeight;
-      }
-
-      // Draw signature info lines (re-break with final fontSize)
-      for (const line of signatureLines) {
-        const broken = this.breakTextIntoLines(
-          line,
-          availableWidth,
-          fontSize,
-          font,
-        );
-
-        for (const brokenLine of broken) {
-          if (currentY < posY + 5) break;
-
-          page.drawText(brokenLine, {
-            x: posX + 5,
-            y: currentY,
-            size: fontSize,
-            font: font,
-            color: color,
-          });
-
-          currentY -= lineHeight;
-        }
-      }
-    }
-
-    // Add validation page with complete signature information
-    await this.addValidationPage(pdfDoc, options);
-
-    // Save and return the modified PDF
-    // Use options that ensure compatibility with digital signature libraries
-    const modifiedPdfBytes = await pdfDoc.save({
-      useObjectStreams: false, // Disable object streams for better compatibility
-      addDefaultPage: false,
-      objectsPerTick: Infinity,
-      updateFieldAppearances: false, // Prevent invalid field appearances
-    });
-    return Buffer.from(modifiedPdfBytes);
   }
 }
