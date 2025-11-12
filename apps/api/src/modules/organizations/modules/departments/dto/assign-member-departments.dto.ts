@@ -10,7 +10,7 @@ export class AssignMemberDepartmentsDto {
     ],
     type: [String],
   })
-  @IsArray()
-  @IsUUID('4', { each: true })
+  @IsArray({ message: 'IDs de departamentos deve ser um array' })
+  @IsUUID('4', { each: true, message: 'Cada ID de departamento deve ser um UUID válido' })
   departmentIds!: string[];
 }

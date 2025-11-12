@@ -16,9 +16,9 @@ export class UpdateApprovalPolicyDto {
     example: 'Aprovação de Contratos',
     required: false,
   })
-  @IsString()
+  @IsString({ message: 'Nome da política deve ser uma string' })
   @IsOptional()
-  @MaxLength(255)
+  @MaxLength(255, { message: 'Nome da política deve ter no máximo 255 caracteres' })
   name?: string;
 
   @ApiProperty({
@@ -26,7 +26,7 @@ export class UpdateApprovalPolicyDto {
     example: 'Política para aprovação de contratos comerciais',
     required: false,
   })
-  @IsString()
+  @IsString({ message: 'Descrição deve ser uma string' })
   @IsOptional()
   description?: string;
 
@@ -35,7 +35,7 @@ export class UpdateApprovalPolicyDto {
     example: true,
     required: false,
   })
-  @IsBoolean()
+  @IsBoolean({ message: 'isActive deve ser um booleano' })
   @IsOptional()
   isActive?: boolean;
 
@@ -45,7 +45,7 @@ export class UpdateApprovalPolicyDto {
     example: ApprovalPolicyTriggerType.MANUAL,
     required: false,
   })
-  @IsEnum(ApprovalPolicyTriggerType)
+  @IsEnum(ApprovalPolicyTriggerType, { message: 'Tipo de gatilho deve ser um valor válido' })
   @IsOptional()
   triggerType?: ApprovalPolicyTriggerType;
 
@@ -55,7 +55,7 @@ export class UpdateApprovalPolicyDto {
     type: [String],
     required: false,
   })
-  @IsArray()
+  @IsArray({ message: 'IDs de tipos de documentos deve ser um array' })
   @IsUUID('4', { each: true, message: 'IDs de tipos de documentos inválidos' })
   @IsOptional()
   documentTypeIds?: string[];

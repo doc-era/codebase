@@ -21,6 +21,7 @@ import { SignatureRequestSigner } from './signature-request-signer.model';
 import { Signature } from './signature.model';
 import { SignedDocumentVersion } from './signed-document-version.model';
 import { SignatureRequestDecryptedFile } from './signature-request-decrypted-file.model';
+import { SignatureBatch } from './signature-batch.model';
 
 export enum SignatureRequestStatus {
   PENDING = 'pending',
@@ -41,6 +42,7 @@ export interface SignatureRequestAttributes {
   documentId: string;
   documentVersionId: string;
   requestedByUserId: string;
+  batchId: string | null;
   status: SignatureRequestStatus;
   flowType: SignatureFlowType;
   message: string | null;
@@ -118,6 +120,14 @@ export class SignatureRequest extends Model<SignatureRequestAttributes> {
     field: 'requested_by_user_id',
   })
   requestedByUserId!: string;
+
+  @ForeignKey(() => SignatureBatch)
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'batch_id',
+  })
+  batchId!: string | null;
 
   @AllowNull(false)
   @Default(SignatureRequestStatus.PENDING)
@@ -212,6 +222,9 @@ export class SignatureRequest extends Model<SignatureRequestAttributes> {
 
   @BelongsTo(() => User, 'cancelledByUserId')
   cancelledBy!: User;
+
+  @BelongsTo(() => SignatureBatch, 'batchId')
+  batch!: SignatureBatch;
 
   @HasMany(() => SignatureRequestSigner)
   signers!: SignatureRequestSigner[];

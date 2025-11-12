@@ -9,7 +9,7 @@ export class UpdateApprovalPolicyStepsDto {
       'Nova lista de etapas da política (substitui todas as etapas existentes)',
     type: [PolicyStepDto],
   })
-  @IsArray()
+  @IsArray({ message: 'Etapas deve ser um array' })
   @ArrayMinSize(1, { message: 'É necessário pelo menos uma etapa' })
   @ValidateNested({ each: true })
   @Type(() => PolicyStepDto)

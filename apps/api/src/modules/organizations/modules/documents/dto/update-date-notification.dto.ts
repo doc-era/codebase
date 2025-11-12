@@ -7,8 +7,8 @@ export class UpdateDateNotificationDto {
     description: 'Valor numérico da notificação',
   })
   @IsOptional()
-  @IsInt()
-  @Min(1)
+  @IsInt({ message: 'Valor da notificação deve ser um número inteiro' })
+  @Min(1, { message: 'Valor da notificação deve ser no mínimo 1' })
   notificationValue?: number;
 
   @ApiPropertyOptional({
@@ -17,6 +17,6 @@ export class UpdateDateNotificationDto {
     description: 'Unidade de tempo da notificação',
   })
   @IsOptional()
-  @IsEnum(['hours', 'days', 'months'])
+  @IsEnum(['hours', 'days', 'months'], { message: 'Unidade de notificação deve ser "hours", "days" ou "months"' })
   notificationUnit?: 'hours' | 'days' | 'months';
 }

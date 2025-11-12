@@ -8,7 +8,7 @@ export class ChangePasswordDto {
     minLength: 8,
   })
   @IsNotEmpty({ message: 'A senha atual é obrigatória' })
-  @IsString()
+  @IsString({ message: 'A senha atual deve ser uma string' })
   currentPassword!: string;
 
   @ApiProperty({
@@ -18,7 +18,7 @@ export class ChangePasswordDto {
     maxLength: 255,
   })
   @IsNotEmpty({ message: 'A nova senha é obrigatória' })
-  @IsString()
+  @IsString({ message: 'A nova senha deve ser uma string' })
   @MinLength(8, { message: 'A nova senha deve ter no mínimo 8 caracteres' })
   @MaxLength(255, {
     message: 'A nova senha deve ter no máximo 255 caracteres',

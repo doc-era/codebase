@@ -158,3 +158,67 @@ export interface SignedDocumentVersion {
   createdAt: string;
 }
 
+// Batch Signature Types
+export interface BatchDocument {
+  documentId: string;
+  documentVersionId: string;
+  documentName: string;
+  versionNumber: number;
+  isPasswordProtected: boolean;
+  pdfPassword?: string;
+}
+
+export interface CreateSignatureBatchDto {
+  documents: {
+    documentId: string;
+    documentVersionId: string;
+    pdfPassword?: string;
+  }[];
+  flowType: SignatureFlowType;
+  signers: {
+    userId?: string;
+    email: string;
+    name: string;
+    isExternal: boolean;
+    order: number;
+  }[];
+  message?: string;
+  expiresAt?: string;
+}
+
+export interface SignatureBatch {
+  id: string;
+  organizationId: string;
+  createdByUserId: string;
+  createdBy: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+  totalDocuments: number;
+  status: string;
+  createdAt: string;
+  statistics: {
+    pending: number;
+    inProgress: number;
+    completed: number;
+    cancelled: number;
+    expired: number;
+  };
+}
+
+export interface SignatureBatchDetail extends SignatureBatch {
+  signatureRequests: {
+    id: string;
+    documentId: string;
+    documentName: string;
+    documentVersionId: string;
+    versionNumber: number;
+    status: SignatureRequestStatus;
+    signersCount: number;
+    signedCount: number;
+    createdAt: string;
+  }[];
+}
+

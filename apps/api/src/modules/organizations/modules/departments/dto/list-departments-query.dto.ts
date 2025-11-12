@@ -11,8 +11,8 @@ export class ListDepartmentsQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
+  @IsInt({ message: 'Página deve ser um número inteiro' })
+  @Min(1, { message: 'Página deve ser no mínimo 1' })
   page?: number = 1;
 
   @ApiPropertyOptional({
@@ -24,9 +24,9 @@ export class ListDepartmentsQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @IsInt({ message: 'Limite deve ser um número inteiro' })
+  @Min(1, { message: 'Limite deve ser no mínimo 1' })
+  @Max(100, { message: 'Limite deve ser no máximo 100' })
   limit?: number = 20;
 
   @ApiPropertyOptional({
@@ -34,6 +34,6 @@ export class ListDepartmentsQueryDto {
     example: 'Tecnologia',
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Termo de busca deve ser uma string' })
   search?: string;
 }

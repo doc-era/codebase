@@ -277,7 +277,7 @@ export function CreateSignatureRequestDialog({
           {/* PDF Password (conditional) */}
           {isSelectedVersionProtected && (
             <div className="space-y-2">
-              <Label htmlFor="pdfPassword">Senha do PDF (opcional)</Label>
+              <Label htmlFor="pdfPassword">Senha do PDF</Label>
               <Input
                 id="pdfPassword"
                 type="password"

@@ -113,11 +113,6 @@ export function DocumentDetailsPanel({
     return <EmptyState />;
   }
 
-  console.log(selectedNode.type);
-  console.log(hasWorkflowsProduct);
-
-  console.log(selectedNode.type === "document" && hasWorkflowsProduct);
-
   return (
     <div className="space-y-4 @[600px]:space-y-6 p-3 @[600px]:p-4">
       {/* Header */}

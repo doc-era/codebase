@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, use } from "react";
+import { useState, useEffect, useCallback, use, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,15 +24,18 @@ import {
   Plus,
   Folder,
   FileText,
+  FileSignature,
 } from "lucide-react";
 import { CreateFolderDialog } from "@/components/documents/folders";
 import { CreateDocumentDialog } from "@/components/documents/documents";
 import { DocumentSearchDialog } from "@/components/documents/search";
 import { DocumentTreeView } from "@/components/documents/tree";
 import { DocumentDetailsPanel } from "@/components/documents/DocumentDetailsPanel";
+import { BatchSignatureRequestDialog } from "@/components/documents/signatures/BatchSignatureRequestDialog";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
 import { TreeNode } from "@/types/document";
 import { OrganizationPermissionGuard } from "../../../../components/guards/OrganizationPermissionGuard";
+import { useOrganizationProduct } from "../../../../hooks/use-product";
 
 type Props = {
   params: Promise<{ orgId: string }>;
@@ -44,6 +47,7 @@ export default function DocumentsPage({ params }: Props) {
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
   const [createDocumentOpen, setCreateDocumentOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [batchSignatureOpen, setBatchSignatureOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<{
     id: string;
     type: "folder" | "document";
@@ -54,6 +58,12 @@ export default function DocumentsPage({ params }: Props) {
   const { data: treeData } = useFolderTreeQuery({
     organizationId: orgId as string,
   });
+  const hasProduct = useOrganizationProduct(orgId);
+
+  const hasSignatureProduct = useMemo(
+    () => hasProduct("document-signer"),
+    [hasProduct]
+  );
 
   // Find selected node in tree
   const findNodeById = useCallback(
@@ -194,6 +204,17 @@ export default function DocumentsPage({ params }: Props) {
                 Novo Documento
               </Button>
             </OrganizationPermissionGuard>
+            {hasSignatureProduct && (
+              <OrganizationPermissionGuard permission="document_signer.create_request">
+                <Button
+                  variant="outline"
+                  onClick={() => setBatchSignatureOpen(true)}
+                >
+                  <FileSignature className="mr-2 h-4 w-4" />
+                  Assinatura em Lote
+                </Button>
+              </OrganizationPermissionGuard>
+            )}
           </div>
 
           {/* Dropdown em mobile/tablet */}
@@ -228,6 +249,12 @@ export default function DocumentsPage({ params }: Props) {
                   <DropdownMenuItem onClick={() => setCreateDocumentOpen(true)}>
                     <FilePlus className="mr-2 h-4 w-4" />
                     Novo Documento
+                  </DropdownMenuItem>
+                </OrganizationPermissionGuard>
+                <OrganizationPermissionGuard permission="document_signer.create_request">
+                  <DropdownMenuItem onClick={() => setBatchSignatureOpen(true)}>
+                    <FileSignature className="mr-2 h-4 w-4" />
+                    Assinatura em Lote
                   </DropdownMenuItem>
                 </OrganizationPermissionGuard>
               </DropdownMenuContent>
@@ -320,6 +347,12 @@ export default function DocumentsPage({ params }: Props) {
         onOpenChange={setCreateDocumentOpen}
         organizationId={orgId as string}
         folderId={getParentFolderId()}
+      />
+
+      <BatchSignatureRequestDialog
+        open={batchSignatureOpen}
+        onOpenChange={setBatchSignatureOpen}
+        organizationId={orgId as string}
       />
     </div>
   );

@@ -20,9 +20,9 @@ export class PolicyStepDto {
     description: 'Nome da etapa',
     example: 'Aprovação Jurídica',
   })
-  @IsString()
+  @IsString({ message: 'Nome da etapa deve ser uma string' })
   @IsNotEmpty({ message: 'Nome da etapa é obrigatório' })
-  @MaxLength(255)
+  @MaxLength(255, { message: 'Nome da etapa deve ter no máximo 255 caracteres' })
   stepName!: string;
 
   @ApiProperty({
@@ -30,7 +30,7 @@ export class PolicyStepDto {
     example: ['123e4567-e89b-12d3-a456-426614174000'],
     type: [String],
   })
-  @IsArray()
+  @IsArray({ message: 'IDs de cargos aprovadores deve ser um array' })
   @ArrayMinSize(1, { message: 'É necessário pelo menos um cargo aprovador' })
   @IsUUID('4', { each: true, message: 'IDs de cargos inválidos' })
   approverRoleIds!: string[];
@@ -41,7 +41,7 @@ export class PolicyStepDto {
     required: false,
     default: true,
   })
-  @IsBoolean()
+  @IsBoolean({ message: 'isRequired deve ser um booleano' })
   @IsOptional()
   isRequired?: boolean;
 
@@ -50,7 +50,7 @@ export class PolicyStepDto {
     example: 48,
     required: false,
   })
-  @IsNumber()
+  @IsNumber({}, { message: 'Prazo SLA deve ser um número' })
   @IsOptional()
   slaHours?: number;
 }
@@ -60,9 +60,9 @@ export class CreateApprovalPolicyDto {
     description: 'Nome da política',
     example: 'Aprovação de Contratos',
   })
-  @IsString()
+  @IsString({ message: 'Nome da política deve ser uma string' })
   @IsNotEmpty({ message: 'Nome da política é obrigatório' })
-  @MaxLength(255)
+  @MaxLength(255, { message: 'Nome da política deve ter no máximo 255 caracteres' })
   name!: string;
 
   @ApiProperty({
@@ -70,7 +70,7 @@ export class CreateApprovalPolicyDto {
     example: 'Política para aprovação de contratos comerciais',
     required: false,
   })
-  @IsString()
+  @IsString({ message: 'Descrição deve ser uma string' })
   @IsOptional()
   description?: string;
 
@@ -81,7 +81,7 @@ export class CreateApprovalPolicyDto {
     required: false,
     default: ApprovalPolicyTriggerType.MANUAL,
   })
-  @IsEnum(ApprovalPolicyTriggerType)
+  @IsEnum(ApprovalPolicyTriggerType, { message: 'Tipo de gatilho deve ser um valor válido' })
   @IsOptional()
   triggerType?: ApprovalPolicyTriggerType;
 
@@ -91,7 +91,7 @@ export class CreateApprovalPolicyDto {
     type: [String],
     required: false,
   })
-  @IsArray()
+  @IsArray({ message: 'IDs de tipos de documentos deve ser um array' })
   @IsUUID('4', { each: true, message: 'IDs de tipos de documentos inválidos' })
   @IsOptional()
   documentTypeIds?: string[];
@@ -100,7 +100,7 @@ export class CreateApprovalPolicyDto {
     description: 'Etapas da política',
     type: [PolicyStepDto],
   })
-  @IsArray()
+  @IsArray({ message: 'Etapas deve ser um array' })
   @ArrayMinSize(1, { message: 'É necessário pelo menos uma etapa' })
   @ValidateNested({ each: true })
   @Type(() => PolicyStepDto)

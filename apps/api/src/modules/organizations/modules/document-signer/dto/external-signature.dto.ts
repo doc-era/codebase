@@ -12,8 +12,8 @@ export class RequestSigningCodeDto {
     description: 'Email do signatário para confirmação',
     example: 'joao@example.com',
   })
-  @IsNotEmpty()
-  @IsEmail()
+  @IsNotEmpty({ message: 'E-mail é obrigatório' })
+  @IsEmail({}, { message: 'E-mail deve ser um endereço válido' })
   email!: string;
 }
 
@@ -24,9 +24,9 @@ export class VerifySigningCodeDto {
     minLength: 6,
     maxLength: 6,
   })
-  @IsNotEmpty()
-  @IsString()
-  @Length(6, 6)
+  @IsNotEmpty({ message: 'Código é obrigatório' })
+  @IsString({ message: 'Código deve ser uma string' })
+  @Length(6, 6, { message: 'Código deve ter exatamente 6 caracteres' })
   @Matches(/^\d{6}$/, { message: 'Código deve conter 6 dígitos numéricos' })
   code!: string;
 }
@@ -36,8 +36,8 @@ export class ExecuteSignatureDto {
     description: 'Token de sessão recebido após verificação do código',
     example: 'abc123...',
   })
-  @IsNotEmpty()
-  @IsString()
+  @IsNotEmpty({ message: 'Token de sessão é obrigatório' })
+  @IsString({ message: 'Token de sessão deve ser uma string' })
   sessionToken!: string;
 
   @ApiProperty({
@@ -46,9 +46,9 @@ export class ExecuteSignatureDto {
     minLength: 11,
     maxLength: 11,
   })
-  @IsNotEmpty()
-  @IsString()
-  @Length(11, 11)
+  @IsNotEmpty({ message: 'CPF é obrigatório' })
+  @IsString({ message: 'CPF deve ser uma string' })
+  @Length(11, 11, { message: 'CPF deve ter exatamente 11 caracteres' })
   @Matches(/^\d{11}$/, { message: 'CPF deve conter 11 dígitos numéricos' })
   cpf!: string;
 }
@@ -58,8 +58,8 @@ export class RequestDownloadCodeDto {
     description: 'Email do signatário para confirmação',
     example: 'joao@example.com',
   })
-  @IsNotEmpty()
-  @IsEmail()
+  @IsNotEmpty({ message: 'E-mail é obrigatório' })
+  @IsEmail({}, { message: 'E-mail deve ser um endereço válido' })
   email!: string;
 }
 
@@ -70,10 +70,9 @@ export class VerifyDownloadCodeDto {
     minLength: 6,
     maxLength: 6,
   })
-  @IsNotEmpty()
-  @IsString()
-  @Length(6, 6)
+  @IsNotEmpty({ message: 'Código é obrigatório' })
+  @IsString({ message: 'Código deve ser uma string' })
+  @Length(6, 6, { message: 'Código deve ter exatamente 6 caracteres' })
   @Matches(/^\d{6}$/, { message: 'Código deve conter 6 dígitos numéricos' })
   code!: string;
 }
-

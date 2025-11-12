@@ -9,6 +9,6 @@ export class ListSuggestedDatesDto {
     example: SuggestedDateStatus.PENDING,
   })
   @IsOptional()
-  @IsEnum(SuggestedDateStatus)
+  @IsEnum(SuggestedDateStatus, { message: 'Status deve ser um valor válido' })
   status?: SuggestedDateStatus;
 }

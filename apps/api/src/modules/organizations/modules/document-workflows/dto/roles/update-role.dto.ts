@@ -7,7 +7,7 @@ export class UpdateRoleDto {
     example: 'Coordenador de Projetos',
     required: false,
   })
-  @IsString()
+  @IsString({ message: 'Nome do cargo deve ser uma string' })
   @IsOptional()
   @MaxLength(255, {
     message: 'Nome do cargo deve ter no máximo 255 caracteres',
@@ -19,7 +19,7 @@ export class UpdateRoleDto {
     example: 'Responsável por coordenar projetos e equipes',
     required: false,
   })
-  @IsString()
+  @IsString({ message: 'Descrição deve ser uma string' })
   @IsOptional()
   description?: string;
 
@@ -28,7 +28,7 @@ export class UpdateRoleDto {
     example: true,
     required: false,
   })
-  @IsBoolean()
+  @IsBoolean({ message: 'isActive deve ser um booleano' })
   @IsOptional()
   isActive?: boolean;
 }

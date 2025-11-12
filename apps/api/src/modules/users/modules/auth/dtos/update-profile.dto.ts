@@ -16,7 +16,7 @@ export class UpdateProfileDto {
     maxLength: 100,
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'O primeiro nome deve ser uma string' })
   @MinLength(2, { message: 'O primeiro nome deve ter no mínimo 2 caracteres' })
   @MaxLength(100, {
     message: 'O primeiro nome deve ter no máximo 100 caracteres',
@@ -31,7 +31,7 @@ export class UpdateProfileDto {
     maxLength: 100,
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'O sobrenome deve ser uma string' })
   @MinLength(2, { message: 'O sobrenome deve ter no mínimo 2 caracteres' })
   @MaxLength(100, {
     message: 'O sobrenome deve ter no máximo 100 caracteres',
@@ -44,7 +44,7 @@ export class UpdateProfileDto {
     required: false,
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'O telefone deve ser uma string' })
   @Matches(/^[+]?[1-9][\d]{0,15}$/, {
     message: 'O telefone deve estar no formato internacional válido',
   })
