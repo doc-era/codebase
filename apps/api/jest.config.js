@@ -4,7 +4,7 @@ const common = {
   testEnvironment: 'node',
   rootDir: '.',
   transform: {
-    '^.+\\.(t|j)s$': 'ts-jest',
+    '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: 'tsconfig.spec.json' }],
   },
   globalSetup: '<rootDir>/tests/jest/globalSetup.ts',
   clearMocks: true,
@@ -14,11 +14,6 @@ const common = {
     'jest-extended/all',
     '<rootDir>/tests/jest/setupAfterEnv.ts',
   ],
-  globals: {
-    'ts-jest': {
-      isolatedModules: true,
-    },
-  },
 };
 
 const unit = {
@@ -52,9 +47,4 @@ module.exports = {
   testTimeout: 15000,
   testEnvironment: 'node',
   projects: [integration, unit],
-  globals: {
-    'ts-jest': {
-      isolatedModules: true,
-    },
-  },
 };
