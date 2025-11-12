@@ -23,6 +23,7 @@ import {
   formatDocument,
 } from "@/lib/validators/document";
 import { useState, useEffect } from "react";
+import { BiometricVerificationTest } from "./BiometricVerificationTest";
 
 const schema = z.object({
   name: z
@@ -186,6 +187,8 @@ export function GeneralSettings() {
           </form>
         </CardContent>
       </Card>
+
+      <BiometricVerificationTest />
     </div>
   );
 }

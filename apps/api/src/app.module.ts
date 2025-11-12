@@ -16,6 +16,7 @@ import { HealthController } from './health.controller';
 import { EventsModule } from './modules/events/events.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuditInterceptor } from './modules/audit/audit.interceptor';
+import { BiometricVerificationModule } from './modules/biometric-verification/biometric-verification.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { AuditInterceptor } from './modules/audit/audit.interceptor';
     AdminModule,
     OrganizationsModule,
     PublicModule,
+    BiometricVerificationModule,
   ],
   controllers: [HealthController],
   providers: [

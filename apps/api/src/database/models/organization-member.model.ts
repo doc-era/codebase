@@ -20,11 +20,13 @@ import OrganizationDepartment from './organization-department.model';
 import OrganizationMemberDepartment from './organization-member-department.model';
 import OrganizationRole from './organization-role.model';
 import OrganizationMemberRole from './organization-member-role.model';
+import BiometricVerification from './biometric-verification.model';
 
 export interface OrganizationMemberAttributes {
   id: string;
   organizationId: string;
   userId: string;
+  biometricVerificationId: string | null;
   isActive: boolean;
   joinedAt: Date;
   createdAt: Date;
@@ -76,6 +78,14 @@ export class OrganizationMember extends Model<OrganizationMemberAttributes> {
   })
   userId!: string;
 
+  @ForeignKey(() => BiometricVerification)
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'biometric_verification_id',
+  })
+  biometricVerificationId!: string | null;
+
   @AllowNull(false)
   @Default(true)
   @Column({
@@ -105,6 +115,9 @@ export class OrganizationMember extends Model<OrganizationMemberAttributes> {
 
   @BelongsTo(() => User)
   user!: User;
+
+  @BelongsTo(() => BiometricVerification)
+  biometricVerification!: BiometricVerification;
 
   @BelongsToMany(
     () => OrganizationPermissionSet,

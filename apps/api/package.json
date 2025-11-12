@@ -31,6 +31,7 @@
     "db:migration:create": "timestamp=$(date +%Y%m%d%H%M%S) && filename=\"${timestamp}-dummy.js\" && cat > \"db/migrations/${filename}\" << 'EOF'\nmodule.exports = {\n  up: async (queryInterface, Sequelize) => {\n    // Add your migration code here\n  },\n\n  down: async (queryInterface, Sequelize) => {\n    // Add your rollback code here\n  }\n};\nEOF\necho \"Migration file created: ${filename}\""
   },
   "dependencies": {
+    "@aws-sdk/client-rekognition": "^3.929.0",
     "@aws-sdk/client-s3": "^3.911.0",
     "@aws-sdk/client-ses": "^3.911.0",
     "@aws-sdk/s3-request-presigner": "^3.911.0",
@@ -51,6 +52,7 @@
     "@signpdf/signer-p12": "^3.2.4",
     "@signpdf/signpdf": "^3.2.4",
     "@signpdf/utils": "^3.2.4",
+    "@types/qrcode": "^1.5.6",
     "axios": "^1.12.2",
     "bcrypt": "^6.0.0",
     "chrono-node": "^2.9.0",
@@ -70,6 +72,7 @@
     "pdf-lib-incremental-save": "^1.17.1",
     "pdf-parse": "^2.4.3",
     "pg": "^8.16.3",
+    "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "sequelize": "^6.37.7",
