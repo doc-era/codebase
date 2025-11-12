@@ -70,6 +70,7 @@ export function PhotoPreview({
             </div>
             {documentPreview && (
               <div className="overflow-hidden rounded-lg">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={documentPreview} alt="Document" className="w-full" />
               </div>
             )}
@@ -88,6 +89,7 @@ export function PhotoPreview({
             </div>
             {selfiePreview && (
               <div className="overflow-hidden rounded-lg">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={selfiePreview} alt="Selfie" className="w-full" />
               </div>
             )}
@@ -96,9 +98,9 @@ export function PhotoPreview({
 
         <div className="rounded-lg bg-yellow-50 p-4 mb-6">
           <p className="text-sm text-yellow-800">
-            <strong>Atenção:</strong> Ao clicar em "Enviar para Verificação",
-            suas fotos serão comparadas para confirmar sua identidade.
-            Certifique-se de que as imagens estão corretas.
+            <strong>Atenção:</strong> Ao clicar em &quot;Enviar para
+            Verificação&quot;, suas fotos serão comparadas para confirmar sua
+            identidade. Certifique-se de que as imagens estão corretas.
           </p>
         </div>
 

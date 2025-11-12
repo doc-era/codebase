@@ -46,6 +46,7 @@ export function BiometricVerificationModal({
     if (open && !token) {
       handleGenerateToken();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // Reset state when modal closes
@@ -159,6 +160,7 @@ export function BiometricVerificationModal({
       return (
         <div className="flex flex-col items-center space-y-6 py-4">
           <div className="flex items-center justify-center rounded-lg bg-white p-4 shadow-md">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qrCodeDataUrl}
               alt="QR Code para verificação biométrica"

@@ -96,7 +96,7 @@ export function CameraCapture({
       const file = dataURLtoFile(capturedImage, `photo-${Date.now()}.jpg`);
 
       onCapture(file);
-    } catch (err) {
+    } catch {
       setError("Erro ao processar imagem");
     }
   };
@@ -168,6 +168,7 @@ export function CameraCapture({
         ) : (
           <div className="space-y-4">
             <div className="overflow-hidden rounded-lg">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={capturedImage} alt="Captured" className="w-full" />
             </div>
             <div className="flex gap-3">

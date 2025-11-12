@@ -25,7 +25,12 @@ export function BiometricVerificationFlow({
   const [step, setStep] = useState<Step>("welcome");
   const [documentPhoto, setDocumentPhoto] = useState<File | null>(null);
   const [selfiePhoto, setSelfiePhoto] = useState<File | null>(null);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<{
+    success: boolean;
+    isMatch: boolean | null;
+    similarityScore: number | null;
+    verificationId: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const submitMutation = useSubmitBiometricVerificationMutation();

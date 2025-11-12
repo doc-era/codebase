@@ -3,17 +3,14 @@
 interface VerificationResultProps {
   result: {
     success: boolean;
-    isMatch: boolean;
-    similarityScore: number;
-    confidenceScore: number;
-    message: string;
-    status: string;
+    isMatch: boolean | null;
+    similarityScore: number | null;
+    verificationId: string;
   };
 }
 
 export function VerificationResult({ result }: VerificationResultProps) {
-  const { success, isMatch, similarityScore, confidenceScore, message } =
-    result;
+  const { isMatch, similarityScore } = result;
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
@@ -63,10 +60,14 @@ export function VerificationResult({ result }: VerificationResultProps) {
         </h2>
 
         {/* Message */}
-        <p className="mb-6 text-center text-gray-600">{message}</p>
+        <p className="mb-6 text-center text-gray-600">
+          {isMatch
+            ? "Suas fotos foram comparadas com sucesso e sua identidade foi confirmada."
+            : "Não foi possível verificar sua identidade. Por favor, tente novamente."}
+        </p>
 
         {/* Scores */}
-        {isMatch && (
+        {isMatch && similarityScore !== null && (
           <div className="mb-6 space-y-3 rounded-lg bg-gray-50 p-4">
             <div>
               <div className="mb-1 flex justify-between text-sm">
@@ -79,21 +80,6 @@ export function VerificationResult({ result }: VerificationResultProps) {
                 <div
                   className="h-full bg-green-500 transition-all"
                   style={{ width: `${similarityScore}%` }}
-                ></div>
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1 flex justify-between text-sm">
-                <span className="font-medium text-gray-700">Confiança</span>
-                <span className="font-semibold text-gray-900">
-                  {confidenceScore.toFixed(1)}%
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-gray-200">
-                <div
-                  className="h-full bg-blue-500 transition-all"
-                  style={{ width: `${confidenceScore}%` }}
                 ></div>
               </div>
             </div>
