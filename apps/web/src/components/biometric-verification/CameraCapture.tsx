@@ -2,6 +2,23 @@
 
 import { useState, useRef, useEffect } from "react";
 import Webcam from "react-webcam";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Camera,
+  RotateCcw,
+  SwitchCamera,
+  Check,
+  X,
+  AlertCircle,
+} from "lucide-react";
 
 interface CameraCaptureProps {
   title: string;
@@ -108,15 +125,19 @@ export function CameraCapture({
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl">
-        <h2 className="mb-2 text-2xl font-bold text-gray-900">{title}</h2>
-        <p className="mb-6 text-gray-600">{description}</p>
+      <Card className="w-full max-w-2xl">
+        <CardHeader>
+          <CardTitle className="text-xl">{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </CardHeader>
 
-        {(error || cameraError) && (
-          <div className="mb-4 rounded-lg bg-red-50 p-4 text-red-800">
-            {error || cameraError}
-          </div>
-        )}
+        <CardContent className="space-y-4">
+          {(error || cameraError) && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{error || cameraError}</AlertDescription>
+            </Alert>
+          )}
 
         {!capturedImage ? (
           <div className="relative overflow-hidden rounded-lg bg-gray-900">
@@ -141,28 +162,16 @@ export function CameraCapture({
               onClick={handleWebcamCapture}
               className="absolute bottom-4 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-lg transition-transform hover:scale-110 focus:outline-none focus:ring-4 focus:ring-white focus:ring-opacity-50"
             >
-              <div className="h-14 w-14 rounded-full border-4 border-indigo-600"></div>
+              <Camera className="h-8 w-8 text-primary" />
             </button>
 
             {/* Botão para trocar câmera */}
             <button
               onClick={toggleCamera}
-              className="absolute top-4 left-4 rounded-full bg-black bg-opacity-50 p-3 text-white transition-colors hover:bg-opacity-70"
+              className="absolute top-4 left-4 rounded-full bg-black/50 p-3 text-white transition-colors hover:bg-black/70 backdrop-blur-sm"
               title="Trocar câmera"
             >
-              <svg
-                className="h-6 w-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
+              <SwitchCamera className="h-5 w-5" />
             </button>
           </div>
         ) : (
@@ -172,29 +181,38 @@ export function CameraCapture({
               <img src={capturedImage} alt="Captured" className="w-full" />
             </div>
             <div className="flex gap-3">
-              <button
+              <Button
                 onClick={handleRetake}
-                className="flex-1 rounded-lg border-2 border-gray-300 px-6 py-3 font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+                variant="outline"
+                size="lg"
+                className="flex-1"
               >
+                <RotateCcw className="mr-2 h-4 w-4" />
                 Tirar Novamente
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={handleConfirm}
-                className="flex-1 rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white shadow-md transition-colors hover:bg-indigo-700"
+                size="lg"
+                className="flex-1"
               >
+                <Check className="mr-2 h-4 w-4" />
                 Confirmar
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
-        <button
-          onClick={onCancel}
-          className="mt-4 w-full rounded-lg px-6 py-2 text-gray-600 transition-colors hover:bg-gray-100"
-        >
-          Voltar
-        </button>
-      </div>
+          <Button
+            onClick={onCancel}
+            variant="ghost"
+            size="lg"
+            className="w-full"
+          >
+            <X className="mr-2 h-4 w-4" />
+            Voltar
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

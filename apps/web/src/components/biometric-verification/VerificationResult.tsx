@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CheckCircle2, XCircle, TrendingUp } from "lucide-react";
+
 interface VerificationResultProps {
   result: {
     success: boolean;
@@ -14,114 +25,79 @@ export function VerificationResult({ result }: VerificationResultProps) {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-xl">
-        {/* Success Icon */}
-        {isMatch ? (
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
-            <svg
-              className="h-10 w-10 text-green-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M5 13l4 4L19 7"
-              />
-            </svg>
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full ${
+            isMatch ? "bg-green-100" : "bg-red-100"
+          }`}>
+            {isMatch ? (
+              <CheckCircle2 className="h-10 w-10 text-green-600" />
+            ) : (
+              <XCircle className="h-10 w-10 text-red-600" />
+            )}
           </div>
-        ) : (
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-red-100">
-            <svg
-              className="h-10 w-10 text-red-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </div>
-        )}
+          <CardTitle className={isMatch ? "text-green-900" : "text-red-900"}>
+            {isMatch ? "Verificação Bem-Sucedida!" : "Verificação Falhou"}
+          </CardTitle>
+          <CardDescription className="text-base">
+            {isMatch
+              ? "Suas fotos foram comparadas com sucesso e sua identidade foi confirmada."
+              : "Não foi possível verificar sua identidade. Por favor, tente novamente."}
+          </CardDescription>
+        </CardHeader>
 
-        {/* Title */}
-        <h2
-          className={`mb-4 text-center text-2xl font-bold ${
-            isMatch ? "text-green-900" : "text-red-900"
-          }`}
-        >
-          {isMatch ? "Verificação Bem-Sucedida!" : "Verificação Falhou"}
-        </h2>
-
-        {/* Message */}
-        <p className="mb-6 text-center text-gray-600">
-          {isMatch
-            ? "Suas fotos foram comparadas com sucesso e sua identidade foi confirmada."
-            : "Não foi possível verificar sua identidade. Por favor, tente novamente."}
-        </p>
-
-        {/* Scores */}
-        {isMatch && similarityScore !== null && (
-          <div className="mb-6 space-y-3 rounded-lg bg-gray-50 p-4">
-            <div>
-              <div className="mb-1 flex justify-between text-sm">
-                <span className="font-medium text-gray-700">Similaridade</span>
-                <span className="font-semibold text-gray-900">
+        <CardContent className="space-y-4">
+          {/* Scores */}
+          {isMatch && similarityScore !== null && (
+            <div className="rounded-lg border p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-medium text-sm">Similaridade</span>
+                </div>
+                <span className="font-semibold text-lg text-green-600">
                   {similarityScore.toFixed(1)}%
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-gray-200">
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full bg-green-500 transition-all"
                   style={{ width: `${similarityScore}%` }}
                 ></div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Info Box */}
-        <div
-          className={`rounded-lg p-4 ${isMatch ? "bg-green-50" : "bg-red-50"}`}
-        >
-          <p
-            className={`text-sm ${isMatch ? "text-green-800" : "text-red-800"}`}
+          {/* Info Alert */}
+          <Alert variant={isMatch ? "default" : "destructive"}>
+            <AlertDescription>
+              {isMatch ? (
+                <>
+                  <strong>✓ Identidade confirmada!</strong> Sua verificação
+                  biométrica foi concluída com sucesso. Este processo foi
+                  registrado com segurança.
+                </>
+              ) : (
+                <>
+                  <strong>⚠ Verificação não realizada.</strong> As fotos não
+                  puderam ser comparadas com sucesso. Por favor, tente novamente
+                  com fotos mais nítidas e bem iluminadas, ou entre em contato com
+                  o suporte.
+                </>
+              )}
+            </AlertDescription>
+          </Alert>
+
+          <Button
+            onClick={() => window.close()}
+            variant={isMatch ? "default" : "secondary"}
+            size="lg"
+            className="w-full"
           >
-            {isMatch ? (
-              <>
-                <strong>✓ Identidade confirmada!</strong> Sua verificação
-                biométrica foi concluída com sucesso. Este processo foi
-                registrado com segurança.
-              </>
-            ) : (
-              <>
-                <strong>⚠ Verificação não realizada.</strong> As fotos não
-                puderam ser comparadas com sucesso. Por favor, tente novamente
-                com fotos mais nítidas e bem iluminadas, ou entre em contato com
-                o suporte.
-              </>
-            )}
-          </p>
-        </div>
-
-        {/* Close Button */}
-        <button
-          onClick={() => window.close()}
-          className={`mt-6 w-full rounded-lg px-6 py-3 font-semibold text-white shadow-md transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 ${
-            isMatch
-              ? "bg-green-600 hover:bg-green-700 focus:ring-green-500"
-              : "bg-gray-600 hover:bg-gray-700 focus:ring-gray-500"
-          }`}
-        >
-          Fechar
-        </button>
-      </div>
+            Fechar
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

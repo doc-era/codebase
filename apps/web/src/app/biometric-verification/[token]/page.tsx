@@ -30,10 +30,10 @@ export default function BiometricVerificationPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
+      <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="text-center">
-          <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
-          <p className="mt-4 text-gray-600">Carregando...</p>
+          <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+          <p className="mt-4 text-muted-foreground">Carregando...</p>
         </div>
       </div>
     );
@@ -41,11 +41,11 @@ export default function BiometricVerificationPage() {
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-red-50 to-pink-100 p-4">
-        <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-xl">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <div className="w-full max-w-md rounded-lg bg-card p-8 shadow-lg border">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
             <svg
-              className="h-6 w-6 text-red-600"
+              className="h-6 w-6 text-destructive"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -58,15 +58,15 @@ export default function BiometricVerificationPage() {
               />
             </svg>
           </div>
-          <h1 className="mb-2 text-2xl font-bold text-gray-900">Erro</h1>
-          <p className="text-gray-600">{error}</p>
+          <h1 className="mb-2 text-2xl font-bold">Erro</h1>
+          <p className="text-muted-foreground">{error}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div className="min-h-screen bg-background">
       <BiometricVerificationFlow token={token} />
     </div>
   );
