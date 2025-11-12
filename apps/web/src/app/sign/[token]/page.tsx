@@ -166,9 +166,11 @@ export default function SignaturePage({ params }: Props) {
           />
         )}
 
-        {step === "view-document" && (
+        {step === "view-document" && signatureInfo && (
           <SignatureViewDocumentStep
             documentUrl={documentUrl}
+            token={token}
+            organizationId={signatureInfo.organizationId}
             cpf={cpf}
             setCpf={setCpf}
             onExecuteSignature={handleExecuteSignature}

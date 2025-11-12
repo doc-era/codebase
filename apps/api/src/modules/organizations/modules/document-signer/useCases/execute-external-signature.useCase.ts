@@ -89,6 +89,13 @@ export class ExecuteExternalSignatureUseCase
       throw new NotFoundException('Token de assinatura não encontrado');
     }
 
+    // Check if signer has biometric verification
+    if (!signer.biometricVerificationId) {
+      throw new BadRequestException(
+        'Validação biométrica obrigatória. Por favor, valide sua identidade antes de assinar.',
+      );
+    }
+
     // Find access code with session token
     const accessCodeRecord = await this.accessCodeModel.findOne({
       where: {

@@ -22,6 +22,7 @@ import User from '../../../../database/models/user.model';
 import Organization from '../../../../database/models/organization.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
 import StorageFile from '../../../../database/models/storage-file.model';
+import BiometricVerification from '../../../../database/models/biometric-verification.model';
 
 // Controllers
 import { CreateSignatureRequestController } from './controllers/create-signature-request.controller';
@@ -45,6 +46,8 @@ import { VerifyDownloadCodeController } from './controllers/verify-download-code
 import { DownloadDocumentFileController } from './controllers/download-document-file.controller';
 import { ValidateDocumentByHashController } from './controllers/validate-document-by-hash.controller';
 import { ValidateDocumentByFileController } from './controllers/validate-document-by-file.controller';
+import { UpdateSignerBiometricVerificationController } from './controllers/update-signer-biometric-verification.controller';
+import { GetSignerStatusController } from './controllers/get-signer-status.controller';
 
 // Use Cases
 import { CreateSignatureRequestUseCase } from './useCases/create-signature-request.useCase';
@@ -69,6 +72,8 @@ import { RequestDownloadCodeUseCase } from './useCases/request-download-code.use
 import { VerifyDownloadCodeUseCase } from './useCases/verify-download-code.useCase';
 import { GenerateDownloadUrlUseCase } from './useCases/generate-download-url.useCase';
 import { ValidateSignedDocumentUseCase } from './useCases/validate-signed-document.useCase';
+import { UpdateSignerBiometricVerificationUseCase } from './useCases/update-signer-biometric-verification.useCase';
+import { GetSignerStatusByTokenUseCase } from './useCases/get-signer-status-by-token.useCase';
 
 // Services
 import { EmailPasswordSignatureProvider } from './services/email-password-signature-provider.service';
@@ -109,6 +114,7 @@ import { StripeModule } from '../stripe/stripe.module';
       Organization,
       OrganizationMember,
       StorageFile,
+      BiometricVerification,
     ]),
     HttpModule,
     SharedModule,
@@ -139,6 +145,8 @@ import { StripeModule } from '../stripe/stripe.module';
     DownloadDocumentFileController,
     ValidateDocumentByHashController,
     ValidateDocumentByFileController,
+    UpdateSignerBiometricVerificationController,
+    GetSignerStatusController,
   ],
   providers: [
     // Use Cases
@@ -164,6 +172,8 @@ import { StripeModule } from '../stripe/stripe.module';
     VerifyDownloadCodeUseCase,
     GenerateDownloadUrlUseCase,
     ValidateSignedDocumentUseCase,
+    UpdateSignerBiometricVerificationUseCase,
+    GetSignerStatusByTokenUseCase,
 
     // Services
     EmailPasswordSignatureProvider,

@@ -19,6 +19,7 @@ type Response = {
   signerName: string;
   documentName: string;
   organizationName: string;
+  organizationId: string;
   requesterName: string;
   status: 'pending' | 'signed' | 'declined';
   expiresAt: string | null;
@@ -90,6 +91,7 @@ export class GetSignatureInfoByTokenUseCase
       signerName: signer.name,
       documentName: signer.signatureRequest.document.name,
       organizationName: signer.signatureRequest.organization.name,
+      organizationId: signer.signatureRequest.organization.id,
       requesterName: [
         signer.signatureRequest.requestedBy.firstName,
         signer.signatureRequest.requestedBy.lastName,

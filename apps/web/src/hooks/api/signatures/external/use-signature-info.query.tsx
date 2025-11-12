@@ -5,6 +5,7 @@ interface SignatureInfoResponse {
   signerName: string;
   documentName: string;
   organizationName: string;
+  organizationId: string;
   requesterName: string;
   status: "pending" | "signed" | "declined";
   expiresAt: string | null;
