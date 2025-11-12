@@ -10,6 +10,7 @@ import { appendPermissionToPermissionSet } from '../../../../tests/factories/org
 import { appendMemberToPermissionSet } from '../../../../tests/factories/organizationMemberPermissionSet.factory';
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
+import { randomUUID } from 'node:crypto';
 
 describe('ListPermissionSetsUseCase', () => {
   let module: TestingModule;
@@ -468,10 +469,10 @@ describe('ListPermissionSetsUseCase', () => {
       for (let i = 0; i < 100; i++) {
         const permission = await createOrganizationPermission({
           data: {
-            name: `permission_${i}`,
-            description: `Permission ${i}`,
-            resource: `resource_${i}`,
-            action: `action_${i}`,
+            name: `permission_${randomUUID()}_${i}`,
+            description: `Permission ${randomUUID()}_${i}`,
+            resource: `resource_${randomUUID()}_${i}`,
+            action: `action_${randomUUID()}_${i}`,
           },
         });
         permissions.push(permission);

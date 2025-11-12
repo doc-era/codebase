@@ -14,6 +14,11 @@ const common = {
     'jest-extended/all',
     '<rootDir>/tests/jest/setupAfterEnv.ts',
   ],
+  globals: {
+    'ts-jest': {
+      isolatedModules: true,
+    },
+  },
 };
 
 const unit = {
@@ -47,4 +52,9 @@ module.exports = {
   testTimeout: 15000,
   testEnvironment: 'node',
   projects: [integration, unit],
+  globals: {
+    'ts-jest': {
+      isolatedModules: true,
+    },
+  },
 };
