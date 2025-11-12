@@ -130,10 +130,20 @@ export class SubmitBiometricVerificationUseCase
 
     try {
       // 8. Compare faces using AWS Rekognition
-      comparisonResult = await this.rekognitionService.compareFaces(
-        documentPhotoRecord.key,
-        selfiePhotoRecord.key,
-      );
+      // Use bytes directly in local mode (development), S3 keys in production
+      if (this.rekognitionService.isLocalMode()) {
+        this.logger.debug('Using local mode (bytes) for Rekognition');
+        comparisonResult = await this.rekognitionService.compareFacesWithBytes(
+          documentPhoto.buffer,
+          selfiePhoto.buffer,
+        );
+      } else {
+        this.logger.debug('Using S3 mode for Rekognition');
+        comparisonResult = await this.rekognitionService.compareFaces(
+          documentPhotoRecord.key,
+          selfiePhotoRecord.key,
+        );
+      }
 
       status = comparisonResult.isMatch
         ? BiometricVerificationStatus.COMPLETED

@@ -20,6 +20,7 @@ export class RekognitionService {
   private readonly similarityThreshold: number;
   private readonly confidenceThreshold: number;
   private readonly bucketName: string;
+  private readonly useLocalMode: boolean;
 
   constructor(
     @Inject('REKOGNITION_CLIENT')
@@ -39,13 +40,18 @@ export class RekognitionService {
     this.bucketName =
       this.configService.getOrThrow<string>('AWS_S3_BUCKET_NAME');
 
+    // Check if we should use local mode (bytes instead of S3)
+    this.useLocalMode =
+      this.configService.get<string>('NODE_ENV') === 'development' ||
+      this.configService.get<string>('AWS_REKOGNITION_USE_BYTES') === 'true';
+
     this.logger.log(
-      `RekognitionService initialized with similarity threshold: ${this.similarityThreshold}%, confidence threshold: ${this.confidenceThreshold}%`,
+      `RekognitionService initialized with similarity threshold: ${this.similarityThreshold}%, confidence threshold: ${this.confidenceThreshold}%, useLocalMode: ${this.useLocalMode}`,
     );
   }
 
   /**
-   * Compare two faces using AWS Rekognition
+   * Compare two faces using AWS Rekognition (using S3 keys)
    * @param sourceImageS3Key - S3 key for the document photo
    * @param targetImageS3Key - S3 key for the selfie photo
    * @returns Comparison result with match status and scores
@@ -58,23 +64,62 @@ export class RekognitionService {
       `Comparing faces: source=${sourceImageS3Key}, target=${targetImageS3Key}`,
     );
 
-    try {
-      const input: CompareFacesCommandInput = {
-        SourceImage: {
-          S3Object: {
-            Bucket: this.bucketName,
-            Name: sourceImageS3Key,
-          },
+    const input: CompareFacesCommandInput = {
+      SourceImage: {
+        S3Object: {
+          Bucket: this.bucketName,
+          Name: sourceImageS3Key,
         },
-        TargetImage: {
-          S3Object: {
-            Bucket: this.bucketName,
-            Name: targetImageS3Key,
-          },
+      },
+      TargetImage: {
+        S3Object: {
+          Bucket: this.bucketName,
+          Name: targetImageS3Key,
         },
-        SimilarityThreshold: this.similarityThreshold,
-      };
+      },
+      SimilarityThreshold: this.similarityThreshold,
+    };
 
+    return this.executeComparison(input);
+  }
+
+  /**
+   * Compare two faces using AWS Rekognition (using image bytes)
+   * Useful for local development or when images are not yet in S3
+   * @param sourceImageBytes - Buffer of the document photo
+   * @param targetImageBytes - Buffer of the selfie photo
+   * @returns Comparison result with match status and scores
+   */
+  async compareFacesWithBytes(
+    sourceImageBytes: Buffer,
+    targetImageBytes: Buffer,
+  ): Promise<FaceComparisonResult> {
+    this.logger.debug(
+      `Comparing faces using bytes: sourceSize=${sourceImageBytes.length}, targetSize=${targetImageBytes.length}`,
+    );
+
+    const input: CompareFacesCommandInput = {
+      SourceImage: {
+        Bytes: sourceImageBytes,
+      },
+      TargetImage: {
+        Bytes: targetImageBytes,
+      },
+      SimilarityThreshold: this.similarityThreshold,
+    };
+
+    return this.executeComparison(input);
+  }
+
+  /**
+   * Execute the face comparison with AWS Rekognition
+   * @param input - CompareFacesCommandInput with either S3Object or Bytes
+   * @returns Comparison result with match status and scores
+   */
+  private async executeComparison(
+    input: CompareFacesCommandInput,
+  ): Promise<FaceComparisonResult> {
+    try {
       const command = new CompareFacesCommand(input);
       const response: CompareFacesCommandOutput =
         await this.rekognitionClient.send(command);
@@ -83,7 +128,6 @@ export class RekognitionService {
 
       // Check if faces were detected and matched
       const faceMatches = response.FaceMatches || [];
-      const unmatchedFaces = response.UnmatchedFaces || [];
 
       if (faceMatches.length === 0) {
         this.logger.warn('No face matches found');
@@ -125,6 +169,13 @@ export class RekognitionService {
         `Failed to compare faces: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
+  }
+
+  /**
+   * Check if the service is configured to use local mode (bytes)
+   */
+  isLocalMode(): boolean {
+    return this.useLocalMode;
   }
 
   /**

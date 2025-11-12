@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 interface VerificationResultProps {
   result: {
@@ -12,7 +12,8 @@ interface VerificationResultProps {
 }
 
 export function VerificationResult({ result }: VerificationResultProps) {
-  const { success, isMatch, similarityScore, confidenceScore, message } = result;
+  const { success, isMatch, similarityScore, confidenceScore, message } =
+    result;
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
@@ -55,10 +56,10 @@ export function VerificationResult({ result }: VerificationResultProps) {
         {/* Title */}
         <h2
           className={`mb-4 text-center text-2xl font-bold ${
-            isMatch ? 'text-green-900' : 'text-red-900'
+            isMatch ? "text-green-900" : "text-red-900"
           }`}
         >
-          {isMatch ? 'Verificação Bem-Sucedida!' : 'Verificação Falhou'}
+          {isMatch ? "Verificação Bem-Sucedida!" : "Verificação Falhou"}
         </h2>
 
         {/* Message */}
@@ -69,9 +70,7 @@ export function VerificationResult({ result }: VerificationResultProps) {
           <div className="mb-6 space-y-3 rounded-lg bg-gray-50 p-4">
             <div>
               <div className="mb-1 flex justify-between text-sm">
-                <span className="font-medium text-gray-700">
-                  Similaridade
-                </span>
+                <span className="font-medium text-gray-700">Similaridade</span>
                 <span className="font-semibold text-gray-900">
                   {similarityScore.toFixed(1)}%
                 </span>
@@ -86,9 +85,7 @@ export function VerificationResult({ result }: VerificationResultProps) {
 
             <div>
               <div className="mb-1 flex justify-between text-sm">
-                <span className="font-medium text-gray-700">
-                  Confiança
-                </span>
+                <span className="font-medium text-gray-700">Confiança</span>
                 <span className="font-semibold text-gray-900">
                   {confidenceScore.toFixed(1)}%
                 </span>
@@ -105,14 +102,10 @@ export function VerificationResult({ result }: VerificationResultProps) {
 
         {/* Info Box */}
         <div
-          className={`rounded-lg p-4 ${
-            isMatch ? 'bg-green-50' : 'bg-red-50'
-          }`}
+          className={`rounded-lg p-4 ${isMatch ? "bg-green-50" : "bg-red-50"}`}
         >
           <p
-            className={`text-sm ${
-              isMatch ? 'text-green-800' : 'text-red-800'
-            }`}
+            className={`text-sm ${isMatch ? "text-green-800" : "text-red-800"}`}
           >
             {isMatch ? (
               <>
@@ -124,8 +117,8 @@ export function VerificationResult({ result }: VerificationResultProps) {
               <>
                 <strong>⚠ Verificação não realizada.</strong> As fotos não
                 puderam ser comparadas com sucesso. Por favor, tente novamente
-                com fotos mais nítidas e bem iluminadas, ou entre em contato
-                com o suporte.
+                com fotos mais nítidas e bem iluminadas, ou entre em contato com
+                o suporte.
               </>
             )}
           </p>
@@ -136,8 +129,8 @@ export function VerificationResult({ result }: VerificationResultProps) {
           onClick={() => window.close()}
           className={`mt-6 w-full rounded-lg px-6 py-3 font-semibold text-white shadow-md transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 ${
             isMatch
-              ? 'bg-green-600 hover:bg-green-700 focus:ring-green-500'
-              : 'bg-gray-600 hover:bg-gray-700 focus:ring-gray-500'
+              ? "bg-green-600 hover:bg-green-700 focus:ring-green-500"
+              : "bg-gray-600 hover:bg-gray-700 focus:ring-gray-500"
           }`}
         >
           Fechar
@@ -146,4 +139,3 @@ export function VerificationResult({ result }: VerificationResultProps) {
     </div>
   );
 }
-

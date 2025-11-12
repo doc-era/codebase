@@ -81,11 +81,15 @@ export class GenerateVerificationTokenUseCase
       { transaction },
     );
 
-    this.logger.debug(`Created verification record with ID: ${verification.id}`);
+    this.logger.debug(
+      `Created verification record with ID: ${verification.id}`,
+    );
 
     // Generate QR code (outside transaction as it doesn't involve DB)
-    const qrCodeDataUrl = await this.qrCodeGeneratorService.generateQRCode(token);
-    const verificationUrl = this.qrCodeGeneratorService.getVerificationUrl(token);
+    const qrCodeDataUrl =
+      await this.qrCodeGeneratorService.generateQRCode(token);
+    const verificationUrl =
+      this.qrCodeGeneratorService.getVerificationUrl(token);
 
     this.logger.log(
       `Biometric verification token generated successfully: ${verification.id}`,
@@ -102,4 +106,3 @@ export class GenerateVerificationTokenUseCase
     };
   }
 }
-

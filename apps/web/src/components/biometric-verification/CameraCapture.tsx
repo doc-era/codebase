@@ -136,12 +136,6 @@ export function CameraCapture({
               className="w-full"
               mirrored={facingMode === "user"}
             />
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <div className="text-white text-sm bg-black bg-opacity-50 px-4 py-2 rounded-lg mb-4">
-                {facingMode === "user" ? "Câmera Frontal" : "Câmera Traseira"}
-              </div>
-            </div>
-
             {/* Botão de captura */}
             <button
               onClick={handleWebcamCapture}

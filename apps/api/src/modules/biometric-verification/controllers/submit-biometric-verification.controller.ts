@@ -10,7 +10,12 @@ import {
   Req,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
-import { ApiTags, ApiOperation, ApiResponse, ApiConsumes } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiConsumes,
+} from '@nestjs/swagger';
 import { SubmitBiometricVerificationUseCase } from '../useCases/submit-biometric-verification.useCase';
 import { SubmitBiometricVerificationDto } from '../dto/submit-biometric-verification.dto';
 import { Request } from 'express';
@@ -48,13 +53,17 @@ export class SubmitBiometricVerificationController {
         similarityScore: { type: 'number' },
         confidenceScore: { type: 'number' },
         message: { type: 'string' },
-        status: { type: 'string', enum: ['pending', 'completed', 'expired', 'failed'] },
+        status: {
+          type: 'string',
+          enum: ['pending', 'completed', 'expired', 'failed'],
+        },
       },
     },
   })
   @ApiResponse({
     status: 400,
-    description: 'Invalid request - token expired, already used, or invalid photos',
+    description:
+      'Invalid request - token expired, already used, or invalid photos',
   })
   @ApiResponse({
     status: 404,
@@ -96,4 +105,3 @@ export class SubmitBiometricVerificationController {
     });
   }
 }
-

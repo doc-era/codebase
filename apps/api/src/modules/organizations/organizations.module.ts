@@ -10,6 +10,7 @@ import OrganizationInvitation from '../../database/models/organization-invitatio
 import OrganizationDepartment from '../../database/models/organization-department.model';
 import OrganizationMemberDepartment from '../../database/models/organization-member-department.model';
 import User from '../../database/models/user.model';
+import BiometricVerification from '../../database/models/biometric-verification.model';
 
 // Use Cases
 import { InitializeOrganizationPermissionSetsUseCase } from './useCases/initialize-organization-permission-sets.useCase';
@@ -27,6 +28,8 @@ import { GetInvitationByTokenUseCase } from './useCases/get-invitation-by-token.
 import { ListMembersUseCase } from './useCases/list-members.useCase';
 import { UpdateMemberPermissionSetsUseCase } from './useCases/update-member-permission-sets.useCase';
 import { UpdateOrganizationUseCase } from './useCases/update-organization.useCase';
+import { UpdateMemberBiometricVerificationUseCase } from './useCases/update-member-biometric-verification.useCase';
+import { GetCurrentMemberUseCase } from './useCases/get-current-member.useCase';
 
 // Controllers
 import { ListPermissionSetsController } from './controllers/list-permission-sets.controller';
@@ -43,6 +46,8 @@ import { GetInvitationController } from './controllers/get-invitation.controller
 import { ListMembersController } from './controllers/list-members.controller';
 import { UpdateMemberPermissionSetsController } from './controllers/update-member-permission-sets.controller';
 import { UpdateOrganizationController } from './controllers/update-organization.controller';
+import { UpdateMemberBiometricVerificationController } from './controllers/update-member-biometric-verification.controller';
+import { GetCurrentMemberController } from './controllers/get-current-member.controller';
 
 // Guards
 import { OrganizationPermissionsGuard } from './guards/organization-permissions.guard';
@@ -75,6 +80,7 @@ import { DocumentSignerModule } from './modules/document-signer/document-signer.
       OrganizationDepartment,
       OrganizationMemberDepartment,
       User,
+      BiometricVerification,
     ]),
     SharedModule,
     EmailModule,
@@ -103,6 +109,8 @@ import { DocumentSignerModule } from './modules/document-signer/document-signer.
     ListMembersController,
     UpdateMemberPermissionSetsController,
     UpdateOrganizationController,
+    UpdateMemberBiometricVerificationController,
+    GetCurrentMemberController,
   ],
   providers: [
     InitializeOrganizationPermissionSetsUseCase,
@@ -120,6 +128,8 @@ import { DocumentSignerModule } from './modules/document-signer/document-signer.
     ListMembersUseCase,
     UpdateMemberPermissionSetsUseCase,
     UpdateOrganizationUseCase,
+    UpdateMemberBiometricVerificationUseCase,
+    GetCurrentMemberUseCase,
     OrganizationPermissionsGuard,
   ],
   exports: [

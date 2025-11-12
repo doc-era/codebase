@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 interface PhotoPreviewProps {
   documentPhoto: File | null;
@@ -45,9 +45,7 @@ export function PhotoPreview({
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl">
-        <h2 className="mb-2 text-2xl font-bold text-gray-900">
-          Revisar Fotos
-        </h2>
+        <h2 className="mb-2 text-2xl font-bold text-gray-900">Revisar Fotos</h2>
         <p className="mb-6 text-gray-600">
           Verifique se as fotos estão nítidas e bem iluminadas antes de enviar.
         </p>
@@ -72,11 +70,7 @@ export function PhotoPreview({
             </div>
             {documentPreview && (
               <div className="overflow-hidden rounded-lg">
-                <img
-                  src={documentPreview}
-                  alt="Document"
-                  className="w-full"
-                />
+                <img src={documentPreview} alt="Document" className="w-full" />
               </div>
             )}
           </div>
@@ -94,11 +88,7 @@ export function PhotoPreview({
             </div>
             {selfiePreview && (
               <div className="overflow-hidden rounded-lg">
-                <img
-                  src={selfiePreview}
-                  alt="Selfie"
-                  className="w-full"
-                />
+                <img src={selfiePreview} alt="Selfie" className="w-full" />
               </div>
             )}
           </div>
@@ -106,9 +96,9 @@ export function PhotoPreview({
 
         <div className="rounded-lg bg-yellow-50 p-4 mb-6">
           <p className="text-sm text-yellow-800">
-            <strong>Atenção:</strong> Ao clicar em "Enviar para Verificação", suas
-            fotos serão comparadas para confirmar sua identidade. Certifique-se de
-            que as imagens estão corretas.
+            <strong>Atenção:</strong> Ao clicar em "Enviar para Verificação",
+            suas fotos serão comparadas para confirmar sua identidade.
+            Certifique-se de que as imagens estão corretas.
           </p>
         </div>
 
@@ -123,4 +113,3 @@ export function PhotoPreview({
     </div>
   );
 }
-

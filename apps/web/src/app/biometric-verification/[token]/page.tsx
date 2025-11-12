@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
-import { BiometricVerificationFlow } from '@/components/biometric-verification/BiometricVerificationFlow';
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { BiometricVerificationFlow } from "@/components/biometric-verification/BiometricVerificationFlow";
 
 export default function BiometricVerificationPage() {
   const params = useParams();
@@ -13,14 +13,14 @@ export default function BiometricVerificationPage() {
   useEffect(() => {
     // Validate token exists
     if (!token) {
-      setError('Token de verificação inválido');
+      setError("Token de verificação inválido");
       setIsLoading(false);
       return;
     }
 
     // Check token format (should be 64 char hex)
     if (!/^[a-f0-9]{64}$/i.test(token)) {
-      setError('Token de verificação com formato inválido');
+      setError("Token de verificação com formato inválido");
       setIsLoading(false);
       return;
     }
@@ -71,4 +71,3 @@ export default function BiometricVerificationPage() {
     </div>
   );
 }
-
