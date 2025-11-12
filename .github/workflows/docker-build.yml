@@ -82,7 +82,7 @@ jobs:
 
       - name: Run tests
         working-directory: apps/api
-        run: pnpm test
+        run: pnpm test:ci
         env:
           IS_CI: "true"
 
