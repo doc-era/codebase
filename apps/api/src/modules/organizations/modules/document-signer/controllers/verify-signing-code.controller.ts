@@ -3,6 +3,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { VerifySigningCodeUseCase } from '../useCases/verify-signing-code.useCase';
 import { VerifySigningCodeDto } from '../dto/external-signature.dto';
+import { getClientIp } from '../../../../../shared/utils/get-client-ip';
 
 @ApiTags('Public - Document Signer')
 @Controller('public/sign')
@@ -25,7 +26,7 @@ export class VerifySigningCodeController {
     return this.verifySigningCodeUseCase.execute({
       token,
       code: body.code,
-      ipAddress: request.ip,
+      ipAddress: getClientIp(request),
     });
   }
 }

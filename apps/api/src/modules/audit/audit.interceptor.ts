@@ -10,6 +10,7 @@ import { Request } from 'express';
 import { isRabbitContext } from '@golevelup/nestjs-rabbitmq';
 import { AuditService } from './audit.service';
 import { GeolocationService } from './services/geolocation.service';
+import { getClientIp } from '../../shared/utils/get-client-ip';
 
 /**
  * Audit Interceptor
@@ -39,7 +40,7 @@ export class AuditInterceptor implements NestInterceptor {
 
     // Extract context information
     const user = (request as any).user;
-    const ipAddress = this.extractIpAddress(request);
+    const ipAddress = getClientIp(request) || null;
     const userAgent = request.headers['user-agent'] || null;
 
     // Get geolocation asynchronously (non-blocking)
@@ -75,28 +76,5 @@ export class AuditInterceptor implements NestInterceptor {
         },
       }),
     );
-  }
-
-  /**
-   * Extract IP address from request
-   * Handles proxies (X-Forwarded-For, X-Real-IP)
-   */
-  private extractIpAddress(request: Request): string | null {
-    const xForwardedFor = request.headers['x-forwarded-for'];
-    const xRealIp = request.headers['x-real-ip'];
-
-    if (xForwardedFor) {
-      // X-Forwarded-For can contain multiple IPs, take the first one
-      const ips = Array.isArray(xForwardedFor)
-        ? xForwardedFor[0]
-        : xForwardedFor;
-      return ips.split(',')[0].trim();
-    }
-
-    if (xRealIp) {
-      return Array.isArray(xRealIp) ? xRealIp[0] : xRealIp;
-    }
-
-    return request.ip || null;
   }
 }

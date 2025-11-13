@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { CustomLoggerService } from '../logger/custom-logger.service';
+import { getClientIp } from '../utils/get-client-ip';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -42,7 +43,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         method: request.method,
         url: request.url,
         statusCode: status,
-        ip: request.ip,
+        ip: getClientIp(request),
       },
     );
 

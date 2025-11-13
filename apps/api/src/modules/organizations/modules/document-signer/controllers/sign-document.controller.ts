@@ -1,11 +1,4 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Param,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Post, Body, Param, Req, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { Request } from 'express';
@@ -13,6 +6,7 @@ import { SignDocumentDto } from '../dto/sign-document.dto';
 import { AuthenticateAndSignUseCase } from '../useCases/authenticate-and-sign.useCase';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
+import { getClientIp } from '../../../../../shared/utils/get-client-ip';
 
 @ApiTags('Organizations - Document Signer')
 @Controller('organizations/:orgId/signature-requests')
@@ -39,9 +33,8 @@ export class SignDocumentController {
       password: body.password,
       authenticationMethod: body.authenticationMethod,
       certificateId: body.certificateId,
-      ipAddress: request.ip,
+      ipAddress: getClientIp(request),
       userAgent: request.headers['user-agent'],
     });
   }
 }
-
