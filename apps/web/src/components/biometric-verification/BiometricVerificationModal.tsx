@@ -15,6 +15,8 @@ import {
   useVerificationStatusQuery,
 } from "@/hooks/api/biometric-verification";
 import { toast } from "sonner";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { BiometricVerificationFlow } from "./BiometricVerificationFlow";
 
 interface BiometricVerificationModalProps {
   open: boolean;
@@ -32,13 +34,14 @@ export function BiometricVerificationModal({
   const [token, setToken] = useState<string | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [hasCompleted, setHasCompleted] = useState(false);
+  const isMobile = useIsMobile();
 
   const generateTokenMutation = useGenerateVerificationTokenMutation();
 
-  // Only start polling when we have a token
+  // Only start polling when we have a token and on desktop (mobile uses embedded flow)
   const statusQuery = useVerificationStatusQuery(
     token || "",
-    !!token && open && !hasCompleted
+    !!token && open && !hasCompleted && !isMobile
   );
 
   // Generate token when modal opens
@@ -99,7 +102,22 @@ export function BiometricVerificationModal({
     handleGenerateToken();
   };
 
+  const handleMobileBiometricComplete = (verificationId: string) => {
+    setHasCompleted(true);
+    onSuccess(verificationId);
+  };
+
   const renderContent = () => {
+    // Mobile flow: Show BiometricVerificationFlow directly
+    if (isMobile && token && !hasCompleted) {
+      return (
+        <BiometricVerificationFlow
+          token={token}
+          onComplete={handleMobileBiometricComplete}
+          inModal={true}
+        />
+      );
+    }
     // Loading state - generating QR code
     if (generateTokenMutation.isPending || (!qrCodeDataUrl && !hasCompleted)) {
       return (
@@ -184,16 +202,24 @@ export function BiometricVerificationModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center space-x-2">
-            <QrCode className="h-5 w-5" />
-            <span>Validação Biométrica</span>
-          </DialogTitle>
-          <DialogDescription>
-            Complete a verificação biométrica para confirmar sua identidade
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent
+        className={
+          isMobile
+            ? "w-full h-full max-w-full max-h-full p-0 rounded-none overflow-y-auto"
+            : "sm:max-w-md"
+        }
+      >
+        {!isMobile && (
+          <DialogHeader>
+            <DialogTitle className="flex items-center space-x-2">
+              <QrCode className="h-5 w-5" />
+              <span>Validação Biométrica</span>
+            </DialogTitle>
+            <DialogDescription>
+              Complete a verificação biométrica para confirmar sua identidade
+            </DialogDescription>
+          </DialogHeader>
+        )}
         {renderContent()}
       </DialogContent>
     </Dialog>

@@ -25,6 +25,7 @@ interface PhotoPreviewProps {
   onRetakeSelfie: () => void;
   onSubmit: () => void;
   error: string | null;
+  inModal?: boolean;
 }
 
 export function PhotoPreview({
@@ -34,6 +35,7 @@ export function PhotoPreview({
   onRetakeSelfie,
   onSubmit,
   error,
+  inModal = false,
 }: PhotoPreviewProps) {
   const [documentPreview, setDocumentPreview] = useState<string | null>(null);
   const [selfiePreview, setSelfiePreview] = useState<string | null>(null);
@@ -58,9 +60,13 @@ export function PhotoPreview({
     }
   }, [selfiePhoto]);
 
+  const containerClass = inModal
+    ? "flex flex-col p-4"
+    : "flex min-h-screen items-center justify-center p-4";
+
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-2xl">
+    <div className={containerClass}>
+      <Card className="w-full max-w-2xl mx-auto">
         <CardHeader>
           <CardTitle className="text-xl">Revisar Fotos</CardTitle>
           <CardDescription>

@@ -27,10 +27,14 @@ type Step =
 
 interface BiometricVerificationFlowProps {
   token: string;
+  onComplete?: (verificationId: string) => void;
+  inModal?: boolean;
 }
 
 export function BiometricVerificationFlow({
   token,
+  onComplete,
+  inModal = false,
 }: BiometricVerificationFlowProps) {
   const [step, setStep] = useState<Step>("welcome");
   const [documentPhoto, setDocumentPhoto] = useState<File | null>(null);
@@ -65,6 +69,11 @@ export function BiometricVerificationFlow({
     setStep("selfie");
   };
 
+  // Container classes based on context (modal vs standalone page)
+  const containerClass = inModal
+    ? "flex flex-col p-4"
+    : "flex min-h-screen items-center justify-center p-4";
+
   const handleSubmit = async () => {
     if (!documentPhoto || !selfiePhoto) {
       setError("Por favor, capture ambas as fotos");
@@ -87,6 +96,10 @@ export function BiometricVerificationFlow({
 
       if (data.isMatch) {
         toast.success("Verificação biométrica aprovada!");
+        // If onComplete callback is provided (modal context), call it
+        if (onComplete) {
+          onComplete(data.verificationId);
+        }
       } else {
         toast.error("Verificação biométrica reprovada");
       }
@@ -101,8 +114,8 @@ export function BiometricVerificationFlow({
 
   if (step === "welcome") {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4">
-        <Card className="w-full max-w-md">
+      <div className={containerClass}>
+        <Card className="w-full max-w-md mx-auto">
           <CardHeader>
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
               <ShieldCheck className="h-6 w-6 text-primary" />
@@ -127,7 +140,7 @@ export function BiometricVerificationFlow({
                 </span>
               </li>
             </ul>
-            
+
             <Alert>
               <Info className="h-4 w-4" />
               <AlertDescription>
@@ -156,6 +169,7 @@ export function BiometricVerificationFlow({
         description="Tire uma foto clara do seu documento de identificação (RG, CNH, etc.)"
         onCapture={handleDocumentCapture}
         onCancel={() => setStep("welcome")}
+        inModal={inModal}
       />
     );
   }
@@ -168,6 +182,7 @@ export function BiometricVerificationFlow({
         onCapture={handleSelfieCapture}
         onCancel={handleRetakeDocument}
         useFrontCamera
+        inModal={inModal}
       />
     );
   }
@@ -181,14 +196,15 @@ export function BiometricVerificationFlow({
         onRetakeSelfie={handleRetakeSelfie}
         onSubmit={handleSubmit}
         error={error}
+        inModal={inModal}
       />
     );
   }
 
   if (step === "processing") {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4">
-        <Card className="w-full max-w-md">
+      <div className={containerClass}>
+        <Card className="w-full max-w-md mx-auto">
           <CardContent className="flex flex-col items-center text-center pt-6">
             <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
             <CardTitle className="text-xl mb-2">
@@ -204,7 +220,7 @@ export function BiometricVerificationFlow({
   }
 
   if (step === "result" && result) {
-    return <VerificationResult result={result} />;
+    return <VerificationResult result={result} inModal={inModal} />;
   }
 
   return null;

@@ -26,6 +26,7 @@ interface CameraCaptureProps {
   onCapture: (file: File) => void;
   onCancel: () => void;
   useFrontCamera?: boolean;
+  inModal?: boolean;
 }
 
 export function CameraCapture({
@@ -34,6 +35,7 @@ export function CameraCapture({
   onCapture,
   onCancel,
   useFrontCamera = false,
+  inModal = false,
 }: CameraCaptureProps) {
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,9 +125,13 @@ export function CameraCapture({
     setError(null);
   };
 
+  const containerClass = inModal
+    ? "flex flex-col p-4"
+    : "flex min-h-screen items-center justify-center p-4";
+
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-2xl">
+    <div className={containerClass}>
+      <Card className="w-full max-w-2xl mx-auto">
         <CardHeader>
           <CardTitle className="text-xl">{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
@@ -139,68 +145,64 @@ export function CameraCapture({
             </Alert>
           )}
 
-        {!capturedImage ? (
-          <div className="relative overflow-hidden rounded-lg bg-gray-900">
-            <Webcam
-              key={facingMode}
-              ref={webcamRef}
-              audio={false}
-              screenshotFormat="image/jpeg"
-              videoConstraints={{
-                facingMode: { exact: facingMode },
-              }}
-              onUserMedia={() => {
-                setCameraError(null);
-                console.log(`Camera started successfully: ${facingMode}`);
-              }}
-              onUserMediaError={handleUserMediaError}
-              className="w-full"
-              mirrored={facingMode === "user"}
-            />
-            {/* Botão de captura */}
-            <button
-              onClick={handleWebcamCapture}
-              className="absolute bottom-4 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-lg transition-transform hover:scale-110 focus:outline-none focus:ring-4 focus:ring-white focus:ring-opacity-50"
-            >
-              <Camera className="h-8 w-8 text-primary" />
-            </button>
+          {!capturedImage ? (
+            <div className="relative overflow-hidden rounded-lg bg-gray-900">
+              <Webcam
+                key={facingMode}
+                ref={webcamRef}
+                audio={false}
+                screenshotFormat="image/jpeg"
+                videoConstraints={{
+                  facingMode: { exact: facingMode },
+                }}
+                onUserMedia={() => {
+                  setCameraError(null);
+                  console.log(`Camera started successfully: ${facingMode}`);
+                }}
+                onUserMediaError={handleUserMediaError}
+                className="w-full"
+                mirrored={facingMode === "user"}
+              />
+              {/* Botão de captura */}
+              <button
+                onClick={handleWebcamCapture}
+                className="absolute bottom-4 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-lg transition-transform hover:scale-110 focus:outline-none focus:ring-4 focus:ring-white focus:ring-opacity-50"
+              >
+                <Camera className="h-8 w-8 text-primary" />
+              </button>
 
-            {/* Botão para trocar câmera */}
-            <button
-              onClick={toggleCamera}
-              className="absolute top-4 left-4 rounded-full bg-black/50 p-3 text-white transition-colors hover:bg-black/70 backdrop-blur-sm"
-              title="Trocar câmera"
-            >
-              <SwitchCamera className="h-5 w-5" />
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="overflow-hidden rounded-lg">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={capturedImage} alt="Captured" className="w-full" />
-            </div>
-            <div className="flex gap-3">
-              <Button
-                onClick={handleRetake}
-                variant="outline"
-                size="lg"
-                className="flex-1"
+              {/* Botão para trocar câmera */}
+              <button
+                onClick={toggleCamera}
+                className="absolute top-4 left-4 rounded-full bg-black/50 p-3 text-white transition-colors hover:bg-black/70 backdrop-blur-sm"
+                title="Trocar câmera"
               >
-                <RotateCcw className="mr-2 h-4 w-4" />
-                Tirar Novamente
-              </Button>
-              <Button
-                onClick={handleConfirm}
-                size="lg"
-                className="flex-1"
-              >
-                <Check className="mr-2 h-4 w-4" />
-                Confirmar
-              </Button>
+                <SwitchCamera className="h-5 w-5" />
+              </button>
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="space-y-4">
+              <div className="overflow-hidden rounded-lg">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={capturedImage} alt="Captured" className="w-full" />
+              </div>
+              <div className="flex gap-3">
+                <Button
+                  onClick={handleRetake}
+                  variant="outline"
+                  size="lg"
+                  className="flex-1"
+                >
+                  <RotateCcw className="mr-2 h-4 w-4" />
+                  Tirar Novamente
+                </Button>
+                <Button onClick={handleConfirm} size="lg" className="flex-1">
+                  <Check className="mr-2 h-4 w-4" />
+                  Confirmar
+                </Button>
+              </div>
+            </div>
+          )}
 
           <Button
             onClick={onCancel}

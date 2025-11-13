@@ -18,14 +18,19 @@ interface VerificationResultProps {
     similarityScore: number | null;
     verificationId: string;
   };
+  inModal?: boolean;
 }
 
-export function VerificationResult({ result }: VerificationResultProps) {
+export function VerificationResult({ result, inModal = false }: VerificationResultProps) {
   const { isMatch, similarityScore } = result;
 
+  const containerClass = inModal
+    ? "flex flex-col p-4"
+    : "flex min-h-screen items-center justify-center p-4";
+
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-md">
+    <div className={containerClass}>
+      <Card className="w-full max-w-md mx-auto">
         <CardHeader className="text-center">
           <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full ${
             isMatch ? "bg-green-100" : "bg-red-100"
