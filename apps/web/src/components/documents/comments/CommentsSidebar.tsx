@@ -9,13 +9,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { X, MessageSquare } from "lucide-react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   useListCommentsQuery,
   useCreateCommentMutation,
 } from "@/hooks/api/documents/comments";
@@ -27,53 +20,41 @@ interface Member {
   email: string;
 }
 
-interface DocumentVersion {
-  id: string;
-  versionNumber: number;
-  uploadNotes: string | null;
-  createdAt: string;
-  uploadedBy: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
-}
-
 interface CommentsSidebarProps {
   organizationId: string;
   documentId: string;
   documentName: string;
+  versionId: string;
+  versionNumber: number;
   currentUserId: string;
   currentMemberId: string;
   members?: Member[];
-  versions?: DocumentVersion[];
-  onClose: () => void;
+  onClose?: () => void;
+  showCloseButton?: boolean;
 }
 
 export function CommentsSidebar({
   organizationId,
   documentId,
   documentName,
+  versionId,
+  versionNumber,
   currentUserId,
   currentMemberId,
   members = [],
-  versions = [],
   onClose,
+  showCloseButton = true,
 }: CommentsSidebarProps) {
   const [activeTab, setActiveTab] = useState<"all" | "unresolved" | "resolved">(
     "all"
   );
-  const [selectedVersionId, setSelectedVersionId] = useState<
-    string | undefined
-  >(undefined);
   const [newCommentContent, setNewCommentContent] = useState("");
 
-  // Build query params based on active tab
+  // Build query params based on active tab - always include version
   const queryParams = {
     organizationId,
     documentId,
-    documentVersionId: selectedVersionId,
+    documentVersionId: versionId,
     isResolved: activeTab === "all" ? undefined : activeTab === "resolved",
     page: 1,
     limit: 50,
@@ -89,7 +70,7 @@ export function CommentsSidebar({
       organizationId,
       documentId,
       content: newCommentContent,
-      documentVersionId: selectedVersionId,
+      documentVersionId: versionId,
     });
 
     setNewCommentContent("");
@@ -99,23 +80,27 @@ export function CommentsSidebar({
   const totalComments = commentsData?.pagination.total || 0;
 
   return (
-    <div className="flex h-full flex-col border-l bg-background">
+    <div className="flex h-full flex-col bg-background">
       {/* Header */}
       <div className="flex items-center justify-between border-b px-4 py-3">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-5 w-5" />
           <div>
             <h3 className="font-semibold">Comentários</h3>
-            <p className="text-xs text-muted-foreground">{documentName}</p>
+            <p className="text-xs text-muted-foreground">
+              {documentName} - v{versionNumber}
+            </p>
           </div>
         </div>
-        <Button variant="ghost" size="sm" onClick={onClose}>
-          <X className="h-4 w-4" />
-        </Button>
+        {showCloseButton && onClose && (
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        )}
       </div>
 
       {/* Filters */}
-      <div className="border-b px-4 py-3 space-y-3">
+      <div className="border-b px-4 py-3">
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as typeof activeTab)}
@@ -126,27 +111,6 @@ export function CommentsSidebar({
             <TabsTrigger value="resolved">Resolvidos</TabsTrigger>
           </TabsList>
         </Tabs>
-
-        {versions.length > 0 && (
-          <Select
-            value={selectedVersionId || "all"}
-            onValueChange={(value) =>
-              setSelectedVersionId(value === "all" ? undefined : value)
-            }
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Filtrar por versão" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todas as versões</SelectItem>
-              {versions.map((version) => (
-                <SelectItem key={version.id} value={version.id}>
-                  Versão {version.versionNumber}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
       </div>
 
       {/* New Comment Editor */}

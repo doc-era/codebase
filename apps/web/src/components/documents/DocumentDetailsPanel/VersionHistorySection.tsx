@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronRight,
   Plus,
+  MessageSquare,
 } from "lucide-react";
 import { CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "../../ui/CollapsibleCard";
@@ -278,6 +279,25 @@ export function VersionHistorySection({
                         </Button>
                       )}
 
+                      <OrganizationPermissionGuard permission="comments.view">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            onPreviewVersion({
+                              storageFileId: version.storageFile.id,
+                              mimeType: version.storageFile.mimeType,
+                              fileName: version.storageFile.originalName,
+                              versionId: version.id,
+                              versionNumber: version.versionNumber,
+                            })
+                          }
+                          title="Ver documento e comentários"
+                        >
+                          <MessageSquare className="h-4 w-4" />
+                        </Button>
+                      </OrganizationPermissionGuard>
+
                       <Button
                         size="sm"
                         variant="outline"
@@ -286,6 +306,8 @@ export function VersionHistorySection({
                             storageFileId: version.storageFile.id,
                             mimeType: version.storageFile.mimeType,
                             fileName: version.storageFile.originalName,
+                            versionId: version.id,
+                            versionNumber: version.versionNumber,
                           })
                         }
                       >

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Download, Eye, Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -13,7 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
+import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { CommentsSidebar } from "../comments/CommentsSidebar";
 import { PdfViewer } from "./PdfViewer";
 
 interface DocumentPreviewDialogProps {
@@ -22,6 +25,11 @@ interface DocumentPreviewDialogProps {
   storageFileId: string;
   mimeType: string;
   fileName: string;
+  versionId: string;
+  versionNumber: number;
+  orgId: string;
+  documentId: string;
+  documentName: string;
 }
 
 export function DocumentPreviewDialog({
@@ -30,13 +38,54 @@ export function DocumentPreviewDialog({
   storageFileId,
   mimeType,
   fileName,
+  versionId,
+  versionNumber,
+  orgId,
+  documentId,
+  documentName,
 }: DocumentPreviewDialogProps) {
+  const [currentUserId, setCurrentUserId] = useState<string>("");
+  const [currentMemberId, setCurrentMemberId] = useState<string>("");
+
   const { data, isLoading, isError } = useGetSignedUrl({
     storageFileId,
     enabled: open,
   });
 
   const downloadMutation = useDownloadFileMutation();
+
+  // Fetch organization members for comments
+  const { data: membersData } = useMembersQuery({
+    orgId,
+    page: 1,
+    limit: 100,
+    enabled: !!orgId && open,
+  });
+
+  // Get current user ID from localStorage
+  useEffect(() => {
+    const userStr = localStorage.getItem("user");
+    if (userStr) {
+      try {
+        const user = JSON.parse(userStr);
+        setCurrentUserId(user.id);
+      } catch (error) {
+        console.error("Error parsing user from localStorage", error);
+      }
+    }
+  }, []);
+
+  // Find current member ID from members list
+  useEffect(() => {
+    if (membersData && currentUserId) {
+      const currentMember = membersData.data.find(
+        (member) => member.user.id === currentUserId
+      );
+      if (currentMember) {
+        setCurrentMemberId(currentMember.id);
+      }
+    }
+  }, [membersData, currentUserId]);
 
   const isPdf = mimeType === "application/pdf";
   const isImage = mimeType.startsWith("image/");
@@ -62,74 +111,106 @@ export function DocumentPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!max-w-[95vw] !w-[95vw] !h-[95vh] max-h-[95vh]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Eye className="h-5 w-5" />
-            Preview do Documento
-          </DialogTitle>
-          <DialogDescription>{fileName}</DialogDescription>
-        </DialogHeader>
+      <DialogContent className="!max-w-[95vw] !w-[95vw] !h-[95vh] max-h-[95vh] p-0 gap-0">
+        <div className="flex flex-col h-full">
+          <DialogHeader className="px-6 py-4 border-b">
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5" />
+              Preview do Documento - Versão {versionNumber}
+            </DialogTitle>
+            <DialogDescription>{fileName}</DialogDescription>
+          </DialogHeader>
 
-        <div className="flex-1 overflow-auto">
-          {isLoading && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <div className="flex flex-1 overflow-hidden">
+            {/* Left side - Document Preview */}
+            <div className="flex-[65] flex flex-col border-r">
+              <div className="flex-1 overflow-auto">
+                {isLoading && (
+                  <div className="flex items-center justify-center py-12">
+                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                  </div>
+                )}
+
+                {isError && (
+                  <div className="p-4">
+                    <Alert variant="destructive">
+                      <AlertDescription>
+                        Erro ao carregar preview. Tente novamente.
+                      </AlertDescription>
+                    </Alert>
+                  </div>
+                )}
+
+                {data?.url && !canPreview && (
+                  <div className="p-4">
+                    <Alert>
+                      <AlertDescription>
+                        Preview não disponível para este tipo de arquivo. Use o
+                        botão abaixo para fazer o download.
+                      </AlertDescription>
+                    </Alert>
+                  </div>
+                )}
+
+                {data?.url && isPdf && (
+                  <PdfViewer url={data.url} fileName={fileName} />
+                )}
+
+                {data?.url && isImage && (
+                  <div className="flex items-center justify-center p-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={data.url}
+                      alt={fileName}
+                      className="max-w-full max-h-[calc(95vh-200px)] object-contain rounded-lg"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <DialogFooter className="px-4 py-3 border-t bg-muted/50">
+                <Button variant="outline" onClick={() => onOpenChange(false)}>
+                  Fechar
+                </Button>
+
+                <OrganizationPermissionGuard permission="documents.download">
+                  <Button
+                    onClick={handleDownload}
+                    disabled={downloadMutation.isPending}
+                  >
+                    {downloadMutation.isPending ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="mr-2 h-4 w-4" />
+                    )}
+                    Baixar
+                  </Button>
+                </OrganizationPermissionGuard>
+              </DialogFooter>
             </div>
-          )}
 
-          {isError && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                Erro ao carregar preview. Tente novamente.
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {data?.url && !canPreview && (
-            <Alert>
-              <AlertDescription>
-                Preview não disponível para este tipo de arquivo. Use o botão
-                abaixo para fazer o download.
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {data?.url && isPdf && (
-            <PdfViewer url={data.url} fileName={fileName} />
-          )}
-
-          {data?.url && isImage && (
-            <div className="flex items-center justify-center p-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={data.url}
-                alt={fileName}
-                className="max-w-full max-h-[calc(95vh-200px)] object-contain rounded-lg"
+            {/* Right side - Comments */}
+            <div className="flex-[35] flex flex-col">
+              <CommentsSidebar
+                organizationId={orgId}
+                documentId={documentId}
+                documentName={documentName}
+                versionId={versionId}
+                versionNumber={versionNumber}
+                currentUserId={currentUserId}
+                currentMemberId={currentMemberId}
+                members={
+                  membersData?.data.map((member) => ({
+                    id: member.id,
+                    name: `${member.user.firstName} ${member.user.lastName}`,
+                    email: member.user.email,
+                  })) || []
+                }
+                showCloseButton={false}
               />
             </div>
-          )}
+          </div>
         </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Fechar
-          </Button>
-
-          <OrganizationPermissionGuard permission="documents.download">
-            <Button
-              onClick={handleDownload}
-              disabled={downloadMutation.isPending}
-            >
-              {downloadMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="mr-2 h-4 w-4" />
-              )}
-              Baixar
-            </Button>
-          </OrganizationPermissionGuard>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

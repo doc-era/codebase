@@ -6,7 +6,6 @@ import {
   MoreVertical,
   Edit2,
   Trash2,
-  MessageSquare,
   CheckCircle2,
   FileSignature,
 } from "lucide-react";
@@ -28,7 +27,6 @@ interface DocumentHeaderProps extends BaseSectionProps {
   onDeleteDocument?: () => void;
   onEditFolder?: () => void;
   onDeleteFolder?: () => void;
-  onToggleComments?: () => void;
   onInitiateApproval?: () => void;
   onCreateSignatureRequest?: () => void;
 }
@@ -40,7 +38,6 @@ export function DocumentHeader({
   onDeleteDocument,
   onEditFolder,
   onDeleteFolder,
-  onToggleComments,
   onInitiateApproval,
   onCreateSignatureRequest,
 }: DocumentHeaderProps) {
@@ -99,13 +96,6 @@ export function DocumentHeader({
                   <DropdownMenuSeparator />
                 </OrganizationPermissionGuard>
               )}
-
-              <OrganizationPermissionGuard permission="comments.view">
-                <DropdownMenuItem onClick={onToggleComments}>
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  Comentários
-                </DropdownMenuItem>
-              </OrganizationPermissionGuard>
 
               <OrganizationPermissionGuard permission="documents.edit">
                 <DropdownMenuItem onClick={onEditDocument}>
