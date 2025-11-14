@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { CommentThread } from "./CommentThread";
 import { CommentEditor } from "./CommentEditor";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   useCreateCommentMutation,
 } from "@/hooks/api/documents/comments";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { PdfAnnotation } from "@/types/comment";
 
 interface Member {
   id: string;
@@ -31,6 +32,9 @@ interface CommentsSidebarProps {
   members?: Member[];
   onClose?: () => void;
   showCloseButton?: boolean;
+  onAnnotationClick?: (commentId: string) => void;
+  focusedCommentId?: string | null;
+  pendingAnnotation?: Omit<PdfAnnotation, "color"> | null;
 }
 
 export function CommentsSidebar({
@@ -44,11 +48,32 @@ export function CommentsSidebar({
   members = [],
   onClose,
   showCloseButton = true,
+  onAnnotationClick,
+  focusedCommentId,
+  pendingAnnotation,
 }: CommentsSidebarProps) {
   const [activeTab, setActiveTab] = useState<"all" | "unresolved" | "resolved">(
     "all"
   );
   const [newCommentContent, setNewCommentContent] = useState("");
+  const commentRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const commentEditorRef = useRef<{ focus: () => void }>(null);
+
+  // Scroll to focused comment
+  useEffect(() => {
+    if (focusedCommentId && commentRefs.current.has(focusedCommentId)) {
+      const element = commentRefs.current.get(focusedCommentId);
+      element?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [focusedCommentId]);
+
+  // Focus comment editor when annotation is created
+  useEffect(() => {
+    if (pendingAnnotation && commentEditorRef.current) {
+      commentEditorRef.current.focus();
+    }
+  }, [pendingAnnotation]);
 
   // Build query params based on active tab - always include version
   const queryParams = {
@@ -71,6 +96,7 @@ export function CommentsSidebar({
       documentId,
       content: newCommentContent,
       documentVersionId: versionId,
+      annotation: pendingAnnotation || undefined,
     });
 
     setNewCommentContent("");
@@ -80,9 +106,9 @@ export function CommentsSidebar({
   const totalComments = commentsData?.pagination.total || 0;
 
   return (
-    <div className="flex h-full flex-col bg-background">
+    <div className="flex h-full flex-col bg-background overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between border-b px-4 py-3">
+      <div className="flex items-center justify-between border-b px-4 py-3 flex-shrink-0">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-5 w-5" />
           <div>
@@ -100,7 +126,7 @@ export function CommentsSidebar({
       </div>
 
       {/* Filters */}
-      <div className="border-b px-4 py-3">
+      <div className="border-b px-4 py-3 flex-shrink-0">
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as typeof activeTab)}
@@ -115,8 +141,9 @@ export function CommentsSidebar({
 
       {/* New Comment Editor */}
       <OrganizationPermissionGuard permission="comments.create">
-        <div className="border-b px-4 py-3">
+        <div className="border-b px-4 py-3 flex-shrink-0">
           <CommentEditor
+            ref={commentEditorRef}
             value={newCommentContent}
             onChange={setNewCommentContent}
             onSubmit={handleCreateComment}
@@ -129,57 +156,75 @@ export function CommentsSidebar({
       </OrganizationPermissionGuard>
 
       {/* Comments List */}
-      <ScrollArea className="flex-1">
-        <div className="px-4 py-4 space-y-4">
-          {isLoading ? (
-            <>
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="space-y-2">
-                  <div className="flex items-start gap-3">
-                    <Skeleton className="h-8 w-8 rounded-full" />
-                    <div className="flex-1 space-y-2">
-                      <Skeleton className="h-4 w-32" />
-                      <Skeleton className="h-16 w-full" />
+      <div className="flex-1 overflow-hidden">
+        <ScrollArea className="h-full" ref={scrollAreaRef}>
+          <div className="px-4 py-4 space-y-4">
+            {isLoading ? (
+              <>
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="space-y-2">
+                    <div className="flex items-start gap-3">
+                      <Skeleton className="h-8 w-8 rounded-full" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-16 w-full" />
+                      </div>
                     </div>
                   </div>
+                ))}
+              </>
+            ) : comments.length > 0 ? (
+              <>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-sm text-muted-foreground">
+                    {totalComments}{" "}
+                    {totalComments === 1 ? "comentário" : "comentários"}
+                  </span>
                 </div>
-              ))}
-            </>
-          ) : comments.length > 0 ? (
-            <>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-sm text-muted-foreground">
-                  {totalComments}{" "}
-                  {totalComments === 1 ? "comentário" : "comentários"}
-                </span>
-              </div>
 
-              {comments.map((comment) => (
-                <CommentThread
-                  key={comment.id}
-                  comment={comment}
-                  organizationId={organizationId}
-                  documentId={documentId}
-                  currentUserId={currentUserId}
-                  currentMemberId={currentMemberId}
-                  members={members}
-                />
-              ))}
-            </>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <MessageSquare className="h-12 w-12 text-muted-foreground mb-4" />
-              <h4 className="font-semibold mb-1">Nenhum comentário</h4>
-              <p className="text-sm text-muted-foreground mb-4">
-                Seja o primeiro a comentar neste documento
-              </p>
-            </div>
-          )}
-        </div>
-      </ScrollArea>
+                {comments.map((comment) => (
+                  <div
+                    key={comment.id}
+                    ref={(el) => {
+                      if (el) {
+                        commentRefs.current.set(comment.id, el);
+                      } else {
+                        commentRefs.current.delete(comment.id);
+                      }
+                    }}
+                    className={
+                      focusedCommentId === comment.id
+                        ? "ring-2 ring-primary rounded-lg"
+                        : ""
+                    }
+                  >
+                    <CommentThread
+                      comment={comment}
+                      organizationId={organizationId}
+                      documentId={documentId}
+                      currentUserId={currentUserId}
+                      currentMemberId={currentMemberId}
+                      members={members}
+                      onAnnotationClick={onAnnotationClick}
+                    />
+                  </div>
+                ))}
+              </>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <MessageSquare className="h-12 w-12 text-muted-foreground mb-4" />
+                <h4 className="font-semibold mb-1">Nenhum comentário</h4>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Seja o primeiro a comentar neste documento
+                </p>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+      </div>
 
       {/* Footer */}
-      <div className="border-t px-4 py-2 text-xs text-muted-foreground">
+      <div className="border-t px-4 py-2 text-xs text-muted-foreground flex-shrink-0">
         <p>Use @ para mencionar membros da organização</p>
       </div>
     </div>

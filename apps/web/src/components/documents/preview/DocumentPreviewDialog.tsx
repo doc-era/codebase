@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Download, Eye, Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -18,6 +18,8 @@ import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { CommentsSidebar } from "../comments/CommentsSidebar";
 import { PdfViewer } from "./PdfViewer";
+import { useListCommentsQuery } from "@/hooks/api/documents/comments";
+import { PdfAnnotation } from "@/types/comment";
 
 interface DocumentPreviewDialogProps {
   open: boolean;
@@ -25,11 +27,12 @@ interface DocumentPreviewDialogProps {
   storageFileId: string;
   mimeType: string;
   fileName: string;
-  versionId: string;
-  versionNumber: number;
-  orgId: string;
-  documentId: string;
-  documentName: string;
+  // Optional props for comments functionality
+  versionId?: string;
+  versionNumber?: number;
+  orgId?: string;
+  documentId?: string;
+  documentName?: string;
 }
 
 export function DocumentPreviewDialog({
@@ -46,20 +49,42 @@ export function DocumentPreviewDialog({
 }: DocumentPreviewDialogProps) {
   const [currentUserId, setCurrentUserId] = useState<string>("");
   const [currentMemberId, setCurrentMemberId] = useState<string>("");
+  const [focusedCommentId, setFocusedCommentId] = useState<string | null>(null);
+  const [pendingAnnotation, setPendingAnnotation] = useState<Omit<
+    PdfAnnotation,
+    "color"
+  > | null>(null);
 
   const { data, isLoading, isError } = useGetSignedUrl({
     storageFileId,
     enabled: open,
   });
 
+  // Check if comments feature is enabled (all required props present)
+  const hasCommentsFeature = !!(
+    versionId &&
+    orgId &&
+    documentId &&
+    documentName
+  );
+
+  // Fetch comments for this version (only if feature is enabled)
+  const { data: commentsData } = useListCommentsQuery({
+    organizationId: orgId || "",
+    documentId: documentId || "",
+    documentVersionId: versionId,
+    isResolved: undefined,
+    limit: 100,
+  });
+
   const downloadMutation = useDownloadFileMutation();
 
-  // Fetch organization members for comments
+  // Fetch organization members for comments (only if feature is enabled)
   const { data: membersData } = useMembersQuery({
-    orgId,
+    orgId: orgId!,
     page: 1,
     limit: 100,
-    enabled: !!orgId && open,
+    enabled: hasCommentsFeature && open,
   });
 
   // Get current user ID from localStorage
@@ -87,6 +112,23 @@ export function DocumentPreviewDialog({
     }
   }, [membersData, currentUserId]);
 
+  // Handle annotation click from PDF
+  const handleAnnotationClick = useCallback((commentId: string) => {
+    setFocusedCommentId(commentId);
+    // Clear focus after a delay
+    setTimeout(() => setFocusedCommentId(null), 2000);
+  }, []);
+
+  // Handle annotation creation from PDF
+  const handleAnnotationCreate = useCallback(
+    (annotation: Omit<PdfAnnotation, "color">) => {
+      setPendingAnnotation(annotation);
+      // Clear after some time if not used
+      setTimeout(() => setPendingAnnotation(null), 60000);
+    },
+    []
+  );
+
   const isPdf = mimeType === "application/pdf";
   const isImage = mimeType.startsWith("image/");
   const canPreview = isPdf || isImage;
@@ -111,20 +153,23 @@ export function DocumentPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!max-w-[95vw] !w-[95vw] !h-[95vh] max-h-[95vh] p-0 gap-0">
-        <div className="flex flex-col h-full">
-          <DialogHeader className="px-6 py-4 border-b">
+      <DialogContent className="!max-w-[95vw] !w-[95vw] !h-[95vh] max-h-[95vh] p-0 gap-0 overflow-hidden">
+        <div className="flex flex-col h-full overflow-hidden">
+          <DialogHeader className="px-6 py-4 border-b flex-shrink-0">
             <DialogTitle className="flex items-center gap-2">
               <Eye className="h-5 w-5" />
-              Preview do Documento - Versão {versionNumber}
+              Preview do Documento
+              {versionNumber ? ` - Versão ${versionNumber}` : ""}
             </DialogTitle>
             <DialogDescription>{fileName}</DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-1 overflow-hidden">
+          <div className="flex flex-1 overflow-hidden min-h-0">
             {/* Left side - Document Preview */}
-            <div className="flex-[65] flex flex-col border-r">
-              <div className="flex-1 overflow-auto">
+            <div
+              className={`${hasCommentsFeature ? "flex-[65] border-r" : "flex-1"} flex flex-col min-h-0`}
+            >
+              <div className="flex-1 overflow-auto p-4 min-h-0">
                 {isLoading && (
                   <div className="flex items-center justify-center py-12">
                     <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -132,43 +177,54 @@ export function DocumentPreviewDialog({
                 )}
 
                 {isError && (
-                  <div className="p-4">
-                    <Alert variant="destructive">
-                      <AlertDescription>
-                        Erro ao carregar preview. Tente novamente.
-                      </AlertDescription>
-                    </Alert>
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      Erro ao carregar preview. Tente novamente.
+                    </AlertDescription>
+                  </Alert>
                 )}
 
                 {data?.url && !canPreview && (
-                  <div className="p-4">
-                    <Alert>
-                      <AlertDescription>
-                        Preview não disponível para este tipo de arquivo. Use o
-                        botão abaixo para fazer o download.
-                      </AlertDescription>
-                    </Alert>
-                  </div>
+                  <Alert>
+                    <AlertDescription>
+                      Preview não disponível para este tipo de arquivo. Use o
+                      botão abaixo para fazer o download.
+                    </AlertDescription>
+                  </Alert>
                 )}
 
                 {data?.url && isPdf && (
-                  <PdfViewer url={data.url} fileName={fileName} />
+                  <PdfViewer
+                    url={data.url}
+                    fileName={fileName}
+                    comments={
+                      hasCommentsFeature ? commentsData?.comments || [] : []
+                    }
+                    onAnnotationClick={
+                      hasCommentsFeature ? handleAnnotationClick : undefined
+                    }
+                    onAnnotationCreate={
+                      hasCommentsFeature ? handleAnnotationCreate : undefined
+                    }
+                    focusedCommentId={
+                      hasCommentsFeature ? focusedCommentId : undefined
+                    }
+                  />
                 )}
 
                 {data?.url && isImage && (
-                  <div className="flex items-center justify-center p-4">
+                  <div className="flex items-center justify-center h-full">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={data.url}
                       alt={fileName}
-                      className="max-w-full max-h-[calc(95vh-200px)] object-contain rounded-lg"
+                      className="max-w-full max-h-full object-contain rounded-lg"
                     />
                   </div>
                 )}
               </div>
 
-              <DialogFooter className="px-4 py-3 border-t bg-muted/50">
+              <DialogFooter className="px-4 py-3 border-t bg-muted/50 flex-shrink-0">
                 <Button variant="outline" onClick={() => onOpenChange(false)}>
                   Fechar
                 </Button>
@@ -189,26 +245,31 @@ export function DocumentPreviewDialog({
               </DialogFooter>
             </div>
 
-            {/* Right side - Comments */}
-            <div className="flex-[35] flex flex-col">
-              <CommentsSidebar
-                organizationId={orgId}
-                documentId={documentId}
-                documentName={documentName}
-                versionId={versionId}
-                versionNumber={versionNumber}
-                currentUserId={currentUserId}
-                currentMemberId={currentMemberId}
-                members={
-                  membersData?.data.map((member) => ({
-                    id: member.id,
-                    name: `${member.user.firstName} ${member.user.lastName}`,
-                    email: member.user.email,
-                  })) || []
-                }
-                showCloseButton={false}
-              />
-            </div>
+            {/* Right side - Comments (only shown when feature is enabled) */}
+            {hasCommentsFeature && (
+              <div className="flex-[35] flex flex-col min-h-0">
+                <CommentsSidebar
+                  organizationId={orgId!}
+                  documentId={documentId!}
+                  documentName={documentName!}
+                  versionId={versionId!}
+                  versionNumber={versionNumber!}
+                  currentUserId={currentUserId}
+                  currentMemberId={currentMemberId}
+                  members={
+                    membersData?.data.map((member) => ({
+                      id: member.id,
+                      name: `${member.user.firstName} ${member.user.lastName}`,
+                      email: member.user.email,
+                    })) || []
+                  }
+                  showCloseButton={false}
+                  onAnnotationClick={handleAnnotationClick}
+                  focusedCommentId={focusedCommentId}
+                  pendingAnnotation={pendingAnnotation}
+                />
+              </div>
+            )}
           </div>
         </div>
       </DialogContent>

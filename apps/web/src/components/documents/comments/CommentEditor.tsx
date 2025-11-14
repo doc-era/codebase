@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  forwardRef,
+  useImperativeHandle,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,21 +31,38 @@ interface CommentEditorProps {
   showCancel?: boolean;
 }
 
-export function CommentEditor({
-  value,
-  onChange,
-  onSubmit,
-  onCancel,
-  placeholder = "Escreva seu comentário... Use @ para mencionar alguém",
-  submitLabel = "Comentar",
-  isSubmitting = false,
-  members = [],
-  showCancel = false,
-}: CommentEditorProps) {
+export interface CommentEditorHandle {
+  focus: () => void;
+}
+
+export const CommentEditor = forwardRef<
+  CommentEditorHandle,
+  CommentEditorProps
+>(function CommentEditor(
+  {
+    value,
+    onChange,
+    onSubmit,
+    onCancel,
+    placeholder = "Escreva seu comentário... Use @ para mencionar alguém",
+    submitLabel = "Comentar",
+    isSubmitting = false,
+    members = [],
+    showCancel = false,
+  },
+  ref
+) {
   const [showMentions, setShowMentions] = useState(false);
   const [mentionSearch, setMentionSearch] = useState("");
   const [selectedMentionIndex, setSelectedMentionIndex] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Expose focus method to parent
+  useImperativeHandle(ref, () => ({
+    focus: () => {
+      textareaRef.current?.focus();
+    },
+  }));
 
   // Filter members based on search
   const filteredMembers = members.filter((member) =>
@@ -319,4 +342,6 @@ export function CommentEditor({
       </div>
     </div>
   );
-}
+});
+
+CommentEditor.displayName = "CommentEditor";

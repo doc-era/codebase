@@ -1,3 +1,15 @@
+export interface PdfAnnotation {
+  page: number;
+  rects: Array<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }>;
+  text: string;
+  color?: string;
+}
+
 export interface DocumentComment {
   id: string;
   documentId: string;
@@ -7,6 +19,7 @@ export interface DocumentComment {
   isResolved: boolean;
   resolvedAt: string | null;
   mentions: string[];
+  annotation?: PdfAnnotation | null;
   author: {
     id: string;
     name: string;

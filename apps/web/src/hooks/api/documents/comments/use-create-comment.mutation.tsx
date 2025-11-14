@@ -6,12 +6,15 @@ import { DocumentComment } from "@/types/comment";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
 
+import { PdfAnnotation } from "@/types/comment";
+
 interface CreateCommentParams {
   organizationId: string;
   documentId: string;
   content: string;
   documentVersionId?: string;
   parentCommentId?: string;
+  annotation?: Omit<PdfAnnotation, "color">;
 }
 
 export function useCreateCommentMutation() {

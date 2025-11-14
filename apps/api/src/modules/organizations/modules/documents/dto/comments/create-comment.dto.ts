@@ -1,5 +1,41 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsUUID, IsNotEmpty } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsUUID,
+  IsNotEmpty,
+  ValidateNested,
+  IsNumber,
+  IsArray,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+class AnnotationRectDto {
+  @IsNumber()
+  x!: number;
+
+  @IsNumber()
+  y!: number;
+
+  @IsNumber()
+  width!: number;
+
+  @IsNumber()
+  height!: number;
+}
+
+class PdfAnnotationDto {
+  @IsNumber()
+  page!: number;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AnnotationRectDto)
+  rects!: AnnotationRectDto[];
+
+  @IsString()
+  text!: string;
+}
 
 export class CreateCommentDto {
   @ApiProperty({
@@ -27,5 +63,17 @@ export class CreateCommentDto {
   @IsOptional()
   @IsUUID('4', { message: 'ID do comentário pai deve ser um UUID válido' })
   parentCommentId?: string;
-}
 
+  @ApiPropertyOptional({
+    description: 'Anotação PDF com coordenadas de highlight',
+    example: {
+      page: 1,
+      rects: [{ x: 0.1, y: 0.2, width: 0.3, height: 0.01 }],
+      text: 'Texto selecionado',
+    },
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PdfAnnotationDto)
+  annotation?: PdfAnnotationDto;
+}

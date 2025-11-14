@@ -26,6 +26,7 @@ type ReplyResponse = {
   isResolved: boolean;
   resolvedAt: string | null;
   mentions: string[];
+  annotation: any | null;
   author: {
     id: string;
     name: string;
@@ -126,6 +127,7 @@ export class GetCommentRepliesUseCase implements IUseCase<Params, Response> {
       isResolved: reply.isResolved,
       resolvedAt: reply.resolvedAt ? reply.resolvedAt.toISOString() : null,
       mentions: reply.mentions,
+      annotation: reply.annotation,
       author: {
         id: reply.author.id,
         name: `${reply.author.user.firstName} ${reply.author.user.lastName}`,

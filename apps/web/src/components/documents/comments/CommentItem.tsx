@@ -28,6 +28,8 @@ import {
   Trash2,
   Check,
   CheckCircle2,
+  FileText,
+  MapPin,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -48,6 +50,7 @@ interface CommentItemProps {
   onDelete?: () => void;
   onResolve?: () => void;
   onShowReplies?: () => void;
+  onAnnotationClick?: (commentId: string) => void;
   isEditing?: boolean;
   isDeleting?: boolean;
   isResolving?: boolean;
@@ -64,6 +67,7 @@ export function CommentItem({
   onDelete,
   onResolve,
   onShowReplies,
+  onAnnotationClick,
   isEditing = false,
   isDeleting = false,
   isResolving = false,
@@ -196,6 +200,34 @@ export function CommentItem({
               <span className="text-xs text-muted-foreground">(editado)</span>
             )}
           </div>
+
+          {/* Annotation Preview */}
+          {comment.annotation && (
+            <div className="mt-2 p-2 bg-muted/50 rounded-md border-l-2 border-primary">
+              <div className="flex items-start gap-2">
+                <FileText className="h-4 w-4 text-primary mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">
+                    Anotação na página {comment.annotation.page}
+                  </p>
+                  <p className="text-sm italic line-clamp-2">
+                    &quot;{comment.annotation.text}&quot;
+                  </p>
+                  {onAnnotationClick && (
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 text-xs mt-1"
+                      onClick={() => onAnnotationClick(comment.id)}
+                    >
+                      <MapPin className="h-3 w-3 mr-1" />
+                      Ver no documento
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {editMode ? (
             <div className="mt-2">

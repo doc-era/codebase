@@ -2,10 +2,15 @@
 
 import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
+import { DocumentComment, PdfAnnotation } from "@/types/comment";
 
 interface PdfViewerProps {
   url: string;
   fileName: string;
+  comments?: DocumentComment[];
+  onAnnotationClick?: (commentId: string) => void;
+  onAnnotationCreate?: (annotation: Omit<PdfAnnotation, "color">) => void;
+  focusedCommentId?: string | null;
 }
 
 // Dynamically import the client component with no SSR
@@ -21,6 +26,20 @@ const PdfViewerClient = dynamic(
   }
 );
 
-export function PdfViewer({ url }: PdfViewerProps) {
-  return <PdfViewerClient url={url} />;
+export function PdfViewer({
+  url,
+  comments,
+  onAnnotationClick,
+  onAnnotationCreate,
+  focusedCommentId,
+}: PdfViewerProps) {
+  return (
+    <PdfViewerClient
+      url={url}
+      comments={comments}
+      onAnnotationClick={onAnnotationClick}
+      onAnnotationCreate={onAnnotationCreate}
+      focusedCommentId={focusedCommentId}
+    />
+  );
 }

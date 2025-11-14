@@ -39,6 +39,7 @@ export class CreateCommentController {
       content: body.content,
       documentVersionId: body.documentVersionId,
       parentCommentId: body.parentCommentId,
+      annotation: body.annotation,
       userId: req.user.id,
     });
   }
