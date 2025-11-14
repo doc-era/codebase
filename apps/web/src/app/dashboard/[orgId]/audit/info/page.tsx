@@ -14,7 +14,7 @@ type Props = {
   params: Promise<{ orgId: string }>;
 };
 
-export default function AuditLogsPage({ params }: Props) {
+export default function AuditInfoPage({ params }: Props) {
   const { orgId } = use(params);
 
   return (

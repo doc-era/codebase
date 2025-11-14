@@ -9,7 +9,7 @@ import { use } from "react";
 const auditTabs = [
   {
     title: "Logs",
-    href: (orgId: string) => `/dashboard/${orgId}/audit/logs`,
+    href: (orgId: string) => `/dashboard/${orgId}/audit/info`,
     icon: FileText,
   },
   {
