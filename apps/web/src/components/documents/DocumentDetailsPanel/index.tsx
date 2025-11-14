@@ -17,7 +17,6 @@ import { EmptyState } from "./EmptyState";
 import { DocumentHeader } from "./DocumentHeader";
 import { DepartmentsSection } from "./DepartmentsSection";
 import { DocumentTypesSection } from "./DocumentTypesSection";
-import { ApprovalWorkflowsSection } from "./ApprovalWorkflowsSection";
 import { SignatureSection } from "./SignatureSection";
 import { ImportantDatesSection } from "./ImportantDatesSection";
 import { MetadataSection } from "./MetadataSection";
@@ -45,6 +44,8 @@ export function DocumentDetailsPanel({
   const [currentUserId, setCurrentUserId] = useState<string>("");
   const [currentMemberId, setCurrentMemberId] = useState<string>("");
   const [initiateApprovalOpen, setInitiateApprovalOpen] = useState(false);
+  const [selectedVersionForApproval, setSelectedVersionForApproval] =
+    useState<string>("");
   const [createSignatureRequestOpen, setCreateSignatureRequestOpen] =
     useState(false);
   const hasProduct = useOrganizationProduct(orgId);
@@ -124,7 +125,10 @@ export function DocumentDetailsPanel({
         onEditFolder={() => setEditFolderOpen(true)}
         onDeleteFolder={() => setDeleteFolderOpen(true)}
         onToggleComments={() => setShowCommentsSidebar(!showCommentsSidebar)}
-        onInitiateApproval={() => setInitiateApprovalOpen(true)}
+        onInitiateApproval={() => {
+          setSelectedVersionForApproval("");
+          setInitiateApprovalOpen(true);
+        }}
         onCreateSignatureRequest={() => setCreateSignatureRequestOpen(true)}
       />
 
@@ -137,6 +141,10 @@ export function DocumentDetailsPanel({
           orgId={orgId}
           currentUserId={currentUserId}
           onPreviewVersion={setPreviewVersion}
+          onInitiateApproval={(versionId) => {
+            setSelectedVersionForApproval(versionId);
+            setInitiateApprovalOpen(true);
+          }}
         />
       )}
 
@@ -148,15 +156,6 @@ export function DocumentDetailsPanel({
         <DocumentTypesSection
           selectedNode={selectedNode as TreeNode & { type: "document" }}
           orgId={orgId}
-        />
-      )}
-
-      {/* Approval Workflows - only for documents */}
-      {selectedNode.type === "document" && (
-        <ApprovalWorkflowsSection
-          selectedNode={selectedNode as TreeNode & { type: "document" }}
-          orgId={orgId}
-          onInitiateApproval={() => setInitiateApprovalOpen(true)}
         />
       )}
 
@@ -263,6 +262,7 @@ export function DocumentDetailsPanel({
           organizationId={orgId as string}
           documentId={selectedNode.id}
           documentName={selectedNode.name}
+          defaultVersionId={selectedVersionForApproval}
         />
       )}
 

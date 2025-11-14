@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +32,7 @@ interface InitiateApprovalDialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
+  defaultVersionId?: string;
 }
 
 function PolicyDetails({ policy }: { policy: ApprovalPolicy }) {
@@ -69,10 +70,18 @@ export function InitiateApprovalDialog({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
   trigger,
+  defaultVersionId = "",
 }: InitiateApprovalDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [selectedPolicyId, setSelectedPolicyId] = useState<string>("");
-  const [selectedVersionId, setSelectedVersionId] = useState<string>("");
+  const [selectedVersionId, setSelectedVersionId] = useState<string>(defaultVersionId);
+
+  // Update selectedVersionId when defaultVersionId changes
+  useEffect(() => {
+    if (defaultVersionId) {
+      setSelectedVersionId(defaultVersionId);
+    }
+  }, [defaultVersionId]);
 
   // Use controlled or uncontrolled mode
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
