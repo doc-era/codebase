@@ -26,6 +26,7 @@ interface CommentThreadProps {
   currentUserId: string;
   currentMemberId: string;
   members?: Member[];
+  onAnnotationClick?: (commentId: string) => void;
 }
 
 export function CommentThread({
@@ -35,6 +36,7 @@ export function CommentThread({
   currentUserId,
   currentMemberId,
   members = [],
+  onAnnotationClick,
 }: CommentThreadProps) {
   const [showReplies, setShowReplies] = useState(false);
   const [showReplyEditor, setShowReplyEditor] = useState(false);
@@ -124,6 +126,7 @@ export function CommentThread({
         onDelete={() => handleDelete(comment.id)}
         onResolve={handleResolve}
         onShowReplies={handleToggleReplies}
+        onAnnotationClick={onAnnotationClick}
         isEditing={updateCommentMutation.isPending}
         isDeleting={deleteCommentMutation.isPending}
         isResolving={resolveCommentMutation.isPending}

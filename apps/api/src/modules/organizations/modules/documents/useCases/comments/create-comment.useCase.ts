@@ -22,6 +22,7 @@ type Params = {
   parentCommentId?: string;
   content: string;
   userId: string;
+  annotation?: any;
 };
 
 type Response = {
@@ -32,6 +33,7 @@ type Response = {
   content: string;
   isResolved: boolean;
   mentions: string[];
+  annotation: any | null;
   author: {
     id: string;
     name: string;
@@ -74,6 +76,7 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
       parentCommentId,
       content,
       userId,
+      annotation,
     } = params;
 
     // Validate document exists and user has access
@@ -156,6 +159,7 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
         content,
         parentCommentId: parentCommentId || null,
         mentions,
+        annotation: annotation || null,
         isResolved: false,
       },
       { transaction },
@@ -202,6 +206,7 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
       content: comment.content,
       isResolved: comment.isResolved,
       mentions: comment.mentions,
+      annotation: comment.annotation,
       author: {
         id: comment.author.id,
         name: authorName,

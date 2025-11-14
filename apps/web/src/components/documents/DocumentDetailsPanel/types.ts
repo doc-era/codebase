@@ -17,4 +17,6 @@ export interface PreviewVersion {
   storageFileId: string;
   mimeType: string;
   fileName: string;
+  versionId: string;
+  versionNumber: number;
 }

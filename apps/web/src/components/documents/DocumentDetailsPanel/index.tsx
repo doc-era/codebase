@@ -3,21 +3,18 @@
 import { useState, useEffect, useMemo } from "react";
 import { TreeNode } from "@/types/document";
 import { Separator } from "@/components/ui/separator";
-import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { useOrganizationProduct } from "@/hooks/use-product";
 import { DocumentPreviewDialog } from "../preview/DocumentPreviewDialog";
 import { EditDocumentDialog, DeleteDocumentDialog } from "../documents";
 import { EditFolderDialog, DeleteFolderDialog } from "../folders";
 import { SuggestedDatesCard } from "../dates";
-import { CommentsSidebar } from "../comments/CommentsSidebar";
 import { InitiateApprovalDialog } from "../../workflows/approvals/InitiateApprovalDialog";
 import { CreateSignatureRequestDialog } from "../signatures/CreateSignatureRequestDialog";
 import { EmptyState } from "./EmptyState";
 import { DocumentHeader } from "./DocumentHeader";
 import { DepartmentsSection } from "./DepartmentsSection";
 import { DocumentTypesSection } from "./DocumentTypesSection";
-import { ApprovalWorkflowsSection } from "./ApprovalWorkflowsSection";
 import { SignatureSection } from "./SignatureSection";
 import { ImportantDatesSection } from "./ImportantDatesSection";
 import { MetadataSection } from "./MetadataSection";
@@ -41,10 +38,10 @@ export function DocumentDetailsPanel({
   const [editFolderOpen, setEditFolderOpen] = useState(false);
   const [deleteFolderOpen, setDeleteFolderOpen] = useState(false);
   const [deleteDocumentOpen, setDeleteDocumentOpen] = useState(false);
-  const [showCommentsSidebar, setShowCommentsSidebar] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string>("");
-  const [currentMemberId, setCurrentMemberId] = useState<string>("");
   const [initiateApprovalOpen, setInitiateApprovalOpen] = useState(false);
+  const [selectedVersionForApproval, setSelectedVersionForApproval] =
+    useState<string>("");
   const [createSignatureRequestOpen, setCreateSignatureRequestOpen] =
     useState(false);
   const hasProduct = useOrganizationProduct(orgId);
@@ -71,26 +68,6 @@ export function DocumentDetailsPanel({
     }
   }, []);
 
-  // Fetch organization members
-  const { data: membersData } = useMembersQuery({
-    orgId: orgId as string,
-    page: 1,
-    limit: 100,
-    enabled: !!orgId,
-  });
-
-  // Find current member ID from members list
-  useEffect(() => {
-    if (membersData && currentUserId) {
-      const currentMember = membersData.data.find(
-        (member) => member.user.id === currentUserId
-      );
-      if (currentMember) {
-        setCurrentMemberId(currentMember.id);
-      }
-    }
-  }, [membersData, currentUserId]);
-
   // Fetch versions for documents (needed by signature section and comments)
   const { data: versionsData } = useDocumentVersionsQuery({
     organizationId: orgId as string,
@@ -105,6 +82,8 @@ export function DocumentDetailsPanel({
         storageFileId: version.storageFile.id,
         mimeType: version.storageFile.mimeType,
         fileName: version.storageFile.originalName,
+        versionId: version.id,
+        versionNumber: version.versionNumber,
       });
     }
   };
@@ -123,8 +102,10 @@ export function DocumentDetailsPanel({
         onDeleteDocument={() => setDeleteDocumentOpen(true)}
         onEditFolder={() => setEditFolderOpen(true)}
         onDeleteFolder={() => setDeleteFolderOpen(true)}
-        onToggleComments={() => setShowCommentsSidebar(!showCommentsSidebar)}
-        onInitiateApproval={() => setInitiateApprovalOpen(true)}
+        onInitiateApproval={() => {
+          setSelectedVersionForApproval("");
+          setInitiateApprovalOpen(true);
+        }}
         onCreateSignatureRequest={() => setCreateSignatureRequestOpen(true)}
       />
 
@@ -137,6 +118,10 @@ export function DocumentDetailsPanel({
           orgId={orgId}
           currentUserId={currentUserId}
           onPreviewVersion={setPreviewVersion}
+          onInitiateApproval={(versionId) => {
+            setSelectedVersionForApproval(versionId);
+            setInitiateApprovalOpen(true);
+          }}
         />
       )}
 
@@ -148,15 +133,6 @@ export function DocumentDetailsPanel({
         <DocumentTypesSection
           selectedNode={selectedNode as TreeNode & { type: "document" }}
           orgId={orgId}
-        />
-      )}
-
-      {/* Approval Workflows - only for documents */}
-      {selectedNode.type === "document" && (
-        <ApprovalWorkflowsSection
-          selectedNode={selectedNode as TreeNode & { type: "document" }}
-          orgId={orgId}
-          onInitiateApproval={() => setInitiateApprovalOpen(true)}
         />
       )}
 
@@ -199,13 +175,18 @@ export function DocumentDetailsPanel({
       )}
 
       {/* Preview Dialog */}
-      {previewVersion && (
+      {previewVersion && selectedNode.type === "document" && (
         <DocumentPreviewDialog
           open={!!previewVersion}
           onOpenChange={(open) => !open && setPreviewVersion(null)}
           storageFileId={previewVersion.storageFileId}
           mimeType={previewVersion.mimeType}
           fileName={previewVersion.fileName}
+          versionId={previewVersion.versionId}
+          versionNumber={previewVersion.versionNumber}
+          orgId={orgId}
+          documentId={selectedNode.id}
+          documentName={selectedNode.name}
         />
       )}
 
@@ -263,6 +244,7 @@ export function DocumentDetailsPanel({
           organizationId={orgId as string}
           documentId={selectedNode.id}
           documentName={selectedNode.name}
+          defaultVersionId={selectedVersionForApproval}
         />
       )}
 
@@ -275,28 +257,6 @@ export function DocumentDetailsPanel({
           documentId={selectedNode.id}
           versions={versionsData?.versions || []}
         />
-      )}
-
-      {/* Comments Sidebar */}
-      {selectedNode.type === "document" && showCommentsSidebar && (
-        <div className="fixed right-0 top-0 h-full w-[400px] z-50 shadow-lg">
-          <CommentsSidebar
-            organizationId={orgId as string}
-            documentId={selectedNode.id}
-            documentName={selectedNode.name}
-            currentUserId={currentUserId}
-            currentMemberId={currentMemberId}
-            members={
-              membersData?.data.map((member) => ({
-                id: member.id,
-                name: `${member.user.firstName} ${member.user.lastName}`,
-                email: member.user.email,
-              })) || []
-            }
-            versions={versionsData?.versions || []}
-            onClose={() => setShowCommentsSidebar(false)}
-          />
-        </div>
       )}
     </div>
   );

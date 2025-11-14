@@ -1,16 +1,26 @@
 "use client";
 
 import { useState } from "react";
+
+import "react-pdf/dist/Page/AnnotationLayer.css";
+import "react-pdf/dist/Page/TextLayer.css";
 import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Document, Page, pdfjs } from "react-pdf";
+import { DocumentComment, PdfAnnotation } from "@/types/comment";
+import { PdfAnnotationLayer } from "./PdfAnnotationLayer";
+import { PdfTextSelector } from "./PdfTextSelector";
 
 // Configure PDF.js worker
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 interface PdfViewerClientProps {
   url: string;
+  comments?: DocumentComment[];
+  onAnnotationClick?: (commentId: string) => void;
+  onAnnotationCreate?: (annotation: Omit<PdfAnnotation, "color">) => void;
+  focusedCommentId?: string | null;
 }
 
 const PageManager = ({
@@ -52,25 +62,55 @@ const PageManager = ({
   );
 };
 
-export function PdfViewerClient({ url }: PdfViewerClientProps) {
+export function PdfViewerClient({
+  url,
+  comments = [],
+  onAnnotationClick,
+  onAnnotationCreate,
+  focusedCommentId,
+}: PdfViewerClientProps) {
   const [numPages, setNumPages] = useState<number>(0);
   const [pageNumber, setPageNumber] = useState<number>(1);
+  const [pageWidth, setPageWidth] = useState<number>(0);
+  const [pageHeight, setPageHeight] = useState<number>(0);
+  const [isPageLoading, setIsPageLoading] = useState<boolean>(true);
+
+  // Calculate rendered width (used consistently across all components)
+  const renderedWidth =
+    typeof window !== "undefined"
+      ? Math.min(window.innerWidth * 0.55, 700)
+      : 700;
+
+  // Calculate rendered height based on aspect ratio
+  const renderedHeight =
+    pageWidth > 0 && pageHeight > 0
+      ? (renderedWidth / pageWidth) * pageHeight
+      : 0;
 
   const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
     setNumPages(numPages);
     setPageNumber(1);
   };
 
+  const onPageLoadSuccess = (page: { getViewport: (options: { scale: number }) => { width: number; height: number } }) => {
+    const viewport = page.getViewport({ scale: 1 });
+    setPageWidth(viewport.width);
+    setPageHeight(viewport.height);
+    setIsPageLoading(false);
+  };
+
   const goToPrevPage = () => {
+    setIsPageLoading(true);
     setPageNumber((prev) => Math.max(prev - 1, 1));
   };
 
   const goToNextPage = () => {
+    setIsPageLoading(true);
     setPageNumber((prev) => Math.min(prev + 1, numPages));
   };
 
   return (
-    <div className="flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center gap-4 w-full">
       <PageManager
         numPages={numPages}
         pageNumber={pageNumber}
@@ -93,17 +133,40 @@ export function PdfViewerClient({ url }: PdfViewerClientProps) {
           </Alert>
         }
       >
-        <Page
-          pageNumber={pageNumber}
-          renderTextLayer={false}
-          renderAnnotationLayer={false}
-          className="border rounded-lg shadow-sm"
-          width={
-            typeof window !== "undefined"
-              ? Math.min(window.innerWidth * 0.85, 1200)
-              : 1200
-          }
-        />
+        <div className="relative inline-block max-w-full">
+          <Page
+            pageNumber={pageNumber}
+            renderTextLayer={true}
+            renderAnnotationLayer={false}
+            className="border rounded-lg shadow-sm"
+            width={renderedWidth}
+            onLoadSuccess={onPageLoadSuccess}
+          />
+
+          {/* Annotation Layer - only render when page is fully loaded */}
+          {!isPageLoading && renderedHeight > 0 && (
+            <>
+              <PdfAnnotationLayer
+                comments={comments}
+                currentPage={pageNumber}
+                pageWidth={renderedWidth}
+                pageHeight={renderedHeight}
+                onAnnotationClick={onAnnotationClick || (() => {})}
+                focusedCommentId={focusedCommentId}
+              />
+
+              {/* Text Selector */}
+              {onAnnotationCreate && (
+                <PdfTextSelector
+                  pageNumber={pageNumber}
+                  pageWidth={renderedWidth}
+                  pageHeight={renderedHeight}
+                  onAnnotationCreate={onAnnotationCreate}
+                />
+              )}
+            </>
+          )}
+        </div>
       </Document>
 
       <PageManager

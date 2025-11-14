@@ -27,6 +27,7 @@ export interface DocumentCommentAttributes {
   resolvedByMemberId: string | null;
   resolvedAt: Date | null;
   mentions: string[];
+  annotation: any | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -133,6 +134,12 @@ export class DocumentComment extends Model<DocumentCommentAttributes> {
     type: DataType.JSONB,
   })
   mentions!: string[];
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.JSONB,
+  })
+  annotation!: any | null;
 
   @CreatedAt
   @Column({ type: DataType.DATE })

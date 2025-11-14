@@ -8,6 +8,11 @@ import {
   Trash2,
   Loader2,
   ShieldCheck,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  MessageSquare,
 } from "lucide-react";
 import { CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "../../ui/CollapsibleCard";
@@ -28,11 +33,14 @@ import {
 import { format, formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { WorkflowsFeatureGate } from "@/components/workflows/WorkflowsFeatureGate";
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { useDeleteVersionMutation } from "@/hooks/api/documents/use-delete-version.mutation";
 import { useDocumentWorkflowsQuery } from "@/hooks/api/workflows/approvals/use-document-workflows.query";
+import { usePendingApprovalsQuery } from "@/hooks/api/workflows/approvals/use-pending-approvals.query";
 import { ApprovalStatusBadge } from "@/components/workflows/approvals/ApprovalStatusBadge";
+import { ApprovalWorkflowCard } from "@/components/workflows/approvals/ApprovalWorkflowCard";
 import { UploadVersionDialog } from "../documents/dialogs/UploadVersionDialog";
 import { ViewSignaturesDialog } from "./ViewSignaturesDialog";
 import { VersionApprovalSheet } from "./VersionApprovalSheet";
@@ -43,6 +51,7 @@ import { useOrganizationProduct } from "@/hooks/use-product";
 interface VersionHistorySectionProps extends DocumentSectionProps {
   currentUserId: string;
   onPreviewVersion: (preview: PreviewVersion) => void;
+  onInitiateApproval?: (versionId: string) => void;
 }
 
 export function VersionHistorySection({
@@ -50,6 +59,7 @@ export function VersionHistorySection({
   orgId,
   currentUserId,
   onPreviewVersion,
+  onInitiateApproval,
 }: VersionHistorySectionProps) {
   const [uploadVersionOpen, setUploadVersionOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{
@@ -64,6 +74,9 @@ export function VersionHistorySection({
     versionId: string;
     versionNumber: number;
   } | null>(null);
+  const [expandedApprovals, setExpandedApprovals] = useState<Set<string>>(
+    new Set()
+  );
 
   const hasProduct = useOrganizationProduct(orgId);
   const hasWorkflowsProduct = useMemo(
@@ -84,6 +97,11 @@ export function VersionHistorySection({
     enabled: selectedNode.type === "document" && hasWorkflowsProduct,
   });
 
+  const { data: pendingApprovalsData } = usePendingApprovalsQuery({
+    orgId,
+    enabled: hasWorkflowsProduct,
+  });
+
   // Create a map of versionId to workflow for quick lookup
   const versionWorkflowMap = useMemo(() => {
     if (!workflowsData) return new Map();
@@ -93,6 +111,30 @@ export function VersionHistorySection({
     });
     return map;
   }, [workflowsData]);
+
+  // Create a Set of workflow IDs that user can approve
+  const approvableWorkflowIds = useMemo(() => {
+    return new Set(pendingApprovalsData?.workflows?.map((w) => w.id) || []);
+  }, [pendingApprovalsData]);
+
+  // Helper function to get workflows for a specific version
+  const getVersionWorkflows = (versionId: string) => {
+    if (!workflowsData) return [];
+    return workflowsData.filter((w) => w.documentVersionId === versionId);
+  };
+
+  // Helper function to toggle approval section
+  const toggleApprovalSection = (versionId: string) => {
+    setExpandedApprovals((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(versionId)) {
+        newSet.delete(versionId);
+      } else {
+        newSet.add(versionId);
+      }
+      return newSet;
+    });
+  };
 
   const downloadMutation = useDownloadFileMutation();
 
@@ -237,6 +279,25 @@ export function VersionHistorySection({
                         </Button>
                       )}
 
+                      <OrganizationPermissionGuard permission="comments.view">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            onPreviewVersion({
+                              storageFileId: version.storageFile.id,
+                              mimeType: version.storageFile.mimeType,
+                              fileName: version.storageFile.originalName,
+                              versionId: version.id,
+                              versionNumber: version.versionNumber,
+                            })
+                          }
+                          title="Ver documento e comentários"
+                        >
+                          <MessageSquare className="h-4 w-4" />
+                        </Button>
+                      </OrganizationPermissionGuard>
+
                       <Button
                         size="sm"
                         variant="outline"
@@ -245,6 +306,8 @@ export function VersionHistorySection({
                             storageFileId: version.storageFile.id,
                             mimeType: version.storageFile.mimeType,
                             fileName: version.storageFile.originalName,
+                            versionId: version.id,
+                            versionNumber: version.versionNumber,
                           })
                         }
                       >
@@ -330,6 +393,85 @@ export function VersionHistorySection({
                         {version.uploadNotes}
                       </p>
                     </div>
+                  )}
+
+                  {/* Approval Workflows Section */}
+                  {hasWorkflowsProduct && (
+                    <WorkflowsFeatureGate orgId={orgId}>
+                      <OrganizationPermissionGuard permission="workflows.read">
+                        <div className="pt-3 border-t mt-3">
+                          <button
+                            onClick={() => toggleApprovalSection(version.id)}
+                            className="flex items-center justify-between w-full text-sm font-medium hover:text-primary transition-colors"
+                          >
+                            <div className="flex items-center gap-2">
+                              {expandedApprovals.has(version.id) ? (
+                                <ChevronDown className="h-4 w-4" />
+                              ) : (
+                                <ChevronRight className="h-4 w-4" />
+                              )}
+                              <CheckCircle2 className="h-4 w-4" />
+                              <span>Aprovações</span>
+                              {getVersionWorkflows(version.id).length > 0 && (
+                                <Badge variant="secondary" className="text-xs">
+                                  {getVersionWorkflows(version.id).length}
+                                </Badge>
+                              )}
+                            </div>
+                            <OrganizationPermissionGuard permission="workflows.create">
+                              <Button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onInitiateApproval?.(version.id);
+                                }}
+                                size="sm"
+                                variant="ghost"
+                                className="gap-1 h-7 text-xs"
+                              >
+                                <Plus className="h-3 w-3" />
+                                Iniciar
+                              </Button>
+                            </OrganizationPermissionGuard>
+                          </button>
+
+                          {expandedApprovals.has(version.id) && (
+                            <div className="mt-3 space-y-2">
+                              {getVersionWorkflows(version.id).length === 0 ? (
+                                <div className="text-sm text-muted-foreground bg-muted/50 rounded-md p-3 flex items-center justify-between">
+                                  <span>Sem aprovações iniciadas</span>
+                                  <OrganizationPermissionGuard permission="workflows.create">
+                                    <Button
+                                      onClick={() =>
+                                        onInitiateApproval?.(version.id)
+                                      }
+                                      size="sm"
+                                      variant="outline"
+                                      className="gap-1 h-8"
+                                    >
+                                      <Plus className="h-3 w-3" />
+                                      Iniciar Aprovação
+                                    </Button>
+                                  </OrganizationPermissionGuard>
+                                </div>
+                              ) : (
+                                getVersionWorkflows(version.id).map(
+                                  (workflow) => (
+                                    <ApprovalWorkflowCard
+                                      key={workflow.id}
+                                      workflow={workflow}
+                                      orgId={orgId}
+                                      showApprovalActions={approvableWorkflowIds.has(
+                                        workflow.id
+                                      )}
+                                    />
+                                  )
+                                )
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </OrganizationPermissionGuard>
+                    </WorkflowsFeatureGate>
                   )}
                 </div>
               ))}
