@@ -20,10 +20,10 @@ import { DocumentTypesSection } from "./DocumentTypesSection";
 import { ApprovalWorkflowsSection } from "./ApprovalWorkflowsSection";
 import { SignatureSection } from "./SignatureSection";
 import { ImportantDatesSection } from "./ImportantDatesSection";
-import { VersionHistorySection } from "./VersionHistorySection";
 import { MetadataSection } from "./MetadataSection";
 import { FolderContentSection } from "./FolderContentSection";
 import { PreviewVersion } from "./types";
+import { VersionHistorySection } from "./VersionHistorySection";
 
 interface DocumentDetailsPanelProps {
   selectedNode: TreeNode | null;
@@ -130,6 +130,16 @@ export function DocumentDetailsPanel({
 
       <Separator />
 
+      {/* Version History - only for documents */}
+      {selectedNode.type === "document" && (
+        <VersionHistorySection
+          selectedNode={selectedNode as TreeNode & { type: "document" }}
+          orgId={orgId}
+          currentUserId={currentUserId}
+          onPreviewVersion={setPreviewVersion}
+        />
+      )}
+
       {/* Departments */}
       <DepartmentsSection selectedNode={selectedNode} orgId={orgId} />
 
@@ -174,16 +184,6 @@ export function DocumentDetailsPanel({
         <ImportantDatesSection
           selectedNode={selectedNode as TreeNode & { type: "document" }}
           orgId={orgId}
-        />
-      )}
-
-      {/* Version History - only for documents */}
-      {selectedNode.type === "document" && (
-        <VersionHistorySection
-          selectedNode={selectedNode as TreeNode & { type: "document" }}
-          orgId={orgId}
-          currentUserId={currentUserId}
-          onPreviewVersion={setPreviewVersion}
         />
       )}
 

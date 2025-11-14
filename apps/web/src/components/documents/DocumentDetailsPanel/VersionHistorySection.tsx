@@ -25,7 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
@@ -314,7 +314,12 @@ export function VersionHistorySection({
                       {formatDistanceToNow(new Date(version.createdAt), {
                         addSuffix: true,
                         locale: ptBR,
-                      })}
+                      })}{" "}
+                      -{" "}
+                      {format(
+                        new Date(version.createdAt),
+                        "dd/MM/yyyy HH:mm:ss"
+                      )}
                     </p>
                   </div>
 
