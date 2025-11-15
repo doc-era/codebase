@@ -1,0 +1,29 @@
+LEMBRETE: DOCUMENTO PENDENTE DE ASSINATURA
+
+Olá {{signerName}},
+
+Este é um lembrete de que você ainda tem um documento pendente de assinatura: "{{documentName}}" da organização {{organizationName}}.
+
+A solicitação foi feita por {{requesterName}}.
+
+{{#if message}}
+Mensagem do solicitante:
+{{message}}
+
+{{/if}}
+PROCESSO SEGURO DE ASSINATURA:
+1. Acesse o link abaixo
+2. Solicite um código de acesso que será enviado para este email
+3. Insira o código para visualizar o documento
+4. Confirme sua identidade com CPF e assine
+
+LINK PARA ASSINAR:
+{{{signLink}}}
+
+---
+
+Este é um lembrete automático. Você receberá um novo lembrete diariamente até que o documento seja assinado ou a solicitação seja cancelada.
+
+Este é um email automático, por favor não responda a esta mensagem.
+© 2025 Doc Era. Todos os direitos reservados.
+

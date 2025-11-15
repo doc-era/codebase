@@ -1,0 +1,205 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { Op } from 'sequelize';
+import { startOfDay, endOfDay } from 'date-fns';
+import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
+import {
+  SignatureRequest,
+  SignatureRequestStatus,
+} from '../../../../../database/models/signature-request.model';
+import { SignatureReminderSent } from '../../../../../database/models/signature-reminder-sent.model';
+import Document from '../../../../../database/models/document.model';
+import Organization from '../../../../../database/models/organization.model';
+import User from '../../../../../database/models/user.model';
+import { ConfigService } from '@nestjs/config';
+import { SignerStatus } from '../../../../../database/models/signature-request-signer.model';
+import { SignatureReminderEmailUseCase } from '../../../../email/emails/signatureReminder.useCase';
+
+@Injectable()
+export class SendSignatureRemindersTask {
+  private readonly logger = new Logger(SendSignatureRemindersTask.name);
+
+  constructor(
+    @InjectModel(SignatureRequestSigner)
+    private readonly signatureRequestSignerModel: typeof SignatureRequestSigner,
+    @InjectModel(SignatureRequest)
+    private readonly signatureRequestModel: typeof SignatureRequest,
+    @InjectModel(SignatureReminderSent)
+    private readonly signatureReminderSentModel: typeof SignatureReminderSent,
+    @InjectModel(Document)
+    private readonly documentModel: typeof Document,
+    @InjectModel(Organization)
+    private readonly organizationModel: typeof Organization,
+    private readonly configService: ConfigService,
+    private readonly signatureReminderEmailUseCase: SignatureReminderEmailUseCase,
+  ) {}
+
+  async handleCron() {
+    this.logger.log('Starting signature reminders task');
+
+    const today = startOfDay(new Date());
+    const endOfToday = endOfDay(new Date());
+
+    try {
+      // Find all pending signers with active signature requests
+      const pendingSigners = await this.signatureRequestSignerModel.findAll({
+        where: {
+          status: SignerStatus.PENDING,
+        },
+        include: [
+          {
+            model: SignatureRequest,
+            as: 'signatureRequest',
+            required: true,
+            where: {
+              status: {
+                [Op.notIn]: [
+                  SignatureRequestStatus.CANCELLED,
+                  SignatureRequestStatus.EXPIRED,
+                ],
+              },
+              [Op.or]: [
+                { expiresAt: null },
+                { expiresAt: { [Op.gt]: new Date() } },
+              ],
+            },
+            include: [
+              {
+                model: Document,
+                as: 'document',
+                required: true,
+                include: [
+                  {
+                    model: Organization,
+                    as: 'organization',
+                    required: true,
+                    attributes: ['id', 'name'],
+                  },
+                ],
+              },
+              {
+                model: User,
+                as: 'requestedBy',
+                required: false,
+                attributes: ['id', 'email', 'firstName', 'lastName'],
+              },
+            ],
+          },
+        ],
+      });
+
+      this.logger.debug(`Found ${pendingSigners.length} pending signers`);
+
+      let totalSent = 0;
+      let totalSkipped = 0;
+      let totalFailed = 0;
+
+      // Process each pending signer
+      for (const signer of pendingSigners) {
+        try {
+          const signatureRequest = signer.signatureRequest;
+
+          if (!signatureRequest) {
+            this.logger.warn(
+              `Signature request not found for signer ${signer.id}`,
+            );
+            continue;
+          }
+
+          // Check if reminder was already sent today
+          const alreadySent = await this.signatureReminderSentModel.findOne({
+            where: {
+              signatureRequestSignerId: signer.id,
+              sentAt: {
+                [Op.gte]: today,
+                [Op.lte]: endOfToday,
+              },
+            },
+          });
+
+          if (alreadySent) {
+            totalSkipped++;
+            this.logger.debug(
+              `Skipped reminder for signer ${signer.id} (already sent today)`,
+            );
+            continue;
+          }
+
+          // Send reminder email
+          await this.sendReminderEmail(signer, signatureRequest);
+
+          // Record that reminder was sent
+          await this.signatureReminderSentModel.create({
+            signatureRequestSignerId: signer.id,
+            sentAt: new Date(),
+          });
+
+          totalSent++;
+          this.logger.debug(`Sent reminder to signer ${signer.id}`);
+        } catch (error) {
+          this.logger.error(
+            `Error processing signer ${signer.id}: ${error.message}`,
+            error.stack,
+          );
+          totalFailed++;
+        }
+      }
+
+      this.logger.log(
+        `Signature reminders task completed: ${totalSent} sent, ${totalSkipped} skipped, ${totalFailed} failed`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Error in signature reminders task: ${error.message}`,
+        error.stack,
+      );
+      throw error;
+    }
+  }
+
+  private async sendReminderEmail(
+    signer: SignatureRequestSigner,
+    signatureRequest: SignatureRequest,
+  ): Promise<void> {
+    const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
+    const document = signatureRequest.document;
+    const organization = document.organization;
+    const requestedBy = signatureRequest.requestedBy;
+
+    // Build signer name
+    const signerName = signer.name || signer.email;
+
+    // Build requester name
+    const requesterName = requestedBy
+      ? [requestedBy.firstName, requestedBy.lastName]
+          .filter(Boolean)
+          .join(' ') || requestedBy.email
+      : 'Sistema';
+
+    // Build organization name
+    const organizationName = organization?.name || 'Organização';
+
+    // Build sign link based on whether signer is external or internal
+    let signLink: string;
+    if (signer.isExternal && signer.accessToken) {
+      signLink = `${frontendUrl}/sign/${signer.accessToken}`;
+    } else {
+      signLink = `${frontendUrl}/dashboard/${signatureRequest.organizationId}/documents?itemId=${signatureRequest.documentId}&itemType=document`;
+    }
+
+    const subject = `Lembrete: Documento pendente de assinatura - ${document.name}`;
+
+    await this.signatureReminderEmailUseCase.execute({
+      to: signer.email,
+      subject,
+      data: {
+        signerName,
+        requesterName,
+        organizationName,
+        documentName: document.name,
+        message: signatureRequest.message || undefined,
+        signLink,
+      },
+    });
+  }
+}

@@ -15,6 +15,7 @@ import { InternalSignedDocumentReadyEmailUseCase } from './emails/internalSigned
 import { ExternalSignedDocumentReadyEmailUseCase } from './emails/externalSignedDocumentReady.useCase';
 import { DownloadAccessCodeEmailUseCase } from './emails/downloadAccessCode.useCase';
 import { DateNotificationEmailUseCase } from './emails/dateNotification.useCase';
+import { SignatureReminderEmailUseCase } from './emails/signatureReminder.useCase';
 import { MailerModule } from '@nestjs-modules/mailer';
 
 @Module({
@@ -71,6 +72,7 @@ import { MailerModule } from '@nestjs-modules/mailer';
     ExternalSignedDocumentReadyEmailUseCase,
     DownloadAccessCodeEmailUseCase,
     DateNotificationEmailUseCase,
+    SignatureReminderEmailUseCase,
   ],
   exports: [
     EmailVerificationEmailUseCase,
@@ -83,6 +85,7 @@ import { MailerModule } from '@nestjs-modules/mailer';
     ExternalSignedDocumentReadyEmailUseCase,
     DownloadAccessCodeEmailUseCase,
     DateNotificationEmailUseCase,
+    SignatureReminderEmailUseCase,
   ],
 })
 export class EmailModule {}

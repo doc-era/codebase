@@ -7,15 +7,18 @@ import { CronAuthGuard } from './guards/cron-auth.guard';
 import { TriggerReportStoragePublisher } from './publishers/trigger-report-storage.publisher';
 import { TriggerSendDateNotificationsPublisher } from './publishers/trigger-send-date-notifications.publisher';
 import { TriggerCleanupTrashPublisher } from './publishers/trigger-cleanup-trash.publisher';
+import { TriggerSendSignatureRemindersPublisher } from './publishers/trigger-send-signature-reminders.publisher';
 
 // Consumers
 import { ReportStorageConsumer } from './consumers/report-storage.consumer';
 import { SendDateNotificationsConsumer } from './consumers/send-date-notifications.consumer';
 import { CleanupTrashConsumer } from './consumers/cleanup-trash.consumer';
+import { SendSignatureRemindersConsumer } from './consumers/send-signature-reminders.consumer';
 
 // Jobs and Tasks from other modules
 import { SendDateNotificationsTask } from '../organizations/modules/documents/tasks/send-date-notifications.task';
 import { CleanupTrashTask } from '../organizations/modules/documents/tasks/cleanup-trash.task';
+import { SendSignatureRemindersTask } from '../organizations/modules/document-signer/tasks/send-signature-reminders.task';
 
 // Import required modules
 import { StorageModule } from '../storage/storage.module';
@@ -37,6 +40,9 @@ import DocumentVersion from '../../database/models/document-version.model';
 import Organization from '../../database/models/organization.model';
 import OrganizationMember from '../../database/models/organization-member.model';
 import StorageFile from '../../database/models/storage-file.model';
+import { SignatureRequest } from '../../database/models/signature-request.model';
+import { SignatureRequestSigner } from '../../database/models/signature-request-signer.model';
+import { SignatureReminderSent } from '../../database/models/signature-reminder-sent.model';
 
 @Module({
   imports: [
@@ -53,6 +59,9 @@ import StorageFile from '../../database/models/storage-file.model';
       Organization,
       OrganizationMember,
       StorageFile,
+      SignatureRequest,
+      SignatureRequestSigner,
+      SignatureReminderSent,
     ]),
   ],
   controllers: [ScheduledJobsController],
@@ -64,15 +73,18 @@ import StorageFile from '../../database/models/storage-file.model';
     TriggerReportStoragePublisher,
     TriggerSendDateNotificationsPublisher,
     TriggerCleanupTrashPublisher,
+    TriggerSendSignatureRemindersPublisher,
 
     // Consumers
     ReportStorageConsumer,
     SendDateNotificationsConsumer,
     CleanupTrashConsumer,
+    SendSignatureRemindersConsumer,
 
     // Jobs/Tasks
     SendDateNotificationsTask,
     CleanupTrashTask,
+    SendSignatureRemindersTask,
 
     // Use Cases
     GetMembersWithDocumentAccessUseCase,

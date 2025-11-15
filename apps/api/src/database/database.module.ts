@@ -59,6 +59,7 @@ import SignatureRequestDecryptedFile from './models/signature-request-decrypted-
 import DocumentDateNotificationSent from './models/document-date-notification-sent.model';
 import SignatureBatch from './models/signature-batch.model';
 import BiometricVerification from './models/biometric-verification.model';
+import SignatureReminderSent from './models/signature-reminder-sent.model';
 
 @Module({
   imports: [
@@ -153,6 +154,7 @@ import BiometricVerification from './models/biometric-verification.model';
             DocumentDateNotificationSent,
             SignatureBatch,
             BiometricVerification,
+            SignatureReminderSent,
           ],
           synchronize: true,
         };

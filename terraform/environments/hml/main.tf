@@ -583,6 +583,11 @@ module "eventbridge_cron" {
       description = "Trigger cleanup trash job"
       job_path    = "/scheduled-jobs/cleanup-trash"
     }
+    send-signature-reminders = {
+      schedule    = "cron(0 4 * * ? *)" # Daily at 4 AM UTC
+      description = "Trigger send signature reminders job"
+      job_path    = "/scheduled-jobs/send-signature-reminders"
+    }
   }
 
   depends_on = [module.lambda_cron_invoker]

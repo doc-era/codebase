@@ -4,6 +4,7 @@ import { CronAuthGuard } from './guards/cron-auth.guard';
 import { TriggerReportStoragePublisher } from './publishers/trigger-report-storage.publisher';
 import { TriggerSendDateNotificationsPublisher } from './publishers/trigger-send-date-notifications.publisher';
 import { TriggerCleanupTrashPublisher } from './publishers/trigger-cleanup-trash.publisher';
+import { TriggerSendSignatureRemindersPublisher } from './publishers/trigger-send-signature-reminders.publisher';
 
 @ApiTags('Scheduled Jobs')
 @Controller('scheduled-jobs')
@@ -18,6 +19,7 @@ export class ScheduledJobsController {
     private readonly triggerReportStoragePublisher: TriggerReportStoragePublisher,
     private readonly triggerSendDateNotificationsPublisher: TriggerSendDateNotificationsPublisher,
     private readonly triggerCleanupTrashPublisher: TriggerCleanupTrashPublisher,
+    private readonly triggerSendSignatureRemindersPublisher: TriggerSendSignatureRemindersPublisher,
   ) {}
 
   @Post('report-storage')
@@ -115,6 +117,39 @@ export class ScheduledJobsController {
     return {
       success: true,
       job: 'cleanup-trash',
+      queued: true,
+    };
+  }
+
+  @Post('send-signature-reminders')
+  @ApiOperation({
+    summary: 'Trigger send signature reminders job',
+    description:
+      'Queues the send signature reminders job to be executed asynchronously via RabbitMQ',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Job successfully queued',
+    schema: {
+      example: {
+        success: true,
+        job: 'send-signature-reminders',
+        queued: true,
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Invalid or missing cron secret',
+  })
+  async triggerSendSignatureReminders() {
+    await this.triggerSendSignatureRemindersPublisher.execute({
+      triggeredBy: 'eventbridge',
+    });
+
+    return {
+      success: true,
+      job: 'send-signature-reminders',
       queued: true,
     };
   }
