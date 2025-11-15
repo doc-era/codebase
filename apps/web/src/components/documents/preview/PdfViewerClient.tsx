@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
@@ -22,6 +22,7 @@ interface PdfViewerClientProps {
   onAnnotationCreate?: (annotation: Omit<PdfAnnotation, "color">) => void;
   focusedCommentId?: string | null;
   onPageChange?: (page: number) => void;
+  onReady?: (goToPage: (page: number) => void) => void;
 }
 
 const PageManager = ({
@@ -70,12 +71,36 @@ export function PdfViewerClient({
   onAnnotationCreate,
   focusedCommentId,
   onPageChange,
+  onReady,
 }: PdfViewerClientProps) {
   const [numPages, setNumPages] = useState<number>(0);
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [pageWidth, setPageWidth] = useState<number>(0);
   const [pageHeight, setPageHeight] = useState<number>(0);
   const [isPageLoading, setIsPageLoading] = useState<boolean>(true);
+
+  // Function to navigate to a specific page
+  const goToPage = useCallback((page: number) => {
+    if (page >= 1 && page <= numPages) {
+      // Only reload if navigating to a different page
+      if (page !== pageNumber) {
+        setIsPageLoading(true);
+        setPageNumber(page);
+        onPageChange?.(page);
+      }
+      // If already on the page, just notify without reloading
+      else {
+        onPageChange?.(page);
+      }
+    }
+  }, [numPages, pageNumber, onPageChange]);
+
+  // Expose goToPage function when component is ready
+  useEffect(() => {
+    if (numPages > 0 && onReady) {
+      onReady(goToPage);
+    }
+  }, [numPages, goToPage, onReady]);
 
   // Calculate rendered width (used consistently across all components)
   const renderedWidth =

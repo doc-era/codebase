@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Download, Eye, Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -55,6 +55,7 @@ export function DocumentPreviewDialog({
     "color"
   > | null>(null);
   const [currentPdfPage, setCurrentPdfPage] = useState<number>(1);
+  const goToPageRef = useRef<((page: number) => void) | null>(null);
 
   const { data, isLoading, isError } = useGetSignedUrl({
     storageFileId,
@@ -113,12 +114,19 @@ export function DocumentPreviewDialog({
     }
   }, [membersData, currentUserId]);
 
-  // Handle annotation click from PDF
+  // Handle annotation click from sidebar or PDF
   const handleAnnotationClick = useCallback((commentId: string) => {
     setFocusedCommentId(commentId);
+    
+    // Find the comment and navigate to its page
+    const comment = commentsData?.comments.find((c) => c.id === commentId);
+    if (comment?.annotation?.page && goToPageRef.current) {
+      goToPageRef.current(comment.annotation.page);
+    }
+    
     // Clear focus after a delay
     setTimeout(() => setFocusedCommentId(null), 2000);
-  }, []);
+  }, [commentsData]);
 
   // Handle annotation creation from PDF
   const handleAnnotationCreate = useCallback(
@@ -129,6 +137,11 @@ export function DocumentPreviewDialog({
     },
     []
   );
+
+  // Handle PDF ready - store the goToPage function
+  const handlePdfReady = useCallback((goToPage: (page: number) => void) => {
+    goToPageRef.current = goToPage;
+  }, []);
 
   const isPdf = mimeType === "application/pdf";
   const isImage = mimeType.startsWith("image/");
@@ -213,6 +226,7 @@ export function DocumentPreviewDialog({
                     onPageChange={
                       hasCommentsFeature ? setCurrentPdfPage : undefined
                     }
+                    onReady={hasCommentsFeature ? handlePdfReady : undefined}
                   />
                 )}
 

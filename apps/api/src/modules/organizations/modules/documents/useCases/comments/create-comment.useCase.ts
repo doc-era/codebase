@@ -34,6 +34,7 @@ type Response = {
   isResolved: boolean;
   mentions: string[];
   annotation: any | null;
+  commentNumber: number | null;
   author: {
     id: string;
     name: string;
@@ -150,6 +151,28 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
       }
     }
 
+    // Generate comment number for root comments only (not replies)
+    let commentNumber: number | null = null;
+    if (!parentCommentId) {
+      const maxCommentResult = await this.documentCommentModel.findOne({
+        attributes: [
+          [
+            this.sequelize.fn('MAX', this.sequelize.col('comment_number')),
+            'maxNumber',
+          ],
+        ],
+        where: {
+          documentId,
+          parentCommentId: null,
+        },
+        raw: true,
+        transaction,
+      });
+
+      const maxNumber = (maxCommentResult as any)?.maxNumber || 0;
+      commentNumber = maxNumber + 1;
+    }
+
     // Create comment
     const comment = await this.documentCommentModel.create(
       {
@@ -160,6 +183,7 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
         parentCommentId: parentCommentId || null,
         mentions,
         annotation: annotation || null,
+        commentNumber,
         isResolved: false,
       },
       { transaction },
@@ -207,6 +231,7 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
       isResolved: comment.isResolved,
       mentions: comment.mentions,
       annotation: comment.annotation,
+      commentNumber: comment.commentNumber,
       author: {
         id: comment.author.id,
         name: authorName,

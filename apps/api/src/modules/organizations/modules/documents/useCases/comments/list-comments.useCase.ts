@@ -29,6 +29,7 @@ type CommentResponse = {
   resolvedAt: string | null;
   mentions: string[];
   annotation: any | null;
+  commentNumber: number | null;
   author: {
     id: string;
     name: string;
@@ -161,6 +162,7 @@ export class ListCommentsUseCase implements IUseCase<Params, Response> {
       resolvedAt: comment.resolvedAt ? comment.resolvedAt.toISOString() : null,
       mentions: comment.mentions,
       annotation: comment.annotation,
+      commentNumber: comment.commentNumber,
       author: {
         id: comment.author.id,
         name: `${comment.author.user.firstName} ${comment.author.user.lastName}`,

@@ -20,6 +20,7 @@ export interface DocumentComment {
   resolvedAt: string | null;
   mentions: string[];
   annotation?: PdfAnnotation | null;
+  commentNumber?: number | null;
   author: {
     id: string;
     name: string;
