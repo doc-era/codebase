@@ -30,6 +30,8 @@ import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certif
 import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
 import { SignedDocumentGeneratedPublisher } from '../events/signedDocumentGenerated.publisher';
 import User from '../../../../../database/models/user.model';
+import OrganizationMember from '../../../../../database/models/organization-member.model';
+import BiometricVerification from '../../../../../database/models/biometric-verification.model';
 import { Sequelize } from 'sequelize-typescript';
 import { ReportDocumentSignedToStripeUseCase } from '../../stripe/useCases/reportDocumentSignedToStripe.useCase';
 import { PadesLtvService } from '../services/pades-ltv.service';
@@ -139,7 +141,32 @@ export class GenerateSignedDocumentUseCase
             {
               model: User,
               as: 'user',
-              attributes: ['email'],
+              attributes: ['id', 'email'],
+              required: false,
+              include: [
+                {
+                  model: OrganizationMember,
+                  as: 'organizationMembers',
+                  required: false,
+                  where: this.sequelize.where(
+                    this.sequelize.col(
+                      'signers->user->organizationMembers.organization_id',
+                    ),
+                    this.sequelize.col('SignatureRequest.organization_id'),
+                  ),
+                  include: [
+                    {
+                      model: BiometricVerification,
+                      as: 'biometricVerification',
+                      required: false,
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              model: BiometricVerification,
+              as: 'biometricVerification',
               required: false,
             },
           ],
@@ -228,29 +255,56 @@ export class GenerateSignedDocumentUseCase
     // 4. Prepare signature information
     const signatureInfos: SignatureInfo[] = signatureRequest.signers
       .filter((signer) => signer.signature)
-      .map((signer) => ({
-        name: signer.name,
-        email: signer.email,
-        signedAt: signer.signature!.createdAt,
-        authenticationMethod: signer.signature!.authenticationMethod,
-        additionalInfo: {
-          signerId: signer.id,
-          userId: signer.signature!.userId,
-          ipAddress: signer.signature!.ipAddress,
-          userAgent: signer.signature!.userAgent,
-          geolocation: signer.signature!.geolocation,
-          signatureMetadata: signer.signature!.metadata,
-        },
-        position: signer.signaturePageNumber
-          ? {
-              page: signer.signaturePageNumber,
-              x: Number(signer.signaturePositionX!),
-              y: Number(signer.signaturePositionY!),
-              width: Number(signer.signatureWidth || 200),
-              height: Number(signer.signatureHeight || 80),
-            }
-          : undefined,
-      }));
+      .map((signer) => {
+        // Determine biometric source: external signer OR internal user's org member
+        // Get biometric data from the included relations
+        let biometricData = null;
+        if (signer.biometricVerification) {
+          // External signer: use SignatureRequestSigner.biometricVerification
+          biometricData = signer.biometricVerification;
+        } else if (
+          signer.user?.organizationMembers?.[0]?.biometricVerification
+        ) {
+          // Internal user: use OrganizationMember.biometricVerification
+          biometricData =
+            signer.user.organizationMembers[0].biometricVerification;
+        }
+
+        return {
+          name: signer.name,
+          email: signer.email,
+          signedAt: signer.signature!.createdAt,
+          authenticationMethod: signer.signature!.authenticationMethod,
+          additionalInfo: {
+            signerId: signer.id,
+            userId: signer.signature!.userId,
+            ipAddress: signer.signature!.ipAddress,
+            userAgent: signer.signature!.userAgent,
+            geolocation: signer.signature!.geolocation,
+            signatureMetadata: signer.signature!.metadata,
+            biometricVerification: biometricData
+              ? {
+                  similarityScore: biometricData.similarityScore,
+                  confidenceScore: biometricData.confidenceScore,
+                  isMatch: biometricData.isMatch,
+                  verificationStatus: biometricData.verificationStatus,
+                  createdAt: biometricData.createdAt,
+                  ipAddress: biometricData.ipAddress,
+                  userAgent: biometricData.userAgent,
+                }
+              : null,
+          },
+          position: signer.signaturePageNumber
+            ? {
+                page: signer.signaturePageNumber,
+                x: Number(signer.signaturePositionX!),
+                y: Number(signer.signaturePositionY!),
+                width: Number(signer.signatureWidth || 200),
+                height: Number(signer.signatureHeight || 80),
+              }
+            : undefined,
+        };
+      });
 
     this.logger.debug(
       `Adding ${signatureInfos.length} signatures to PDF document`,

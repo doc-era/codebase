@@ -183,6 +183,11 @@ export function CommentItem({
 
         <div className="flex-1 space-y-1">
           <div className="flex items-center gap-2">
+            {comment.commentNumber && (
+              <Badge variant="outline" className="text-xs font-mono">
+                #{comment.commentNumber}
+              </Badge>
+            )}
             <span className="font-medium text-sm">{comment.author.name}</span>
             <span className="text-xs text-muted-foreground">
               {formatDistanceToNow(new Date(comment.createdAt), {
@@ -208,6 +213,7 @@ export function CommentItem({
                 <FileText className="h-4 w-4 text-primary mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-muted-foreground mb-1">
+                    {comment.commentNumber ? `#${comment.commentNumber} - ` : ""}
                     Anotação na página {comment.annotation.page}
                   </p>
                   <p className="text-sm italic line-clamp-2">

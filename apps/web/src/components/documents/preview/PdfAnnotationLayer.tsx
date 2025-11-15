@@ -75,6 +75,7 @@ export function PdfAnnotationLayer({
                     <TooltipContent>
                       <div className="max-w-xs">
                         <p className="font-semibold text-xs mb-1">
+                          {comment.commentNumber && `#${comment.commentNumber} - `}
                           {comment.author.name}
                         </p>
                         {comment.annotation && (
@@ -105,7 +106,7 @@ export function PdfAnnotationLayer({
                 }}
                 onClick={() => onAnnotationClick(comment.id)}
               >
-                {index + 1}
+                {comment.commentNumber || index + 1}
               </Badge>
             )}
           </div>

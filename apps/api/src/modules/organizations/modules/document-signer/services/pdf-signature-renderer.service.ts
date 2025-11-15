@@ -427,7 +427,7 @@ export class PdfSignatureRendererService {
       const signature = options.signatures[i];
 
       // Check if we need a new page
-      if (currentY < 150) {
+      if (currentY < 200) {
         page = pdfDoc.addPage();
         currentY = height - margin;
       }
@@ -435,9 +435,9 @@ export class PdfSignatureRendererService {
       // Signer box background
       page.drawRectangle({
         x: margin,
-        y: currentY - 75,
+        y: currentY - 145,
         width: width - 2 * margin,
-        height: 80,
+        height: 150,
         color: veryLightGray,
         borderColor: lightGray,
         borderWidth: 0.5,
@@ -488,7 +488,8 @@ export class PdfSignatureRendererService {
 
       // IP Address
       const ipAddress =
-        (signature.additionalInfo?.ipAddress as string) || 'Não disponível';
+        ((signature.additionalInfo?.biometricVerification as any)
+          ?.ipAddress as string) || 'Não disponível';
       page.drawText(`IP: ${ipAddress}`, {
         x: margin + 10,
         y: currentY,
@@ -508,7 +509,66 @@ export class PdfSignatureRendererService {
         font: font,
         color: darkGray,
       });
-      currentY -= 25; // Extra spacing between signers
+      currentY -= lineHeight;
+
+      // Add biometric verification info if available
+      const biometricData = signature.additionalInfo
+        ?.biometricVerification as any;
+      if (biometricData) {
+        page.drawText(
+          `Verificação Biométrica: ${biometricData.verificationStatus === 'completed' ? 'Aprovada' : biometricData.verificationStatus}`,
+          {
+            x: margin + 10,
+            y: currentY,
+            size: 10,
+            font: fontBold,
+            color: darkGray,
+          },
+        );
+        currentY -= lineHeight;
+
+        if (biometricData.similarityScore !== null) {
+          page.drawText(
+            `  Score de Similaridade: ${Number(biometricData.similarityScore).toFixed(2)}%`,
+            {
+              x: margin + 10,
+              y: currentY,
+              size: 9,
+              font: font,
+              color: darkGray,
+            },
+          );
+          currentY -= lineHeight;
+        }
+
+        if (biometricData.confidenceScore !== null) {
+          page.drawText(
+            `  Confiança: ${Number(biometricData.confidenceScore).toFixed(2)}%`,
+            {
+              x: margin + 10,
+              y: currentY,
+              size: 9,
+              font: font,
+              color: darkGray,
+            },
+          );
+          currentY -= lineHeight;
+        }
+
+        const verificationDate = this.formatDate(
+          new Date(biometricData.createdAt),
+        );
+        page.drawText(`  Data da Verificação: ${verificationDate}`, {
+          x: margin + 10,
+          y: currentY,
+          size: 9,
+          font: font,
+          color: darkGray,
+        });
+        currentY -= lineHeight;
+      }
+
+      currentY -= 10; // Extra spacing between signers
     }
 
     currentY -= 10;

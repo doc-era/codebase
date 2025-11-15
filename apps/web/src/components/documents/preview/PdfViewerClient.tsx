@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
@@ -21,6 +21,8 @@ interface PdfViewerClientProps {
   onAnnotationClick?: (commentId: string) => void;
   onAnnotationCreate?: (annotation: Omit<PdfAnnotation, "color">) => void;
   focusedCommentId?: string | null;
+  onPageChange?: (page: number) => void;
+  onReady?: (goToPage: (page: number) => void) => void;
 }
 
 const PageManager = ({
@@ -68,6 +70,8 @@ export function PdfViewerClient({
   onAnnotationClick,
   onAnnotationCreate,
   focusedCommentId,
+  onPageChange,
+  onReady,
 }: PdfViewerClientProps) {
   const [numPages, setNumPages] = useState<number>(0);
   const [pageNumber, setPageNumber] = useState<number>(1);
@@ -75,10 +79,33 @@ export function PdfViewerClient({
   const [pageHeight, setPageHeight] = useState<number>(0);
   const [isPageLoading, setIsPageLoading] = useState<boolean>(true);
 
+  // Function to navigate to a specific page
+  const goToPage = useCallback((page: number) => {
+    if (page >= 1 && page <= numPages) {
+      // Only reload if navigating to a different page
+      if (page !== pageNumber) {
+        setIsPageLoading(true);
+        setPageNumber(page);
+        onPageChange?.(page);
+      }
+      // If already on the page, just notify without reloading
+      else {
+        onPageChange?.(page);
+      }
+    }
+  }, [numPages, pageNumber, onPageChange]);
+
+  // Expose goToPage function when component is ready
+  useEffect(() => {
+    if (numPages > 0 && onReady) {
+      onReady(goToPage);
+    }
+  }, [numPages, goToPage, onReady]);
+
   // Calculate rendered width (used consistently across all components)
   const renderedWidth =
     typeof window !== "undefined"
-      ? Math.min(window.innerWidth * 0.55, 700)
+      ? Math.min(window.innerWidth * 0.55, 800)
       : 700;
 
   // Calculate rendered height based on aspect ratio
@@ -90,9 +117,15 @@ export function PdfViewerClient({
   const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
     setNumPages(numPages);
     setPageNumber(1);
+    onPageChange?.(1);
   };
 
-  const onPageLoadSuccess = (page: { getViewport: (options: { scale: number }) => { width: number; height: number } }) => {
+  const onPageLoadSuccess = (page: {
+    getViewport: (options: { scale: number }) => {
+      width: number;
+      height: number;
+    };
+  }) => {
     const viewport = page.getViewport({ scale: 1 });
     setPageWidth(viewport.width);
     setPageHeight(viewport.height);
@@ -101,16 +134,24 @@ export function PdfViewerClient({
 
   const goToPrevPage = () => {
     setIsPageLoading(true);
-    setPageNumber((prev) => Math.max(prev - 1, 1));
+    setPageNumber((prev) => {
+      const newPage = Math.max(prev - 1, 1);
+      onPageChange?.(newPage);
+      return newPage;
+    });
   };
 
   const goToNextPage = () => {
     setIsPageLoading(true);
-    setPageNumber((prev) => Math.min(prev + 1, numPages));
+    setPageNumber((prev) => {
+      const newPage = Math.min(prev + 1, numPages);
+      onPageChange?.(newPage);
+      return newPage;
+    });
   };
 
   return (
-    <div className="flex flex-col items-center gap-4 w-full">
+    <div className="flex flex-col items-center gap-4 w-full h-full">
       <PageManager
         numPages={numPages}
         pageNumber={pageNumber}
@@ -120,6 +161,7 @@ export function PdfViewerClient({
       <Document
         file={url}
         onLoadSuccess={onDocumentLoadSuccess}
+        className="grow"
         loading={
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -133,12 +175,12 @@ export function PdfViewerClient({
           </Alert>
         }
       >
-        <div className="relative inline-block max-w-full">
+        <div className="relative inline-block max-w-full h-full">
           <Page
             pageNumber={pageNumber}
             renderTextLayer={true}
             renderAnnotationLayer={false}
-            className="border rounded-lg shadow-sm"
+            className="border rounded-lg shadow-sm h-full"
             width={renderedWidth}
             onLoadSuccess={onPageLoadSuccess}
           />

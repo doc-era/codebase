@@ -11,6 +11,8 @@ interface ListCommentsParams {
   isResolved?: boolean;
   page?: number;
   limit?: number;
+  sortBy?: "createdAt";
+  sortOrder?: "ASC" | "DESC";
 }
 
 export function useListCommentsQuery(params: ListCommentsParams) {
@@ -26,6 +28,8 @@ export function useListCommentsQuery(params: ListCommentsParams) {
       queryParams.isResolved,
       queryParams.page,
       queryParams.limit,
+      queryParams.sortBy,
+      queryParams.sortOrder,
     ],
     queryFn: async () => {
       const response = await api.get<CommentsListResponse>(

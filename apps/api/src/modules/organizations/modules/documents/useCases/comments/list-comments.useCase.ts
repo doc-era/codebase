@@ -15,6 +15,8 @@ type Params = {
   userId: string;
   page?: number;
   limit?: number;
+  sortBy?: 'createdAt';
+  sortOrder?: 'ASC' | 'DESC';
 };
 
 type CommentResponse = {
@@ -27,6 +29,7 @@ type CommentResponse = {
   resolvedAt: string | null;
   mentions: string[];
   annotation: any | null;
+  commentNumber: number | null;
   author: {
     id: string;
     name: string;
@@ -71,6 +74,8 @@ export class ListCommentsUseCase implements IUseCase<Params, Response> {
       userId,
       page = 1,
       limit = 20,
+      sortBy = 'createdAt',
+      sortOrder = 'DESC',
     } = params;
 
     // Validate document access
@@ -140,7 +145,7 @@ export class ListCommentsUseCase implements IUseCase<Params, Response> {
             attributes: ['id'],
           },
         ],
-        order: [['createdAt', 'DESC']],
+        order: [[sortBy, sortOrder]],
         limit,
         offset,
         transaction,
@@ -157,6 +162,7 @@ export class ListCommentsUseCase implements IUseCase<Params, Response> {
       resolvedAt: comment.resolvedAt ? comment.resolvedAt.toISOString() : null,
       mentions: comment.mentions,
       annotation: comment.annotation,
+      commentNumber: comment.commentNumber,
       author: {
         id: comment.author.id,
         name: `${comment.author.user.firstName} ${comment.author.user.lastName}`,
