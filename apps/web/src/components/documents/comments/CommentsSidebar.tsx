@@ -7,7 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
-import { X, MessageSquare } from "lucide-react";
+import { X, MessageSquare, ArrowUpDown } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   useListCommentsQuery,
   useCreateCommentMutation,
@@ -35,6 +42,7 @@ interface CommentsSidebarProps {
   onAnnotationClick?: (commentId: string) => void;
   focusedCommentId?: string | null;
   pendingAnnotation?: Omit<PdfAnnotation, "color"> | null;
+  currentPdfPage?: number;
 }
 
 export function CommentsSidebar({
@@ -51,10 +59,13 @@ export function CommentsSidebar({
   onAnnotationClick,
   focusedCommentId,
   pendingAnnotation,
+  currentPdfPage,
 }: CommentsSidebarProps) {
   const [activeTab, setActiveTab] = useState<"all" | "unresolved" | "resolved">(
     "all"
   );
+  const [scopeTab, setScopeTab] = useState<"document" | "page">("document");
+  const [sortOrder, setSortOrder] = useState<"DESC" | "ASC">("DESC");
   const [newCommentContent, setNewCommentContent] = useState("");
   const commentRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -83,10 +94,23 @@ export function CommentsSidebar({
     isResolved: activeTab === "all" ? undefined : activeTab === "resolved",
     page: 1,
     limit: 50,
+    sortBy: "createdAt" as const,
+    sortOrder,
   };
 
   const { data: commentsData, isLoading } = useListCommentsQuery(queryParams);
   const createCommentMutation = useCreateCommentMutation();
+
+  // Filter comments by page if in page scope
+  const filteredComments = (() => {
+    const allComments = commentsData?.comments || [];
+    if (scopeTab === "page" && currentPdfPage !== undefined) {
+      return allComments.filter(
+        (comment) => comment.annotation?.page === currentPdfPage
+      );
+    }
+    return allComments;
+  })();
 
   const handleCreateComment = async () => {
     if (!newCommentContent.trim()) return;
@@ -102,8 +126,8 @@ export function CommentsSidebar({
     setNewCommentContent("");
   };
 
-  const comments = commentsData?.comments || [];
   const totalComments = commentsData?.pagination.total || 0;
+  const filteredTotalComments = filteredComments.length;
 
   return (
     <div className="flex h-full flex-col bg-background overflow-hidden">
@@ -125,7 +149,41 @@ export function CommentsSidebar({
         )}
       </div>
 
-      {/* Filters */}
+      {/* Scope Tabs */}
+      <div className="border-b px-4 py-3 flex-shrink-0">
+        <Tabs
+          value={scopeTab}
+          onValueChange={(v) => setScopeTab(v as typeof scopeTab)}
+        >
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="document">No documento</TabsTrigger>
+            <TabsTrigger value="page" disabled={currentPdfPage === undefined}>
+              Na página
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      {/* Sort Control */}
+      <div className="border-b px-4 py-3 flex-shrink-0">
+        <div className="flex items-center gap-2">
+          <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+          <Select
+            value={sortOrder}
+            onValueChange={(v) => setSortOrder(v as typeof sortOrder)}
+          >
+            <SelectTrigger className="h-8 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="DESC">Mais recentes</SelectItem>
+              <SelectItem value="ASC">Mais antigos</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {/* Status Filters */}
       <div className="border-b px-4 py-3 flex-shrink-0">
         <Tabs
           value={activeTab}
@@ -173,16 +231,28 @@ export function CommentsSidebar({
                   </div>
                 ))}
               </>
-            ) : comments.length > 0 ? (
+            ) : filteredComments.length > 0 ? (
               <>
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-sm text-muted-foreground">
-                    {totalComments}{" "}
-                    {totalComments === 1 ? "comentário" : "comentários"}
+                    {scopeTab === "page" && currentPdfPage !== undefined ? (
+                      <>
+                        {filteredTotalComments}{" "}
+                        {filteredTotalComments === 1
+                          ? "comentário"
+                          : "comentários"}{" "}
+                        na página {currentPdfPage}
+                      </>
+                    ) : (
+                      <>
+                        {totalComments}{" "}
+                        {totalComments === 1 ? "comentário" : "comentários"}
+                      </>
+                    )}
                   </span>
                 </div>
 
-                {comments.map((comment) => (
+                {filteredComments.map((comment) => (
                   <div
                     key={comment.id}
                     ref={(el) => {
@@ -215,7 +285,11 @@ export function CommentsSidebar({
                 <MessageSquare className="h-12 w-12 text-muted-foreground mb-4" />
                 <h4 className="font-semibold mb-1">Nenhum comentário</h4>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Seja o primeiro a comentar neste documento
+                  {scopeTab === "page" && currentPdfPage !== undefined ? (
+                    <>Nenhum comentário nesta página</>
+                  ) : (
+                    <>Seja o primeiro a comentar neste documento</>
+                  )}
                 </p>
               </div>
             )}

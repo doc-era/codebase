@@ -40,6 +40,8 @@ export class ListCommentsController {
       isResolved: query.isResolved,
       page: query.page,
       limit: query.limit,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
       userId: req.user.id,
     });
   }

@@ -15,6 +15,8 @@ type Params = {
   userId: string;
   page?: number;
   limit?: number;
+  sortBy?: 'createdAt';
+  sortOrder?: 'ASC' | 'DESC';
 };
 
 type CommentResponse = {
@@ -71,6 +73,8 @@ export class ListCommentsUseCase implements IUseCase<Params, Response> {
       userId,
       page = 1,
       limit = 20,
+      sortBy = 'createdAt',
+      sortOrder = 'DESC',
     } = params;
 
     // Validate document access
@@ -140,7 +144,7 @@ export class ListCommentsUseCase implements IUseCase<Params, Response> {
             attributes: ['id'],
           },
         ],
-        order: [['createdAt', 'DESC']],
+        order: [[sortBy, sortOrder]],
         limit,
         offset,
         transaction,

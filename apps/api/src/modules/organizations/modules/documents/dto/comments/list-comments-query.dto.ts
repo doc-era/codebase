@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsUUID, IsBoolean, IsInt, Min, Max } from 'class-validator';
+import { IsOptional, IsUUID, IsBoolean, IsInt, Min, Max, IsIn } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 
 export class ListCommentsQueryDto {
@@ -51,5 +51,25 @@ export class ListCommentsQueryDto {
   @Min(1, { message: 'Limite deve ser no mínimo 1' })
   @Max(100, { message: 'Limite deve ser no máximo 100' })
   limit?: number = 20;
+
+  @ApiPropertyOptional({
+    description: 'Campo para ordenação',
+    example: 'createdAt',
+    default: 'createdAt',
+    enum: ['createdAt'],
+  })
+  @IsOptional()
+  @IsIn(['createdAt'], { message: 'sortBy deve ser "createdAt"' })
+  sortBy?: 'createdAt' = 'createdAt';
+
+  @ApiPropertyOptional({
+    description: 'Direção da ordenação',
+    example: 'DESC',
+    default: 'DESC',
+    enum: ['ASC', 'DESC'],
+  })
+  @IsOptional()
+  @IsIn(['ASC', 'DESC'], { message: 'sortOrder deve ser "ASC" ou "DESC"' })
+  sortOrder?: 'ASC' | 'DESC' = 'DESC';
 }
 

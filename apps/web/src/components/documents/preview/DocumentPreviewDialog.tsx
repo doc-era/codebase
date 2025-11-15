@@ -54,6 +54,7 @@ export function DocumentPreviewDialog({
     PdfAnnotation,
     "color"
   > | null>(null);
+  const [currentPdfPage, setCurrentPdfPage] = useState<number>(1);
 
   const { data, isLoading, isError } = useGetSignedUrl({
     storageFileId,
@@ -209,6 +210,9 @@ export function DocumentPreviewDialog({
                     focusedCommentId={
                       hasCommentsFeature ? focusedCommentId : undefined
                     }
+                    onPageChange={
+                      hasCommentsFeature ? setCurrentPdfPage : undefined
+                    }
                   />
                 )}
 
@@ -267,6 +271,7 @@ export function DocumentPreviewDialog({
                   onAnnotationClick={handleAnnotationClick}
                   focusedCommentId={focusedCommentId}
                   pendingAnnotation={pendingAnnotation}
+                  currentPdfPage={isPdf ? currentPdfPage : undefined}
                 />
               </div>
             )}

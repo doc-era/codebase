@@ -11,6 +11,7 @@ interface PdfViewerProps {
   onAnnotationClick?: (commentId: string) => void;
   onAnnotationCreate?: (annotation: Omit<PdfAnnotation, "color">) => void;
   focusedCommentId?: string | null;
+  onPageChange?: (page: number) => void;
 }
 
 // Dynamically import the client component with no SSR
@@ -32,6 +33,7 @@ export function PdfViewer({
   onAnnotationClick,
   onAnnotationCreate,
   focusedCommentId,
+  onPageChange,
 }: PdfViewerProps) {
   return (
     <PdfViewerClient
@@ -40,6 +42,7 @@ export function PdfViewer({
       onAnnotationClick={onAnnotationClick}
       onAnnotationCreate={onAnnotationCreate}
       focusedCommentId={focusedCommentId}
+      onPageChange={onPageChange}
     />
   );
 }
