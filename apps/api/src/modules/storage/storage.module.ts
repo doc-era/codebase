@@ -47,7 +47,8 @@ import { GetFileUseCase } from './useCases/getFile.useCase';
         ) {
           return new S3Client({
             region: 'us-east-1',
-            endpoint: 'http://127.0.0.1:9000',
+            // endpoint: 'http://127.0.0.1:9000',
+            endpoint: 'http://192.168.68.103:9000',
             credentials: {
               accessKeyId: 'admin',
               secretAccessKey: 'admin123',

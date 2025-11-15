@@ -6,6 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SimplePdfViewer } from "./SimplePdfViewer";
 
 interface DocumentViewerProps {
   documentUrl: string;
@@ -32,11 +33,7 @@ export function DocumentViewer({ documentUrl }: DocumentViewerProps) {
           className="border-t overflow-hidden bg-gray-50"
           style={{ height: "calc(100vh - 16rem)" }}
         >
-          <iframe
-            src={documentUrl}
-            className="w-full h-full"
-            title="Documento para assinatura"
-          />
+          <SimplePdfViewer url={documentUrl} />
         </div>
       </CardContent>
     </Card>
