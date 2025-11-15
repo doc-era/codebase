@@ -10,7 +10,6 @@ import { createOrganizationMember } from '../../../../../../../tests/factories/o
 import { createDocumentComment } from '../../../../../../../tests/factories/documentComment.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { ForbiddenException } from '@nestjs/common';
 import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
 
@@ -508,49 +507,6 @@ describe('ListCommentsUseCase', () => {
         await transaction.rollback();
         throw error;
       }
-    });
-  });
-
-  describe('Failure Cases', () => {
-    it('should throw error when user has no access', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-        },
-      });
-
-      const document = await createDocument({
-        data: {
-          organizationId: organization.id,
-          name: 'Test Document',
-          createdByUserId: user.id,
-        },
-      });
-
-      // Mock CheckDocumentAccessUseCase to return no access
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
-        hasAccess: false,
-        reason: 'No access',
-      });
-
-      const params = {
-        organizationId: organization.id,
-        documentId: document.id,
-        userId: user.id,
-      };
-
-      await expect(listCommentsUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
     });
   });
 

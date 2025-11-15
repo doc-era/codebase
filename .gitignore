@@ -40,3 +40,5 @@ yarn-error.log*
 *.pem
 
 pdfs/
+
+terraform/modules/lambda-cron-invoker/lambda_function.zip

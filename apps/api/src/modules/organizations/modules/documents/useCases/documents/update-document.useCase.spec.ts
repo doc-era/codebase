@@ -30,13 +30,23 @@ describe('UpdateDocumentUseCase', () => {
   let updateDocumentUseCase: UpdateDocumentUseCase;
   let sequelize: Sequelize;
   let documentModel: typeof Document;
+  let mockCheckDocumentAccessExecute: jest.Mock;
 
   beforeAll(async () => {
+    // Create mock function
+    mockCheckDocumentAccessExecute = jest.fn();
+
+    const mockCheckDocumentAccessUseCase = {
+      execute: mockCheckDocumentAccessExecute,
+    };
+
     module = await Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideModule(EventsModule)
       .useModule(MockEventsModule)
+      .overrideProvider(CheckDocumentAccessUseCase)
+      .useValue(mockCheckDocumentAccessUseCase)
       .compile();
 
     updateDocumentUseCase = module.get<UpdateDocumentUseCase>(
@@ -76,9 +86,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });
@@ -126,9 +135,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });
@@ -176,9 +184,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });
@@ -240,9 +247,8 @@ describe('UpdateDocumentUseCase', () => {
         organizationId: organization.id,
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });
@@ -333,9 +339,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });
@@ -405,9 +410,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });
@@ -458,13 +462,6 @@ describe('UpdateDocumentUseCase', () => {
           name: 'Original Name',
           createdByUserId: user.id,
         },
-      });
-
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
-        hasAccess: true,
-        reason: 'Access granted',
       });
 
       const transaction = await sequelize.transaction();
@@ -582,9 +579,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return no access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase to deny access
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: false,
         reason: 'No access',
       });
@@ -625,9 +621,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });
@@ -675,9 +670,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });
@@ -721,9 +715,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });
@@ -771,9 +764,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });
@@ -836,9 +828,8 @@ describe('UpdateDocumentUseCase', () => {
         },
       });
 
-      // Mock CheckDocumentAccessUseCase to return access
-      const checkDocumentAccessUseCase = module.get(CheckDocumentAccessUseCase);
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+      // Mock CheckDocumentAccessUseCase
+      mockCheckDocumentAccessExecute.mockResolvedValue({
         hasAccess: true,
         reason: 'Access granted',
       });

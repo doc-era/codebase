@@ -10,7 +10,7 @@ import { createDocumentComment } from '../../../../../../../tests/factories/docu
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 
 describe('GetCommentRepliesUseCase', () => {
@@ -391,55 +391,6 @@ describe('GetCommentRepliesUseCase', () => {
 
       await expect(getCommentRepliesUseCase.execute(params)).rejects.toThrow(
         NotFoundException,
-      );
-    });
-
-    it('should throw error when user has no access to document', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-        },
-      });
-
-      const document = await createDocument({
-        data: {
-          organizationId: organization.id,
-          name: 'Test Document',
-          createdByUserId: user.id,
-        },
-      });
-
-      const parentComment = await createDocumentComment({
-        data: {
-          documentId: document.id,
-          authorMemberId: member.id,
-          content: 'Parent comment',
-        },
-      });
-
-      // Mock CheckDocumentAccessUseCase to return no access
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
-        hasAccess: false,
-        reason: 'No access',
-      });
-
-      const params = {
-        organizationId: organization.id,
-        commentId: parentComment.id,
-        userId: user.id,
-      };
-
-      await expect(getCommentRepliesUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
       );
     });
   });

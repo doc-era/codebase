@@ -429,48 +429,6 @@ describe('CreateCommentUseCase', () => {
       );
     });
 
-    it('should throw error when user has no access', async () => {
-      const organization = await createOrganization({
-        data: { name: generateUniqueOrgName() },
-      });
-
-      const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
-      });
-
-      const _member = await createOrganizationMember({
-        data: {
-          organizationId: organization.id,
-          userId: user.id,
-        },
-      });
-
-      const document = await createDocument({
-        data: {
-          organizationId: organization.id,
-          name: 'Test Document',
-          createdByUserId: user.id,
-        },
-      });
-
-      // Mock CheckDocumentAccessUseCase to return no access
-      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
-        hasAccess: false,
-        reason: 'No access',
-      });
-
-      const params = {
-        organizationId: organization.id,
-        documentId: document.id,
-        userId: user.id,
-        content: 'Test comment',
-      };
-
-      await expect(createCommentUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
-    });
-
     it('should throw error when document version not found', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

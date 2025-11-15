@@ -45,7 +45,7 @@ resource "aws_cloudwatch_event_rule" "cron_jobs" {
   name                = "${var.project_name}-${var.environment}-${each.key}"
   description         = each.value.description
   schedule_expression = each.value.schedule
-  is_enabled          = var.rules_enabled
+  state               = var.rules_enabled ? "ENABLED" : "DISABLED"
 
   tags = merge(
     local.common_tags,
