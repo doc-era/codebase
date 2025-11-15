@@ -18,6 +18,7 @@ import { SignatureRequestSigner } from '../../../../../database/models/signature
 import { ReportDocumentSignedToStripeUseCase } from '../../stripe/useCases/reportDocumentSignedToStripe.useCase';
 import { PadesLtvService } from '../services/pades-ltv.service';
 import { SignaturePolicyType } from '../types/signature-policy.types';
+import { BiometricVerification } from '../../../../../database/models/biometric-verification.model';
 
 describe('GenerateSignedDocumentUseCase', () => {
   let useCase: GenerateSignedDocumentUseCase;
@@ -98,6 +99,12 @@ describe('GenerateSignedDocumentUseCase', () => {
       }
       return Promise.resolve(mockTransaction);
     }),
+    where: jest.fn().mockImplementation((col1, col2) => {
+      return { [col1]: col2 };
+    }),
+    col: jest.fn().mockImplementation((columnName) => {
+      return columnName;
+    }),
   };
 
   beforeEach(async () => {
@@ -169,6 +176,12 @@ describe('GenerateSignedDocumentUseCase', () => {
           provide: Sequelize,
           useValue: mockSequelize,
         },
+        {
+          provide: getModelToken(BiometricVerification),
+          useValue: {
+            findAll: jest.fn(),
+          },
+        },
       ],
     }).compile();
 
@@ -197,6 +210,7 @@ describe('GenerateSignedDocumentUseCase', () => {
     // Reset mocks to default behavior
     jest.spyOn(signedDocumentVersionModel, 'findOne').mockResolvedValue(null);
     jest.spyOn(SignatureRequestSigner, 'findAll').mockResolvedValue([]);
+    jest.spyOn(BiometricVerification, 'findAll').mockResolvedValue([]);
   });
 
   describe('execute', () => {
@@ -228,7 +242,14 @@ describe('GenerateSignedDocumentUseCase', () => {
           signature: {
             createdAt: new Date('2024-01-01'),
             authenticationMethod: 'email_password',
+            userId: null,
+            ipAddress: '192.168.1.1',
+            userAgent: 'Mozilla/5.0',
+            geolocation: null,
+            metadata: {},
           },
+          user: null,
+          biometricVerification: null,
         },
         {
           name: 'Jane Smith',
@@ -236,7 +257,14 @@ describe('GenerateSignedDocumentUseCase', () => {
           signature: {
             createdAt: new Date('2024-01-02'),
             authenticationMethod: 'email_password',
+            userId: null,
+            ipAddress: '192.168.1.2',
+            userAgent: 'Mozilla/5.0',
+            geolocation: null,
+            metadata: {},
           },
+          user: null,
+          biometricVerification: null,
         },
       ],
     };
@@ -390,7 +418,14 @@ describe('GenerateSignedDocumentUseCase', () => {
             signature: {
               createdAt: new Date('2024-01-03'),
               authenticationMethod: 'email_password',
+              userId: null,
+              ipAddress: '192.168.1.3',
+              userAgent: 'Mozilla/5.0',
+              geolocation: null,
+              metadata: {},
             },
+            user: null,
+            biometricVerification: null,
           },
         ],
       };
@@ -432,6 +467,8 @@ describe('GenerateSignedDocumentUseCase', () => {
             name: 'Unsigned User',
             email: 'unsigned@example.com',
             signature: null, // No signature yet
+            user: null,
+            biometricVerification: null,
           },
         ],
       };

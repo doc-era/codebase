@@ -63,7 +63,7 @@ export function SimplePdfViewerClient({ url }: SimplePdfViewerClientProps) {
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [pageWidth, setPageWidth] = useState<number>(0);
   const [pageHeight, setPageHeight] = useState<number>(0);
-  const [isPageLoading, setIsPageLoading] = useState<boolean>(true);
+  const [_isPageLoading, setIsPageLoading] = useState<boolean>(true);
 
   // Calculate responsive width
   const renderedWidth =
@@ -72,7 +72,7 @@ export function SimplePdfViewerClient({ url }: SimplePdfViewerClientProps) {
       : 800;
 
   // Calculate rendered height based on aspect ratio
-  const renderedHeight =
+  const _renderedHeight =
     pageWidth > 0 && pageHeight > 0
       ? (renderedWidth / pageWidth) * pageHeight
       : 0;
