@@ -272,6 +272,10 @@ module "api_task_definition" {
       name       = "ROOT_CERT_DOWNLOAD_TIMEOUT_MS",
       value_from = "${module.secrets.api_secret_arn}:ROOT_CERT_DOWNLOAD_TIMEOUT_MS::"
     },
+    {
+      name       = "CRON_SECRET_KEY",
+      value_from = "${module.secrets.api_secret_arn}:CRON_SECRET_KEY::"
+    },
   ]
 
   tags = var.tags
