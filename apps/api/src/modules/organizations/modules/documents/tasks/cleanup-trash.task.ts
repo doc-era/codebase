@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op } from 'sequelize';
 import Document from '../../../../../database/models/document.model';
@@ -21,7 +20,9 @@ export class CleanupTrashTask {
     private readonly permanentDeleteUseCase: PermanentDeleteUseCase,
   ) {}
 
-  @Cron(CronExpression.EVERY_DAY_AT_2AM)
+  // NOTE: Cron decorator removed - now triggered via EventBridge + RabbitMQ
+  // See ScheduledJobsModule for the new implementation
+  // @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async handleCron() {
     this.logger.log('Starting trash cleanup task');
 

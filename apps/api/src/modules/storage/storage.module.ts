@@ -82,6 +82,7 @@ import { GetFileUseCase } from './useCases/getFile.useCase';
     CalculateStorageUseCase,
     ReportAllStorageUseCase,
     GetFileUseCase,
+    ReportStorageJob,
   ],
 })
 export class StorageModule {}

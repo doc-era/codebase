@@ -38,23 +38,24 @@ resource "aws_secretsmanager_secret" "api" {
 resource "aws_secretsmanager_secret_version" "api" {
   secret_id = aws_secretsmanager_secret.api.id
   secret_string = jsonencode({
-    DATABASE_HOST                       = ""
-    DATABASE_PORT                       = ""
-    DATABASE_USERNAME                   = ""
-    DATABASE_PASSWORD                   = ""
-    DATABASE_NAME                       = ""
-    JWT_PRIVATE_KEY                     = ""
-    AWS_S3_BUCKET_NAME                  = var.s3_bucket_name
-    AWS_REGION                          = var.aws_region
-    STRIPE_SECRET_KEY                   = ""
-    STRIPE_WEBHOOK_SECRET               = ""
-    ENCRYPTION_KEY                      = ""
-    NODE_ENV                            = "production"
-    PORT                                = "3000"
-    PDF_SIGNATURE_CERTIFICATE_BASE64    = ""
-    PDF_SIGNATURE_CERTIFICATE_PASSWORD  = ""
-    PLATFORM_NAME                       = "Doc Era"
-    PLATFORM_CONTACT_EMAIL              = "contato@docera.com.br"
+    DATABASE_HOST                      = ""
+    DATABASE_PORT                      = ""
+    DATABASE_USERNAME                  = ""
+    DATABASE_PASSWORD                  = ""
+    DATABASE_NAME                      = ""
+    JWT_PRIVATE_KEY                    = ""
+    AWS_S3_BUCKET_NAME                 = var.s3_bucket_name
+    AWS_REGION                         = var.aws_region
+    STRIPE_SECRET_KEY                  = ""
+    STRIPE_WEBHOOK_SECRET              = ""
+    ENCRYPTION_KEY                     = ""
+    CRON_SECRET_KEY                    = ""
+    NODE_ENV                           = "production"
+    PORT                               = "3000"
+    PDF_SIGNATURE_CERTIFICATE_BASE64   = ""
+    PDF_SIGNATURE_CERTIFICATE_PASSWORD = ""
+    PLATFORM_NAME                      = "Doc Era"
+    PLATFORM_CONTACT_EMAIL             = "contato@docera.com.br"
   })
 
   lifecycle {

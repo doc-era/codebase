@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op } from 'sequelize';
 import { subHours, subDays, subMonths, startOfDay, endOfDay } from 'date-fns';
@@ -38,7 +37,9 @@ export class SendDateNotificationsTask {
     private readonly configService: ConfigService,
   ) {}
 
-  @Cron(CronExpression.EVERY_DAY_AT_3AM)
+  // NOTE: Cron decorator removed - now triggered via EventBridge + RabbitMQ
+  // See ScheduledJobsModule for the new implementation
+  // @Cron(CronExpression.EVERY_DAY_AT_3AM)
   async handleCron() {
     this.logger.log('Starting date notifications task');
 

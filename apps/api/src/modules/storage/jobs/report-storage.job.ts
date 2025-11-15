@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { ReportAllStorageUseCase } from '../useCases/report-all-storage.useCase';
 
 @Injectable()
@@ -11,10 +10,12 @@ export class ReportStorageJob {
   ) {}
 
   // Run daily at 2 AM
-  @Cron(CronExpression.EVERY_DAY_AT_2AM, {
-    name: 'reportStorage',
-    timeZone: 'UTC',
-  })
+  // NOTE: Cron decorator removed - now triggered via EventBridge + RabbitMQ
+  // See ScheduledJobsModule for the new implementation
+  // @Cron(CronExpression.EVERY_DAY_AT_2AM, {
+  //   name: 'reportStorage',
+  //   timeZone: 'UTC',
+  // })
   async handleDailyStorageReport() {
     this.logger.log('Starting daily storage reporting job');
 

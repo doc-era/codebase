@@ -1,0 +1,38 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { CRON_EXCHANGE } from '../../events/exchanges';
+import { SendDateNotificationsTask } from '../../organizations/modules/documents/tasks/send-date-notifications.task';
+
+@Injectable()
+export class SendDateNotificationsConsumer {
+  private readonly logger = new Logger(SendDateNotificationsConsumer.name);
+
+  constructor(
+    private readonly sendDateNotificationsTask: SendDateNotificationsTask,
+  ) {}
+
+  @RabbitSubscribe({
+    exchange: CRON_EXCHANGE,
+    routingKey: 'cron.date-notifications.trigger',
+    queue: 'cron.date-notifications',
+  })
+  async handleSendDateNotifications(message: {
+    triggeredAt: string;
+    triggeredBy: string;
+  }): Promise<void> {
+    this.logger.log(
+      `Starting send date notifications task triggered at ${message.triggeredAt} by ${message.triggeredBy}`,
+    );
+
+    try {
+      await this.sendDateNotificationsTask.handleCron();
+      this.logger.log('Send date notifications task completed successfully');
+    } catch (error) {
+      this.logger.error(
+        `Send date notifications task failed: ${error.message}`,
+        error.stack,
+      );
+      throw error; // Re-throw to trigger RabbitMQ retry
+    }
+  }
+}

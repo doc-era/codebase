@@ -1,0 +1,36 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { CRON_EXCHANGE } from '../../events/exchanges';
+import { ReportStorageJob } from '../../storage/jobs/report-storage.job';
+
+@Injectable()
+export class ReportStorageConsumer {
+  private readonly logger = new Logger(ReportStorageConsumer.name);
+
+  constructor(private readonly reportStorageJob: ReportStorageJob) {}
+
+  @RabbitSubscribe({
+    exchange: CRON_EXCHANGE,
+    routingKey: 'cron.report-storage.trigger',
+    queue: 'cron.report-storage',
+  })
+  async handleReportStorage(message: {
+    triggeredAt: string;
+    triggeredBy: string;
+  }): Promise<void> {
+    this.logger.log(
+      `Starting report storage job triggered at ${message.triggeredAt} by ${message.triggeredBy}`,
+    );
+
+    try {
+      await this.reportStorageJob.handleDailyStorageReport();
+      this.logger.log('Report storage job completed successfully');
+    } catch (error) {
+      this.logger.error(
+        `Report storage job failed: ${error.message}`,
+        error.stack,
+      );
+      throw error; // Re-throw to trigger RabbitMQ retry
+    }
+  }
+}

@@ -296,6 +296,10 @@ module "api_task_definition" {
       name       = "ROOT_CERT_DOWNLOAD_TIMEOUT_MS",
       value_from = "${module.secrets.api_secret_arn}:ROOT_CERT_DOWNLOAD_TIMEOUT_MS::"
     },
+    {
+      name       = "CRON_SECRET_KEY",
+      value_from = "${module.secrets.api_secret_arn}:CRON_SECRET_KEY::"
+    },
   ]
 
   tags = var.tags
@@ -527,3 +531,38 @@ module "migrations_task_definition" {
 #
 #   depends_on = [module.alb]
 # }
+
+# ============================================================================
+# CRON JOBS - EVENTBRIDGE + LAMBDA
+# ============================================================================
+
+# Lambda function to invoke cron job endpoints
+module "lambda_cron_invoker" {
+  source = "../../modules/lambda-cron-invoker"
+
+  project_name       = var.project_name
+  environment        = var.environment
+  aws_region         = var.aws_region
+  aws_account_id     = data.aws_caller_identity.current.account_id
+  api_base_url       = "https://hml.docera.com.br/api"
+  cron_secret_arn    = module.secrets.api_secret_arn
+  timeout            = 30
+  memory_size        = 128
+  log_retention_days = var.cloudwatch_log_retention_days
+  tags               = var.tags
+
+  depends_on = [module.secrets, module.alb]
+}
+
+# EventBridge rules for scheduled cron jobs
+module "eventbridge_cron" {
+  source = "../../modules/eventbridge-cron"
+
+  project_name        = var.project_name
+  environment         = var.environment
+  lambda_function_arn = module.lambda_cron_invoker.lambda_function_arn
+  rules_enabled       = true
+  tags                = var.tags
+
+  depends_on = [module.lambda_cron_invoker]
+}
