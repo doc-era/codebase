@@ -51,16 +51,31 @@ async function getCronSecret() {
 }
 
 /**
+ * Parse URL to extract hostname and base path
+ */
+function parseUrl(urlString) {
+  // Remove protocol if present
+  const withoutProtocol = urlString.replace(/^https?:\/\//, "");
+
+  // Split hostname and path
+  const [hostname, ...pathParts] = withoutProtocol.split("/");
+  const basePath = pathParts.length > 0 ? "/" + pathParts.join("/") : "";
+
+  return { hostname, basePath };
+}
+
+/**
  * Make HTTP POST request to the API
  */
-function makeHttpRequest(url, path, headers, body) {
+function makeHttpRequest(urlString, jobPath, headers, body) {
   return new Promise((resolve, reject) => {
-    const urlObj = new URL(url);
+    const { hostname, basePath } = parseUrl(urlString);
+    const fullPath = basePath + jobPath;
 
     const options = {
-      hostname: urlObj.hostname,
-      port: urlObj.port || 443,
-      path: path,
+      hostname: hostname,
+      port: 443,
+      path: fullPath,
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -69,7 +84,8 @@ function makeHttpRequest(url, path, headers, body) {
       },
     };
 
-    console.log(`Making request to: ${urlObj.hostname}${path}`);
+    console.log(`Making request to: https://${hostname}${fullPath}`);
+    console.log(`Headers:`, JSON.stringify(headers, null, 2));
 
     const req = https.request(options, (res) => {
       let data = "";
@@ -137,7 +153,7 @@ exports.handler = async (event) => {
       JSON.stringify({})
     );
 
-    if (response.statusCode !== 200) {
+    if (response.statusCode > 300 && response.statusCode < 200) {
       throw new Error(
         `API returned non-200 status: ${response.statusCode}. Body: ${response.body}`
       );

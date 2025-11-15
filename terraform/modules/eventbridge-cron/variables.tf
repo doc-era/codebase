@@ -13,6 +13,15 @@ variable "lambda_function_arn" {
   type        = string
 }
 
+variable "cron_jobs" {
+  description = "Map of cron jobs to create. Each job should have schedule, description, and job_path."
+  type = map(object({
+    schedule    = string
+    description = string
+    job_path    = string
+  }))
+}
+
 variable "rules_enabled" {
   description = "Whether to enable the EventBridge rules"
   type        = bool

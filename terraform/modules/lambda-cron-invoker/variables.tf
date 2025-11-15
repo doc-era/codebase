@@ -46,6 +46,16 @@ variable "log_retention_days" {
   default     = 7
 }
 
+variable "subnet_ids" {
+  description = "List of subnet IDs for the Lambda function (use private subnets with NAT Gateway)"
+  type        = list(string)
+}
+
+variable "security_group_ids" {
+  description = "List of security group IDs for the Lambda function"
+  type        = list(string)
+}
+
 variable "tags" {
   description = "Tags to apply to all resources"
   type        = map(string)

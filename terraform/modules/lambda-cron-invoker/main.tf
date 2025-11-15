@@ -103,6 +103,29 @@ resource "aws_iam_role_policy" "lambda_secrets" {
   })
 }
 
+# IAM Policy for Lambda - VPC Access
+resource "aws_iam_role_policy" "lambda_vpc" {
+  name = "${var.project_name}-${var.environment}-cron-invoker-vpc"
+  role = aws_iam_role.lambda.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "ec2:CreateNetworkInterface",
+          "ec2:DescribeNetworkInterfaces",
+          "ec2:DeleteNetworkInterface",
+          "ec2:AssignPrivateIpAddresses",
+          "ec2:UnassignPrivateIpAddresses"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
 # Lambda Function
 resource "aws_lambda_function" "cron_invoker" {
   filename         = data.archive_file.lambda_zip.output_path
@@ -114,11 +137,15 @@ resource "aws_lambda_function" "cron_invoker" {
   timeout          = var.timeout
   memory_size      = var.memory_size
 
+  vpc_config {
+    subnet_ids         = var.subnet_ids
+    security_group_ids = var.security_group_ids
+  }
+
   environment {
     variables = {
       API_BASE_URL    = var.api_base_url
       CRON_SECRET_ARN = var.cron_secret_arn
-      AWS_REGION      = var.aws_region
     }
   }
 
@@ -126,6 +153,7 @@ resource "aws_lambda_function" "cron_invoker" {
     aws_cloudwatch_log_group.lambda,
     aws_iam_role_policy.lambda_logs,
     aws_iam_role_policy.lambda_secrets,
+    aws_iam_role_policy.lambda_vpc,
   ]
 
   tags = merge(

@@ -476,3 +476,59 @@ module "migrations_task_definition" {
 #
 #   depends_on = [module.alb]
 # }
+
+# ============================================================================
+# CRON JOBS - EVENTBRIDGE + LAMBDA
+# ============================================================================
+
+# Lambda function to invoke cron job endpoints
+module "lambda_cron_invoker" {
+  source = "../../modules/lambda-cron-invoker"
+
+  project_name       = var.project_name
+  environment        = var.environment
+  aws_region         = var.aws_region
+  aws_account_id     = data.aws_caller_identity.current.account_id
+  api_base_url       = "https://www.docera.com.br/api"
+  cron_secret_arn    = module.secrets.api_secret_arn
+  timeout            = 30
+  memory_size        = 128
+  log_retention_days = var.cloudwatch_log_retention_days
+  subnet_ids         = module.vpc.private_subnet_ids
+  security_group_ids = [module.security_groups.lambda_sg_id]
+  tags               = var.tags
+
+  depends_on = [module.secrets, module.alb, module.vpc, module.security_groups]
+}
+
+# EventBridge rules for scheduled cron jobs
+module "eventbridge_cron" {
+  source = "../../modules/eventbridge-cron"
+
+  project_name        = var.project_name
+  environment         = var.environment
+  lambda_function_arn = module.lambda_cron_invoker.lambda_function_arn
+  rules_enabled       = true
+  tags                = var.tags
+
+  # Define cron jobs for this environment
+  cron_jobs = {
+    report-storage = {
+      schedule    = "cron(0 2 * * ? *)" # Daily at 2 AM UTC
+      description = "Trigger report storage job"
+      job_path    = "/scheduled-jobs/report-storage"
+    }
+    send-date-notifications = {
+      schedule    = "cron(0 3 * * ? *)" # Daily at 3 AM UTC
+      description = "Trigger send date notifications job"
+      job_path    = "/scheduled-jobs/send-date-notifications"
+    }
+    cleanup-trash = {
+      schedule    = "cron(0 2 * * ? *)" # Daily at 2 AM UTC
+      description = "Trigger cleanup trash job"
+      job_path    = "/scheduled-jobs/cleanup-trash"
+    }
+  }
+
+  depends_on = [module.lambda_cron_invoker]
+}

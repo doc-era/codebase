@@ -17,30 +17,11 @@ locals {
       Module      = "EventBridge-Cron"
     }
   )
-
-  # Define cron jobs configuration
-  cron_jobs = {
-    report-storage = {
-      schedule    = "cron(0 2 * * ? *)" # Daily at 2 AM UTC
-      description = "Trigger report storage job"
-      job_path    = "/scheduled-jobs/report-storage"
-    }
-    send-date-notifications = {
-      schedule    = "cron(0 3 * * ? *)" # Daily at 3 AM UTC
-      description = "Trigger send date notifications job"
-      job_path    = "/scheduled-jobs/send-date-notifications"
-    }
-    cleanup-trash = {
-      schedule    = "cron(0 2 * * ? *)" # Daily at 2 AM UTC
-      description = "Trigger cleanup trash job"
-      job_path    = "/scheduled-jobs/cleanup-trash"
-    }
-  }
 }
 
 # EventBridge Rules
 resource "aws_cloudwatch_event_rule" "cron_jobs" {
-  for_each = local.cron_jobs
+  for_each = var.cron_jobs
 
   name                = "${var.project_name}-${var.environment}-${each.key}"
   description         = each.value.description
@@ -58,7 +39,7 @@ resource "aws_cloudwatch_event_rule" "cron_jobs" {
 
 # EventBridge Targets - Lambda invocations
 resource "aws_cloudwatch_event_target" "lambda" {
-  for_each = local.cron_jobs
+  for_each = var.cron_jobs
 
   rule      = aws_cloudwatch_event_rule.cron_jobs[each.key].name
   target_id = "TriggerLambda-${each.key}"

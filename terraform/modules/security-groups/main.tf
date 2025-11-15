@@ -163,3 +163,29 @@ resource "aws_security_group" "rds" {
   }
 }
 
+# Security Group para Lambda (Cron Invoker)
+resource "aws_security_group" "lambda" {
+  name_prefix = "${var.project_name}-${var.environment}-lambda-"
+  description = "Security group for Lambda functions"
+  vpc_id      = var.vpc_id
+
+  egress {
+    description = "All outbound traffic"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(
+    local.common_tags,
+    {
+      Name = "${var.project_name}-${var.environment}-lambda-sg"
+    }
+  )
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
