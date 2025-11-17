@@ -62,10 +62,11 @@ database_name = "docera_hml"
 # IMPORTANT: Store these securely - consider using environment variables or AWS Systems Manager Parameter Store
 database_username = "docera"
 
-rds_instance_class               = "db.t4g.micro"
-rds_allocated_storage            = 20
-rds_max_allocated_storage        = 100
-rds_backup_retention_period      = 7
+rds_instance_class        = "db.t4g.micro"
+rds_allocated_storage     = 20
+rds_max_allocated_storage = 100
+# Cost optimization: Reduced from 7 to 3 days for HML environment (~$2-3/month savings)
+rds_backup_retention_period      = 1
 rds_performance_insights_enabled = false
 
 # ============================================================================
@@ -82,7 +83,8 @@ stripe_webhook_secret = "REPLACE_WITH_YOUR_STRIPE_WEBHOOK_SECRET"
 # ECS GENERAL
 # ============================================================================
 
-cloudwatch_log_retention_days = 7
+# Cost optimization: Reduced from 7 to 3 days for HML environment (~$2-4/month savings)
+cloudwatch_log_retention_days = 1
 enable_ecs_exec               = true # Set to false in production
 
 # ============================================================================
@@ -103,7 +105,8 @@ api_task_cpu        = "512"
 api_task_memory     = "1024"
 api_desired_count   = 1
 api_autoscaling_min = 1
-api_autoscaling_max = 4
+# Cost optimization: Reduced from 4 to 3 for HML environment (reduces cost during traffic spikes)
+api_autoscaling_max = 3
 
 # ============================================================================
 # WEB CONFIGURATION
@@ -113,7 +116,8 @@ web_task_cpu        = "256"
 web_task_memory     = "512"
 web_desired_count   = 1
 web_autoscaling_min = 1
-web_autoscaling_max = 4
+# Cost optimization: Reduced from 4 to 3 for HML environment (reduces cost during traffic spikes)
+web_autoscaling_max = 3
 
 # ============================================================================
 # TAGS

@@ -56,6 +56,7 @@ module "rds" {
   max_allocated_storage        = var.rds_max_allocated_storage
   backup_retention_period      = var.rds_backup_retention_period
   performance_insights_enabled = var.rds_performance_insights_enabled
+  log_retention_days           = var.cloudwatch_log_retention_days
   monitoring_role_arn          = null # Will be created if needed
   tags                         = var.tags
 
@@ -489,13 +490,14 @@ module "migrations_task_definition" {
 module "lambda_cron_invoker" {
   source = "../../modules/lambda-cron-invoker"
 
-  project_name       = var.project_name
-  environment        = var.environment
-  aws_region         = var.aws_region
-  aws_account_id     = data.aws_caller_identity.current.account_id
-  api_base_url       = "https://www.docera.com.br/api"
-  cron_secret_arn    = module.secrets.api_secret_arn
-  timeout            = 30
+  project_name    = var.project_name
+  environment     = var.environment
+  aws_region      = var.aws_region
+  aws_account_id  = data.aws_caller_identity.current.account_id
+  api_base_url    = "https://www.docera.com.br/api"
+  cron_secret_arn = module.secrets.api_secret_arn
+  # Cost optimization: Reduced from 30 to 15 seconds (~$0.50/month savings)
+  timeout            = 15
   memory_size        = 128
   log_retention_days = var.cloudwatch_log_retention_days
   subnet_ids         = module.vpc.private_subnet_ids

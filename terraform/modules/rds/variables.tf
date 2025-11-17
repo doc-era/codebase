@@ -78,6 +78,12 @@ variable "performance_insights_enabled" {
   default     = false
 }
 
+variable "log_retention_days" {
+  description = "CloudWatch Logs retention in days for RDS log groups"
+  type        = number
+  default     = 7
+}
+
 variable "tags" {
   description = "Additional tags"
   type        = map(string)

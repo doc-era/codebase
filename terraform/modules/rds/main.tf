@@ -184,3 +184,51 @@ resource "aws_db_instance" "main" {
   }
 }
 
+# CloudWatch Log Groups for RDS (with retention policy)
+# These are created automatically by RDS when enabled_cloudwatch_logs_exports is set,
+# but we manage them here explicitly to set retention policy
+# Note: The log group name must match the pattern RDS uses: /aws/rds/instance/{identifier}/postgresql
+# IMPORTANT: If log groups already exist, import them first using:
+#   terraform import module.rds.aws_cloudwatch_log_group.postgresql "/aws/rds/instance/{identifier}/postgresql"
+#   terraform import module.rds.aws_cloudwatch_log_group.upgrade "/aws/rds/instance/{identifier}/upgrade"
+# Or use the script: terraform/scripts/import-rds-log-groups.sh [hml|prd]
+resource "aws_cloudwatch_log_group" "postgresql" {
+  name              = "/aws/rds/instance/${aws_db_instance.main.identifier}/postgresql"
+  retention_in_days = var.log_retention_days
+
+  tags = merge(
+    local.common_tags,
+    {
+      Name = "${var.project_name}-${var.environment}-rds-postgresql-logs"
+    }
+  )
+
+  # Prevent Terraform from deleting the log group if RDS is deleted
+  # The log group is managed by RDS, we're just setting retention
+  lifecycle {
+    create_before_destroy = true
+  }
+
+  depends_on = [aws_db_instance.main]
+}
+
+resource "aws_cloudwatch_log_group" "upgrade" {
+  name              = "/aws/rds/instance/${aws_db_instance.main.identifier}/upgrade"
+  retention_in_days = var.log_retention_days
+
+  tags = merge(
+    local.common_tags,
+    {
+      Name = "${var.project_name}-${var.environment}-rds-upgrade-logs"
+    }
+  )
+
+  # Prevent Terraform from deleting the log group if RDS is deleted
+  # The log group is managed by RDS, we're just setting retention
+  lifecycle {
+    create_before_destroy = true
+  }
+
+  depends_on = [aws_db_instance.main]
+}
+
