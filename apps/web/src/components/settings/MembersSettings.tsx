@@ -10,7 +10,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { InviteMemberDialog } from "./members/InviteMemberDialog";
 import { PendingInvitations } from "./members/PendingInvitations";
 import { MembersTable } from "./members/MembersTable";
@@ -40,7 +39,7 @@ export function MembersSettings() {
       <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
         {/* Gradiente sutil de fundo */}
         <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
-        
+
         <div className="relative flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-4 sm:gap-6">
           <div className="flex-1 min-w-0 space-y-1 sm:space-y-2">
             <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">

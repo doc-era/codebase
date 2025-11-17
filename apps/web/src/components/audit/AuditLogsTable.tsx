@@ -1,14 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Loader2,
-  FileText,
-  Download,
-  Calendar,
-  AlertCircle,
-  Eye,
-} from "lucide-react";
+import { FileText, Download, Calendar, AlertCircle, Eye } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -27,8 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useAuditLogsQuery,
@@ -375,12 +373,21 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
               <div key={i} className="flex items-center gap-4">
                 <Skeleton variant="text" className="h-4 w-32" />
                 <Skeleton variant="text" className="h-4 w-24" />
-                <Skeleton variant="rectangular" className="h-5 w-20 rounded-full" />
+                <Skeleton
+                  variant="rectangular"
+                  className="h-5 w-20 rounded-full"
+                />
                 <Skeleton variant="text" className="h-4 w-28" />
                 <Skeleton variant="text" className="h-4 w-24" />
                 <Skeleton variant="text" className="h-4 w-32" />
-                <Skeleton variant="rectangular" className="h-5 w-16 rounded-full" />
-                <Skeleton variant="rectangular" className="h-8 w-8 rounded-md ml-auto" />
+                <Skeleton
+                  variant="rectangular"
+                  className="h-5 w-16 rounded-full"
+                />
+                <Skeleton
+                  variant="rectangular"
+                  className="h-8 w-8 rounded-md ml-auto"
+                />
               </div>
             ))}
           </div>

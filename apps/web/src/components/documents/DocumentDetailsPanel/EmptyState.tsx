@@ -1,7 +1,13 @@
 "use client";
 
-import { FileText, FolderTree } from "lucide-react";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { FolderTree } from "lucide-react";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 export function EmptyState() {
   return (
@@ -13,7 +19,8 @@ export function EmptyState() {
           </EmptyMedia>
           <EmptyTitle>Selecione um item para ver detalhes</EmptyTitle>
           <EmptyDescription>
-            Clique em uma pasta ou documento na árvore à esquerda para visualizar informações e gerenciar
+            Clique em uma pasta ou documento na árvore à esquerda para
+            visualizar informações e gerenciar
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  AlertTriangle,
-  Loader2,
-  Shield,
-  CheckCircle,
-  Clock,
-} from "lucide-react";
+import { AlertTriangle, Shield, CheckCircle, Clock } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -25,8 +19,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useSecurityAlertsQuery,
@@ -190,12 +189,24 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
             {[1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="flex items-center gap-4">
                 <Skeleton variant="text" className="h-4 w-32" />
-                <Skeleton variant="rectangular" className="h-5 w-24 rounded-full" />
+                <Skeleton
+                  variant="rectangular"
+                  className="h-5 w-24 rounded-full"
+                />
                 <Skeleton variant="text" className="h-4 w-48" />
                 <Skeleton variant="text" className="h-4 w-24" />
-                <Skeleton variant="rectangular" className="h-5 w-16 rounded-full" />
-                <Skeleton variant="rectangular" className="h-5 w-20 rounded-full" />
-                <Skeleton variant="rectangular" className="h-8 w-20 rounded-md ml-auto" />
+                <Skeleton
+                  variant="rectangular"
+                  className="h-5 w-16 rounded-full"
+                />
+                <Skeleton
+                  variant="rectangular"
+                  className="h-5 w-20 rounded-full"
+                />
+                <Skeleton
+                  variant="rectangular"
+                  className="h-8 w-20 rounded-md ml-auto"
+                />
               </div>
             ))}
           </div>
