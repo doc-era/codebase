@@ -55,8 +55,11 @@ resource "aws_cloudwatch_event_target" "lambda" {
     maximum_retry_attempts       = 2
   }
 
-  dead_letter_config {
-    arn = var.dlq_arn != "" ? var.dlq_arn : null
+  dynamic "dead_letter_config" {
+    for_each = var.dlq_arn != "" ? [1] : []
+    content {
+      arn = var.dlq_arn
+    }
   }
 }
 
