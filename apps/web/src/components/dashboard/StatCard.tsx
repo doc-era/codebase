@@ -22,30 +22,77 @@ export function StatCard({
   trend,
 }: StatCardProps) {
   return (
-    <Card className={cn(alert && "border-destructive")}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon
+    <Card
+      variant="elevated"
+      className={cn(
+        "group relative overflow-hidden transition-all duration-300",
+        "hover:shadow-lg hover:-translate-y-0.5",
+        "md:hover:shadow-xl",
+        alert && "border-destructive/50 bg-destructive/5"
+      )}
+    >
+      {/* Gradiente sutil de fundo */}
+      <div
+        className={cn(
+          "absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity duration-300",
+          "group-hover:opacity-100",
+          alert
+            ? "from-destructive/5 to-destructive/10"
+            : "from-primary/5 via-transparent to-primary/5"
+        )}
+      />
+      
+      <CardHeader className="relative flex flex-row items-center justify-between space-y-0 pb-2 sm:pb-3">
+        <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground">
+          {title}
+        </CardTitle>
+        <div
           className={cn(
-            "h-4 w-4 text-muted-foreground",
+            "rounded-lg p-1.5 sm:p-2 transition-all duration-300",
+            "bg-muted/50 group-hover:bg-muted",
+            alert && "bg-destructive/10 group-hover:bg-destructive/20"
+          )}
+        >
+          <Icon
+            className={cn(
+              "h-3.5 w-3.5 sm:h-4 sm:w-4 transition-colors duration-300",
+              alert
+                ? "text-destructive"
+                : "text-muted-foreground group-hover:text-primary"
+            )}
+          />
+        </div>
+      </CardHeader>
+      
+      <CardContent className="relative space-y-1 sm:space-y-2">
+        <div
+          className={cn(
+            "text-xl sm:text-2xl md:text-3xl font-bold tracking-tight",
             alert && "text-destructive"
           )}
-        />
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        >
+          {value}
+        </div>
+        
         {subtitle && (
-          <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
-        )}
-        {trend && (
-          <p
-            className={cn(
-              "text-xs mt-1",
-              trend.isPositive ? "text-green-600" : "text-red-600"
-            )}
-          >
-            {trend.isPositive ? "↑" : "↓"} {Math.abs(trend.value)}%
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            {subtitle}
           </p>
+        )}
+        
+        {trend && (
+          <div className="flex items-center gap-1 pt-1">
+            <span
+              className={cn(
+                "text-xs sm:text-sm font-medium",
+                trend.isPositive
+                  ? "text-green-600 dark:text-green-500"
+                  : "text-red-600 dark:text-red-500"
+              )}
+            >
+              {trend.isPositive ? "↑" : "↓"} {Math.abs(trend.value)}%
+            </span>
+          </div>
         )}
       </CardContent>
     </Card>

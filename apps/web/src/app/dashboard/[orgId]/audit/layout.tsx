@@ -30,9 +30,9 @@ export default function AuditLayout({ children, params }: Props) {
   return (
     <div className="flex-1 overflow-hidden">
       {/* Tabs Navigation */}
-      <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-sm">
         <div className="flex h-14 items-center px-4 @[600px]:px-6">
-          <nav className="flex gap-6 overflow-x-auto">
+          <nav className="flex gap-4 sm:gap-6 overflow-x-auto">
             {auditTabs.map((tab) => {
               const href = tab.href(orgId);
               const isActive = pathname === href;
@@ -42,14 +42,20 @@ export default function AuditLayout({ children, params }: Props) {
                   key={tab.title}
                   href={href}
                   className={cn(
-                    "flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-3 pt-2 text-sm font-medium transition-colors hover:text-foreground",
+                    "group relative flex items-center gap-2 whitespace-nowrap border-b-2 px-2 sm:px-3 pb-3 pt-2 text-sm font-medium transition-all duration-200",
                     isActive
                       ? "border-primary text-foreground"
-                      : "border-transparent text-muted-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted"
                   )}
                 >
-                  <tab.icon className="h-4 w-4" />
+                  <tab.icon className={cn(
+                    "h-4 w-4 transition-colors duration-200",
+                    isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+                  )} />
                   {tab.title}
+                  {isActive && (
+                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-t-full" />
+                  )}
                 </Link>
               );
             })}

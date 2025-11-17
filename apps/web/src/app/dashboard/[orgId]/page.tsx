@@ -74,6 +74,11 @@ export default function DashboardPage({ params }: Props) {
       {/* Calendário de Datas Importantes */}
       <ImportantDatesCalendar orgId={orgId} />
 
+      <div className="grid gap-4 @[900px]:grid-cols-2">
+        <OverdueDatesCard orgId={orgId} />
+        <UpcomingDatesCard orgId={orgId} />
+      </div>
+
       {/* Grid 2 colunas */}
       <div className="grid gap-4 @[900px]:grid-cols-2">
         {/* Coluna Esquerda */}
@@ -81,8 +86,7 @@ export default function DashboardPage({ params }: Props) {
           <WorkflowsFeatureGate orgId={orgId as string}>
             <PendingApprovalsCard orgId={orgId} />
           </WorkflowsFeatureGate>
-          <OverdueDatesCard orgId={orgId} />
-          <UpcomingDatesCard orgId={orgId} />
+
           <RecentActivitiesCard orgId={orgId} />
         </div>
 

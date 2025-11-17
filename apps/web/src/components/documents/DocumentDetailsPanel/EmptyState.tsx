@@ -1,19 +1,22 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { FileText, FolderTree } from "lucide-react";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 export function EmptyState() {
   return (
-    <div className="flex items-center justify-center h-full">
-      <div className="text-center">
-        <FileText className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-        <h3 className="text-lg font-medium mb-2">
-          Selecione um item para ver detalhes
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          Clique em uma pasta ou documento na árvore à esquerda
-        </p>
-      </div>
+    <div className="flex items-center justify-center h-full p-4 sm:p-8">
+      <Empty className="py-8 sm:py-12">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FolderTree className="h-8 w-8 sm:h-10 sm:w-10" />
+          </EmptyMedia>
+          <EmptyTitle>Selecione um item para ver detalhes</EmptyTitle>
+          <EmptyDescription>
+            Clique em uma pasta ou documento na árvore à esquerda para visualizar informações e gerenciar
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     </div>
   );
 }

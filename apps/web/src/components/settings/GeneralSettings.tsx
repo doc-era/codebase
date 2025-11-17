@@ -94,16 +94,24 @@ export function GeneralSettings() {
 
   return (
     <div className="space-y-4 @[600px]:space-y-6 min-w-0 overflow-x-hidden">
-      <div>
-        <h2 className="text-xl @[600px]:text-2xl font-bold">
-          Configurações Gerais
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Gerencie as informações básicas da sua organização
-        </p>
+      {/* Header */}
+      <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
+        {/* Gradiente sutil de fundo */}
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
+        
+        <div className="relative space-y-1 sm:space-y-2">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
+            <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
+              Configurações Gerais
+            </span>
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            Gerencie as informações básicas da sua organização
+          </p>
+        </div>
       </div>
 
-      <Card>
+      <Card variant="elevated">
         <CardHeader>
           <CardTitle>Detalhes da Organização</CardTitle>
           <CardDescription>
@@ -111,32 +119,36 @@ export function GeneralSettings() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 sm:space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="orgName">Nome da Organização</Label>
+              <Label htmlFor="orgName" className="text-sm font-medium">
+                Nome da Organização
+              </Label>
               <Input
                 id="orgName"
                 placeholder="Minha Organização"
+                className="transition-all duration-200"
                 {...register("name")}
               />
               {errors.name && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" className="mt-2">
                   <AlertDescription>{errors.name.message}</AlertDescription>
                 </Alert>
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="legalName">
+              <Label htmlFor="legalName" className="text-sm font-medium">
                 Razão Social{" "}
-                <span className="text-muted-foreground">(opcional)</span>
+                <span className="text-muted-foreground font-normal">(opcional)</span>
               </Label>
               <Input
                 id="legalName"
                 placeholder="Razão social da empresa"
+                className="transition-all duration-200"
                 {...register("legalName")}
               />
               {errors.legalName && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" className="mt-2">
                   <AlertDescription>
                     {errors.legalName.message}
                   </AlertDescription>
@@ -144,9 +156,9 @@ export function GeneralSettings() {
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="document">
+              <Label htmlFor="document" className="text-sm font-medium">
                 CPF/CNPJ{" "}
-                <span className="text-muted-foreground">(opcional)</span>
+                <span className="text-muted-foreground font-normal">(opcional)</span>
               </Label>
               <Input
                 id="document"
@@ -154,25 +166,29 @@ export function GeneralSettings() {
                 value={documentValue}
                 onChange={handleDocumentChange}
                 maxLength={18}
+                className="transition-all duration-200"
               />
               {errors.document && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" className="mt-2">
                   <AlertDescription>{errors.document.message}</AlertDescription>
                 </Alert>
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="orgId">ID da Organização</Label>
+              <Label htmlFor="orgId" className="text-sm font-medium">
+                ID da Organização
+              </Label>
               <Input
                 id="orgId"
                 value={currentOrganization?.id}
                 disabled
-                className="text-muted-foreground"
+                className="text-muted-foreground transition-all duration-200"
               />
             </div>
             <Button
               type="submit"
               disabled={updateMutation.isPending || !isDirty}
+              className="shadow-sm transition-all duration-200 hover:shadow-md"
             >
               {updateMutation.isPending ? (
                 <>

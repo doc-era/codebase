@@ -64,7 +64,7 @@ export function CreateDepartmentDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="w-full @[600px]:w-auto">
+        <Button className="w-full @[600px]:w-auto shadow-sm transition-all duration-200 hover:shadow-md">
           <Plus className="mr-2 h-4 w-4" />
           <span className="hidden @[600px]:inline">Novo Departamento</span>
           <span className="@[600px]:hidden">Novo</span>

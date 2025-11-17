@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, AlertCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePendingApprovalsQuery } from "@/hooks/api/workflows/approvals/use-pending-approvals.query";
@@ -62,14 +63,19 @@ export const PendingApprovalsCard = ({ orgId }: Props) => {
       </CardHeader>
       <CardContent>
         {pendingCount === 0 ? (
-          <div className="text-center py-6">
-            <CheckCircle2 className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-            <p className="text-sm text-muted-foreground">
-              Nenhuma aprovação pendente
-            </p>
-          </div>
+          <Empty className="py-8 sm:py-12">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <CheckCircle2 className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 dark:text-green-500" />
+              </EmptyMedia>
+              <EmptyTitle>Tudo em dia!</EmptyTitle>
+              <EmptyDescription>
+                Nenhuma aprovação pendente no momento
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             {data?.workflows.slice(0, 3).map((workflow) => {
               const currentStep = workflow.currentStep;
               const isOverdue =
@@ -78,7 +84,7 @@ export const PendingApprovalsCard = ({ orgId }: Props) => {
               return (
                 <div
                   key={workflow.id}
-                  className="flex items-start gap-3 p-3 border rounded-md hover:bg-muted/50 transition-colors cursor-pointer"
+                  className="flex items-start gap-3 p-3 sm:p-3.5 border rounded-lg hover:bg-muted/50 active:bg-muted transition-all duration-200 cursor-pointer group"
                   onClick={() =>
                     router.push(
                       `/dashboard/${orgId}/documents?itemId=${workflow.document.id}&itemType=document`

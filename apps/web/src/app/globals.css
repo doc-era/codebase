@@ -15,7 +15,7 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.37 0.03 259.73);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.55 0.02 264.41);
+  --muted-foreground: oklch(0.50 0.02 264.41);
   --accent: oklch(0.95 0.02 260.18);
   --accent-foreground: oklch(0.48 0.20 260.47);
   --destructive: oklch(0.43 0.17 28.61);
@@ -72,7 +72,7 @@
   --secondary: oklch(0.35 0.04 261.40);
   --secondary-foreground: oklch(0.93 0.01 261.82);
   --muted: oklch(0.30 0.03 260.51);
-  --muted-foreground: oklch(0.71 0.02 261.33);
+  --muted-foreground: oklch(0.75 0.02 261.33);
   --accent: oklch(0.33 0.04 264.63);
   --accent-foreground: oklch(0.93 0.01 261.82);
   --destructive: oklch(0.64 0.21 25.39);
@@ -175,6 +175,53 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  
+  /* Melhorias tipográficas */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight;
+    line-height: 1.2;
+  }
+  
+  h1 {
+    @apply text-2xl sm:text-3xl md:text-4xl;
+  }
+  
+  h2 {
+    @apply text-xl sm:text-2xl md:text-3xl;
+  }
+  
+  h3 {
+    @apply text-lg sm:text-xl md:text-2xl;
+  }
+  
+  h4 {
+    @apply text-base sm:text-lg;
+  }
+  
+  p {
+    @apply leading-relaxed;
+  }
+  
+  /* Melhorias de espaçamento responsivo */
+  .container {
+    @apply px-4 sm:px-6 lg:px-8;
+  }
+  
+  /* Transições suaves globais */
+  * {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+  }
+  
+  /* Melhorias de foco para acessibilidade */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
   }
 }
 

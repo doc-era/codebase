@@ -32,7 +32,7 @@ export function EmptyTrashDialog({ organizationId }: EmptyTrashDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm">
+        <Button variant="destructive" size="sm" className="shadow-sm transition-all duration-200 hover:shadow-md">
           <Trash2 className="mr-2 h-4 w-4" />
           Esvaziar Lixeira
         </Button>

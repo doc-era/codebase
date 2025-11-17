@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { Activity, FileText, Upload, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useRecentActivitiesQuery } from "@/hooks/api/dashboard/use-recent-activities.query";
 import { getDocumentUrl } from "@/lib/baseUtils";
 import { formatDistanceToNow } from "date-fns";
@@ -59,23 +61,33 @@ export const RecentActivitiesCard = ({ orgId }: Props) => {
         {isLoading && (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-14 bg-muted animate-pulse rounded-md" />
+              <div key={i} className="flex items-start gap-3">
+                <Skeleton variant="circular" className="h-4 w-4 mt-0.5" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton variant="text" className="h-4 w-full" />
+                  <Skeleton variant="text" className="h-3 w-2/3" />
+                </div>
+              </div>
             ))}
           </div>
         )}
 
         {!isLoading && data?.activities && data.activities.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-8 text-center">
-            <Activity className="h-12 w-12 text-muted-foreground mb-2" />
-            <p className="text-sm font-medium">Nenhuma atividade recente</p>
-            <p className="text-xs text-muted-foreground">
-              Nenhuma atividade nos últimos 7 dias
-            </p>
-          </div>
+          <Empty className="py-8 sm:py-12">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Activity className="h-6 w-6 sm:h-8 sm:w-8" />
+              </EmptyMedia>
+              <EmptyTitle>Nenhuma atividade recente</EmptyTitle>
+              <EmptyDescription>
+                Nenhuma atividade nos últimos 7 dias
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
 
         {!isLoading && data?.activities && data.activities.length > 0 && (
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             {data.activities.map((activity) => {
               const Icon = getActivityIcon(activity.type);
 
@@ -87,15 +99,15 @@ export const RecentActivitiesCard = ({ orgId }: Props) => {
                     activity.documentId,
                     "document"
                   )}
-                  className="flex items-start gap-3 p-2 rounded-md hover:bg-muted/50 transition-colors"
+                  className="flex items-start gap-3 p-2 sm:p-2.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-all duration-200 group"
                 >
-                  <div className="mt-0.5">
-                    <Icon className="h-4 w-4 text-muted-foreground" />
+                  <div className="mt-0.5 rounded-md p-1 bg-muted/50 group-hover:bg-muted transition-colors duration-200">
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground group-hover:text-primary transition-colors duration-200" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm">
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <p className="text-sm leading-relaxed">
                       {getActivityText(activity)}{" "}
-                      <span className="font-medium">
+                      <span className="font-medium text-foreground">
                         {activity.documentName}
                       </span>
                     </p>

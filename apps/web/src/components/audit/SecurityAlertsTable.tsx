@@ -26,6 +26,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   useSecurityAlertsQuery,
   useResolveSecurityAlertMutation,
@@ -102,19 +104,26 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
 
   if (error) {
     return (
-      <Alert variant="destructive">
-        <AlertTriangle className="h-4 w-4" />
-        <AlertDescription>
-          Erro ao carregar alertas de segurança. Por favor, tente novamente.
-        </AlertDescription>
-      </Alert>
+      <div className="py-8 sm:py-12">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <AlertTriangle className="h-8 w-8 sm:h-10 sm:w-10 text-destructive" />
+            </EmptyMedia>
+            <EmptyTitle>Erro ao carregar alertas</EmptyTitle>
+            <EmptyDescription>
+              Erro ao carregar alertas de segurança. Por favor, tente novamente.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
     );
   }
 
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="flex flex-col @[900px]:flex-row gap-4">
+      <div className="flex flex-col @[900px]:flex-row gap-3 sm:gap-4">
         <Select
           value={alertType || "all"}
           onValueChange={(value) =>
@@ -123,7 +132,7 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
             )
           }
         >
-          <SelectTrigger className="w-full @[900px]:w-[200px]">
+          <SelectTrigger className="w-full @[900px]:w-[200px] shadow-sm transition-all duration-200 hover:shadow-md">
             <SelectValue placeholder="Tipo de Alerta" />
           </SelectTrigger>
           <SelectContent>
@@ -144,7 +153,7 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
             )
           }
         >
-          <SelectTrigger className="w-full @[900px]:w-[180px]">
+          <SelectTrigger className="w-full @[900px]:w-[180px] shadow-sm transition-all duration-200 hover:shadow-md">
             <SelectValue placeholder="Severidade" />
           </SelectTrigger>
           <SelectContent>
@@ -163,7 +172,7 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
             setResolved(value === "all" ? undefined : value === "resolved")
           }
         >
-          <SelectTrigger className="w-full @[900px]:w-[180px]">
+          <SelectTrigger className="w-full @[900px]:w-[180px] shadow-sm transition-all duration-200 hover:shadow-md">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -176,13 +185,34 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
 
       {/* Table */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin" />
+        <div className="rounded-md border">
+          <div className="p-4 space-y-3">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="flex items-center gap-4">
+                <Skeleton variant="text" className="h-4 w-32" />
+                <Skeleton variant="rectangular" className="h-5 w-24 rounded-full" />
+                <Skeleton variant="text" className="h-4 w-48" />
+                <Skeleton variant="text" className="h-4 w-24" />
+                <Skeleton variant="rectangular" className="h-5 w-16 rounded-full" />
+                <Skeleton variant="rectangular" className="h-5 w-20 rounded-full" />
+                <Skeleton variant="rectangular" className="h-8 w-20 rounded-md ml-auto" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : alerts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-          <Shield className="h-12 w-12 mb-2" />
-          <p>Nenhum alerta de segurança encontrado</p>
+        <div className="py-8 sm:py-12">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Shield className="h-8 w-8 sm:h-10 sm:w-10" />
+              </EmptyMedia>
+              <EmptyTitle>Nenhum alerta encontrado</EmptyTitle>
+              <EmptyDescription>
+                Nenhum alerta de segurança encontrado com os filtros aplicados
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         </div>
       ) : (
         <>
@@ -208,7 +238,7 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
                       })}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">
+                      <Badge variant="outline" className="shadow-sm">
                         {alertTypeLabels[alert.alertType] || alert.alertType}
                       </Badge>
                     </TableCell>
@@ -218,7 +248,7 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
                     <TableCell>{alert.memberName || "N/A"}</TableCell>
                     <TableCell>
                       <Badge
-                        className={severityColors[alert.severity]}
+                        className={`${severityColors[alert.severity]} shadow-sm`}
                         variant="outline"
                       >
                         {alert.severity}
@@ -226,14 +256,14 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
                     </TableCell>
                     <TableCell>
                       {alert.resolvedAt ? (
-                        <div className="flex items-center gap-1 text-green-600">
-                          <CheckCircle className="h-4 w-4" />
-                          <span className="text-xs">Resolvido</span>
+                        <div className="flex items-center gap-1.5 text-green-600">
+                          <CheckCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                          <span className="text-xs sm:text-sm">Resolvido</span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1 text-yellow-600">
-                          <Clock className="h-4 w-4" />
-                          <span className="text-xs">Pendente</span>
+                        <div className="flex items-center gap-1.5 text-yellow-600">
+                          <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                          <span className="text-xs sm:text-sm">Pendente</span>
                         </div>
                       )}
                     </TableCell>
@@ -243,6 +273,7 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
                           variant="ghost"
                           size="sm"
                           onClick={() => setSelectedAlertId(alert.id)}
+                          className="shadow-sm transition-all duration-200 hover:shadow-md"
                         >
                           Resolver
                         </Button>
@@ -255,8 +286,8 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
           </div>
 
           {/* Pagination */}
-          <div className="flex flex-col @[600px]:flex-row items-center justify-between gap-4">
-            <div className="text-sm text-muted-foreground">
+          <div className="flex flex-col @[600px]:flex-row items-center justify-between gap-3 sm:gap-4">
+            <div className="text-xs sm:text-sm text-muted-foreground">
               Mostrando {startIndex} a {endIndex} de {total} registros
             </div>
             <div className="flex items-center gap-2">
@@ -265,10 +296,11 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
                 size="sm"
                 onClick={() => setPage(page - 1)}
                 disabled={page === 1}
+                className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Anterior
               </Button>
-              <div className="text-sm">
+              <div className="text-xs sm:text-sm">
                 Página {page} de {totalPages}
               </div>
               <Button
@@ -276,6 +308,7 @@ export function SecurityAlertsTable({ orgId }: SecurityAlertsTableProps) {
                 size="sm"
                 onClick={() => setPage(page + 1)}
                 disabled={page >= totalPages}
+                className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Próxima
               </Button>

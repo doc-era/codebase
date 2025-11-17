@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useTrashQuery } from "@/hooks/api/documents/trash";
 import {
   useRestoreItemMutation,
@@ -145,14 +146,14 @@ export function TrashList({ organizationId }: TrashListProps) {
   return (
     <>
       <div className="space-y-4">
-        <div className="flex flex-col @[600px]:flex-row gap-4">
+        <div className="flex flex-col @[600px]:flex-row gap-3 sm:gap-4">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Buscar itens na lixeira..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              className="pl-9 shadow-sm transition-all duration-200 hover:shadow-md"
             />
           </div>
           <Select
@@ -161,7 +162,7 @@ export function TrashList({ organizationId }: TrashListProps) {
               setType(value)
             }
           >
-            <SelectTrigger className="w-full @[600px]:w-[200px]">
+            <SelectTrigger className="w-full @[600px]:w-[200px] shadow-sm transition-all duration-200 hover:shadow-md">
               <SelectValue placeholder="Filtrar por tipo" />
             </SelectTrigger>
             <SelectContent>
@@ -175,8 +176,19 @@ export function TrashList({ organizationId }: TrashListProps) {
 
         {isLoading ? (
           <div className="space-y-3">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-16 w-full" />
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="rounded-md border p-4">
+                <div className="flex items-center gap-4">
+                  <Skeleton variant="circular" className="h-8 w-8 flex-shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton variant="text" className="h-4 w-3/4" />
+                    <Skeleton variant="text" className="h-3 w-1/2" />
+                  </div>
+                  <Skeleton variant="rectangular" className="h-5 w-20 rounded-full" />
+                  <Skeleton variant="rectangular" className="h-5 w-24 rounded-full" />
+                  <Skeleton variant="rectangular" className="h-8 w-8 rounded-md" />
+                </div>
+              </div>
             ))}
           </div>
         ) : data?.items && data.items.length > 0 ? (
@@ -216,7 +228,7 @@ export function TrashList({ organizationId }: TrashListProps) {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline">
+                        <Badge variant="outline" className="shadow-sm">
                           {getItemTypeLabel(item.type)}
                         </Badge>
                       </TableCell>
@@ -234,6 +246,7 @@ export function TrashList({ organizationId }: TrashListProps) {
                           variant={getUrgencyColor(
                             item.daysUntilPermanentDelete
                           )}
+                          className="shadow-sm"
                         >
                           {item.daysUntilPermanentDelete} dias
                         </Badge>
@@ -241,13 +254,14 @@ export function TrashList({ organizationId }: TrashListProps) {
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
+                            <Button variant="ghost" size="icon" className="shadow-sm transition-all duration-200 hover:shadow-md">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
+                          <DropdownMenuContent align="end" className="shadow-lg">
                             <DropdownMenuItem
                               onClick={() => handleRestore(item.id, item.type)}
+                              className="transition-colors duration-200"
                             >
                               <RotateCcw className="mr-2 h-4 w-4" />
                               Restaurar
@@ -256,7 +270,7 @@ export function TrashList({ organizationId }: TrashListProps) {
                               onClick={() =>
                                 setDeleteItem({ id: item.id, type: item.type })
                               }
-                              className="text-destructive"
+                              className="text-destructive transition-colors duration-200"
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
                               Excluir Permanentemente
@@ -273,36 +287,39 @@ export function TrashList({ organizationId }: TrashListProps) {
             {/* Mobile Card View */}
             <div className="@[768px]:hidden space-y-3">
               {data.items.map((item) => (
-                <div key={item.id} className="border rounded-lg p-4 space-y-3">
+                <div key={item.id} className="group border rounded-lg p-4 sm:p-5 space-y-3 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 bg-card">
                   <div className="flex items-start justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-2">
-                        {getItemIcon(item.type)}
-                        <Badge variant="outline" className="text-xs">
+                        <div className="text-muted-foreground group-hover:text-foreground transition-colors duration-200">
+                          {getItemIcon(item.type)}
+                        </div>
+                        <Badge variant="outline" className="text-xs shadow-sm">
                           {getItemTypeLabel(item.type)}
                         </Badge>
                       </div>
-                      <h3 className="font-medium truncate">{item.name}</h3>
+                      <h3 className="font-medium truncate text-sm sm:text-base">{item.name}</h3>
                       {item.path && (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs sm:text-sm text-muted-foreground truncate">
                           {item.path}
                         </p>
                       )}
                       {item.documentName && (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs sm:text-sm text-muted-foreground truncate">
                           {item.documentName}
                         </p>
                       )}
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
+                        <Button variant="ghost" size="icon" className="shadow-sm transition-all duration-200 hover:shadow-md flex-shrink-0">
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
+                      <DropdownMenuContent align="end" className="shadow-lg">
                         <DropdownMenuItem
                           onClick={() => handleRestore(item.id, item.type)}
+                          className="transition-colors duration-200"
                         >
                           <RotateCcw className="mr-2 h-4 w-4" />
                           Restaurar
@@ -311,7 +328,7 @@ export function TrashList({ organizationId }: TrashListProps) {
                           onClick={() =>
                             setDeleteItem({ id: item.id, type: item.type })
                           }
-                          className="text-destructive"
+                          className="text-destructive transition-colors duration-200"
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
                           Excluir Permanentemente
@@ -320,14 +337,14 @@ export function TrashList({ organizationId }: TrashListProps) {
                     </DropdownMenu>
                   </div>
 
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
+                  <div className="space-y-2 pt-2 border-t">
+                    <div className="flex justify-between text-xs sm:text-sm">
                       <span className="text-muted-foreground">
                         Excluído por:
                       </span>
-                      <span>{item.deletedBy.name}</span>
+                      <span className="font-medium">{item.deletedBy.name}</span>
                     </div>
-                    <div className="flex justify-between text-sm">
+                    <div className="flex justify-between text-xs sm:text-sm">
                       <span className="text-muted-foreground">
                         Excluído em:
                       </span>
@@ -338,10 +355,11 @@ export function TrashList({ organizationId }: TrashListProps) {
                         })}
                       </span>
                     </div>
-                    <div className="flex justify-between text-sm">
+                    <div className="flex justify-between items-center text-xs sm:text-sm">
                       <span className="text-muted-foreground">Expira em:</span>
                       <Badge
                         variant={getUrgencyColor(item.daysUntilPermanentDelete)}
+                        className="shadow-sm"
                       >
                         {item.daysUntilPermanentDelete} dias
                       </Badge>
@@ -352,8 +370,8 @@ export function TrashList({ organizationId }: TrashListProps) {
             </div>
 
             {data.totalPages > 1 && (
-              <div className="flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-4">
-                <div className="text-sm text-muted-foreground hidden @[600px]:block">
+              <div className="flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-3 sm:gap-4">
+                <div className="text-xs sm:text-sm text-muted-foreground hidden @[600px]:block">
                   Página {page} de {data.totalPages} ({data.total} total)
                 </div>
                 <div className="flex gap-2 justify-center @[600px]:justify-end">
@@ -362,6 +380,7 @@ export function TrashList({ organizationId }: TrashListProps) {
                     size="sm"
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={page === 1}
+                    className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Anterior
                   </Button>
@@ -372,6 +391,7 @@ export function TrashList({ organizationId }: TrashListProps) {
                       setPage((p) => Math.min(data.totalPages, p + 1))
                     }
                     disabled={page === data.totalPages}
+                    className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Próxima
                   </Button>
@@ -380,10 +400,24 @@ export function TrashList({ organizationId }: TrashListProps) {
             )}
           </>
         ) : (
-          <div className="text-center py-12 text-muted-foreground">
-            {search || type !== "all"
-              ? "Nenhum item encontrado na lixeira"
-              : "A lixeira está vazia"}
+          <div className="py-8 sm:py-12">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Trash2 className="h-8 w-8 sm:h-10 sm:w-10" />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {search || type !== "all"
+                    ? "Nenhum item encontrado"
+                    : "Lixeira vazia"}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {search || type !== "all"
+                    ? "Nenhum item encontrado na lixeira com os filtros aplicados"
+                    : "A lixeira está vazia. Itens excluídos aparecerão aqui."}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </div>
         )}
       </div>

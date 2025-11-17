@@ -24,17 +24,24 @@ export default function DocumentTypesPage({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Tipos de Documento
-        </h1>
-        <p className="text-muted-foreground mt-2">
-          Gerencie os tipos de documento da sua organização para melhor
-          categorização.
-        </p>
+      {/* Header */}
+      <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
+        {/* Gradiente sutil de fundo */}
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
+        
+        <div className="relative space-y-1 sm:space-y-2">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
+            <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
+              Tipos de Documento
+            </span>
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            Gerencie os tipos de documento da sua organização para melhor categorização
+          </p>
+        </div>
       </div>
 
-      <Card>
+      <Card variant="elevated">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -56,7 +63,7 @@ export default function DocumentTypesPage({ params }: Props) {
               placeholder="Pesquisar tipos de documento..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-8"
+              className="pl-8 transition-all duration-200"
             />
           </div>
 

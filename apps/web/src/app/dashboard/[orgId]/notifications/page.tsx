@@ -27,6 +27,8 @@ import { useMarkAsReadMutation } from "@/hooks/api/notifications/use-mark-as-rea
 import { useMarkAllAsReadMutation } from "@/hooks/api/notifications/use-mark-all-as-read.mutation";
 import { NotificationItem } from "@/components/notifications/NotificationItem";
 import { NotificationSeverity } from "@/types/notification";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
 import { use } from "react";
 
 type Props = {
@@ -91,32 +93,42 @@ export default function NotificationsPage({ params }: Props) {
   const currentPage = pagination?.page || 1;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 @container min-w-0 overflow-x-hidden p-4 @[600px]:p-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Notificações</h1>
-          <p className="text-muted-foreground">
-            Acompanhe todas as suas notificações
-          </p>
-        </div>
+      <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
+        {/* Gradiente sutil de fundo */}
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
+        
+        <div className="relative flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-4 sm:gap-6">
+          <div className="flex-1 min-w-0 space-y-1 sm:space-y-2">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">
+              <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
+                Notificações
+              </span>
+            </h1>
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+              Acompanhe todas as suas notificações
+            </p>
+          </div>
 
-        <Button
-          variant="outline"
-          onClick={handleMarkAllAsRead}
-          disabled={markAllAsReadMutation.isPending}
-        >
-          <CheckCheck className="mr-2 h-4 w-4" />
-          Marcar todas como lidas
-        </Button>
+          <Button
+            variant="outline"
+            onClick={handleMarkAllAsRead}
+            disabled={markAllAsReadMutation.isPending}
+            className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <CheckCheck className="mr-2 h-4 w-4" />
+            Marcar todas como lidas
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
-      <Card className="p-4">
+      <Card variant="elevated" className="p-4 sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Filtros</span>
+            <span className="text-sm sm:text-base font-medium">Filtros</span>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -127,14 +139,14 @@ export default function NotificationsPage({ params }: Props) {
               }
               className="w-full sm:w-auto"
             >
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="all" className="text-xs">
+              <TabsList className="grid w-full grid-cols-3 bg-muted/30 rounded-lg shadow-sm p-1.5">
+                <TabsTrigger value="all" className="text-xs sm:text-sm transition-all duration-200 data-[state=active]:shadow-sm">
                   Todas
                 </TabsTrigger>
-                <TabsTrigger value="unread" className="text-xs">
+                <TabsTrigger value="unread" className="text-xs sm:text-sm transition-all duration-200 data-[state=active]:shadow-sm">
                   Não lidas
                 </TabsTrigger>
-                <TabsTrigger value="read" className="text-xs">
+                <TabsTrigger value="read" className="text-xs sm:text-sm transition-all duration-200 data-[state=active]:shadow-sm">
                   Lidas
                 </TabsTrigger>
               </TabsList>
@@ -146,7 +158,7 @@ export default function NotificationsPage({ params }: Props) {
                 setSeverityFilter(value as NotificationSeverity | "all")
               }
             >
-              <SelectTrigger className="w-full sm:w-[180px]">
+              <SelectTrigger className="w-full sm:w-[180px] shadow-sm transition-all duration-200 hover:shadow-md">
                 <SelectValue placeholder="Severidade" />
               </SelectTrigger>
               <SelectContent>
@@ -166,35 +178,41 @@ export default function NotificationsPage({ params }: Props) {
       </Card>
 
       {/* Notifications List */}
-      <Card className="p-4">
+      <Card variant="elevated" className="p-4 sm:p-5">
         {isLoading ? (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {[...Array(5)].map((_, i) => (
-              <div key={i} className="flex items-start gap-3 p-3">
-                <Skeleton className="h-2 w-2 rounded-full" />
-                <Skeleton className="h-5 w-5" />
+              <div key={i} className="flex items-start gap-3 p-3 rounded-md border">
+                <Skeleton variant="circular" className="h-2 w-2 flex-shrink-0 mt-1.5" />
+                <Skeleton variant="circular" className="h-5 w-5 flex-shrink-0" />
                 <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-full" />
-                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton variant="text" className="h-4 w-3/4" />
+                  <Skeleton variant="text" className="h-3 w-full" />
+                  <Skeleton variant="text" className="h-3 w-1/2" />
                 </div>
               </div>
             ))}
           </div>
         ) : notifications.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <Bell className="mb-4 h-16 w-16 text-muted-foreground" />
-            <h3 className="mb-2 text-lg font-semibold">
-              Nenhuma notificação encontrada
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {readFilter === "unread"
-                ? "Você não tem notificações não lidas"
-                : "Não há notificações para exibir"}
-            </p>
+          <div className="py-8 sm:py-12">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Bell className="h-8 w-8 sm:h-10 sm:w-10" />
+                </EmptyMedia>
+                <EmptyTitle>
+                  Nenhuma notificação encontrada
+                </EmptyTitle>
+                <EmptyDescription>
+                  {readFilter === "unread"
+                    ? "Você não tem notificações não lidas"
+                    : "Não há notificações para exibir"}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-1 sm:space-y-2">
             {notifications.map((notification) => (
               <NotificationItem
                 key={notification.id}
@@ -213,11 +231,11 @@ export default function NotificationsPage({ params }: Props) {
             <PaginationItem>
               <PaginationPrevious
                 onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
-                className={
+                className={cn(
                   currentPage === 1
                     ? "pointer-events-none opacity-50"
-                    : "cursor-pointer"
-                }
+                    : "cursor-pointer shadow-sm transition-all duration-200 hover:shadow-md"
+                )}
               />
             </PaginationItem>
 
@@ -239,7 +257,7 @@ export default function NotificationsPage({ params }: Props) {
                   <PaginationLink
                     onClick={() => handlePageChange(pageNumber)}
                     isActive={currentPage === pageNumber}
-                    className="cursor-pointer"
+                    className="cursor-pointer shadow-sm transition-all duration-200 hover:shadow-md"
                   >
                     {pageNumber}
                   </PaginationLink>
@@ -258,11 +276,11 @@ export default function NotificationsPage({ params }: Props) {
                 onClick={() =>
                   handlePageChange(Math.min(totalPages, currentPage + 1))
                 }
-                className={
+                className={cn(
                   currentPage === totalPages
                     ? "pointer-events-none opacity-50"
-                    : "cursor-pointer"
-                }
+                    : "cursor-pointer shadow-sm transition-all duration-200 hover:shadow-md"
+                )}
               />
             </PaginationItem>
           </PaginationContent>
@@ -271,7 +289,7 @@ export default function NotificationsPage({ params }: Props) {
 
       {/* Results info */}
       {pagination && (
-        <div className="text-center text-sm text-muted-foreground">
+        <div className="text-center text-xs sm:text-sm text-muted-foreground">
           Mostrando {notifications.length} de {pagination.total} notificação
           {pagination.total !== 1 ? "ões" : ""}
         </div>

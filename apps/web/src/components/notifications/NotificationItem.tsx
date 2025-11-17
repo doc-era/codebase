@@ -32,7 +32,7 @@ export function NotificationItem({
     <button
       onClick={onClick}
       className={cn(
-        "w-full text-left rounded-md p-3 transition-colors hover:bg-accent",
+        "w-full text-left rounded-md p-3 sm:p-3.5 transition-all duration-200 hover:bg-accent hover:shadow-sm",
         isUnread && "bg-muted/50",
         compact && "p-2"
       )}

@@ -28,6 +28,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   useAuditLogsQuery,
   useExportAuditLogsMutation,
@@ -157,12 +159,19 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
 
   if (error) {
     return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>
-          Erro ao carregar logs de auditoria. Por favor, tente novamente.
-        </AlertDescription>
-      </Alert>
+      <div className="py-8 sm:py-12">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <AlertCircle className="h-8 w-8 sm:h-10 sm:w-10 text-destructive" />
+            </EmptyMedia>
+            <EmptyTitle>Erro ao carregar logs</EmptyTitle>
+            <EmptyDescription>
+              Erro ao carregar logs de auditoria. Por favor, tente novamente.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
     );
   }
 
@@ -181,7 +190,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                   memberId: e.target.value || undefined,
                 })
               }
-              className="w-full"
+              className="w-full shadow-sm transition-all duration-200 hover:shadow-md"
             />
           </div>
           <div className="flex gap-2 flex-wrap @[900px]:flex-nowrap">
@@ -194,7 +203,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                 })
               }
             >
-              <SelectTrigger className="w-full @[900px]:w-[180px]">
+              <SelectTrigger className="w-full @[900px]:w-[180px] shadow-sm transition-all duration-200 hover:shadow-md">
                 <SelectValue placeholder="Ação" />
               </SelectTrigger>
               <SelectContent>
@@ -217,7 +226,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                 })
               }
             >
-              <SelectTrigger className="w-full @[900px]:w-[180px]">
+              <SelectTrigger className="w-full @[900px]:w-[180px] shadow-sm transition-all duration-200 hover:shadow-md">
                 <SelectValue placeholder="Recurso" />
               </SelectTrigger>
               <SelectContent>
@@ -240,7 +249,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                 })
               }
             >
-              <SelectTrigger className="w-full @[900px]:w-[180px]">
+              <SelectTrigger className="w-full @[900px]:w-[180px] shadow-sm transition-all duration-200 hover:shadow-md">
                 <SelectValue placeholder="Severidade" />
               </SelectTrigger>
               <SelectContent>
@@ -261,7 +270,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                   variant="outline"
                   size="sm"
                   className={cn(
-                    "w-full @[900px]:w-auto justify-start text-left font-normal",
+                    "w-full @[900px]:w-auto justify-start text-left font-normal shadow-sm transition-all duration-200 hover:shadow-md",
                     !dateFrom && "text-muted-foreground"
                   )}
                 >
@@ -290,7 +299,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                   variant="outline"
                   size="sm"
                   className={cn(
-                    "w-full @[900px]:w-auto justify-start text-left font-normal",
+                    "w-full @[900px]:w-auto justify-start text-left font-normal shadow-sm transition-all duration-200 hover:shadow-md",
                     !dateTo && "text-muted-foreground"
                   )}
                 >
@@ -326,6 +335,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                   setDateFrom(undefined);
                   setDateTo(undefined);
                 }}
+                className="shadow-sm transition-all duration-200 hover:shadow-md"
               >
                 Limpar filtros
               </Button>
@@ -338,6 +348,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
               size="sm"
               onClick={() => handleExport("csv")}
               disabled={exportMutation.isPending}
+              className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="mr-2 h-4 w-4" />
               CSV
@@ -347,6 +358,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
               size="sm"
               onClick={() => handleExport("json")}
               disabled={exportMutation.isPending}
+              className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="mr-2 h-4 w-4" />
               JSON
@@ -357,13 +369,35 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
 
       {/* Table */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin" />
+        <div className="rounded-md border">
+          <div className="p-4 space-y-3">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="flex items-center gap-4">
+                <Skeleton variant="text" className="h-4 w-32" />
+                <Skeleton variant="text" className="h-4 w-24" />
+                <Skeleton variant="rectangular" className="h-5 w-20 rounded-full" />
+                <Skeleton variant="text" className="h-4 w-28" />
+                <Skeleton variant="text" className="h-4 w-24" />
+                <Skeleton variant="text" className="h-4 w-32" />
+                <Skeleton variant="rectangular" className="h-5 w-16 rounded-full" />
+                <Skeleton variant="rectangular" className="h-8 w-8 rounded-md ml-auto" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : logs.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-          <FileText className="h-12 w-12 mb-2" />
-          <p>Nenhum log de auditoria encontrado</p>
+        <div className="py-8 sm:py-12">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FileText className="h-8 w-8 sm:h-10 sm:w-10" />
+              </EmptyMedia>
+              <EmptyTitle>Nenhum log encontrado</EmptyTitle>
+              <EmptyDescription>
+                Nenhum log de auditoria encontrado com os filtros aplicados
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         </div>
       ) : (
         <>
@@ -394,7 +428,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                         (log.isSystemAction ? "Sistema" : "N/A")}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">
+                      <Badge variant="outline" className="shadow-sm">
                         {actionLabels[log.action] || log.action}
                       </Badge>
                     </TableCell>
@@ -411,7 +445,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                     </TableCell>
                     <TableCell>
                       <Badge
-                        className={severityColors[log.severity]}
+                        className={`${severityColors[log.severity]} shadow-sm`}
                         variant="outline"
                       >
                         {log.severity}
@@ -422,6 +456,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                         variant="ghost"
                         size="sm"
                         onClick={() => setSelectedLogId(log.id)}
+                        className="shadow-sm transition-all duration-200 hover:shadow-md"
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
@@ -433,8 +468,8 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
           </div>
 
           {/* Pagination */}
-          <div className="flex flex-col @[600px]:flex-row items-center justify-between gap-4">
-            <div className="text-sm text-muted-foreground">
+          <div className="flex flex-col @[600px]:flex-row items-center justify-between gap-3 sm:gap-4">
+            <div className="text-xs sm:text-sm text-muted-foreground">
               Mostrando {startIndex} a {endIndex} de {total} registros
             </div>
             <div className="flex items-center gap-2">
@@ -443,10 +478,11 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                 size="sm"
                 onClick={() => setPage(page - 1)}
                 disabled={page === 1}
+                className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Anterior
               </Button>
-              <div className="text-sm">
+              <div className="text-xs sm:text-sm">
                 Página {page} de {totalPages}
               </div>
               <Button
@@ -454,6 +490,7 @@ export function AuditLogsTable({ orgId }: AuditLogsTableProps) {
                 size="sm"
                 onClick={() => setPage(page + 1)}
                 disabled={page >= totalPages}
+                className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Próxima
               </Button>

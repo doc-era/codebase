@@ -72,15 +72,28 @@ export default function SubscriptionSettingsPage({ params }: Props) {
     [subscription]
   );
 
+  const headerContent = (
+    <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
+      {/* Gradiente sutil de fundo */}
+      <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
+      
+      <div className="relative space-y-1 sm:space-y-2">
+        <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
+          <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
+            Assinatura
+          </span>
+        </h2>
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          Gerencie sua assinatura e produtos
+        </p>
+      </div>
+    </div>
+  );
+
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Assinatura</h1>
-          <p className="text-muted-foreground">
-            Informações sobre a assinatura da organização
-          </p>
-        </div>
+        {headerContent}
         <Skeleton className="h-[400px] w-full" />
       </div>
     );
@@ -89,25 +102,15 @@ export default function SubscriptionSettingsPage({ params }: Props) {
   if (!subscription) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Assinatura</h1>
-          <p className="text-muted-foreground">
-            Informações sobre a assinatura da organização
-          </p>
-        </div>
-        <p>Nenhuma assinatura encontrada</p>
+        {headerContent}
+        <p className="text-muted-foreground">Nenhuma assinatura encontrada</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Assinatura</h1>
-        <p className="text-muted-foreground">
-          Gerencie sua assinatura e produtos
-        </p>
-      </div>
+      {headerContent}
 
       {/* Current Subscription Status */}
       <SubscriptionCard subscription={subscription} />
@@ -186,7 +189,7 @@ export default function SubscriptionSettingsPage({ params }: Props) {
       {canCancelSubscription && (
         <>
           <Separator />
-          <Card className="border-destructive">
+          <Card variant="elevated" className="border-destructive">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-destructive">
                 <AlertTriangle className="h-5 w-5" />
@@ -197,7 +200,7 @@ export default function SubscriptionSettingsPage({ params }: Props) {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between rounded-lg border p-4">
+              <div className="flex items-center justify-between rounded-lg border p-4 transition-all duration-200 hover:bg-muted/50">
                 <div className="space-y-1">
                   <p className="font-medium">Cancelar Assinatura</p>
                   <p className="text-sm text-muted-foreground">

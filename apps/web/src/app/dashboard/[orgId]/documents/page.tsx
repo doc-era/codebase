@@ -20,7 +20,6 @@ import {
   FolderPlus,
   FilePlus,
   X,
-  Search,
   Plus,
   Folder,
   FileText,
@@ -28,7 +27,6 @@ import {
 } from "lucide-react";
 import { CreateFolderDialog } from "@/components/documents/folders";
 import { CreateDocumentDialog } from "@/components/documents/documents";
-import { DocumentSearchDialog } from "@/components/documents/search";
 import { DocumentTreeView } from "@/components/documents/tree";
 import { DocumentDetailsPanel } from "@/components/documents/DocumentDetailsPanel";
 import { BatchSignatureRequestDialog } from "@/components/documents/signatures/BatchSignatureRequestDialog";
@@ -46,7 +44,6 @@ export default function DocumentsPage({ params }: Props) {
   const router = useRouter();
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
   const [createDocumentOpen, setCreateDocumentOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [batchSignatureOpen, setBatchSignatureOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<{
     id: string;
@@ -85,19 +82,6 @@ export default function DocumentsPage({ params }: Props) {
   const selectedNode = selectedItem
     ? findNodeById(treeData, selectedItem.id)
     : null;
-
-  // Keyboard shortcut for search (Cmd/Ctrl + K)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        setSearchOpen(true);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
 
   // Detect mobile screen size
   useEffect(() => {
@@ -160,113 +144,118 @@ export default function DocumentsPage({ params }: Props) {
   return (
     <div className="space-y-6 @container">
       {/* Header */}
-      <div className="flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl @[600px]:text-3xl font-bold tracking-tight">
-            Documentos
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Gerencie documentos e pastas da organização
-          </p>
-        </div>
+      <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
+        {/* Gradiente sutil de fundo */}
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
 
-        {/* Botões responsivos */}
-        <div className="flex flex-wrap gap-2">
-          {/* Botões visíveis em desktop */}
-          <div className="hidden @[900px]:flex gap-2">
-            {selectedItem && (
-              <Button variant="ghost" onClick={handleClearSelection}>
-                <X className="mr-2 h-4 w-4" />
-                Limpar Seleção
-              </Button>
-            )}
-            <OrganizationPermissionGuard permission="documents.view">
-              <Button variant="outline" onClick={() => setSearchOpen(true)}>
-                <Search className="mr-2 h-4 w-4" />
-                Buscar
-                <kbd className="ml-2 pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-                  <span className="text-xs">⌘</span>K
-                </kbd>
-              </Button>
-            </OrganizationPermissionGuard>
-            <OrganizationPermissionGuard permission="folders.create">
-              <Button
-                variant="outline"
-                onClick={() => setCreateFolderOpen(true)}
-              >
-                <FolderPlus className="mr-2 h-4 w-4" />
-                Nova Pasta
-              </Button>
-            </OrganizationPermissionGuard>
-            <OrganizationPermissionGuard permission="documents.create">
-              <Button onClick={() => setCreateDocumentOpen(true)}>
-                <FilePlus className="mr-2 h-4 w-4" />
-                Novo Documento
-              </Button>
-            </OrganizationPermissionGuard>
-            {hasSignatureProduct && (
-              <OrganizationPermissionGuard permission="document_signer.create_request">
-                <Button
-                  variant="outline"
-                  onClick={() => setBatchSignatureOpen(true)}
-                >
-                  <FileSignature className="mr-2 h-4 w-4" />
-                  Assinatura em Lote
-                </Button>
-              </OrganizationPermissionGuard>
-            )}
+        <div className="relative flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-4 sm:gap-6">
+          <div className="flex-1 min-w-0 space-y-1 sm:space-y-2">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">
+              <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
+                Documentos
+              </span>
+            </h1>
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+              Gerencie documentos e pastas da organização
+            </p>
           </div>
 
-          {/* Dropdown em mobile/tablet */}
-          <div className="@[900px]:hidden">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="w-full">
-                  <Plus className="mr-2 h-4 w-4" />
-                  Ações
+          {/* Botões responsivos */}
+          <div className="flex flex-wrap gap-2 sm:gap-3">
+            {/* Botões visíveis em desktop */}
+            <div className="hidden @[900px]:flex gap-2">
+              {selectedItem && (
+                <Button
+                  variant="ghost"
+                  onClick={handleClearSelection}
+                  className="shadow-sm transition-all duration-200 hover:shadow-md"
+                >
+                  <X className="mr-2 h-4 w-4" />
+                  Limpar Seleção
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                {selectedItem && (
-                  <DropdownMenuItem onClick={handleClearSelection}>
-                    <X className="mr-2 h-4 w-4" />
-                    Limpar Seleção
-                  </DropdownMenuItem>
-                )}
-                <OrganizationPermissionGuard permission="documents.view">
-                  <DropdownMenuItem onClick={() => setSearchOpen(true)}>
-                    <Search className="mr-2 h-4 w-4" />
-                    Buscar
-                  </DropdownMenuItem>
-                </OrganizationPermissionGuard>
-                <OrganizationPermissionGuard permission="folders.create">
-                  <DropdownMenuItem onClick={() => setCreateFolderOpen(true)}>
-                    <FolderPlus className="mr-2 h-4 w-4" />
-                    Nova Pasta
-                  </DropdownMenuItem>
-                </OrganizationPermissionGuard>
-                <OrganizationPermissionGuard permission="documents.create">
-                  <DropdownMenuItem onClick={() => setCreateDocumentOpen(true)}>
-                    <FilePlus className="mr-2 h-4 w-4" />
-                    Novo Documento
-                  </DropdownMenuItem>
-                </OrganizationPermissionGuard>
+              )}
+              <OrganizationPermissionGuard permission="folders.create">
+                <Button
+                  variant="outline"
+                  onClick={() => setCreateFolderOpen(true)}
+                  className="shadow-sm transition-all duration-200 hover:shadow-md"
+                >
+                  <FolderPlus className="mr-2 h-4 w-4" />
+                  Nova Pasta
+                </Button>
+              </OrganizationPermissionGuard>
+              <OrganizationPermissionGuard permission="documents.create">
+                <Button
+                  onClick={() => setCreateDocumentOpen(true)}
+                  className="shadow-sm transition-all duration-200 hover:shadow-md"
+                >
+                  <FilePlus className="mr-2 h-4 w-4" />
+                  Novo Documento
+                </Button>
+              </OrganizationPermissionGuard>
+              {hasSignatureProduct && (
                 <OrganizationPermissionGuard permission="document_signer.create_request">
-                  <DropdownMenuItem onClick={() => setBatchSignatureOpen(true)}>
+                  <Button
+                    variant="outline"
+                    onClick={() => setBatchSignatureOpen(true)}
+                    className="shadow-sm transition-all duration-200 hover:shadow-md"
+                  >
                     <FileSignature className="mr-2 h-4 w-4" />
                     Assinatura em Lote
-                  </DropdownMenuItem>
+                  </Button>
                 </OrganizationPermissionGuard>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              )}
+            </div>
+
+            {/* Dropdown em mobile/tablet */}
+            <div className="@[900px]:hidden w-full @[400px]:w-auto">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="w-full shadow-sm">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Ações
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  {selectedItem && (
+                    <DropdownMenuItem onClick={handleClearSelection}>
+                      <X className="mr-2 h-4 w-4" />
+                      Limpar Seleção
+                    </DropdownMenuItem>
+                  )}
+                  <OrganizationPermissionGuard permission="folders.create">
+                    <DropdownMenuItem onClick={() => setCreateFolderOpen(true)}>
+                      <FolderPlus className="mr-2 h-4 w-4" />
+                      Nova Pasta
+                    </DropdownMenuItem>
+                  </OrganizationPermissionGuard>
+                  <OrganizationPermissionGuard permission="documents.create">
+                    <DropdownMenuItem
+                      onClick={() => setCreateDocumentOpen(true)}
+                    >
+                      <FilePlus className="mr-2 h-4 w-4" />
+                      Novo Documento
+                    </DropdownMenuItem>
+                  </OrganizationPermissionGuard>
+                  <OrganizationPermissionGuard permission="document_signer.create_request">
+                    <DropdownMenuItem
+                      onClick={() => setBatchSignatureOpen(true)}
+                    >
+                      <FileSignature className="mr-2 h-4 w-4" />
+                      Assinatura em Lote
+                    </DropdownMenuItem>
+                  </OrganizationPermissionGuard>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Mobile: Tree only + Sheet for details */}
       <div className="@[768px]:hidden">
-        <div className="h-[calc(100vh-280px)] border rounded-lg overflow-hidden">
-          <div className="h-full overflow-y-auto bg-muted/20">
+        <div className="h-[calc(100vh-280px)] border rounded-lg shadow-sm overflow-hidden bg-card transition-all duration-200">
+          <div className="h-full overflow-y-auto bg-muted/10 p-2">
             <DocumentTreeView
               organizationId={orgId as string}
               selectedId={selectedItem?.id}
@@ -279,21 +268,25 @@ export default function DocumentsPage({ params }: Props) {
       </div>
 
       {/* Desktop: Two columns */}
-      <div className="hidden @[768px]:flex h-[calc(100vh-240px)] gap-4 border rounded-lg overflow-hidden">
+      <div className="hidden @[768px]:flex h-[calc(100vh-240px)] gap-4">
         {/* Sidebar - Tree */}
-        <div className="w-80 border-r overflow-y-auto bg-muted/20">
-          <DocumentTreeView
-            organizationId={orgId as string}
-            selectedId={selectedItem?.id}
-            onSelect={handleSelect}
-            expandedIds={expandedIds}
-            onExpandedChange={setExpandedIds}
-          />
+        <div className="w-80 border rounded-lg shadow-sm overflow-hidden bg-card transition-all duration-200">
+          <div className="h-full overflow-y-auto bg-muted/10 p-3">
+            <DocumentTreeView
+              organizationId={orgId as string}
+              selectedId={selectedItem?.id}
+              onSelect={handleSelect}
+              expandedIds={expandedIds}
+              onExpandedChange={setExpandedIds}
+            />
+          </div>
         </div>
 
         {/* Details Panel */}
-        <div className="flex-1 overflow-y-auto">
-          <DocumentDetailsPanel selectedNode={selectedNode} orgId={orgId} />
+        <div className="flex-1 border rounded-lg shadow-sm overflow-hidden bg-card transition-all duration-200">
+          <div className="h-full overflow-y-auto">
+            <DocumentDetailsPanel selectedNode={selectedNode} orgId={orgId} />
+          </div>
         </div>
       </div>
 
@@ -308,33 +301,33 @@ export default function DocumentsPage({ params }: Props) {
         }}
       >
         <SheetContent side="bottom" className="h-[90vh] p-0 flex flex-col">
-          <SheetHeader className="px-4 pt-4 pb-2 border-b shrink-0">
-            <SheetTitle className="flex items-center gap-3">
-              {selectedNode?.type === "folder" ? (
-                <Folder className="h-5 w-5 text-blue-500" />
-              ) : (
-                <FileText className="h-5 w-5 text-green-500" />
-              )}
-              <span className="truncate">{selectedNode?.name}</span>
-            </SheetTitle>
-            <SheetDescription className="text-left">
-              {selectedNode?.type === "folder" ? "Pasta" : "Documento"}
-            </SheetDescription>
+          <SheetHeader className="relative overflow-hidden px-4 pt-4 pb-3 border-b shrink-0 bg-gradient-to-br from-card via-card to-muted/20">
+            {/* Gradiente sutil de fundo */}
+            <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
+            <div className="relative">
+              <SheetTitle className="flex items-center gap-2 sm:gap-3 text-lg sm:text-xl">
+                {selectedNode?.type === "folder" ? (
+                  <Folder className="h-5 w-5 sm:h-6 sm:w-6 text-blue-500 flex-shrink-0" />
+                ) : (
+                  <FileText className="h-5 w-5 sm:h-6 sm:w-6 text-green-500 flex-shrink-0" />
+                )}
+                <span className="truncate font-semibold">
+                  {selectedNode?.name}
+                </span>
+              </SheetTitle>
+              <SheetDescription className="text-left mt-1.5 text-sm">
+                {selectedNode?.type === "folder" ? "Pasta" : "Documento"}
+              </SheetDescription>
+            </div>
           </SheetHeader>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto bg-card">
             <DocumentDetailsPanel selectedNode={selectedNode} orgId={orgId} />
           </div>
         </SheetContent>
       </Sheet>
 
       {/* Dialogs */}
-      <DocumentSearchDialog
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        organizationId={orgId as string}
-      />
-
       <CreateFolderDialog
         open={createFolderOpen}
         onOpenChange={setCreateFolderOpen}
