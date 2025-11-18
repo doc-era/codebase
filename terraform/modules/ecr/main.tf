@@ -60,7 +60,7 @@ resource "aws_ecr_lifecycle_policy" "policy" {
           tagStatus     = "tagged"
           tagPrefixList = ["hml-", "prd-", "v"]
           countType     = "imageCountMoreThan"
-          countNumber   = 3
+          countNumber   = 10
         }
         action = {
           type = "expire"
