@@ -13,6 +13,8 @@ import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organi
 import { NotFoundException } from '@nestjs/common';
 import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
 import { EventsModule } from '../../../../../events/events.module';
+import { MockStorageModule } from '../../../../../../../tests/mocks/storage.mockModule';
+import { StorageModule } from '../../../../../storage/storage.module';
 import { SignatureImageType } from '../../../../../../database/models/signature-image.model';
 import { randomUUID } from 'node:crypto';
 
@@ -30,6 +32,8 @@ describe('SetActiveSignatureImageUseCase', () => {
     })
       .overrideModule(EventsModule)
       .useModule(MockEventsModule)
+      .overrideModule(StorageModule)
+      .useModule(MockStorageModule)
       .compile();
 
     setActiveSignatureImageUseCase = module.get<SetActiveSignatureImageUseCase>(
