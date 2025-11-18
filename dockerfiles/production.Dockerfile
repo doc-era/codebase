@@ -15,7 +15,12 @@ RUN apk add --no-cache \
     g++ \
     make \
     python3 \
-    qpdf
+    qpdf \
+    cairo-dev \
+    pango-dev \
+    giflib-dev \
+    libjpeg-turbo-dev \
+    librsvg-dev
 
 # Dependencies stage - install all dependencies
 FROM api-base AS api-deps
