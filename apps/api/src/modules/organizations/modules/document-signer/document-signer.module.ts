@@ -55,6 +55,7 @@ import { ListMemberSignatureImagesController } from './controllers/list-member-s
 import { GetMemberSignatureImageController } from './controllers/get-member-signature-image.controller';
 import { SetActiveSignatureImageController } from './controllers/set-active-signature-image.controller';
 import { DeleteSignatureImageController } from './controllers/delete-signature-image.controller';
+import { CreateExternalSignatureImageController } from './controllers/create-external-signature-image.controller';
 
 // Use Cases
 import { CreateSignatureRequestUseCase } from './useCases/create-signature-request.useCase';
@@ -167,6 +168,7 @@ import { StripeModule } from '../stripe/stripe.module';
     GetMemberSignatureImageController,
     SetActiveSignatureImageController,
     DeleteSignatureImageController,
+    CreateExternalSignatureImageController,
   ],
   providers: [
     // Use Cases

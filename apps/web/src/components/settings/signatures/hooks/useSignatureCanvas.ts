@@ -25,10 +25,14 @@ export function useSignatureCanvas() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    let ctx: CanvasRenderingContext2D | null = null;
     let isDrawingLocal = false;
     let lastX = 0;
     let lastY = 0;
+
+    // Get context - always get it fresh to avoid stale context issues
+    const getContext = (): CanvasRenderingContext2D | null => {
+      return canvas.getContext("2d");
+    };
 
     // Initialize canvas size
     const initCanvas = () => {
@@ -36,18 +40,18 @@ export function useSignatureCanvas() {
       // If canvas is not visible yet, use default size
       const displayWidth = rect.width > 0 ? rect.width : 600;
       const displayHeight = 200;
-      
+
       // Set CSS size
       canvas.style.width = `${displayWidth}px`;
       canvas.style.height = `${displayHeight}px`;
-      
+
       // Set actual size in memory
       canvas.width = displayWidth;
       canvas.height = displayHeight;
-      
-      ctx = canvas.getContext("2d");
+
+      const ctx = getContext();
       if (!ctx) return;
-      
+
       // Set drawing styles
       ctx.strokeStyle = "#000000";
       ctx.lineWidth = 2;
@@ -57,7 +61,7 @@ export function useSignatureCanvas() {
 
     // Initialize immediately
     initCanvas();
-    
+
     // Also try to reinitialize after a short delay in case canvas wasn't visible
     const timeoutId = setTimeout(() => {
       const rect = canvas.getBoundingClientRect();
@@ -84,6 +88,9 @@ export function useSignatureCanvas() {
 
     const startDrawing = (e: MouseEvent | TouchEvent) => {
       e.preventDefault();
+      const ctx = getContext();
+      if (!ctx) return;
+
       isDrawingLocal = true;
       const coords = getCoordinates(e);
       lastX = coords.x;
@@ -92,7 +99,11 @@ export function useSignatureCanvas() {
 
     const draw = (e: MouseEvent | TouchEvent) => {
       e.preventDefault();
-      if (!isDrawingLocal || !ctx) return;
+      if (!isDrawingLocal) return;
+
+      const ctx = getContext();
+      if (!ctx) return;
+
       const coords = getCoordinates(e);
 
       ctx.beginPath();
@@ -146,4 +157,3 @@ export function useSignatureCanvas() {
     clearCanvas,
   };
 }
-

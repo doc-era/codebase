@@ -22,6 +22,7 @@ import { Document } from '../../../../../database/models/document.model';
 import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
 import { SaveFileRecordUseCase } from '../../../../storage/useCases/saveFileRecord.useCase';
 import { GetMemberSignatureImageUseCase } from './signature-images/get-member-signature-image.useCase';
+import SignatureImage from '../../../../../database/models/signature-image.model';
 
 import { PdfDigitalSignatureService } from '../services/pdf-digital-signature.service';
 import { EmailPasswordSignatureProvider } from '../services/email-password-signature-provider.service';
@@ -68,6 +69,8 @@ export class GenerateSignedDocumentUseCase
     private readonly signatureRequestModel: typeof SignatureRequest,
     @InjectModel(SignedDocumentVersion)
     private readonly signedDocumentVersionModel: typeof SignedDocumentVersion,
+    @InjectModel(BiometricVerification)
+    private readonly biometricVerificationModel: typeof BiometricVerification,
     @Inject('S3_CLIENT') private readonly s3Client: S3Client,
     private readonly configService: ConfigService,
     private readonly getFileUseCase: GetFileUseCase,
@@ -273,18 +276,28 @@ export class GenerateSignedDocumentUseCase
               signer.user.organizationMembers[0].biometricVerification;
           }
 
-          // Try to get signature image for internal members
+          biometricData = await this.biometricVerificationModel.findByPk(
+            biometricData?.id,
+            {
+              transaction,
+            },
+          );
+
+          // Try to get signature image for internal members or external signers
           let signatureImageBuffer: Buffer | undefined = undefined;
+
+          // For internal members
           if (signer.userId && signer.user?.organizationMembers?.[0]) {
             try {
               const memberId = signer.user.organizationMembers[0].id;
-              const signatureImage = await this.getMemberSignatureImageUseCase.execute(
-                {
-                  organizationId: signatureRequest.organizationId,
-                  memberId,
-                },
-                transaction,
-              );
+              const signatureImage =
+                await this.getMemberSignatureImageUseCase.execute(
+                  {
+                    organizationId: signatureRequest.organizationId,
+                    memberId,
+                  },
+                  transaction,
+                );
 
               if (signatureImage?.storageFile) {
                 // Download image from S3
@@ -299,6 +312,38 @@ export class GenerateSignedDocumentUseCase
               // Log but don't fail - fallback to text signature
               this.logger.warn(
                 `Failed to load signature image for signer ${signer.id}: ${error.message}`,
+              );
+            }
+          }
+          // For external signers
+          else if (signer.isExternal && signer.signatureImageId) {
+            try {
+              const signatureImage = await SignatureImage.findByPk(
+                signer.signatureImageId,
+                {
+                  include: [
+                    {
+                      model: StorageFile,
+                      as: 'storageFile',
+                    },
+                  ],
+                  transaction,
+                },
+              );
+
+              if (signatureImage?.storageFile) {
+                // Download image from S3
+                signatureImageBuffer = await this.getFileUseCase.execute({
+                  key: signatureImage.storageFile.key,
+                });
+                this.logger.debug(
+                  `Loaded signature image for external signer ${signer.id}`,
+                );
+              }
+            } catch (error) {
+              // Log but don't fail - fallback to text signature
+              this.logger.warn(
+                `Failed to load signature image for external signer ${signer.id}: ${error.message}`,
               );
             }
           }

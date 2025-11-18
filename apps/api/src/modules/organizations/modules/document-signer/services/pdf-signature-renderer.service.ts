@@ -502,26 +502,32 @@ export class PdfSignatureRendererService {
       const signature = options.signatures[i];
 
       // Check if we need a new page
-      if (currentY < 200) {
+      // Increase threshold if signature image is present to accommodate image
+      const hasSignatureImage = !!signature.signatureImageBuffer;
+      const minYRequired = hasSignatureImage ? 280 : 200;
+
+      if (currentY < minYRequired) {
         page = pdfDoc.addPage();
         currentY = height - margin;
       }
 
-      // Signer box background
-      page.drawRectangle({
-        x: margin,
-        y: currentY - 145,
-        width: width - 2 * margin,
-        height: 150,
-        color: veryLightGray,
-        borderColor: lightGray,
-        borderWidth: 0.5,
-      });
+      // Store initial Y position for box calculation (after potential page change)
+      // Add top padding to move all content down inside the box
+      const boxTopPadding = 10;
+      const boxBottomPadding = 10;
+      const boxStartY = currentY + boxTopPadding; // Start content below top padding
 
-      // Signer number
+      // Signer box will be drawn after all content is rendered
+      const boxX = margin;
+      const boxWidth = width - 2 * margin;
+
+      // Move currentY down to account for top padding
+      currentY -= boxTopPadding;
+
+      // Signer number (positioned inside the box)
       page.drawText(`Assinante ${i + 1}`, {
         x: margin + 10,
-        y: currentY - 5,
+        y: currentY,
         size: 11,
         font: fontBold,
         color: darkGray,
@@ -642,6 +648,70 @@ export class PdfSignatureRendererService {
         });
         currentY -= lineHeight;
       }
+
+      // Add custom signature image at the end of the section if available
+      if (signature.signatureImageBuffer) {
+        try {
+          // Embed PNG image
+          const signatureImage = await pdfDoc.embedPng(
+            signature.signatureImageBuffer,
+          );
+
+          // Calculate image dimensions maintaining aspect ratio
+          const imageDims = signatureImage.scale(1);
+          const maxImageWidth = 200; // Max width for signature image in validation page
+          const maxImageHeight = 80; // Max height for signature image in validation page
+
+          // Calculate scale to fit within max dimensions
+          const widthScale = maxImageWidth / imageDims.width;
+          const heightScale = maxImageHeight / imageDims.height;
+          const scale = Math.min(widthScale, heightScale, 1); // Don't scale up
+
+          const imageWidth = imageDims.width * scale;
+          const imageHeight = imageDims.height * scale;
+
+          // Add spacing before signature image
+          currentY -= 10;
+
+          // Position image aligned to the left at the bottom of the signer box
+          const imageX = margin + 10; // Align to left with padding
+          const imageY = currentY - imageHeight;
+
+          // Draw signature image
+          page.drawImage(signatureImage, {
+            x: imageX,
+            y: imageY,
+            width: imageWidth,
+            height: imageHeight,
+          });
+
+          // Update currentY to account for image height
+          currentY = imageY - 5; // 5px spacing below image
+
+          this.logger.debug(
+            `Rendered custom signature image for ${signature.name} in validation page`,
+          );
+        } catch (error) {
+          this.logger.warn(
+            `Failed to render signature image for ${signature.name} in validation page: ${error.message}`,
+          );
+        }
+      }
+
+      // Calculate actual box height and draw it
+      // boxStartY already includes top padding, so we just need to add bottom padding
+      const boxHeight = boxStartY - currentY + boxBottomPadding;
+      const boxY = currentY - boxBottomPadding; // Position box with bottom padding
+
+      // Draw the box border (no background color, only border)
+      page.drawRectangle({
+        x: boxX,
+        y: boxY,
+        width: boxWidth,
+        height: boxHeight,
+        borderColor: lightGray,
+        borderWidth: 0.5,
+      });
 
       currentY -= 10; // Extra spacing between signers
     }

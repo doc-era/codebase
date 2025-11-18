@@ -16,6 +16,7 @@ import { SignatureRequest } from './signature-request.model';
 import User from './user.model';
 import { Signature } from './signature.model';
 import BiometricVerification from './biometric-verification.model';
+import SignatureImage from './signature-image.model';
 
 export enum SignerStatus {
   PENDING = 'pending',
@@ -44,6 +45,7 @@ export interface SignatureRequestSignerAttributes {
   signaturePositionY: number | null;
   signatureWidth: number | null;
   signatureHeight: number | null;
+  signatureImageId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -76,6 +78,10 @@ export interface SignatureRequestSignerAttributes {
     {
       fields: ['signature_request_id', 'order'],
       name: 'signature_request_signers_request_order_idx',
+    },
+    {
+      fields: ['signature_image_id'],
+      name: 'signature_request_signers_signature_image_id_idx',
     },
   ],
 })
@@ -222,6 +228,14 @@ export class SignatureRequestSigner extends Model<SignatureRequestSignerAttribut
   })
   signatureHeight!: number | null;
 
+  @ForeignKey(() => SignatureImage)
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'signature_image_id',
+  })
+  signatureImageId!: string | null;
+
   @CreatedAt
   @Column({
     type: DataType.DATE,
@@ -245,6 +259,9 @@ export class SignatureRequestSigner extends Model<SignatureRequestSignerAttribut
 
   @BelongsTo(() => BiometricVerification)
   biometricVerification!: BiometricVerification;
+
+  @BelongsTo(() => SignatureImage)
+  signatureImage!: SignatureImage;
 
   @HasOne(() => Signature)
   signature!: Signature;

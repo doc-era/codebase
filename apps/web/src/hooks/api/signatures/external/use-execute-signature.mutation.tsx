@@ -6,6 +6,7 @@ interface ExecuteSignatureParams {
   token: string;
   sessionToken: string;
   cpf: string;
+  signatureImageId?: string;
 }
 
 interface ExecuteSignatureResponse {
@@ -28,10 +29,11 @@ export const useExecuteSignature = ({
       token,
       sessionToken,
       cpf,
+      signatureImageId,
     }: ExecuteSignatureParams) => {
       const response = await axios.post<ExecuteSignatureResponse>(
         `/public/sign/${token}/execute`,
-        { sessionToken, cpf }
+        { sessionToken, cpf, signatureImageId }
       );
       return response.data;
     },

@@ -29,18 +29,24 @@ export function DrawSignatureTab({
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             // Canvas is visible, ensure it's properly initialized
-            const rect = canvas.getBoundingClientRect();
-            if (rect.width > 0 && canvas.width !== rect.width) {
-              const ctx = canvas.getContext("2d");
-              if (ctx) {
-                canvas.width = rect.width;
-                canvas.height = 200;
-                ctx.strokeStyle = "#000000";
-                ctx.lineWidth = 2;
-                ctx.lineCap = "round";
-                ctx.lineJoin = "round";
+            // Use a small delay to ensure the tab is fully rendered
+            setTimeout(() => {
+              const rect = canvas.getBoundingClientRect();
+              if (rect.width > 0) {
+                const ctx = canvas.getContext("2d");
+                if (ctx) {
+                  // Only update if dimensions changed
+                  if (canvas.width !== rect.width || canvas.height !== 200) {
+                    canvas.width = rect.width;
+                    canvas.height = 200;
+                    ctx.strokeStyle = "#000000";
+                    ctx.lineWidth = 2;
+                    ctx.lineCap = "round";
+                    ctx.lineJoin = "round";
+                  }
+                }
               }
-            }
+            }, 100);
           }
         });
       },

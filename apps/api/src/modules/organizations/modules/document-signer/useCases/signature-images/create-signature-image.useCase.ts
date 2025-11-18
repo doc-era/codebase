@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -7,18 +7,21 @@ import SignatureImage, {
 } from '../../../../../../database/models/signature-image.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import OrganizationMemberSignatureImage from '../../../../../../database/models/organization-member-signature-image.model';
+import SignatureRequestSigner from '../../../../../../database/models/signature-request-signer.model';
+import { SignatureRequest } from '../../../../../../database/models/signature-request.model';
 import { SignatureImageGeneratorService } from '../../services/signature-image-generator.service';
 import { UploadFileUseCase } from '../../../../../storage/useCases/uploadFile.useCase';
 import { randomUUID } from 'crypto';
 
 export type CreateSignatureImageUseCaseParams = {
-  organizationId: string;
-  memberId: string;
+  organizationId?: string;
+  memberId?: string;
+  signerId?: string; // For external signers
   type: SignatureImageType;
   textData?: { name: string; font: string };
   imageFile?: Express.Multer.File;
   drawData?: string; // base64 PNG string
-  userId: string;
+  userId?: string;
   transaction?: Transaction;
 };
 
@@ -47,6 +50,8 @@ export class CreateSignatureImageUseCase
     private readonly organizationMemberModel: typeof OrganizationMember,
     @InjectModel(OrganizationMemberSignatureImage)
     private readonly memberSignatureImageModel: typeof OrganizationMemberSignatureImage,
+    @InjectModel(SignatureRequestSigner)
+    private readonly signerModel: typeof SignatureRequestSigner,
     private readonly signatureImageGeneratorService: SignatureImageGeneratorService,
     private readonly uploadFileUseCase: UploadFileUseCase,
   ) {}
@@ -57,6 +62,7 @@ export class CreateSignatureImageUseCase
     const {
       organizationId,
       memberId,
+      signerId,
       type,
       textData,
       imageFile,
@@ -65,18 +71,63 @@ export class CreateSignatureImageUseCase
       transaction,
     } = params;
 
-    // Verify member exists and belongs to organization
-    const member = await this.organizationMemberModel.findOne({
-      where: {
-        id: memberId,
-        organizationId,
-        isActive: true,
-      },
-      transaction,
-    });
+    // Validate that either memberId or signerId is provided, but not both
+    if (!memberId && !signerId) {
+      throw new BadRequestException('memberId ou signerId deve ser fornecido');
+    }
+    if (memberId && signerId) {
+      throw new BadRequestException('Apenas memberId ou signerId deve ser fornecido, não ambos');
+    }
 
-    if (!member) {
-      throw new NotFoundException('Membro não encontrado na organização');
+    let finalOrganizationId: string | undefined;
+    let finalUserId: string | undefined;
+
+    // Handle organization member case
+    if (memberId) {
+      if (!organizationId) {
+        throw new BadRequestException('organizationId é obrigatório quando memberId é fornecido');
+      }
+      if (!userId) {
+        throw new BadRequestException('userId é obrigatório quando memberId é fornecido');
+      }
+
+      // Verify member exists and belongs to organization
+      const member = await this.organizationMemberModel.findOne({
+        where: {
+          id: memberId,
+          organizationId,
+          isActive: true,
+        },
+        transaction,
+      });
+
+      if (!member) {
+        throw new NotFoundException('Membro não encontrado na organização');
+      }
+
+      finalOrganizationId = organizationId;
+      finalUserId = userId;
+    }
+
+    // Handle external signer case
+    if (signerId) {
+      const signer = await this.signerModel.findOne({
+        where: { id: signerId, isExternal: true },
+        include: [
+          {
+            model: SignatureRequest,
+            as: 'signatureRequest',
+          },
+        ],
+        transaction,
+      });
+
+      if (!signer) {
+        throw new NotFoundException('Signatário externo não encontrado');
+      }
+
+      finalOrganizationId = signer.signatureRequest?.organizationId;
+      finalUserId = undefined; // External signers don't have userId
     }
 
     // Generate PNG image buffer
@@ -113,8 +164,8 @@ export class CreateSignatureImageUseCase
     const uploadedFile = await this.uploadFileUseCase.execute({
       file: fileForUpload,
       folder: 'signature-images',
-      userId,
-      organizationId,
+      userId: finalUserId,
+      organizationId: finalOrganizationId,
       transaction,
     });
 
@@ -128,19 +179,27 @@ export class CreateSignatureImageUseCase
       { transaction },
     );
 
-    // Create association with member (not active by default)
-    await this.memberSignatureImageModel.create(
-      {
-        organizationMemberId: memberId,
-        signatureImageId: signatureImage.id,
-        isActive: false,
-      },
-      { transaction },
-    );
+    // Create association with member (if memberId provided)
+    if (memberId) {
+      await this.memberSignatureImageModel.create(
+        {
+          organizationMemberId: memberId,
+          signatureImageId: signatureImage.id,
+          isActive: false,
+        },
+        { transaction },
+      );
 
-    this.logger.debug(
-      `Created signature image ${signatureImage.id} for member ${memberId}`,
-    );
+      this.logger.debug(
+        `Created signature image ${signatureImage.id} for member ${memberId}`,
+      );
+    } else if (signerId) {
+      // For external signers, we don't create organization member association
+      // The signatureImageId will be stored directly in the signer record
+      this.logger.debug(
+        `Created signature image ${signatureImage.id} for external signer ${signerId}`,
+      );
+    }
 
     return {
       id: signatureImage.id,

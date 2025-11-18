@@ -5,6 +5,7 @@ export { SignatureLoadingState } from "./SignatureLoadingState";
 // Step Components
 export { SignatureInfoStep } from "./steps/SignatureInfoStep";
 export { SignatureVerifyCodeStep } from "./steps/SignatureVerifyCodeStep";
+export { SignatureConfigureStep } from "./steps/SignatureConfigureStep";
 export { SignatureViewDocumentStep } from "./steps/SignatureViewDocumentStep";
 export { SignatureSuccessStep } from "./steps/SignatureSuccessStep";
 
