@@ -23,6 +23,8 @@ import Organization from '../../../../database/models/organization.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
 import StorageFile from '../../../../database/models/storage-file.model';
 import BiometricVerification from '../../../../database/models/biometric-verification.model';
+import SignatureImage from '../../../../database/models/signature-image.model';
+import OrganizationMemberSignatureImage from '../../../../database/models/organization-member-signature-image.model';
 
 // Controllers
 import { CreateSignatureRequestController } from './controllers/create-signature-request.controller';
@@ -48,6 +50,12 @@ import { ValidateDocumentByHashController } from './controllers/validate-documen
 import { ValidateDocumentByFileController } from './controllers/validate-document-by-file.controller';
 import { UpdateSignerBiometricVerificationController } from './controllers/update-signer-biometric-verification.controller';
 import { GetSignerStatusController } from './controllers/get-signer-status.controller';
+import { CreateSignatureImageController } from './controllers/create-signature-image.controller';
+import { ListMemberSignatureImagesController } from './controllers/list-member-signature-images.controller';
+import { GetMemberSignatureImageController } from './controllers/get-member-signature-image.controller';
+import { SetActiveSignatureImageController } from './controllers/set-active-signature-image.controller';
+import { DeleteSignatureImageController } from './controllers/delete-signature-image.controller';
+import { CreateExternalSignatureImageController } from './controllers/create-external-signature-image.controller';
 
 // Use Cases
 import { CreateSignatureRequestUseCase } from './useCases/create-signature-request.useCase';
@@ -74,6 +82,11 @@ import { GenerateDownloadUrlUseCase } from './useCases/generate-download-url.use
 import { ValidateSignedDocumentUseCase } from './useCases/validate-signed-document.useCase';
 import { UpdateSignerBiometricVerificationUseCase } from './useCases/update-signer-biometric-verification.useCase';
 import { GetSignerStatusByTokenUseCase } from './useCases/get-signer-status-by-token.useCase';
+import { CreateSignatureImageUseCase } from './useCases/signature-images/create-signature-image.useCase';
+import { GetMemberSignatureImageUseCase } from './useCases/signature-images/get-member-signature-image.useCase';
+import { ListMemberSignatureImagesUseCase } from './useCases/signature-images/list-member-signature-images.useCase';
+import { SetActiveSignatureImageUseCase } from './useCases/signature-images/set-active-signature-image.useCase';
+import { DeleteSignatureImageUseCase } from './useCases/signature-images/delete-signature-image.useCase';
 
 // Services
 import { EmailPasswordSignatureProvider } from './services/email-password-signature-provider.service';
@@ -86,6 +99,7 @@ import { CrlValidatorService } from './services/crl-validator.service';
 import { CertificateRevocationCheckerService } from './services/certificate-revocation-checker.service';
 import { CertificateChainExtractorService } from './services/certificate-chain-extractor.service';
 import { PadesLtvService } from './services/pades-ltv.service';
+import { SignatureImageGeneratorService } from './services/signature-image-generator.service';
 
 // Events
 import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreated.publisher';
@@ -115,6 +129,8 @@ import { StripeModule } from '../stripe/stripe.module';
       OrganizationMember,
       StorageFile,
       BiometricVerification,
+      SignatureImage,
+      OrganizationMemberSignatureImage,
     ]),
     HttpModule,
     SharedModule,
@@ -147,6 +163,12 @@ import { StripeModule } from '../stripe/stripe.module';
     ValidateDocumentByFileController,
     UpdateSignerBiometricVerificationController,
     GetSignerStatusController,
+    CreateSignatureImageController,
+    ListMemberSignatureImagesController,
+    GetMemberSignatureImageController,
+    SetActiveSignatureImageController,
+    DeleteSignatureImageController,
+    CreateExternalSignatureImageController,
   ],
   providers: [
     // Use Cases
@@ -174,6 +196,11 @@ import { StripeModule } from '../stripe/stripe.module';
     ValidateSignedDocumentUseCase,
     UpdateSignerBiometricVerificationUseCase,
     GetSignerStatusByTokenUseCase,
+    CreateSignatureImageUseCase,
+    GetMemberSignatureImageUseCase,
+    ListMemberSignatureImagesUseCase,
+    SetActiveSignatureImageUseCase,
+    DeleteSignatureImageUseCase,
 
     // Services
     EmailPasswordSignatureProvider,
@@ -186,6 +213,7 @@ import { StripeModule } from '../stripe/stripe.module';
     CertificateRevocationCheckerService,
     CertificateChainExtractorService,
     PadesLtvService,
+    SignatureImageGeneratorService,
 
     // Events
     SignatureRequestCreatedPublisher,

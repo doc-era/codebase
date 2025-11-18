@@ -1,0 +1,113 @@
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { Transaction } from 'sequelize';
+import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
+import OrganizationMemberSignatureImage from '../../../../../../database/models/organization-member-signature-image.model';
+import SignatureImage from '../../../../../../database/models/signature-image.model';
+import StorageFile from '../../../../../../database/models/storage-file.model';
+import { Sequelize } from 'sequelize-typescript';
+
+export type GetMemberSignatureImageUseCaseParams = {
+  organizationId: string;
+  memberId: string;
+};
+
+export type GetMemberSignatureImageUseCaseResponse = {
+  id: string;
+  storageFileId: string;
+  type: string;
+  metadata: Record<string, any>;
+  storageFile: {
+    id: string;
+    key: string;
+    url?: string;
+  };
+  createdAt: Date;
+} | null;
+
+@Injectable()
+export class GetMemberSignatureImageUseCase
+  implements
+    IUseCase<
+      GetMemberSignatureImageUseCaseParams,
+      GetMemberSignatureImageUseCaseResponse
+    >
+{
+  private readonly logger = new Logger(GetMemberSignatureImageUseCase.name);
+
+  constructor(
+    @InjectModel(OrganizationMember)
+    private readonly organizationMemberModel: typeof OrganizationMember,
+    @InjectModel(OrganizationMemberSignatureImage)
+    private readonly memberSignatureImageModel: typeof OrganizationMemberSignatureImage,
+    private readonly sequelize: Sequelize,
+  ) {}
+
+  async execute(
+    params: GetMemberSignatureImageUseCaseParams,
+    transaction?: Transaction,
+  ): Promise<GetMemberSignatureImageUseCaseResponse> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (t) => {
+        return this.execute({ ...params }, t);
+      });
+    }
+
+    const { organizationId, memberId } = params;
+
+    // Verify member exists
+    const member = await this.organizationMemberModel.findOne({
+      where: {
+        id: memberId,
+        organizationId,
+        isActive: true,
+      },
+      transaction,
+    });
+
+    if (!member) {
+      throw new NotFoundException('Membro não encontrado na organização');
+    }
+
+    // Find active signature image
+    const memberSignatureImage = await this.memberSignatureImageModel.findOne({
+      where: {
+        organizationMemberId: memberId,
+        isActive: true,
+      },
+      include: [
+        {
+          model: SignatureImage,
+          as: 'signatureImage',
+          include: [
+            {
+              model: StorageFile,
+              as: 'storageFile',
+            },
+          ],
+        },
+      ],
+      transaction,
+    });
+
+    if (!memberSignatureImage || !memberSignatureImage.signatureImage) {
+      return null;
+    }
+
+    const signatureImage = memberSignatureImage.signatureImage;
+
+    return {
+      id: signatureImage.id,
+      storageFileId: signatureImage.storageFileId,
+      type: signatureImage.type,
+      metadata: signatureImage.metadata,
+      storageFile: {
+        id: signatureImage.storageFile.id,
+        key: signatureImage.storageFile.key,
+        url: signatureImage.storageFile.key, // URL will be generated via signed URL if needed
+      },
+      createdAt: signatureImage.createdAt,
+    };
+  }
+}

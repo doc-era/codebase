@@ -208,12 +208,6 @@ export function CreateSignatureRequestDialog({
     signers.length > 0 && signers.every((s) => s.signaturePosition);
 
   const onSubmit = async (data: FormData) => {
-    // Validate that all signers have positions
-    if (!allSignersPositioned) {
-      toast.error("Todas as assinaturas devem ser posicionadas no documento");
-      return;
-    }
-
     try {
       await createMutation.mutateAsync({
         documentVersionId: data.documentVersionId,
@@ -416,10 +410,7 @@ export function CreateSignatureRequestDialog({
             >
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting || !allSignersPositioned}
-            >
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}

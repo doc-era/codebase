@@ -60,6 +60,8 @@ import DocumentDateNotificationSent from './models/document-date-notification-se
 import SignatureBatch from './models/signature-batch.model';
 import BiometricVerification from './models/biometric-verification.model';
 import SignatureReminderSent from './models/signature-reminder-sent.model';
+import SignatureImage from './models/signature-image.model';
+import OrganizationMemberSignatureImage from './models/organization-member-signature-image.model';
 
 @Module({
   imports: [
@@ -155,6 +157,8 @@ import SignatureReminderSent from './models/signature-reminder-sent.model';
             SignatureBatch,
             BiometricVerification,
             SignatureReminderSent,
+            SignatureImage,
+            OrganizationMemberSignatureImage,
           ],
           synchronize: true,
         };

@@ -27,6 +27,7 @@ export class ExecuteSignatureController {
       token,
       sessionToken: body.sessionToken,
       cpf: body.cpf,
+      signatureImageId: body.signatureImageId,
       ipAddress: getClientIp(request),
       userAgent: request.headers['user-agent'],
     });

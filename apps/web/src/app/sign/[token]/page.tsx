@@ -12,15 +12,18 @@ import {
   SignatureLoadingState,
   SignatureInfoStep,
   SignatureVerifyCodeStep,
+  SignatureConfigureStep,
   SignatureViewDocumentStep,
   SignatureSuccessStep,
 } from "@/components/external-signature";
+import { useCreateExternalSignatureImageMutation } from "@/hooks/api/signatures/external/use-create-external-signature-image.mutation";
 
 type FlowStep =
   | "loading"
   | "info"
   | "request-code"
   | "verify-code"
+  | "configure-signature"
   | "view-document"
   | "execute-signature"
   | "success";
@@ -37,6 +40,7 @@ export default function SignaturePage({ params }: Props) {
   const [cpf, setCpf] = useState("");
   const [sessionToken, setSessionToken] = useState("");
   const [documentUrl, setDocumentUrl] = useState("");
+  const [signatureImageId, setSignatureImageId] = useState<string | null>(null);
 
   const {
     data: signatureInfo,
@@ -63,7 +67,7 @@ export default function SignaturePage({ params }: Props) {
     onSuccess: (data) => {
       setSessionToken(data.sessionToken);
       setDocumentUrl(data.documentUrl);
-      setStep("view-document");
+      setStep("configure-signature");
     },
     onError: (error) => {
       toast.error(
@@ -72,6 +76,50 @@ export default function SignaturePage({ params }: Props) {
       );
     },
   });
+
+  const createSignatureMutation = useCreateExternalSignatureImageMutation();
+
+  const handleCreateTextSignature = async (data: {
+    name: string;
+    font: string;
+  }) => {
+    const result = await createSignatureMutation.mutateAsync({
+      token,
+      sessionToken,
+      type: "text",
+      textData: data,
+    });
+    setSignatureImageId(result.id);
+  };
+
+  const handleCreateUploadSignature = async (file: File) => {
+    const result = await createSignatureMutation.mutateAsync({
+      token,
+      sessionToken,
+      type: "upload",
+      imageFile: file,
+    });
+    setSignatureImageId(result.id);
+  };
+
+  const handleCreateDrawSignature = async (drawData: string) => {
+    const result = await createSignatureMutation.mutateAsync({
+      token,
+      sessionToken,
+      type: "draw",
+      drawData,
+    });
+    setSignatureImageId(result.id);
+    handleConfirmSignature();
+  };
+
+  const handleConfirmSignature = () => {
+    setStep("view-document");
+  };
+
+  const handleBackToConfigure = () => {
+    setStep("configure-signature");
+  };
 
   const executeSignatureMutation = useExecuteSignature({
     onSuccess: () => {
@@ -118,6 +166,7 @@ export default function SignaturePage({ params }: Props) {
       token,
       sessionToken,
       cpf: cleanCPF(cpf),
+      signatureImageId: signatureImageId || undefined,
     });
   };
 
@@ -166,6 +215,18 @@ export default function SignaturePage({ params }: Props) {
           />
         )}
 
+        {step === "configure-signature" && (
+          <SignatureConfigureStep
+            onCreateText={handleCreateTextSignature}
+            onCreateUpload={handleCreateUploadSignature}
+            onCreateDraw={handleCreateDrawSignature}
+            onConfirm={handleConfirmSignature}
+            onBack={handleBackToInfo}
+            isCreating={createSignatureMutation.isPending}
+            signatureImageId={signatureImageId}
+          />
+        )}
+
         {step === "view-document" && signatureInfo && (
           <SignatureViewDocumentStep
             documentUrl={documentUrl}
@@ -174,7 +235,9 @@ export default function SignaturePage({ params }: Props) {
             cpf={cpf}
             setCpf={setCpf}
             onExecuteSignature={handleExecuteSignature}
+            onEditSignature={handleBackToConfigure}
             isLoading={executeSignatureMutation.isPending}
+            signatureImageId={signatureImageId}
           />
         )}
 

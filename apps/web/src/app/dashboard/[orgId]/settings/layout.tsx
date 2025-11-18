@@ -11,6 +11,7 @@ import {
   GitBranch,
   Tag,
   FileKey,
+  PenTool,
 } from "lucide-react";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -31,6 +32,12 @@ const settingsSections = [
     id: "certificates",
     label: "Certificados",
     icon: FileKey,
+    permission: null,
+  },
+  {
+    id: "signatures",
+    label: "Assinaturas",
+    icon: PenTool,
     permission: null,
   },
   {

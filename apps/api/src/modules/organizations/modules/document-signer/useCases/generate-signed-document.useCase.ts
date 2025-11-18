@@ -21,6 +21,8 @@ import StorageFile from '../../../../../database/models/storage-file.model';
 import { Document } from '../../../../../database/models/document.model';
 import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
 import { SaveFileRecordUseCase } from '../../../../storage/useCases/saveFileRecord.useCase';
+import { GetMemberSignatureImageUseCase } from './signature-images/get-member-signature-image.useCase';
+import SignatureImage from '../../../../../database/models/signature-image.model';
 
 import { PdfDigitalSignatureService } from '../services/pdf-digital-signature.service';
 import { EmailPasswordSignatureProvider } from '../services/email-password-signature-provider.service';
@@ -67,6 +69,8 @@ export class GenerateSignedDocumentUseCase
     private readonly signatureRequestModel: typeof SignatureRequest,
     @InjectModel(SignedDocumentVersion)
     private readonly signedDocumentVersionModel: typeof SignedDocumentVersion,
+    @InjectModel(BiometricVerification)
+    private readonly biometricVerificationModel: typeof BiometricVerification,
     @Inject('S3_CLIENT') private readonly s3Client: S3Client,
     private readonly configService: ConfigService,
     private readonly getFileUseCase: GetFileUseCase,
@@ -79,6 +83,7 @@ export class GenerateSignedDocumentUseCase
     private readonly reportDocumentSignedToStripeUseCase: ReportDocumentSignedToStripeUseCase,
     private readonly padesLtvService: PadesLtvService,
     private readonly sequelize: Sequelize,
+    private readonly getMemberSignatureImageUseCase: GetMemberSignatureImageUseCase,
   ) {}
 
   public async execute(
@@ -253,58 +258,133 @@ export class GenerateSignedDocumentUseCase
     });
 
     // 4. Prepare signature information
-    const signatureInfos: SignatureInfo[] = signatureRequest.signers
-      .filter((signer) => signer.signature)
-      .map((signer) => {
-        // Determine biometric source: external signer OR internal user's org member
-        // Get biometric data from the included relations
-        let biometricData = null;
-        if (signer.biometricVerification) {
-          // External signer: use SignatureRequestSigner.biometricVerification
-          biometricData = signer.biometricVerification;
-        } else if (
-          signer.user?.organizationMembers?.[0]?.biometricVerification
-        ) {
-          // Internal user: use OrganizationMember.biometricVerification
-          biometricData =
-            signer.user.organizationMembers[0].biometricVerification;
-        }
+    const signatureInfos: SignatureInfo[] = await Promise.all(
+      signatureRequest.signers
+        .filter((signer) => signer.signature)
+        .map(async (signer) => {
+          // Determine biometric source: external signer OR internal user's org member
+          // Get biometric data from the included relations
+          let biometricData = null;
+          if (signer.biometricVerification) {
+            // External signer: use SignatureRequestSigner.biometricVerification
+            biometricData = signer.biometricVerification;
+          } else if (
+            signer.user?.organizationMembers?.[0]?.biometricVerification
+          ) {
+            // Internal user: use OrganizationMember.biometricVerification
+            biometricData =
+              signer.user.organizationMembers[0].biometricVerification;
+          }
 
-        return {
-          name: signer.name,
-          email: signer.email,
-          signedAt: signer.signature!.createdAt,
-          authenticationMethod: signer.signature!.authenticationMethod,
-          additionalInfo: {
-            signerId: signer.id,
-            userId: signer.signature!.userId,
-            ipAddress: signer.signature!.ipAddress,
-            userAgent: signer.signature!.userAgent,
-            geolocation: signer.signature!.geolocation,
-            signatureMetadata: signer.signature!.metadata,
-            biometricVerification: biometricData
-              ? {
-                  similarityScore: biometricData.similarityScore,
-                  confidenceScore: biometricData.confidenceScore,
-                  isMatch: biometricData.isMatch,
-                  verificationStatus: biometricData.verificationStatus,
-                  createdAt: biometricData.createdAt,
-                  ipAddress: biometricData.ipAddress,
-                  userAgent: biometricData.userAgent,
-                }
-              : null,
-          },
-          position: signer.signaturePageNumber
-            ? {
-                page: signer.signaturePageNumber,
-                x: Number(signer.signaturePositionX!),
-                y: Number(signer.signaturePositionY!),
-                width: Number(signer.signatureWidth || 200),
-                height: Number(signer.signatureHeight || 80),
+          biometricData = await this.biometricVerificationModel.findByPk(
+            biometricData?.id,
+            {
+              transaction,
+            },
+          );
+
+          // Try to get signature image for internal members or external signers
+          let signatureImageBuffer: Buffer | undefined = undefined;
+
+          // For internal members
+          if (signer.userId && signer.user?.organizationMembers?.[0]) {
+            try {
+              const memberId = signer.user.organizationMembers[0].id;
+              const signatureImage =
+                await this.getMemberSignatureImageUseCase.execute(
+                  {
+                    organizationId: signatureRequest.organizationId,
+                    memberId,
+                  },
+                  transaction,
+                );
+
+              if (signatureImage?.storageFile) {
+                // Download image from S3
+                signatureImageBuffer = await this.getFileUseCase.execute({
+                  key: signatureImage.storageFile.key,
+                });
+                this.logger.debug(
+                  `Loaded signature image for member ${memberId}`,
+                );
               }
-            : undefined,
-        };
-      });
+            } catch (error) {
+              // Log but don't fail - fallback to text signature
+              this.logger.warn(
+                `Failed to load signature image for signer ${signer.id}: ${error.message}`,
+              );
+            }
+          }
+          // For external signers
+          else if (signer.isExternal && signer.signatureImageId) {
+            try {
+              const signatureImage = await SignatureImage.findByPk(
+                signer.signatureImageId,
+                {
+                  include: [
+                    {
+                      model: StorageFile,
+                      as: 'storageFile',
+                    },
+                  ],
+                  transaction,
+                },
+              );
+
+              if (signatureImage?.storageFile) {
+                // Download image from S3
+                signatureImageBuffer = await this.getFileUseCase.execute({
+                  key: signatureImage.storageFile.key,
+                });
+                this.logger.debug(
+                  `Loaded signature image for external signer ${signer.id}`,
+                );
+              }
+            } catch (error) {
+              // Log but don't fail - fallback to text signature
+              this.logger.warn(
+                `Failed to load signature image for external signer ${signer.id}: ${error.message}`,
+              );
+            }
+          }
+
+          return {
+            name: signer.name,
+            email: signer.email,
+            signedAt: signer.signature!.createdAt,
+            authenticationMethod: signer.signature!.authenticationMethod,
+            signatureImageBuffer,
+            additionalInfo: {
+              signerId: signer.id,
+              userId: signer.signature!.userId,
+              ipAddress: signer.signature!.ipAddress,
+              userAgent: signer.signature!.userAgent,
+              geolocation: signer.signature!.geolocation,
+              signatureMetadata: signer.signature!.metadata,
+              biometricVerification: biometricData
+                ? {
+                    similarityScore: biometricData.similarityScore,
+                    confidenceScore: biometricData.confidenceScore,
+                    isMatch: biometricData.isMatch,
+                    verificationStatus: biometricData.verificationStatus,
+                    createdAt: biometricData.createdAt,
+                    ipAddress: biometricData.ipAddress,
+                    userAgent: biometricData.userAgent,
+                  }
+                : null,
+            },
+            position: signer.signaturePageNumber
+              ? {
+                  page: signer.signaturePageNumber,
+                  x: Number(signer.signaturePositionX!),
+                  y: Number(signer.signaturePositionY!),
+                  width: Number(signer.signatureWidth || 200),
+                  height: Number(signer.signatureHeight || 80),
+                }
+              : undefined,
+          };
+        }),
+    );
 
     this.logger.debug(
       `Adding ${signatureInfos.length} signatures to PDF document`,

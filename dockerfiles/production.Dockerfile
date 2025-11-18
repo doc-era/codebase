@@ -15,7 +15,12 @@ RUN apk add --no-cache \
     g++ \
     make \
     python3 \
-    qpdf
+    qpdf \
+    cairo-dev \
+    pango-dev \
+    giflib-dev \
+    libjpeg-turbo-dev \
+    librsvg-dev
 
 # Dependencies stage - install all dependencies
 FROM api-base AS api-deps
@@ -109,8 +114,23 @@ CMD ["/usr/local/bin/docker-entrypoint.sh"]
 # WEB STAGES
 # ============================================
 
+# Web Base stage - system dependencies for Web (needed for canvas compilation)
+FROM base AS web-base
+
+RUN apk add --no-cache \
+    build-base \
+    gcc \
+    g++ \
+    make \
+    python3 \
+    cairo-dev \
+    pango-dev \
+    giflib-dev \
+    libjpeg-turbo-dev \
+    librsvg-dev
+
 # Web dependencies stage - install all dependencies
-FROM base AS web-deps
+FROM web-base AS web-deps
 
 WORKDIR /app
 

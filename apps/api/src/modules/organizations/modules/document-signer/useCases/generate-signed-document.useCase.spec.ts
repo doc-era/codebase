@@ -19,6 +19,9 @@ import { ReportDocumentSignedToStripeUseCase } from '../../stripe/useCases/repor
 import { PadesLtvService } from '../services/pades-ltv.service';
 import { SignaturePolicyType } from '../types/signature-policy.types';
 import { BiometricVerification } from '../../../../../database/models/biometric-verification.model';
+import { GetMemberSignatureImageUseCase } from './signature-images/get-member-signature-image.useCase';
+import SignatureImage from '../../../../../database/models/signature-image.model';
+import StorageFile from '../../../../../database/models/storage-file.model';
 
 describe('GenerateSignedDocumentUseCase', () => {
   let useCase: GenerateSignedDocumentUseCase;
@@ -81,6 +84,10 @@ describe('GenerateSignedDocumentUseCase', () => {
 
   const mockPadesLtvService = {
     addLtvToPdf: jest.fn(),
+  };
+
+  const mockGetMemberSignatureImageUseCase = {
+    execute: jest.fn(),
   };
 
   const mockTransaction = {
@@ -177,10 +184,25 @@ describe('GenerateSignedDocumentUseCase', () => {
           useValue: mockSequelize,
         },
         {
+          provide: GetMemberSignatureImageUseCase,
+          useValue: mockGetMemberSignatureImageUseCase,
+        },
+        {
           provide: getModelToken(BiometricVerification),
           useValue: {
             findAll: jest.fn(),
+            findByPk: jest.fn(),
           },
+        },
+        {
+          provide: getModelToken(SignatureImage),
+          useValue: {
+            findByPk: jest.fn(),
+          },
+        },
+        {
+          provide: getModelToken(StorageFile),
+          useValue: {},
         },
       ],
     }).compile();
@@ -211,6 +233,11 @@ describe('GenerateSignedDocumentUseCase', () => {
     jest.spyOn(signedDocumentVersionModel, 'findOne').mockResolvedValue(null);
     jest.spyOn(SignatureRequestSigner, 'findAll').mockResolvedValue([]);
     jest.spyOn(BiometricVerification, 'findAll').mockResolvedValue([]);
+    jest.spyOn(BiometricVerification, 'findByPk').mockResolvedValue(null);
+    // Default: no signature image available
+    mockGetMemberSignatureImageUseCase.execute.mockResolvedValue(null);
+    // Mock SignatureImage.findByPk to return null by default (for external signers)
+    jest.spyOn(SignatureImage, 'findByPk').mockResolvedValue(null);
   });
 
   describe('execute', () => {

@@ -4,6 +4,8 @@ import {
   IsEmail,
   Length,
   Matches,
+  IsOptional,
+  IsUUID,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -51,6 +53,15 @@ export class ExecuteSignatureDto {
   @Length(11, 11, { message: 'CPF deve ter exatamente 11 caracteres' })
   @Matches(/^\d{11}$/, { message: 'CPF deve conter 11 dígitos numéricos' })
   cpf!: string;
+
+  @ApiProperty({
+    description: 'ID da imagem de assinatura personalizada (opcional)',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+    required: false,
+  })
+  @IsOptional()
+  @IsUUID(4, { message: 'signatureImageId deve ser um UUID válido' })
+  signatureImageId?: string;
 }
 
 export class RequestDownloadCodeDto {
