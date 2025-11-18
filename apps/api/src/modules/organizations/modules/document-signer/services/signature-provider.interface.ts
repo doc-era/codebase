@@ -23,6 +23,7 @@ export interface SignatureInfo {
     width: number;
     height: number;
   };
+  signatureImageBuffer?: Buffer; // PNG image buffer for custom signature
 }
 
 export interface ISignatureProvider {

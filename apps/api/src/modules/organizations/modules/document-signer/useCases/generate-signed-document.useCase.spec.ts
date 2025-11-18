@@ -19,6 +19,7 @@ import { ReportDocumentSignedToStripeUseCase } from '../../stripe/useCases/repor
 import { PadesLtvService } from '../services/pades-ltv.service';
 import { SignaturePolicyType } from '../types/signature-policy.types';
 import { BiometricVerification } from '../../../../../database/models/biometric-verification.model';
+import { GetMemberSignatureImageUseCase } from './signature-images/get-member-signature-image.useCase';
 
 describe('GenerateSignedDocumentUseCase', () => {
   let useCase: GenerateSignedDocumentUseCase;
@@ -81,6 +82,10 @@ describe('GenerateSignedDocumentUseCase', () => {
 
   const mockPadesLtvService = {
     addLtvToPdf: jest.fn(),
+  };
+
+  const mockGetMemberSignatureImageUseCase = {
+    execute: jest.fn(),
   };
 
   const mockTransaction = {
@@ -177,6 +182,10 @@ describe('GenerateSignedDocumentUseCase', () => {
           useValue: mockSequelize,
         },
         {
+          provide: GetMemberSignatureImageUseCase,
+          useValue: mockGetMemberSignatureImageUseCase,
+        },
+        {
           provide: getModelToken(BiometricVerification),
           useValue: {
             findAll: jest.fn(),
@@ -211,6 +220,8 @@ describe('GenerateSignedDocumentUseCase', () => {
     jest.spyOn(signedDocumentVersionModel, 'findOne').mockResolvedValue(null);
     jest.spyOn(SignatureRequestSigner, 'findAll').mockResolvedValue([]);
     jest.spyOn(BiometricVerification, 'findAll').mockResolvedValue([]);
+    // Default: no signature image available
+    mockGetMemberSignatureImageUseCase.execute.mockResolvedValue(null);
   });
 
   describe('execute', () => {

@@ -62,7 +62,7 @@ export class PdfSignatureRendererService {
 
       const page = pages[pageIndex];
 
-      // Draw signature box background
+      // Draw signature box border (no background color)
       page.drawRectangle({
         x: posX,
         y: posY,
@@ -70,88 +70,163 @@ export class PdfSignatureRendererService {
         height: posHeight,
         borderColor: rgb(0.7, 0.7, 0.7),
         borderWidth: 1,
-        color: rgb(0.98, 0.98, 0.98),
       });
 
-      // Prepare text content
-      const signatureLines = options.provider.renderSignatureInfo(signature);
-      const headerText = `Assinado por: ${signature.name}`;
+      // Check if signature image is available
+      let imageRendered = false;
+      if (signature.signatureImageBuffer) {
+        try {
+          // Embed PNG image
+          const signatureImage = await pdfDoc.embedPng(
+            signature.signatureImageBuffer,
+          );
 
-      // Calculate available space
-      const availableWidth = posWidth - 10; // Padding
-      const availableHeight = posHeight - 10; // Padding
+          // Calculate image dimensions maintaining aspect ratio
+          const imageDims = signatureImage.scale(1);
+          const padding = 5;
+          const maxImageWidth = posWidth - padding * 2;
+          const maxImageHeight = posHeight - padding * 2;
 
-      // Build lines for font size calculation
-      const contentLines = [headerText, ...signatureLines];
+          // Calculate scale to fit within box
+          const widthScale = maxImageWidth / imageDims.width;
+          const heightScale = maxImageHeight / imageDims.height;
+          const scale = Math.min(widthScale, heightScale, 1); // Don't scale up
 
-      // Break content lines to fit width for estimation
-      const estimateLines: string[] = [];
-      for (const line of contentLines) {
-        const broken = this.breakTextIntoLines(
-          line,
+          const imageWidth = imageDims.width * scale;
+          const imageHeight = imageDims.height * scale;
+
+          // Center image horizontally, position at top
+          const imageX = posX + (posWidth - imageWidth) / 2;
+          const imageY = posY + posHeight - imageHeight - padding;
+
+          // Draw signature image
+          page.drawImage(signatureImage, {
+            x: imageX,
+            y: imageY,
+            width: imageWidth,
+            height: imageHeight,
+          });
+
+          // Draw header text below image if there's space
+          const headerText = `Assinado por: ${signature.name}`;
+          const textY = imageY - 15;
+
+          if (textY > posY + 5) {
+            const headerBrokenLines = this.breakTextIntoLines(
+              headerText,
+              posWidth - padding * 2,
+              8,
+              fontBold,
+            );
+
+            let currentTextY = textY;
+            for (const line of headerBrokenLines) {
+              if (currentTextY < posY + 5) break;
+
+              page.drawText(line, {
+                x: posX + padding,
+                y: currentTextY,
+                size: 8,
+                font: fontBold,
+                color: color,
+              });
+
+              currentTextY -= 10;
+            }
+          }
+
+          imageRendered = true;
+          this.logger.debug(`Rendered signature image for ${signature.name}`);
+        } catch (error) {
+          this.logger.warn(
+            `Failed to render signature image for ${signature.name}: ${error.message}. Falling back to text.`,
+          );
+          // imageRendered remains false, will render text below
+        }
+      }
+
+      // If no image or image rendering failed, render text (fallback)
+      if (!imageRendered) {
+        // Prepare text content
+        const signatureLines = options.provider.renderSignatureInfo(signature);
+        const headerText = `Assinado por: ${signature.name}`;
+
+        // Calculate available space
+        const availableWidth = posWidth - 10; // Padding
+        const availableHeight = posHeight - 10; // Padding
+
+        // Build lines for font size calculation
+        const contentLines = [headerText, ...signatureLines];
+
+        // Break content lines to fit width for estimation
+        const estimateLines: string[] = [];
+        for (const line of contentLines) {
+          const broken = this.breakTextIntoLines(
+            line,
+            availableWidth,
+            defaultFontSize,
+            font,
+          );
+          estimateLines.push(...broken);
+        }
+
+        // Calculate optimal font size
+        const { fontSize, lineHeight } = this.calculateOptimalFontSize(
+          estimateLines,
           availableWidth,
-          defaultFontSize,
+          availableHeight,
           font,
+          5, // Min font size
+          9, // Max font size
         );
-        estimateLines.push(...broken);
-      }
 
-      // Calculate optimal font size
-      const { fontSize, lineHeight } = this.calculateOptimalFontSize(
-        estimateLines,
-        availableWidth,
-        availableHeight,
-        font,
-        5, // Min font size
-        9, // Max font size
-      );
+        // Render content
+        let currentY = posY + posHeight - 8; // Start from top with padding
 
-      // Render content
-      let currentY = posY + posHeight - 8; // Start from top with padding
-
-      // Draw header in bold (re-break with final fontSize)
-      const headerBrokenLines = this.breakTextIntoLines(
-        headerText,
-        availableWidth,
-        fontSize,
-        fontBold,
-      );
-
-      for (const line of headerBrokenLines) {
-        if (currentY < posY + 5) break;
-
-        page.drawText(line, {
-          x: posX + 5,
-          y: currentY,
-          size: fontSize,
-          font: fontBold,
-          color: color,
-        });
-
-        currentY -= lineHeight;
-      }
-
-      // Draw signature info lines (re-break with final fontSize)
-      for (const line of signatureLines) {
-        const broken = this.breakTextIntoLines(
-          line,
+        // Draw header in bold (re-break with final fontSize)
+        const headerBrokenLines = this.breakTextIntoLines(
+          headerText,
           availableWidth,
           fontSize,
-          font,
+          fontBold,
         );
 
-        for (const brokenLine of broken) {
+        for (const line of headerBrokenLines) {
           if (currentY < posY + 5) break;
 
-          page.drawText(brokenLine, {
+          page.drawText(line, {
             x: posX + 5,
             y: currentY,
             size: fontSize,
-            font: font,
+            font: fontBold,
             color: color,
           });
 
           currentY -= lineHeight;
+        }
+
+        // Draw signature info lines (re-break with final fontSize)
+        for (const line of signatureLines) {
+          const broken = this.breakTextIntoLines(
+            line,
+            availableWidth,
+            fontSize,
+            font,
+          );
+
+          for (const brokenLine of broken) {
+            if (currentY < posY + 5) break;
+
+            page.drawText(brokenLine, {
+              x: posX + 5,
+              y: currentY,
+              size: fontSize,
+              font: font,
+              color: color,
+            });
+
+            currentY -= lineHeight;
+          }
         }
       }
     }
