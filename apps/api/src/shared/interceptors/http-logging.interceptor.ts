@@ -3,19 +3,17 @@ import {
   NestInterceptor,
   ExecutionContext,
   CallHandler,
+  Logger,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { CustomLoggerService } from '../logger/custom-logger.service';
 import { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { isRabbitContext } from '@golevelup/nestjs-rabbitmq';
 
 @Injectable()
 export class HttpLoggingInterceptor implements NestInterceptor {
-  constructor(private readonly logger: CustomLoggerService) {
-    this.logger.setContext('HttpLoggingInterceptor');
-  }
+  private readonly logger = new Logger(HttpLoggingInterceptor.name);
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const ctx = context.switchToHttp();

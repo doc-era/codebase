@@ -3,9 +3,9 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { setupSwagger } from './swagger';
-import { CustomLoggerService } from './shared/logger/custom-logger.service';
 import fs from 'node:fs';
 import { HttpsOptions } from '@nestjs/common/interfaces/external/https-options.interface';
+import { Logger } from 'nestjs-pino';
 
 async function bootstrap() {
   let httpsOptions: HttpsOptions;
@@ -19,6 +19,7 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule, {
     httpsOptions,
+    bufferLogs: true,
     cors: {
       origin: '*',
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -28,10 +29,12 @@ async function bootstrap() {
     rawBody: true,
   });
 
-  // Use custom logger
-  const logger = await app.resolve(CustomLoggerService);
-  logger.setContext('Bootstrap');
-  app.useLogger(logger);
+  app.useLogger(app.get(Logger));
+
+  // // Use custom logger
+  const logger = app.get(Logger);
+  // logger.setContext('Bootstrap');
+  // app.useLogger(logger);
 
   app.useGlobalPipes(
     new ValidationPipe({

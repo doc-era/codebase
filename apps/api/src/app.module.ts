@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { SharedModule } from './shared/shared.module';
@@ -9,7 +9,6 @@ import { StorageModule } from './modules/storage/storage.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { PublicModule } from './modules/public/public.module';
-import { CustomLoggerService } from './shared/logger/custom-logger.service';
 import { HttpLoggingInterceptor } from './shared/interceptors/http-logging.interceptor';
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter';
 import { HealthController } from './health.controller';
@@ -18,10 +17,29 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AuditInterceptor } from './modules/audit/audit.interceptor';
 import { BiometricVerificationModule } from './modules/biometric-verification/biometric-verification.module';
 import { ScheduledJobsModule } from './modules/scheduled-jobs/scheduled-jobs.module';
+import { LoggerModule } from 'nestjs-pino';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    LoggerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: async (config: ConfigService) => {
+        const logLevel = config.get('LOG_LEVEL', 'debug');
+        const transport =
+          config.get('NODE_ENV') === 'development'
+            ? { target: 'pino-pretty' }
+            : null;
+
+        return {
+          pinoHttp: {
+            level: logLevel,
+            transport,
+          },
+        };
+      },
+    }),
     ThrottlerModule.forRoot([
       {
         ttl: 60000, // 60 seconds
@@ -42,7 +60,6 @@ import { ScheduledJobsModule } from './modules/scheduled-jobs/scheduled-jobs.mod
   ],
   controllers: [HealthController],
   providers: [
-    CustomLoggerService,
     {
       provide: APP_INTERCEPTOR,
       useClass: HttpLoggingInterceptor,

@@ -4,16 +4,14 @@ import {
   ArgumentsHost,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { CustomLoggerService } from '../logger/custom-logger.service';
 import { getClientIp } from '../utils/get-client-ip';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  constructor(private readonly logger: CustomLoggerService) {
-    this.logger.setContext('ExceptionFilter');
-  }
+  private readonly logger = new Logger(AllExceptionsFilter.name);
 
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
