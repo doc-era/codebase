@@ -14,4 +14,6 @@ export enum AuditAction {
   UPDATE_PERMISSIONS = 'update_permissions',
   INVITE = 'invite',
   REMOVE = 'remove',
+  LINK = 'link',
+  UNLINK = 'unlink',
 }

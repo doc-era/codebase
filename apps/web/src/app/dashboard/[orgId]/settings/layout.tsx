@@ -12,6 +12,7 @@ import {
   Tag,
   FileKey,
   PenTool,
+  ListChecks,
 } from "lucide-react";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -66,6 +67,13 @@ const settingsSections = [
     permission: "document-types.read",
   },
   {
+    id: "customer-fields",
+    label: "Campos de Clientes",
+    icon: ListChecks,
+    permission: "customers.manage_fields",
+    productSlug: "customer-management",
+  },
+  {
     id: "subscription",
     label: "Assinatura",
     icon: CreditCard,
@@ -118,7 +126,13 @@ export default function SettingsLayout({ children, params }: Props) {
       <div className="@[900px]:hidden">
         <Tabs value={currentSection} className="w-full">
           <TabsList className="grid w-full grid-cols-2 @[600px]:grid-cols-4 h-auto p-1.5 bg-muted/30 rounded-lg shadow-sm">
-            {settingsSections.map((section) => {
+            {settingsSections
+              .filter(
+                (section) =>
+                  !section.productSlug ||
+                  hasProduct(section.productSlug as OrganizationProductSlugs)
+              )
+              .map((section) => {
               const NavItem = (
                 <TabsTrigger
                   key={section.id}

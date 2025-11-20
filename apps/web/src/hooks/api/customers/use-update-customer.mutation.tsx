@@ -1,0 +1,54 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAxios } from "../useAxios";
+import { toast } from "sonner";
+import { AxiosError } from "axios";
+import { Customer } from "./use-customers-list.query";
+
+type UpdateCustomerData = {
+  name?: string;
+  email?: string | null;
+  phone?: string | null;
+  document?: string | null;
+  isActive?: boolean;
+  metadata?: Record<string, unknown>;
+};
+
+interface UseUpdateCustomerMutationProps {
+  organizationId: string;
+  customerId: string;
+}
+
+export const useUpdateCustomerMutation = ({
+  organizationId,
+  customerId,
+}: UseUpdateCustomerMutationProps) => {
+  const queryClient = useQueryClient();
+  const axios = useAxios();
+
+  return useMutation<Customer, Error, UpdateCustomerData>({
+    mutationFn: async (data: UpdateCustomerData) => {
+      const response = await axios.put<Customer>(
+        `/organizations/${organizationId}/customers/${customerId}`,
+        data
+      );
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["customers", "list", organizationId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["customers", organizationId, customerId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["customers", "stats", organizationId],
+      });
+      toast.success("Cliente atualizado com sucesso");
+    },
+    onError: (error: unknown) => {
+      const axiosError = error as AxiosError<{ message?: string }>;
+      toast.error(axiosError.response?.data?.message || "Erro ao atualizar cliente");
+    },
+  });
+};
+

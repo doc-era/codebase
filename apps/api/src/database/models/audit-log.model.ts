@@ -24,7 +24,9 @@ export type ResourceType =
   | 'approval'
   | 'comment'
   | 'department'
-  | 'permission_set';
+  | 'permission_set'
+  | 'customer'
+  | 'customer_field';
 
 export type AuditSeverity = 'info' | 'warning' | 'critical';
 
