@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Shield,
   FileSignature,
+  UserCircle,
 } from "lucide-react";
 import {
   Sidebar,
@@ -64,6 +65,13 @@ const navItems = [
     icon: Users,
     href: (orgId: string) => `/dashboard/${orgId}/departments`,
     permission: "departments.manage",
+  },
+  {
+    title: "Clientes",
+    icon: UserCircle,
+    href: (orgId: string) => `/dashboard/${orgId}/customers`,
+    permission: "customers.read",
+    productSlug: "customer-management",
   },
   {
     title: "Lixeira",

@@ -1,0 +1,50 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAxios } from "../useAxios";
+import { toast } from "sonner";
+import { AxiosError } from "axios";
+import { Customer } from "./use-customers-list.query";
+
+type CreateCustomerData = {
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  document?: string | null;
+  isActive?: boolean;
+  metadata?: Record<string, unknown>;
+};
+
+interface UseCreateCustomerMutationProps {
+  organizationId: string;
+}
+
+export const useCreateCustomerMutation = ({
+  organizationId,
+}: UseCreateCustomerMutationProps) => {
+  const queryClient = useQueryClient();
+  const axios = useAxios();
+
+  return useMutation<Customer, Error, CreateCustomerData>({
+    mutationFn: async (data: CreateCustomerData) => {
+      const response = await axios.post<Customer>(
+        `/organizations/${organizationId}/customers`,
+        data
+      );
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["customers", "list", organizationId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["customers", "stats", organizationId],
+      });
+      toast.success("Cliente criado com sucesso");
+    },
+    onError: (error: unknown) => {
+      const axiosError = error as AxiosError<{ message?: string }>;
+      toast.error(
+        axiosError.response?.data?.message || "Erro ao criar cliente"
+      );
+    },
+  });
+};

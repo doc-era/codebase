@@ -8,4 +8,6 @@ export enum AuditResourceType {
   COMMENT = 'comment',
   DEPARTMENT = 'department',
   PERMISSION_SET = 'permission_set',
+  CUSTOMER = 'customer',
+  CUSTOMER_FIELD = 'customer_field',
 }

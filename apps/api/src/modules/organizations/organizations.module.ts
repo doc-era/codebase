@@ -66,6 +66,7 @@ import { StripeModule } from './modules/stripe/stripe.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { DocumentWorkflowsModule } from './modules/document-workflows/document-workflows.module';
 import { DocumentSignerModule } from './modules/document-signer/document-signer.module';
+import { CustomersModule } from './modules/customers/customers.module';
 
 @Module({
   imports: [
@@ -93,6 +94,7 @@ import { DocumentSignerModule } from './modules/document-signer/document-signer.
     NotificationsModule,
     DocumentWorkflowsModule,
     DocumentSignerModule,
+    CustomersModule,
   ],
   controllers: [
     ListPermissionSetsController,
@@ -142,6 +144,7 @@ import { DocumentSignerModule } from './modules/document-signer/document-signer.
     NotificationsModule,
     DocumentWorkflowsModule,
     DocumentSignerModule,
+    CustomersModule,
   ],
 })
 export class OrganizationsModule {}

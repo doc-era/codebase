@@ -1,0 +1,53 @@
+import { useQuery } from "@tanstack/react-query";
+import { useAxios } from "../useAxios";
+
+type CustomersQueryParams = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: "ASC" | "DESC";
+  isActive?: boolean;
+};
+
+export type Customer = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  document: string | null;
+  isActive: boolean;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type CustomersListResponse = {
+  data: Customer[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
+export const useCustomersListQuery = (
+  organizationId: string,
+  params: CustomersQueryParams = {}
+) => {
+  const axios = useAxios();
+
+  return useQuery<CustomersListResponse, Error>({
+    queryKey: ["customers", "list", organizationId, params],
+    queryFn: async () => {
+      const response = await axios.get(
+        `/organizations/${organizationId}/customers`,
+        { params }
+      );
+      return response.data;
+    },
+    enabled: !!organizationId,
+  });
+};
+

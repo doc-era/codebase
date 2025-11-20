@@ -4,7 +4,8 @@ export type OrganizationProductSlugs =
   | "document-intelligence"
   | "gestao-de-documentos"
   | "document-workflows"
-  | "document-signer";
+  | "document-signer"
+  | "customer-management";
 
 export const useOrganizationProduct = (orgId: string) => {
   const { data: product } = useSubscriptionQuery(orgId);

@@ -7,6 +7,7 @@ export const ORGANIZATION_EXCHANGE = 'docera.organizations';
 export const APPROVAL_EXCHANGE = 'docera.approvals';
 export const SIGNATURE_EXCHANGE = 'docera.signatures';
 export const CRON_EXCHANGE = 'docera.cron';
+export const CUSTOMER_EXCHANGE = 'docera.customers';
 
 export const DOCERA_EXCHANGES: RabbitMQExchangeConfig[] = [
   {
@@ -35,6 +36,10 @@ export const DOCERA_EXCHANGES: RabbitMQExchangeConfig[] = [
   },
   {
     name: CRON_EXCHANGE,
+    type: 'topic',
+  },
+  {
+    name: CUSTOMER_EXCHANGE,
     type: 'topic',
   },
 ];

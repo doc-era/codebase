@@ -1,0 +1,205 @@
+import {
+  Injectable,
+  ConflictException,
+  NotFoundException,
+  Logger,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
+import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
+import Customer from '../../../../../database/models/customer.model';
+import Organization from '../../../../../database/models/organization.model';
+import OrganizationMember from '../../../../../database/models/organization-member.model';
+import CustomerField from '../../../../../database/models/customer-field.model';
+import { AuditService } from '../../../../audit/audit.service';
+import { AuditAction } from '../../../../../database/enums/audit-action.enum';
+import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
+import { CustomerFieldValidationService } from '../services/customer-field-validation.service';
+import { CustomerCreatedPublisher } from '../events/customer-created.publisher';
+import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+
+type Params = {
+  organizationId: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  document?: string;
+  isActive?: boolean;
+  metadata?: Record<string, any>;
+  createdByUserId: string;
+};
+
+type Response = {
+  id: string;
+  organizationId: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  document: string | null;
+  isActive: boolean;
+  metadata: Record<string, any>;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+@Injectable()
+export class CreateCustomerUseCase implements IUseCase<Params, Response> {
+  private readonly logger = new Logger(CreateCustomerUseCase.name);
+
+  constructor(
+    @InjectModel(Customer)
+    private readonly customerModel: typeof Customer,
+    @InjectModel(Organization)
+    private readonly organizationModel: typeof Organization,
+    @InjectModel(OrganizationMember)
+    private readonly memberModel: typeof OrganizationMember,
+    @InjectModel(CustomerField)
+    private readonly customerFieldModel: typeof CustomerField,
+    private readonly sequelize: Sequelize,
+    private readonly auditService: AuditService,
+    private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
+    private readonly customerFieldValidationService: CustomerFieldValidationService,
+    private readonly customerCreatedPublisher: CustomerCreatedPublisher,
+  ) {}
+
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
+    const {
+      organizationId,
+      name,
+      email,
+      phone,
+      document,
+      isActive = true,
+      metadata = {},
+      createdByUserId,
+    } = params;
+
+    // Verify organization exists
+    const organization = await this.organizationModel.findByPk(organizationId, {
+      transaction,
+    });
+    if (!organization) {
+      throw new NotFoundException('Organização não encontrada');
+    }
+
+    // Get member ID from user ID
+    const createdByMemberId = await this.getCurrentMemberUseCase.execute(
+      {
+        userId: createdByUserId,
+        organizationId,
+      },
+      transaction,
+    );
+
+    // Check for duplicate email if provided
+    if (email) {
+      const existingCustomerWithEmail = await this.customerModel.findOne({
+        where: {
+          organizationId,
+          email,
+        },
+        transaction,
+      });
+
+      if (existingCustomerWithEmail) {
+        throw new ConflictException(
+          'Já existe um cliente com este email nesta organização',
+        );
+      }
+    }
+
+    // Check for duplicate document if provided
+    if (document) {
+      const existingCustomerWithDocument = await this.customerModel.findOne({
+        where: {
+          organizationId,
+          document,
+        },
+        transaction,
+      });
+
+      if (existingCustomerWithDocument) {
+        throw new ConflictException(
+          'Já existe um cliente com este documento nesta organização',
+        );
+      }
+    }
+
+    // Validate dynamic fields
+    if (metadata && Object.keys(metadata).length > 0) {
+      await this.customerFieldValidationService.validateMetadata(
+        organizationId,
+        metadata,
+      );
+    }
+
+    // Create customer
+    const customer = await this.customerModel.create(
+      {
+        organizationId,
+        name,
+        email: email || null,
+        phone: phone || null,
+        document: document || null,
+        isActive,
+        metadata,
+        createdByMemberId,
+      },
+      { transaction },
+    );
+
+    // Audit log
+    await this.auditService.log(
+      {
+        organizationId,
+        userId: createdByUserId,
+        memberId: createdByMemberId,
+        action: AuditAction.CREATE,
+        resourceType: AuditResourceType.CUSTOMER,
+        resourceId: customer.id,
+        metadata: {
+          after: {
+            name: customer.name,
+            email: customer.email,
+            phone: customer.phone,
+            document: customer.document,
+            isActive: customer.isActive,
+          },
+        },
+      },
+      transaction,
+    );
+
+    // Publish event
+    await this.customerCreatedPublisher.execute({
+      customerId: customer.id,
+      organizationId,
+      createdByUserId,
+      createdByMemberId,
+    });
+
+    return {
+      id: customer.id,
+      organizationId: customer.organizationId,
+      name: customer.name,
+      email: customer.email,
+      phone: customer.phone,
+      document: customer.document,
+      isActive: customer.isActive,
+      metadata: customer.metadata,
+      createdAt: customer.createdAt,
+      updatedAt: customer.updatedAt,
+    };
+  }
+}
+
