@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
@@ -17,48 +16,6 @@ export function DrawSignatureTab({
   isCreating,
 }: DrawSignatureTabProps) {
   const { canvasRef, preview, clearCanvas } = useSignatureCanvas();
-
-  // Reinitialize canvas when tab becomes visible
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    // Wait for tab to be visible, then reinitialize
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            // Canvas is visible, ensure it's properly initialized
-            // Use a small delay to ensure the tab is fully rendered
-            setTimeout(() => {
-              const rect = canvas.getBoundingClientRect();
-              if (rect.width > 0) {
-                const ctx = canvas.getContext("2d");
-                if (ctx) {
-                  // Only update if dimensions changed
-                  if (canvas.width !== rect.width || canvas.height !== 200) {
-                    canvas.width = rect.width;
-                    canvas.height = 200;
-                    ctx.strokeStyle = "#000000";
-                    ctx.lineWidth = 2;
-                    ctx.lineCap = "round";
-                    ctx.lineJoin = "round";
-                  }
-                }
-              }
-            }, 100);
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-
-    observer.observe(canvas);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [canvasRef]);
 
   const handleCreate = async () => {
     if (!preview) return;

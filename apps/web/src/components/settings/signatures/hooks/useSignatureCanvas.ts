@@ -28,6 +28,7 @@ export function useSignatureCanvas() {
     let isDrawingLocal = false;
     let lastX = 0;
     let lastY = 0;
+    let initTimeout: NodeJS.Timeout | null = null;
 
     // Get context - always get it fresh to avoid stale context issues
     const getContext = (): CanvasRenderingContext2D | null => {
@@ -37,57 +38,92 @@ export function useSignatureCanvas() {
     // Initialize canvas size
     const initCanvas = () => {
       const rect = canvas.getBoundingClientRect();
-      // If canvas is not visible yet, use default size
-      const displayWidth = rect.width > 0 ? rect.width : 600;
+      if (rect.width === 0) return; // Canvas not visible yet
+
+      const displayWidth = Math.floor(rect.width);
       const displayHeight = 200;
 
-      // Set CSS size
-      canvas.style.width = `${displayWidth}px`;
-      canvas.style.height = `${displayHeight}px`;
+      // Only update if size actually changed to avoid clearing canvas unnecessarily
+      if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
+        // Set actual size in memory (must match CSS size for correct coordinates)
+        canvas.width = displayWidth;
+        canvas.height = displayHeight;
 
-      // Set actual size in memory
-      canvas.width = displayWidth;
-      canvas.height = displayHeight;
+        const ctx = getContext();
+        if (!ctx) return;
 
-      const ctx = getContext();
-      if (!ctx) return;
-
-      // Set drawing styles
-      ctx.strokeStyle = "#000000";
-      ctx.lineWidth = 2;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
+        // Set drawing styles
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+      }
     };
 
-    // Initialize immediately
-    initCanvas();
+    // Initialize canvas when it becomes visible
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            // Canvas is visible, initialize it
+            setTimeout(() => {
+              initCanvas();
+            }, 50);
+          }
+        });
+      },
+      { threshold: 0.1 }
+    );
 
-    // Also try to reinitialize after a short delay in case canvas wasn't visible
-    const timeoutId = setTimeout(() => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0 && canvas.width !== rect.width) {
+    observer.observe(canvas);
+
+    // Try to initialize immediately if canvas is already visible
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 0) {
+      initCanvas();
+    } else {
+      // Try again after a delay if not visible yet
+      initTimeout = setTimeout(() => {
         initCanvas();
-      }
-    }, 200);
+      }, 200);
+    }
 
     const getCoordinates = (e: MouseEvent | TouchEvent) => {
       const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || canvas.width === 0) {
+        return { x: 0, y: 0 };
+      }
+
+      // Calculate scale factor between CSS size and actual canvas size
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+
+      let clientX: number;
+      let clientY: number;
 
       if ("touches" in e) {
-        return {
-          x: e.touches[0].clientX - rect.left,
-          y: e.touches[0].clientY - rect.top,
-        };
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
       } else {
-        return {
-          x: e.clientX - rect.left,
-          y: e.clientY - rect.top,
-        };
+        clientX = e.clientX;
+        clientY = e.clientY;
       }
+
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY,
+      };
     };
 
     const startDrawing = (e: MouseEvent | TouchEvent) => {
       e.preventDefault();
+
+      // Ensure canvas is initialized before drawing
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && (canvas.width === 0 || canvas.height === 0)) {
+        initCanvas();
+      }
+
       const ctx = getContext();
       if (!ctx) return;
 
@@ -132,14 +168,17 @@ export function useSignatureCanvas() {
     canvas.addEventListener("touchmove", draw, { passive: false });
     canvas.addEventListener("touchend", stopDrawing, { passive: false });
 
-    // Reinitialize canvas on resize
+    // Reinitialize canvas on resize (but preserve drawing)
     const handleResize = () => {
       initCanvas();
     };
     window.addEventListener("resize", handleResize);
 
     return () => {
-      clearTimeout(timeoutId);
+      observer.disconnect();
+      if (initTimeout) {
+        clearTimeout(initTimeout);
+      }
       canvas.removeEventListener("mousedown", startDrawing);
       canvas.removeEventListener("mousemove", draw);
       canvas.removeEventListener("mouseup", stopDrawing);
