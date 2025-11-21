@@ -20,7 +20,12 @@ RUN apk add --no-cache \
     pango-dev \
     giflib-dev \
     libjpeg-turbo-dev \
-    librsvg-dev
+    librsvg-dev \
+    fontconfig \
+    ttf-dejavu \
+    ttf-liberation \
+    ttf-opensans && \
+    fc-cache -f -v
 
 # Dependencies stage - install all dependencies
 FROM api-base AS api-deps

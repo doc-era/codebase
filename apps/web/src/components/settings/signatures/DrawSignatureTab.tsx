@@ -32,7 +32,9 @@ export function DrawSignatureTab({
           <canvas
             ref={canvasRef}
             className="w-full border rounded cursor-crosshair"
-            style={{ touchAction: "none", height: "200px" }}
+            style={{ touchAction: "none", height: "200px", display: "block" }}
+            width={600}
+            height={200}
           />
         </div>
         <Button variant="outline" onClick={clearCanvas} className="w-full">

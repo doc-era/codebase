@@ -61,9 +61,41 @@ export class SignatureImageGeneratorService {
       // Set background to transparent
       ctx.clearRect(0, 0, width, height);
 
-      // Set font based on fontName
+      // Map font names to system fonts available in Alpine/Docker
+      // Liberation fonts are installed and provide Arial/Times equivalents
+      const fontMap: Record<string, string> = {
+        Arial: 'Liberation Sans',
+        Helvetica: 'Liberation Sans',
+        'Times New Roman': 'Liberation Serif',
+        Times: 'Liberation Serif',
+        'Courier New': 'Liberation Mono',
+        Courier: 'Liberation Mono',
+        Verdana: 'DejaVu Sans',
+        Georgia: 'DejaVu Serif',
+        Palatino: 'DejaVu Serif',
+        Garamond: 'DejaVu Serif',
+        Bookman: 'DejaVu Serif',
+        'Comic Sans MS': 'Comic Sans MS', // May fallback to DejaVu Sans
+        'Trebuchet MS': 'DejaVu Sans',
+        'Arial Black': 'Liberation Sans',
+        Impact: 'DejaVu Sans',
+      };
+
+      // Get mapped font or use original, with fallback
+      const mappedFont = fontMap[fontName] || fontName;
       const fontSize = 48;
-      ctx.font = `${fontSize}px "${fontName}"`;
+
+      // Try to set font with fallback
+      try {
+        ctx.font = `${fontSize}px "${mappedFont}", "DejaVu Sans", sans-serif`;
+      } catch (e) {
+        // If font setting fails, use default
+        this.logger.warn(
+          `Font "${mappedFont}" not available, using fallback. Original: "${fontName}"`,
+        );
+        ctx.font = `${fontSize}px "DejaVu Sans", sans-serif`;
+      }
+
       ctx.fillStyle = '#000000';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
