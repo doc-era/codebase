@@ -55,6 +55,8 @@ import { toast } from "sonner";
 import { BiometricVerificationModal } from "@/components/biometric-verification";
 import { useCurrentMemberQuery } from "@/hooks/api/organizations/use-current-member.query";
 import { useUpdateMemberBiometricVerificationMutation } from "@/hooks/api/organizations/use-update-member-biometric-verification.mutation";
+import { useProfileQuery } from "@/hooks/api/auth/profile.query";
+import { ProfileModal } from "@/components/profile/ProfileModal";
 
 interface SignatureRequestCardProps {
   request: SignatureRequestListItem;
@@ -75,6 +77,7 @@ export function SignatureRequestCard({
   const [cancelReason, setCancelReason] = useState("");
   const [showSignDialog, setShowSignDialog] = useState(false);
   const [showBiometricModal, setShowBiometricModal] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
   const [previewSignedVersion, setPreviewSignedVersion] = useState<{
     storageFileId: string;
     mimeType: string;
@@ -88,6 +91,9 @@ export function SignatureRequestCard({
 
   const downloadMutation = useDownloadFileMutation();
 
+  const canCancel = canCancelRequest(request, currentUserId);
+  const signCheck = canSignRequest(request, currentUserId);
+
   // Fetch current member to check biometric verification status
   const { data: currentMember, isLoading: isLoadingMember } =
     useCurrentMemberQuery({
@@ -95,12 +101,14 @@ export function SignatureRequestCard({
       enabled: !!organizationId,
     });
 
+  // Fetch user profile to check CPF
+  const { data: userProfile, isLoading: isLoadingProfile } = useProfileQuery(
+    signCheck.canSign && !!organizationId
+  );
+
   const updateBiometricMutation = useUpdateMemberBiometricVerificationMutation({
     orgId: organizationId,
   });
-
-  const canCancel = canCancelRequest(request, currentUserId);
-  const signCheck = canSignRequest(request, currentUserId);
 
   // Check if member needs biometric verification
   const needsBiometricVerification =
@@ -108,6 +116,10 @@ export function SignatureRequestCard({
     !isLoadingMember &&
     currentMember &&
     !currentMember.biometricVerificationId;
+
+  // Check if user needs CPF registration
+  const needsCPF =
+    signCheck.canSign && !isLoadingProfile && userProfile && !userProfile.cpf;
 
   const handleCancel = async () => {
     if (!cancelReason.trim()) {
@@ -200,20 +212,36 @@ export function SignatureRequestCard({
                   Visualizar
                 </Button>
               )}
-              {needsBiometricVerification && (
+              {needsCPF && (
                 <Button
                   variant="default"
                   size="sm"
-                  onClick={() => setShowBiometricModal(true)}
-                  disabled={isLoadingMember || !currentMember}
+                  onClick={() => setShowProfileModal(true)}
+                  disabled={isLoadingProfile || !userProfile}
                 >
-                  <User className="h-4 w-4 mr-2" />
-                  Validar Identidade
+                  <AlertCircle className="h-4 w-4 mr-2" />
+                  Cadastrar CPF
                 </Button>
               )}
+              {needsBiometricVerification &&
+                !needsCPF &&
+                !isLoadingProfile &&
+                userProfile?.cpf && (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => setShowBiometricModal(true)}
+                    disabled={isLoadingMember || !currentMember}
+                  >
+                    <User className="h-4 w-4 mr-2" />
+                    Validar Identidade
+                  </Button>
+                )}
               {signCheck.canSign &&
                 !isLoadingMember &&
-                currentMember?.biometricVerificationId && (
+                !isLoadingProfile &&
+                currentMember?.biometricVerificationId &&
+                userProfile?.cpf && (
                   <Button
                     variant="default"
                     size="sm"
@@ -460,6 +488,12 @@ export function SignatureRequestCard({
         onOpenChange={setShowBiometricModal}
         onSuccess={handleBiometricSuccess}
         organizationId={organizationId}
+      />
+
+      {/* Profile Modal for CPF registration */}
+      <ProfileModal
+        open={showProfileModal}
+        onOpenChange={setShowProfileModal}
       />
     </>
   );

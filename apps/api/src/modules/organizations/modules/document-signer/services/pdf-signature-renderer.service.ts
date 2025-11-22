@@ -554,6 +554,18 @@ export class PdfSignatureRendererService {
       });
       currentY -= lineHeight;
 
+      // CPF
+      const cpf = (signature.additionalInfo?.cpf as string) || null;
+      const formattedCPF = cpf ? this.formatCPF(cpf) : null;
+      page.drawText(`CPF: ${formattedCPF || 'Não informado'}`, {
+        x: margin + 10,
+        y: currentY,
+        size: 10,
+        font: font,
+        color: darkGray,
+      });
+      currentY -= lineHeight;
+
       // Authentication method
       const authLabel = options.provider.getAuthMethodLabel(
         signature.authenticationMethod as any,
@@ -817,5 +829,20 @@ export class PdfSignatureRendererService {
       second: '2-digit',
       timeZone: 'America/Sao_Paulo',
     });
+  }
+
+  /**
+   * Formats CPF string to XXX.XXX.XXX-XX format
+   * @param cpf - CPF string (with or without formatting)
+   * @returns Formatted CPF string
+   */
+  private formatCPF(cpf: string): string {
+    if (!cpf) return cpf;
+    // Remove any non-digit characters
+    const cleanCPF = cpf.replace(/\D/g, '');
+    // Check if has 11 digits
+    if (cleanCPF.length !== 11) return cpf;
+    // Format as XXX.XXX.XXX-XX
+    return cleanCPF.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
   }
 }

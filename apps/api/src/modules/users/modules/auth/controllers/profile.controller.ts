@@ -46,6 +46,7 @@ export class ProfileController {
         firstName: { type: 'string' },
         lastName: { type: 'string' },
         phone: { type: 'string', nullable: true },
+        cpf: { type: 'string', nullable: true },
         isActive: { type: 'boolean' },
         lastLoginAt: { type: 'string', format: 'date-time', nullable: true },
         createdAt: { type: 'string', format: 'date-time' },
@@ -87,6 +88,7 @@ export class ProfileController {
         firstName: { type: 'string' },
         lastName: { type: 'string' },
         phone: { type: 'string', nullable: true },
+        cpf: { type: 'string', nullable: true },
         isActive: { type: 'boolean' },
         updatedAt: { type: 'string', format: 'date-time' },
       },
@@ -106,7 +108,7 @@ export class ProfileController {
   })
   @ApiResponse({
     status: 409,
-    description: 'Conflito - telefone já está em uso',
+    description: 'Conflito - telefone ou CPF já está em uso',
   })
   async updateProfile(@Request() req: any, @Body() body: UpdateProfileDto) {
     return this.updateProfileUseCase.execute({

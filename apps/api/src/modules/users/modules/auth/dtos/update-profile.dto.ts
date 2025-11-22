@@ -5,7 +5,27 @@ import {
   MinLength,
   MaxLength,
   Matches,
+  ValidateIf,
+  ValidationArguments,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+  Validate,
 } from 'class-validator';
+import { isValidCPF } from '../../../../../shared/validators/document.validator';
+import { cleanDocument } from '../../../../../shared/validators/document.validator';
+
+@ValidatorConstraint({ name: 'isValidCPF', async: false })
+export class IsValidCPFConstraint implements ValidatorConstraintInterface {
+  validate(cpf: string, args: ValidationArguments) {
+    if (!cpf) return true; // Allow empty/null values (handled by @IsOptional)
+    const cleanCPF = cleanDocument(cpf);
+    return isValidCPF(cleanCPF);
+  }
+
+  defaultMessage(args: ValidationArguments) {
+    return 'CPF inválido';
+  }
+}
 
 export class UpdateProfileDto {
   @ApiProperty({
@@ -49,4 +69,15 @@ export class UpdateProfileDto {
     message: 'O telefone deve estar no formato internacional válido',
   })
   phone?: string;
+
+  @ApiProperty({
+    description: 'CPF do usuário',
+    example: '123.456.789-00',
+    required: false,
+  })
+  @IsOptional()
+  @ValidateIf((o) => o.cpf !== null && o.cpf !== undefined && o.cpf !== '')
+  @IsString({ message: 'O CPF deve ser uma string' })
+  @Validate(IsValidCPFConstraint)
+  cpf?: string;
 }

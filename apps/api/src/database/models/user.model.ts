@@ -14,6 +14,7 @@ import {
   HasMany,
 } from 'sequelize-typescript';
 import OrganizationMember from './organization-member.model';
+import { isValidCPF } from '../../shared/validators/document.validator';
 
 export interface UserAttributes {
   id: string;
@@ -22,6 +23,7 @@ export interface UserAttributes {
   firstName: string;
   lastName: string;
   phone?: string | null;
+  cpf?: string | null;
   dateOfBirth?: Date | null;
   emailVerifiedAt?: Date | null;
   phoneVerifiedAt?: Date | null;
@@ -60,6 +62,11 @@ export interface UserAttributes {
       unique: true,
       fields: ['phone'],
       name: 'users_phone_unique',
+    },
+    {
+      unique: true,
+      fields: ['cpf'],
+      name: 'users_cpf_unique',
     },
     {
       fields: ['is_active'],
@@ -139,6 +146,21 @@ export class User extends Model<UserAttributes> {
     },
   })
   phone?: string | null;
+
+  @AllowNull(true)
+  @Unique
+  @Column({
+    type: DataType.STRING(14),
+    validate: {
+      isValidCPF(value: string | null) {
+        if (value === null || value === undefined) return;
+        if (!isValidCPF(value)) {
+          throw new Error('CPF inválido');
+        }
+      },
+    },
+  })
+  cpf?: string | null;
 
   @AllowNull(true)
   @Column({

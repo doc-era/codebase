@@ -7,6 +7,7 @@ type UserProfile = {
   firstName: string;
   lastName: string;
   phone: string | null;
+  cpf: string | null;
   isActive: boolean;
   lastLoginAt: string | null;
   createdAt: string;

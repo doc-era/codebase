@@ -6,6 +6,7 @@ type UpdateProfileData = {
   firstName?: string;
   lastName?: string;
   phone?: string;
+  cpf?: string;
 };
 
 type UpdateProfileResponse = {
@@ -14,6 +15,7 @@ type UpdateProfileResponse = {
   firstName: string;
   lastName: string;
   phone: string | null;
+  cpf: string | null;
   isActive: boolean;
   updatedAt: string;
 };
@@ -41,6 +43,7 @@ export const useUpdateProfileMutation = () => {
             firstName: data.firstName,
             lastName: data.lastName,
             phone: data.phone,
+            cpf: data.cpf,
           };
           localStorage.setItem("user", JSON.stringify(updatedUser));
         }

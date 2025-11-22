@@ -15,6 +15,7 @@ type Response = {
   firstName: string;
   lastName: string;
   phone: string | null;
+  cpf: string | null;
   isActive: boolean;
   lastLoginAt: Date | null;
   createdAt: Date;
@@ -48,6 +49,7 @@ export class ProfileUseCase implements IUseCase<Params, Response> {
         'firstName',
         'lastName',
         'phone',
+        'cpf',
         'isActive',
         'lastLoginAt',
         'createdAt',
@@ -66,6 +68,7 @@ export class ProfileUseCase implements IUseCase<Params, Response> {
       firstName: user.firstName,
       lastName: user.lastName,
       phone: user.phone,
+      cpf: user.cpf,
       isActive: user.isActive,
       lastLoginAt: user.lastLoginAt,
       createdAt: user.createdAt,

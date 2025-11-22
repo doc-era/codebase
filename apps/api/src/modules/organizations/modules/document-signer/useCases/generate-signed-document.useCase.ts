@@ -146,7 +146,7 @@ export class GenerateSignedDocumentUseCase
             {
               model: User,
               as: 'user',
-              attributes: ['id', 'email'],
+              attributes: ['id', 'email', 'cpf'],
               required: false,
               include: [
                 {
@@ -348,6 +348,16 @@ export class GenerateSignedDocumentUseCase
             }
           }
 
+          // Get CPF: from user table for internal users, or from signature additionalValidation for external users
+          let cpf: string | null = null;
+          if (signer.userId && signer.user?.cpf) {
+            // Internal user: get CPF from user table
+            cpf = signer.user.cpf;
+          } else if (signer.signature!.additionalValidation?.cpf) {
+            // External user: get CPF from signature additionalValidation
+            cpf = signer.signature!.additionalValidation.cpf as string;
+          }
+
           return {
             name: signer.name,
             email: signer.email,
@@ -361,6 +371,7 @@ export class GenerateSignedDocumentUseCase
               userAgent: signer.signature!.userAgent,
               geolocation: signer.signature!.geolocation,
               signatureMetadata: signer.signature!.metadata,
+              cpf,
               biometricVerification: biometricData
                 ? {
                     similarityScore: biometricData.similarityScore,

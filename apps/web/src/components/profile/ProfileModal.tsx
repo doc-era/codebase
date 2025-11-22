@@ -16,6 +16,7 @@ import { useProfileQuery } from "@/hooks/api/auth/profile.query";
 import { useUpdateProfileMutation } from "@/hooks/api/auth/update-profile.mutation";
 import { useChangePasswordMutation } from "@/hooks/api/auth/change-password.mutation";
 import { Loader2 } from "lucide-react";
+import { maskDocument, isValidCPF, formatCPF } from "@/lib/validators/document";
 
 interface ProfileModalProps {
   open: boolean;
@@ -29,6 +30,8 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [cpfError, setCpfError] = useState("");
 
   // Password form state
   const [currentPassword, setCurrentPassword] = useState("");
@@ -46,6 +49,8 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
       setFirstName(profile.firstName);
       setLastName(profile.lastName);
       setPhone(profile.phone || "");
+      setCpf(profile.cpf ? formatCPF(profile.cpf) : "");
+      setCpfError("");
     }
   }, [profile]);
 
@@ -61,15 +66,30 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
   const handleUpdateProfile = (e: React.FormEvent) => {
     e.preventDefault();
+    setCpfError("");
+
+    // Validate CPF if provided
+    if (cpf && cpf.trim() !== "") {
+      if (!isValidCPF(cpf)) {
+        setCpfError("CPF inválido");
+        return;
+      }
+    }
 
     const updates: Partial<{
       firstName: string;
       lastName: string;
       phone: string;
+      cpf: string;
     }> = {};
     if (firstName !== profile?.firstName) updates.firstName = firstName;
     if (lastName !== profile?.lastName) updates.lastName = lastName;
     if (phone !== (profile?.phone || "")) updates.phone = phone;
+    
+    const currentCpf = profile?.cpf ? formatCPF(profile.cpf) : "";
+    if (cpf !== currentCpf) {
+      updates.cpf = cpf || "";
+    }
 
     if (Object.keys(updates).length === 0) {
       onOpenChange(false);
@@ -81,6 +101,12 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
         onOpenChange(false);
       },
     });
+  };
+
+  const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const maskedValue = maskDocument(e.target.value);
+    setCpf(maskedValue);
+    setCpfError("");
   };
 
   const handleChangePassword = (e: React.FormEvent) => {
@@ -189,6 +215,24 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                   />
                   <p className="text-xs text-muted-foreground">
                     Formato internacional (opcional)
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="cpf">CPF</Label>
+                  <Input
+                    id="cpf"
+                    type="text"
+                    value={cpf}
+                    onChange={handleCpfChange}
+                    placeholder="000.000.000-00"
+                    maxLength={14}
+                  />
+                  {cpfError && (
+                    <p className="text-xs text-destructive">{cpfError}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    CPF (opcional)
                   </p>
                 </div>
 

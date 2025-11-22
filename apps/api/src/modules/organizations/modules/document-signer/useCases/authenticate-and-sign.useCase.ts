@@ -200,6 +200,13 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
 
       userId = user.id;
 
+      // Check if user has CPF registered
+      if (!user.cpf) {
+        throw new BadRequestException(
+          'CPF obrigatório. Por favor, cadastre seu CPF no perfil antes de assinar.',
+        );
+      }
+
       // If using certificate authentication, validate certificate
       if (authenticationMethod === SignatureAuthMethod.CERTIFICATE) {
         if (!certificateId) {

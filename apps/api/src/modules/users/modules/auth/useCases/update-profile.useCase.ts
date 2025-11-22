@@ -8,12 +8,14 @@ import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import { User } from '../../../../../database/models/user.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
+import { cleanDocument } from '../../../../../shared/validators/document.validator';
 
 type Params = {
   userId: string;
   firstName?: string;
   lastName?: string;
   phone?: string;
+  cpf?: string;
 };
 
 type Response = {
@@ -22,6 +24,7 @@ type Response = {
   firstName: string;
   lastName: string;
   phone: string | null;
+  cpf: string | null;
   isActive: boolean;
   updatedAt: Date;
 };
@@ -44,7 +47,7 @@ export class UpdateProfileUseCase implements IUseCase<Params, Response> {
       });
     }
 
-    const { userId, firstName, lastName, phone } = params;
+    const { userId, firstName, lastName, phone, cpf } = params;
 
     const user = await this.userModel.findByPk(userId, { transaction });
 
@@ -64,11 +67,29 @@ export class UpdateProfileUseCase implements IUseCase<Params, Response> {
       }
     }
 
+    // Check if CPF is already in use by another user
+    if (cpf !== undefined) {
+      const cleanCPF = cpf ? cleanDocument(cpf) : null;
+      if (cleanCPF && cleanCPF !== (user.cpf ? cleanDocument(user.cpf) : null)) {
+        const existingUserWithCPF = await this.userModel.findOne({
+          where: { cpf: cleanCPF },
+          transaction,
+        });
+
+        if (existingUserWithCPF && existingUserWithCPF.id !== userId) {
+          throw new ConflictException('Este CPF já está em uso');
+        }
+      }
+    }
+
     // Update only provided fields
     const updateData: Partial<User> = {};
     if (firstName !== undefined) updateData.firstName = firstName;
     if (lastName !== undefined) updateData.lastName = lastName;
     if (phone !== undefined) updateData.phone = phone || null;
+    if (cpf !== undefined) {
+      updateData.cpf = cpf ? cleanDocument(cpf) : null;
+    }
 
     await user.update(updateData, { transaction });
 
@@ -78,6 +99,7 @@ export class UpdateProfileUseCase implements IUseCase<Params, Response> {
       firstName: user.firstName,
       lastName: user.lastName,
       phone: user.phone,
+      cpf: user.cpf,
       isActive: user.isActive,
       updatedAt: user.updatedAt,
     };
