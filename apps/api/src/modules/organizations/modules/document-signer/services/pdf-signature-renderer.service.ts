@@ -108,7 +108,8 @@ export class PdfSignatureRendererService {
           });
 
           // Draw header text below image if there's space
-          const headerText = `Assinado por: ${signature.name}`;
+          const displayName = this.formatSignerName(signature);
+          const headerText = `Assinado por: ${displayName}`;
           const textY = imageY - 15;
 
           if (textY > posY + 5) {
@@ -149,7 +150,8 @@ export class PdfSignatureRendererService {
       if (!imageRendered) {
         // Prepare text content
         const signatureLines = options.provider.renderSignatureInfo(signature);
-        const headerText = `Assinado por: ${signature.name}`;
+        const displayName = this.formatSignerName(signature);
+        const headerText = `Assinado por: ${displayName}`;
 
         // Calculate available space
         const availableWidth = posWidth - 10; // Padding
@@ -535,7 +537,8 @@ export class PdfSignatureRendererService {
       currentY -= lineHeight + 3;
 
       // Name
-      page.drawText(`Nome: ${signature.name}`, {
+      const displayName = this.formatSignerName(signature);
+      page.drawText(`Nome: ${displayName}`, {
         x: margin + 10,
         y: currentY,
         size: 10,
@@ -765,9 +768,10 @@ export class PdfSignatureRendererService {
 
     // Add signature events
     for (const signature of options.signatures) {
+      const displayName = this.formatSignerName(signature);
       timeline.push({
         date: signature.signedAt,
-        description: `${signature.name} (${signature.email}) assinou o documento`,
+        description: `${displayName} (${signature.email}) assinou o documento`,
       });
     }
 
@@ -844,5 +848,18 @@ export class PdfSignatureRendererService {
     if (cleanCPF.length !== 11) return cpf;
     // Format as XXX.XXX.XXX-XX
     return cleanCPF.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  }
+
+  /**
+   * Formats signer name with label if available
+   * @param signature - Signature info
+   * @returns Formatted name: "Nome (label)" or "Nome"
+   */
+  private formatSignerName(signature: SignatureInfo): string {
+    const label = (signature.additionalInfo?.label as string) || null;
+    if (label) {
+      return `${signature.name} (${label})`;
+    }
+    return signature.name;
   }
 }

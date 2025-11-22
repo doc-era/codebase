@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsArray, ValidateNested, IsEnum, IsOptional, IsBoolean, IsInt, Min, IsEmail, IsUUID, IsNumber } from 'class-validator';
+import { IsNotEmpty, IsString, IsArray, ValidateNested, IsEnum, IsOptional, IsBoolean, IsInt, Min, IsEmail, IsUUID, IsNumber, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { SignatureFlowType } from '../../../../../database/models/signature-request.model';
@@ -95,6 +95,16 @@ export class SignerDto {
   @IsInt({ message: 'Ordem deve ser um número inteiro' })
   @Min(0, { message: 'Ordem deve ser no mínimo 0' })
   order!: number;
+
+  @ApiProperty({
+    description: 'Optional label for the signer (e.g., "Proprietário", "Inquilino")',
+    required: false,
+    example: 'Proprietário',
+  })
+  @IsOptional()
+  @IsString({ message: 'Label deve ser uma string' })
+  @MaxLength(255, { message: 'Label deve ter no máximo 255 caracteres' })
+  label?: string;
 
   @ApiProperty({
     description: 'Optional custom position for the signature on the PDF. If not provided, signature will be placed in the default location (footer of all pages)',

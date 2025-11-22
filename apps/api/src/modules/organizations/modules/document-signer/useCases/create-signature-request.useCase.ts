@@ -32,6 +32,7 @@ type SignerInput = {
   name: string;
   isExternal: boolean;
   order: number;
+  label?: string;
   signaturePosition?: {
     pageNumber: number;
     x: number;
@@ -321,6 +322,7 @@ export class CreateSignatureRequestUseCase
             name: signer.name,
             isExternal: signer.isExternal,
             order: signer.order,
+            label: signer.label || null,
             status: SignerStatus.PENDING,
             accessToken,
             tokenExpiresAt,

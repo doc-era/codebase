@@ -46,6 +46,7 @@ export interface SignatureRequestSignerAttributes {
   signatureWidth: number | null;
   signatureHeight: number | null;
   signatureImageId: string | null;
+  label: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -235,6 +236,12 @@ export class SignatureRequestSigner extends Model<SignatureRequestSignerAttribut
     field: 'signature_image_id',
   })
   signatureImageId!: string | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.STRING(255),
+  })
+  label!: string | null;
 
   @CreatedAt
   @Column({

@@ -85,7 +85,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     if (firstName !== profile?.firstName) updates.firstName = firstName;
     if (lastName !== profile?.lastName) updates.lastName = lastName;
     if (phone !== (profile?.phone || "")) updates.phone = phone;
-    
+
     const currentCpf = profile?.cpf ? formatCPF(profile.cpf) : "";
     if (cpf !== currentCpf) {
       updates.cpf = cpf || "";

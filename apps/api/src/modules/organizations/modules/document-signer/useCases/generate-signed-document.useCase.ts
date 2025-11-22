@@ -372,6 +372,7 @@ export class GenerateSignedDocumentUseCase
               geolocation: signer.signature!.geolocation,
               signatureMetadata: signer.signature!.metadata,
               cpf,
+              label: signer.label || null,
               biometricVerification: biometricData
                 ? {
                     similarityScore: biometricData.similarityScore,

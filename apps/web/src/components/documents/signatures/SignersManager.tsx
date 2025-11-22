@@ -48,6 +48,7 @@ export interface SignerInput {
   name: string;
   isExternal: boolean;
   order: number;
+  label?: string;
   signaturePosition?: SignaturePosition;
 }
 
@@ -78,7 +79,10 @@ export function SignersManager({
   const [externalDialogOpen, setExternalDialogOpen] = useState(false);
   const [externalUserName, setExternalUserName] = useState("");
   const [externalUserEmail, setExternalUserEmail] = useState("");
+  const [externalUserLabel, setExternalUserLabel] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [selectedMemberForLabel, setSelectedMemberForLabel] = useState<Member | null>(null);
+  const [internalUserLabel, setInternalUserLabel] = useState("");
 
   const getInitials = (name: string) => {
     const parts = name.split(" ");
@@ -89,15 +93,31 @@ export function SignersManager({
   };
 
   const addSigner = (member: Member) => {
+    // Set selected member and show label input
+    setSelectedMemberForLabel(member);
+    setInternalUserLabel("");
+    setOpen(false);
+  };
+
+  const confirmInternalSignerWithLabel = () => {
+    if (!selectedMemberForLabel) return;
+    
     const newSigner: SignerInput = {
-      userId: member.user.id,
-      email: member.user.email,
-      name: `${member.user.firstName} ${member.user.lastName}`,
+      userId: selectedMemberForLabel.user.id,
+      email: selectedMemberForLabel.user.email,
+      name: `${selectedMemberForLabel.user.firstName} ${selectedMemberForLabel.user.lastName}`,
       isExternal: false,
       order: signers.length,
+      label: internalUserLabel.trim() || undefined,
     };
     onChange([...signers, newSigner]);
-    setOpen(false);
+    setSelectedMemberForLabel(null);
+    setInternalUserLabel("");
+  };
+
+  const cancelInternalSigner = () => {
+    setSelectedMemberForLabel(null);
+    setInternalUserLabel("");
   };
 
   const validateEmail = (email: string): boolean => {
@@ -130,12 +150,14 @@ export function SignersManager({
       name: externalUserName,
       isExternal: true,
       order: signers.length,
+      label: externalUserLabel.trim() || undefined,
     };
     onChange([...signers, newSigner]);
 
     // Reset form and close dialog
     setExternalUserName("");
     setExternalUserEmail("");
+    setExternalUserLabel("");
     setEmailError("");
     setExternalDialogOpen(false);
   };
@@ -143,6 +165,7 @@ export function SignersManager({
   const handleOpenExternalDialog = () => {
     setExternalUserName("");
     setExternalUserEmail("");
+    setExternalUserLabel("");
     setEmailError("");
     setExternalDialogOpen(true);
   };
@@ -221,7 +244,14 @@ export function SignersManager({
                   title="Cor da assinatura"
                 />
               </div>
-              <p className="font-medium truncate text-sm">{signer.name}</p>
+              <p className="font-medium truncate text-sm">
+                {signer.name}
+                {signer.label && (
+                  <span className="text-muted-foreground font-normal">
+                    {" "}({signer.label})
+                  </span>
+                )}
+              </p>
               <p className="text-xs text-muted-foreground truncate">
                 {signer.email}
               </p>
@@ -342,6 +372,55 @@ export function SignersManager({
         </p>
       )}
 
+      {/* Internal User Label Dialog */}
+      {selectedMemberForLabel && (
+        <Dialog open={!!selectedMemberForLabel} onOpenChange={(open) => !open && cancelInternalSigner()}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Adicionar Label</DialogTitle>
+              <DialogDescription>
+                Adicione um label para identificar o papel de{" "}
+                {selectedMemberForLabel.user.firstName}{" "}
+                {selectedMemberForLabel.user.lastName} neste documento
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="internal-label">Label (opcional)</Label>
+                <Input
+                  id="internal-label"
+                  placeholder="Ex: Proprietário, Inquilino..."
+                  value={internalUserLabel}
+                  onChange={(e) => setInternalUserLabel(e.target.value)}
+                  maxLength={255}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      confirmInternalSignerWithLabel();
+                    }
+                  }}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Identifique o papel do assinante neste documento
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={cancelInternalSigner}
+              >
+                Cancelar
+              </Button>
+              <Button type="button" onClick={confirmInternalSignerWithLabel}>
+                Adicionar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {/* External User Dialog */}
       <Dialog open={externalDialogOpen} onOpenChange={setExternalDialogOpen}>
         <DialogContent>
@@ -379,6 +458,19 @@ export function SignersManager({
                 {emailError && (
                   <p className="text-sm text-destructive">{emailError}</p>
                 )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="external-label">Label (opcional)</Label>
+                <Input
+                  id="external-label"
+                  placeholder="Ex: Proprietário, Inquilino..."
+                  value={externalUserLabel}
+                  onChange={(e) => setExternalUserLabel(e.target.value)}
+                  maxLength={255}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Identifique o papel do assinante neste documento
+                </p>
               </div>
             </div>
             <DialogFooter>
