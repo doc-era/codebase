@@ -109,11 +109,11 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
       },
     });
 
-    // if (recentCodes >= 3) {
-    //   throw new BadRequestException(
-    //     'Limite de solicitações de código excedido. Tente novamente mais tarde.',
-    //   );
-    // }
+    if (recentCodes >= 3) {
+      throw new BadRequestException(
+        'Limite de solicitações de código excedido. Tente novamente mais tarde.',
+      );
+    }
 
     // Invalidate previous unused codes
     await this.accessCodeModel.update(
