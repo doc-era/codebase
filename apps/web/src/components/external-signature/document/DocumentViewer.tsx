@@ -14,7 +14,7 @@ interface DocumentViewerProps {
 
 export function DocumentViewer({ documentUrl }: DocumentViewerProps) {
   return (
-    <Card className="lg:sticky lg:top-20 lg:self-start">
+    <Card className="lg:sticky lg:top-20 lg:self-start w-full overflow-hidden">
       <CardHeader className="pb-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">

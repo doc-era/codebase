@@ -43,7 +43,6 @@ export const useVerifyDownloadCode = ({
       return response.data;
     },
     onSuccess: (data, variables, context) => {
-      toast.success(data.message || "Código verificado com sucesso!");
       onSuccess?.(data, variables, context);
     },
     onError: (error: AxiosError<{ message?: string }>, variables, context) => {
@@ -55,5 +54,3 @@ export const useVerifyDownloadCode = ({
     },
   });
 };
-
-

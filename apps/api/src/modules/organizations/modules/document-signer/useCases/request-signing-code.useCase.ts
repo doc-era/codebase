@@ -10,7 +10,10 @@ import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
 import { Document } from '../../../../../database/models/document.model';
-import { SignatureAccessCode, AccessCodeType } from '../../../../../database/models/signature-access-code.model';
+import {
+  SignatureAccessCode,
+  AccessCodeType,
+} from '../../../../../database/models/signature-access-code.model';
 import { SigningAccessCodeEmailUseCase } from '../../../../email/emails/signingAccessCode.useCase';
 import { Op } from 'sequelize';
 
@@ -106,11 +109,11 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
       },
     });
 
-    if (recentCodes >= 3) {
-      throw new BadRequestException(
-        'Limite de solicitações de código excedido. Tente novamente mais tarde.',
-      );
-    }
+    // if (recentCodes >= 3) {
+    //   throw new BadRequestException(
+    //     'Limite de solicitações de código excedido. Tente novamente mais tarde.',
+    //   );
+    // }
 
     // Invalidate previous unused codes
     await this.accessCodeModel.update(
@@ -167,4 +170,3 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-

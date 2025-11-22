@@ -1,5 +1,4 @@
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { usePublicAxios } from "../../usePublicAxios";
 import { AxiosError } from "axios";
 
@@ -36,7 +35,6 @@ export const useVerifySigningCode = ({
       return response.data;
     },
     onSuccess: (data: VerifyCodeResponse) => {
-      toast.success("Código verificado com sucesso!");
       onSuccess?.(data);
     },
     onError: (error: AxiosError<{ message?: string }>) => {

@@ -10,13 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  FileImage,
-  User,
-  Send,
-  RotateCcw,
-  AlertTriangle,
-} from "lucide-react";
+import { FileImage, User, Send, RotateCcw, AlertTriangle } from "lucide-react";
 
 interface PhotoPreviewProps {
   documentPhoto: File | null;
@@ -70,11 +64,12 @@ export function PhotoPreview({
         <CardHeader>
           <CardTitle className="text-xl">Revisar Fotos</CardTitle>
           <CardDescription>
-            Verifique se as fotos estão nítidas e bem iluminadas antes de enviar.
+            Verifique se as fotos estão nítidas e bem iluminadas antes de
+            enviar.
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-6 p-0">
           {error && (
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
@@ -90,11 +85,7 @@ export function PhotoPreview({
                   <FileImage className="h-5 w-5 text-muted-foreground" />
                   <h3 className="font-semibold">Documento</h3>
                 </div>
-                <Button
-                  onClick={onRetakeDocument}
-                  variant="ghost"
-                  size="sm"
-                >
+                <Button onClick={onRetakeDocument} variant="ghost" size="sm">
                   <RotateCcw className="mr-2 h-4 w-4" />
                   Tirar Novamente
                 </Button>
@@ -102,7 +93,11 @@ export function PhotoPreview({
               {documentPreview && (
                 <div className="overflow-hidden rounded-lg">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={documentPreview} alt="Document" className="w-full" />
+                  <img
+                    src={documentPreview}
+                    alt="Document"
+                    className="w-full"
+                  />
                 </div>
               )}
             </div>
@@ -114,11 +109,7 @@ export function PhotoPreview({
                   <User className="h-5 w-5 text-muted-foreground" />
                   <h3 className="font-semibold">Selfie</h3>
                 </div>
-                <Button
-                  onClick={onRetakeSelfie}
-                  variant="ghost"
-                  size="sm"
-                >
+                <Button onClick={onRetakeSelfie} variant="ghost" size="sm">
                   <RotateCcw className="mr-2 h-4 w-4" />
                   Tirar Novamente
                 </Button>

@@ -57,7 +57,6 @@ export function CameraCapture({
   };
 
   const handleUserMediaError = (error: string | DOMException) => {
-    console.error("Camera error:", error);
     if (typeof error === "string") {
       setCameraError(error);
     } else {
@@ -137,7 +136,7 @@ export function CameraCapture({
           <CardDescription>{description}</CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 p-0">
           {(error || cameraError) && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
@@ -153,7 +152,8 @@ export function CameraCapture({
                 audio={false}
                 screenshotFormat="image/jpeg"
                 videoConstraints={{
-                  facingMode: { exact: facingMode },
+                  // facingMode: { exact: facingMode },
+                  frameRate: { ideal: 30 },
                 }}
                 onUserMedia={() => {
                   setCameraError(null);
