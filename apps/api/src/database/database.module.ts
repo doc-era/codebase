@@ -65,6 +65,10 @@ import OrganizationMemberSignatureImage from './models/organization-member-signa
 import Customer from './models/customer.model';
 import CustomerField from './models/customer-field.model';
 import CustomerDocument from './models/customer-document.model';
+import ServiceFlowStepDependency from './models/service-flow-step-dependency.model';
+import ServiceFlowStepDocument from './models/service-flow-step-document.model';
+import ServiceFlowStep from './models/service-flow-step.model';
+import ServiceFlow from './models/service-flow.model';
 
 @Module({
   imports: [
@@ -165,6 +169,10 @@ import CustomerDocument from './models/customer-document.model';
             Customer,
             CustomerField,
             CustomerDocument,
+            ServiceFlowStepDependency,
+            ServiceFlowStepDocument,
+            ServiceFlowStep,
+            ServiceFlow,
           ],
           synchronize: true,
         };
