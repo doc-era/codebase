@@ -8,10 +8,7 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import {
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
 import { EventsModule } from '../../../../../events/events.module';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
@@ -32,12 +29,13 @@ describe('CreateServiceFlowStepDependencyUseCase', () => {
       .useModule(MockEventsModule)
       .compile();
 
-    createServiceFlowStepDependencyUseCase = module.get<
-      CreateServiceFlowStepDependencyUseCase
-    >(CreateServiceFlowStepDependencyUseCase);
+    createServiceFlowStepDependencyUseCase =
+      module.get<CreateServiceFlowStepDependencyUseCase>(
+        CreateServiceFlowStepDependencyUseCase,
+      );
     sequelize = module.get<Sequelize>(Sequelize);
-    serviceFlowStepDependencyModel =
-      sequelize.models.ServiceFlowStepDependency as typeof ServiceFlowStepDependency;
+    serviceFlowStepDependencyModel = sequelize.models
+      .ServiceFlowStepDependency as typeof ServiceFlowStepDependency;
   });
 
   afterAll(async () => {
@@ -306,4 +304,3 @@ describe('CreateServiceFlowStepDependencyUseCase', () => {
     });
   });
 });
-

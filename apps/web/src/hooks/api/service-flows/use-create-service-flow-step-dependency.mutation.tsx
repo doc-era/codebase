@@ -28,7 +28,11 @@ export const useCreateServiceFlowStepDependencyMutation = ({
   const queryClient = useQueryClient();
   const axios = useAxios();
 
-  return useMutation<ServiceFlowStepDependency, Error, CreateServiceFlowStepDependencyData>({
+  return useMutation<
+    ServiceFlowStepDependency,
+    Error,
+    CreateServiceFlowStepDependencyData
+  >({
     mutationFn: async (data: CreateServiceFlowStepDependencyData) => {
       const response = await axios.post<ServiceFlowStepDependency>(
         `/organizations/${organizationId}/customers/service-flows/${serviceFlowId}/steps/${stepId}/dependencies`,
@@ -50,4 +54,3 @@ export const useCreateServiceFlowStepDependencyMutation = ({
     },
   });
 };
-

@@ -69,6 +69,9 @@ import ServiceFlowStepDependency from './models/service-flow-step-dependency.mod
 import ServiceFlowStepDocument from './models/service-flow-step-document.model';
 import ServiceFlowStep from './models/service-flow-step.model';
 import ServiceFlow from './models/service-flow.model';
+import CustomerServiceFlow from './models/customer-service-flow.model';
+import CustomerServiceFlowStep from './models/customer-service-flow-step.model';
+import CustomerServiceFlowStepDocument from './models/customer-service-flow-step-document.model';
 
 @Module({
   imports: [
@@ -173,6 +176,9 @@ import ServiceFlow from './models/service-flow.model';
             ServiceFlowStepDocument,
             ServiceFlowStep,
             ServiceFlow,
+            CustomerServiceFlow,
+            CustomerServiceFlowStep,
+            CustomerServiceFlowStepDocument,
           ],
           synchronize: true,
         };

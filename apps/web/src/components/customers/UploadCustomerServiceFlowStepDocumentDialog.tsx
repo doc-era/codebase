@@ -1,0 +1,421 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { FileText, Loader2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCreateCustomerServiceFlowStepDocumentMutation } from "@/hooks/api/customer-service-flows/use-create-customer-service-flow-step-document.mutation";
+import { useSearchDocumentsQuery } from "@/hooks/api/documents/use-search-documents.query";
+import { useListDocumentVersionsQuery } from "@/hooks/api/documents/use-list-document-versions.query";
+import { useUploadFileMutation } from "@/hooks/api/storage/use-upload-file.mutation";
+import { useCreateDocumentMutation } from "@/hooks/api/documents/use-create-document.mutation";
+import { DocumentUploadDropzone } from "@/components/documents/documents/DocumentUploadDropzone";
+import { DocumentTreeView } from "@/components/documents/tree/DocumentTreeView";
+import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
+
+interface UploadCustomerServiceFlowStepDocumentDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  organizationId: string;
+  customerId: string;
+  customerServiceFlowId: string;
+  stepId: string;
+  serviceFlowStepDocumentId: string;
+  documentName: string;
+}
+
+export function UploadCustomerServiceFlowStepDocumentDialog({
+  open,
+  onOpenChange,
+  organizationId,
+  customerId,
+  customerServiceFlowId,
+  stepId,
+  serviceFlowStepDocumentId,
+  documentName,
+}: UploadCustomerServiceFlowStepDocumentDialogProps) {
+  const [activeTab, setActiveTab] = useState<"link" | "upload">("link");
+  const [search, setSearch] = useState("");
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string>("");
+  const [selectedVersionId, setSelectedVersionId] = useState<string>("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [documentNameInput, setDocumentNameInput] = useState("");
+  const [documentDescription, setDocumentDescription] = useState("");
+  const [selectedFolderId, setSelectedFolderId] = useState<
+    string | undefined
+  >();
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+
+  const { data: documentsData, isLoading: isLoadingDocuments } =
+    useSearchDocumentsQuery({
+      organizationId,
+      query: search,
+      limit: 20,
+      enabled: open && activeTab === "link" && search.length >= 3,
+    });
+
+  const { data: versionsData, isLoading: isLoadingVersions } =
+    useListDocumentVersionsQuery({
+      organizationId,
+      documentId: selectedDocumentId,
+      enabled: open && activeTab === "link" && !!selectedDocumentId,
+    });
+
+  const { data: folderTreeData } = useFolderTreeQuery({
+    organizationId,
+    enabled: open && activeTab === "upload",
+  });
+
+  const linkMutation = useCreateCustomerServiceFlowStepDocumentMutation({
+    organizationId,
+    customerId,
+    customerServiceFlowId,
+    stepId,
+  });
+
+  const uploadFileMutation = useUploadFileMutation({
+    organizationId,
+    folder: "documents",
+  });
+
+  const createDocumentMutation = useCreateDocumentMutation({
+    organizationId,
+  });
+
+  const documents = documentsData?.documents || [];
+  const versions = versionsData?.versions || [];
+
+  // Reset form when dialog opens/closes
+  useEffect(() => {
+    if (!open) {
+      setActiveTab("link");
+      setSearch("");
+      setSelectedDocumentId("");
+      setSelectedVersionId("");
+      setSelectedFile(null);
+      setDocumentNameInput("");
+      setDocumentDescription("");
+      setSelectedFolderId(undefined);
+      setExpandedIds([]);
+    }
+  }, [open]);
+
+  // Set document name from file when file is selected
+  useEffect(() => {
+    if (selectedFile && !documentNameInput) {
+      const nameWithoutExt = selectedFile.name.replace(/\.[^/.]+$/, "");
+      setDocumentNameInput(nameWithoutExt);
+    }
+  }, [selectedFile, documentNameInput]);
+
+  const handleLinkSubmit = () => {
+    if (selectedDocumentId && selectedVersionId) {
+      linkMutation.mutate(
+        {
+          serviceFlowStepDocumentId,
+          documentId: selectedDocumentId,
+          versionId: selectedVersionId,
+        },
+        {
+          onSuccess: () => {
+            onOpenChange(false);
+          },
+        }
+      );
+    }
+  };
+
+  const handleUploadSubmit = async () => {
+    if (!selectedFile || !documentNameInput || !selectedFolderId) {
+      return;
+    }
+
+    try {
+      // Step 1: Upload file
+      const uploadResult = await uploadFileMutation.mutateAsync(selectedFile);
+
+      // Step 2: Create document (returns versionId if storageFileId was provided)
+      const document = await createDocumentMutation.mutateAsync({
+        name: documentNameInput,
+        description: documentDescription || undefined,
+        folderId: selectedFolderId,
+        storageFileId: uploadResult.id,
+      });
+
+      if (!document.versionId) {
+        throw new Error("Versão não encontrada após criação do documento");
+      }
+
+      // Step 3: Link document to step
+      linkMutation.mutate(
+        {
+          serviceFlowStepDocumentId,
+          documentId: document.id,
+          versionId: document.versionId,
+        },
+        {
+          onSuccess: () => {
+            onOpenChange(false);
+          },
+        }
+      );
+    } catch {
+      // Error is handled by mutations
+    }
+  };
+
+  const handleClose = () => {
+    if (
+      !linkMutation.isPending &&
+      !uploadFileMutation.isPending &&
+      !createDocumentMutation.isPending
+    ) {
+      onOpenChange(false);
+    }
+  };
+
+  const isPending =
+    linkMutation.isPending ||
+    uploadFileMutation.isPending ||
+    createDocumentMutation.isPending;
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] flex flex-col gap-0 p-0">
+        <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
+          <DialogTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5" />
+            Vincular Documento: {documentName}
+          </DialogTitle>
+          <DialogDescription>
+            Vincule um documento existente ou faça upload de um novo documento
+            para este step do serviço
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="flex-1 flex flex-col overflow-hidden min-h-0">
+          <Tabs
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as "link" | "upload")}
+            className="flex flex-col flex-1 overflow-hidden"
+          >
+            <div className="px-6 pt-4 flex-shrink-0">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="link">Vincular Existente</TabsTrigger>
+                <TabsTrigger value="upload">Upload Novo</TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent
+              value="link"
+              className="flex-1 flex flex-col overflow-hidden mt-4 px-6 pb-4"
+            >
+              <div className="space-y-2 flex-shrink-0">
+                <Label>Buscar documento</Label>
+                <Input
+                  placeholder="Digite o nome do documento..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  disabled={isPending}
+                />
+              </div>
+
+              <div className="flex-1 overflow-y-auto min-h-0 mt-4">
+                {selectedDocumentId ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between flex-shrink-0">
+                      <Label>Selecione a versão</Label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedDocumentId("");
+                          setSelectedVersionId("");
+                        }}
+                        disabled={isPending}
+                      >
+                        Trocar documento
+                      </Button>
+                    </div>
+                    <div className="max-h-full overflow-y-auto space-y-2 border rounded-md p-2">
+                      {isLoadingVersions ? (
+                        <div className="space-y-2">
+                          <Skeleton className="h-12 w-full" />
+                          <Skeleton className="h-12 w-full" />
+                        </div>
+                      ) : versions.length > 0 ? (
+                        versions.map((version) => (
+                          <div
+                            key={version.id}
+                            className={`p-2 border rounded cursor-pointer transition-colors ${
+                              selectedVersionId === version.id
+                                ? "border-primary bg-primary/5"
+                                : "hover:bg-muted"
+                            }`}
+                            onClick={() => setSelectedVersionId(version.id)}
+                          >
+                            <p className="font-medium text-sm">
+                              Versão {version.versionNumber}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {version.storageFile?.mimeType || "—"}
+                            </p>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4">
+                          Nenhuma versão encontrada
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {isLoadingDocuments ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                      </div>
+                    ) : search.length >= 3 && documents.length > 0 ? (
+                      documents.map((doc) => (
+                        <div
+                          key={doc.id}
+                          className={`p-3 border rounded-lg cursor-pointer transition-colors ${
+                            selectedDocumentId === doc.id
+                              ? "border-primary bg-primary/5"
+                              : "hover:bg-muted"
+                          }`}
+                          onClick={() => setSelectedDocumentId(doc.id)}
+                        >
+                          <p className="font-medium">{doc.name}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {doc.latestVersion?.mimeType || "—"}
+                          </p>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground text-center py-4">
+                        {search.length > 0 && search.length < 3
+                          ? "Digite pelo menos 3 caracteres para buscar"
+                          : search.length >= 3
+                            ? "Nenhum documento encontrado"
+                            : "Digite para buscar documentos"}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent
+              value="upload"
+              className="flex-1 flex flex-col overflow-hidden mt-4 px-6 pb-4"
+            >
+              <div className="space-y-2 flex-shrink-0">
+                <Label>
+                  Selecionar pasta <span className="text-destructive">*</span>
+                </Label>
+                <div className="border rounded-md p-2 max-h-[200px] overflow-y-auto">
+                  {folderTreeData ? (
+                    <DocumentTreeView
+                      organizationId={organizationId}
+                      selectedId={selectedFolderId}
+                      onSelect={(id, type) => {
+                        if (type === "folder") {
+                          setSelectedFolderId(id);
+                        }
+                      }}
+                      expandedIds={expandedIds}
+                      onExpandedChange={setExpandedIds}
+                    />
+                  ) : (
+                    <Skeleton className="h-32 w-full" />
+                  )}
+                </div>
+                {selectedFolderId && (
+                  <p className="text-xs text-muted-foreground">
+                    Pasta selecionada
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2 flex-shrink-0 mt-4">
+                <Label>
+                  Arquivo <span className="text-destructive">*</span>
+                </Label>
+                <DocumentUploadDropzone
+                  file={selectedFile}
+                  onFileSelect={setSelectedFile}
+                  disabled={isPending}
+                />
+              </div>
+
+              <div className="space-y-2 flex-shrink-0 mt-4">
+                <Label htmlFor="upload-name">
+                  Nome <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="upload-name"
+                  placeholder="Nome do documento"
+                  value={documentNameInput}
+                  onChange={(e) => setDocumentNameInput(e.target.value)}
+                  disabled={isPending}
+                />
+              </div>
+
+              <div className="space-y-2 flex-shrink-0 mt-4">
+                <Label htmlFor="upload-description">Descrição</Label>
+                <Textarea
+                  id="upload-description"
+                  placeholder="Descreva o conteúdo deste documento (opcional)"
+                  rows={3}
+                  value={documentDescription}
+                  onChange={(e) => setDocumentDescription(e.target.value)}
+                  disabled={isPending}
+                />
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        <DialogFooter className="px-6 py-4 border-t flex-shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleClose}
+            disabled={isPending}
+          >
+            Cancelar
+          </Button>
+          <Button
+            onClick={
+              activeTab === "link" ? handleLinkSubmit : handleUploadSubmit
+            }
+            disabled={
+              isPending ||
+              (activeTab === "link"
+                ? !selectedDocumentId || !selectedVersionId
+                : !selectedFile || !documentNameInput || !selectedFolderId)
+            }
+          >
+            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {activeTab === "link" ? "Vincular" : "Upload e Vincular"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

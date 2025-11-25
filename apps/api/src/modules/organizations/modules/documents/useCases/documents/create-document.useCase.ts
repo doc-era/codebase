@@ -44,6 +44,7 @@ type Response = {
     id: string;
     name: string;
   }>;
+  versionId?: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -207,6 +208,7 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
     }
 
     // Create first version if storage file provided
+    let versionId: string | undefined;
     if (storageFile) {
       const version = await this.versionModel.create(
         {
@@ -218,6 +220,8 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
         },
         { transaction },
       );
+
+      versionId = version.id;
 
       transaction.afterCommit(async () => {
         await this.documentVersionCreatedPublisher.execute({
@@ -266,6 +270,7 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
         id: dept.id,
         name: dept.name,
       })),
+      ...(versionId && { versionId }),
       createdAt: document.createdAt,
       updatedAt: document.updatedAt,
     };
