@@ -53,6 +53,7 @@ export interface Document {
     id: string;
     name: string;
   }>;
+  versionId?: string;
   dates?: DocumentDate[];
   createdAt: string;
   updatedAt: string;

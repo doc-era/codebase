@@ -21,6 +21,7 @@ import Organization from './organization.model';
 import OrganizationMember from './organization-member.model';
 import CustomerDocument from './customer-document.model';
 import Document from './document.model';
+import CustomerServiceFlow from './customer-service-flow.model';
 
 export interface CustomerAttributes {
   id: string;
@@ -161,6 +162,10 @@ export class Customer extends Model<CustomerAttributes> {
   @HasMany(() => CustomerDocument)
   customerDocuments!: CustomerDocument[];
 
+  // Customer Service Flows association (lazy import to avoid circular dependency)
+  @HasMany(() => CustomerServiceFlow)
+  customerServiceFlows!: CustomerServiceFlow[];
+
   // Data integrity hooks
   @BeforeValidate
   static ensureMetadata(customer: Customer): void {
@@ -171,4 +176,3 @@ export class Customer extends Model<CustomerAttributes> {
 }
 
 export default Customer;
-

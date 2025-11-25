@@ -11,6 +11,7 @@ import { CustomerHeader } from "./CustomerHeader";
 import { CustomerBasicInfoSection } from "./CustomerBasicInfoSection";
 import { CustomerMetadataSection } from "./CustomerMetadataSection";
 import { CustomerDocumentsSection } from "./CustomerDocumentsSection";
+import { CustomerServiceFlowsSection } from "./CustomerServiceFlowsSection";
 import { CustomerActivitySection } from "./CustomerActivitySection";
 import { DeleteCustomerDialog } from "../DeleteCustomerDialog";
 
@@ -207,6 +208,9 @@ export function CustomerDetailsPanel({
 
         {/* Documents */}
         <CustomerDocumentsSection customer={customer} orgId={orgId} />
+
+        {/* Service Flows */}
+        <CustomerServiceFlowsSection customer={customer} orgId={orgId} />
 
         {/* Activity */}
         <CustomerActivitySection customer={customer} orgId={orgId} />

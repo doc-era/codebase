@@ -26,7 +26,9 @@ export const createOrganizationWithCustomerProduct = async ({
 }: {
   data?: Partial<OrganizationAttributes>;
 } = {}): Promise<Organization> => {
-  const organization = await buildOrganizationWithCustomerProduct({ data }).save();
+  const organization = await buildOrganizationWithCustomerProduct({
+    data,
+  }).save();
 
   // Ensure customer-management product exists
   let product = await Product.findOne({
@@ -34,15 +36,24 @@ export const createOrganizationWithCustomerProduct = async ({
   });
 
   if (!product) {
-    product = await Product.create({
-      name: 'Gestão de Clientes',
-      description:
-        'Sistema completo de gestão de clientes com campos dinâmicos e integração com documentos',
-      slug: 'customer-management',
-      price: 30.0,
-      currency: 'BRL',
-      isAvailable: true,
-    });
+    try {
+      product = await Product.create({
+        name: 'Gestão de Clientes',
+        description:
+          'Sistema completo de gestão de clientes com campos dinâmicos e integração com documentos',
+        slug: 'customer-management',
+        price: 30.0,
+        currency: 'BRL',
+        isAvailable: true,
+      });
+    } catch (error) {
+      product = await Product.findOne({
+        where: { slug: 'customer-management' },
+      });
+      if (!product) {
+        throw new Error('Failed to create customer-management product');
+      }
+    }
   }
 
   // Create subscription and add customer-management product
@@ -60,4 +71,3 @@ export const createOrganizationWithCustomerProduct = async ({
 
   return organization;
 };
-

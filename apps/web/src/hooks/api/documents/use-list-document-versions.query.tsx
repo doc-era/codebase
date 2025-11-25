@@ -20,7 +20,13 @@ export const useListDocumentVersionsQuery = ({
   const axios = useAxios();
 
   return useQuery<ListDocumentVersionsResponse>({
-    queryKey: ["organizations", organizationId, "documents", documentId, "versions"],
+    queryKey: [
+      "organizations",
+      organizationId,
+      "documents",
+      documentId,
+      "versions",
+    ],
     queryFn: async () => {
       const response = await axios.get<ListDocumentVersionsResponse>(
         `/organizations/${organizationId}/documents/${documentId}/versions`
@@ -30,4 +36,3 @@ export const useListDocumentVersionsQuery = ({
     enabled: enabled && !!organizationId && !!documentId,
   });
 };
-

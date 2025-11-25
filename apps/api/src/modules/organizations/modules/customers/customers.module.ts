@@ -3,6 +3,15 @@ import { SequelizeModule } from '@nestjs/sequelize';
 import Customer from '../../../../database/models/customer.model';
 import CustomerField from '../../../../database/models/customer-field.model';
 import CustomerDocument from '../../../../database/models/customer-document.model';
+import ServiceFlow from '../../../../database/models/service-flow.model';
+import ServiceFlowStep from '../../../../database/models/service-flow-step.model';
+import ServiceFlowStepDocument from '../../../../database/models/service-flow-step-document.model';
+import ServiceFlowStepDependency from '../../../../database/models/service-flow-step-dependency.model';
+import CustomerServiceFlow from '../../../../database/models/customer-service-flow.model';
+import CustomerServiceFlowStep from '../../../../database/models/customer-service-flow-step.model';
+import CustomerServiceFlowStepDocument from '../../../../database/models/customer-service-flow-step-document.model';
+import DocumentVersion from '../../../../database/models/document-version.model';
+import { DocumentType } from '../../../../database/models/document-type.model';
 import Organization from '../../../../database/models/organization.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
 import Document from '../../../../database/models/document.model';
@@ -32,6 +41,30 @@ import { ListCustomerDocumentsUseCase } from './useCases/list-customer-documents
 import { ListDocumentCustomersUseCase } from './useCases/list-document-customers.useCase';
 import { GetCustomerStatsUseCase } from './useCases/get-customer-stats.useCase';
 import { GetCustomerDocumentStatsUseCase } from './useCases/get-customer-document-stats.useCase';
+// Service Flows Use Cases
+import { CreateServiceFlowUseCase } from './useCases/service-flows/create-service-flow.useCase';
+import { ListServiceFlowsUseCase } from './useCases/service-flows/list-service-flows.useCase';
+import { GetServiceFlowUseCase } from './useCases/service-flows/get-service-flow.useCase';
+import { UpdateServiceFlowUseCase } from './useCases/service-flows/update-service-flow.useCase';
+import { DeleteServiceFlowUseCase } from './useCases/service-flows/delete-service-flow.useCase';
+import { CreateServiceFlowStepUseCase } from './useCases/service-flows/create-service-flow-step.useCase';
+import { UpdateServiceFlowStepUseCase } from './useCases/service-flows/update-service-flow-step.useCase';
+import { DeleteServiceFlowStepUseCase } from './useCases/service-flows/delete-service-flow-step.useCase';
+import { ReorderServiceFlowStepsUseCase } from './useCases/service-flows/reorder-service-flow-steps.useCase';
+import { GetServiceFlowStepUseCase } from './useCases/service-flows/get-service-flow-step.useCase';
+import { CreateServiceFlowStepDocumentUseCase } from './useCases/service-flows/create-service-flow-step-document.useCase';
+import { UpdateServiceFlowStepDocumentUseCase } from './useCases/service-flows/update-service-flow-step-document.useCase';
+import { DeleteServiceFlowStepDocumentUseCase } from './useCases/service-flows/delete-service-flow-step-document.useCase';
+import { ListServiceFlowStepDocumentsUseCase } from './useCases/service-flows/list-service-flow-step-documents.useCase';
+import { CreateServiceFlowStepDependencyUseCase } from './useCases/service-flows/create-service-flow-step-dependency.useCase';
+import { DeleteServiceFlowStepDependencyUseCase } from './useCases/service-flows/delete-service-flow-step-dependency.useCase';
+import { GetServiceFlowStepDependenciesUseCase } from './useCases/service-flows/get-service-flow-step-dependencies.useCase';
+// Customer Service Flows Use Cases
+import { CreateCustomerServiceFlowUseCase } from './useCases/customer-service-flows/create-customer-service-flow.useCase';
+import { ListCustomerServiceFlowsUseCase } from './useCases/customer-service-flows/list-customer-service-flows.useCase';
+import { GetCustomerServiceFlowUseCase } from './useCases/customer-service-flows/get-customer-service-flow.useCase';
+import { CreateCustomerServiceFlowStepDocumentUseCase } from './useCases/customer-service-flows/create-customer-service-flow-step-document.useCase';
+import { AdvanceCustomerServiceFlowStepUseCase } from './useCases/customer-service-flows/advance-customer-service-flow-step.useCase';
 
 // Controllers
 import { CreateCustomerController } from './controllers/create-customer.controller';
@@ -52,9 +85,32 @@ import { ListCustomerDocumentsController } from './controllers/list-customer-doc
 import { ListDocumentCustomersController } from './controllers/list-document-customers.controller';
 import { GetCustomerStatsController } from './controllers/get-customer-stats.controller';
 import { GetCustomerDocumentStatsController } from './controllers/get-customer-document-stats.controller';
+// Service Flows Controllers
+import { CreateServiceFlowController } from './controllers/service-flows/create-service-flow.controller';
+import { ListServiceFlowsController } from './controllers/service-flows/list-service-flows.controller';
+import { GetServiceFlowController } from './controllers/service-flows/get-service-flow.controller';
+import { UpdateServiceFlowController } from './controllers/service-flows/update-service-flow.controller';
+import { DeleteServiceFlowController } from './controllers/service-flows/delete-service-flow.controller';
+import { CreateServiceFlowStepController } from './controllers/service-flows/create-service-flow-step.controller';
+import { UpdateServiceFlowStepController } from './controllers/service-flows/update-service-flow-step.controller';
+import { DeleteServiceFlowStepController } from './controllers/service-flows/delete-service-flow-step.controller';
+import { ReorderServiceFlowStepsController } from './controllers/service-flows/reorder-service-flow-steps.controller';
+import { CreateServiceFlowStepDocumentController } from './controllers/service-flows/create-service-flow-step-document.controller';
+import { UpdateServiceFlowStepDocumentController } from './controllers/service-flows/update-service-flow-step-document.controller';
+import { DeleteServiceFlowStepDocumentController } from './controllers/service-flows/delete-service-flow-step-document.controller';
+import { ListServiceFlowStepDocumentsController } from './controllers/service-flows/list-service-flow-step-documents.controller';
+import { CreateServiceFlowStepDependencyController } from './controllers/service-flows/create-service-flow-step-dependency.controller';
+import { DeleteServiceFlowStepDependencyController } from './controllers/service-flows/delete-service-flow-step-dependency.controller';
+// Customer Service Flows Controllers
+import { CreateCustomerServiceFlowController } from './controllers/customer-service-flows/create-customer-service-flow.controller';
+import { ListCustomerServiceFlowsController } from './controllers/customer-service-flows/list-customer-service-flows.controller';
+import { GetCustomerServiceFlowController } from './controllers/customer-service-flows/get-customer-service-flow.controller';
+import { CreateCustomerServiceFlowStepDocumentController } from './controllers/customer-service-flows/create-customer-service-flow-step-document.controller';
+import { AdvanceCustomerServiceFlowStepController } from './controllers/customer-service-flows/advance-customer-service-flow-step.controller';
 
 // Services
 import { CustomerFieldValidationService } from './services/customer-field-validation.service';
+import { LexorankService } from './services/lexorank.service';
 
 // Events
 import { CustomerCreatedPublisher } from './events/customer-created.publisher';
@@ -74,6 +130,15 @@ import Subscription from '../../../../database/models/subscription.model';
       Customer,
       CustomerField,
       CustomerDocument,
+      ServiceFlow,
+      ServiceFlowStep,
+      ServiceFlowStepDocument,
+      ServiceFlowStepDependency,
+      CustomerServiceFlow,
+      CustomerServiceFlowStep,
+      CustomerServiceFlowStepDocument,
+      DocumentVersion,
+      DocumentType,
       Organization,
       OrganizationMember,
       Document,
@@ -93,7 +158,31 @@ import Subscription from '../../../../database/models/subscription.model';
     UpdateCustomerFieldController,
     DeleteCustomerFieldController,
     ReorderCustomerFieldsController,
-    // Customer controllers
+    // Service Flows controllers must be registered BEFORE customer controllers
+    // to avoid route conflicts (e.g., /service-flows vs /:customerId)
+    CreateServiceFlowController,
+    ListServiceFlowsController,
+    GetServiceFlowController,
+    UpdateServiceFlowController,
+    DeleteServiceFlowController,
+    CreateServiceFlowStepController,
+    UpdateServiceFlowStepController,
+    DeleteServiceFlowStepController,
+    ReorderServiceFlowStepsController,
+    CreateServiceFlowStepDocumentController,
+    UpdateServiceFlowStepDocumentController,
+    DeleteServiceFlowStepDocumentController,
+    ListServiceFlowStepDocumentsController,
+    CreateServiceFlowStepDependencyController,
+    DeleteServiceFlowStepDependencyController,
+    // Customer Service Flows controllers must be registered BEFORE customer controllers
+    // to avoid route conflicts (e.g., /:customerId/service-flows vs /:customerId)
+    CreateCustomerServiceFlowController,
+    ListCustomerServiceFlowsController,
+    GetCustomerServiceFlowController,
+    CreateCustomerServiceFlowStepDocumentController,
+    AdvanceCustomerServiceFlowStepController,
+    // Customer controllers (must be after specific routes)
     CreateCustomerController,
     ListCustomersController,
     SearchCustomersController,
@@ -130,7 +219,33 @@ import Subscription from '../../../../database/models/subscription.model';
     ListDocumentCustomersUseCase,
     GetCustomerStatsUseCase,
     GetCustomerDocumentStatsUseCase,
+    // Service Flows Use Cases
+    CreateServiceFlowUseCase,
+    ListServiceFlowsUseCase,
+    GetServiceFlowUseCase,
+    UpdateServiceFlowUseCase,
+    DeleteServiceFlowUseCase,
+    CreateServiceFlowStepUseCase,
+    UpdateServiceFlowStepUseCase,
+    DeleteServiceFlowStepUseCase,
+    ReorderServiceFlowStepsUseCase,
+    GetServiceFlowStepUseCase,
+    CreateServiceFlowStepDocumentUseCase,
+    UpdateServiceFlowStepDocumentUseCase,
+    DeleteServiceFlowStepDocumentUseCase,
+    ListServiceFlowStepDocumentsUseCase,
+    CreateServiceFlowStepDependencyUseCase,
+    DeleteServiceFlowStepDependencyUseCase,
+    GetServiceFlowStepDependenciesUseCase,
+    // Customer Service Flows Use Cases
+    CreateCustomerServiceFlowUseCase,
+    ListCustomerServiceFlowsUseCase,
+    GetCustomerServiceFlowUseCase,
+    CreateCustomerServiceFlowStepDocumentUseCase,
+    AdvanceCustomerServiceFlowStepUseCase,
+    // Services
     CustomerFieldValidationService,
+    LexorankService,
     CustomerCreatedPublisher,
     CustomerUpdatedPublisher,
     CustomerDeletedPublisher,
