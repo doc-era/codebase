@@ -153,8 +153,15 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json ./apps/web/
 
-# Install all dependencies (including devDependencies for build)
-RUN pnpm install --frozen-lockfile
+# Install dependencies without building native modules
+RUN pnpm install --frozen-lockfile --ignore-scripts
+
+# Fix canvas compilation issue with Node.js 22
+# Add missing #include <cstdint> to FontParser.cc before compilation
+RUN find node_modules/.pnpm -name "FontParser.cc" -path "*/canvas@*/src/FontParser.cc" -exec sh -c 'if ! grep -q "#include <cstdint>" "$1"; then sed -i "1i#include <cstdint>" "$1"; fi' _ {} \;
+
+# Rebuild native modules (including canvas) with the fix applied
+RUN pnpm rebuild canvas
 
 # Web builder stage - compile Next.js
 FROM web-deps AS web-builder
