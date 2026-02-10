@@ -42,6 +42,12 @@ export class HttpLoggingInterceptor implements NestInterceptor {
 
     const startTime = Date.now();
 
+    const skipLogging = ['/health'];
+
+    if (skipLogging.includes(url)) {
+      return next.handle();
+    }
+
     // Log incoming request
     this.logger.log('Incoming Request', {
       requestId,
