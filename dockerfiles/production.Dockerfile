@@ -46,8 +46,9 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 # Add missing #include <cstdint> to FontParser.cc before compilation
 RUN find node_modules/.pnpm -name "FontParser.cc" -path "*/canvas@*/src/FontParser.cc" -exec sh -c 'if ! grep -q "#include <cstdint>" "$1"; then sed -i "1i#include <cstdint>" "$1"; fi' _ {} \;
 
-# Rebuild native modules (including canvas) with the fix applied
-RUN pnpm rebuild canvas
+# Build canvas native module (pnpm rebuild does not run node-gyp for this package)
+RUN CANVAS_DIR="$(find node_modules/.pnpm -path '*canvas@3.2.0*' -name 'binding.gyp' -exec dirname {} \; | head -1)" && \
+  cd "$CANVAS_DIR" && npx --yes node-gyp rebuild
 
 # Builder stage - compile TypeScript
 FROM api-deps AS api-builder
@@ -86,25 +87,13 @@ FROM api-base AS api-runner
 
 WORKDIR /app
 
-# Enable pnpm
-RUN corepack enable
+# Copy entire app from api-prod-deps in one go so pnpm node_modules layout (and built canvas) is preserved
+COPY --from=api-prod-deps /app ./
 
-# Copy workspace configuration
-COPY --from=api-prod-deps /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
-COPY --from=api-prod-deps /app/apps/api/package.json ./apps/api/
-
-# Copy production dependencies from pruned stage
-COPY --from=api-prod-deps /app/node_modules ./node_modules
-COPY --from=api-prod-deps /app/apps/api/node_modules ./apps/api/node_modules
-
-# Copy compiled code from builder
+# Overlay built artifacts from builder (api-prod-deps has no dist/source)
 COPY --from=api-builder /app/apps/api/dist ./apps/api/dist
-
-# Copy migrations for potential runtime execution
 COPY --from=api-builder /app/apps/api/db ./apps/api/db
 COPY --from=api-builder /app/apps/api/config ./apps/api/config
-
-# Copy entrypoint script
 COPY --from=api-builder /app/apps/api/scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # Ensure /tmp directory has correct permissions for os.tmpdir()
