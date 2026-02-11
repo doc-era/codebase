@@ -45,14 +45,9 @@ jobs:
           fi
 
   test-api:
-    name: Run Api Tests (${{ matrix.shard }}/${{ matrix.total }})
+    name: Run Api Tests
     runs-on: ubuntu-latest
     needs: setup
-    strategy:
-      fail-fast: false
-      matrix:
-        total: [4]
-        shard: [1, 2, 3, 4]
 
     services:
       postgres:
@@ -87,9 +82,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run tests (shard ${{ matrix.shard }}/${{ matrix.total }})
+      - name: Run tests
         working-directory: apps/api
-        run: pnpm test:ci -- --shard=${{ matrix.shard }}/${{ matrix.total }}
+        run: pnpm test:ci
         env:
           IS_CI: "true"
 
