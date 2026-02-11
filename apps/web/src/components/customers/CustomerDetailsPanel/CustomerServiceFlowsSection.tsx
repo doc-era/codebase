@@ -11,6 +11,7 @@ import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPer
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreateCustomerServiceFlowDialog } from "../CreateCustomerServiceFlowDialog";
 import { CustomerServiceFlowTimeline } from "../CustomerServiceFlowTimeline";
+import { CustomerServiceFlowFinancialEntriesSection } from "../CustomerServiceFlowFinancialEntriesSection";
 import { useCustomerServiceFlowQuery } from "@/hooks/api/customer-service-flows/use-customer-service-flow.query";
 
 interface CustomerServiceFlowsSectionProps extends BaseSectionProps {
@@ -150,16 +151,25 @@ function ServiceFlowCard({
       </div>
 
       {isExpanded && (
-        <div className="pt-4 border-t">
+        <div className="pt-4 border-t space-y-6">
           {isLoading ? (
             <Skeleton className="h-32 w-full" />
           ) : flowDetail ? (
-            <CustomerServiceFlowTimeline
-              steps={flowDetail.serviceFlow.steps}
-              organizationId={orgId}
-              customerId={customerId}
-              customerServiceFlowId={flow.id}
-            />
+            <>
+              <CustomerServiceFlowTimeline
+                steps={flowDetail.serviceFlow.steps}
+                organizationId={orgId}
+                customerId={customerId}
+                customerServiceFlowId={flow.id}
+              />
+              <div className="pt-4 border-t">
+                <CustomerServiceFlowFinancialEntriesSection
+                  organizationId={orgId}
+                  customerId={customerId}
+                  customerServiceFlowId={flow.id}
+                />
+              </div>
+            </>
           ) : null}
         </div>
       )}

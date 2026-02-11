@@ -10,6 +10,7 @@ import ServiceFlowStepDependency from '../../../../database/models/service-flow-
 import CustomerServiceFlow from '../../../../database/models/customer-service-flow.model';
 import CustomerServiceFlowStep from '../../../../database/models/customer-service-flow-step.model';
 import CustomerServiceFlowStepDocument from '../../../../database/models/customer-service-flow-step-document.model';
+import CustomerServiceFlowFinancialEntry from '../../../../database/models/customer-service-flow-financial-entry.model';
 import DocumentVersion from '../../../../database/models/document-version.model';
 import { DocumentType } from '../../../../database/models/document-type.model';
 import Organization from '../../../../database/models/organization.model';
@@ -65,6 +66,10 @@ import { ListCustomerServiceFlowsUseCase } from './useCases/customer-service-flo
 import { GetCustomerServiceFlowUseCase } from './useCases/customer-service-flows/get-customer-service-flow.useCase';
 import { CreateCustomerServiceFlowStepDocumentUseCase } from './useCases/customer-service-flows/create-customer-service-flow-step-document.useCase';
 import { AdvanceCustomerServiceFlowStepUseCase } from './useCases/customer-service-flows/advance-customer-service-flow-step.useCase';
+import { ListCustomerServiceFlowFinancialEntriesUseCase } from './useCases/customer-service-flows/list-customer-service-flow-financial-entries.useCase';
+import { CreateCustomerServiceFlowFinancialEntryUseCase } from './useCases/customer-service-flows/create-customer-service-flow-financial-entry.useCase';
+import { UpdateCustomerServiceFlowFinancialEntryUseCase } from './useCases/customer-service-flows/update-customer-service-flow-financial-entry.useCase';
+import { DeleteCustomerServiceFlowFinancialEntryUseCase } from './useCases/customer-service-flows/delete-customer-service-flow-financial-entry.useCase';
 
 // Controllers
 import { CreateCustomerController } from './controllers/create-customer.controller';
@@ -107,6 +112,10 @@ import { ListCustomerServiceFlowsController } from './controllers/customer-servi
 import { GetCustomerServiceFlowController } from './controllers/customer-service-flows/get-customer-service-flow.controller';
 import { CreateCustomerServiceFlowStepDocumentController } from './controllers/customer-service-flows/create-customer-service-flow-step-document.controller';
 import { AdvanceCustomerServiceFlowStepController } from './controllers/customer-service-flows/advance-customer-service-flow-step.controller';
+import { ListCustomerServiceFlowFinancialEntriesController } from './controllers/customer-service-flows/list-customer-service-flow-financial-entries.controller';
+import { CreateCustomerServiceFlowFinancialEntryController } from './controllers/customer-service-flows/create-customer-service-flow-financial-entry.controller';
+import { UpdateCustomerServiceFlowFinancialEntryController } from './controllers/customer-service-flows/update-customer-service-flow-financial-entry.controller';
+import { DeleteCustomerServiceFlowFinancialEntryController } from './controllers/customer-service-flows/delete-customer-service-flow-financial-entry.controller';
 
 // Services
 import { CustomerFieldValidationService } from './services/customer-field-validation.service';
@@ -137,6 +146,7 @@ import Subscription from '../../../../database/models/subscription.model';
       CustomerServiceFlow,
       CustomerServiceFlowStep,
       CustomerServiceFlowStepDocument,
+      CustomerServiceFlowFinancialEntry,
       DocumentVersion,
       DocumentType,
       Organization,
@@ -182,6 +192,10 @@ import Subscription from '../../../../database/models/subscription.model';
     GetCustomerServiceFlowController,
     CreateCustomerServiceFlowStepDocumentController,
     AdvanceCustomerServiceFlowStepController,
+    ListCustomerServiceFlowFinancialEntriesController,
+    CreateCustomerServiceFlowFinancialEntryController,
+    UpdateCustomerServiceFlowFinancialEntryController,
+    DeleteCustomerServiceFlowFinancialEntryController,
     // Customer controllers (must be after specific routes)
     CreateCustomerController,
     ListCustomersController,
@@ -243,6 +257,10 @@ import Subscription from '../../../../database/models/subscription.model';
     GetCustomerServiceFlowUseCase,
     CreateCustomerServiceFlowStepDocumentUseCase,
     AdvanceCustomerServiceFlowStepUseCase,
+    ListCustomerServiceFlowFinancialEntriesUseCase,
+    CreateCustomerServiceFlowFinancialEntryUseCase,
+    UpdateCustomerServiceFlowFinancialEntryUseCase,
+    DeleteCustomerServiceFlowFinancialEntryUseCase,
     // Services
     CustomerFieldValidationService,
     LexorankService,

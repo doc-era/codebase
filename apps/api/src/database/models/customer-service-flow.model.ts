@@ -19,6 +19,7 @@ import Customer from './customer.model';
 import ServiceFlow from './service-flow.model';
 import ServiceFlowStep from './service-flow-step.model';
 import CustomerServiceFlowStep from './customer-service-flow-step.model';
+import CustomerServiceFlowFinancialEntry from './customer-service-flow-financial-entry.model';
 
 export interface CustomerServiceFlowAttributes {
   id: string;
@@ -121,6 +122,9 @@ export class CustomerServiceFlow extends Model<CustomerServiceFlowAttributes> {
 
   @HasMany(() => CustomerServiceFlowStep)
   steps!: CustomerServiceFlowStep[];
+
+  @HasMany(() => CustomerServiceFlowFinancialEntry)
+  financialEntries!: CustomerServiceFlowFinancialEntry[];
 }
 
 export default CustomerServiceFlow;

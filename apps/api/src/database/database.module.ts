@@ -72,6 +72,7 @@ import ServiceFlow from './models/service-flow.model';
 import CustomerServiceFlow from './models/customer-service-flow.model';
 import CustomerServiceFlowStep from './models/customer-service-flow-step.model';
 import CustomerServiceFlowStepDocument from './models/customer-service-flow-step-document.model';
+import CustomerServiceFlowFinancialEntry from './models/customer-service-flow-financial-entry.model';
 
 @Module({
   imports: [
@@ -179,6 +180,7 @@ import CustomerServiceFlowStepDocument from './models/customer-service-flow-step
             CustomerServiceFlow,
             CustomerServiceFlowStep,
             CustomerServiceFlowStepDocument,
+            CustomerServiceFlowFinancialEntry,
           ],
           synchronize: true,
         };

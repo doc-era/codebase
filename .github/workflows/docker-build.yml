@@ -44,55 +44,54 @@ jobs:
             echo "Image tag: build-${{ github.sha }}"
           fi
 
-  # test-api:
-  #   name: Run Api Tests
-  #   runs-on: ubuntu-latest
-  #   needs: setup
+  test-api:
+    name: Run Api Tests
+    runs-on: ubuntu-latest
+    needs: setup
 
-  #   services:
-  #     postgres:
-  #       image: postgres:16
-  #       env:
-  #         POSTGRES_USER: postgres
-  #         POSTGRES_PASSWORD: postgres
-  #         POSTGRES_DB: docera_test
-  #       options: >-
-  #         --health-cmd pg_isready
-  #         --health-interval 10s
-  #         --health-timeout 5s
-  #         --health-retries 5
-  #       ports:
-  #         - 5432:5432
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: docera_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
 
-  #   steps:
-  #     - name: Checkout code
-  #       uses: actions/checkout@v4
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-  #     - name: Setup pnpm
-  #       uses: pnpm/action-setup@v3
-  #       with:
-  #         version: 9
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
 
-  #     - name: Setup Node.js
-  #       uses: actions/setup-node@v4
-  #       with:
-  #         node-version: "22"
-  #         cache: "pnpm"
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
 
-  #     - name: Install dependencies
-  #       run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-  #     - name: Run tests
-  #       working-directory: apps/api
-  #       run: pnpm test:ci
-  #       env:
-  #         IS_CI: "true"
+      - name: Run tests
+        working-directory: apps/api
+        run: pnpm test:ci
+        env:
+          IS_CI: "true"
 
   build-validation:
     name: Build Validation
     runs-on: ubuntu-latest
-    # needs: [setup, test-api]
-    needs: [setup]
+    needs: [setup, test-api]
     if: needs.setup.outputs.should_push == 'false'
     steps:
       - name: Checkout code
@@ -137,8 +136,7 @@ jobs:
   build-and-push:
     name: Build and Push to ECR
     runs-on: ubuntu-latest
-    # needs: [setup, test-api]
-    needs: [setup]
+    needs: [setup, test-api]
     if: needs.setup.outputs.should_push == 'true'
     permissions:
       id-token: write
