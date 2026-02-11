@@ -352,10 +352,11 @@ export default function Home() {
                 >
                   <Image
                     className="w-full max-w-6xl h-auto object-contain"
-                    src="/logo/base/full/base_logo_transparent_background.png"
+                    src="/logo/base/full/base_logo_transparent_background_1200.png"
                     alt="Doc Era - Sistema de gestão documental para pequenas e médias empresas"
                     width={1200}
                     height={480}
+                    sizes="(max-width: 1280px) 100vw, 1152px"
                     priority
                   />
                 </motion.div>

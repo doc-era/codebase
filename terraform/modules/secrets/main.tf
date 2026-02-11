@@ -48,6 +48,7 @@ resource "aws_secretsmanager_secret_version" "api" {
     AWS_REGION                         = var.aws_region
     STRIPE_SECRET_KEY                  = ""
     STRIPE_WEBHOOK_SECRET              = ""
+    STRIPE_PUBLISHABLE_KEY             = ""
     ENCRYPTION_KEY                     = ""
     CRON_SECRET_KEY                    = ""
     NODE_ENV                           = "production"
@@ -56,6 +57,22 @@ resource "aws_secretsmanager_secret_version" "api" {
     PDF_SIGNATURE_CERTIFICATE_PASSWORD = ""
     PLATFORM_NAME                      = "Doc Era"
     PLATFORM_CONTACT_EMAIL             = "contato@docera.com.br"
+    FROM_EMAIL                         = "contato@docera.com.br"
+    FRONTEND_URL                       = ""
+
+    RABBITMQ_URI                       = ""
+    ENABLE_REVOCATION_CHECK            = "false"
+    ENABLE_OCSP_CHECK                  = "false"
+    ENABLE_CRL_CHECK                   = "false"
+    OCSP_TIMEOUT_MS                    = "5000"
+    CRL_TIMEOUT_MS                     = "15000"
+    REVOCATION_CHECK_MAX_RETRIES       = "2"
+    CRL_CACHE_ENABLED                  = "false"
+    BLOCK_ON_REVOCATION_CHECK_FAILURE  = "true"
+    ENABLE_PADES_LTV                   = "true"
+    DOWNLOAD_ROOT_CERTIFICATES         = "true"
+    ICP_BRASIL_ROOT_CERT_URL           = "http://acraiz.icpbrasil.gov.br/credenciadas/RAIZ/ICP-Brasilv10.crt"
+    ROOT_CERT_DOWNLOAD_TIMEOUT_MS      = "10000"
   })
 
   lifecycle {
