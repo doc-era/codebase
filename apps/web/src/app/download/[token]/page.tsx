@@ -130,6 +130,7 @@ export default function DownloadPage() {
                 alt="Doc Era"
                 width={36}
                 height={36}
+                sizes="36px"
                 className="h-9 w-9"
               />
               <div>
@@ -183,6 +184,7 @@ export default function DownloadPage() {
                 alt="Doc Era"
                 width={36}
                 height={36}
+                sizes="36px"
                 className="h-9 w-9"
               />
               <div className="hidden sm:block">

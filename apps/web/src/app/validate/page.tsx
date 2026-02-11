@@ -96,6 +96,7 @@ export default function ValidatePage() {
             alt="Logo"
             width={64}
             height={64}
+            sizes="64px"
             className="h-16 w-16"
           />
           <div className="text-center">
