@@ -13,8 +13,10 @@ export const useDownloadFileMutation = () => {
 
   return useMutation({
     mutationFn: async (storageFileId: string): Promise<SignedUrlResponse> => {
+      // purpose=download: recorded in the audit log as a download, not a view.
       const response = await axios.get<SignedUrlResponse>(
-        `/storage/signed-url/${storageFileId}`
+        `/storage/signed-url/${storageFileId}`,
+        { params: { purpose: "download" } }
       );
       return response.data;
     },

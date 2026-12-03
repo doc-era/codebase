@@ -1,73 +1,47 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { ShieldCheck, XCircle } from "lucide-react";
 import { BiometricVerificationFlow } from "@/components/biometric-verification/BiometricVerificationFlow";
+import { StepFrame } from "@/components/biometric-verification/StepFrame";
+import { DocEraLogo } from "@/components/auth/DocEraLogo";
+
+/** Tokens are 64-char hex; anything else can't be a valid link. */
+function tokenError(token: string | undefined) {
+  if (!token) return "Este link de verificação está incompleto.";
+  if (!/^[a-f0-9]{64}$/i.test(token)) return "Este link de verificação não é válido. Confira se ele foi copiado inteiro.";
+  return null;
+}
 
 export default function BiometricVerificationPage() {
   const params = useParams();
-  const token = params?.token as string;
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Validate token exists
-    if (!token) {
-      setError("Token de verificação inválido");
-      setIsLoading(false);
-      return;
-    }
-
-    // Check token format (should be 64 char hex)
-    if (!/^[a-f0-9]{64}$/i.test(token)) {
-      setError("Token de verificação com formato inválido");
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(false);
-  }, [token]);
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="text-center">
-          <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-          <p className="mt-4 text-muted-foreground">Carregando...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <div className="w-full max-w-md rounded-lg bg-card p-8 shadow-lg border">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
-            <svg
-              className="h-6 w-6 text-destructive"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </div>
-          <h1 className="mb-2 text-2xl font-bold">Erro</h1>
-          <p className="text-muted-foreground">{error}</p>
-        </div>
-      </div>
-    );
-  }
+  const token = params?.token as string | undefined;
+  const error = tokenError(token);
 
   return (
-    <div className="min-h-screen bg-background">
-      <BiometricVerificationFlow token={token} />
+    <div className="flex min-h-dvh flex-col bg-de-canvas font-de-sans text-de-ink">
+      <header className="flex items-center justify-between gap-4 border-b border-de-border bg-de-surface px-4 py-3 sm:px-6">
+        <DocEraLogo />
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-de-ink-muted">
+          <ShieldCheck className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          Verificação de identidade
+        </span>
+      </header>
+
+      <main className="flex flex-1 flex-col px-4 py-6 sm:py-10">
+        {error || !token ? (
+          <StepFrame title="Link inválido">
+            <div className="flex items-start gap-3">
+              <XCircle className="mt-0.5 size-5 shrink-0 text-de-danger" strokeWidth={1.75} aria-hidden="true" />
+              <p className="m-0 text-de-ink-muted">
+                {error} Volte à tela onde estava assinando e gere uma nova verificação.
+              </p>
+            </div>
+          </StepFrame>
+        ) : (
+          <BiometricVerificationFlow token={token} />
+        )}
+      </main>
     </div>
   );
 }

@@ -42,7 +42,7 @@ export class VerifySigningCodeUseCase implements IUseCase<Params, Response> {
     private readonly accessCodeModel: typeof SignatureAccessCode,
     @InjectModel(SignatureRequestSigner)
     private readonly signerModel: typeof SignatureRequestSigner,
-    @Inject('S3_CLIENT')
+    @Inject('S3_PRESIGN_CLIENT')
     private readonly s3Client: S3Client,
     private readonly configService: ConfigService,
   ) {}

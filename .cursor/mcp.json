@@ -19,7 +19,7 @@
       "args": [
         "-y",
         "@modelcontextprotocol/server-postgres",
-        "postgresql://admin:admin@localhost:5432/shope_development"
+        "postgresql://admin:admin@localhost:5432/docera_development"
       ]
     }
   }

@@ -186,7 +186,9 @@ COPY --from=web-prod-deps /app/node_modules ./node_modules
 COPY --from=web-prod-deps /app/apps/web/node_modules ./apps/web/node_modules
 
 # Copy built Next.js application
-COPY --from=web-builder /app/apps/web/.next ./apps/web/.next
+# .next must be writable by the runtime user: Next writes optimized images
+# to .next/cache/images on demand (EACCES otherwise).
+COPY --from=web-builder --chown=node:node /app/apps/web/.next ./apps/web/.next
 COPY --from=web-builder /app/apps/web/public ./apps/web/public
 COPY --from=web-builder /app/apps/web/next.config.ts ./apps/web/
 

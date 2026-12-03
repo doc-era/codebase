@@ -1,20 +1,33 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { Transaction } from 'sequelize';
 import AuditLog, {
   AuditLogAttributes,
   AuditSeverity,
   ResourceType,
 } from '../../database/models/audit-log.model';
-import { Transaction } from 'sequelize';
 import { AuditAction } from '../../database/enums/audit-action.enum';
+import { SecurityAlertService } from './services/security-alert.service';
+
+/** Who did it, when it was not a signed-in member (kept in metadata.actor). */
+export type AuditActor = {
+  type: 'user' | 'admin' | 'external' | 'anonymous' | 'system';
+  id?: string | null;
+  name?: string | null;
+  email?: string | null;
+};
 
 export interface CreateAuditLogParams {
-  organizationId: string;
+  /** Null for events outside any organization (sign-in, back office). */
+  organizationId: string | null;
   userId?: string | null;
   memberId?: string | null;
   action: AuditAction;
   resourceType: ResourceType;
   resourceId?: string | null;
+  /** Human name of the item at the time, so the log reads well after deletion. */
+  resourceName?: string | null;
+  actor?: AuditActor;
   metadata?: {
     before?: any;
     after?: any;
@@ -33,6 +46,28 @@ export interface CreateAuditLogParams {
   isSystemAction?: boolean;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const CRITICAL: AuditAction[] = [
+  AuditAction.PERMANENT_DELETE,
+  AuditAction.UPDATE_PERMISSIONS,
+  AuditAction.REMOVE,
+];
+const WARNING: AuditAction[] = [
+  AuditAction.DELETE,
+  AuditAction.DOWNLOAD,
+  AuditAction.EXPORT,
+  AuditAction.SHARE,
+  AuditAction.REJECT,
+  AuditAction.DECLINE,
+  AuditAction.DELEGATE,
+  AuditAction.CANCEL,
+  AuditAction.ACCESS_DENIED,
+  AuditAction.LOGIN_FAILED,
+  AuditAction.CHANGE_PASSWORD,
+  AuditAction.RESET_PASSWORD,
+];
+
 @Injectable()
 export class AuditService {
   private readonly logger = new Logger(AuditService.name);
@@ -40,28 +75,39 @@ export class AuditService {
   constructor(
     @InjectModel(AuditLog)
     private readonly auditLogModel: typeof AuditLog,
+    private readonly securityAlerts: SecurityAlertService,
   ) {}
 
   /**
-   * Create an audit log entry
-   * This is an async operation that should not block the main request
+   * Record one audit entry. Never throws: a failure to audit must not break
+   * the action itself, so errors are logged instead.
    */
-  async log(
-    params: CreateAuditLogParams,
-    transaction?: Transaction,
-  ): Promise<void> {
+  async log(params: CreateAuditLogParams, transaction?: Transaction): Promise<void> {
     try {
       const severity = params.severity || this.determineSeverity(params.action);
+      // resource_id is a UUID column; anything else goes into the details.
+      const resourceId =
+        params.resourceId && UUID.test(params.resourceId) ? params.resourceId : null;
+      const metadata = { ...(params.metadata || {}) };
+      if (params.resourceId && !resourceId) {
+        metadata.details = { ...(metadata.details || {}), resourceRef: params.resourceId };
+      }
+      if (params.resourceName) {
+        metadata.details = { ...(metadata.details || {}), name: params.resourceName };
+      }
+      if (params.actor && params.actor.type !== 'user') {
+        (metadata as any).actor = params.actor;
+      }
 
       await this.auditLogModel.create(
         {
-          organizationId: params.organizationId,
+          organizationId: params.organizationId || null,
           userId: params.userId || null,
           memberId: params.memberId || null,
           action: params.action,
           resourceType: params.resourceType,
-          resourceId: params.resourceId || null,
-          metadata: params.metadata || {},
+          resourceId,
+          metadata,
           ipAddress: params.ipAddress || null,
           userAgent: params.userAgent || null,
           geolocation: params.geolocation || null,
@@ -71,203 +117,51 @@ export class AuditService {
         { transaction },
       );
     } catch (error) {
-      // Log errors but don't throw - audit logging should not break main functionality
-      this.logger.error('Failed to create audit log', error.stack, {
-        params,
+      this.logger.error('Failed to create audit log', error?.stack, {
+        action: params.action,
+        resourceType: params.resourceType,
       });
+      return;
+    }
+
+    // Security checks run after the entry exists, outside any transaction.
+    if (!transaction) await this.runSecurityChecks(params);
+  }
+
+  private async runSecurityChecks(p: CreateAuditLogParams) {
+    if (!p.organizationId || p.isSystemAction) return;
+    try {
+      if (p.action === AuditAction.DOWNLOAD && p.resourceType === 'document') {
+        await this.securityAlerts.checkMassDownload(p.organizationId, p.userId ?? null, p.memberId ?? null);
+      }
+      if (p.memberId && p.ipAddress) {
+        await this.securityAlerts.checkSuspiciousLocation(
+          p.organizationId,
+          p.userId ?? null,
+          p.memberId,
+          p.ipAddress,
+          p.geolocation ?? null,
+        );
+      }
+      if (p.action === AuditAction.UPDATE_PERMISSIONS && p.resourceType === 'member' && p.resourceId) {
+        await this.securityAlerts.checkPrivilegeEscalation(
+          p.organizationId,
+          p.userId ?? null,
+          p.memberId ?? null,
+          p.resourceId,
+        );
+      }
+      if (p.action === AuditAction.ACCESS_DENIED) {
+        await this.securityAlerts.checkFailedAttempts(p.organizationId, p.userId ?? null, p.memberId ?? null);
+      }
+    } catch (error) {
+      this.logger.error('Security check failed', error?.stack);
     }
   }
 
-  /**
-   * Determine severity based on action type
-   */
   private determineSeverity(action: AuditAction): AuditSeverity {
-    const criticalActions: AuditAction[] = [
-      AuditAction.DELETE,
-      AuditAction.UPDATE_PERMISSIONS,
-      AuditAction.REMOVE,
-    ];
-    const warningActions: AuditAction[] = [
-      AuditAction.SHARE,
-      AuditAction.DOWNLOAD,
-      AuditAction.REJECT,
-      AuditAction.DELEGATE,
-    ];
-
-    if (criticalActions.includes(action)) {
-      return 'critical';
-    }
-    if (warningActions.includes(action)) {
-      return 'warning';
-    }
+    if (CRITICAL.includes(action)) return 'critical';
+    if (WARNING.includes(action)) return 'warning';
     return 'info';
-  }
-
-  /**
-   * Log a view action
-   */
-  async logView(
-    organizationId: string,
-    resourceType: ResourceType,
-    resourceId: string,
-    memberId: string | null,
-    ipAddress: string | null,
-    userAgent: string | null,
-    transaction?: Transaction,
-  ): Promise<void> {
-    await this.log(
-      {
-        organizationId,
-        memberId,
-        action: AuditAction.VIEW,
-        resourceType,
-        resourceId,
-        ipAddress,
-        userAgent,
-      },
-      transaction,
-    );
-  }
-
-  /**
-   * Log a download action
-   */
-  async logDownload(
-    organizationId: string,
-    resourceType: ResourceType,
-    resourceId: string,
-    memberId: string | null,
-    ipAddress: string | null,
-    userAgent: string | null,
-    transaction?: Transaction,
-  ): Promise<void> {
-    await this.log(
-      {
-        organizationId,
-        memberId,
-        action: AuditAction.DOWNLOAD,
-        resourceType,
-        resourceId,
-        ipAddress,
-        userAgent,
-      },
-      transaction,
-    );
-  }
-
-  /**
-   * Log a create action
-   */
-  async logCreate(
-    organizationId: string,
-    resourceType: ResourceType,
-    resourceId: string,
-    memberId: string | null,
-    after: any,
-    ipAddress: string | null,
-    userAgent: string | null,
-    transaction?: Transaction,
-  ): Promise<void> {
-    await this.log(
-      {
-        organizationId,
-        memberId,
-        action: AuditAction.CREATE,
-        resourceType,
-        resourceId,
-        metadata: { after },
-        ipAddress,
-        userAgent,
-      },
-      transaction,
-    );
-  }
-
-  /**
-   * Log an update action with before/after states
-   */
-  async logUpdate(
-    organizationId: string,
-    resourceType: ResourceType,
-    resourceId: string,
-    memberId: string | null,
-    before: any,
-    after: any,
-    ipAddress: string | null,
-    userAgent: string | null,
-    transaction?: Transaction,
-  ): Promise<void> {
-    await this.log(
-      {
-        organizationId,
-        memberId,
-        action: AuditAction.EDIT,
-        resourceType,
-        resourceId,
-        metadata: { before, after },
-        ipAddress,
-        userAgent,
-      },
-      transaction,
-    );
-  }
-
-  /**
-   * Log a delete action
-   */
-  async logDelete(
-    organizationId: string,
-    resourceType: ResourceType,
-    resourceId: string,
-    memberId: string | null,
-    before: any,
-    reason: string | null,
-    ipAddress: string | null,
-    userAgent: string | null,
-    transaction?: Transaction,
-  ): Promise<void> {
-    await this.log(
-      {
-        organizationId,
-        memberId,
-        action: AuditAction.DELETE,
-        resourceType,
-        resourceId,
-        metadata: { before, reason },
-        ipAddress,
-        userAgent,
-      },
-      transaction,
-    );
-  }
-
-  /**
-   * Log a permission change action
-   */
-  async logPermissionChange(
-    organizationId: string,
-    resourceType: ResourceType,
-    resourceId: string,
-    memberId: string | null,
-    before: any,
-    after: any,
-    ipAddress: string | null,
-    userAgent: string | null,
-    transaction?: Transaction,
-  ): Promise<void> {
-    await this.log(
-      {
-        organizationId,
-        memberId,
-        action: AuditAction.UPDATE_PERMISSIONS,
-        resourceType,
-        resourceId,
-        metadata: { before, after },
-        ipAddress,
-        userAgent,
-        severity: 'critical',
-      },
-      transaction,
-    );
   }
 }

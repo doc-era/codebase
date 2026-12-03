@@ -5,9 +5,9 @@ services:
     environment:
       - POSTGRES_USER=admin
       - POSTGRES_PASSWORD=admin
-      - POSTGRES_MULTIPLE_DATABASES=shope_development,shope_test
+      - POSTGRES_MULTIPLE_DATABASES=docera_development,docera_test
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d shope_development"]
+      test: ["CMD-SHELL", "pg_isready -U admin -d docera_development"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -25,6 +25,11 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: admin
       RABBITMQ_DEFAULT_PASS: admin123
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
     volumes:
       - ./data/rabbitmq:/var/lib/rabbitmq:rw
       - ./data/rabbitmq/log:/var/log/rabbitmq:rw
@@ -42,6 +47,28 @@ services:
       - ./data/minio:/data:rw
     command: server /data --console-address ":9001"
 
+  # One-shot: creates the storage bucket on fresh setups (mirrors apps/api/scripts/setup-minio.sh)
+  minio-setup.docera.local:
+    container_name: minio-setup.docera.local
+    # -dev variant includes a shell (the plain image only has mc)
+    image: cgr.dev/chainguard/minio-client:latest-dev
+    depends_on:
+      - minio.docera.local
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        until mc alias set local http://minio.docera.local:9000 admin admin123 >/dev/null 2>&1; do
+          echo "waiting for minio..."; sleep 1
+        done
+        mc mb --ignore-existing local/docera-storage
+        for dir in uploads products avatars images videos documents audio other; do
+          mc anonymous set download local/docera-storage/$$dir/ >/dev/null
+        done
+        mc version enable local/docera-storage
+        echo "minio bucket ready"
+    restart: "no"
+
   run-migrations.docera.local:
     container_name: run-migrations.docera.local
     build:
@@ -57,7 +84,7 @@ services:
       - DATABASE_PORT=5432
       - DATABASE_USERNAME=admin
       - DATABASE_PASSWORD=admin
-      - DATABASE_NAME=shope_development
+      - DATABASE_NAME=docera_development
       - DATABASE_LOGGING=true
     restart: "no"
 
@@ -77,60 +104,105 @@ services:
     depends_on:
       database.docera.local:
         condition: service_healthy
-      minio.docera.local:
+      minio-setup.docera.local:
+        condition: service_completed_successfully
+      rabbitmq.docera.local:
+        condition: service_healthy
+      mailhog.docera.local:
         condition: service_started
     ports:
       - 3030:3030
+    volumes:
+      # Local TLS cert (mkcert), read by apps/api/src/main.ts when ENABLE_HTTPS=true
+      - ./apps/api/certificates:/app/certificates:ro
+      # PDF signing certificate (.p12). Defaults to ~/.doc-era/certificates; override
+      # the folder with PDF_SIGNATURE_CERTIFICATES_DIR in .env
+      - ${PDF_SIGNATURE_CERTIFICATES_DIR:-${HOME}/.doc-era/certificates}:/app/signing-certificates:ro
     environment:
-      - NODE_ENV=production
+      - NODE_ENV=development
+      - ENABLE_HTTPS=true
+      - SMTP_HOST=mailhog.docera.local
+      - SMTP_PORT=1025
+      - PDF_SIGNATURE_CERTIFICATE_PATH=/app/signing-certificates/${PDF_SIGNATURE_CERTIFICATE_FILE:-development.p12}
+      - PDF_SIGNATURE_CERTIFICATE_PASSWORD=${PDF_SIGNATURE_CERTIFICATE_PASSWORD:-}
+      - RABBITMQ_URI=amqp://admin:admin123@rabbitmq.docera.local:5672
+      # API -> MinIO over the docker network; presigned URLs use the host-reachable address
+      - S3_ENDPOINT=http://minio.docera.local:9000
+      - S3_PUBLIC_ENDPOINT=http://localhost:9000
       - DATABASE_HOST=database.docera.local
       - DATABASE_PORT=5432
       - DATABASE_USERNAME=admin
       - DATABASE_PASSWORD=admin
-      - DATABASE_NAME=shope_development
+      - DATABASE_NAME=docera_development
       - DATABASE_LOGGING=true
       - JWT_PRIVATE_KEY=dummykey
       - PORT=3030
       - AWS_REGION=us-east-1
-      - AWS_ACCESS_KEY_ID=admin
-      - AWS_SECRET_ACCESS_KEY=admin123
+      # Only used by AWS Rekognition (identity validation) in development: put real
+      # AWS keys in .env to test face matching. MinIO uses its own credentials.
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-admin}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-admin123}
       - AWS_S3_BUCKET_NAME=docera-storage
       - AWS_CLOUDFRONT_DOMAIN=minio.docera.local:9000/docera-storage
       - FROM_EMAIL=no-reply@sistema.com.br
-      - FRONTEND_URL=http://localhost:3000
+      # DEV_HOST (in .env, see scripts/setup-local-https.sh) lets phones on the
+      # same Wi-Fi reach the app, e.g. for identity validation QR codes
+      - FRONTEND_URL=https://${DEV_HOST:-localhost}:3000
       - ENCRYPTION_KEY=anythinggoesherebutithastobe64characterslongandnowimjustwastingg
-      - STRIPE_WEBHOOK_SECRET=whsec_09aab159b863d171bc28e52e25afd548feb55feef86615b8f64e3926977751b8
-      - STRIPE_SECRET_KEY=sk_test_51SJgSyBaW9cTzlz40U5R3HEfbk9fBqadCUZQhSUtswfBxrOUcyxvAwPtS6uUPOPRHsmFs6MaRfYBhFmOlXKDqZkc00l7CDgvwH
-      - STRIPE_PUBLISHABLE_KEY=pk_test_51SJgSyBaW9cTzlz4ZnewvCh1WbPeoup9y9GrzTvwkVszbde3iTTcGfCF6SM9yzmC1wsDEJACI6k2AbdNHPkLDX5l00JxOedAqU
+      - STRIPE_WEBHOOK_SECRET=whsec_aQvsJPU8Sx5hyIy14JLwUyJ9NEk7pFwC
+      - STRIPE_SECRET_KEY=sk_test_51Uhv4zBkzYMDTU4y4BRjzyzaL7tOuGCrHOAHaPtQQNBSekS8P0jRv1Qc0XdiGLK6B5QWvZex4LsqUbFPJoPg6tcA00cPx4WVeb
+      - STRIPE_PUBLISHABLE_KEY=pk_test_51Uhv4zBkzYMDTU4y4Z8AX40yqQmbx5bwNpWPnH2s7JExodylkdBiPBEGI9Z46aF2mhkqxa5j1rpifBvCw11ipid800xp1NYBNC
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3030/health"]
+      test: ["CMD", "curl", "-fk", "https://localhost:3030/health"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
-    profiles:
-      - full-stack
-      - api
 
   web.docera.local:
     container_name: web.docera.local
+    # Dev mode with hot reload: reuse the deps stage (Alpine-native node_modules)
+    # and run `next dev` against the bind-mounted source.
     build:
       context: .
       dockerfile: dockerfiles/production.Dockerfile
-      target: web-runner
-    ports:
-      - 3000:3000
+      target: web-deps
+    working_dir: /app/apps/web
+    command: ["pnpm", "exec", "next", "dev", "-H", "0.0.0.0", "-p", "3000"]
+    volumes:
+      - ./apps/web:/app/apps/web
+      # Keep the container's own node_modules/.next instead of the host's (macOS binaries)
+      - /app/apps/web/node_modules
+      - /app/apps/web/.next
+    # Not published directly: https-proxy.docera.local terminates TLS on :3000
+    expose:
+      - 3000
     environment:
-      - NODE_ENV=production
+      - NODE_ENV=development
       - PORT=3000
-      - NEXT_PUBLIC_API_URL=https://localhost:3030
-      - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_51SJgSyBaW9cTzlz4ZnewvCh1WbPeoup9y9GrzTvwkVszbde3iTTcGfCF6SM9yzmC1wsDEJACI6k2AbdNHPkLDX5l00JxOedAqU
+      - NEXT_TELEMETRY_DISABLED=1
+      # Docker Desktop (VirtioFS) forwards file change events, so no polling.
+      # If hot reload ever stops picking up edits, set these to true (costs CPU).
+      - WATCHPACK_POLLING=false
+      - CHOKIDAR_USEPOLLING=false
+      - NEXT_PUBLIC_API_URL=https://${DEV_HOST:-localhost}:3030
+      - DEV_HOST=${DEV_HOST:-localhost}
+      - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_51Uhv4zBkzYMDTU4y4Z8AX40yqQmbx5bwNpWPnH2s7JExodylkdBiPBEGI9Z46aF2mhkqxa5j1rpifBvCw11ipid800xp1NYBNC
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
-    profiles:
-      - full-stack
-      - web
+      start_period: 60s
+
+  # TLS terminator for the web app (also proxies the HMR websocket)
+  https-proxy.docera.local:
+    container_name: https-proxy.docera.local
+    image: caddy:2-alpine
+    depends_on:
+      - web.docera.local
+    ports:
+      - 3000:3000
+    volumes:
+      - ./dockerfiles/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - ./apps/api/certificates:/certs:ro

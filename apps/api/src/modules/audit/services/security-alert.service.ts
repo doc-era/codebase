@@ -135,7 +135,21 @@ export class SecurityAlertService {
       },
     });
 
-    if (recentLogsFromSameLocation === 0) {
+    // Someone with no history yet is not "somewhere new": only flag an IP
+    // that differs from where this member has already worked.
+    const priorHistory =
+      recentLogsFromSameLocation <= 1 && memberId
+        ? await this.auditLogModel.count({
+            where: {
+              organizationId,
+              memberId,
+              ipAddress: { [Op.ne]: null },
+            },
+          })
+        : 0;
+
+    // The entry that triggered this check is already saved, so 1 = only it.
+    if (recentLogsFromSameLocation <= 1 && priorHistory > 1) {
       await this.createAlert({
         organizationId,
         userId,
@@ -161,21 +175,59 @@ export class SecurityAlertService {
     organizationId: string,
     userId: string | null,
     memberId: string | null,
-    targetUserId: string,
+    targetMemberId: string,
   ): Promise<void> {
     await this.createAlert({
       organizationId,
       userId,
       memberId,
       alertType: 'privilege_escalation',
-      description: `Permissões foram modificadas para o usuário ${targetUserId}`,
+      description: 'As permissões de um membro foram alteradas',
       severity: 'high',
       metadata: {
         details: {
-          targetUserId,
+          targetMemberId,
         },
       },
     });
+  }
+
+  /**
+   * Check for repeated access denials
+   * Triggers when a member is refused FAILED_ATTEMPTS_THRESHOLD times in the window
+   */
+  async checkFailedAttempts(
+    organizationId: string,
+    userId: string | null,
+    memberId: string | null,
+  ): Promise<void> {
+    if (!userId && !memberId) return;
+    const windowStart = new Date(
+      Date.now() - this.FAILED_ATTEMPTS_WINDOW_MINUTES * 60 * 1000,
+    );
+    const count = await this.auditLogModel.count({
+      where: {
+        organizationId,
+        ...(memberId ? { memberId } : { userId }),
+        action: 'access_denied',
+        createdAt: { [Op.gte]: windowStart },
+      },
+    });
+    if (count >= this.FAILED_ATTEMPTS_THRESHOLD) {
+      await this.createAlert({
+        organizationId,
+        userId,
+        memberId,
+        alertType: 'failed_attempts',
+        description: `${count} acessos negados em ${this.FAILED_ATTEMPTS_WINDOW_MINUTES} minutos`,
+        severity: 'medium',
+        metadata: {
+          count,
+          threshold: this.FAILED_ATTEMPTS_THRESHOLD,
+          timeWindow: `${this.FAILED_ATTEMPTS_WINDOW_MINUTES} minutes`,
+        },
+      });
+    }
   }
 
   /**

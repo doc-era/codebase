@@ -1,0 +1,12 @@
+# Local HTTPS for the web container. Certs come from mkcert (scripts/setup-local-https.sh).
+# Answers on any hostname (localhost, the Mac's .local name, its LAN IP), so phones
+# on the same Wi-Fi can reach it; the mkcert cert covers all of them.
+{
+	admin off
+	auto_https disable_redirects
+}
+
+https://:3000 {
+	tls /certs/public-certificate.pem /certs/private-key.pem
+	reverse_proxy web.docera.local:3000
+}

@@ -6,21 +6,18 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Eye, EyeOff, Loader2, Mail, AlertCircle } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2, Mail, UserPlus } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
 import { useLoginMutation } from "@/hooks/api/auth/login.mutation";
 import { CURRENT_ORG_ID_KEY } from "@/contexts/OrganizationContext";
-import { AuthLogo } from "@/components/auth/AuthLogo";
-import { AuthSidePanel } from "@/components/auth/AuthSidePanel";
+import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
+import { DocEraLogo } from "@/components/auth/DocEraLogo";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
 
 const loginSchema = z.object({
-  email: z.email("Por favor, forneça um endereço de email válido"),
-  password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres"),
+  email: z.email("Digite um e-mail completo, como nome@empresa.com.br."),
+  password: z.string().min(8, "A senha tem pelo menos 8 caracteres."),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -32,6 +29,23 @@ interface ApiError {
     };
   };
   message: string;
+}
+
+// Doc Era design system: TextField, lg size (44px) on auth screens.
+const inputClass =
+  "h-11 w-full rounded-de-md border border-de-border-strong bg-de-surface px-3 text-sm text-de-ink placeholder:text-de-ink-subtle transition-colors hover:border-de-ink-muted focus:border-de-focus-ring focus:outline-2 focus:outline-offset-0 focus:outline-de-focus-ring aria-[invalid=true]:border-de-danger";
+
+const linkClass =
+  "font-medium text-de-brand-ink underline-offset-2 hover:underline focus-visible:rounded-de-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring";
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="flex items-center gap-1.5 text-xs font-medium text-de-danger">
+      <AlertCircle className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      {message}
+    </p>
+  );
 }
 
 export default function LoginPage() {
@@ -49,6 +63,7 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -79,173 +94,171 @@ export default function LoginPage() {
     });
   };
 
+  const apiErrorMessage = loginMutation.error
+    ? (loginMutation.error as ApiError)?.response?.data?.message ||
+      loginMutation.error.message
+    : undefined;
+  const isUnverified = !!apiErrorMessage
+    ?.toLowerCase()
+    .includes("confirme seu email");
+  const typedEmail = watch("email");
+
   return (
     <>
-      <div className="flex h-full items-center justify-center space-y-6 sm:px-6 md:px-8">
-        <div className="flex w-full flex-col gap-6 p-6 sm:max-w-lg">
-          <AuthLogo className="gap-3" />
+      <main className="flex min-h-dvh min-w-0 flex-col gap-8 bg-de-surface px-6 py-10 font-de-sans text-sm text-de-ink sm:px-[clamp(24px,5vw,72px)]">
+        <DocEraLogo className="self-start" />
 
-          <div>
-            <h2 className="mb-1.5 text-2xl font-semibold">
-              Bem-vindo de volta
-            </h2>
-            <p className="text-muted-foreground">
-              Selecione o método para fazer login:
-            </p>
-          </div>
-
-          {/* <div className="flex flex-wrap gap-4 sm:gap-6">
-            <Button variant="outline" className="grow" disabled>
-              <Chrome className="mr-2 h-4 w-4" />
-              Login com Google
-            </Button>
-            <Button variant="outline" className="grow" disabled>
-              Login com Facebook
-            </Button>
-          </div> */}
-
-          {/* <div className="flex items-center gap-4">
-            <Separator className="flex-1" />
-            <p className="text-sm text-muted-foreground">
-              Ou continue com Email
-            </p>
-            <Separator className="flex-1" />
-          </div> */}
-
+        <div className="flex flex-1 items-center justify-center">
           <form
             onSubmit={handleSubmit(onSubmit)}
-            className="space-y-4"
             onChange={() => trackLoginStart()}
+            noValidate
+            className="flex w-full max-w-[400px] flex-col gap-6"
           >
-            {loginMutation.error && (
-              <>
-                {(
-                  (loginMutation.error as ApiError)?.response?.data?.message ||
-                  loginMutation.error.message
-                )
-                  ?.toLowerCase()
-                  .includes("confirme seu email") ? (
-                  <Alert className="bg-yellow-50 text-yellow-900 border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription className="space-y-2">
-                      <div>
-                        <strong>Email não verificado</strong>
-                      </div>
-                      <div>
-                        Por favor, confirme seu email antes de fazer login.
-                      </div>
-                      <div className="pt-2">
-                        <Link
-                          href="/auth/resend-verification"
-                          className="text-sm underline hover:no-underline inline-flex items-center gap-1 font-medium"
-                        >
-                          <Mail className="h-3 w-3" />
-                          Reenviar email de verificação
-                        </Link>
-                      </div>
-                    </AlertDescription>
-                  </Alert>
-                ) : (
-                  <Alert variant="destructive">
-                    <AlertDescription>
-                      {(loginMutation.error as ApiError)?.response?.data
-                        ?.message || loginMutation.error.message}
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="usuario@exemplo.com"
-                {...register("email")}
-                className={errors.email ? "border-destructive" : ""}
-              />
-              {errors.email && (
-                <p className="text-sm text-destructive">
-                  {errors.email.message}
-                </p>
-              )}
+            <div className="flex flex-col gap-2">
+              <h1 className="m-0 font-de-display text-[32px] leading-10 font-semibold tracking-[-0.01em] text-de-ink">
+                Entrar na sua conta
+              </h1>
+              <p className="m-0 text-base leading-6 text-de-ink-muted">
+                Use o e-mail e a senha da sua conta Doc Era.
+              </p>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Sua senha"
-                  {...register("password")}
-                  className={errors.password ? "border-destructive" : ""}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                  onClick={() => setShowPassword(!showPassword)}
+            {apiErrorMessage &&
+              (isUnverified ? (
+                <div
+                  role="alert"
+                  className="flex gap-3 rounded-de-md bg-de-warning-soft px-4 py-3 text-sm text-de-ink"
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </Button>
+                  <Mail className="mt-0.5 size-4 shrink-0 text-de-warning" strokeWidth={1.75} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <strong className="block font-semibold">
+                      Confirme seu e-mail para entrar
+                    </strong>
+                    {typedEmail
+                      ? `Enviamos um link de confirmação para ${typedEmail}. Abra o e-mail e clique no link para ativar sua conta.`
+                      : "Enviamos um link de confirmação para o seu e-mail. Abra o e-mail e clique no link para ativar sua conta."}
+                    <div className="mt-2">
+                      <Link href="/auth/resend-verification" className={linkClass}>
+                        Reenviar e-mail de confirmação
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  role="alert"
+                  className="flex gap-3 rounded-de-md bg-de-danger-soft px-4 py-3 text-sm text-de-ink"
+                >
+                  <AlertCircle className="mt-0.5 size-4 shrink-0 text-de-danger" strokeWidth={1.75} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">{apiErrorMessage}</div>
+                </div>
+              ))}
+
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="email" className="text-[13px] leading-[18px] font-medium text-de-ink">
+                  E-mail
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="nome@empresa.com.br"
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? "email-error" : undefined}
+                  className={inputClass}
+                  {...register("email")}
+                />
+                <FieldError id="email-error" message={errors.email?.message} />
               </div>
-              {errors.password && (
-                <p className="text-sm text-destructive">
-                  {errors.password.message}
-                </p>
-              )}
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <label htmlFor="password" className="text-[13px] leading-[18px] font-medium text-de-ink">
+                    Senha
+                  </label>
+                  <Link
+                    href="/auth/forgot-password"
+                    onClick={() => trackForgotPasswordClick()}
+                    className={cn(linkClass, "text-[13px] leading-[18px]")}
+                  >
+                    Esqueci minha senha
+                  </Link>
+                </div>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Sua senha"
+                    aria-invalid={!!errors.password}
+                    aria-describedby={errors.password ? "password-error" : undefined}
+                    className={cn(inputClass, "pr-11")}
+                    {...register("password")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    aria-pressed={showPassword}
+                    className="absolute top-2 right-2 grid size-7 place-items-center rounded-de-sm text-de-ink-muted transition-colors hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-de-focus-ring"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Eye className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                <FieldError id="password-error" message={errors.password?.message} />
+              </div>
             </div>
 
-            <div className="flex items-center justify-end">
-              <Link
-                href="/auth/forgot-password"
-                onClick={() => trackForgotPasswordClick()}
-                className="text-sm text-primary hover:underline"
-              >
-                Esqueceu sua senha?
-              </Link>
-            </div>
-
-            <Button
+            <button
               type="submit"
-              className="w-full"
               disabled={loginMutation.isPending}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-de-md bg-de-brand px-[18px] text-[15px] font-medium text-de-on-brand shadow-de-sm transition-colors hover:bg-de-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loginMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Entrando...
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  Entrando…
                 </>
               ) : (
                 "Entrar"
               )}
-            </Button>
+            </button>
 
-            <div className="text-center text-sm">
-              <span className="text-muted-foreground">Não tem uma conta? </span>
-              <Link
-                href="/auth/register"
-                className="text-foreground hover:underline"
-              >
-                Cadastre-se
+            <p className="m-0 text-center text-de-ink-muted">
+              Não tem uma conta?{" "}
+              <Link href="/auth/register" className={linkClass}>
+                Criar conta
               </Link>
+            </p>
+
+            <div className="flex items-start gap-3 border-t border-de-border pt-5 text-[13px] leading-[18px] text-de-ink-muted">
+              <UserPlus className="mt-px size-4 shrink-0 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
+              <span>
+                Sua empresa já usa o Doc Era? Peça um convite ao administrador da
+                organização para acessar os documentos da equipe.
+              </span>
             </div>
           </form>
         </div>
-      </div>
 
-      <AuthSidePanel
-        title="Bem-vindo de volta ao Doc Era"
-        description="Acesse sua conta e gerencie seus documentos, organizações e muito mais de forma simples e segura."
-        highlightText="Entre agora e tenha acesso completo à plataforma"
-      />
+        <footer className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-de-ink-subtle">
+          <span>© {new Date().getFullYear()} Doc Era</span>
+          <Link href="/terms" className="text-de-ink-muted hover:underline">
+            Termos de uso
+          </Link>
+          <Link href="/privacy" className="text-de-ink-muted hover:underline">
+            Política de privacidade
+          </Link>
+        </footer>
+      </main>
+
+      <AuthBrandPanel />
     </>
   );
 }

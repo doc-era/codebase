@@ -96,76 +96,59 @@ export class UpdateStripeSubscriptionUseCase
       );
 
     const subscriptionItems = stripeSubscription.items.data;
+    const findItemByPrice = (priceId: string | null) =>
+      priceId
+        ? subscriptionItems.find((item) => item.price.id === priceId)
+        : undefined;
+
+    // Stripe calls can't be rolled back with the DB transaction, so every step
+    // checks Stripe's current state first. That makes retries safe and lets a
+    // request heal a previous partial failure (item in Stripe but not in the DB).
 
     // Remove products from Stripe subscription
     for (const productId of productIdsToRemove) {
-      const product = await this.productModel.findByPk(productId);
+      const product = await this.productModel.findByPk(productId, {
+        transaction,
+      });
 
-      if (!product || !product.stripePriceId) {
-        this.logger.warn(
-          `Product ${productId} not found or has no Stripe price, skipping removal`,
-        );
+      if (!product) {
+        this.logger.warn(`Product ${productId} not found, skipping removal`);
         continue;
       }
 
-      // Find subscription item with this price
-      const itemToRemove = subscriptionItems.find(
-        (item) => item.price.id === product.stripePriceId,
-      );
-
-      const meteredPriceToRemove = subscriptionItems.find(
-        (item) => item.price.id === product.storageMeteredPriceId,
-      );
-
-      if (itemToRemove) {
-        // IMPORTANT: Don't remove storage metered price items
-        // Storage metered price is shared across all products
-        if (
-          itemToRemove.price.recurring?.usage_type === 'metered' &&
-          itemToRemove.price.recurring?.meter !== null
-        ) {
-          this.logger.log(
-            `Skipping removal of storage metered price: ${itemToRemove.price.id}`,
-          );
-          continue;
-        }
-
-        // Remove from Stripe
+      // Only the product's flat price here; metered prices are reconciled below
+      const itemToRemove = findItemByPrice(product.stripePriceId);
+      if (
+        itemToRemove &&
+        itemToRemove.price.recurring?.usage_type !== 'metered'
+      ) {
         await this.stripeClient.subscriptionItems.del(itemToRemove.id);
-
-        if (meteredPriceToRemove) {
-          await this.stripeClient.subscriptionItems.del(
-            meteredPriceToRemove.id,
-          );
-        }
-
         this.logger.log(
           `Removed product ${product.name} from Stripe subscription`,
         );
+      }
 
-        // Soft delete in local database
-        const subscriptionProduct = await this.subscriptionProductModel.findOne(
-          {
-            where: {
-              subscriptionId: localSubscription.id,
-              productId: product.id,
-              removedAt: null,
-            },
-          },
-        );
+      // Soft delete in local database (also when Stripe no longer had the item)
+      const subscriptionProduct = await this.subscriptionProductModel.findOne({
+        where: {
+          subscriptionId: localSubscription.id,
+          productId: product.id,
+          removedAt: null,
+        },
+        transaction,
+      });
 
-        if (subscriptionProduct) {
-          subscriptionProduct.removedAt = new Date();
-          await subscriptionProduct.save();
-        }
+      if (subscriptionProduct) {
+        subscriptionProduct.removedAt = new Date();
+        await subscriptionProduct.save({ transaction });
       }
     }
 
-    let storageMeteredPriceId: string | null = null;
-
     // Add products to Stripe subscription
     for (const productId of productIdsToAdd) {
-      const product = await this.productModel.findByPk(productId);
+      const product = await this.productModel.findByPk(productId, {
+        transaction,
+      });
 
       if (!product) {
         throw new NotFoundException(`Produto ${productId} não encontrado`);
@@ -177,58 +160,77 @@ export class UpdateStripeSubscriptionUseCase
         );
       }
 
-      // Capture storage metered price ID if available
-      if (product.storageMeteredPriceId && !storageMeteredPriceId) {
-        storageMeteredPriceId = product.storageMeteredPriceId;
+      if (findItemByPrice(product.stripePriceId)) {
+        this.logger.warn(
+          `Product ${product.name} is already on the Stripe subscription, only syncing locally`,
+        );
+      } else {
+        await this.stripeClient.subscriptionItems.create({
+          subscription: localSubscription.providerSubscriptionId,
+          price: product.stripePriceId,
+          quantity: 1,
+        });
+        this.logger.log(`Added product ${product.name} to Stripe subscription`);
       }
 
-      // Check if product is already on subscription
       const existingProduct = await this.subscriptionProductModel.findOne({
         where: {
           subscriptionId: localSubscription.id,
           productId: product.id,
           removedAt: null,
         },
+        transaction,
       });
 
-      if (existingProduct) {
-        this.logger.warn(
-          `Product ${product.name} is already on subscription, skipping`,
+      if (!existingProduct) {
+        await this.subscriptionProductModel.create(
+          {
+            subscriptionId: localSubscription.id,
+            productId: product.id,
+            quantity: 1,
+            addedAt: new Date(),
+            removedAt: null,
+          },
+          { transaction },
         );
-        continue;
       }
-
-      // Add to Stripe
-      await this.stripeClient.subscriptionItems.create({
-        subscription: localSubscription.providerSubscriptionId,
-        price: product.stripePriceId,
-        quantity: 1,
-      });
-
-      this.logger.log(`Added product ${product.name} to Stripe subscription`);
-
-      // Add to local database
-      await this.subscriptionProductModel.create(
-        {
-          subscriptionId: localSubscription.id,
-          productId: product.id,
-          quantity: 1,
-          addedAt: new Date(),
-          removedAt: null,
-        },
-        { transaction },
-      );
     }
 
-    // Add storage metered price if not already present
-    if (storageMeteredPriceId) {
-      await this.stripeClient.subscriptionItems.create({
-        subscription: localSubscription.providerSubscriptionId,
-        price: storageMeteredPriceId,
-      });
-      this.logger.log(
-        `Added storage metered price to subscription: ${storageMeteredPriceId}`,
-      );
+    // Reconcile metered (usage-based) prices with the products now on the
+    // subscription: each product may bring one (storage, OCR pages, signed
+    // documents…), shared prices are added once, and metered items no active
+    // product needs anymore are removed.
+    const activeProducts = await this.subscriptionProductModel.findAll({
+      where: { subscriptionId: localSubscription.id, removedAt: null },
+      include: [{ model: Product }],
+      transaction,
+    });
+    const neededMeteredPriceIds = new Set(
+      activeProducts
+        .map((sp) => sp.product?.storageMeteredPriceId)
+        .filter((id): id is string => Boolean(id)),
+    );
+
+    for (const priceId of neededMeteredPriceIds) {
+      if (!findItemByPrice(priceId)) {
+        await this.stripeClient.subscriptionItems.create({
+          subscription: localSubscription.providerSubscriptionId,
+          price: priceId,
+        });
+        this.logger.log(`Added metered price to subscription: ${priceId}`);
+      }
+    }
+
+    for (const item of subscriptionItems) {
+      if (
+        item.price.recurring?.usage_type === 'metered' &&
+        !neededMeteredPriceIds.has(item.price.id)
+      ) {
+        await this.stripeClient.subscriptionItems.del(item.id);
+        this.logger.log(
+          `Removed metered price no longer needed: ${item.price.id}`,
+        );
+      }
     }
 
     // Fetch updated Stripe subscription

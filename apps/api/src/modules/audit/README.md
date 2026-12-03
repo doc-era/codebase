@@ -22,17 +22,35 @@ Este módulo implementa um sistema completo de auditoria com trilha imutável de
 
 ### 2. Captura Automática de Ações
 
-- **AuditInterceptor**: Intercepta requisições HTTP e extrai contexto
-  - IP address (com suporte a proxies)
-  - User-agent
-  - Usuário autenticado
-  - Integração com geolocalização
+**Toda rota que altera dados é registrada.** A lista fica em `audit-routes.ts`:
+cada rota POST/PUT/PATCH/DELETE tem uma entrada (o que aconteceu, sobre qual item,
+de qual organização) ou um `skip('motivo')`. O teste `audit-routes.spec.ts` lê
+todos os controllers e falha se uma rota nova ficar de fora — para adicionar um
+endpoint, adicione a entrada correspondente.
 
-- **Event Listeners**: Escutam eventos RabbitMQ e criam logs automaticamente
-  - document.created
-  - document.version.created
-  - approval.step.completed
-  - approval.workflow.created
+- **AuditInterceptor** (global): depois que a rota responde, grava a entrada com
+  quem fez (membro, assinante externo, admin, sistema), item e nome do item, IP,
+  local, navegador e os dados enviados (sem segredos: `redact.ts`). O nome do item
+  é lido antes da alteração, então exclusões continuam legíveis. Rotas com
+  `failure` também registram tentativas recusadas (senha errada, código errado).
+- **AllExceptionsFilter**: registra todo 403 de usuário autenticado como
+  `access_denied` (os guards de permissão rodam antes do interceptor).
+- **Arquivos**: `GET /storage/signed-url/:id` só entrega arquivos que o usuário pode
+  ver (`FileAccessService`) e registra `view` ou `download` (`?purpose=download`).
+- **Sem usuário logado**: links públicos de assinatura/download identificam o
+  assinante pelo token (`AuditLookupService`); a limpeza automática da lixeira
+  registra cada item apagado como ação do sistema.
+- **Fora de organização**: login, falha de login, senha e back office ficam com
+  `organization_id` nulo.
+- **Listener**: `approval.workflow.created` (fluxos criados à mão ou
+  automaticamente no upload). Os listeners de `document.version.created` e
+  `approval.step.completed` só esvaziam as filas antigas — essas ações agora vêm
+  das rotas HTTP.
+
+O que **não** é registrado (de propósito): leituras de listas e telas (árvore,
+contadores, notificações), marcar notificações como lidas, renovação de sessão,
+webhook do Stripe e os envios de lembretes agendados. Cada caso está em
+`audit-routes.ts` com o motivo.
 
 ### 3. Geolocalização
 
@@ -45,8 +63,9 @@ Este módulo implementa um sistema completo de auditoria com trilha imutável de
 
 - **SecurityAlertService**: Detecção de anomalias em tempo real
   - Mass Download: >50 documentos em 5 minutos
-  - Unusual Access: Acesso fora do horário comercial (6h-22h)
-  - Suspicious Location: Acesso de IP/localização incomum
+  - Failed Attempts: 5+ acessos negados em 10 minutos
+  - Suspicious Location: IP novo para um membro que já tem histórico
+  - Unusual Access: implementado, mas **não ligado** (usa o horário do servidor, não o do cliente)
   - Privilege Escalation: Mudanças em permissões
 
 - Deduplicação automática (não cria alertas duplicados em 24h)

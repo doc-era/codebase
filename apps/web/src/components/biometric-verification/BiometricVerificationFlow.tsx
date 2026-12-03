@@ -6,16 +6,9 @@ import { PhotoPreview } from "./PhotoPreview";
 import { VerificationResult } from "./VerificationResult";
 import { useSubmitBiometricVerificationMutation } from "@/hooks/api/biometric-verification";
 import { toast } from "sonner";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ShieldCheck, CheckCircle2, Loader2, Info } from "lucide-react";
+import { IdCard, Loader2, ScanFace } from "lucide-react";
+import { Button } from "@/components/de";
+import { Notice, StepFrame } from "./StepFrame";
 
 type Step =
   | "welcome"
@@ -69,11 +62,6 @@ export function BiometricVerificationFlow({
     setStep("selfie");
   };
 
-  // Container classes based on context (modal vs standalone page)
-  const containerClass = inModal
-    ? "flex flex-col p-4"
-    : "flex min-h-screen items-center justify-center p-4";
-
   const handleSubmit = async () => {
     if (!documentPhoto || !selfiePhoto) {
       setError("Por favor, capture ambas as fotos");
@@ -114,59 +102,46 @@ export function BiometricVerificationFlow({
 
   if (step === "welcome") {
     return (
-      <div className={containerClass}>
-        <Card className="w-full max-w-md mx-auto">
-          <CardHeader>
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
-              <ShieldCheck className="h-6 w-6 text-primary" />
-            </div>
-            <CardTitle className="text-2xl">Verificação Biométrica</CardTitle>
-            <CardDescription>
-              Para confirmar sua identidade, vamos precisar de duas fotos:
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <ul className="space-y-3">
-              <li className="flex items-start gap-3">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600 mt-0.5" />
-                <span className="text-sm">
-                  <strong>1.</strong> Uma foto do seu documento de identificação
+      <StepFrame
+        inModal={inModal}
+        title="Confirme sua identidade"
+        description="Antes de assinar, precisamos confirmar que é você. Leva cerca de um minuto e usa a câmera deste aparelho."
+      >
+        <ol className="m-0 flex list-none flex-col gap-3 p-0">
+          {[
+            { icon: IdCard, title: "Foto do documento", text: "RG, CNH ou outro documento oficial com foto." },
+            { icon: ScanFace, title: "Uma selfie", text: "Para comparar com a foto do documento." },
+          ].map(({ icon: Icon, title, text }, i) => (
+            <li key={title} className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-de-md bg-de-brand-soft text-de-brand-ink">
+                <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="flex flex-col gap-0.5 pt-0.5">
+                <span className="font-medium">
+                  {i + 1}. {title}
                 </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600 mt-0.5" />
-                <span className="text-sm">
-                  <strong>2.</strong> Uma selfie sua
-                </span>
-              </li>
-            </ul>
+                <span className="text-[13px] text-de-ink-muted">{text}</span>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-            <Alert>
-              <Info className="h-4 w-4" />
-              <AlertDescription>
-                <strong>Dica:</strong> Certifique-se de que as fotos estejam
-                nítidas e bem iluminadas para melhor resultado.
-              </AlertDescription>
-            </Alert>
+        <Notice>Procure um lugar bem iluminado e tire o documento da capa plástica para evitar reflexos.</Notice>
 
-            <Button
-              onClick={() => setStep("document")}
-              className="w-full"
-              size="lg"
-            >
-              Começar Verificação
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+        <Button variant="primary" size="lg" className="w-full" onClick={() => setStep("document")}>
+          Começar
+        </Button>
+      </StepFrame>
     );
   }
 
   if (step === "document") {
     return (
       <CameraCapture
-        title="Foto do Documento"
-        description="Tire uma foto clara do seu documento de identificação (RG, CNH, etc.)"
+        step={1}
+        kind="document"
+        title="Foto do documento"
+        description="Enquadre a frente do documento inteiro, com a foto e os dados legíveis."
         onCapture={handleDocumentCapture}
         onCancel={() => setStep("welcome")}
         inModal={inModal}
@@ -177,8 +152,10 @@ export function BiometricVerificationFlow({
   if (step === "selfie") {
     return (
       <CameraCapture
+        step={2}
+        kind="selfie"
         title="Selfie"
-        description="Tire uma selfie sua, certificando-se de que seu rosto está visível e bem iluminado"
+        description="Olhe para a câmera com o rosto inteiro dentro da moldura, sem óculos escuros ou boné."
         onCapture={handleSelfieCapture}
         onCancel={handleRetakeDocument}
         useFrontCamera
@@ -203,19 +180,12 @@ export function BiometricVerificationFlow({
 
   if (step === "processing") {
     return (
-      <div className={containerClass}>
-        <Card className="w-full max-w-md mx-auto">
-          <CardContent className="flex flex-col items-center text-center pt-6">
-            <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-            <CardTitle className="text-xl mb-2">
-              Processando Verificação
-            </CardTitle>
-            <CardDescription>
-              Aguarde enquanto comparamos as fotos...
-            </CardDescription>
-          </CardContent>
-        </Card>
-      </div>
+      <StepFrame step={3} inModal={inModal} title="Comparando as fotos">
+        <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
+          <Loader2 className="size-8 animate-spin text-de-brand" aria-hidden="true" />
+          <p className="m-0 text-de-ink-muted">Isso costuma levar alguns segundos. Não feche esta página.</p>
+        </div>
+      </StepFrame>
     );
   }
 

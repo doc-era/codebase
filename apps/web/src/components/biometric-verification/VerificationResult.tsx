@@ -1,15 +1,8 @@
 "use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CheckCircle2, XCircle, TrendingUp } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { StepFrame } from "./StepFrame";
 
 interface VerificationResultProps {
   result: {
@@ -23,86 +16,39 @@ interface VerificationResultProps {
 
 export function VerificationResult({ result, inModal = false }: VerificationResultProps) {
   const { isMatch, similarityScore } = result;
-
-  const containerClass = inModal
-    ? "flex flex-col p-4"
-    : "flex min-h-screen items-center justify-center p-4";
+  const Icon = isMatch ? CheckCircle2 : XCircle;
 
   return (
-    <div className={containerClass}>
-      <Card className="w-full max-w-md mx-auto">
-        <CardHeader className="text-center">
-          <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full ${
-            isMatch ? "bg-green-100" : "bg-red-100"
-          }`}>
-            {isMatch ? (
-              <CheckCircle2 className="h-10 w-10 text-green-600" />
-            ) : (
-              <XCircle className="h-10 w-10 text-red-600" />
-            )}
-          </div>
-          <CardTitle className={isMatch ? "text-green-900" : "text-red-900"}>
-            {isMatch ? "Verificação Bem-Sucedida!" : "Verificação Falhou"}
-          </CardTitle>
-          <CardDescription className="text-base">
-            {isMatch
-              ? "Suas fotos foram comparadas com sucesso e sua identidade foi confirmada."
-              : "Não foi possível verificar sua identidade. Por favor, tente novamente."}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {/* Scores */}
-          {isMatch && similarityScore !== null && (
-            <div className="rounded-lg border p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-medium text-sm">Similaridade</span>
-                </div>
-                <span className="font-semibold text-lg text-green-600">
-                  {similarityScore.toFixed(1)}%
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full bg-green-500 transition-all"
-                  style={{ width: `${similarityScore}%` }}
-                ></div>
-              </div>
-            </div>
+    <StepFrame inModal={inModal} title={isMatch ? "Identidade confirmada" : "Não foi possível confirmar sua identidade"}>
+      <div className="flex flex-col items-center gap-4 text-center">
+        <span
+          className={cn(
+            "grid size-14 place-items-center rounded-full",
+            isMatch ? "bg-de-success-soft text-de-success" : "bg-de-danger-soft text-de-danger"
           )}
+        >
+          <Icon className="size-7" strokeWidth={1.75} aria-hidden="true" />
+        </span>
 
-          {/* Info Alert */}
-          <Alert variant={isMatch ? "default" : "destructive"}>
-            <AlertDescription>
-              {isMatch ? (
-                <>
-                  <strong>✓ Identidade confirmada!</strong> Sua verificação
-                  biométrica foi concluída com sucesso. Este processo foi
-                  registrado com segurança.
-                </>
-              ) : (
-                <>
-                  <strong>⚠ Verificação não realizada.</strong> As fotos não
-                  puderam ser comparadas com sucesso. Por favor, tente novamente
-                  com fotos mais nítidas e bem iluminadas, ou entre em contato com
-                  o suporte.
-                </>
-              )}
-            </AlertDescription>
-          </Alert>
+        {isMatch ? (
+          <p className="m-0 max-w-[40ch] text-de-ink-muted">
+            Pronto. Você já pode fechar esta página e voltar para a tela onde estava assinando: ela segue
+            sozinha.
+          </p>
+        ) : (
+          <p className="m-0 max-w-[44ch] text-de-ink-muted">
+            A selfie não correspondeu à foto do documento. Este link já foi usado; para tentar de novo, volte à
+            tela onde estava assinando e gere uma nova verificação. Use um lugar bem iluminado e um documento
+            sem reflexos.
+          </p>
+        )}
 
-          <Button
-            onClick={() => window.close()}
-            variant={isMatch ? "default" : "secondary"}
-            size="lg"
-            className="w-full"
-          >
-            Fechar
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+        {isMatch && similarityScore !== null && (
+          <p className="m-0 text-xs text-de-ink-subtle tabular-nums">
+            Semelhança entre as fotos: {similarityScore.toFixed(1)}%
+          </p>
+        )}
+      </div>
+    </StepFrame>
   );
 }

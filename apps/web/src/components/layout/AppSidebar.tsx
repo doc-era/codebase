@@ -1,16 +1,18 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
 import {
+  Building2,
+  CheckCircle2,
+  FileSignature,
+  FileText,
   Home,
   Settings,
-  FileText,
-  Users,
-  Trash2,
-  CheckCircle2,
   Shield,
-  FileSignature,
+  Trash2,
 } from "lucide-react";
 import {
   Sidebar,
@@ -24,7 +26,6 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import {
@@ -32,65 +33,83 @@ import {
   useOrganizationProduct,
 } from "../../hooks/use-product";
 
-const navItems = [
+type NavItem = {
+  title: string;
+  icon: LucideIcon;
+  href: (orgId: string) => string;
+  permission: string | null;
+  productSlug?: OrganizationProductSlugs;
+};
+
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    title: "Início",
-    icon: Home,
-    href: (orgId: string) => `/dashboard/${orgId}`,
-    permission: null,
+    label: "Espaço de trabalho",
+    items: [
+      {
+        title: "Início",
+        icon: Home,
+        href: (orgId) => `/dashboard/${orgId}`,
+        permission: null,
+      },
+      {
+        title: "Documentos",
+        icon: FileText,
+        href: (orgId) => `/dashboard/${orgId}/documents`,
+        permission: "documents.view",
+      },
+      {
+        title: "Aprovações",
+        icon: CheckCircle2,
+        href: (orgId) => `/dashboard/${orgId}/approvals`,
+        permission: "workflows.read",
+        productSlug: "document-workflows" as OrganizationProductSlugs,
+      },
+      {
+        title: "Assinaturas em lote",
+        icon: FileSignature,
+        href: (orgId) => `/dashboard/${orgId}/signatures/batches`,
+        permission: "document_signer.view",
+        productSlug: "document-signer" as OrganizationProductSlugs,
+      },
+    ],
   },
   {
-    title: "Documentos",
-    icon: FileText,
-    href: (orgId: string) => `/dashboard/${orgId}/documents`,
-    permission: "documents.view",
-  },
-  {
-    title: "Assinaturas em Lote",
-    icon: FileSignature,
-    href: (orgId: string) => `/dashboard/${orgId}/signatures/batches`,
-    permission: "document_signer.view",
-    productSlug: "document-signer",
-  },
-  {
-    title: "Aprovações",
-    icon: CheckCircle2,
-    href: (orgId: string) => `/dashboard/${orgId}/approvals`,
-    permission: "workflows.read",
-    productSlug: "document-workflows",
-  },
-  {
-    title: "Departamentos",
-    icon: Users,
-    href: (orgId: string) => `/dashboard/${orgId}/departments`,
-    permission: "departments.manage",
-  },
-  {
-    title: "Lixeira",
-    icon: Trash2,
-    href: (orgId: string) => `/dashboard/${orgId}/trash`,
-    permission: "documents.view",
-  },
-  {
-    title: "Auditoria",
-    icon: Shield,
-    href: (orgId: string) => `/dashboard/${orgId}/audit`,
-    permission: "audit.view",
-  },
-  {
-    title: "Configurações",
-    icon: Settings,
-    href: (orgId: string) => `/dashboard/${orgId}/settings`,
-    permission: "settings.view",
+    label: "Organização",
+    items: [
+      {
+        title: "Departamentos",
+        icon: Building2,
+        href: (orgId) => `/dashboard/${orgId}/departments`,
+        permission: "departments.manage",
+      },
+      {
+        title: "Auditoria",
+        icon: Shield,
+        href: (orgId) => `/dashboard/${orgId}/audit`,
+        permission: "audit.view",
+      },
+      {
+        title: "Lixeira",
+        icon: Trash2,
+        href: (orgId) => `/dashboard/${orgId}/trash`,
+        permission: "documents.view",
+      },
+      {
+        title: "Configurações",
+        icon: Settings,
+        href: (orgId) => `/dashboard/${orgId}/settings`,
+        permission: "settings.view",
+      },
+    ],
   },
 ];
 
 type Props = {
   orgId: string;
 };
+
 export const AppSidebar = ({ orgId }: Props) => {
   const pathname = usePathname();
-
   const hasProduct = useOrganizationProduct(orgId);
 
   const isActive = (href: string) => {
@@ -101,80 +120,63 @@ export const AppSidebar = ({ orgId }: Props) => {
   };
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
+    <Sidebar collapsible="icon" className="font-de-sans">
+      <SidebarHeader className="gap-4 px-3 pt-4 pb-2">
+        <Link
+          href={`/dashboard/${orgId}`}
+          aria-label="Doc Era, início"
+          className="flex items-center gap-2.5 rounded-de-sm px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+        >
+          <Image src="/logo/docera/mark-navy.png" alt="" width={27} height={28} className="h-7 w-auto dark:hidden" />
+          <Image src="/logo/docera/mark-white.png" alt="" width={27} height={28} className="hidden h-7 w-auto dark:block" />
+          <Image src="/logo/docera/wordmark-navy.png" alt="" width={75} height={14} className="h-3.5 w-auto dark:hidden group-data-[collapsible=icon]:hidden" />
+          <Image src="/logo/docera/wordmark-white.png" alt="" width={75} height={14} className="hidden h-3.5 w-auto dark:block dark:group-data-[collapsible=icon]:hidden" />
+        </Link>
         <OrganizationSwitcher />
       </SidebarHeader>
 
-      <ScrollArea className="h-[calc(100dvh-4rem)] group-data-[collapsible=icon]:h-[calc(100dvh-3.5rem)]">
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel className="group-data-[collapsible=icon]:opacity-100 group-data-[state=collapsed]:mb-2">
-              <hr className="hidden w-full group-data-[state=collapsed]:block" />
-              <span className="group-data-[state=collapsed]:hidden text-sm font-medium">
-                Navegação
-              </span>
+      <SidebarContent className="gap-1 px-1">
+        {NAV_GROUPS.map((group) => (
+          <SidebarGroup key={group.label} className="py-1">
+            <SidebarGroupLabel className="h-7 px-2 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-subtle uppercase">
+              {group.label}
             </SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu className="group-data-[state=collapsed]:gap-1">
-                {navItems
-                  .filter(
-                    (item) =>
-                      !item.productSlug ||
-                      hasProduct(item.productSlug as OrganizationProductSlugs)
-                  )
+              <SidebarMenu className="gap-0.5">
+                {group.items
+                  .filter((item) => !item.productSlug || hasProduct(item.productSlug))
                   .map((item) => {
                     const href = item.href(orgId);
-                    const NavItem = (
+                    const active = isActive(href);
+                    const navItem = (
                       <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton
                           asChild
-                          isActive={isActive(href)}
+                          isActive={active}
                           tooltip={item.title}
-                          className="
-                          h-11 gap-3
-                          group-data-[state=collapsed]:h-auto 
-                          group-data-[state=collapsed]:w-14 
-                          group-data-[state=collapsed]:flex-col 
-                          group-data-[state=collapsed]:gap-1.5 
-                          group-data-[state=collapsed]:px-0 
-                          group-data-[state=collapsed]:py-3
-                          [&>svg]:size-5
-                          [&>svg]:group-data-[state=collapsed]:size-6
-                          [&>span]:text-sm
-                          [&>span]:font-medium
-                          [&>span]:group-data-[state=collapsed]:text-xs
-                        "
+                          className="h-[34px] gap-2.5 rounded-de-md px-2 text-[13px] leading-[18px] font-medium text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink data-[active=true]:bg-de-brand-soft data-[active=true]:text-de-ink data-[active=true]:[&>svg]:text-de-brand-ink [&>svg]:size-4"
                         >
-                          <Link href={href}>
-                            <item.icon />
+                          <Link href={href} aria-current={active ? "page" : undefined}>
+                            <item.icon strokeWidth={1.75} />
                             <span>{item.title}</span>
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     );
 
-                    let renderedItem = NavItem;
-
-                    // Wrap with permission guard if needed
-                    if (item.permission) {
-                      renderedItem = (
-                        <OrganizationPermissionGuard
-                          key={item.title}
-                          permission={item.permission}
-                        >
-                          {renderedItem}
-                        </OrganizationPermissionGuard>
-                      );
-                    }
-
-                    return renderedItem;
+                    return item.permission ? (
+                      <OrganizationPermissionGuard key={item.title} permission={item.permission}>
+                        {navItem}
+                      </OrganizationPermissionGuard>
+                    ) : (
+                      navItem
+                    );
                   })}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-        </SidebarContent>
-      </ScrollArea>
+        ))}
+      </SidebarContent>
       <SidebarRail />
     </Sidebar>
   );

@@ -1,30 +1,87 @@
+/** Kept in sync with apps/api/src/database/enums/audit-action.enum.ts */
 export type AuditAction =
   | "view"
   | "download"
   | "print"
-  | "edit"
-  | "delete"
   | "create"
+  | "upload"
+  | "edit"
+  | "move"
+  | "delete"
+  | "restore"
+  | "permanent_delete"
   | "share"
+  | "comment"
+  | "resolve"
+  | "accept"
+  | "assign"
+  | "unassign"
+  | "export"
+  | "search"
+  | "validate"
   | "approve"
   | "reject"
   | "delegate"
-  | "comment"
-  | "restore"
-  | "update_permissions"
+  | "cancel"
+  | "sign"
+  | "decline"
+  | "request_code"
+  | "verify_code"
+  | "verify_identity"
   | "invite"
-  | "remove";
+  | "join"
+  | "remove"
+  | "update_permissions"
+  | "access_denied"
+  | "register"
+  | "login"
+  | "login_failed"
+  | "logout"
+  | "refresh_session"
+  | "change_password"
+  | "request_password_reset"
+  | "reset_password"
+  | "confirm_email"
+  | "activate"
+  | "set_default"
+  | "sync"
+  | "notify";
 
+/** Kept in sync with apps/api/src/database/enums/audit-resource-type.enum.ts */
 export type ResourceType =
+  | "organization"
   | "document"
+  | "document_version"
   | "folder"
+  | "file"
+  | "trash"
+  | "comment"
+  | "document_date"
+  | "date_notification"
+  | "suggested_date"
+  | "document_type"
+  | "department"
   | "user"
   | "member"
+  | "invitation"
+  | "permission_set"
+  | "role"
   | "policy"
   | "approval"
-  | "comment"
-  | "department"
-  | "permission_set";
+  | "signature_request"
+  | "signature_batch"
+  | "signature_image"
+  | "certificate"
+  | "biometric_verification"
+  | "notification"
+  | "subscription"
+  | "payment_method"
+  | "product"
+  | "audit_log"
+  | "security_alert"
+  | "compliance_report"
+  | "session"
+  | "admin";
 
 export type AuditSeverity = "info" | "warning" | "critical";
 
@@ -37,9 +94,17 @@ export type SecurityAlertType =
 
 export type SecurityAlertSeverity = "low" | "medium" | "high";
 
+/** Who acted when it was not a signed-in member (external signer, system…). */
+export interface AuditActor {
+  type: "user" | "admin" | "external" | "anonymous" | "system";
+  id?: string | null;
+  name?: string | null;
+  email?: string | null;
+}
+
 export interface AuditLog {
   id: string;
-  organizationId: string;
+  organizationId: string | null;
   userId: string | null;
   memberId: string | null;
   memberName: string | null;
@@ -50,7 +115,9 @@ export interface AuditLog {
     before?: Record<string, unknown>;
     after?: Record<string, unknown>;
     reason?: string;
-    details?: Record<string, unknown>;
+    /** `name` is the item's name at the time of the event. */
+    details?: Record<string, unknown> & { name?: string };
+    actor?: AuditActor;
   };
   ipAddress: string | null;
   userAgent: string | null;

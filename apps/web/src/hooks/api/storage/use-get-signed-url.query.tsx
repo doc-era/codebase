@@ -21,11 +21,17 @@ export const useGetSignedUrl = ({
     queryKey: ["storage", "signed-url", storageFileId],
     queryFn: async () => {
       const response = await axios.get<SignedUrlResponse>(
-        `/storage/signed-url/${storageFileId}`
+        `/storage/signed-url/${storageFileId}`,
+        { params: { purpose: "view" } }
       );
       return response.data;
     },
     enabled: enabled && !!storageFileId,
-    staleTime: 600000, // 10 minutes
+    // Ask again each time a file is opened: every opening is recorded in the
+    // audit log, and the link is only valid for 15 minutes anyway.
+    staleTime: 0,
+    gcTime: 0,
+    // ...but not again just because the window regained focus.
+    refetchOnWindowFocus: false,
   });
 };

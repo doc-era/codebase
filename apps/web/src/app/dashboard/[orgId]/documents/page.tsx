@@ -1,352 +1,373 @@
 "use client";
 
-import { useState, useEffect, useCallback, use, useMemo } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  DndContext,
+  DragEndEvent,
+  DragOverlay,
+  DragStartEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import { ChevronRight, FileSignature, FileText, Folder, FolderPlus, MoreHorizontal, Pencil, Trash2, Upload } from "lucide-react";
+import { Button } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import {
-  FolderPlus,
-  FilePlus,
-  X,
-  Plus,
-  Folder,
-  FileText,
-  FileSignature,
-} from "lucide-react";
-import { CreateFolderDialog } from "@/components/documents/folders";
-import { CreateDocumentDialog } from "@/components/documents/documents";
-import { DocumentTreeView } from "@/components/documents/tree";
-import { DocumentDetailsPanel } from "@/components/documents/DocumentDetailsPanel";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { CreateFolderDialog, DeleteFolderDialog, EditFolderDialog } from "@/components/documents/folders";
+import { CreateDocumentDialog, DeleteDocumentDialog, EditDocumentDialog } from "@/components/documents/documents";
 import { BatchSignatureRequestDialog } from "@/components/documents/signatures/BatchSignatureRequestDialog";
+import { FolderTree } from "@/components/documents/explorer/FolderTree";
+import { FolderContents, type RowActions } from "@/components/documents/explorer/FolderContents";
+import { DocumentPanel } from "@/components/documents/explorer/DocumentPanel";
+import { buildTreeIndex, folderPath, nextDeadline } from "@/components/documents/explorer/tree-utils";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
-import { TreeNode } from "@/types/document";
-import { OrganizationPermissionGuard } from "../../../../components/guards/OrganizationPermissionGuard";
-import { useOrganizationProduct } from "../../../../hooks/use-product";
+import { useMoveDocumentMutation } from "@/hooks/api/documents/use-move-document.mutation";
+import { useMoveFolderMutation } from "@/hooks/api/documents/use-move-folder.mutation";
+import { useOrganizationProduct } from "@/hooks/use-product";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import type { TreeNode } from "@/types/document";
 
 type Props = {
   params: Promise<{ orgId: string }>;
 };
+
+type DragData = { type: "folder" | "document"; id: string; name: string };
+
+const countFormat = new Intl.NumberFormat("pt-BR");
+
+function plural(n: number, one: string, many: string) {
+  return `${countFormat.format(n)} ${n === 1 ? one : many}`;
+}
+
 export default function DocumentsPage({ params }: Props) {
   const { orgId } = use(params);
-  const searchParams = useSearchParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const showTree = useMediaQuery("(min-width: 1024px)");
+  const inlineDetails = useMediaQuery("(min-width: 1280px)");
+  const compactList = !useMediaQuery("(min-width: 768px)");
+
+  const { data: tree, isLoading } = useFolderTreeQuery({ organizationId: orgId });
+  const index = useMemo(() => buildTreeIndex(tree), [tree]);
+
+  const hasProduct = useOrganizationProduct(orgId);
+  const hasSigner = useMemo(() => hasProduct("document-signer"), [hasProduct]);
+
+  // URL is the source of truth (keeps links from Início working):
+  // ?itemId=<folder>&itemType=folder opens a folder,
+  // ?itemId=<doc>&itemType=document opens the doc's folder with the doc selected.
+  // (itemType is redundant with the node's own type, so only itemId is read.)
+  const itemId = searchParams.get("itemId");
+  const urlNode = itemId ? index.byId.get(itemId) : undefined;
+
+  const currentFolderId =
+    urlNode?.type === "folder" ? urlNode.id : urlNode?.type === "document" ? (index.parentOf.get(urlNode.id) ?? null) : null;
+  const selectedDoc = urlNode?.type === "document" ? (urlNode as TreeNode & { type: "document" }) : null;
+
+  // Unknown id (deleted, moved out of reach): fall back to the root.
+  useEffect(() => {
+    if (tree && itemId && !urlNode) router.replace(`/dashboard/${orgId}/documents`);
+  }, [tree, itemId, urlNode, orgId, router]);
+
+  const go = useCallback(
+    (id: string | null, type?: "folder" | "document") => {
+      router.push(id && type ? `/dashboard/${orgId}/documents?itemId=${id}&itemType=${type}` : `/dashboard/${orgId}/documents`);
+    },
+    [orgId, router]
+  );
+
+  const path = useMemo(() => folderPath(index, currentFolderId), [index, currentFolderId]);
+  const currentFolder = path[path.length - 1] ?? null;
+  const items = useMemo(() => (currentFolder ? (currentFolder.children ?? []) : (tree ?? [])), [currentFolder, tree]);
+
+  // Tree expansion: user toggles + always the path to the current folder.
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const expandedIds = useMemo(() => {
+    const ids = new Set(expanded);
+    path.slice(0, -1).forEach((f) => ids.add(f.id));
+    return ids;
+  }, [expanded, path]);
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (expandedIds.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  // Dialogs
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
   const [createDocumentOpen, setCreateDocumentOpen] = useState(false);
   const [batchSignatureOpen, setBatchSignatureOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<{
-    id: string;
-    type: "folder" | "document";
-  } | null>(null);
-  const [expandedIds, setExpandedIds] = useState<string[]>([]);
-  const [isMobile, setIsMobile] = useState(false);
+  const [editing, setEditing] = useState<TreeNode | null>(null);
+  const [deleting, setDeleting] = useState<TreeNode | null>(null);
 
-  const { data: treeData } = useFolderTreeQuery({
-    organizationId: orgId as string,
-  });
-  const hasProduct = useOrganizationProduct(orgId);
-
-  const hasSignatureProduct = useMemo(
-    () => hasProduct("document-signer"),
-    [hasProduct]
-  );
-
-  // Find selected node in tree
-  const findNodeById = useCallback(
-    (nodes: TreeNode[] | undefined, id: string): TreeNode | null => {
-      if (!nodes) return null;
-
-      for (const node of nodes) {
-        if (node.id === id) return node;
-        if (node.children) {
-          const found = findNodeById(node.children, id);
-          if (found) return found;
-        }
-      }
-      return null;
-    },
-    []
-  );
-
-  const selectedNode = selectedItem
-    ? findNodeById(treeData, selectedItem.id)
-    : null;
-
-  // Detect mobile screen size
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
-
-  // Sync state with URL on load
-  useEffect(() => {
-    const itemId = searchParams.get("itemId");
-    const itemType = searchParams.get("itemType") as
-      | "folder"
-      | "document"
-      | null;
-
-    if (!treeData) {
-      return;
-    }
-
-    if (itemId && itemType) {
-      // Verificar se item existe na árvore
-      const node = findNodeById(treeData, itemId);
-      if (node) {
-        setSelectedItem({ id: itemId, type: itemType });
-      } else {
-        // Item não encontrado, limpar URL
-        router.replace(`/dashboard/${orgId}/documents`);
-      }
-    }
-  }, [searchParams, treeData, orgId, router, findNodeById]);
-
-  const handleSelect = (id: string, type: "folder" | "document") => {
-    setSelectedItem({ id, type });
-
-    // Atualizar URL
-    const newParams = new URLSearchParams(searchParams.toString());
-    newParams.set("itemId", id);
-    newParams.set("itemType", type);
-    router.push(`/dashboard/${orgId}/documents?${newParams.toString()}`);
+  const actions: RowActions = {
+    onOpenFolder: (id) => go(id, "folder"),
+    onSelectDocument: (id) => go(id, "document"),
+    onEdit: setEditing,
+    onDelete: setDeleting,
   };
 
-  const handleClearSelection = () => {
-    setSelectedItem(null);
-    router.push(`/dashboard/${orgId}/documents`);
+  // Drag and drop: rows (folder contents) onto folders (tree or folder rows).
+  const moveDocument = useMoveDocumentMutation({ organizationId: orgId });
+  const moveFolder = useMoveFolderMutation({ organizationId: orgId });
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const [dragging, setDragging] = useState<DragData | null>(null);
+
+  const onDragStart = (e: DragStartEvent) => setDragging((e.active.data.current as DragData) ?? null);
+  const onDragEnd = (e: DragEndEvent) => {
+    setDragging(null);
+    const data = e.active.data.current as DragData | undefined;
+    const target = e.over?.data.current as { folderId: string | null } | undefined;
+    if (!data || !target) return;
+    const targetFolderId = target.folderId;
+    if (targetFolderId === data.id) return;
+    if (index.parentOf.get(data.id) === targetFolderId) return; // already there
+    if (data.type === "document") {
+      moveDocument.mutate({ documentId: data.id, targetFolderId });
+    } else {
+      // A folder can't go inside its own subtree.
+      if (targetFolderId && folderPath(index, targetFolderId).some((f) => f.id === data.id)) return;
+      moveFolder.mutate({ folderId: data.id, targetParentFolderId: targetFolderId });
+    }
   };
 
-  // Get parent folder ID for new items
-  const getParentFolderId = (): string | undefined => {
-    if (selectedItem?.type === "folder") {
-      return selectedItem.id;
-    }
-    return undefined;
-  };
+  // Header summary
+  const docs = items.filter((n) => n.type === "document");
+  const subfolders = items.filter((n) => n.type === "folder");
+  const dueSoon = docs.filter((d) => {
+    const next = nextDeadline(d);
+    return next && next.daysUntil <= 30;
+  }).length;
+  const summary = [
+    plural(docs.length, "documento", "documentos"),
+    subfolders.length ? plural(subfolders.length, "pasta", "pastas") : null,
+  ]
+    .filter(Boolean)
+    .join(" e ");
+
+  const panel = selectedDoc ? (
+    <DocumentPanel
+      node={selectedDoc}
+      orgId={orgId}
+      onClose={() => go(currentFolderId, currentFolderId ? "folder" : undefined)}
+      onEdit={() => setEditing(selectedDoc)}
+      onDelete={() => setDeleting(selectedDoc)}
+      className={inlineDetails ? "w-[380px] shrink-0" : "h-full rounded-none border-0"}
+    />
+  ) : null;
 
   return (
-    <div className="space-y-6 @container">
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink lg:h-[calc(100dvh-3.5rem-4.75rem)]">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
-        {/* Gradiente sutil de fundo */}
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
-
-        <div className="relative flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-4 sm:gap-6">
-          <div className="flex-1 min-w-0 space-y-1 sm:space-y-2">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">
-              <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
-                Documentos
-              </span>
-            </h1>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Gerencie documentos e pastas da organização
-            </p>
-          </div>
-
-          {/* Botões responsivos */}
-          <div className="flex flex-wrap gap-2 sm:gap-3">
-            {/* Botões visíveis em desktop */}
-            <div className="hidden @[900px]:flex gap-2">
-              {selectedItem && (
-                <Button
-                  variant="ghost"
-                  onClick={handleClearSelection}
-                  className="shadow-sm transition-all duration-200 hover:shadow-md"
-                >
-                  <X className="mr-2 h-4 w-4" />
-                  Limpar Seleção
-                </Button>
-              )}
-              <OrganizationPermissionGuard permission="folders.create">
-                <Button
-                  variant="outline"
-                  onClick={() => setCreateFolderOpen(true)}
-                  className="shadow-sm transition-all duration-200 hover:shadow-md"
-                >
-                  <FolderPlus className="mr-2 h-4 w-4" />
-                  Nova Pasta
-                </Button>
-              </OrganizationPermissionGuard>
-              <OrganizationPermissionGuard permission="documents.create">
-                <Button
-                  onClick={() => setCreateDocumentOpen(true)}
-                  className="shadow-sm transition-all duration-200 hover:shadow-md"
-                >
-                  <FilePlus className="mr-2 h-4 w-4" />
-                  Novo Documento
-                </Button>
-              </OrganizationPermissionGuard>
-              {hasSignatureProduct && (
-                <OrganizationPermissionGuard permission="document_signer.create_request">
-                  <Button
-                    variant="outline"
-                    onClick={() => setBatchSignatureOpen(true)}
-                    className="shadow-sm transition-all duration-200 hover:shadow-md"
-                  >
-                    <FileSignature className="mr-2 h-4 w-4" />
-                    Assinatura em Lote
-                  </Button>
-                </OrganizationPermissionGuard>
-              )}
-            </div>
-
-            {/* Dropdown em mobile/tablet */}
-            <div className="@[900px]:hidden w-full @[400px]:w-auto">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full shadow-sm">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Ações
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  {selectedItem && (
-                    <DropdownMenuItem onClick={handleClearSelection}>
-                      <X className="mr-2 h-4 w-4" />
-                      Limpar Seleção
-                    </DropdownMenuItem>
-                  )}
-                  <OrganizationPermissionGuard permission="folders.create">
-                    <DropdownMenuItem onClick={() => setCreateFolderOpen(true)}>
-                      <FolderPlus className="mr-2 h-4 w-4" />
-                      Nova Pasta
-                    </DropdownMenuItem>
-                  </OrganizationPermissionGuard>
-                  <OrganizationPermissionGuard permission="documents.create">
-                    <DropdownMenuItem
-                      onClick={() => setCreateDocumentOpen(true)}
-                    >
-                      <FilePlus className="mr-2 h-4 w-4" />
-                      Novo Documento
-                    </DropdownMenuItem>
-                  </OrganizationPermissionGuard>
-                  <OrganizationPermissionGuard permission="document_signer.create_request">
-                    <DropdownMenuItem
-                      onClick={() => setBatchSignatureOpen(true)}
-                    >
-                      <FileSignature className="mr-2 h-4 w-4" />
-                      Assinatura em Lote
-                    </DropdownMenuItem>
-                  </OrganizationPermissionGuard>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile: Tree only + Sheet for details */}
-      <div className="@[768px]:hidden">
-        <div className="h-[calc(100vh-280px)] border rounded-lg shadow-sm overflow-hidden bg-card transition-all duration-200">
-          <div className="h-full overflow-y-auto bg-muted/10 p-2">
-            <DocumentTreeView
-              organizationId={orgId as string}
-              selectedId={selectedItem?.id}
-              onSelect={handleSelect}
-              expandedIds={expandedIds}
-              onExpandedChange={setExpandedIds}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Desktop: Two columns */}
-      <div className="hidden @[768px]:flex h-[calc(100vh-240px)] gap-4">
-        {/* Sidebar - Tree */}
-        <div className="w-80 border rounded-lg shadow-sm overflow-hidden bg-card transition-all duration-200">
-          <div className="h-full overflow-y-auto bg-muted/10 p-3">
-            <DocumentTreeView
-              organizationId={orgId as string}
-              selectedId={selectedItem?.id}
-              onSelect={handleSelect}
-              expandedIds={expandedIds}
-              onExpandedChange={setExpandedIds}
-            />
-          </div>
-        </div>
-
-        {/* Details Panel */}
-        <div className="flex-1 border rounded-lg shadow-sm overflow-hidden bg-card transition-all duration-200">
-          <div className="h-full overflow-y-auto">
-            <DocumentDetailsPanel selectedNode={selectedNode} orgId={orgId} />
-          </div>
-        </div>
-      </div>
-
-      {/* Sheet para detalhes em mobile */}
-      <Sheet
-        open={!!selectedItem && isMobile}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedItem(null);
-            router.push(`/dashboard/${orgId}/documents`);
-          }
-        }}
-      >
-        <SheetContent side="bottom" className="h-[90vh] p-0 flex flex-col">
-          <SheetHeader className="relative overflow-hidden px-4 pt-4 pb-3 border-b shrink-0 bg-gradient-to-br from-card via-card to-muted/20">
-            {/* Gradiente sutil de fundo */}
-            <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
-            <div className="relative">
-              <SheetTitle className="flex items-center gap-2 sm:gap-3 text-lg sm:text-xl">
-                {selectedNode?.type === "folder" ? (
-                  <Folder className="h-5 w-5 sm:h-6 sm:w-6 text-blue-500 flex-shrink-0" />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <nav aria-label="Caminho da pasta">
+            <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 text-[13px] leading-[18px] text-de-ink-muted">
+              <li>
+                {currentFolder ? (
+                  <button type="button" onClick={() => go(null)} className="hover:text-de-brand-ink hover:underline">
+                    Documentos
+                  </button>
                 ) : (
-                  <FileText className="h-5 w-5 sm:h-6 sm:w-6 text-green-500 flex-shrink-0" />
+                  <span aria-current="page" className="font-medium text-de-ink">
+                    Documentos
+                  </span>
                 )}
-                <span className="truncate font-semibold">
-                  {selectedNode?.name}
-                </span>
-              </SheetTitle>
-              <SheetDescription className="text-left mt-1.5 text-sm">
-                {selectedNode?.type === "folder" ? "Pasta" : "Documento"}
-              </SheetDescription>
-            </div>
-          </SheetHeader>
-
-          <div className="flex-1 overflow-y-auto bg-card">
-            <DocumentDetailsPanel selectedNode={selectedNode} orgId={orgId} />
+              </li>
+              {path.map((folder, i) => (
+                <li key={folder.id} className="flex items-center gap-1.5">
+                  <ChevronRight className="size-3.5 text-de-ink-subtle" aria-hidden="true" />
+                  {i === path.length - 1 ? (
+                    <span aria-current="page" className="font-medium text-de-ink">
+                      {folder.name}
+                    </span>
+                  ) : (
+                    <button type="button" onClick={() => go(folder.id, "folder")} className="hover:text-de-brand-ink hover:underline">
+                      {folder.name}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">{currentFolder?.name ?? "Documentos"}</h1>
+            {currentFolder?.departments.map((d) => (
+              <span key={d.id} className="inline-flex h-[22px] items-center rounded-de-sm bg-de-surface-sunken px-2 text-xs font-medium text-de-ink-muted">
+                {d.name}
+              </span>
+            ))}
           </div>
-        </SheetContent>
-      </Sheet>
+          {!isLoading && (
+            <p className="m-0 text-de-ink-muted">
+              {summary}
+              {dueSoon > 0 && ` · ${plural(dueSoon, "prazo vencido ou nos próximos 30 dias", "prazos vencidos ou nos próximos 30 dias")}`}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {hasSigner && (
+            <OrganizationPermissionGuard permission="document_signer.create_request">
+              <Button variant="secondary" onClick={() => setBatchSignatureOpen(true)} className="max-sm:hidden">
+                <FileSignature strokeWidth={1.75} aria-hidden="true" />
+                Assinatura em lote
+              </Button>
+            </OrganizationPermissionGuard>
+          )}
+          <OrganizationPermissionGuard permission="folders.create">
+            <Button variant="secondary" onClick={() => setCreateFolderOpen(true)}>
+              <FolderPlus strokeWidth={1.75} aria-hidden="true" />
+              Nova pasta
+            </Button>
+          </OrganizationPermissionGuard>
+          <OrganizationPermissionGuard permission="documents.create">
+            <Button variant="primary" onClick={() => setCreateDocumentOpen(true)}>
+              <Upload strokeWidth={1.75} aria-hidden="true" />
+              Enviar documento
+            </Button>
+          </OrganizationPermissionGuard>
+          {currentFolder && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" aria-label={`Ações da pasta ${currentFolder.name}`}>
+                  <MoreHorizontal strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 font-de-sans">
+                <OrganizationPermissionGuard permission="folders.edit">
+                  <DropdownMenuItem onClick={() => setEditing(currentFolder)}>
+                    <Pencil className="mr-2 size-4" />
+                    Editar pasta
+                  </DropdownMenuItem>
+                </OrganizationPermissionGuard>
+                <OrganizationPermissionGuard permission="folders.delete">
+                  <DropdownMenuItem onClick={() => setDeleting(currentFolder)} className="text-de-danger focus:text-de-danger">
+                    <Trash2 className="mr-2 size-4" />
+                    Excluir pasta
+                  </DropdownMenuItem>
+                </OrganizationPermissionGuard>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+      </div>
+
+      {/* Workspace */}
+      <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
+        <div className="flex min-h-[480px] flex-1 gap-4 lg:min-h-0">
+          {showTree && (
+            <FolderTree
+              tree={tree}
+              index={index}
+              loading={isLoading}
+              currentFolderId={currentFolderId}
+              expandedIds={expandedIds}
+              onToggle={toggle}
+              onOpenFolder={(id) => go(id, id ? "folder" : undefined)}
+              onCreateFolder={() => setCreateFolderOpen(true)}
+            />
+          )}
+          {isLoading ? (
+            <div className="flex-1 animate-pulse rounded-de-lg border border-de-border bg-de-surface" aria-busy="true" aria-label="Carregando documentos" />
+          ) : (
+            <FolderContents
+              key={currentFolderId ?? "root"}
+              items={items}
+              index={index}
+              actions={actions}
+              selectedId={selectedDoc?.id ?? null}
+              compact={compactList}
+              onUpload={() => setCreateDocumentOpen(true)}
+              onCreateFolder={() => setCreateFolderOpen(true)}
+            />
+          )}
+          {inlineDetails && panel}
+        </div>
+        <DragOverlay>
+          {dragging && (
+            <div className="flex items-center gap-2 rounded-de-md border border-de-border bg-de-surface px-3 py-2 font-de-sans text-sm text-de-ink shadow-de-md">
+              {dragging.type === "folder" ? (
+                <Folder className="size-4 text-de-brand-ink" aria-hidden="true" />
+              ) : (
+                <FileText className="size-4 text-de-ink-muted" aria-hidden="true" />
+              )}
+              {dragging.name}
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
+
+      {/* Details below 1280px: a sheet from the right (bottom on phones) */}
+      {!inlineDetails && (
+        <Sheet open={!!selectedDoc} onOpenChange={(open) => !open && go(currentFolderId, currentFolderId ? "folder" : undefined)}>
+          <SheetContent side={compactList ? "bottom" : "right"} className="flex h-[90dvh] flex-col gap-0 p-0 sm:h-full sm:max-w-[420px] [&>button]:hidden">
+            <SheetTitle className="sr-only">{selectedDoc?.name ?? "Documento"}</SheetTitle>
+            {panel}
+          </SheetContent>
+        </Sheet>
+      )}
 
       {/* Dialogs */}
       <CreateFolderDialog
         open={createFolderOpen}
         onOpenChange={setCreateFolderOpen}
-        organizationId={orgId as string}
-        parentFolderId={getParentFolderId()}
+        organizationId={orgId}
+        parentFolderId={currentFolderId ?? undefined}
       />
-
       <CreateDocumentDialog
         open={createDocumentOpen}
         onOpenChange={setCreateDocumentOpen}
-        organizationId={orgId as string}
-        folderId={getParentFolderId()}
+        organizationId={orgId}
+        folderId={currentFolderId ?? undefined}
       />
-
-      <BatchSignatureRequestDialog
-        open={batchSignatureOpen}
-        onOpenChange={setBatchSignatureOpen}
-        organizationId={orgId as string}
-      />
+      {hasSigner && (
+        <BatchSignatureRequestDialog open={batchSignatureOpen} onOpenChange={setBatchSignatureOpen} organizationId={orgId} />
+      )}
+      {editing?.type === "folder" && (
+        <EditFolderDialog open onOpenChange={(open) => !open && setEditing(null)} organizationId={orgId} folder={editing} />
+      )}
+      {editing?.type === "document" && (
+        <EditDocumentDialog open onOpenChange={(open) => !open && setEditing(null)} organizationId={orgId} document={editing} />
+      )}
+      {deleting?.type === "folder" && (
+        <DeleteFolderDialog
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+          organizationId={orgId}
+          folder={deleting}
+          onSuccess={() => {
+            const parent = index.parentOf.get(deleting.id) ?? null;
+            setDeleting(null);
+            if (currentFolderId && folderPath(index, currentFolderId).some((f) => f.id === deleting.id)) {
+              go(parent, parent ? "folder" : undefined);
+            }
+          }}
+        />
+      )}
+      {deleting?.type === "document" && (
+        <DeleteDocumentDialog
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+          organizationId={orgId}
+          document={deleting}
+          onSuccess={() => {
+            setDeleting(null);
+            if (selectedDoc?.id === deleting.id) go(currentFolderId, currentFolderId ? "folder" : undefined);
+          }}
+        />
+      )}
     </div>
   );
 }

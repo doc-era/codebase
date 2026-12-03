@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,54 +11,50 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/de";
 import { useEmptyTrashMutation } from "@/hooks/api/documents/trash";
-import { Trash2 } from "lucide-react";
 
 interface EmptyTrashDialogProps {
   organizationId: string;
+  /** Items currently in the trash; the button is disabled at 0. */
+  total: number;
 }
 
-export function EmptyTrashDialog({ organizationId }: EmptyTrashDialogProps) {
+export function EmptyTrashDialog({ organizationId, total }: EmptyTrashDialogProps) {
   const [open, setOpen] = useState(false);
   const emptyTrashMutation = useEmptyTrashMutation({ organizationId });
 
-  const handleEmptyTrash = () => {
-    emptyTrashMutation.mutate();
-    setOpen(false);
-  };
-
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm" className="shadow-sm transition-all duration-200 hover:shadow-md">
-          <Trash2 className="mr-2 h-4 w-4" />
-          Esvaziar Lixeira
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Esvaziar Lixeira</AlertDialogTitle>
-          <AlertDialogDescription>
-            Esta ação irá excluir permanentemente todos os itens da lixeira.
-            Esta ação não pode ser desfeita.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={handleEmptyTrash}
-            className="bg-destructive hover:bg-destructive/90"
-            disabled={emptyTrashMutation.isPending}
-          >
-            {emptyTrashMutation.isPending
-              ? "Esvaziando..."
-              : "Esvaziar Lixeira"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)} disabled={total === 0}>
+        <Trash2 strokeWidth={1.75} aria-hidden="true" />
+        Esvaziar lixeira
+      </Button>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent className="font-de-sans">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Esvaziar a lixeira?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {total === 1 ? "O item da lixeira será apagado" : `Os ${total} itens da lixeira serão apagados`} de vez,
+              com todos os arquivos e versões. Não dá para desfazer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                emptyTrashMutation.mutate();
+                setOpen(false);
+              }}
+              className="bg-destructive hover:bg-destructive/90"
+              disabled={emptyTrashMutation.isPending}
+            >
+              Esvaziar lixeira
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
