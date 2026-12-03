@@ -35,7 +35,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json ./apps/api/
 
 # Install all dependencies (including devDependencies for build)
-RUN pnpm install --frozen-lockfile
+# canvas@3.2.0 omits <cstdint>, which newer Alpine GCC requires
+RUN CXXFLAGS="-include cstdint" pnpm install --frozen-lockfile
 
 # Builder stage - compile TypeScript
 FROM api-deps AS api-builder
@@ -142,7 +143,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json ./apps/web/
 
 # Install all dependencies (including devDependencies for build)
-RUN pnpm install --frozen-lockfile
+# canvas@3.2.0 omits <cstdint>, which newer Alpine GCC requires
+RUN CXXFLAGS="-include cstdint" pnpm install --frozen-lockfile
 
 # Web builder stage - compile Next.js
 FROM web-deps AS web-builder

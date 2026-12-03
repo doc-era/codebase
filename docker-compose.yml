@@ -31,7 +31,7 @@ services:
 
   minio.docera.local:
     container_name: minio.docera.local
-    image: minio/minio:latest
+    image: chainguard/minio:latest
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -41,11 +41,6 @@ services:
     volumes:
       - ./data/minio:/data:rw
     command: server /data --console-address ":9001"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   run-migrations.docera.local:
     container_name: run-migrations.docera.local
@@ -83,7 +78,7 @@ services:
       database.docera.local:
         condition: service_healthy
       minio.docera.local:
-        condition: service_healthy
+        condition: service_started
     ports:
       - 3030:3030
     environment:
@@ -99,8 +94,8 @@ services:
       - AWS_REGION=us-east-1
       - AWS_ACCESS_KEY_ID=admin
       - AWS_SECRET_ACCESS_KEY=admin123
-      - AWS_S3_BUCKET_NAME=shopee-storage
-      - AWS_CLOUDFRONT_DOMAIN=minio.docera.local:9000/shopee-storage
+      - AWS_S3_BUCKET_NAME=docera-storage
+      - AWS_CLOUDFRONT_DOMAIN=minio.docera.local:9000/docera-storage
       - FROM_EMAIL=no-reply@sistema.com.br
       - FRONTEND_URL=http://localhost:3000
       - ENCRYPTION_KEY=anythinggoesherebutithastobe64characterslongandnowimjustwastingg
@@ -131,7 +126,7 @@ services:
       - NEXT_PUBLIC_API_URL=https://localhost:3030
       - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_51SJgSyBaW9cTzlz4ZnewvCh1WbPeoup9y9GrzTvwkVszbde3iTTcGfCF6SM9yzmC1wsDEJACI6k2AbdNHPkLDX5l00JxOedAqU
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000"]
       interval: 30s
       timeout: 10s
       retries: 3
