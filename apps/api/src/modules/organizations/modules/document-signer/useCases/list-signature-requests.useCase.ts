@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Transaction } from 'sequelize';
+import { Op, QueryTypes, Transaction } from 'sequelize';
+import { visibleDocumentIds } from '../../../../../shared/utils/document-visibility.loader';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import {
@@ -14,6 +15,11 @@ import User from '../../../../../database/models/user.model';
 
 type Params = {
   organizationId: string;
+  /**
+   * Only requests this user may see: for documents they can see (departments),
+   * or that they sent or were asked to sign.
+   */
+  userId: string;
   status?: SignatureRequestStatus;
   documentId?: string;
   page?: number;
@@ -67,7 +73,9 @@ type Response = {
 };
 
 @Injectable()
-export class ListSignatureRequestsUseCase implements IUseCase<Params, Response> {
+export class ListSignatureRequestsUseCase
+  implements IUseCase<Params, Response>
+{
   private readonly logger = new Logger(ListSignatureRequestsUseCase.name);
 
   constructor(
@@ -84,65 +92,91 @@ export class ListSignatureRequestsUseCase implements IUseCase<Params, Response> 
   ): Promise<Response> {
     const {
       organizationId,
+      userId,
       status,
       documentId,
       page = 1,
       limit = 20,
     } = params;
 
-    const where: any = { organizationId };
-
-    if (status) {
-      where.status = status;
-    }
-
-    if (documentId) {
-      where.documentId = documentId;
-    }
-
-    const offset = (page - 1) * limit;
-
-    const { rows: requests, count: total } =
-      await this.signatureRequestModel.findAndCountAll({
-        where,
-        include: [
-          {
-            model: Document,
-            as: 'document',
-            attributes: ['id', 'name'],
-          },
-          {
-            model: DocumentVersion,
-            as: 'documentVersion',
-            attributes: ['id', 'versionNumber'],
-          },
-          {
-            model: User,
-            as: 'requestedBy',
-            attributes: ['id', 'email', 'firstName', 'lastName'],
-          },
-          {
-            model: SignatureRequestSigner,
-            as: 'signers',
-            attributes: [
-              'id',
-              'userId',
-              'email',
-              'name',
-              'isExternal',
-              'order',
-              'status',
-              'signedAt',
-              'declinedAt',
-              'declineReason',
-            ],
-          },
-        ],
-        order: [['createdAt', 'DESC']],
-        limit,
-        offset,
+    // 1. Every candidate, newest first (ids only).
+    const candidates = await this.sequelize.query<{
+      id: string;
+      document_id: string;
+      mine: boolean;
+    }>(
+      `SELECT r.id, r.document_id,
+              (r.requested_by_user_id = :userId OR EXISTS (
+                 SELECT 1 FROM signature_request_signers s
+                  WHERE s.signature_request_id = r.id AND s.user_id = :userId)) AS mine
+         FROM signature_requests r
+        WHERE r.organization_id = :organizationId
+          ${status ? 'AND r.status = :status' : ''}
+          ${documentId ? 'AND r.document_id = :documentId' : ''}
+        ORDER BY r.created_at DESC`,
+      {
+        replacements: { organizationId, userId, status, documentId },
+        type: QueryTypes.SELECT,
         transaction,
-      });
+      },
+    );
+
+    // 2. Keep what the user may see.
+    const visibleDocs = await visibleDocumentIds(
+      this.sequelize,
+      organizationId,
+      userId,
+      candidates.filter((c) => !c.mine).map((c) => c.document_id),
+    );
+    const allowed = candidates.filter(
+      (c) => c.mine || visibleDocs.has(c.document_id),
+    );
+    const total = allowed.length;
+    const pageIds = allowed
+      .slice((page - 1) * limit, page * limit)
+      .map((c) => c.id);
+
+    // 3. Load the page.
+    const requests = !pageIds.length
+      ? []
+      : await this.signatureRequestModel.findAll({
+          where: { id: { [Op.in]: pageIds } },
+          include: [
+            {
+              model: Document,
+              as: 'document',
+              attributes: ['id', 'name'],
+            },
+            {
+              model: DocumentVersion,
+              as: 'documentVersion',
+              attributes: ['id', 'versionNumber'],
+            },
+            {
+              model: User,
+              as: 'requestedBy',
+              attributes: ['id', 'email', 'firstName', 'lastName'],
+            },
+            {
+              model: SignatureRequestSigner,
+              as: 'signers',
+              attributes: [
+                'id',
+                'userId',
+                'email',
+                'name',
+                'isExternal',
+                'order',
+                'status',
+                'signedAt',
+                'declinedAt',
+                'declineReason',
+              ],
+            },
+          ],
+          order: [['createdAt', 'DESC']],
+          transaction,
+        });
 
     const data = requests.map((request) => {
       const signers = request.signers || [];
@@ -199,4 +233,3 @@ export class ListSignatureRequestsUseCase implements IUseCase<Params, Response> 
     };
   }
 }
-

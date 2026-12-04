@@ -111,7 +111,7 @@ function ComplianceReports({ orgId }: { orgId: string }) {
           aria-label="Período do relatório"
           value={days}
           onChange={(e) => setDays(e.target.value)}
-          className="h-8 rounded-de-sm border border-de-border-strong bg-de-surface px-2.5 text-[13px] font-medium text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring"
+          className="de-select h-8 rounded-de-sm border border-de-border-strong bg-de-surface px-2.5 text-[13px] font-medium text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring"
         >
           <option value="30">Últimos 30 dias</option>
           <option value="90">Últimos 90 dias</option>

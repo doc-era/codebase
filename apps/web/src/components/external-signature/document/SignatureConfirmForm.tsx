@@ -1,15 +1,6 @@
-import { Loader2, Shield } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ShieldCheck } from "lucide-react";
+import { Button } from "@/components/de";
+import { publicInputClass } from "@/components/public/PublicShell";
 import { formatCPF, validateCPF } from "@/lib/validation/cpfValidation";
 
 interface SignatureConfirmFormProps {
@@ -19,78 +10,53 @@ interface SignatureConfirmFormProps {
   isLoading: boolean;
 }
 
-export function SignatureConfirmForm({
-  cpf,
-  setCpf,
-  onExecuteSignature,
-  isLoading,
-}: SignatureConfirmFormProps) {
+export function SignatureConfirmForm({ cpf, setCpf, onExecuteSignature, isLoading }: SignatureConfirmFormProps) {
+  const complete = cpf.replace(/\D/g, "").length === 11;
+  const valid = validateCPF(cpf);
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <Shield className="h-5 w-5 text-primary" />
-            </div>
-            <div className="flex-1">
-              <CardTitle className="text-lg">Confirmar Assinatura</CardTitle>
-              <CardDescription>Digite seu CPF para confirmar</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="cpf">CPF</Label>
-            <Input
-              id="cpf"
-              type="text"
-              placeholder="000.000.000-00"
-              value={cpf}
-              onChange={(e) => setCpf(formatCPF(e.target.value))}
-              maxLength={14}
-              disabled={isLoading}
-            />
-            {cpf &&
-              !validateCPF(cpf) &&
-              cpf.replace(/\D/g, "").length === 11 && (
-                <p className="text-sm text-destructive">CPF inválido</p>
-              )}
-          </div>
-
-          <Alert className="bg-yellow-50 border-yellow-200">
-            <AlertDescription className="text-yellow-900 text-sm">
-              Ao assinar, você confirma que leu e concorda com o conteúdo do
-              documento.
-            </AlertDescription>
-          </Alert>
-
-          <Button
-            onClick={onExecuteSignature}
-            className="w-full"
-            size="lg"
-            disabled={!validateCPF(cpf) || isLoading}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Assinando...
-              </>
-            ) : (
-              "Assinar Documento"
-            )}
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* Info adicional */}
-      <Alert>
-        <Shield className="h-4 w-4" />
-        <AlertDescription className="text-sm">
-          <strong>Segurança:</strong> Sua assinatura será registrada de forma
-          segura e criptografada.
-        </AlertDescription>
-      </Alert>
-    </div>
+    <form
+      className="flex flex-col gap-4 rounded-de-lg border border-de-border bg-de-surface p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) onExecuteSignature();
+      }}
+    >
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-de-md bg-de-brand-soft text-de-brand-ink" aria-hidden="true">
+          <ShieldCheck className="size-[18px]" strokeWidth={1.75} />
+        </span>
+        <div>
+          <h2 className="m-0 font-de-display text-base leading-6 font-semibold">Assinar</h2>
+          <p className="m-0 text-[13px] text-de-ink-muted">Informe o seu CPF para confirmar que é você.</p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="signer-cpf" className="font-medium">
+          CPF
+        </label>
+        <input
+          id="signer-cpf"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="000.000.000-00"
+          value={cpf}
+          onChange={(e) => setCpf(formatCPF(e.target.value))}
+          maxLength={14}
+          disabled={isLoading}
+          aria-invalid={complete && !valid}
+          aria-describedby="cpf-error"
+          className={publicInputClass}
+        />
+        <p id="cpf-error" className="m-0 min-h-4 text-xs text-de-danger" aria-live="polite">
+          {complete && !valid ? "Este CPF não é válido. Confira os números." : ""}
+        </p>
+      </div>
+      <p className="m-0 rounded-de-md bg-de-surface-sunken px-3 py-2.5 text-[13px] text-de-ink-muted">
+        Ao assinar, você declara que leu o documento e concorda com o conteúdo dele.
+      </p>
+      <Button type="submit" variant="primary" size="lg" className="w-full" disabled={!valid || isLoading}>
+        {isLoading ? "Assinando…" : "Assinar documento"}
+      </Button>
+    </form>
   );
 }

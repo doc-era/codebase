@@ -344,7 +344,7 @@
  * rebuilt with the Doc Era components.
  */
 .de-legacy {
-  font-family: var(--font-de-sans);
+  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
 }
 .de-legacy [data-slot="card"] {
   border-width: 1px 0 0 0;
@@ -367,7 +367,7 @@
   padding-inline: 1.25rem;
 }
 .de-legacy [data-slot="card-title"] {
-  font-family: var(--font-de-sans);
+  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
   font-size: 11px;
   line-height: 16px;
   font-weight: 600;
@@ -384,16 +384,16 @@
  * content is still the old components): same tokens, kept as boxes.
  */
 .de-legacy-cards {
-  font-family: var(--font-de-sans);
+  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
 }
 .de-legacy-cards [data-slot="card"] {
   border: 1px solid var(--de-border);
-  border-radius: var(--radius-de-lg);
+  border-radius: 10px; /* --radius-de-lg (theme values are not runtime vars) */
   box-shadow: none;
   background: var(--de-surface);
 }
 .de-legacy-cards [data-slot="card-title"] {
-  font-family: var(--font-de-display);
+  font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
   font-weight: 600;
   color: var(--de-ink);
 }
@@ -404,4 +404,125 @@
 /* Snippet highlighting styles */
 .snippet-content mark {
   @apply bg-yellow-200 dark:bg-yellow-900/50 text-foreground font-medium px-0.5 rounded;
+}
+
+/*
+ * Native <select> in the Doc Era style: drop the browser arrow (it sat flush
+ * against the border) and draw our own chevron with room around it.
+ * Unlayered on purpose, so it wins over the px-* utilities on the element.
+ */
+.de-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2347506e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 14px 14px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.de-select:hover {
+  background-color: var(--de-surface-hover);
+}
+.dark .de-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a8b0cb' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/*
+ * shadcn/ui variables pointed at the Doc Era tokens. Every dialog, menu,
+ * field and button built on components/ui (and any legacy screen still using
+ * them) now uses the Doc Era colors, radius and type. Declared for :root and
+ * .dark because var() references resolve where the variable is declared.
+ */
+:root,
+.dark {
+  --background: var(--de-surface);
+  --foreground: var(--de-ink);
+  --card: var(--de-surface);
+  --card-foreground: var(--de-ink);
+  --popover: var(--de-surface);
+  --popover-foreground: var(--de-ink);
+  --primary: var(--de-brand);
+  --primary-foreground: var(--de-on-brand);
+  --secondary: var(--de-surface-sunken);
+  --secondary-foreground: var(--de-ink);
+  --muted: var(--de-surface-sunken);
+  --muted-foreground: var(--de-ink-muted);
+  --accent: var(--de-surface-hover);
+  --accent-foreground: var(--de-ink);
+  --destructive: var(--de-danger);
+  --destructive-foreground: var(--de-on-danger);
+  --border: var(--de-border);
+  --input: var(--de-border-strong);
+  --ring: var(--de-focus-ring);
+  --font-sans: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, Consolas, monospace;
+  --radius: 6px;
+}
+
+/* Long-form text (terms, privacy, blog) in the Doc Era style. */
+.de-prose {
+  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 28px;
+  color: var(--de-ink-muted);
+}
+.de-prose > * + * {
+  margin-top: 1.25rem;
+}
+.de-prose section + section {
+  margin-top: 2.5rem;
+}
+.de-prose section > * + * {
+  margin-top: 1rem;
+}
+.de-prose h2 {
+  font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--de-ink);
+  scroll-margin-top: 1.5rem;
+}
+.de-prose h3 {
+  font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--de-ink);
+}
+.de-prose strong {
+  color: var(--de-ink);
+  font-weight: 600;
+}
+.de-prose a {
+  color: var(--de-brand-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.de-prose ul,
+.de-prose ol {
+  padding-left: 1.25rem;
+}
+.de-prose ul {
+  list-style: disc;
+}
+.de-prose ol {
+  list-style: decimal;
+}
+.de-prose li + li {
+  margin-top: 0.375rem;
+}
+.de-prose li::marker {
+  color: var(--de-ink-subtle);
+}
+.de-prose section > div + div,
+.de-prose section > ul + div,
+.de-prose section > p + div {
+  margin-top: 1.75rem;
+}
+.de-prose div > * + * {
+  margin-top: 0.625rem;
 }

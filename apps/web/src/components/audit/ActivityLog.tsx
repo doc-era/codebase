@@ -31,7 +31,7 @@ const PERIODS: { id: Period; label: string }[] = [
 ];
 
 const selectClass =
-  "h-8 min-w-0 rounded-de-sm border border-de-border-strong bg-de-surface px-2.5 text-[13px] font-medium text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring";
+  "de-select h-8 min-w-0 rounded-de-sm border border-de-border-strong bg-de-surface px-2.5 text-[13px] font-medium text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring";
 const dateInputClass =
   "h-8 rounded-de-sm border border-de-border-strong bg-de-surface px-2 font-de-mono text-xs text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring";
 

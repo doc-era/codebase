@@ -229,7 +229,7 @@ export function SignersManager({
 
             {/* Position indicator */}
             {signer.signaturePosition && (
-              <div className="flex items-center gap-1 text-green-600">
+              <div className="flex items-center gap-1 text-de-success">
                 <CheckCircle2 className="h-4 w-4" />
                 <span className="text-xs">Pág. {signer.signaturePosition.pageNumber}</span>
               </div>

@@ -1,314 +1,235 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { type MouseEvent, useState } from "react";
+import { Building2, ChevronRight, MoreHorizontal, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
+import { Button, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useListDepartmentsQuery } from "@/hooks/api/organizations/departments/list-departments.query";
+import { useDebounce } from "@/hooks/use-debounce";
 import { Department } from "@/types/department";
+import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
+import { CreateDepartmentDialog } from "./CreateDepartmentDialog";
 import { EditDepartmentDialog } from "./EditDepartmentDialog";
 import { DeleteDepartmentDialog } from "./DeleteDepartmentDialog";
 import { DepartmentMembersSheet } from "./DepartmentMembersSheet";
-import { MoreHorizontal, Pencil, Trash, Users, Search } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { useDebounce } from "@/hooks/use-debounce";
-import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
-import { Building2 } from "lucide-react";
 
-interface DepartmentsListProps {
-  organizationId: string;
+const PAGE_SIZE = 20;
+
+function initials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
 }
 
-export function DepartmentsList({ organizationId }: DepartmentsListProps) {
+function membersLabel(count: number) {
+  if (count === 0) return "Ninguém ainda";
+  return count === 1 ? "1 pessoa" : `${count} pessoas`;
+}
+
+/** Departments page: header, searchable list, and the members panel. */
+export function DepartmentsList({ organizationId }: { organizationId: string }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 500);
+  const debouncedSearch = useDebounce(search, 400);
+  const [createOpen, setCreateOpen] = useState(false);
   const [editDepartment, setEditDepartment] = useState<Department | null>(null);
-  const [deleteDepartment, setDeleteDepartment] = useState<Department | null>(
-    null
-  );
-  const [viewMembersDepartmentId, setViewMembersDepartmentId] = useState<
-    string | null
-  >(null);
+  const [deleteDepartment, setDeleteDepartment] = useState<Department | null>(null);
+  const [openDepartmentId, setOpenDepartmentId] = useState<string | null>(null);
 
   const { data, isLoading } = useListDepartmentsQuery({
     organizationId,
     page,
-    limit: 20,
+    limit: PAGE_SIZE,
     search: debouncedSearch,
   });
+  const departments = data?.departments ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
+
+  // Clicks on the row open the members panel; the row's own menu is left alone.
+  const openRow = (id: string) => (e: MouseEvent<HTMLElement>) => {
+    if ((e.target as HTMLElement).closest("button, a, [role='menuitem']")) return;
+    if (!e.currentTarget.contains(e.target as Node)) return;
+    setOpenDepartmentId(id);
+  };
 
   return (
-    <>
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Buscar departamentos..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 shadow-sm transition-all duration-200 hover:shadow-md"
-            />
-          </div>
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">Departamentos</h1>
+          <p className="m-0 max-w-[68ch] text-de-ink-muted">
+            Grupos de pessoas da organização. Um documento ou pasta restrito a um departamento só aparece para quem
+            faz parte dele.
+          </p>
         </div>
-
-        {isLoading ? (
-          <div className="space-y-3">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="rounded-md border p-4">
-                <div className="flex items-center gap-4">
-                  <Skeleton variant="circular" className="h-10 w-10 flex-shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton variant="text" className="h-4 w-1/3" />
-                    <Skeleton variant="text" className="h-3 w-2/3" />
-                  </div>
-                  <Skeleton variant="rectangular" className="h-8 w-20 rounded-md" />
-                  <Skeleton variant="rectangular" className="h-8 w-8 rounded-md" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : data?.departments && data.departments.length > 0 ? (
-          <>
-            {/* Desktop Table View */}
-            <div className="hidden @[768px]:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nome</TableHead>
-                    <TableHead>Descrição</TableHead>
-                    <TableHead className="text-center">Membros</TableHead>
-                    <TableHead className="w-[70px]"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.departments.map((department) => (
-                    <TableRow key={department.id}>
-                      <TableCell className="font-medium">
-                        {department.name}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {department.description || "-"}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            setViewMembersDepartmentId(department.id)
-                          }
-                          className="shadow-sm transition-all duration-200 hover:shadow-md"
-                        >
-                          <Users className="mr-2 h-4 w-4" />
-                          {department.memberCount || 0}
-                        </Button>
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="shadow-sm transition-all duration-200 hover:shadow-md">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="shadow-lg">
-                            <OrganizationPermissionGuard permission="departments.manage">
-                              <DropdownMenuItem
-                                onClick={() => setEditDepartment(department)}
-                                className="transition-colors duration-200"
-                              >
-                                <Pencil className="mr-2 h-4 w-4" />
-                                Editar
-                              </DropdownMenuItem>
-                            </OrganizationPermissionGuard>
-
-                            <OrganizationPermissionGuard permission="departments.manage">
-                              <DropdownMenuItem
-                                onClick={() =>
-                                  setViewMembersDepartmentId(department.id)
-                                }
-                                className="transition-colors duration-200"
-                              >
-                                <Users className="mr-2 h-4 w-4" />
-                                Gerenciar Membros
-                              </DropdownMenuItem>
-                            </OrganizationPermissionGuard>
-
-                            <OrganizationPermissionGuard permission="departments.manage">
-                              <DropdownMenuItem
-                                onClick={() => setDeleteDepartment(department)}
-                                className="text-destructive transition-colors duration-200"
-                              >
-                                <Trash className="mr-2 h-4 w-4" />
-                                Deletar
-                              </DropdownMenuItem>
-                            </OrganizationPermissionGuard>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Mobile Card View */}
-            <div className="@[768px]:hidden space-y-3">
-              {data.departments.map((department) => (
-                <div
-                  key={department.id}
-                  className="group border rounded-lg p-4 sm:p-5 space-y-3 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 bg-card"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-medium truncate text-sm sm:text-base">
-                        {department.name}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2 mt-1">
-                        {department.description || "Sem descrição"}
-                      </p>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="shadow-sm transition-all duration-200 hover:shadow-md flex-shrink-0">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="shadow-lg">
-                        <OrganizationPermissionGuard permission="departments.manage">
-                          <DropdownMenuItem
-                            onClick={() => setEditDepartment(department)}
-                            className="transition-colors duration-200"
-                          >
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Editar
-                          </DropdownMenuItem>
-                        </OrganizationPermissionGuard>
-
-                        <OrganizationPermissionGuard permission="departments.manage">
-                          <DropdownMenuItem
-                            onClick={() =>
-                              setViewMembersDepartmentId(department.id)
-                            }
-                            className="transition-colors duration-200"
-                          >
-                            <Users className="mr-2 h-4 w-4" />
-                            Gerenciar Membros
-                          </DropdownMenuItem>
-                        </OrganizationPermissionGuard>
-
-                        <OrganizationPermissionGuard permission="departments.manage">
-                          <DropdownMenuItem
-                            onClick={() => setDeleteDepartment(department)}
-                            className="text-destructive transition-colors duration-200"
-                          >
-                            <Trash className="mr-2 h-4 w-4" />
-                            Deletar
-                          </DropdownMenuItem>
-                        </OrganizationPermissionGuard>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full shadow-sm transition-all duration-200 hover:shadow-md"
-                    onClick={() => setViewMembersDepartmentId(department.id)}
-                  >
-                    <Users className="mr-2 h-4 w-4" />
-                    {department.memberCount || 0} membros
-                  </Button>
-                </div>
-              ))}
-            </div>
-
-            {data.totalPages > 1 && (
-              <div className="flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-3 sm:gap-4">
-                <div className="text-xs sm:text-sm text-muted-foreground hidden @[600px]:block">
-                  Página {page} de {data.totalPages} ({data.total} total)
-                </div>
-                <div className="flex gap-2 justify-center @[600px]:justify-end">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={page === 1}
-                    className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Anterior
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setPage((p) => Math.min(data.totalPages, p + 1))
-                    }
-                    disabled={page === data.totalPages}
-                    className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Próxima
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="py-8 sm:py-12">
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Building2 className="h-8 w-8 sm:h-10 sm:w-10" />
-                </EmptyMedia>
-                <EmptyTitle>
-                  {search
-                    ? "Nenhum departamento encontrado"
-                    : "Nenhum departamento cadastrado"}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {search
-                    ? "Nenhum departamento encontrado com o termo de busca"
-                    : "Comece criando seu primeiro departamento para organizar os membros da equipe"}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </div>
-        )}
+        <OrganizationPermissionGuard permission="departments.manage">
+          <Button variant="primary" onClick={() => setCreateOpen(true)}>
+            <Plus strokeWidth={1.75} aria-hidden="true" />
+            Novo departamento
+          </Button>
+        </OrganizationPermissionGuard>
       </div>
 
+      <Panel aria-label="Lista de departamentos">
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-de-border px-4 py-3">
+          <label className="relative flex min-w-[200px] flex-[1_1_240px] items-center sm:max-w-[320px]">
+            <span className="sr-only">Buscar departamentos</span>
+            <Search className="pointer-events-none absolute left-2.5 size-4 text-de-ink-subtle" aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Buscar departamento"
+              className="h-8 w-full rounded-de-sm border border-de-border-strong bg-de-surface pr-2.5 pl-8 text-[13px] text-de-ink placeholder:text-de-ink-subtle focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring"
+            />
+          </label>
+          {!isLoading && (
+            <span className="font-de-mono text-xs text-de-ink-muted">
+              {total} {total === 1 ? "departamento" : "departamentos"}
+            </span>
+          )}
+        </div>
+
+        {/* Body */}
+        {isLoading ? (
+          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando departamentos">
+            {[0, 1, 2, 3].map((i) => (
+              <SkeletonLine key={i} className="h-11 w-full" />
+            ))}
+          </div>
+        ) : departments.length === 0 ? (
+          debouncedSearch ? (
+            <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Nenhum departamento encontrado">
+              Nenhum departamento tem “{debouncedSearch}” no nome.
+            </PanelEmpty>
+          ) : (
+            <div className="flex flex-col items-center gap-3 pb-10">
+              <PanelEmpty icon={<Building2 strokeWidth={1.75} />} title="Nenhum departamento ainda">
+                Crie departamentos como Financeiro ou RH para restringir documentos a quem precisa vê-los.
+              </PanelEmpty>
+              <OrganizationPermissionGuard permission="departments.manage">
+                <Button variant="secondary" size="sm" onClick={() => setCreateOpen(true)}>
+                  <Plus strokeWidth={1.75} aria-hidden="true" />
+                  Criar o primeiro
+                </Button>
+              </OrganizationPermissionGuard>
+            </div>
+          )
+        ) : (
+          <ul className="m-0 list-none p-0">
+            {departments.map((d) => {
+              const count = d.memberCount ?? 0;
+              return (
+                <li
+                  key={d.id}
+                  onClick={openRow(d.id)}
+                  className="flex cursor-pointer items-center gap-3 border-t border-de-border px-4 py-3 first:border-t-0 hover:bg-de-surface-hover"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid size-9 shrink-0 place-items-center rounded-de-md bg-de-brand-soft text-xs font-semibold text-de-brand-ink"
+                  >
+                    {initials(d.name)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => setOpenDepartmentId(d.id)}
+                      className="max-w-full truncate rounded-de-xs text-left font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring"
+                    >
+                      {d.name}
+                    </button>
+                    <p className="m-0 truncate text-xs leading-4 text-de-ink-subtle">
+                      {d.description || "Sem descrição"}
+                    </p>
+                  </div>
+                  <span className="hidden shrink-0 items-center gap-1.5 text-[13px] text-de-ink-muted tabular-nums sm:inline-flex">
+                    <Users className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    {membersLabel(count)}
+                  </span>
+                  <OrganizationPermissionGuard permission="departments.manage">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`Ações de ${d.name}`}
+                          className="grid size-8 shrink-0 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
+                        >
+                          <MoreHorizontal className="size-4" strokeWidth={1.75} />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48 font-de-sans">
+                        <DropdownMenuItem onClick={() => setOpenDepartmentId(d.id)}>
+                          <Users className="mr-2 size-4" />
+                          Pessoas
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setEditDepartment(d)}>
+                          <Pencil className="mr-2 size-4" />
+                          Editar nome e descrição
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-de-danger focus:text-de-danger" onClick={() => setDeleteDepartment(d)}>
+                          <Trash2 className="mr-2 size-4" />
+                          Excluir
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </OrganizationPermissionGuard>
+                  <ChevronRight className="size-4 shrink-0 text-de-ink-subtle" aria-hidden="true" />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between gap-3 border-t border-de-border px-4 py-3">
+            <span className="text-xs text-de-ink-muted tabular-nums">
+              Página {page} de {totalPages}
+            </span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="secondary" onClick={() => setPage((p) => p - 1)} disabled={page === 1}>
+                Anterior
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages}>
+                Próxima
+              </Button>
+            </div>
+          </div>
+        )}
+      </Panel>
+
+      <CreateDepartmentDialog organizationId={organizationId} open={createOpen} onOpenChange={setCreateOpen} />
       <EditDepartmentDialog
         organizationId={organizationId}
         department={editDepartment}
         open={!!editDepartment}
         onOpenChange={(open) => !open && setEditDepartment(null)}
       />
-
       <DeleteDepartmentDialog
         organizationId={organizationId}
         department={deleteDepartment}
         open={!!deleteDepartment}
         onOpenChange={(open) => !open && setDeleteDepartment(null)}
       />
-
       <DepartmentMembersSheet
         organizationId={organizationId}
-        departmentId={viewMembersDepartmentId}
-        open={!!viewMembersDepartmentId}
-        onOpenChange={(open) => !open && setViewMembersDepartmentId(null)}
+        departmentId={openDepartmentId}
+        open={!!openDepartmentId}
+        onOpenChange={(open) => !open && setOpenDepartmentId(null)}
+        onEdit={(department) => setEditDepartment(department)}
       />
-    </>
+    </div>
   );
 }

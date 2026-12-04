@@ -1,39 +1,21 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Termos de Uso - Doc Era",
   description:
     "Termos de uso da plataforma Doc Era - Gestão documental empresarial",
 };
+import { TextPage } from "@/components/public/TextPage";
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto max-w-4xl px-4 py-12">
-        {/* Header */}
-        <div className="mb-8">
-          <Button variant="ghost" asChild className="mb-6">
-            <Link href="/" className="flex items-center gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              Voltar ao início
-            </Link>
-          </Button>
-          <h1 className="text-4xl font-bold mb-4">Termos de Uso</h1>
-          <p className="text-muted-foreground">
-            Última atualização: {new Date().toLocaleDateString("pt-BR")}
-          </p>
-        </div>
+    <TextPage title="Termos de Uso" meta="Última atualização: 23 de outubro de 2025">
 
-        {/* Content */}
-        <div className="prose prose-lg max-w-none space-y-8">
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               1. Aceitação dos Termos
             </h2>
-            <p className="text-muted-foreground leading-relaxed">
+            <p>
               Ao acessar e utilizar a plataforma Doc Era, você concorda em
               cumprir e estar vinculado aos presentes Termos de Uso. Se você não
               concordar com qualquer parte destes termos, não deve utilizar
@@ -42,14 +24,14 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               2. Descrição do Serviço
             </h2>
-            <p className="text-muted-foreground leading-relaxed mb-4">
+            <p>
               O Doc Era é uma plataforma de gestão documental empresarial que
               oferece:
             </p>
-            <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+            <ul>
               <li>Gestão de documentos com versionamento automático</li>
               <li>Sistema de permissões granular para controle de acesso</li>
               <li>Gestão de organizações e departamentos</li>
@@ -63,10 +45,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               3. Contas de Usuário
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>3.1 Registro:</strong> Para utilizar nossos serviços,
                 você deve criar uma conta fornecendo informações precisas e
@@ -87,10 +69,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               4. Gestão de Organizações
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>4.1 Multi-tenancy:</strong> O Doc Era permite que
                 usuários façam parte de múltiplas organizações, com isolamento
@@ -110,10 +92,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               5. Gestão de Documentos
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>5.1 Upload e Armazenamento:</strong> Você pode fazer
                 upload de documentos de diversos formatos. Os arquivos são
@@ -138,10 +120,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               6. Assinaturas e Pagamentos
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>6.1 Trial Gratuito:</strong> Oferecemos 30 dias de trial
                 gratuito para experimentar todas as funcionalidades sem
@@ -170,8 +152,8 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">7. Limites de Uso</h2>
-            <div className="space-y-4 text-muted-foreground">
+            <h2>7. Limites de Uso</h2>
+            <div>
               <p>
                 <strong>7.1 Armazenamento:</strong> Cada plano inclui um limite
                 de armazenamento. Uso excedente será cobrado conforme tabela de
@@ -191,10 +173,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               8. Propriedade Intelectual
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>8.1 Sua Propriedade:</strong> Você mantém todos os
                 direitos sobre seus documentos e dados. Não reivindicamos
@@ -214,10 +196,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               9. Privacidade e Proteção de Dados
             </h2>
-            <p className="text-muted-foreground leading-relaxed">
+            <p>
               O tratamento de seus dados pessoais é regido por nossa Política de
               Privacidade, que está em conformidade com a Lei Geral de Proteção
               de Dados (LGPD). Ao utilizar nossos serviços, você concorda com o
@@ -227,10 +209,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               10. Limitação de Responsabilidade
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>10.1 Serviço &quot;Como Está&quot;:</strong> Nossos
                 serviços são fornecidos &quot;como estão&quot;, sem garantias de
@@ -249,10 +231,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               11. Suspensão e Rescisão
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>11.1 Suspensão:</strong> Podemos suspender sua conta
                 imediatamente se você violar estes termos ou por motivos de
@@ -271,8 +253,8 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">12. Modificações</h2>
-            <p className="text-muted-foreground leading-relaxed">
+            <h2>12. Modificações</h2>
+            <p>
               Reservamo-nos o direito de modificar estes termos a qualquer
               momento. Notificaremos sobre mudanças significativas através da
               plataforma ou por email. O uso continuado dos serviços após as
@@ -281,22 +263,20 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">13. Lei Aplicável</h2>
-            <p className="text-muted-foreground leading-relaxed">
+            <h2>13. Lei Aplicável</h2>
+            <p>
               Estes termos são regidos pelas leis brasileiras. Qualquer disputa
               será resolvida nos tribunais competentes do Brasil.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">14. Contato</h2>
-            <p className="text-muted-foreground leading-relaxed">
+            <h2>14. Contato</h2>
+            <p>
               Para questões relacionadas a estes Termos de Uso, entre em contato
               conosco através do email: legal@docera.com.br
             </p>
           </section>
-        </div>
-      </div>
-    </div>
+    </TextPage>
   );
 }

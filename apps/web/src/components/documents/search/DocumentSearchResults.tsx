@@ -148,7 +148,7 @@ function DocumentResultCard({
         <div className="space-y-3">
           {/* Header */}
           <div className="flex items-start gap-3">
-            <FileText className="h-8 w-8 text-green-500 flex-shrink-0 mt-1" />
+            <FileText className="h-8 w-8 text-de-success flex-shrink-0 mt-1" />
             <div className="flex-1 min-w-0">
               <h3 className="font-medium group-hover:text-primary transition-colors mb-1">
                 {document.name}

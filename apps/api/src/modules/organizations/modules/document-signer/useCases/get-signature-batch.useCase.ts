@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
+import { visibleDocumentIds } from '../../../../../shared/utils/document-visibility.loader';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { SignatureBatch } from '../../../../../database/models/signature-batch.model';
 import {
@@ -15,6 +17,8 @@ import { SignatureRequestSigner } from '../../../../../database/models/signature
 type Params = {
   batchId: string;
   organizationId: string;
+  /** Documents this user may not see are left out of the list (counted in hiddenCount). */
+  userId: string;
 };
 
 type SignatureRequestSummary = {
@@ -30,6 +34,8 @@ type SignatureRequestSummary = {
 };
 
 type Response = {
+  /** Requests in the batch for documents this user may not see. */
+  hiddenCount: number;
   id: string;
   organizationId: string;
   createdByUserId: string;
@@ -59,6 +65,7 @@ export class GetSignatureBatchUseCase implements IUseCase<Params, Response> {
     private readonly signatureBatchModel: typeof SignatureBatch,
     @InjectModel(SignatureRequest)
     private readonly signatureRequestModel: typeof SignatureRequest,
+    private readonly sequelize: Sequelize,
   ) {}
 
   private calculateBatchStatus(requests: SignatureRequest[]): string {
@@ -88,7 +95,7 @@ export class GetSignatureBatchUseCase implements IUseCase<Params, Response> {
     params: Params,
     transaction?: Transaction,
   ): Promise<Response> {
-    const { batchId, organizationId } = params;
+    const { batchId, organizationId, userId } = params;
 
     // Fetch batch with creator information
     const batch = await this.signatureBatchModel.findOne({
@@ -131,8 +138,19 @@ export class GetSignatureBatchUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
+    // Leave out documents this user may not see (they still count in the totals).
+    const visible = await visibleDocumentIds(
+      this.sequelize,
+      organizationId,
+      userId,
+      signatureRequests.map((r) => r.documentId),
+    );
+    const shown = signatureRequests.filter(
+      (r) => visible.has(r.documentId) || r.requestedByUserId === userId,
+    );
+
     // Build summary for each signature request
-    const requestSummaries: SignatureRequestSummary[] = signatureRequests.map(
+    const requestSummaries: SignatureRequestSummary[] = shown.map(
       (request) => ({
         id: request.id,
         documentId: request.documentId,
@@ -183,6 +201,7 @@ export class GetSignatureBatchUseCase implements IUseCase<Params, Response> {
       createdAt: batch.createdAt,
       statistics,
       signatureRequests: requestSummaries,
+      hiddenCount: signatureRequests.length - shown.length,
     };
   }
 }

@@ -130,7 +130,7 @@ export function SuggestedDatesCard({
         id="suggested-dates"
         header={
           <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="h-4 w-4 text-yellow-500" />
+            <Sparkles className="h-4 w-4 text-de-warning" />
             Datas Sugeridas
           </CardTitle>
         }
@@ -149,7 +149,7 @@ export function SuggestedDatesCard({
         header={
           <div className="flex items-center justify-between w-full">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-4 w-4 text-yellow-500" />
+              <Sparkles className="h-4 w-4 text-de-warning" />
               Datas Sugeridas
               <Badge variant="secondary" className="ml-2">
                 {suggestedDates.length}
@@ -233,7 +233,7 @@ export function SuggestedDatesCard({
                             size="icon"
                             variant="ghost"
                             aria-label="Aceitar data sugerida"
-                            className="size-8 text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-950"
+                            className="size-8 text-de-success hover:text-de-success hover:bg-de-success-soft dark:hover:bg-de-success"
                             onClick={() => handleAcceptClick(date)}
                           >
                             <Check className="h-4 w-4" />
@@ -247,7 +247,7 @@ export function SuggestedDatesCard({
                             size="icon"
                             variant="ghost"
                             aria-label="Rejeitar data sugerida"
-                            className="size-8 text-de-ink-muted hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
+                            className="size-8 text-de-ink-muted hover:text-de-danger hover:bg-de-danger-soft dark:hover:bg-de-danger"
                             onClick={() => handleRejectClick(date)}
                           >
                             <X className="h-4 w-4" />

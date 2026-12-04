@@ -282,7 +282,7 @@ export function SignaturePositionSelectorClient({
                             {signer.name}
                           </p>
                           {signer.position ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
+                            <CheckCircle2 className="h-4 w-4 text-de-success flex-shrink-0" />
                           ) : (
                             <Circle className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                           )}
@@ -425,7 +425,7 @@ export function SignaturePositionSelectorClient({
             <div className="flex items-center gap-4 w-full">
               <div className="flex-1 text-sm text-muted-foreground">
                 {allPositioned ? (
-                  <span className="text-green-600 font-medium">
+                  <span className="text-de-success font-medium">
                     ✓ Todas as assinaturas posicionadas
                   </span>
                 ) : (

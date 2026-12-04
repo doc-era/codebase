@@ -1,5 +1,4 @@
 // Main Components
-export { SignatureHeader } from "./SignatureHeader";
 export { SignatureLoadingState } from "./SignatureLoadingState";
 
 // Step Components

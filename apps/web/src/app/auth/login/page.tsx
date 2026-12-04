@@ -75,6 +75,17 @@ export default function LoginPage() {
       onSuccess: (response) => {
         trackLoginSuccess();
 
+        // Back to where the person was sent from (e.g. an invitation link).
+        // Only paths on this site: "/x" yes, "//other.com" or "https://…" no.
+        const redirect = new URLSearchParams(window.location.search).get("redirect");
+        if (redirect && redirect.startsWith("/") && !redirect.startsWith("//") && !redirect.includes("\\")) {
+          if (response.organizations.length > 0) {
+            localStorage.setItem(CURRENT_ORG_ID_KEY, response.organizations[0].id);
+          }
+          router.push(redirect);
+          return;
+        }
+
         // Redirect to first organization
         if (response.organizations.length > 0) {
           const firstOrg = response.organizations[0];

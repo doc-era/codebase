@@ -65,9 +65,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         productSlug: "document-workflows" as OrganizationProductSlugs,
       },
       {
-        title: "Assinaturas em lote",
+        title: "Assinaturas",
         icon: FileSignature,
-        href: (orgId) => `/dashboard/${orgId}/signatures/batches`,
+        href: (orgId) => `/dashboard/${orgId}/signatures`,
         permission: "document_signer.view",
         productSlug: "document-signer" as OrganizationProductSlugs,
       },

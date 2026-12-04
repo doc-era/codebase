@@ -1,23 +1,15 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2, Mail, Building2, CheckCircle2, UserPlus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { useRouter } from "next/navigation";
+import { AxiosError } from "axios";
+import { Building2, CheckCircle2, UserPlus, XCircle } from "lucide-react";
+import { Button, buttonClass } from "@/components/de";
+import { FactList, PublicCard, PublicShell } from "@/components/public/PublicShell";
+import { SignatureLoadingState } from "@/components/external-signature";
 import { useInvitationQuery } from "@/hooks/api/organizations/use-invitation.query";
 import { useAcceptInvitationMutation } from "@/hooks/api/organizations/use-accept-invitation.mutation";
-import { AxiosError } from "axios";
 
 type Props = {
   params: Promise<{ token: string }>;
@@ -32,189 +24,96 @@ export default function InvitationPage({ params }: Props) {
   const acceptMutation = useAcceptInvitationMutation();
 
   useEffect(() => {
-    // Check if user is authenticated
-    const accessToken = localStorage.getItem("accessToken");
-    setIsAuthenticated(!!accessToken);
+    setIsAuthenticated(!!localStorage.getItem("accessToken"));
   }, []);
 
-  const handleAcceptInvitation = () => {
+  const accept = () =>
     acceptMutation.mutate(token, {
-      onSuccess: (data) => {
-        router.push(`/dashboard/${data.organization.id}`);
-      },
+      onSuccess: (data) => router.push(`/dashboard/${data.organization.id}`),
     });
-  };
 
-  const handleCreateAccount = () => {
-    router.push(
-      `/auth/register?invitation=${token}&email=${encodeURIComponent(invitation!.email)}`
-    );
-  };
+  const acceptError = acceptMutation.error
+    ? (acceptMutation.error as AxiosError<{ message: string }>)?.response?.data?.message || acceptMutation.error.message
+    : null;
 
-  const handleLogin = () => {
-    router.push(`/auth/login?redirect=/invitations/${token}`);
-  };
-
-  if (isLoading || isAuthenticated === null) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle className="text-destructive">Convite inválido</CardTitle>
-            <CardDescription>
-              Este convite não existe ou já foi utilizado.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Alert variant="destructive">
-              <AlertDescription>{error.message}</AlertDescription>
-            </Alert>
-          </CardContent>
-          <CardFooter>
-            <Button asChild className="w-full">
-              <Link href="/auth/login">Ir para Login</Link>
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
-    );
-  }
-
-  if (!invitation) {
-    return null;
-  }
-
-  if (invitation.status !== "pending") {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>Convite não disponível</CardTitle>
-            <CardDescription>
-              {invitation.status === "accepted"
-                ? "Este convite já foi aceito."
-                : "Este convite foi cancelado."}
-            </CardDescription>
-          </CardHeader>
-          <CardFooter>
-            <Button asChild className="w-full">
-              <Link href="/auth/login">Ir para Login</Link>
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
-    );
-  }
+  const loginLink = (
+    <Link href="/auth/login" className={buttonClass({ variant: "secondary", size: "lg", className: "w-full" })}>
+      Ir para o login
+    </Link>
+  );
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <Mail className="h-6 w-6 text-primary" />
-          </div>
-          <CardTitle className="text-2xl">Você foi convidado!</CardTitle>
-          <CardDescription>
-            {invitation.invitedBy.firstName} {invitation.invitedBy.lastName}{" "}
-            convidou você para se juntar à organização
-          </CardDescription>
-        </CardHeader>
+    <PublicShell label="Convite">
+      {isLoading || isAuthenticated === null ? (
+        <SignatureLoadingState message="Conferindo o convite…" />
+      ) : error || !invitation ? (
+        <PublicCard
+          tone="danger"
+          icon={<XCircle strokeWidth={1.75} />}
+          title="Este convite não é válido"
+          description="Ele não existe ou o link está incompleto. Peça um novo convite a quem te convidou."
+        >
+          {loginLink}
+        </PublicCard>
+      ) : invitation.status !== "pending" ? (
+        <PublicCard
+          icon={invitation.status === "accepted" ? <CheckCircle2 strokeWidth={1.75} /> : <XCircle strokeWidth={1.75} />}
+          tone={invitation.status === "accepted" ? "success" : "neutral"}
+          title={invitation.status === "accepted" ? "Este convite já foi aceito" : "Este convite foi cancelado"}
+          description={
+            invitation.status === "accepted"
+              ? `Entre com a sua conta para acessar ${invitation.organization.name}.`
+              : "Se você ainda precisa de acesso, peça um novo convite a quem te convidou."
+          }
+        >
+          {loginLink}
+        </PublicCard>
+      ) : (
+        <PublicCard
+          icon={<Building2 strokeWidth={1.75} />}
+          title={`Entrar em ${invitation.organization.name}`}
+          description={`${invitation.invitedBy.firstName} ${invitation.invitedBy.lastName} convidou você para a organização no Doc Era.`}
+        >
+          <FactList
+            items={[
+              { label: "Convite para", value: <span className="break-all">{invitation.email}</span> },
+              { label: "Acesso", value: invitation.permissionSet.name },
+            ]}
+          />
 
-        <CardContent className="space-y-4">
-          {acceptMutation.error && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {(acceptMutation.error as AxiosError<{ message: string }>)
-                  ?.response?.data?.message || acceptMutation.error.message}
-              </AlertDescription>
-            </Alert>
+          {acceptError && (
+            <p role="alert" className="m-0 rounded-de-md bg-de-danger-soft px-3 py-2.5 text-[13px] text-de-danger">
+              {acceptError}
+            </p>
           )}
-
-          <div className="rounded-lg border bg-muted/50 p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <Building2 className="h-5 w-5 text-primary" />
-              <div>
-                <p className="font-semibold text-lg">
-                  {invitation.organization.name}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {invitation.email}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-3 border-t">
-              <span className="text-sm text-muted-foreground">
-                Função atribuída:
-              </span>
-              <Badge variant="secondary">{invitation.permissionSet.name}</Badge>
-            </div>
-          </div>
 
           {isAuthenticated ? (
-            <div className="space-y-2">
-              <Button
-                onClick={handleAcceptInvitation}
-                disabled={acceptMutation.isPending}
-                className="w-full"
-                size="lg"
-              >
-                {acceptMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Aceitando convite...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
-                    Aceitar Convite
-                  </>
-                )}
-              </Button>
-              <p className="text-xs text-center text-muted-foreground">
-                Ao aceitar, você terá acesso à organização com as permissões de{" "}
-                {invitation.permissionSet.name}
-              </p>
-            </div>
+            <Button variant="primary" size="lg" className="w-full" onClick={accept} disabled={acceptMutation.isPending}>
+              <CheckCircle2 strokeWidth={1.75} aria-hidden="true" />
+              {acceptMutation.isPending ? "Entrando…" : "Aceitar convite"}
+            </Button>
           ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-center text-muted-foreground mb-4">
-                Para aceitar o convite, você precisa criar uma conta ou fazer
-                login.
-              </p>
-              <Button
-                onClick={handleCreateAccount}
-                className="w-full"
-                size="lg"
+            <div className="flex flex-col gap-2">
+              <p className="m-0 text-[13px] text-de-ink-muted">Para aceitar, crie uma conta ou entre com a sua.</p>
+              <Link
+                href={`/auth/register?invitation=${token}&email=${encodeURIComponent(invitation.email)}`}
+                className={buttonClass({ variant: "primary", size: "lg", className: "w-full" })}
               >
-                <UserPlus className="mr-2 h-4 w-4" />
-                Criar Conta
-              </Button>
-              <Button
-                onClick={handleLogin}
-                variant="outline"
-                className="w-full"
-                size="lg"
+                <UserPlus strokeWidth={1.75} aria-hidden="true" />
+                Criar conta
+              </Link>
+              <Link
+                href={`/auth/login?redirect=${encodeURIComponent(`/invitations/${token}`)}`}
+                className={buttonClass({ variant: "secondary", size: "lg", className: "w-full" })}
               >
                 Já tenho uma conta
-              </Button>
+              </Link>
             </div>
           )}
-        </CardContent>
 
-        <CardFooter className="text-center text-xs text-muted-foreground">
-          Se você não esperava este convite, pode ignorar esta página com
-          segurança.
-        </CardFooter>
-      </Card>
-    </div>
+          <p className="m-0 text-xs text-de-ink-subtle">Não esperava este convite? Pode ignorar esta página.</p>
+        </PublicCard>
+      )}
+    </PublicShell>
   );
 }

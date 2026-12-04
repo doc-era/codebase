@@ -1,41 +1,18 @@
-import { FileText } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { SimplePdfViewer } from "./SimplePdfViewer";
 
-interface DocumentViewerProps {
-  documentUrl: string;
-}
-
-export function DocumentViewer({ documentUrl }: DocumentViewerProps) {
+export function DocumentViewer({ documentUrl }: { documentUrl: string }) {
   return (
-    <Card className="lg:sticky lg:top-20 lg:self-start">
-      <CardHeader className="pb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-            <FileText className="h-5 w-5 text-primary" />
-          </div>
-          <div className="flex-1">
-            <CardTitle className="text-lg">Visualizar Documento</CardTitle>
-            <CardDescription>
-              Revise o documento antes de assinar
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        <div
-          className="border-t overflow-hidden bg-gray-50"
-          style={{ height: "calc(100vh - 16rem)" }}
-        >
-          <SimplePdfViewer url={documentUrl} />
-        </div>
-      </CardContent>
-    </Card>
+    <section
+      aria-label="Documento"
+      className="flex min-w-0 flex-col overflow-hidden rounded-de-lg border border-de-border bg-de-surface lg:sticky lg:top-20 lg:self-start"
+    >
+      <header className="border-b border-de-border px-5 py-3">
+        <h2 className="m-0 font-de-display text-base leading-6 font-semibold">Leia o documento</h2>
+        <p className="m-0 text-[13px] text-de-ink-muted">Confira o conteúdo antes de assinar.</p>
+      </header>
+      <div className="bg-de-surface-sunken" style={{ height: "calc(100dvh - 14rem)", minHeight: 420 }}>
+        <SimplePdfViewer url={documentUrl} />
+      </div>
+    </section>
   );
 }

@@ -1,37 +1,19 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Política de Privacidade - Doc Era",
   description:
     "Política de privacidade da plataforma Doc Era - Conformidade com LGPD",
 };
+import { TextPage } from "@/components/public/TextPage";
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto max-w-4xl px-4 py-12">
-        {/* Header */}
-        <div className="mb-8">
-          <Button variant="ghost" asChild className="mb-6">
-            <Link href="/" className="flex items-center gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              Voltar ao início
-            </Link>
-          </Button>
-          <h1 className="text-4xl font-bold mb-4">Política de Privacidade</h1>
-          <p className="text-muted-foreground">
-            Última atualização: {new Date().toLocaleDateString("pt-BR")}
-          </p>
-        </div>
+    <TextPage title="Política de Privacidade" meta="Última atualização: 23 de outubro de 2025">
 
-        {/* Content */}
-        <div className="prose prose-lg max-w-none space-y-8">
           <section>
-            <h2 className="text-2xl font-semibold mb-4">1. Introdução</h2>
-            <p className="text-muted-foreground leading-relaxed">
+            <h2>1. Introdução</h2>
+            <p>
               Esta Política de Privacidade descreve como o Docera coleta, usa,
               armazena e protege suas informações pessoais. Estamos
               comprometidos em proteger sua privacidade e cumprir a Lei Geral de
@@ -41,15 +23,15 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               2. Informações que Coletamos
             </h2>
-            <div className="space-y-6 text-muted-foreground">
+            <div>
               <div>
-                <h3 className="text-xl font-semibold mb-3">
+                <h3>
                   2.1 Informações Pessoais
                 </h3>
-                <ul className="list-disc pl-6 space-y-2">
+                <ul>
                   <li>Nome completo e endereço de email</li>
                   <li>
                     Informações de perfil (cargo, departamento, foto opcional)
@@ -60,8 +42,8 @@ export default function PrivacyPage() {
               </div>
 
               <div>
-                <h3 className="text-xl font-semibold mb-3">2.2 Dados de Uso</h3>
-                <ul className="list-disc pl-6 space-y-2">
+                <h3>2.2 Dados de Uso</h3>
+                <ul>
                   <li>Logs de acesso e atividades na plataforma</li>
                   <li>Informações sobre documentos acessados e modificados</li>
                   <li>Dados de navegação e interação com a interface</li>
@@ -70,10 +52,10 @@ export default function PrivacyPage() {
               </div>
 
               <div>
-                <h3 className="text-xl font-semibold mb-3">
+                <h3>
                   2.3 Conteúdo de Documentos
                 </h3>
-                <ul className="list-disc pl-6 space-y-2">
+                <ul>
                   <li>Documentos enviados para a plataforma</li>
                   <li>Texto extraído por OCR (Document Intelligence)</li>
                   <li>
@@ -85,10 +67,10 @@ export default function PrivacyPage() {
               </div>
 
               <div>
-                <h3 className="text-xl font-semibold mb-3">
+                <h3>
                   2.4 Dados de Pagamento
                 </h3>
-                <ul className="list-disc pl-6 space-y-2">
+                <ul>
                   <li>Informações de faturamento processadas pelo Stripe</li>
                   <li>Histórico de transações e assinaturas</li>
                   <li>Dados de uso para cobrança (armazenamento, OCR)</li>
@@ -98,15 +80,15 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               3. Como Utilizamos suas Informações
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <div>
-                <h3 className="text-xl font-semibold mb-3">
+                <h3>
                   3.1 Prestação de Serviços
                 </h3>
-                <ul className="list-disc pl-6 space-y-2">
+                <ul>
                   <li>Fornecer acesso à plataforma e funcionalidades</li>
                   <li>Processar e armazenar seus documentos</li>
                   <li>Executar OCR e extração de dados quando solicitado</li>
@@ -116,10 +98,10 @@ export default function PrivacyPage() {
               </div>
 
               <div>
-                <h3 className="text-xl font-semibold mb-3">
+                <h3>
                   3.2 Melhoria dos Serviços
                 </h3>
-                <ul className="list-disc pl-6 space-y-2">
+                <ul>
                   <li>Analisar padrões de uso para otimizar funcionalidades</li>
                   <li>Desenvolver novos recursos e melhorias</li>
                   <li>Monitorar performance e estabilidade do sistema</li>
@@ -128,8 +110,8 @@ export default function PrivacyPage() {
               </div>
 
               <div>
-                <h3 className="text-xl font-semibold mb-3">3.3 Comunicação</h3>
-                <ul className="list-disc pl-6 space-y-2">
+                <h3>3.3 Comunicação</h3>
+                <ul>
                   <li>Enviar atualizações sobre o serviço</li>
                   <li>Notificar sobre mudanças nos termos ou políticas</li>
                   <li>Responder a solicitações de suporte</li>
@@ -140,10 +122,10 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               4. Base Legal para Processamento
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>Execução de Contrato:</strong> Processamos seus dados
                 para fornecer os serviços contratados e cumprir nossas
@@ -166,15 +148,15 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               5. Compartilhamento de Informações
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>5.1 Prestadores de Serviços:</strong> Compartilhamos
                 dados com terceiros que nos auxiliam na prestação dos serviços:
               </p>
-              <ul className="list-disc pl-6 space-y-2 ml-4">
+              <ul>
                 <li>
                   <strong>Stripe:</strong> Processamento de pagamentos e
                   cobrança
@@ -210,15 +192,15 @@ export default function PrivacyPage() {
           </section>
 
           <section id="seguranca">
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               6. Segurança dos Dados
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>6.1 Medidas Técnicas:</strong> Implementamos medidas de
                 segurança robustas, incluindo:
               </p>
-              <ul className="list-disc pl-6 space-y-2 ml-4">
+              <ul>
                 <li>Criptografia de dados em trânsito e em repouso</li>
                 <li>Controle de acesso baseado em permissões</li>
                 <li>Monitoramento contínuo de segurança</li>
@@ -241,10 +223,10 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               7. Retenção de Dados
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>7.1 Dados Pessoais:</strong> Mantemos suas informações
                 pessoais enquanto sua conta estiver ativa e por até 2 anos após
@@ -267,10 +249,10 @@ export default function PrivacyPage() {
           </section>
 
           <section id="lgpd">
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               8. Seus Direitos (LGPD)
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>8.1 Acesso:</strong> Você pode solicitar informações
                 sobre quais dados pessoais possuímos sobre você.
@@ -301,10 +283,10 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               9. Cookies e Tecnologias Similares
             </h2>
-            <div className="space-y-4 text-muted-foreground">
+            <div>
               <p>
                 <strong>9.1 Cookies Essenciais:</strong> Utilizamos cookies
                 necessários para o funcionamento da plataforma, incluindo
@@ -323,10 +305,10 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               10. Transferência Internacional
             </h2>
-            <p className="text-muted-foreground leading-relaxed">
+            <p>
               Alguns de nossos prestadores de serviços (como AWS e Stripe) podem
               estar localizados fora do Brasil. Quando transferimos dados
               internacionalmente, garantimos que existam salvaguardas adequadas,
@@ -336,10 +318,10 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               11. Menores de Idade
             </h2>
-            <p className="text-muted-foreground leading-relaxed">
+            <p>
               Nossos serviços não são direcionados a menores de 18 anos. Não
               coletamos intencionalmente informações pessoais de menores. Se
               tomarmos conhecimento de que coletamos dados de um menor,
@@ -348,10 +330,10 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
+            <h2>
               12. Alterações nesta Política
             </h2>
-            <p className="text-muted-foreground leading-relaxed">
+            <p>
               Podemos atualizar esta Política de Privacidade periodicamente.
               Notificaremos sobre mudanças significativas através da plataforma
               ou por email. Recomendamos que você revise esta política
@@ -361,13 +343,13 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">13. Contato e DPO</h2>
-            <div className="space-y-4 text-muted-foreground">
+            <h2>13. Contato e DPO</h2>
+            <div>
               <p>
                 Para exercer seus direitos ou esclarecer dúvidas sobre esta
                 Política de Privacidade, entre em contato conosco:
               </p>
-              <div className="bg-muted/50 p-6 rounded-lg">
+              <div>
                 <p>
                   <strong>Email:</strong> privacidade@docera.com.br
                 </p>
@@ -388,8 +370,6 @@ export default function PrivacyPage() {
               </p>
             </div>
           </section>
-        </div>
-      </div>
-    </div>
+    </TextPage>
   );
 }

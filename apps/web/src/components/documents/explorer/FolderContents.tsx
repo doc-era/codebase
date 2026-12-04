@@ -249,7 +249,7 @@ function ListRow({ node, index, actions, selected }: { node: TreeNode; index: Tr
 }
 
 const selectClass =
-  "h-8 rounded-de-sm border border-de-border-strong bg-de-surface px-2.5 text-[13px] font-medium text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring";
+  "de-select h-8 rounded-de-sm border border-de-border-strong bg-de-surface px-2.5 text-[13px] font-medium text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring";
 
 export function FolderContents({
   items,

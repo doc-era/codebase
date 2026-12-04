@@ -16,6 +16,9 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
+import { createOrganizationDepartment } from '../../../../../../tests/factories/organizationDepartment.factory';
+import { createDocumentDepartment } from '../../../../../../tests/factories/documentDepartment.factory';
+import { generateUniqueDepartmentName } from '../../../../../../tests/helpers/organization';
 import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
 import { EventsModule } from '../../../../events/events.module';
 
@@ -140,6 +143,7 @@ describe('ListSignatureRequestsUseCase', () => {
 
       const params = {
         organizationId: organization.id,
+        userId: requester.id,
         limit: 10,
         offset: 0,
       };
@@ -211,6 +215,7 @@ describe('ListSignatureRequestsUseCase', () => {
 
       const params = {
         organizationId: organization.id,
+        userId: requester.id,
         status: SignatureRequestStatus.PENDING,
         limit: 10,
         offset: 0,
@@ -298,6 +303,7 @@ describe('ListSignatureRequestsUseCase', () => {
 
       const params = {
         organizationId: organization.id,
+        userId: requester.id,
         documentId: document1.id,
         limit: 10,
         offset: 0,
@@ -362,6 +368,7 @@ describe('ListSignatureRequestsUseCase', () => {
 
       const params = {
         organizationId: organization.id,
+        userId: requester.id,
         limit: 2,
         offset: 0,
       };
@@ -370,6 +377,56 @@ describe('ListSignatureRequestsUseCase', () => {
 
       expect(result.data.length).toBeLessThanOrEqual(2);
       expect(result.total).toBeGreaterThanOrEqual(5);
+    });
+  });
+
+  describe('Visibility', () => {
+    it('hides requests for documents the user cannot see, unless they sent or sign them', async () => {
+      const organization = await createOrganization({ data: { name: generateUniqueOrgName() } });
+      const requester = await createUser({ data: { email: generateUniqueEmail('requester') } });
+      const signer = await createUser({ data: { email: generateUniqueEmail('signer') } });
+      const outsider = await createUser({ data: { email: generateUniqueEmail('outsider') } });
+      for (const u of [requester, signer, outsider]) {
+        await createOrganizationMember({ data: { organizationId: organization.id, userId: u.id } });
+      }
+      const finance = await createOrganizationDepartment({
+        organization,
+        data: { name: generateUniqueDepartmentName() },
+      });
+      const storageFile = await createStorageFile({ data: { originalFilename: 'folha.pdf' } });
+      const document = await createDocument({
+        data: { organizationId: organization.id, name: 'Folha', createdByUserId: requester.id },
+      });
+      await createDocumentDepartment({ data: { documentId: document.id, departmentId: finance.id } });
+      const version = await createDocumentVersion({
+        data: { documentId: document.id, versionNumber: 1, storageFileId: storageFile.id, uploadedByUserId: requester.id },
+      });
+      const request = await signatureRequestModel.create({
+        organizationId: organization.id,
+        documentId: document.id,
+        documentVersionId: version.id,
+        requestedByUserId: requester.id,
+        status: SignatureRequestStatus.PENDING,
+        flowType: SignatureFlowType.PARALLEL,
+      });
+      await signerModel.create({
+        signatureRequestId: request.id,
+        userId: signer.id,
+        email: signer.email,
+        name: 'Signer',
+        isExternal: false,
+        order: 0,
+        status: SignerStatus.PENDING,
+        accessToken: `vis-${request.id}`,
+        tokenExpiresAt: new Date(Date.now() + 86400000),
+      });
+
+      const as = (userId: string) =>
+        listSignatureRequestsUseCase.execute({ organizationId: organization.id, userId });
+
+      expect((await as(outsider.id)).total).toBe(0);
+      expect((await as(requester.id)).data.map((r) => r.id)).toEqual([request.id]);
+      expect((await as(signer.id)).data.map((r) => r.id)).toEqual([request.id]);
     });
   });
 });
