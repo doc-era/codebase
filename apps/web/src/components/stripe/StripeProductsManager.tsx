@@ -128,11 +128,15 @@ export const StripeProductsManager = ({ orgId }: Props) => {
           const isLoading = loadingProductId === product.id;
 
           return (
-            <Card key={product.id} className="relative justify-between">
+            <Card
+              key={product.id}
+              padding="none"
+              className="relative gap-4 py-6"
+            >
               <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <CardTitle className="text-xl">{product.name}</CardTitle>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <CardTitle className="text-xl leading-tight">{product.name}</CardTitle>
                     {product.stripePrice && (
                       <div className="mt-2">
                         {product.storageMeteredPrice?.tiers &&
@@ -166,7 +170,7 @@ export const StripeProductsManager = ({ orgId }: Props) => {
                   )}
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex flex-1 flex-col">
                 <p className="text-sm text-muted-foreground mb-4">
                   {product.description}
                 </p>
@@ -233,7 +237,7 @@ export const StripeProductsManager = ({ orgId }: Props) => {
                     !hasBillingManage
                   }
                   variant={isActive ? "outline" : "default"}
-                  className="w-full"
+                  className="mt-auto w-full"
                 >
                   {isLoading ? (
                     <>

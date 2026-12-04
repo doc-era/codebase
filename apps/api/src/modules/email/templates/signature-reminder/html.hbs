@@ -1,4 +1,4 @@
-<h1>⏰ Lembrete: Documento pendente de assinatura</h1>
+<h1>Lembrete: Documento pendente de assinatura</h1>
 
 <p>Olá <strong>{{signerName}}</strong>,</p>
 
@@ -16,7 +16,7 @@
 {{#if message}}
   <div class='info-box'>
     <p><strong>Mensagem do solicitante:</strong></p>
-    <p style='margin-top: 8px; font-style: italic;'>{{message}}</p>
+    <p class='quote'>{{message}}</p>
   </div>
 {{/if}}
 
@@ -28,9 +28,9 @@
 
 <div class='divider'></div>
 
-<div class='info-box' style='background-color: #f0f9ff; border-color: #0ea5e9;'>
-  <p><strong>🔒 Processo Seguro de Assinatura:</strong></p>
-  <ol style='margin: 8px 0 0 0; padding-left: 20px;'>
+<div class='info-box callout-info'>
+  <p><strong>Processo Seguro de Assinatura:</strong></p>
+  <ol>
     <li>Ao clicar no link, você será levado para uma página segura</li>
     <li>Solicite um código de acesso que será enviado para este email</li>
     <li>Insira o código para visualizar o documento</li>
@@ -42,12 +42,11 @@
 
 <div class='info-box'>
   <p><strong>Link alternativo:</strong></p>
-  <p style='margin-top: 8px; word-break: break-all; font-size: 13px;'>
+  <p class='link-alt'>
     {{{signLink}}}
   </p>
 </div>
 
-<p style='color: #8b8b8b; font-size: 14px; margin-top: 32px;'>
+<p class='muted'>
   Este é um lembrete automático. Você receberá um novo lembrete diariamente até que o documento seja assinado ou a solicitação seja cancelada.
 </p>
-
