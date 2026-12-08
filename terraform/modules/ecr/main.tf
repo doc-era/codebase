@@ -27,8 +27,10 @@ locals {
 resource "aws_ecr_repository" "repositories" {
   for_each = toset(local.repositories)
 
-  name                 = each.value
-  image_tag_mutability = "MUTABLE"
+  name = each.value
+  # CI pushes a unique hml-<commit sha> tag and never reuses one (no "latest"),
+  # so a tag always points at the image it was first pushed with.
+  image_tag_mutability = "IMMUTABLE"
 
   image_scanning_configuration {
     scan_on_push = true
