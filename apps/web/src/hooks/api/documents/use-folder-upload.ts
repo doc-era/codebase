@@ -14,8 +14,12 @@ import { useCreateDocumentMutation } from "./use-create-document.mutation";
 import {
   generateUniqueName,
   getFolderIdFromPath,
+  getUploadErrorMessage,
+  runWithConcurrency,
 } from "@/utils/folder-upload-helpers";
 import { buildFolderTreeQueryKey } from "./use-folder-tree.query";
+
+const CONCURRENT_UPLOADS = 3;
 
 interface UseFolderUploadParams {
   organizationId: string;
@@ -136,248 +140,6 @@ export function useFolderUpload({
   );
 
   /**
-   * Create folders sequentially
-   */
-  const _createFolders = useCallback(
-    async (folders: FolderItem[]) => {
-      const updatedFolders = [...folders];
-
-      for (let i = 0; i < updatedFolders.length; i++) {
-        if (cancelledRef.current) break;
-
-        const folder = updatedFolders[i];
-        folder.status = "uploading";
-
-        setState((prev) => ({
-          ...prev,
-          folders: [...updatedFolders],
-        }));
-
-        try {
-          // Get parent folder ID
-          const parentId = folder.parentPath
-            ? folderIdMapRef.current.get(folder.parentPath)
-            : parentFolderId;
-
-          // Get existing names in parent folder
-          const existingNames = await getExistingNames(parentId);
-
-          // Generate unique name
-          const uniqueName = generateUniqueName(
-            folder.name,
-            existingNames.folders
-          );
-
-          // Create folder
-          const result = await createFolderMutation.mutateAsync({
-            name: uniqueName,
-            description: undefined,
-            parentFolderId: parentId,
-            departmentIds,
-          });
-
-          // Store folder ID mapping
-          folderIdMapRef.current.set(folder.path, result.id);
-
-          // Update folder status
-          folder.status = "success";
-          folder.folderId = result.id;
-
-          const newProgress = {
-            ...state.progress,
-            completedFolders: i + 1,
-          };
-
-          setState((prev) => ({
-            ...prev,
-            folders: [...updatedFolders],
-            progress: newProgress,
-          }));
-
-          onProgress?.(newProgress);
-        } catch (error) {
-          folder.status = "error";
-          const err = error as {
-            response?: { data?: { message?: string } };
-            message?: string;
-          };
-          const errorMessage =
-            err.response?.data?.message || err.message || "Erro ao criar pasta";
-          folder.error = errorMessage;
-
-          errorsRef.current.push({
-            item: `Pasta: ${folder.name}`,
-            error: errorMessage,
-          });
-
-          setState((prev) => ({
-            ...prev,
-            folders: [...updatedFolders],
-          }));
-        }
-      }
-
-      return updatedFolders;
-    },
-    [
-      createFolderMutation,
-      departmentIds,
-      getExistingNames,
-      onProgress,
-      parentFolderId,
-      state.progress,
-    ]
-  );
-
-  /**
-   * Upload a single file
-   */
-  const uploadSingleFile = useCallback(
-    async (fileItem: FileItem, index: number, allFiles: FileItem[]) => {
-      if (cancelledRef.current) return;
-
-      fileItem.status = "uploading";
-      fileItem.progress = 0;
-
-      const updatedFiles = [...allFiles];
-      updatedFiles[index] = { ...fileItem };
-
-      setState((prev) => ({
-        ...prev,
-        files: updatedFiles,
-        progress: {
-          ...prev.progress,
-          currentFile: fileItem.name,
-        },
-      }));
-
-      try {
-        // Get folder ID for this file
-        const folderId = getFolderIdFromPath(
-          fileItem.folderPath,
-          folderIdMapRef.current,
-          parentFolderId
-        );
-
-        // Get existing document names
-        const existingNames = await getExistingNames(folderId);
-
-        // Generate unique document name
-        const nameWithoutExt = fileItem.name.replace(/\.[^/.]+$/, "");
-        const uniqueName = generateUniqueName(
-          nameWithoutExt,
-          existingNames.documents
-        );
-
-        // Upload file to storage
-        const uploadResult = await uploadFileMutation.mutateAsync(
-          fileItem.file
-        );
-
-        // Create document
-        const document = await createDocumentMutation.mutateAsync({
-          name: uniqueName,
-          description: undefined,
-          folderId,
-          departmentIds,
-          storageFileId: uploadResult.id,
-        });
-
-        fileItem.status = "success";
-        fileItem.documentId = document.id;
-        fileItem.progress = 100;
-
-        return true;
-      } catch (error) {
-        fileItem.status = "error";
-        const err = error as {
-          response?: { data?: { message?: string } };
-          message?: string;
-        };
-        const errorMessage =
-          err.response?.data?.message || err.message || "Erro ao fazer upload";
-        fileItem.error = errorMessage;
-
-        errorsRef.current.push({
-          item: `Arquivo: ${fileItem.name}`,
-          error: errorMessage,
-        });
-
-        return false;
-      }
-    },
-    [
-      createDocumentMutation,
-      departmentIds,
-      getExistingNames,
-      parentFolderId,
-      uploadFileMutation,
-    ]
-  );
-
-  /**
-   * Upload files in parallel with controlled concurrency
-   */
-  const _uploadFiles = useCallback(
-    async (files: FileItem[]) => {
-      const CONCURRENT_UPLOADS = 3;
-      const updatedFiles = [...files];
-      let completedCount = 0;
-      let failedCount = 0;
-
-      // Create queue
-      const queue = files.map((_, index) => index);
-      const inProgress = new Set<Promise<void>>();
-
-      while (queue.length > 0 || inProgress.size > 0) {
-        if (cancelledRef.current) break;
-
-        // Start new uploads up to concurrency limit
-        while (inProgress.size < CONCURRENT_UPLOADS && queue.length > 0) {
-          const index = queue.shift()!;
-          const fileItem = updatedFiles[index];
-
-          const promise = uploadSingleFile(fileItem, index, updatedFiles).then(
-            (success) => {
-              if (success) {
-                completedCount++;
-              } else {
-                failedCount++;
-              }
-
-              const newProgress = {
-                ...state.progress,
-                completedFiles: completedCount,
-                failedFiles: failedCount,
-              };
-
-              setState((prev) => ({
-                ...prev,
-                files: [...updatedFiles],
-                progress: newProgress,
-              }));
-
-              onProgress?.(newProgress);
-
-              inProgress.delete(promise);
-            }
-          );
-
-          inProgress.add(promise);
-        }
-
-        // Wait for at least one to complete
-        if (inProgress.size > 0) {
-          await Promise.race(inProgress);
-        }
-      }
-
-      return updatedFiles;
-    },
-    [onProgress, state.progress, uploadSingleFile]
-  );
-
-  /**
    * Start the upload process
    */
   const startUpload = useCallback(
@@ -407,54 +169,200 @@ export function useFolderUpload({
         isCancelled: false,
       });
 
+      /**
+       * Create a folder under `parentId`, renaming it if the name is taken
+       */
+      const createUniqueFolder = async (name: string, parentId?: string) => {
+        const existingNames = await getExistingNames(parentId);
+        return createFolderMutation.mutateAsync({
+          name: generateUniqueName(name, existingNames.folders),
+          description: undefined,
+          parentFolderId: parentId,
+          departmentIds,
+        });
+      };
+
+      /**
+       * Create subfolders sequentially (parents always come before children)
+       */
+      const createSubfolders = async (
+        foldersToCreate: FolderItem[],
+        rootFolderId: string | undefined
+      ) => {
+        const updatedFolders = [...foldersToCreate];
+        let completedCount = 1; // Start at 1 because root folder is already created
+
+        for (const folder of updatedFolders) {
+          if (cancelledRef.current) break;
+
+          folder.status = "uploading";
+          setState((prev) => ({ ...prev, folders: [...updatedFolders] }));
+
+          try {
+            // Top-level folders go into the root folder we just created
+            const parentId = folder.parentPath
+              ? folderIdMapRef.current.get(folder.parentPath)
+              : rootFolderId;
+
+            const result = await createUniqueFolder(folder.name, parentId);
+
+            folderIdMapRef.current.set(folder.path, result.id);
+            folder.status = "success";
+            folder.folderId = result.id;
+
+            completedCount++;
+            const newProgress = {
+              ...state.progress,
+              completedFolders: completedCount,
+            };
+
+            setState((prev) => ({
+              ...prev,
+              folders: [...updatedFolders],
+              progress: newProgress,
+            }));
+
+            onProgress?.(newProgress);
+          } catch (error) {
+            const errorMessage = getUploadErrorMessage(
+              error,
+              "Erro ao criar pasta"
+            );
+            folder.status = "error";
+            folder.error = errorMessage;
+            errorsRef.current.push({
+              item: `Pasta: ${folder.name}`,
+              error: errorMessage,
+            });
+
+            setState((prev) => ({ ...prev, folders: [...updatedFolders] }));
+          }
+        }
+
+        return updatedFolders;
+      };
+
+      /**
+       * Upload one file to storage and create its document record
+       */
+      const uploadFileItem = async (
+        fileItem: FileItem,
+        rootFolderId: string | undefined
+      ) => {
+        const folderId = getFolderIdFromPath(
+          fileItem.folderPath,
+          folderIdMapRef.current,
+          rootFolderId
+        );
+
+        const existingNames = await getExistingNames(folderId);
+        const nameWithoutExt = fileItem.name.replace(/\.[^/.]+$/, "");
+        const uniqueName = generateUniqueName(
+          nameWithoutExt,
+          existingNames.documents
+        );
+
+        const uploadResult = await uploadFileMutation.mutateAsync(
+          fileItem.file
+        );
+
+        return createDocumentMutation.mutateAsync({
+          name: uniqueName,
+          description: undefined,
+          folderId,
+          departmentIds,
+          storageFileId: uploadResult.id,
+        });
+      };
+
+      /**
+       * Upload files in parallel with controlled concurrency
+       */
+      const uploadFiles = async (
+        filesToUpload: FileItem[],
+        rootFolderId: string | undefined
+      ) => {
+        const updatedFiles = [...filesToUpload];
+        let completedCount = 0;
+        let failedCount = 0;
+
+        await runWithConcurrency(
+          updatedFiles.length,
+          CONCURRENT_UPLOADS,
+          () => cancelledRef.current,
+          async (index) => {
+            if (cancelledRef.current) return;
+
+            const fileItem = updatedFiles[index];
+            fileItem.status = "uploading";
+            fileItem.progress = 0;
+
+            setState((prev) => ({
+              ...prev,
+              files: [...updatedFiles],
+              progress: { ...prev.progress, currentFile: fileItem.name },
+            }));
+
+            try {
+              const document = await uploadFileItem(fileItem, rootFolderId);
+              fileItem.status = "success";
+              fileItem.documentId = document.id;
+              fileItem.progress = 100;
+              completedCount++;
+            } catch (error) {
+              const errorMessage = getUploadErrorMessage(
+                error,
+                "Erro ao fazer upload"
+              );
+              fileItem.status = "error";
+              fileItem.error = errorMessage;
+              errorsRef.current.push({
+                item: `Arquivo: ${fileItem.name}`,
+                error: errorMessage,
+              });
+              failedCount++;
+            }
+
+            const newProgress = {
+              ...state.progress,
+              completedFiles: completedCount,
+              failedFiles: failedCount,
+            };
+
+            setState((prev) => ({
+              ...prev,
+              files: [...updatedFiles],
+              progress: newProgress,
+            }));
+
+            onProgress?.(newProgress);
+          }
+        );
+
+        return updatedFiles;
+      };
+
       try {
         // Step 1: Create root folder
-        let rootFolderId: string | undefined = parentFolderId;
+        let rootFolderId: string | undefined;
 
         try {
-          // Get existing names in parent folder
-          const existingNames = await getExistingNames(parentFolderId);
-
-          // Generate unique name for root folder
-          const uniqueRootName = generateUniqueName(
+          const rootFolder = await createUniqueFolder(
             rootFolderName,
-            existingNames.folders
+            parentFolderId
           );
-
-          // Create root folder
-          const rootFolder = await createFolderMutation.mutateAsync({
-            name: uniqueRootName,
-            description: undefined,
-            parentFolderId: parentFolderId,
-            departmentIds,
-          });
-
           rootFolderId = rootFolder.id;
 
-          // Update progress
           setState((prev) => ({
             ...prev,
-            progress: {
-              ...prev.progress,
-              completedFolders: 1,
-            },
+            progress: { ...prev.progress, completedFolders: 1 },
           }));
 
-          onProgress?.({
-            ...initialProgress,
-            completedFolders: 1,
-          });
+          onProgress?.({ ...initialProgress, completedFolders: 1 });
         } catch (error) {
-          const err = error as {
-            response?: { data?: { message?: string } };
-            message?: string;
-          };
           errorsRef.current.push({
             item: `Pasta raiz: ${rootFolderName}`,
-            error:
-              err.response?.data?.message ||
-              err.message ||
-              "Erro ao criar pasta raiz",
+            error: getUploadErrorMessage(error, "Erro ao criar pasta raiz"),
           });
           throw new Error("Falha ao criar pasta raiz");
         }
@@ -463,255 +371,21 @@ export function useFolderUpload({
           throw new Error("Upload cancelado pelo usuário");
         }
 
-        // Step 2: Create subfolders sequentially (using rootFolderId as parent)
-        // Update folder items to use root folder as parent for top-level items
-        const updatedFolders = folders.map((folder) => ({
-          ...folder,
-          // If folder has no parent, it should be placed in the root folder
-          parentPath: folder.parentPath === null ? null : folder.parentPath,
-        }));
-
-        // Temporarily override parentFolderId for createFolders
-        const tempCreateFolders = async (foldersToCreate: FolderItem[]) => {
-          const updatedFolders = [...foldersToCreate];
-          let completedCount = 1; // Start at 1 because root folder is already created
-
-          for (let i = 0; i < updatedFolders.length; i++) {
-            if (cancelledRef.current) break;
-
-            const folder = updatedFolders[i];
-            folder.status = "uploading";
-
-            setState((prev) => ({
-              ...prev,
-              folders: [...updatedFolders],
-            }));
-
-            try {
-              // Get parent folder ID
-              // If folder has no parentPath, use the root folder we just created
-              const parentId = folder.parentPath
-                ? folderIdMapRef.current.get(folder.parentPath)
-                : rootFolderId;
-
-              // Get existing names in parent folder
-              const existingNames = await getExistingNames(parentId);
-
-              // Generate unique name
-              const uniqueName = generateUniqueName(
-                folder.name,
-                existingNames.folders
-              );
-
-              // Create folder
-              const result = await createFolderMutation.mutateAsync({
-                name: uniqueName,
-                description: undefined,
-                parentFolderId: parentId,
-                departmentIds,
-              });
-
-              // Store folder ID mapping
-              folderIdMapRef.current.set(folder.path, result.id);
-
-              // Update folder status
-              folder.status = "success";
-              folder.folderId = result.id;
-
-              completedCount++;
-              const newProgress = {
-                ...state.progress,
-                completedFolders: completedCount,
-              };
-
-              setState((prev) => ({
-                ...prev,
-                folders: [...updatedFolders],
-                progress: newProgress,
-              }));
-
-              onProgress?.(newProgress);
-            } catch (error) {
-              folder.status = "error";
-              const err = error as {
-                response?: { data?: { message?: string } };
-                message?: string;
-              };
-              const errorMessage =
-                err.response?.data?.message ||
-                err.message ||
-                "Erro ao criar pasta";
-              folder.error = errorMessage;
-
-              errorsRef.current.push({
-                item: `Pasta: ${folder.name}`,
-                error: errorMessage,
-              });
-
-              setState((prev) => ({
-                ...prev,
-                folders: [...updatedFolders],
-              }));
-            }
-          }
-
-          return updatedFolders;
-        };
-
-        const createdFolders = await tempCreateFolders(updatedFolders);
+        // Step 2: Create subfolders sequentially inside the root folder
+        const createdFolders = await createSubfolders(
+          folders.map((folder) => ({ ...folder })),
+          rootFolderId
+        );
 
         if (cancelledRef.current) {
           throw new Error("Upload cancelado pelo usuário");
         }
 
-        // Step 3: Upload files in parallel (using rootFolderId for root-level files)
-        // Update file items to use root folder for files in the root
-        const updatedFiles = files.map((file) => {
-          // Check if file is in root (folderPath equals the root folder name)
-          const pathParts = file.folderPath.split("/");
-          if (pathParts.length === 1) {
-            // Root level file - update to use root folder
-            return {
-              ...file,
-              folderPath: file.folderPath, // Keep the original path for lookup
-            };
-          }
-          return file;
-        });
-
-        // Temporarily update uploadSingleFile to use rootFolderId
-        const tempUploadFiles = async (filesToUpload: FileItem[]) => {
-          const CONCURRENT_UPLOADS = 3;
-          const updatedFiles = [...filesToUpload];
-          let completedCount = 0;
-          let failedCount = 0;
-
-          // Create queue
-          const queue = filesToUpload.map((_, index) => index);
-          const inProgress = new Set<Promise<void>>();
-
-          while (queue.length > 0 || inProgress.size > 0) {
-            if (cancelledRef.current) break;
-
-            // Start new uploads up to concurrency limit
-            while (inProgress.size < CONCURRENT_UPLOADS && queue.length > 0) {
-              const index = queue.shift()!;
-              const fileItem = updatedFiles[index];
-
-              const uploadTask = (async () => {
-                if (cancelledRef.current) return;
-
-                fileItem.status = "uploading";
-                fileItem.progress = 0;
-
-                setState((prev) => ({
-                  ...prev,
-                  files: [...updatedFiles],
-                  progress: {
-                    ...prev.progress,
-                    currentFile: fileItem.name,
-                  },
-                }));
-
-                try {
-                  // Get folder ID for this file
-                  // If file is in root folder, use rootFolderId
-                  const pathParts = fileItem.folderPath.split("/");
-                  let folderId: string | undefined;
-
-                  if (pathParts.length === 1) {
-                    // Root level file
-                    folderId = rootFolderId;
-                  } else {
-                    // Nested file - get from map
-                    folderId = getFolderIdFromPath(
-                      fileItem.folderPath,
-                      folderIdMapRef.current,
-                      rootFolderId
-                    );
-                  }
-
-                  // Get existing document names
-                  const existingNames = await getExistingNames(folderId);
-
-                  // Generate unique document name
-                  const nameWithoutExt = fileItem.name.replace(/\.[^/.]+$/, "");
-                  const uniqueName = generateUniqueName(
-                    nameWithoutExt,
-                    existingNames.documents
-                  );
-
-                  // Upload file to storage
-                  const uploadResult = await uploadFileMutation.mutateAsync(
-                    fileItem.file
-                  );
-
-                  // Create document
-                  const document = await createDocumentMutation.mutateAsync({
-                    name: uniqueName,
-                    description: undefined,
-                    folderId,
-                    departmentIds,
-                    storageFileId: uploadResult.id,
-                  });
-
-                  fileItem.status = "success";
-                  fileItem.documentId = document.id;
-                  fileItem.progress = 100;
-
-                  completedCount++;
-                } catch (error) {
-                  fileItem.status = "error";
-                  const err = error as {
-                    response?: { data?: { message?: string } };
-                    message?: string;
-                  };
-                  const errorMessage =
-                    err.response?.data?.message ||
-                    err.message ||
-                    "Erro ao fazer upload";
-                  fileItem.error = errorMessage;
-
-                  errorsRef.current.push({
-                    item: `Arquivo: ${fileItem.name}`,
-                    error: errorMessage,
-                  });
-
-                  failedCount++;
-                }
-
-                const newProgress = {
-                  ...state.progress,
-                  completedFiles: completedCount,
-                  failedFiles: failedCount,
-                };
-
-                setState((prev) => ({
-                  ...prev,
-                  files: [...updatedFiles],
-                  progress: newProgress,
-                }));
-
-                onProgress?.(newProgress);
-              })();
-
-              inProgress.add(uploadTask);
-
-              uploadTask.finally(() => {
-                inProgress.delete(uploadTask);
-              });
-            }
-
-            // Wait for at least one to complete
-            if (inProgress.size > 0) {
-              await Promise.race(inProgress);
-            }
-          }
-
-          return updatedFiles;
-        };
-
-        const uploadedFiles = await tempUploadFiles(updatedFiles);
+        // Step 3: Upload files in parallel (root-level files go into the root folder)
+        const uploadedFiles = await uploadFiles(
+          files.map((file) => ({ ...file })),
+          rootFolderId
+        );
 
         // Generate result
         const result: UploadResult = {
