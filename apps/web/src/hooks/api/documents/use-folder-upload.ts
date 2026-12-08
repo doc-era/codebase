@@ -169,6 +169,21 @@ export function useFolderUpload({
         isCancelled: false,
       });
 
+      // Progress of this run; merged into state so totals are never lost
+      let progress = initialProgress;
+      const reportProgress = (
+        patch: Partial<UploadProgress>,
+        extra?: Partial<Pick<UploadState, "folders" | "files">>
+      ) => {
+        progress = { ...progress, ...patch };
+        setState((prev) => ({
+          ...prev,
+          ...extra,
+          progress: { ...prev.progress, ...patch },
+        }));
+        onProgress?.(progress);
+      };
+
       /**
        * Create a folder under `parentId`, renaming it if the name is taken
        */
@@ -211,18 +226,10 @@ export function useFolderUpload({
             folder.folderId = result.id;
 
             completedCount++;
-            const newProgress = {
-              ...state.progress,
-              completedFolders: completedCount,
-            };
-
-            setState((prev) => ({
-              ...prev,
-              folders: [...updatedFolders],
-              progress: newProgress,
-            }));
-
-            onProgress?.(newProgress);
+            reportProgress(
+              { completedFolders: completedCount },
+              { folders: [...updatedFolders] }
+            );
           } catch (error) {
             const errorMessage = getUploadErrorMessage(
               error,
@@ -323,19 +330,10 @@ export function useFolderUpload({
               failedCount++;
             }
 
-            const newProgress = {
-              ...state.progress,
-              completedFiles: completedCount,
-              failedFiles: failedCount,
-            };
-
-            setState((prev) => ({
-              ...prev,
-              files: [...updatedFiles],
-              progress: newProgress,
-            }));
-
-            onProgress?.(newProgress);
+            reportProgress(
+              { completedFiles: completedCount, failedFiles: failedCount },
+              { files: [...updatedFiles] }
+            );
           }
         );
 
@@ -353,12 +351,7 @@ export function useFolderUpload({
           );
           rootFolderId = rootFolder.id;
 
-          setState((prev) => ({
-            ...prev,
-            progress: { ...prev.progress, completedFolders: 1 },
-          }));
-
-          onProgress?.({ ...initialProgress, completedFolders: 1 });
+          reportProgress({ completedFolders: 1 });
         } catch (error) {
           errorsRef.current.push({
             item: `Pasta raiz: ${rootFolderName}`,
@@ -465,7 +458,6 @@ export function useFolderUpload({
       organizationId,
       parentFolderId,
       queryClient,
-      state.progress,
     ]
   );
 
