@@ -5,14 +5,12 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
-  Request,
-  NotFoundException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { InjectModel } from '@nestjs/sequelize';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
 import { WorkflowsProductGuard } from '../../../../guards/workflows-product.guard';
+import { CurrentMember } from '../../../../decorators/current-member.decorator';
 import { CancelApprovalWorkflowUseCase } from '../../useCases/workflows/cancel-approval-workflow.useCase';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 
@@ -23,8 +21,6 @@ import OrganizationMember from '../../../../../../database/models/organization-m
 export class CancelWorkflowController {
   constructor(
     private readonly cancelApprovalWorkflowUseCase: CancelApprovalWorkflowUseCase,
-    @InjectModel(OrganizationMember)
-    private readonly organizationMemberModel: typeof OrganizationMember,
   ) {}
 
   @Post(':workflowId/cancel')
@@ -37,26 +33,15 @@ export class CancelWorkflowController {
   async handle(
     @Param('orgId') organizationId: string,
     @Param('workflowId') workflowId: string,
-    @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
-    const member = await this.organizationMemberModel.findOne({
-      where: {
-        userId: req.user.id,
-        organizationId,
-      },
-    });
-
-    if (!member) {
-      throw new NotFoundException('Membro da organização não encontrado');
-    }
-
-    // Check if user has workflows.delete permission
-    // This will be handled by the use case logic
+    // Only the member who initiated the workflow may cancel it; the use case
+    // enforces this (hasWorkflowsManagePermission is not granted here).
     return this.cancelApprovalWorkflowUseCase.execute({
       workflowId,
       organizationId,
       memberId: member.id,
-      hasWorkflowsManagePermission: false, // Will be validated in use case based on who initiated
+      hasWorkflowsManagePermission: false,
     });
   }
 }

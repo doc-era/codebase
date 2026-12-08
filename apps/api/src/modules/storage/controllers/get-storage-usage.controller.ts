@@ -13,6 +13,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { OrganizationPermissionsGuard } from '../../organizations/guards/organization-permissions.guard';
 import { CalculateStorageUseCase } from '../useCases/calculate-storage.useCase';
 
 @ApiTags('Organizations - Storage')
@@ -24,7 +25,7 @@ export class GetStorageUsageController {
 
   @Get('usage')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Obter uso de armazenamento da organização',
