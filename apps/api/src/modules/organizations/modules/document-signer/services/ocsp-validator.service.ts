@@ -4,6 +4,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import * as forge from 'node-forge';
 import { OcspValidationResult, OcspStatus } from '../types/revocation.types';
+import { getOcspUrls } from './certificate-urls';
 
 /**
  * Service for validating certificates using OCSP (Online Certificate Status Protocol)
@@ -139,30 +140,7 @@ export class OcspValidatorService {
    * Extract OCSP URL from certificate AIA (Authority Information Access) extension
    */
   private extractOcspUrl(cert: forge.pki.Certificate): string | null {
-    try {
-      const aiaExtension = cert.extensions.find(
-        (ext) => ext.name === 'authorityInfoAccess',
-      );
-
-      if (!aiaExtension || !aiaExtension.value) {
-        return null;
-      }
-
-      // Parse AIA extension for OCSP URL
-      // The value format varies, but OCSP URLs typically start with http://
-      const aiaValue = aiaExtension.value as string;
-
-      // Look for OCSP URL pattern
-      const ocspMatch = aiaValue.match(/http:\/\/[^\s]+ocsp[^\s]*/i);
-      if (ocspMatch) {
-        return ocspMatch[0];
-      }
-
-      return null;
-    } catch (error) {
-      this.logger.error('Failed to extract OCSP URL', error);
-      return null;
-    }
+    return getOcspUrls(cert)[0] ?? null;
   }
 
   /**

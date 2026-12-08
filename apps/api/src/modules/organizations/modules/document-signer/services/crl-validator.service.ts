@@ -8,6 +8,7 @@ import {
   RevocationReason,
 } from '../types/revocation.types';
 import { CrlCacheService } from './crl-cache.service';
+import { getCrlUrls } from './certificate-urls';
 
 /**
  * Service for validating certificates using CRL (Certificate Revocation List)
@@ -96,29 +97,7 @@ export class CrlValidatorService {
    * Extract CRL URLs from certificate CDP (CRL Distribution Points) extension
    */
   private extractCrlUrls(cert: forge.pki.Certificate): string[] {
-    try {
-      const cdpExtension = cert.extensions.find(
-        (ext) => ext.name === 'cRLDistributionPoints',
-      );
-
-      if (!cdpExtension || !cdpExtension.value) {
-        return [];
-      }
-
-      const urls: string[] = [];
-      const cdpValue = cdpExtension.value as string;
-
-      // Extract HTTP URLs from CDP extension
-      const urlMatches = cdpValue.match(/http:\/\/[^\s,]+\.crl/gi);
-      if (urlMatches) {
-        urls.push(...urlMatches);
-      }
-
-      return urls;
-    } catch (error) {
-      this.logger.error('Failed to extract CRL URLs', error);
-      return [];
-    }
+    return getCrlUrls(cert);
   }
 
   /**

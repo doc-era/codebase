@@ -8,6 +8,7 @@ import {
   OcspStatus,
   RevocationCheckConfig,
 } from '../types/revocation.types';
+import { getCrlUrls, getOcspUrls } from './certificate-urls';
 
 /**
  * Orchestrator service for certificate revocation checking
@@ -280,33 +281,8 @@ export class CertificateRevocationCheckerService {
 
       const cert = certBag.cert;
 
-      // Extract OCSP URLs
-      const ocspUrls: string[] = [];
-      const aiaExtension = cert.extensions.find(
-        (ext) => ext.name === 'authorityInfoAccess',
-      );
-      if (aiaExtension && aiaExtension.value) {
-        const matches = (aiaExtension.value as string).match(
-          /http:\/\/[^\s]+ocsp[^\s]*/gi,
-        );
-        if (matches) {
-          ocspUrls.push(...matches);
-        }
-      }
-
-      // Extract CRL URLs
-      const crlUrls: string[] = [];
-      const cdpExtension = cert.extensions.find(
-        (ext) => ext.name === 'cRLDistributionPoints',
-      );
-      if (cdpExtension && cdpExtension.value) {
-        const matches = (cdpExtension.value as string).match(
-          /http:\/\/[^\s,]+\.crl/gi,
-        );
-        if (matches) {
-          crlUrls.push(...matches);
-        }
-      }
+      const ocspUrls = getOcspUrls(cert);
+      const crlUrls = getCrlUrls(cert);
 
       return {
         serialNumber: cert.serialNumber,
