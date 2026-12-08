@@ -4,6 +4,7 @@ import { CheckProductActiveUseCase } from '../../../products/useCases/check-prod
 import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 import { SearchDocumentsUseCase } from './search-documents.useCase';
 import { Sequelize } from 'sequelize-typescript';
+import { QueryTypes } from 'sequelize';
 import DocumentContent from '../../../../../../database/models/document-content.model';
 import DocumentDepartment from '../../../../../../database/models/document-department.model';
 import OrganizationMemberDepartment from '../../../../../../database/models/organization-member-department.model';
@@ -814,6 +815,180 @@ describe('SearchDocumentsUseCase', () => {
       // Full-text search with whitespace-only query doesn't match anything
       expect(result.documents).toHaveLength(0);
       expect(result.pagination.total).toBe(0);
+    });
+  });
+
+  describe('Department filter (departmentIds)', () => {
+    const setup = async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('dept-filter') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const [legal, finance, hr] = await Promise.all(
+        ['Jurídico', 'Financeiro', 'RH'].map((name) =>
+          createOrganizationDepartment({
+            data: { name: `${name} ${randomUUID().slice(0, 8)}` },
+            organizationId: organization.id,
+          }),
+        ),
+      );
+      // The user belongs to Jurídico and Financeiro, not RH.
+      await OrganizationMemberDepartment.bulkCreate([
+        { organizationMemberId: member.id, departmentId: legal.id },
+        { organizationMemberId: member.id, departmentId: finance.id },
+      ]);
+
+      const doc = (name: string, resolvedDepartmentIds: string[]) =>
+        createDocument({
+          data: {
+            organizationId: organization.id,
+            name,
+            createdByUserId: user.id,
+            resolvedDepartmentIds,
+          },
+        });
+      const [legalDoc, financeDoc, hrDoc, orgWideDoc] = await Promise.all([
+        doc('Contrato jurídico', [legal.id]),
+        doc('Contrato financeiro', [finance.id]),
+        doc('Contrato RH', [hr.id]),
+        doc('Contrato geral', []),
+      ]);
+
+      return {
+        organization,
+        user,
+        legal,
+        finance,
+        hr,
+        legalDoc,
+        financeDoc,
+        hrDoc,
+        orgWideDoc,
+      };
+    };
+
+    const ids = (r: { documents: { id: string }[] }) =>
+      r.documents.map((d) => d.id).sort();
+
+    it('without a filter returns every document the user can access', async () => {
+      const s = await setup();
+      const result = await searchDocumentsUseCase.execute({
+        organizationId: s.organization.id,
+        userId: s.user.id,
+        query: 'Contrato',
+      });
+      expect(ids(result)).toEqual(
+        [s.legalDoc.id, s.financeDoc.id, s.orgWideDoc.id].sort(),
+      );
+    });
+
+    it('returns only documents restricted to the selected department', async () => {
+      const s = await setup();
+      const result = await searchDocumentsUseCase.execute({
+        organizationId: s.organization.id,
+        userId: s.user.id,
+        query: 'Contrato',
+        departmentIds: [s.legal.id],
+      });
+      expect(ids(result)).toEqual([s.legalDoc.id]);
+      expect(result.pagination.total).toBe(1);
+    });
+
+    it('matches any of several selected departments', async () => {
+      const s = await setup();
+      const result = await searchDocumentsUseCase.execute({
+        organizationId: s.organization.id,
+        userId: s.user.id,
+        query: 'Contrato',
+        departmentIds: [s.legal.id, s.finance.id],
+      });
+      expect(ids(result)).toEqual([s.legalDoc.id, s.financeDoc.id].sort());
+    });
+
+    it('never widens access: selecting a department the user is not in finds nothing', async () => {
+      const s = await setup();
+      const result = await searchDocumentsUseCase.execute({
+        organizationId: s.organization.id,
+        userId: s.user.id,
+        query: 'Contrato',
+        departmentIds: [s.hr.id],
+      });
+      expect(result.documents).toHaveLength(0);
+    });
+  });
+
+  describe('Query escaping', () => {
+    it('finds names containing a single quote', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('quote') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: "Contrato D'Ávila",
+          createdByUserId: user.id,
+        },
+      });
+
+      const result = await searchDocumentsUseCase.execute({
+        organizationId: organization.id,
+        userId: user.id,
+        query: "D'Ávila",
+      });
+
+      expect(result.documents.map((d) => d.id)).toContain(document.id);
+    });
+
+    it('treats SQL in the query as plain text', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('sqli') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Relatório anual',
+          createdByUserId: user.id,
+        },
+      });
+
+      for (const query of [
+        "x') OR 1=1 --",
+        "'); DROP TABLE documents; --",
+        "\\'; SELECT pg_sleep(1); --",
+      ]) {
+        const result = await searchDocumentsUseCase.execute({
+          organizationId: organization.id,
+          userId: user.id,
+          query,
+        });
+        expect(result.documents).toHaveLength(0);
+      }
+
+      const [{ count }] = await sequelize.query<{ count: string }>(
+        'SELECT count(*)::text AS count FROM documents WHERE organization_id = :id',
+        {
+          replacements: { id: organization.id },
+          type: QueryTypes.SELECT,
+        },
+      );
+      expect(Number(count)).toBe(1);
     });
   });
 });
