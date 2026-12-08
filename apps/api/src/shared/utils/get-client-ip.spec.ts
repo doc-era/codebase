@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Request } from 'express';
 import request from 'supertest';
-import { getClientIp } from './get-client-ip';
+import { getClientIp, unmapIpv4 } from './get-client-ip';
 
 @Controller('ip')
 class IpController {
@@ -52,5 +52,18 @@ describe('getClientIp', () => {
   it('falls back to the socket address without the header', async () => {
     const res = await request(app.getHttpServer()).get('/ip').expect(200);
     expect(res.body.ip).toMatch(/127\.0\.0\.1|::1/);
+  });
+});
+
+describe('unmapIpv4', () => {
+  it('turns an IPv4-mapped IPv6 address into plain IPv4', () => {
+    expect(unmapIpv4('::ffff:192.168.65.1')).toBe('192.168.65.1');
+    expect(unmapIpv4('::FFFF:10.0.0.1')).toBe('10.0.0.1');
+  });
+
+  it('leaves IPv4 and real IPv6 addresses alone', () => {
+    expect(unmapIpv4('203.0.113.7')).toBe('203.0.113.7');
+    expect(unmapIpv4('2001:db8::1')).toBe('2001:db8::1');
+    expect(unmapIpv4('::1')).toBe('::1');
   });
 });

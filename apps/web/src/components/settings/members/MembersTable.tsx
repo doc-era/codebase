@@ -438,8 +438,8 @@ export function MembersTable({ orgId }: MembersTableProps) {
         )}
       </div>
 
-      {/* Pagination */}
-      {pagination && pagination.total > 0 && (
+      {/* Pagination: only once there is more than the smallest page size (10) */}
+      {pagination && pagination.total > 10 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-sm text-muted-foreground">
             Mostrando {startIndex}-{endIndex} de {pagination.total} resultados

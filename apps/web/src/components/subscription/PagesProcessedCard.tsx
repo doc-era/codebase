@@ -6,6 +6,7 @@ import { PricingNote, PricingNotes, UsageMeter, UsagePanel } from "./UsagePanel"
 import { useAvailableProductsQuery } from "../../hooks/api/stripe/use-available-products.query";
 import { useMemo } from "react";
 import { PRODUCTS_ERROR_MESSAGE, useOrganizationProducts } from "../../hooks/use-product";
+import { formatBRL, formatInteger } from "@/lib/format";
 
 interface PagesProcessedCardProps {
   orgId: string;
@@ -122,7 +123,7 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
       }
     }
 
-    return totalCost.toFixed(2);
+    return totalCost;
   }, [isOverLimit, tiers, usedPages, pagesIncluded, overagePages]);
 
   const panel = { id: "pages-processed-title", title: "Páginas processadas" };
@@ -204,7 +205,7 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
         <Callout tone="danger">
           Você ultrapassou o limite de páginas em <strong>{overagePages.toLocaleString()} páginas</strong>.
           <br />
-          Custo estimado de excedente este período: <strong>R$ {estimatedCost}</strong>
+          Custo estimado de excedente este período: <strong>{formatBRL(estimatedCost)}</strong>
         </Callout>
       )}
 
@@ -216,17 +217,17 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
             .map((tier, index) => {
               const tierStart = index === 0 ? pagesIncluded : tiers[index - 1].up_to || 0;
               const tierEnd = tier.up_to;
-              const pricePerPage = (tier.value / 100).toFixed(2);
+              const pricePerPage = formatBRL(tier.value / 100);
 
               return (
                 <PricingNote key={index}>
-                  {tierStart + 1} a {tierEnd ? `${tierEnd.toLocaleString()} páginas` : "∞"}: R$ {pricePerPage}/página
+                  {formatInteger(tierStart + 1)} a {tierEnd ? `${formatInteger(tierEnd)} páginas` : "∞"}: {pricePerPage}/página
                 </PricingNote>
               );
             })
         ) : (
           <PricingNote>
-            Acima de {pagesIncluded.toLocaleString()} páginas: R$ {overagePricePerPage.toFixed(2)}/página
+            Acima de {pagesIncluded.toLocaleString()} páginas: {formatBRL(overagePricePerPage)}/página
           </PricingNote>
         )}
         <PricingNote className="mt-1">A cobrança é calculada ao final do período de faturamento</PricingNote>

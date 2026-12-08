@@ -139,7 +139,7 @@ function ByDepartment({
               </div>
               <Meter
                 value={(d.count / max) * 100}
-                label={`${d.departmentName}: ${d.count} documentos`}
+                label={`${d.departmentName}: ${d.count} ${d.count === 1 ? "documento" : "documentos"}`}
                 barClassName="bg-de-brand-ink"
               />
             </div>

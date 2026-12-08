@@ -7,7 +7,7 @@ import { X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Badge, PanelError, SkeletonLine } from "@/components/de";
 import { useAuditLogDetailsQuery } from "@/hooks/api/audit";
-import { ACTION_LABELS, RESOURCE_LABELS, SEVERITY, actorName, actorTag, describeAction, itemName, placeOf } from "./labels";
+import { ACTION_LABELS, RESOURCE_LABELS, SEVERITY, actorName, actorTag, describeAction, displayIp, itemName, placeOf } from "./labels";
 
 type AuditLogDetailsDialogProps = {
   organizationId: string;
@@ -107,7 +107,7 @@ export function AuditLogDetailsDialog({ organizationId, logId, open, onOpenChang
                 <h3 className={sectionTitle}>De onde</h3>
                 <dl className="m-0 grid grid-cols-[120px_1fr] gap-x-3 gap-y-2">
                   <Row label="Endereço IP">
-                    <span className="font-de-mono text-xs">{log.ipAddress ?? "Não registrado"}</span>
+                    <span className="font-de-mono text-xs">{displayIp(log.ipAddress) ?? "Não registrado"}</span>
                   </Row>
                   <Row label="Local">{placeOf(log.geolocation) ?? "Não registrado"}</Row>
                   <Row label="Navegador">

@@ -17,7 +17,7 @@ import { useAuditLogsQuery, useExportAuditLogsMutation } from "@/hooks/api/audit
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import type { AuditAction, AuditLog, AuditLogFilters, ResourceType } from "@/types/audit";
 import { AuditLogDetailsDialog } from "./AuditLogDetailsDialog";
-import { ACTION_LABELS, RESOURCE_LABELS, SEVERITY, actorName, actorTag, describeAction, initialsOf, placeOf } from "./labels";
+import { ACTION_LABELS, RESOURCE_LABELS, SEVERITY, actorName, actorTag, describeAction, displayIp, initialsOf, placeOf } from "./labels";
 
 const PAGE_SIZE = 25;
 
@@ -31,7 +31,7 @@ const PERIODS: { id: Period; label: string }[] = [
 ];
 
 const selectClass =
-  "de-select h-8 min-w-0 rounded-de-sm border border-de-border-strong bg-de-surface px-2.5 text-[13px] font-medium text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring";
+  "de-select h-8 w-[calc(50%-4px)] min-w-0 rounded-de-sm sm:w-auto border border-de-border-strong bg-de-surface px-2.5 text-[13px] font-medium text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring";
 const dateInputClass =
   "h-8 rounded-de-sm border border-de-border-strong bg-de-surface px-2 font-de-mono text-xs text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring";
 
@@ -69,7 +69,7 @@ function LogRow({ log, onOpen }: { log: AuditLog; onOpen: () => void }) {
           {log.isSystemAction ? "⚙" : initialsOf(who)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate">
+          <span className="line-clamp-2 sm:line-clamp-none sm:block sm:truncate">
             <span className="font-medium">{who}</span>
             {tag && (
               <span className="ml-1.5 rounded-de-xs bg-de-surface-sunken px-1.5 py-px text-[11px] font-medium text-de-ink-muted">
@@ -80,7 +80,7 @@ function LogRow({ log, onOpen }: { log: AuditLog; onOpen: () => void }) {
           </span>
           {(log.ipAddress || place) && (
             <span className="block truncate text-xs leading-4 text-de-ink-subtle">
-              {[place, log.ipAddress].filter(Boolean).join(" · ")}
+              {[place, displayIp(log.ipAddress)].filter(Boolean).join(" · ")}
             </span>
           )}
         </span>

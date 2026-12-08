@@ -4,7 +4,8 @@
  * Small client islands for the public (server-rendered) pages: buttons and
  * links that need hooks for navigation or analytics tracking.
  */
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
 import { useCTAButtonClick } from "@/hooks/use-cta-button-click";
@@ -62,4 +63,30 @@ export function TrackPageView({ title }: { title: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
+}
+
+/**
+ * Header menu for narrow screens (section links + "Entrar"). A native <details>
+ * so it opens without JS; this only closes it after a link is followed.
+ */
+export function LandingMobileMenu({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  return (
+    <details
+      ref={ref}
+      className="group relative md:hidden"
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest("a")) ref.current?.removeAttribute("open");
+      }}
+    >
+      <summary
+        aria-label="Menu"
+        className="grid size-9 cursor-pointer list-none place-items-center rounded-de-sm text-de-ink hover:bg-de-surface-hover focus-visible:outline-2 focus-visible:outline-de-focus-ring [&::-webkit-details-marker]:hidden"
+      >
+        <Menu className="size-5 group-open:hidden" strokeWidth={1.75} aria-hidden="true" />
+        <X className="hidden size-5 group-open:block" strokeWidth={1.75} aria-hidden="true" />
+      </summary>
+      {children}
+    </details>
+  );
 }

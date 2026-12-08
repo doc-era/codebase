@@ -16,7 +16,7 @@ import {
 import { buttonClass } from "@/components/de";
 import { DocEraLogo } from "@/components/auth/DocEraLogo";
 import { ContactForm } from "@/components/landing/contact-form";
-import { FooterLink, PricingNavLink, TrialCTAButton } from "@/components/landing/landing-client";
+import { FooterLink, LandingMobileMenu, PricingNavLink, TrialCTAButton } from "@/components/landing/landing-client";
 import { LandingPricing, TRIAL_DAYS, TrialCTA } from "@/components/landing/landing-pricing";
 import { LandingPricingFallback } from "@/components/landing/landing-pricing-fallback";
 import {
@@ -125,16 +125,34 @@ export default async function Home() {
               </a>
             </nav>
             <div className="ml-auto flex items-center gap-2">
-              <Link href="/auth/login" className={buttonClass({ variant: "ghost" })}>
+              <Link href="/auth/login" className={buttonClass({ variant: "ghost", className: "max-md:hidden" })}>
                 Entrar
               </Link>
               <TrialCTAButton
                 ctaName="Começar teste grátis"
                 ctaLocation="hero_section"
-                className={buttonClass({ variant: "primary", className: "max-sm:hidden" })}
+                className={buttonClass({ variant: "primary" })}
               >
                 Testar grátis
               </TrialCTAButton>
+              {/* Below md the section links and "Entrar" move into this menu */}
+              <LandingMobileMenu>
+                <nav
+                  aria-label="Menu de seções"
+                  className="absolute top-full right-0 mt-2 flex w-52 flex-col rounded-de-md border border-de-border bg-de-surface p-1.5 text-[14px] font-medium text-de-ink shadow-de-lg"
+                >
+                  <a href="#recursos" className="rounded-de-sm px-3 py-2 hover:bg-de-surface-hover">
+                    Recursos
+                  </a>
+                  <PricingNavLink className="rounded-de-sm px-3 py-2 hover:bg-de-surface-hover">Planos</PricingNavLink>
+                  <a href="#contato" className="rounded-de-sm px-3 py-2 hover:bg-de-surface-hover">
+                    Contato
+                  </a>
+                  <Link href="/auth/login" className="mt-1 rounded-de-sm border-t border-de-border px-3 py-2 hover:bg-de-surface-hover">
+                    Entrar
+                  </Link>
+                </nav>
+              </LandingMobileMenu>
             </div>
           </div>
         </header>

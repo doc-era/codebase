@@ -4,7 +4,8 @@
  * Meter and EmptyState. Colours come from the `de-*` tokens in globals.css.
  */
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Lock } from "lucide-react";
+import { isAxiosError } from "axios";
 import { cn } from "@/lib/utils";
 
 /* ---------- Button ---------- */
@@ -206,6 +207,8 @@ export function PanelEmpty({
 
 /* ---------- Error state (inside a panel) ---------- */
 
+const isForbiddenError = (error: unknown) => isAxiosError(error) && error.response?.status === 403;
+
 /**
  * Shown in place of a panel's content when its query failed, so a failure
  * never looks like an empty list. `onRetry` is usually the query's `refetch`.
@@ -216,13 +219,30 @@ export function PanelError({
   onRetry,
   retrying = false,
   className,
+  error,
 }: {
   title?: string;
   children?: ReactNode;
   onRetry?: () => void;
   retrying?: boolean;
   className?: string;
+  /** The query's error. A 403 gets a "no permission" message and no retry button, since retrying can't help. */
+  error?: unknown;
 }) {
+  if (isForbiddenError(error)) {
+    return (
+      <div role="alert" className={cn("flex flex-col items-center gap-2 px-6 py-10 text-center font-de-sans", className)}>
+        <span className="grid size-10 place-items-center rounded-de-lg bg-de-surface-sunken text-de-ink-muted [&_svg]:size-5">
+          <Lock strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        <p className="m-0 font-de-display text-[15px] leading-[22px] font-semibold text-de-ink">Você não tem acesso a esta área</p>
+        <p className="m-0 max-w-[38ch] text-[13px] leading-[18px] text-de-ink-muted">
+          Peça a um administrador da organização para incluir esta permissão no seu conjunto de permissões.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div role="alert" className={cn("flex flex-col items-center gap-2 px-6 py-10 text-center font-de-sans", className)}>
       <span className="grid size-10 place-items-center rounded-de-lg bg-de-danger-soft text-de-danger [&_svg]:size-5">

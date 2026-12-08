@@ -63,7 +63,7 @@ export default function DashboardPage({ params }: Props) {
             <SummaryStrip stats={stats} overdue={overdue} loading={statsLoading} />
           )}
 
-          <div className="flex flex-wrap items-start gap-6">
+          <div className="flex flex-wrap items-stretch gap-6">
             <DeadlinesPanel
               orgId={orgId}
               overdue={overdue}

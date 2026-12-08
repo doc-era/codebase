@@ -31,6 +31,8 @@ export type RowActions = {
 
 const countFormat = new Intl.NumberFormat("pt-BR");
 
+const docCountLabel = (count: number) => (count === 1 ? "1 documento" : `${countFormat.format(count)} documentos`);
+
 /**
  * Columns are chosen by the width the list actually gets (it shares the row
  * with the folder tree and, on wide screens, the details panel), so the table
@@ -102,7 +104,7 @@ function NameCell({
 }) {
   const isFolder = node.type === "folder";
   const meta = isFolder
-    ? `${countFormat.format(index.docCount.get(node.id) ?? 0)} documentos`
+    ? docCountLabel(index.docCount.get(node.id) ?? 0)
     : [
         node.latestVersion && `v${node.latestVersion.versionNumber}`,
         formatFileSize(node.latestVersion?.storageFile.size),

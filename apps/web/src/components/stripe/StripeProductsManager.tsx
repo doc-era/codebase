@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Loader2, Package, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { usePermissions } from "../../hooks/use-permissions";
+import { formatBRL, formatInteger } from "@/lib/format";
 
 type Props = {
   orgId: string;
@@ -192,7 +193,8 @@ export const StripeProductsManager = ({ orgId }: Props) => {
                       <>
                         {baseIncluded > 0 && (
                           <PricingNote>
-                            Primeiros {baseIncluded} {unit}: Inclusos no plano
+                            {unit === "GB" ? "Primeiros" : "Primeiras"} {formatInteger(baseIncluded)} {unit}:{" "}
+                            {unit === "GB" ? "Inclusos" : "Inclusas"} no plano
                           </PricingNote>
                         )}
                         {tiers
@@ -203,11 +205,11 @@ export const StripeProductsManager = ({ orgId }: Props) => {
                                 ? 0
                                 : (index > 0 ? tiers[index - 1].up_to : baseIncluded) || 0;
                             const tierEnd = tier.up_to;
-                            const pricePerUnit = (tier.value / 100).toFixed(2);
+                            const pricePerUnit = formatBRL(tier.value / 100);
 
                             return (
                               <PricingNote key={index}>
-                                {tierStart + 1} a {tierEnd ? `${tierEnd}` : "∞"} {unit}: R$ {pricePerUnit}/
+                                {formatInteger(tierStart + 1)} a {tierEnd ? formatInteger(tierEnd) : "∞"} {unit}: {pricePerUnit}/
                                 {unit === "páginas" ? "página" : unit === "GB" ? "GB" : "unidade"}
                               </PricingNote>
                             );

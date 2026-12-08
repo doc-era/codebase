@@ -7,6 +7,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import OrganizationPermissionSet from '../../../database/models/organization-permission-set.model';
+import { isDefaultPermissionSetName } from '../constants/default-permission-sets';
 
 type Params = {
   organizationId: string;
@@ -16,8 +17,6 @@ type Params = {
 type Response = {
   success: boolean;
 };
-
-const DEFAULT_PERMISSION_SETS = ['Owner', 'Admin', 'Member'];
 
 @Injectable()
 export class DeletePermissionSetUseCase implements IUseCase<Params, Response> {
@@ -46,7 +45,7 @@ export class DeletePermissionSetUseCase implements IUseCase<Params, Response> {
     }
 
     // Prevent deletion of default permission sets
-    if (DEFAULT_PERMISSION_SETS.includes(permissionSet.name)) {
+    if (isDefaultPermissionSetName(permissionSet.name)) {
       throw new BadRequestException(
         `Cannot delete default permission set: ${permissionSet.name}`,
       );

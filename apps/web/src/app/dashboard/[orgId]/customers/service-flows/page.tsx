@@ -109,7 +109,7 @@ export default function ServiceFlowsPage({ params }: Props) {
           : undefined,
   };
 
-  const { data, isLoading: serviceFlowsLoading, isError, refetch, isRefetching } = useServiceFlowsListQuery(
+  const { data, isLoading: serviceFlowsLoading, isError, error, refetch, isRefetching } = useServiceFlowsListQuery(
     orgId,
     queryParams
   );
@@ -203,7 +203,7 @@ export default function ServiceFlowsPage({ params }: Props) {
             ))}
           </div>
         ) : isError && !data ? (
-          <PanelError title="Não foi possível carregar os serviços" onRetry={refetch} retrying={isRefetching} />
+          <PanelError title="Não foi possível carregar os serviços" error={error} onRetry={refetch} retrying={isRefetching} />
         ) : rows.length === 0 ? (
           filtering ? (
             <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Nenhum serviço encontrado">

@@ -25,6 +25,7 @@ import { useCreateOrganizationPermissionSetMutation } from "@/hooks/api/organiza
 import { useUpdateOrganizationPermissionSetMutation } from "@/hooks/api/organizations/update-organization-permission-set.mutation";
 import { useDeleteOrganizationPermissionSetMutation } from "@/hooks/api/organizations/delete-organization-permission-set.mutation";
 import { SettingsHeader } from "./SettingsSection";
+import { isDefaultPermissionSet } from "@/lib/permission-sets";
 
 type PermissionSet = {
   id: string;
@@ -34,9 +35,6 @@ type PermissionSet = {
   permissions: Array<{ id: string; name: string; description: string; resource: string; action: string }>;
   memberCount: number;
 };
-
-/** Built-in sets: editable, never deletable (same rule as before). */
-const DEFAULT_SETS = ["Owner", "Admin", "Member"];
 
 const countFormat = new Intl.NumberFormat("pt-BR");
 
@@ -109,12 +107,12 @@ export const PermissionsSettings = ({ orgId }: { orgId: string }) => {
               Crie o primeiro conjunto para organizar o que cada pessoa pode fazer.
             </PanelEmpty>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full border-collapse text-sm">
                 <thead className="bg-de-surface-sunken">
                   <tr className="text-left text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
                     <th className="px-4 py-2.5">Conjunto</th>
-                    <th className="px-4 py-2.5">Permissões</th>
+                    <th className="hidden px-4 py-2.5 sm:table-cell">Permissões</th>
                     <th className="px-4 py-2.5 text-right">Membros</th>
                     <th className="w-12 px-4 py-2.5">
                       <span className="sr-only">Ações</span>
@@ -123,8 +121,9 @@ export const PermissionsSettings = ({ orgId }: { orgId: string }) => {
                 </thead>
                 <tbody>
                   {sets.map((set) => {
-                    const isDefault = DEFAULT_SETS.includes(set.name);
+                    const isDefault = isDefaultPermissionSet(set.name);
                     const count = set.permissions.length;
+                    const permissionsLabel = count === 1 ? "1 permissão" : `${countFormat.format(count)} permissões`;
                     return (
                       <tr key={set.id} className="border-t border-de-border hover:bg-de-surface-hover">
                         <td className="px-4 py-3">
@@ -144,14 +143,15 @@ export const PermissionsSettings = ({ orgId }: { orgId: string }) => {
                           {set.description && (
                             <p className="m-0 mt-0.5 max-w-[46ch] text-[13px] leading-[18px] text-de-ink-muted">{set.description}</p>
                           )}
+                          <p className="m-0 mt-1 font-de-mono text-xs text-de-ink-muted tabular-nums sm:hidden">{permissionsLabel}</p>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="hidden px-4 py-3 sm:table-cell">
                           <div className="flex min-w-[150px] items-center gap-2.5">
                             <div className="h-1.5 w-24 overflow-hidden rounded-full bg-de-surface-sunken" aria-hidden="true">
                               <span className="block h-full rounded-full bg-de-brand-ink" style={{ width: `${(count / maxPermissions) * 100}%` }} />
                             </div>
                             <span className="font-de-mono text-xs whitespace-nowrap text-de-ink-muted tabular-nums">
-                              {count === 1 ? "1 permissão" : `${countFormat.format(count)} permissões`}
+                              {permissionsLabel}
                             </span>
                           </div>
                         </td>

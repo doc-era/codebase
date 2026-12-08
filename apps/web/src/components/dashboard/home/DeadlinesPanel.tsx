@@ -152,7 +152,7 @@ export function DeadlinesPanel({
   const isEmpty = !loading && (overdue?.length ?? 0) === 0 && upcoming.length === 0;
 
   return (
-    <Panel aria-labelledby="home-prazos" className="flex-[2_1_560px]">
+    <Panel aria-labelledby="home-prazos" className="flex flex-[2_1_560px] flex-col">
       <PanelHeader
         titleId="home-prazos"
         title="Prazos de documentos"
@@ -211,7 +211,7 @@ export function DeadlinesPanel({
       )}
 
       {view === "list" && !!documentsWithoutDates && (
-        <p className="m-0 border-t border-de-border px-6 py-3 text-[13px] leading-[18px] text-de-ink-muted">
+        <p className="m-0 mt-auto border-t border-de-border px-6 py-3 text-[13px] leading-[18px] text-de-ink-muted">
           {documentsWithoutDates === 1
             ? "1 documento ainda não tem prazo definido."
             : `${formatCount(documentsWithoutDates)} documentos ainda não têm prazo definido.`}
