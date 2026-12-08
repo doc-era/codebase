@@ -11,6 +11,8 @@ import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.
 import { CreateDocumentDto } from '../../dto/create-document.dto';
 import { CreateDocumentUseCase } from '../../useCases/documents/create-document.useCase';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { CurrentMember } from '../../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents')
@@ -27,6 +29,7 @@ export class CreateDocumentController {
     @Param('orgId') organizationId: string,
     @Body() body: CreateDocumentDto,
     @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
     return this.createDocumentUseCase.execute({
       organizationId,
@@ -38,6 +41,7 @@ export class CreateDocumentController {
       storageFileId: body.storageFileId,
       dates: body.dates,
       createdByUserId: req.user.id,
+      memberId: member.id,
     });
   }
 }

@@ -1,4 +1,4 @@
-import { Controller, Get, Param, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -8,17 +8,15 @@ import {
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { GetUnreadCountUseCase } from '../useCases/get-unread-count.useCase';
-import { GetCurrentMemberUseCase } from '../useCases/get-current-member.useCase';
+import { CurrentMember } from '../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../database/models/organization-member.model';
 
 @ApiTags('Organizations - Notifications')
 @ApiBearerAuth()
 @Controller('organizations/:orgId/notifications')
 @UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 export class GetUnreadCountController {
-  constructor(
-    private readonly getUnreadCountUseCase: GetUnreadCountUseCase,
-    private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
-  ) {}
+  constructor(private readonly getUnreadCountUseCase: GetUnreadCountUseCase) {}
 
   @Get('unread-count')
   @ApiOperation({
@@ -39,11 +37,11 @@ export class GetUnreadCountController {
     status: 401,
     description: 'Não autorizado',
   })
-  async handle(@Param('orgId') organizationId: string, @Request() req: any) {
-    const currentMemberId = await this.getCurrentMemberUseCase.execute({
-      userId: req.user.id,
-      organizationId,
-    });
+  async handle(
+    @Param('orgId') organizationId: string,
+    @CurrentMember() member: OrganizationMember,
+  ) {
+    const currentMemberId = member.id;
 
     return this.getUnreadCountUseCase.execute({
       organizationId,

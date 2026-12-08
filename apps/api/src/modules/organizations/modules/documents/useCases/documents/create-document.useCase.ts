@@ -31,6 +31,8 @@ type Params = {
   storageFileId?: string;
   dates?: Array<{ label: string; date: string }>;
   createdByUserId: string;
+  /** Caller's membership id, already loaded by OrganizationPermissionsGuard; looked up when absent. */
+  memberId?: string;
 };
 
 type Response = {
@@ -125,10 +127,12 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
     }
 
     // Get member for document type assignment
-    const member = await this.memberModel.findOne({
-      where: { userId: createdByUserId, organizationId },
-      transaction,
-    });
+    const member = params.memberId
+      ? { id: params.memberId }
+      : await this.memberModel.findOne({
+          where: { userId: createdByUserId, organizationId },
+          transaction,
+        });
 
     if (!member) {
       throw new NotFoundException('Membro não encontrado');

@@ -1,11 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  Query,
-  UseGuards,
-  Request,
-} from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -16,7 +9,8 @@ import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.gua
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { ListNotificationsDto } from '../dto/list-notifications.dto';
 import { ListNotificationsUseCase } from '../useCases/list-notifications.useCase';
-import { GetCurrentMemberUseCase } from '../useCases/get-current-member.useCase';
+import { CurrentMember } from '../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../database/models/organization-member.model';
 
 @ApiTags('Organizations - Notifications')
 @ApiBearerAuth()
@@ -25,7 +19,6 @@ import { GetCurrentMemberUseCase } from '../useCases/get-current-member.useCase'
 export class ListNotificationsController {
   constructor(
     private readonly listNotificationsUseCase: ListNotificationsUseCase,
-    private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
   ) {}
 
   @Get()
@@ -45,12 +38,9 @@ export class ListNotificationsController {
   async handle(
     @Param('orgId') organizationId: string,
     @Query() query: ListNotificationsDto,
-    @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
-    const currentMemberId = await this.getCurrentMemberUseCase.execute({
-      userId: req.user.id,
-      organizationId,
-    });
+    const currentMemberId = member.id;
 
     return this.listNotificationsUseCase.execute({
       organizationId,

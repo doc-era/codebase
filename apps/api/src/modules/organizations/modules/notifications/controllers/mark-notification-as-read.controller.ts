@@ -3,7 +3,6 @@ import {
   Patch,
   Param,
   UseGuards,
-  Request,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -16,7 +15,8 @@ import {
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { MarkNotificationAsReadUseCase } from '../useCases/mark-notification-as-read.useCase';
-import { GetCurrentMemberUseCase } from '../useCases/get-current-member.useCase';
+import { CurrentMember } from '../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../database/models/organization-member.model';
 
 @ApiTags('Organizations - Notifications')
 @ApiBearerAuth()
@@ -25,7 +25,6 @@ import { GetCurrentMemberUseCase } from '../useCases/get-current-member.useCase'
 export class MarkNotificationAsReadController {
   constructor(
     private readonly markNotificationAsReadUseCase: MarkNotificationAsReadUseCase,
-    private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
   ) {}
 
   @Patch(':id/read')
@@ -60,12 +59,9 @@ export class MarkNotificationAsReadController {
   async handle(
     @Param('orgId') organizationId: string,
     @Param('id') notificationId: string,
-    @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
-    const currentMemberId = await this.getCurrentMemberUseCase.execute({
-      userId: req.user.id,
-      organizationId,
-    });
+    const currentMemberId = member.id;
 
     return this.markNotificationAsReadUseCase.execute({
       notificationId,

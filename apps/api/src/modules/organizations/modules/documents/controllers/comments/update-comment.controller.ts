@@ -11,6 +11,8 @@ import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.
 import { UpdateCommentDto } from '../../dto/comments/update-comment.dto';
 import { UpdateCommentUseCase } from '../../useCases/comments/update-comment.useCase';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { CurrentMember } from '../../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents - Comments')
@@ -18,9 +20,7 @@ import { RequireOrgPermission } from '../../../../decorators/require-org-permiss
 @Controller('organizations/:orgId/comments')
 @UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 export class UpdateCommentController {
-  constructor(
-    private readonly updateCommentUseCase: UpdateCommentUseCase,
-  ) {}
+  constructor(private readonly updateCommentUseCase: UpdateCommentUseCase) {}
 
   @Put(':commentId')
   @RequireOrgPermission('comments.update')
@@ -34,13 +34,14 @@ export class UpdateCommentController {
     @Param('commentId') commentId: string,
     @Body() body: UpdateCommentDto,
     @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
     return this.updateCommentUseCase.execute({
       organizationId,
       commentId,
       content: body.content,
       userId: req.user.id,
+      memberId: member.id,
     });
   }
 }
-

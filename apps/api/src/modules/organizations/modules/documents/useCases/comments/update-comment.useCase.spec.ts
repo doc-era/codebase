@@ -84,6 +84,42 @@ describe('UpdateCommentUseCase', () => {
       expect(updatedComment?.content).toBe('Updated content');
     });
 
+    it('should use the memberId passed by the controller without looking it up', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const document = await createDocument({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      const comment = await createDocumentComment({
+        data: {
+          documentId: document.id,
+          authorMemberId: member.id,
+          content: 'Original content',
+        },
+      });
+      const memberModel = sequelize.models.OrganizationMember;
+      const findOne = jest.spyOn(memberModel, 'findOne');
+
+      const result = await updateCommentUseCase.execute({
+        organizationId: organization.id,
+        commentId: comment.id,
+        userId: user.id,
+        memberId: member.id,
+        content: 'Updated via guard member',
+      });
+
+      expect(result.content).toBe('Updated via guard member');
+      expect(findOne).not.toHaveBeenCalled();
+      findOne.mockRestore();
+    });
+
     it('should update mentions when content changes', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
