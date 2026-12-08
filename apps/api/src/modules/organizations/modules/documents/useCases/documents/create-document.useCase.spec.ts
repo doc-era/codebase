@@ -693,8 +693,10 @@ describe('CreateDocumentUseCase', () => {
 
       const result = await createDocumentUseCase.execute(params);
 
+      // No ORDER BY means Postgres may return rows in any order.
       const dates = await documentDateModel.findAll({
         where: { documentId: result.id },
+        order: [['date', 'ASC']],
       });
       expect(dates).toHaveLength(4);
       expect(dates.map((d) => d.label)).toEqual([

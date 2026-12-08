@@ -37,6 +37,21 @@ describe('InitializeOrganizationPermissionSetsUseCase', () => {
     await module.close();
   });
 
+  // Permissions are a global table that other spec files write to in
+  // parallel, so assertions compare permission names, never raw counts.
+  const permissionNamesOfSet = async (permissionSetId: string) => {
+    const links = await permissionSetPermissionModel.findAll({
+      where: { permissionSetId },
+    });
+    const permissions = await OrganizationPermission.findAll({
+      where: { id: links.map((l) => l.permissionId) },
+    });
+    return permissions.map((p) => p.name).sort();
+  };
+
+  const allPermissionNames = async () =>
+    (await OrganizationPermission.findAll()).map((p) => p.name);
+
   describe('Success Cases', () => {
     it('should initialize all default permission sets', async () => {
       const organization = await createOrganization({
@@ -171,6 +186,8 @@ describe('InitializeOrganizationPermissionSetsUseCase', () => {
         }),
       ]);
 
+      const namesBefore = await allPermissionNames();
+
       const transaction = await sequelize.transaction();
 
       const params = {
@@ -190,11 +207,13 @@ describe('InitializeOrganizationPermissionSetsUseCase', () => {
       );
       expect(ownerPermissionSet?.name).toBe('Proprietário');
 
-      const ownerPermissions = await permissionSetPermissionModel.findAll({
-        where: { permissionSetId: result.ownerSetId },
-      });
-      const totalPermissions = await OrganizationPermission.count();
-      expect(ownerPermissions).toHaveLength(totalPermissions);
+      const ownerNames = await permissionNamesOfSet(result.ownerSetId);
+      // Every permission that existed before is included, and nothing that
+      // doesn't exist (others may have been added concurrently since).
+      expect(ownerNames).toEqual(expect.arrayContaining(namesBefore));
+      expect(await allPermissionNames()).toEqual(
+        expect.arrayContaining(ownerNames),
+      );
     });
 
     it('should create Admin permission set without billing.manage', async () => {
@@ -315,10 +334,17 @@ describe('InitializeOrganizationPermissionSetsUseCase', () => {
       );
       expect(viewerPermissionSet?.name).toBe('Visualizador');
 
-      const viewerPermissions = await permissionSetPermissionModel.findAll({
-        where: { permissionSetId: result.viewerSetId },
-      });
-      expect(viewerPermissions).toHaveLength(3); // Only view permissions
+      const viewerNames = await permissionNamesOfSet(result.viewerSetId);
+      expect(viewerNames).toEqual(
+        expect.arrayContaining([
+          'dates.view',
+          'documents.view',
+          'folders.view',
+        ]),
+      );
+      expect(viewerNames).not.toContain('documents.create');
+      // Only view/read permissions, whatever else exists globally.
+      expect(viewerNames.every((n) => /\.(view|read)$/.test(n))).toBeTrue();
     });
 
     it('should create Editor permission set with edit permissions', async () => {
@@ -412,10 +438,20 @@ describe('InitializeOrganizationPermissionSetsUseCase', () => {
       );
       expect(editorPermissionSet?.name).toBe('Editor');
 
-      const editorPermissions = await permissionSetPermissionModel.findAll({
-        where: { permissionSetId: result.editorSetId },
-      });
-      expect(editorPermissions).toHaveLength(8); // All editor permissions
+      const editorNames = await permissionNamesOfSet(result.editorSetId);
+      expect(editorNames).toEqual(
+        expect.arrayContaining([
+          'dates.create',
+          'dates.view',
+          'documents.create',
+          'documents.delete',
+          'documents.edit',
+          'documents.view',
+          'folders.create',
+          'folders.view',
+        ]),
+      );
+      expect(editorNames).not.toContain('billing.manage');
     });
 
     it('should handle organization with no existing permissions', async () => {
