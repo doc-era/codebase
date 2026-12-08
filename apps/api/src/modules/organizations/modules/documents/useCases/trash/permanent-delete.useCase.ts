@@ -116,6 +116,24 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
     organizationId: string,
     transaction: Transaction,
   ): Promise<void> {
+    // Only a folder in this organization's trash. The hard delete below
+    // cascades (parent_folder_id ON DELETE CASCADE) to every subfolder, live
+    // or not, so an unchecked id would wipe another org's (or a live) tree.
+    // No error: when emptying the trash a subfolder may already be gone
+    // with its parent.
+    const folder = await this.folderModel.scope('onlyDeleted').findOne({
+      where: { id: folderId, organizationId },
+      attributes: ['id'],
+      transaction,
+    });
+
+    if (!folder) {
+      this.logger.warn(
+        `Folder ${folderId} is not in the trash of organization ${organizationId}; nothing to delete`,
+      );
+      return;
+    }
+
     // Get all subfolders recursively
     const allFolderIds = await this.getAllSubfolderIds(
       folderId,
