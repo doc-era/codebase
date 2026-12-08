@@ -5,6 +5,10 @@
 *.tfstate
 *.tfstate.*
 
+# Saved plans (may contain secrets in plain text)
+tfplan
+*.tfplan
+
 # Crash log files
 crash.log
 crash.*.log
