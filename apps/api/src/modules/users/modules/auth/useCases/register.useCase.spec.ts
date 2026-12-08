@@ -1,5 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { AcceptInvitationUseCase } from '../../../../organizations/useCases/accept-invitation.useCase';
+import { CreateSubscriptionUseCase } from '../../../../organizations/modules/subscriptions/useCases/create-subscription.useCase';
+import { InitializeOrganizationDepartmentsUseCase } from '../../../../organizations/modules/departments/useCases/initialize-organization-departments.useCase';
+import { InitializeOrganizationPermissionSetsUseCase } from '../../../../organizations/useCases/initialize-organization-permission-sets.useCase';
+import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
 import { RegisterUseCase } from './register.useCase';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
@@ -30,8 +35,15 @@ describe('RegisterUseCase', () => {
   let sequelize: Sequelize;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      imports: [MockEmailModule],
+      providers: [
+        AcceptInvitationUseCase,
+        CreateSubscriptionUseCase,
+        InitializeOrganizationDepartmentsUseCase,
+        InitializeOrganizationPermissionSetsUseCase,
+        RegisterUseCase,
+      ],
     }).compile();
 
     registerUseCase = module.get<RegisterUseCase>(RegisterUseCase);

@@ -1,6 +1,9 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { CheckDocumentAccessUseCase } from '../useCases/check-document-access.useCase';
+import { GetMembersWithDocumentAccessUseCase } from '../useCases/get-members-with-document-access.useCase';
+import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
 import { Sequelize } from 'sequelize-typescript';
-import { AppModule } from '../../../../../app.module';
 import { SendDateNotificationsTask } from './send-date-notifications.task';
 import DocumentDate from '../../../../../database/models/document-date.model';
 import DocumentDateNotification from '../../../../../database/models/document-date-notification.model';
@@ -29,8 +32,13 @@ describe('SendDateNotificationsTask', () => {
   let organizationMemberModel: typeof OrganizationMember;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      imports: [MockEmailModule],
+      providers: [
+        CheckDocumentAccessUseCase,
+        GetMembersWithDocumentAccessUseCase,
+        SendDateNotificationsTask,
+      ],
     }).compile();
 
     sendDateNotificationsTask = module.get<SendDateNotificationsTask>(

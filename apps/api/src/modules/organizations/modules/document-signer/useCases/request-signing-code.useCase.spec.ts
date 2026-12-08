@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
 import { RequestSigningCodeUseCase } from './request-signing-code.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
@@ -40,8 +41,9 @@ describe('RequestSigningCodeUseCase', () => {
     `${prefix}-${Date.now()}-${counter++}@test.com`;
 
   beforeAll(async () => {
-    app = await Test.createTestingModule({
-      imports: [AppModule],
+    app = await createTestModuleBuilder({
+      imports: [MockEmailModule],
+      providers: [RequestSigningCodeUseCase],
     }).compile();
 
     requestSigningCodeUseCase = app.get<RequestSigningCodeUseCase>(

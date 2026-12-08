@@ -1,8 +1,8 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { BadRequestException } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 import * as crypto from 'crypto';
-import { AppModule } from '../../../../../app.module';
 import { UpdateSignerBiometricVerificationUseCase } from './update-signer-biometric-verification.useCase';
 import BiometricVerification, {
   BiometricVerificationAttributes,
@@ -22,8 +22,8 @@ describe('UpdateSignerBiometricVerificationUseCase', () => {
   let signerModel: typeof SignatureRequestSigner;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [UpdateSignerBiometricVerificationUseCase],
     }).compile();
 
     useCase = module.get(UpdateSignerBiometricVerificationUseCase);
@@ -84,7 +84,9 @@ describe('UpdateSignerBiometricVerificationUseCase', () => {
         token: victim.accessToken!,
         biometricVerificationId: attackersVerification.id,
       }),
-    ).rejects.toThrow('Esta verificação biométrica não pertence a este assinante');
+    ).rejects.toThrow(
+      'Esta verificação biométrica não pertence a este assinante',
+    );
 
     const reloaded = await signerModel.findByPk(victim.id);
     expect(reloaded?.biometricVerificationId).toBeNull();

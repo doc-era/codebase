@@ -1,8 +1,8 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { BadRequestException } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 import * as crypto from 'crypto';
-import { AppModule } from '../../../app.module';
 import { UpdateMemberBiometricVerificationUseCase } from './update-member-biometric-verification.useCase';
 import BiometricVerification, {
   BiometricVerificationAttributes,
@@ -16,8 +16,8 @@ describe('UpdateMemberBiometricVerificationUseCase', () => {
   let biometricVerificationModel: typeof BiometricVerification;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [UpdateMemberBiometricVerificationUseCase],
     }).compile();
 
     useCase = module.get(UpdateMemberBiometricVerificationUseCase);

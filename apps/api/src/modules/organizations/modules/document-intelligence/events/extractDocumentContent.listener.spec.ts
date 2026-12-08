@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { CheckProductActiveUseCase } from '../../products/useCases/check-product-active.useCase';
 import { ExtractDocumentContentListener } from './extractDocumentContent.listener';
 import { Sequelize } from 'sequelize-typescript';
 import { Nack } from '@golevelup/nestjs-rabbitmq';
@@ -25,11 +26,16 @@ describe('ExtractDocumentContentListener', () => {
   let processDocumentOcrUseCase: ProcessDocumentOcrUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-
-      .compile();
+    module = await createTestModuleBuilder({
+      providers: [
+        CheckProductActiveUseCase,
+        ExtractDocumentContentListener,
+        {
+          provide: ProcessDocumentOcrUseCase,
+          useValue: { execute: jest.fn() },
+        },
+      ],
+    }).compile();
 
     listener = module.get<ExtractDocumentContentListener>(
       ExtractDocumentContentListener,
