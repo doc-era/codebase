@@ -401,11 +401,6 @@
   color: var(--de-ink-muted);
 }
 
-/* Snippet highlighting styles */
-.snippet-content mark {
-  @apply bg-yellow-200 dark:bg-yellow-900/50 text-foreground font-medium px-0.5 rounded;
-}
-
 /*
  * Native <select> in the Doc Era style: drop the browser arrow (it sat flush
  * against the border) and draw our own chevron with room around it.

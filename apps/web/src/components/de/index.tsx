@@ -283,3 +283,7 @@ export function InlineError({
 export function SkeletonLine({ className }: { className?: string }) {
   return <span aria-hidden="true" className={cn("block animate-pulse rounded-de-sm bg-de-surface-sunken", className)} />;
 }
+
+/* ---------- Panel sections (side panels) ---------- */
+
+export { PanelSection, SectionAction, SectionTitle } from "./section";

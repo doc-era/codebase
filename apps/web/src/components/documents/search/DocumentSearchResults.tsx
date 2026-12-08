@@ -1,29 +1,18 @@
 "use client";
 
-import {
-  FileText,
-  Calendar,
-  FolderOpen,
-  Sparkles,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  SearchDocumentResult,
-  SearchDocumentsResponse,
-} from "@/types/document";
+import { ChevronLeft, ChevronRight, FileText, FolderOpen, Sparkles } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { Badge, Button, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
+import { SearchDocumentResult, SearchDocumentsResponse } from "@/types/document";
 import { renderHighlightedSnippet } from "@/lib/safe-text";
 
 interface DocumentSearchResultsProps {
   data?: SearchDocumentsResponse;
   isLoading?: boolean;
   error?: Error | null;
+  onRetry?: () => void;
+  retrying?: boolean;
   onDocumentClick?: (documentId: string) => void;
   onPageChange?: (page: number) => void;
   currentPage?: number;
@@ -33,19 +22,17 @@ export function DocumentSearchResults({
   data,
   isLoading = false,
   error,
+  onRetry,
+  retrying,
   onDocumentClick,
   onPageChange,
   currentPage = 1,
 }: DocumentSearchResultsProps) {
   if (isLoading) {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-2" aria-busy="true" aria-label="Buscando documentos">
         {[1, 2, 3].map((i) => (
-          <Card key={i}>
-            <CardContent className="p-4">
-              <Skeleton className="h-24 w-full" />
-            </CardContent>
-          </Card>
+          <SkeletonLine key={i} className="h-[84px] w-full rounded-de-md" />
         ))}
       </div>
     );
@@ -53,74 +40,63 @@ export function DocumentSearchResults({
 
   if (error) {
     return (
-      <div className="text-center py-12">
-        <p className="text-sm text-destructive">
-          Erro ao buscar documentos. Tente novamente.
-        </p>
-      </div>
+      <PanelError title="Não foi possível buscar os documentos" onRetry={onRetry} retrying={retrying}>
+        Erro ao buscar documentos. Tente novamente.
+      </PanelError>
     );
   }
 
   if (!data || data.documents.length === 0) {
     return (
-      <div className="text-center py-12 border-2 border-dashed rounded-lg">
-        <FolderOpen className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-        <h3 className="text-lg font-semibold mb-2">
-          Nenhum documento encontrado
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          Tente usar outros termos de busca
-        </p>
-      </div>
+      <PanelEmpty icon={<FolderOpen strokeWidth={1.75} />} title="Nenhum documento encontrado">
+        Tente usar outros termos de busca.
+      </PanelEmpty>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {/* Search Info Badge */}
+    <div className="flex flex-col gap-3">
       {data.searchedContent && (
-        <div className="flex items-center gap-2">
-          <Badge variant="default" className="gap-1">
-            <Sparkles className="h-3 w-3" />
-            Busca com conteúdo inteligente ativa
-          </Badge>
-        </div>
+        <Badge tone="info" dot={false} className="self-start">
+          <Sparkles className="size-3" aria-hidden="true" />
+          Busca com conteúdo inteligente ativa
+        </Badge>
       )}
 
-      {/* Results */}
-      <div className="space-y-3">
+      <ul className="m-0 list-none overflow-hidden rounded-de-lg border border-de-border p-0">
         {data.documents.map((document) => (
-          <DocumentResultCard
+          <DocumentResultRow
             key={document.id}
             document={document}
             onClick={() => onDocumentClick?.(document.id)}
             searchedContent={data.searchedContent}
           />
         ))}
-      </div>
+      </ul>
 
-      {/* Pagination */}
       {data.pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between pt-4 border-t">
-          <div className="text-sm text-muted-foreground">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-de-mono text-xs text-de-ink-muted tabular-nums">
             Página {data.pagination.page} de {data.pagination.totalPages}
-          </div>
+          </span>
           <div className="flex gap-2">
             <Button
-              variant="outline"
               size="sm"
+              className="w-8 px-0"
+              aria-label="Página anterior"
               onClick={() => onPageChange?.(currentPage - 1)}
               disabled={currentPage === 1}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft strokeWidth={1.75} aria-hidden="true" />
             </Button>
             <Button
-              variant="outline"
               size="sm"
+              className="w-8 px-0"
+              aria-label="Próxima página"
               onClick={() => onPageChange?.(currentPage + 1)}
               disabled={!data.pagination.hasMore}
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight strokeWidth={1.75} aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -129,105 +105,83 @@ export function DocumentSearchResults({
   );
 }
 
-interface DocumentResultCardProps {
-  document: SearchDocumentResult;
-  onClick: () => void;
-  searchedContent: boolean;
-}
-
-function DocumentResultCard({
+function DocumentResultRow({
   document,
   onClick,
   searchedContent,
-}: DocumentResultCardProps) {
-  return (
-    <Card
-      className="hover:bg-muted/50 transition-colors cursor-pointer group"
-      onClick={onClick}
-    >
-      <CardContent className="p-4">
-        <div className="space-y-3">
-          {/* Header */}
-          <div className="flex items-start gap-3">
-            <FileText className="h-8 w-8 text-de-success flex-shrink-0 mt-1" />
-            <div className="flex-1 min-w-0">
-              <h3 className="font-medium group-hover:text-primary transition-colors mb-1">
-                {document.name}
-              </h3>
-              {document.description && (
-                <p className="text-sm text-muted-foreground line-clamp-1">
-                  {document.description}
-                </p>
-              )}
-            </div>
-          </div>
+}: {
+  document: SearchDocumentResult;
+  onClick: () => void;
+  searchedContent: boolean;
+}) {
+  const ocrStatus = document.latestVersion?.ocrStatus;
 
-          {/* Snippet */}
-          {document.snippet && (
-            <div className="text-sm p-3 bg-muted/50 rounded-md border snippet-content">
-              {renderHighlightedSnippet(document.snippet)}
-            </div>
+  return (
+    <li className="border-t border-de-border first:border-t-0">
+      <button
+        type="button"
+        onClick={onClick}
+        className="group flex w-full flex-col items-stretch gap-2.5 px-4 py-3 text-left transition-colors hover:bg-de-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-de-focus-ring"
+      >
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="grid size-8 shrink-0 place-items-center rounded-de-sm bg-de-brand-soft text-de-brand-ink"
+          >
+            <FileText className="size-4" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <span className="block font-medium break-words text-de-ink group-hover:text-de-brand-ink">
+              {document.name}
+            </span>
+            {document.description && (
+              <span className="line-clamp-1 text-[13px] leading-[18px] text-de-ink-muted">{document.description}</span>
+            )}
+          </div>
+          <span className="shrink-0 text-xs leading-4 whitespace-nowrap text-de-ink-subtle">
+            {formatDistanceToNow(new Date(document.updatedAt), { addSuffix: true, locale: ptBR })}
+          </span>
+        </div>
+
+        {document.snippet && (
+          <span className="block rounded-de-md bg-de-surface-sunken px-3 py-2 text-[13px] leading-[18px] text-de-ink [&_mark]:rounded-de-xs [&_mark]:bg-de-warning-soft [&_mark]:px-0.5 [&_mark]:font-semibold [&_mark]:text-de-ink">
+            {renderHighlightedSnippet(document.snippet)}
+          </span>
+        )}
+
+        <span className="flex flex-wrap items-center gap-1.5">
+          {document.folder && (
+            <Badge dot={false}>
+              <FolderOpen className="size-3" aria-hidden="true" />
+              {document.folder.name}
+            </Badge>
           )}
 
-          {/* Metadata Row */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            {/* Folder */}
-            {document.folder && (
-              <Badge variant="outline" className="gap-1">
-                <FolderOpen className="h-3 w-3" />
-                {document.folder.name}
+          {document.departments.length > 0 ? (
+            document.departments.map((dept) => (
+              <Badge key={dept.id} dot={false}>
+                {dept.name}
               </Badge>
-            )}
+            ))
+          ) : (
+            <Badge dot={false}>Todos os departamentos</Badge>
+          )}
 
-            {/* Departments */}
-            {document.departments.length > 0 ? (
-              document.departments.map((dept) => (
-                <Badge key={dept.id} variant="secondary">
-                  {dept.name}
-                </Badge>
-              ))
-            ) : (
-              <Badge variant="outline">Todos os departamentos</Badge>
-            )}
+          {searchedContent && ocrStatus && (
+            <Badge tone={ocrStatus === "completed" ? "success" : "neutral"}>
+              {ocrStatus === "completed" ? "OCR Processado" : "OCR Pendente"}
+              {document.latestVersion?.ocrConfidence &&
+                ` (${Math.round(document.latestVersion.ocrConfidence)}%)`}
+            </Badge>
+          )}
 
-            {/* OCR Status */}
-            {searchedContent && document.latestVersion?.ocrStatus && (
-              <Badge
-                variant={
-                  document.latestVersion.ocrStatus === "completed"
-                    ? "default"
-                    : "secondary"
-                }
-                className="gap-1"
-              >
-                <Sparkles className="h-3 w-3" />
-                {document.latestVersion.ocrStatus === "completed"
-                  ? "OCR Processado"
-                  : "OCR Pendente"}
-                {document.latestVersion.ocrConfidence &&
-                  ` (${Math.round(document.latestVersion.ocrConfidence)}%)`}
-              </Badge>
-            )}
-
-            {/* Version */}
-            {document.latestVersion && (
-              <span className="text-muted-foreground">
-                v{document.latestVersion.versionNumber} ·{" "}
-                {document.latestVersion.originalFilename}
-              </span>
-            )}
-
-            {/* Date */}
-            <div className="flex items-center gap-1 text-muted-foreground ml-auto">
-              <Calendar className="h-3 w-3" />
-              {formatDistanceToNow(new Date(document.updatedAt), {
-                addSuffix: true,
-                locale: ptBR,
-              })}
-            </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+          {document.latestVersion && (
+            <span className="min-w-0 truncate font-de-mono text-xs text-de-ink-subtle">
+              v{document.latestVersion.versionNumber} · {document.latestVersion.originalFilename}
+            </span>
+          )}
+        </span>
+      </button>
+    </li>
   );
 }
