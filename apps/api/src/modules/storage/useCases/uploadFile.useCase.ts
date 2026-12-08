@@ -23,6 +23,16 @@ export type UploadFileUseCaseParams = {
   transaction?: Transaction;
 };
 
+/**
+ * The file name's extension (with the dot) when it is a plain one, otherwise
+ * none. The name comes from the client; only letters and digits may reach the
+ * S3 key, so separators, `..` or control characters cannot shape it.
+ */
+const extensionOf = (name: string): string => {
+  const match = /\.([A-Za-z0-9]{1,16})$/.exec(name);
+  return match ? `.${match[1]}` : '';
+};
+
 export type UploadFileUseCaseResponse = {
   id: string;
   key: string;
@@ -67,8 +77,7 @@ export class UploadFileUseCase
     const bucketName =
       this.configService.getOrThrow<string>('AWS_S3_BUCKET_NAME');
 
-    const fileExtension = file.originalname.split('.').pop();
-    const fileName = `${randomUUID()}.${fileExtension}`;
+    const fileName = `${randomUUID()}${extensionOf(file.originalname)}`;
     const key = userId
       ? `${folder}/${userId}/${fileName}`
       : `${folder}/${fileName}`;
