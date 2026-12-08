@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetCommentRepliesUseCase } from './get-comment-replies.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
@@ -20,8 +20,8 @@ describe('GetCommentRepliesUseCase', () => {
   let sequelize: Sequelize;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GetCommentRepliesUseCase, CheckDocumentAccessUseCase],
     }).compile();
 
     getCommentRepliesUseCase = module.get<GetCommentRepliesUseCase>(

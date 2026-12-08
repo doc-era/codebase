@@ -1,13 +1,12 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { ListCustomersUseCase } from './list-customers.useCase';
 import { createOrganizationWithCustomerProduct } from '../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 
 describe('ListCustomersUseCase', () => {
@@ -15,11 +14,9 @@ describe('ListCustomersUseCase', () => {
   let listCustomersUseCase: ListCustomersUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ListCustomersUseCase, GetCurrentMemberUseCase],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     listCustomersUseCase = module.get<ListCustomersUseCase>(

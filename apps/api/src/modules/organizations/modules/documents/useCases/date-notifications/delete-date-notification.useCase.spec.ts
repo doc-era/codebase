@@ -1,6 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { Sequelize } from 'sequelize-typescript';
-import { AppModule } from '../../../../../../app.module';
 import { DeleteDateNotificationUseCase } from './delete-date-notification.useCase';
 import DocumentDateNotification from '../../../../../../database/models/document-date-notification.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
@@ -20,8 +20,8 @@ describe('DeleteDateNotificationUseCase', () => {
   let notificationModel: typeof DocumentDateNotification;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [DeleteDateNotificationUseCase],
     }).compile();
 
     deleteDateNotificationUseCase = module.get<DeleteDateNotificationUseCase>(

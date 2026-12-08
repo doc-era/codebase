@@ -1,5 +1,8 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { DocumentSignedPublisher } from '../events/documentSigned.publisher';
+import { SignatureRequestCompletedPublisher } from '../events/signatureRequestCompleted.publisher';
+import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certificates/useCases/get-decrypted-certificate.useCase';
 import { AuthenticateAndSignUseCase } from './authenticate-and-sign.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import {
@@ -21,8 +24,6 @@ import { createStorageFile } from '../../../../../../tests/factories/storageFile
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 import * as bcrypt from 'bcrypt';
 
 describe('AuthenticateAndSignUseCase', () => {
@@ -34,11 +35,14 @@ describe('AuthenticateAndSignUseCase', () => {
   let signatureModel: typeof Signature;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        AuthenticateAndSignUseCase,
+        DocumentSignedPublisher,
+        SignatureRequestCompletedPublisher,
+        GetDecryptedCertificateUseCase,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     authenticateAndSignUseCase = module.get<AuthenticateAndSignUseCase>(

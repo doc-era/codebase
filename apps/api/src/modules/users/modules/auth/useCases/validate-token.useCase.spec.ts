@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { ValidateTokenUseCase } from './validate-token.useCase';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { randomUUID } from 'node:crypto';
@@ -13,8 +13,8 @@ describe('ValidateTokenUseCase', () => {
   let validateTokenUseCase: ValidateTokenUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ValidateTokenUseCase],
     }).compile();
 
     validateTokenUseCase =

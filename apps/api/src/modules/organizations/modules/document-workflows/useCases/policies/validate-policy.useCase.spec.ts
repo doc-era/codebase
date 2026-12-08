@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ValidatePolicyUseCase } from './validate-policy.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { NotFoundException } from '@nestjs/common';
@@ -19,8 +19,8 @@ describe('ValidatePolicyUseCase', () => {
   let memberRoleModel: typeof OrganizationMemberRole;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ValidatePolicyUseCase],
     }).compile();
 
     useCase = module.get<ValidatePolicyUseCase>(ValidatePolicyUseCase);

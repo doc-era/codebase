@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ExtractExistingSignaturesUseCase } from './extract-existing-signatures.useCase';
 import { PdfSignatureExtractorService } from '../../../document-signer/services/pdf-signature-extractor.service';
 import { GetFileUseCase } from '../../../../../storage/useCases/getFile.useCase';
@@ -23,8 +23,12 @@ describe('ExtractExistingSignaturesUseCase', () => {
   let sequelize: Sequelize;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        ExtractExistingSignaturesUseCase,
+        PdfSignatureExtractorService,
+        GetFileUseCase,
+      ],
     }).compile();
 
     extractExistingSignaturesUseCase =

@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { ListSignatureRequestsUseCase } from './list-signature-requests.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import {
@@ -19,8 +19,6 @@ import { generateUniqueOrgName } from '../../../../../../tests/helpers/organizat
 import { createOrganizationDepartment } from '../../../../../../tests/factories/organizationDepartment.factory';
 import { createDocumentDepartment } from '../../../../../../tests/factories/documentDepartment.factory';
 import { generateUniqueDepartmentName } from '../../../../../../tests/helpers/organization';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 
 describe('ListSignatureRequestsUseCase', () => {
   let module: TestingModule;
@@ -30,11 +28,9 @@ describe('ListSignatureRequestsUseCase', () => {
   let signerModel: typeof SignatureRequestSigner;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ListSignatureRequestsUseCase],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     listSignatureRequestsUseCase = module.get<ListSignatureRequestsUseCase>(

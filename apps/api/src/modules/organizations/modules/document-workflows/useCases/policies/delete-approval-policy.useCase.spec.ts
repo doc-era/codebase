@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { DeleteApprovalPolicyUseCase } from './delete-approval-policy.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { NotFoundException } from '@nestjs/common';
@@ -17,8 +17,8 @@ describe('DeleteApprovalPolicyUseCase', () => {
   let policyModel: typeof ApprovalPolicy;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [DeleteApprovalPolicyUseCase],
     }).compile();
 
     useCase = module.get<DeleteApprovalPolicyUseCase>(

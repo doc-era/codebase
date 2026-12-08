@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ListMembersByRoleUseCase } from './list-members-by-role.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { NotFoundException } from '@nestjs/common';
@@ -17,8 +17,8 @@ describe('ListMembersByRoleUseCase', () => {
   let memberRoleModel: typeof OrganizationMemberRole;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ListMembersByRoleUseCase],
     }).compile();
 
     useCase = module.get<ListMembersByRoleUseCase>(ListMembersByRoleUseCase);

@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { CommentCreatedPublisher } from '../../events/commentCreated.publisher';
 import { CreateCommentUseCase } from './create-comment.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentComment from '../../../../../../database/models/document-comment.model';
@@ -14,8 +15,6 @@ import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organi
 import { randomUUID } from 'node:crypto';
 import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
-import { EventsModule } from '../../../../../events/events.module';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
 import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
 
 describe('CreateCommentUseCase', () => {
@@ -26,11 +25,13 @@ describe('CreateCommentUseCase', () => {
   let commentModel: typeof DocumentComment;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        CreateCommentUseCase,
+        CheckDocumentAccessUseCase,
+        CommentCreatedPublisher,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     createCommentUseCase =

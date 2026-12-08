@@ -1,5 +1,8 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { DocumentVersionCreatedPublisher } from '../../events/documentVersionCreated.publisher';
+import { DocumentCreatedPublisher } from '../../events/documentCreated.publisher';
+import { RecalculateDocumentDepartmentsPublisher } from '../../events/recalculate-document-departments.publisher';
 import { CreateDocumentUseCase } from './create-document.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import Document from '../../../../../../database/models/document.model';
@@ -19,8 +22,6 @@ import {
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
-import { EventsModule } from '../../../../../events/events.module';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
 
 describe('CreateDocumentUseCase', () => {
   let module: TestingModule;
@@ -31,11 +32,14 @@ describe('CreateDocumentUseCase', () => {
   let documentDateModel: typeof DocumentDate;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        CreateDocumentUseCase,
+        DocumentVersionCreatedPublisher,
+        DocumentCreatedPublisher,
+        RecalculateDocumentDepartmentsPublisher,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     createDocumentUseCase = module.get<CreateDocumentUseCase>(

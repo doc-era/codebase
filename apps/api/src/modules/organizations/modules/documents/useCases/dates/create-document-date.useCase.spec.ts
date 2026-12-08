@@ -1,6 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { CreateDateNotificationUseCase } from '../date-notifications/create-date-notification.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { AppModule } from '../../../../../../app.module';
 import { CreateDocumentDateUseCase } from './create-document-date.useCase';
 import DocumentDate from '../../../../../../database/models/document-date.model';
 import DocumentDateNotification from '../../../../../../database/models/document-date-notification.model';
@@ -20,8 +21,8 @@ describe('CreateDocumentDateUseCase', () => {
   let documentDateNotificationModel: typeof DocumentDateNotification;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [CreateDocumentDateUseCase, CreateDateNotificationUseCase],
     }).compile();
 
     createDocumentDateUseCase = module.get<CreateDocumentDateUseCase>(

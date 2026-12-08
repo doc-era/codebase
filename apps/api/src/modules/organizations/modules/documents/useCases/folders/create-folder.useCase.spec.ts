@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { RecalculateFolderDepartmentsPublisher } from '../../events/recalculate-folder-departments.publisher';
 import { CreateFolderUseCase } from './create-folder.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
@@ -16,8 +17,6 @@ import {
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 
 describe('CreateFolderUseCase', () => {
   let module: TestingModule;
@@ -26,11 +25,9 @@ describe('CreateFolderUseCase', () => {
   let folderModel: typeof DocumentFolder;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [CreateFolderUseCase, RecalculateFolderDepartmentsPublisher],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     createFolderUseCase = module.get<CreateFolderUseCase>(CreateFolderUseCase);

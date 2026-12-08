@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { TrashAccessService } from './trash-access.service';
 import { ListTrashUseCase } from './list-trash.useCase';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
@@ -28,8 +29,8 @@ describe('ListTrashUseCase', () => {
   const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [TrashAccessService, ListTrashUseCase],
     }).compile();
     useCase = module.get(ListTrashUseCase);
 

@@ -1,5 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { CreateSignatureRequestUseCase } from './create-signature-request.useCase';
+import { SignatureRequestCreatedPublisher } from '../events/signatureRequestCreated.publisher';
+import { DecryptProtectedPdfUseCase } from './decrypt-protected-pdf.useCase';
+import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
+import { SaveFileRecordUseCase } from '../../../../storage/useCases/saveFileRecord.useCase';
 import { GetSignatureBatchUseCase } from './get-signature-batch.useCase';
 import { CreateSignatureBatchUseCase } from './create-signature-batch.useCase';
 import { Sequelize } from 'sequelize-typescript';
@@ -22,8 +27,6 @@ import { createStorageFile } from '../../../../../../tests/factories/storageFile
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 
 describe('GetSignatureBatchUseCase', () => {
   let module: TestingModule;
@@ -35,11 +38,17 @@ describe('GetSignatureBatchUseCase', () => {
   let signerModel: typeof SignatureRequestSigner;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        GetSignatureBatchUseCase,
+        CreateSignatureBatchUseCase,
+        CreateSignatureRequestUseCase,
+        SignatureRequestCreatedPublisher,
+        DecryptProtectedPdfUseCase,
+        GetFileUseCase,
+        SaveFileRecordUseCase,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     getSignatureBatchUseCase = module.get<GetSignatureBatchUseCase>(

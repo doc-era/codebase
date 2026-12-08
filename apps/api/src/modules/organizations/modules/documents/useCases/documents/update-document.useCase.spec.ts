@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { RecalculateDocumentDepartmentsPublisher } from '../../events/recalculate-document-departments.publisher';
 import { UpdateDocumentUseCase } from './update-document.useCase';
 import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 import { Sequelize } from 'sequelize-typescript';
@@ -22,8 +23,6 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 
 describe('UpdateDocumentUseCase', () => {
   let module: TestingModule;
@@ -40,11 +39,13 @@ describe('UpdateDocumentUseCase', () => {
       execute: mockCheckDocumentAccessExecute,
     };
 
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        UpdateDocumentUseCase,
+        CheckDocumentAccessUseCase,
+        RecalculateDocumentDepartmentsPublisher,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .overrideProvider(CheckDocumentAccessUseCase)
       .useValue(mockCheckDocumentAccessUseCase)
       .compile();

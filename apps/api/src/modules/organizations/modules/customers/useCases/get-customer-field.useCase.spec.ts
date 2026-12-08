@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { GetCustomerFieldUseCase } from './get-customer-field.useCase';
 import { createOrganizationWithCustomerProduct } from '../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
@@ -7,8 +8,6 @@ import { createOrganizationMember } from '../../../../../../tests/factories/orga
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 import { createCustomerField } from '../../../../../../tests/factories/customerField.factory';
 import { CustomerFieldType } from '../../../../../database/models/customer-field.model';
 import { randomUUID } from 'node:crypto';
@@ -18,11 +17,9 @@ describe('GetCustomerFieldUseCase', () => {
   let getCustomerFieldUseCase: GetCustomerFieldUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GetCustomerFieldUseCase, GetCurrentMemberUseCase],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     getCustomerFieldUseCase = module.get<GetCustomerFieldUseCase>(

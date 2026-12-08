@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { ReorderServiceFlowStepsUseCase } from './reorder-service-flow-steps.useCase';
 import { CreateServiceFlowStepUseCase } from './create-service-flow-step.useCase';
 import { LexorankService } from '../../services/lexorank.service';
@@ -14,8 +15,6 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -26,11 +25,14 @@ describe('ReorderServiceFlowStepsUseCase', () => {
   let serviceFlowStepModel: typeof ServiceFlowStep;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        ReorderServiceFlowStepsUseCase,
+        CreateServiceFlowStepUseCase,
+        GetCurrentMemberUseCase,
+        LexorankService,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     reorderServiceFlowStepsUseCase = module.get<ReorderServiceFlowStepsUseCase>(

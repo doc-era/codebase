@@ -1,7 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { RequestDownloadCodeUseCase } from './request-download-code.useCase';
-import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
@@ -28,16 +27,16 @@ import { randomUUID } from 'node:crypto';
 
 describe('RequestDownloadCodeUseCase', () => {
   let useCase: RequestDownloadCodeUseCase;
-  let sequelize: Sequelize;
+  let module: TestingModule;
   let downloadAccessCodeEmailUseCaseMock: DownloadAccessCodeEmailUseCase;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     downloadAccessCodeEmailUseCaseMock = {
       execute: jest.fn(),
     } as any;
 
-    const module: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [RequestDownloadCodeUseCase, DownloadAccessCodeEmailUseCase],
     })
       .overrideProvider(DownloadAccessCodeEmailUseCase)
       .useValue(downloadAccessCodeEmailUseCaseMock)
@@ -46,11 +45,10 @@ describe('RequestDownloadCodeUseCase', () => {
     useCase = module.get<RequestDownloadCodeUseCase>(
       RequestDownloadCodeUseCase,
     );
-    sequelize = module.get<Sequelize>(Sequelize);
   });
 
-  afterEach(async () => {
-    await sequelize.close();
+  afterAll(async () => {
+    await module.close();
   });
 
   describe('Success Cases', () => {

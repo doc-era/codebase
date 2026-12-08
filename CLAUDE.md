@@ -38,6 +38,14 @@ organizations. The product UI and most docs are in Portuguese.
 - **Never run the full API test suite locally** — it is too memory heavy. Run only the
   specs you touched, e.g. `cd apps/api && pnpm test src/modules/.../my.useCase.spec.ts`.
   CI runs the full suite in 4 shards.
+- Build test modules with `createTestModuleBuilder({ providers: [...] })` from
+  `apps/api/tests/utils/createTestModule.ts` — never `imports: [AppModule]` (it reloads
+  the whole app per spec file). It already provides config, the test DB with all models,
+  `MockEventsModule`, `SharedModule` and mocked S3/SES/Stripe clients. Add
+  `MockEmailModule` (`tests/mocks/email.mockModule.ts`) when the code sends email.
+  Always close the module in `afterAll`. The only intended `AppModule` spec is the
+  org-guard route sweep.
+- Use Node 22 (`.nvmrc`); some specs fail on Node 20 (pdfjs needs `process.getBuiltinModule`).
 
 ## Backend conventions
 

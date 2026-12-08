@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { CancelApprovalWorkflowUseCase } from './cancel-approval-workflow.useCase';
 import {
   NotFoundException,
@@ -18,8 +18,6 @@ import { ApprovalWorkflowStatus } from '../../../../../../database/models/approv
 import { ApprovalWorkflowCompletedPublisher } from '../../events/approvalWorkflowCompleted.publisher';
 import { randomUUID } from 'node:crypto';
 import { Sequelize } from 'sequelize-typescript';
-import { EventsModule } from '../../../../../events/events.module';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
 
 describe('CancelApprovalWorkflowUseCase', () => {
   let module: TestingModule;
@@ -27,11 +25,12 @@ describe('CancelApprovalWorkflowUseCase', () => {
   let workflowCompletedPublisher: ApprovalWorkflowCompletedPublisher;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        CancelApprovalWorkflowUseCase,
+        ApprovalWorkflowCompletedPublisher,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     useCase = module.get<CancelApprovalWorkflowUseCase>(

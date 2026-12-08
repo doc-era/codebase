@@ -1,7 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { GetDownloadInfoByTokenUseCase } from './get-download-info-by-token.useCase';
-import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
@@ -17,21 +16,20 @@ import { randomUUID } from 'node:crypto';
 
 describe('GetDownloadInfoByTokenUseCase', () => {
   let useCase: GetDownloadInfoByTokenUseCase;
-  let sequelize: Sequelize;
+  let module: TestingModule;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
+  beforeAll(async () => {
+    module = await createTestModuleBuilder({
+      providers: [GetDownloadInfoByTokenUseCase],
     }).compile();
 
     useCase = module.get<GetDownloadInfoByTokenUseCase>(
       GetDownloadInfoByTokenUseCase,
     );
-    sequelize = module.get<Sequelize>(Sequelize);
   });
 
-  afterEach(async () => {
-    await sequelize.close();
+  afterAll(async () => {
+    await module.close();
   });
 
   describe('Success Cases', () => {

@@ -1,5 +1,9 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { AuditService } from '../../../../audit/audit.service';
+import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+import { CustomerFieldCreatedPublisher } from '../events/customer-field-created.publisher';
+import { SecurityAlertService } from '../../../../audit/services/security-alert.service';
 import { CreateCustomerFieldUseCase } from './create-customer-field.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import CustomerField, {
@@ -15,8 +19,6 @@ import {
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 import { createCustomerField } from '../../../../../../tests/factories/customerField.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -27,11 +29,15 @@ describe('CreateCustomerFieldUseCase', () => {
   let customerFieldModel: typeof CustomerField;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        CreateCustomerFieldUseCase,
+        AuditService,
+        GetCurrentMemberUseCase,
+        CustomerFieldCreatedPublisher,
+        SecurityAlertService,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     createCustomerFieldUseCase = module.get<CreateCustomerFieldUseCase>(

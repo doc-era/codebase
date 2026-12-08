@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
+import { MockEmailModule } from '../../../../tests/mocks/email.mockModule';
 import { InviteUserUseCase } from './invite-user.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import OrganizationInvitation from '../../../database/models/organization-invitation.model';
@@ -22,8 +23,9 @@ describe('InviteUserUseCase', () => {
   let memberModel: typeof OrganizationMember;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      imports: [MockEmailModule],
+      providers: [InviteUserUseCase],
     }).compile();
 
     inviteUserUseCase = module.get<InviteUserUseCase>(InviteUserUseCase);

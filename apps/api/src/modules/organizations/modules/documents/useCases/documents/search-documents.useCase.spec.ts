@@ -1,5 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
+import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 import { SearchDocumentsUseCase } from './search-documents.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentContent from '../../../../../../database/models/document-content.model';
@@ -25,8 +27,12 @@ describe('SearchDocumentsUseCase', () => {
   let contentModel: typeof DocumentContent;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        SearchDocumentsUseCase,
+        CheckProductActiveUseCase,
+        CheckDocumentAccessUseCase,
+      ],
     }).compile();
 
     searchDocumentsUseCase = module.get<SearchDocumentsUseCase>(

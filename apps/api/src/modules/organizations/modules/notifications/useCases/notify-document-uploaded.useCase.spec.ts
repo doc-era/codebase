@@ -1,6 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { CreateNotificationUseCase } from './create-notification.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { AppModule } from '../../../../../app.module';
 import { NotifyDocumentUploadedUseCase } from './notify-document-uploaded.useCase';
 import Notification from '../../../../../database/models/notification.model';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
@@ -19,8 +20,8 @@ describe('NotifyDocumentUploadedUseCase', () => {
   let notificationModel: typeof Notification;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [NotifyDocumentUploadedUseCase, CreateNotificationUseCase],
     }).compile();
 
     notifyDocumentUploadedUseCase = module.get<NotifyDocumentUploadedUseCase>(

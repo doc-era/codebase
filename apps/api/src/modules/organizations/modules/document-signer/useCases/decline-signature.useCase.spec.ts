@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { DeclineSignatureUseCase } from './decline-signature.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import {
@@ -20,8 +20,6 @@ import { createStorageFile } from '../../../../../../tests/factories/storageFile
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 
 describe('DeclineSignatureUseCase', () => {
   let module: TestingModule;
@@ -31,11 +29,9 @@ describe('DeclineSignatureUseCase', () => {
   let signerModel: typeof SignatureRequestSigner;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [DeclineSignatureUseCase],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     declineSignatureUseCase = module.get<DeclineSignatureUseCase>(

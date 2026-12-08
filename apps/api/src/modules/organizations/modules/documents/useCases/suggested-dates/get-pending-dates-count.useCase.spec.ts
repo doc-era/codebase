@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetPendingDatesCountUseCase } from './get-pending-dates-count.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import SuggestedDocumentDate from '../../../../../../database/models/suggested-document-date.model';
@@ -21,8 +21,8 @@ describe('GetPendingDatesCountUseCase', () => {
   let suggestedDateModel: typeof SuggestedDocumentDate;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GetPendingDatesCountUseCase],
     }).compile();
 
     getPendingDatesCountUseCase = module.get<GetPendingDatesCountUseCase>(

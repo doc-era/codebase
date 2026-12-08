@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { AcceptInvitationUseCase } from './accept-invitation.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import OrganizationInvitation, {
@@ -33,8 +33,8 @@ describe('AcceptInvitationUseCase', () => {
   let memberPermissionSetModel: typeof OrganizationMemberPermissionSet;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [AcceptInvitationUseCase],
     }).compile();
 
     acceptInvitationUseCase = module.get<AcceptInvitationUseCase>(

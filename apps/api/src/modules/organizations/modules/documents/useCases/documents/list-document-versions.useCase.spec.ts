@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ListDocumentVersionsUseCase } from './list-document-versions.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
@@ -19,8 +19,8 @@ describe('ListDocumentVersionsUseCase', () => {
   let sequelize: Sequelize;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ListDocumentVersionsUseCase],
     }).compile();
 
     listDocumentVersionsUseCase = module.get<ListDocumentVersionsUseCase>(

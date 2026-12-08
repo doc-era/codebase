@@ -1,7 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { VerifySigningCodeUseCase } from './verify-signing-code.useCase';
-import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
@@ -28,27 +27,27 @@ import { MAX_ACCESS_CODE_ATTEMPTS } from '../services/access-code-attempts';
 
 describe('VerifySigningCodeUseCase', () => {
   let useCase: VerifySigningCodeUseCase;
-  let sequelize: Sequelize;
-  let s3ClientMock: S3Client;
+  let module: TestingModule;
 
-  beforeEach(async () => {
-    s3ClientMock = {
-      send: jest.fn(),
-    } as any;
-
-    const module: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
+  beforeAll(async () => {
+    module = await createTestModuleBuilder({
+      providers: [VerifySigningCodeUseCase],
     })
-      .overrideProvider(S3Client)
-      .useValue(s3ClientMock)
+      // URL presigning is computed locally, so a real (offline) client works
+      .overrideProvider('S3_PRESIGN_CLIENT')
+      .useValue(
+        new S3Client({
+          region: 'us-east-1',
+          credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+        }),
+      )
       .compile();
 
     useCase = module.get<VerifySigningCodeUseCase>(VerifySigningCodeUseCase);
-    sequelize = module.get<Sequelize>(Sequelize);
   });
 
-  afterEach(async () => {
-    await sequelize.close();
+  afterAll(async () => {
+    await module.close();
   });
 
   describe('Success Cases', () => {

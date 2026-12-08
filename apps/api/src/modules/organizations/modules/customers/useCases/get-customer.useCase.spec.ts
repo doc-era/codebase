@@ -1,5 +1,8 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { AuditService } from '../../../../audit/audit.service';
+import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+import { SecurityAlertService } from '../../../../audit/services/security-alert.service';
 import { GetCustomerUseCase } from './get-customer.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import Customer from '../../../../../database/models/customer.model';
@@ -9,8 +12,6 @@ import { createOrganizationMember } from '../../../../../../tests/factories/orga
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -21,11 +22,14 @@ describe('GetCustomerUseCase', () => {
   let customerModel: typeof Customer;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        GetCustomerUseCase,
+        AuditService,
+        GetCurrentMemberUseCase,
+        SecurityAlertService,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     getCustomerUseCase = module.get<GetCustomerUseCase>(GetCustomerUseCase);

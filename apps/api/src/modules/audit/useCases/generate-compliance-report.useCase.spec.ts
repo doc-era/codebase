@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { GenerateComplianceReportUseCase } from './generate-compliance-report.useCase';
 import { createOrganization } from '../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../tests/factories/user.factory';
@@ -16,8 +16,8 @@ describe('GenerateComplianceReportUseCase', () => {
   let generateComplianceReportUseCase: GenerateComplianceReportUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GenerateComplianceReportUseCase],
     }).compile();
 
     generateComplianceReportUseCase =

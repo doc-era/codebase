@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { AssignMemberDepartmentsUseCase } from './assign-member-departments.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import OrganizationMemberDepartment from '../../../../../database/models/organization-member-department.model';
@@ -22,8 +22,8 @@ describe('AssignMemberDepartmentsUseCase', () => {
   let memberDepartmentModel: typeof OrganizationMemberDepartment;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [AssignMemberDepartmentsUseCase],
     }).compile();
 
     assignMemberDepartmentsUseCase = module.get<AssignMemberDepartmentsUseCase>(

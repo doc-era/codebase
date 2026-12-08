@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetDocumentWorkflowsUseCase } from './get-document-workflows.useCase';
 import { NotFoundException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
@@ -25,8 +25,8 @@ describe('GetDocumentWorkflowsUseCase', () => {
   let useCase: GetDocumentWorkflowsUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GetDocumentWorkflowsUseCase],
     }).compile();
 
     useCase = module.get<GetDocumentWorkflowsUseCase>(

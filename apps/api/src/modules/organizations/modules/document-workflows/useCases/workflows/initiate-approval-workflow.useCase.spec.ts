@@ -1,7 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { InitiateApprovalWorkflowUseCase } from './initiate-approval-workflow.useCase';
-import { AppModule } from '../../../../../../app.module';
 import { ApprovalWorkflowCreatedPublisher } from '../../events/approvalWorkflowCreated.publisher';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
@@ -22,8 +22,11 @@ describe('InitiateApprovalWorkflowUseCase', () => {
   let mockPublisher: jest.Mocked<ApprovalWorkflowCreatedPublisher>;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        InitiateApprovalWorkflowUseCase,
+        ApprovalWorkflowCreatedPublisher,
+      ],
     })
       .overrideProvider(ApprovalWorkflowCreatedPublisher)
       .useValue({

@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { ExportAuditLogsUseCase } from './export-audit-logs.useCase';
 import { createOrganization } from '../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../tests/factories/user.factory';
@@ -19,8 +19,9 @@ describe('ExportAuditLogsUseCase', () => {
   let exportAuditLogsUseCase: ExportAuditLogsUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      controllers: [ExportAuditLogsController],
+      providers: [ExportAuditLogsUseCase],
     }).compile();
 
     exportAuditLogsUseCase = module.get<ExportAuditLogsUseCase>(
