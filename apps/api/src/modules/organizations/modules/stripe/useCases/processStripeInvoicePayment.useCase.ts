@@ -159,6 +159,18 @@ export class ProcessStripeInvoicePaymentUseCase {
     existingPayment: Payment,
     invoice: Stripe.Invoice,
   ): Promise<Payment> {
+    // "paid" is final for a Stripe invoice: an older event (e.g. the
+    // payment_failed of an earlier attempt) delivered late must not undo it.
+    if (
+      existingPayment.status === PaymentStatus.PAID &&
+      invoice.status !== 'paid'
+    ) {
+      this.logger.log(
+        `Ignoring stale ${invoice.status} event for paid invoice ${invoice.id}`,
+      );
+      return existingPayment;
+    }
+
     existingPayment.status = mapInvoiceStatus(invoice.status);
     existingPayment.paidAt = invoice.status_transitions?.paid_at
       ? new Date(invoice.status_transitions.paid_at * 1000)
