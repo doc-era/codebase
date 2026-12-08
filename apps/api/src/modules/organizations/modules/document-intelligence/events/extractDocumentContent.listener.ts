@@ -81,6 +81,21 @@ export class ExtractDocumentContentListener
       return new Nack();
     }
 
+    // At-least-once delivery: the row only exists if a previous delivery
+    // committed (a failed one rolls back), so this version is already done.
+    const existing = await this.documentContentModel.findOne({
+      attributes: ['id'],
+      where: { documentVersionId: version.id },
+      transaction,
+    });
+
+    if (existing) {
+      this.logger.debug(
+        `Conteúdo da versão ${version.id} já extraído; mensagem repetida ignorada`,
+      );
+      return;
+    }
+
     await this.documentContentModel.create(
       {
         documentVersionId: version.id,
