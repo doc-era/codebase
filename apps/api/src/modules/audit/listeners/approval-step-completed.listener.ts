@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../events/docera-subscribe.decorator';
 import { APPROVAL_EXCHANGE } from '../../events/exchanges';
 
 /**
@@ -11,7 +11,7 @@ import { APPROVAL_EXCHANGE } from '../../events/exchanges';
  */
 @Injectable()
 export class ApprovalStepCompletedAuditListener {
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: APPROVAL_EXCHANGE,
     routingKey: 'approval.step.completed',
     queue: 'approval.step.completed.audit',

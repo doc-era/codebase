@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../events/docera-subscribe.decorator';
 import { CRON_EXCHANGE } from '../../events/exchanges';
 import { ReportStorageJob } from '../../storage/jobs/report-storage.job';
 
@@ -9,7 +9,7 @@ export class ReportStorageConsumer {
 
   constructor(private readonly reportStorageJob: ReportStorageJob) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: CRON_EXCHANGE,
     routingKey: 'cron.report-storage.trigger',
     queue: 'cron.report-storage',

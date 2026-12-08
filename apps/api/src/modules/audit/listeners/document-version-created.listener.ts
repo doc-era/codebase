@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../events/docera-subscribe.decorator';
 import { DOCUMENT_EXCHANGE } from '../../events/exchanges';
 
 /**
@@ -11,7 +11,7 @@ import { DOCUMENT_EXCHANGE } from '../../events/exchanges';
  */
 @Injectable()
 export class DocumentVersionCreatedAuditListener {
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: DOCUMENT_EXCHANGE,
     routingKey: 'document.version.created',
     queue: 'document.version.created.audit',

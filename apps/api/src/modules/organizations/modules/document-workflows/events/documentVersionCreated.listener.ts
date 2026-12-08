@@ -1,4 +1,5 @@
-import { Nack, RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { Nack } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -36,7 +37,7 @@ export class DocumentVersionCreatedListener
     private readonly initiateApprovalWorkflowUseCase: InitiateApprovalWorkflowUseCase,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: DOCUMENT_EXCHANGE,
     routingKey: 'document.version.created',
     queue: 'document.version.created.approval_workflows',

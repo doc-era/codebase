@@ -1,4 +1,5 @@
-import { Nack, RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { Nack } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
 import { Transaction } from 'sequelize';
@@ -22,7 +23,7 @@ export class DocumentCreatedListener
     private readonly memberModel: typeof OrganizationMember,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: DOCUMENT_EXCHANGE,
     routingKey: 'document.created',
     queue: 'document.created',

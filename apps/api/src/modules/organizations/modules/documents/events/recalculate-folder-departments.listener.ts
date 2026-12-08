@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { Sequelize } from 'sequelize-typescript';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -46,7 +46,7 @@ export class RecalculateFolderDepartmentsListener
     private readonly folderModel: typeof DocumentFolder,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: FOLDER_EXCHANGE,
     routingKey: 'folder.departments.recalculate',
     queue: 'folder.departments.recalculate',

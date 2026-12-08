@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
 import { DocumentVersionCreatedPublisherParams } from './documentVersionCreated.publisher';
@@ -26,7 +26,7 @@ export class DocumentVersionCreatedSignatureExtractionListener
     private readonly extractExistingSignaturesUseCase: ExtractExistingSignaturesUseCase,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: DOCUMENT_EXCHANGE,
     routingKey: 'document.version.created',
     queue: 'document.version.signature-extraction',
