@@ -176,26 +176,26 @@ export class SendDateNotificationsTask {
         ],
       });
 
+      // Who already got this notification today, in one query
+      const sentToday = users.length
+        ? await this.documentDateNotificationSentModel.findAll({
+            where: {
+              documentDateNotificationId: notification.id,
+              sentToUserId: { [Op.in]: users.map((u) => u.id) },
+              sentAt: {
+                [Op.gte]: startOfDay(new Date()),
+                [Op.lte]: endOfDay(new Date()),
+              },
+            },
+            attributes: ['sentToUserId'],
+          })
+        : [];
+      const alreadySentTo = new Set(sentToday.map((s) => s.sentToUserId));
+
       // Send email to each user
       for (const user of users) {
         try {
-          // Check if notification was already sent today
-          const today = startOfDay(new Date());
-          const endOfToday = endOfDay(new Date());
-
-          const alreadySent =
-            await this.documentDateNotificationSentModel.findOne({
-              where: {
-                documentDateNotificationId: notification.id,
-                sentToUserId: user.id,
-                sentAt: {
-                  [Op.gte]: today,
-                  [Op.lte]: endOfToday,
-                },
-              },
-            });
-
-          if (alreadySent) {
+          if (alreadySentTo.has(user.id)) {
             skipped++;
             this.logger.debug(
               `Skipped duplicate notification for user ${user.id} and date ${date.id} (already sent today)`,
