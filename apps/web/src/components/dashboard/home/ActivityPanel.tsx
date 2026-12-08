@@ -4,7 +4,7 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { History } from "lucide-react";
-import { Avatar, Panel, PanelEmpty, PanelHeader, SkeletonLine } from "@/components/de";
+import { Avatar, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import { getDocumentUrl } from "@/lib/baseUtils";
 import { useRecentActivitiesQuery } from "@/hooks/api/dashboard/use-recent-activities.query";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
@@ -25,7 +25,7 @@ function describe(activity: RecentActivity) {
 }
 
 export function ActivityPanel({ orgId }: { orgId: string }) {
-  const { data, isLoading } = useRecentActivitiesQuery({ organizationId: orgId, limit: 6 });
+  const { data, isLoading, isError, refetch, isRefetching } = useRecentActivitiesQuery({ organizationId: orgId, limit: 6 });
   const activities = data?.activities ?? [];
 
   return (
@@ -48,6 +48,8 @@ export function ActivityPanel({ orgId }: { orgId: string }) {
             <SkeletonLine key={i} className="h-9 w-full" />
           ))}
         </div>
+      ) : isError && !data ? (
+        <PanelError title="Não foi possível carregar a atividade" onRetry={refetch} retrying={isRefetching} />
       ) : activities.length === 0 ? (
         <PanelEmpty icon={<History strokeWidth={1.75} />} title="Nenhuma atividade nos últimos 7 dias">
           Documentos criados, novas versões e prazos resolvidos aparecem aqui.

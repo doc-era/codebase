@@ -13,13 +13,19 @@ import { Button } from "@/components/ui/button";
 import { Plus, Shield, Users } from "lucide-react";
 import { useAdminPermissions } from "@/contexts/AdminPermissionsContext";
 import { usePermissionSetsListQuery } from "@/hooks/api/admin/permissions/use-permission-sets-list.query";
+import { PanelError } from "@/components/de";
 
 export default function PermissionSetsPage() {
   const router = useRouter();
   const { hasPermission, isLoading: permissionsLoading } =
     useAdminPermissions();
-  const { data: permissionSets = [], isLoading: setsLoading } =
-    usePermissionSetsListQuery();
+  const {
+    data: permissionSets = [],
+    isLoading: setsLoading,
+    isError: setsError,
+    refetch: refetchSets,
+    isRefetching: setsRefetching,
+  } = usePermissionSetsListQuery();
 
   useEffect(() => {
     // Redirect if user doesn't have permission
@@ -38,6 +44,16 @@ export default function PermissionSetsPage() {
 
   if (!hasPermission("permissions.manage")) {
     return null;
+  }
+
+  if (setsError) {
+    return (
+      <PanelError
+        title="Não foi possível carregar os conjuntos de permissões"
+        onRetry={refetchSets}
+        retrying={setsRefetching}
+      />
+    );
   }
 
   return (

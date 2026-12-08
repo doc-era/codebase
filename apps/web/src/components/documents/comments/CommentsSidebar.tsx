@@ -21,6 +21,7 @@ import {
 } from "@/hooks/api/documents/comments";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { PdfAnnotation } from "@/types/comment";
+import { PanelError } from "@/components/de";
 
 interface Member {
   id: string;
@@ -98,7 +99,7 @@ export function CommentsSidebar({
     sortOrder,
   };
 
-  const { data: commentsData, isLoading } = useListCommentsQuery(queryParams);
+  const { data: commentsData, isLoading, isError, refetch, isRefetching } = useListCommentsQuery(queryParams);
   const createCommentMutation = useCreateCommentMutation();
 
   // Filter comments by page if in page scope
@@ -231,6 +232,8 @@ export function CommentsSidebar({
                   </div>
                 ))}
               </>
+            ) : isError && !commentsData ? (
+              <PanelError title="Não foi possível carregar os comentários" onRetry={refetch} retrying={isRefetching} />
             ) : filteredComments.length > 0 ? (
               <>
                 <div className="flex items-center justify-between mb-4">

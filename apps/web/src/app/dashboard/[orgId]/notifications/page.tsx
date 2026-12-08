@@ -30,6 +30,7 @@ import { NotificationSeverity } from "@/types/notification";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import { use } from "react";
+import { PanelError } from "@/components/de";
 
 type Props = {
   params: Promise<{ orgId: string }>;
@@ -55,7 +56,7 @@ export default function NotificationsPage({ params }: Props) {
   const severity = severityFilter === "all" ? undefined : severityFilter;
 
   // Queries
-  const { data: notificationsData, isLoading } = useNotificationsQuery({
+  const { data: notificationsData, isLoading, isError, refetch, isRefetching } = useNotificationsQuery({
     organizationId,
     page,
     limit,
@@ -193,6 +194,8 @@ export default function NotificationsPage({ params }: Props) {
               </div>
             ))}
           </div>
+        ) : isError && !notificationsData ? (
+          <PanelError title="Não foi possível carregar as notificações" onRetry={refetch} retrying={isRefetching} />
         ) : notifications.length === 0 ? (
           <div className="py-8 sm:py-12">
             <Empty>

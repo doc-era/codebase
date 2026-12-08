@@ -31,6 +31,7 @@ import { useOrganizationsListQuery } from "@/hooks/api/admin/organizations/use-o
 import { useDebounce } from "@/hooks/use-debounce";
 import { createOrganizationColumns } from "@/components/admin/organizations/organization-columns";
 import { OrganizationFilters } from "@/components/admin/organizations/organization-filters";
+import { PanelError } from "@/components/de";
 
 export default function OrganizationsListPage() {
   const router = useRouter();
@@ -75,7 +76,7 @@ export default function OrganizationsListPage() {
           : undefined,
   };
 
-  const { data, isLoading: organizationsLoading } =
+  const { data, isLoading: organizationsLoading, isError, refetch, isRefetching } =
     useOrganizationsListQuery(queryParams);
 
   // Permission checks
@@ -189,6 +190,12 @@ export default function OrganizationsListPage() {
                         <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
                         <span className="ml-2">Carregando organizações...</span>
                       </div>
+                    </TableCell>
+                  </TableRow>
+                ) : isError && !data ? (
+                  <TableRow>
+                    <TableCell colSpan={columns.length}>
+                      <PanelError title="Não foi possível carregar as organizações" onRetry={refetch} retrying={isRefetching} />
                     </TableCell>
                   </TableRow>
                 ) : organizations.length === 0 ? (

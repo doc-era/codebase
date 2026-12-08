@@ -2,7 +2,7 @@
 
 import { type MouseEvent, useState } from "react";
 import { Building2, ChevronRight, MoreHorizontal, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
-import { Button, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
+import { Button, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,7 +41,7 @@ export function DepartmentsList({ organizationId }: { organizationId: string }) 
   const [deleteDepartment, setDeleteDepartment] = useState<Department | null>(null);
   const [openDepartmentId, setOpenDepartmentId] = useState<string | null>(null);
 
-  const { data, isLoading } = useListDepartmentsQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useListDepartmentsQuery({
     organizationId,
     page,
     limit: PAGE_SIZE,
@@ -94,7 +94,7 @@ export function DepartmentsList({ organizationId }: { organizationId: string }) 
               className="h-8 w-full rounded-de-sm border border-de-border-strong bg-de-surface pr-2.5 pl-8 text-[13px] text-de-ink placeholder:text-de-ink-subtle focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring"
             />
           </label>
-          {!isLoading && (
+          {!isLoading && !(isError && !data) && (
             <span className="font-de-mono text-xs text-de-ink-muted">
               {total} {total === 1 ? "departamento" : "departamentos"}
             </span>
@@ -108,6 +108,8 @@ export function DepartmentsList({ organizationId }: { organizationId: string }) 
               <SkeletonLine key={i} className="h-11 w-full" />
             ))}
           </div>
+        ) : isError && !data ? (
+          <PanelError title="Não foi possível carregar os departamentos" onRetry={refetch} retrying={isRefetching} />
         ) : departments.length === 0 ? (
           debouncedSearch ? (
             <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Nenhum departamento encontrado">
