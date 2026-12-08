@@ -105,11 +105,36 @@ export class UpdateStripeSubscriptionUseCase
     // checks Stripe's current state first. That makes retries safe and lets a
     // request heal a previous partial failure (item in Stripe but not in the DB).
 
+    // Load every product involved and the subscription's active links once
+    const requestedIds = [
+      ...new Set([...productIdsToRemove, ...productIdsToAdd]),
+    ];
+    const [products, activeLinks] = await Promise.all([
+      requestedIds.length
+        ? this.productModel.findAll({
+            where: { id: requestedIds },
+            transaction,
+          })
+        : Promise.resolve([] as Product[]),
+      requestedIds.length
+        ? this.subscriptionProductModel.findAll({
+            where: {
+              subscriptionId: localSubscription.id,
+              productId: requestedIds,
+              removedAt: null,
+            },
+            transaction,
+          })
+        : Promise.resolve([] as SubscriptionProduct[]),
+    ]);
+    const productsById = new Map(products.map((p) => [p.id, p]));
+    const activeLinkByProductId = new Map(
+      activeLinks.map((link) => [link.productId, link]),
+    );
+
     // Remove products from Stripe subscription
     for (const productId of productIdsToRemove) {
-      const product = await this.productModel.findByPk(productId, {
-        transaction,
-      });
+      const product = productsById.get(productId);
 
       if (!product) {
         this.logger.warn(`Product ${productId} not found, skipping removal`);
@@ -129,26 +154,18 @@ export class UpdateStripeSubscriptionUseCase
       }
 
       // Soft delete in local database (also when Stripe no longer had the item)
-      const subscriptionProduct = await this.subscriptionProductModel.findOne({
-        where: {
-          subscriptionId: localSubscription.id,
-          productId: product.id,
-          removedAt: null,
-        },
-        transaction,
-      });
+      const subscriptionProduct = activeLinkByProductId.get(product.id);
 
       if (subscriptionProduct) {
         subscriptionProduct.removedAt = new Date();
         await subscriptionProduct.save({ transaction });
+        activeLinkByProductId.delete(product.id);
       }
     }
 
     // Add products to Stripe subscription
     for (const productId of productIdsToAdd) {
-      const product = await this.productModel.findByPk(productId, {
-        transaction,
-      });
+      const product = productsById.get(productId);
 
       if (!product) {
         throw new NotFoundException(`Produto ${productId} não encontrado`);
@@ -173,17 +190,8 @@ export class UpdateStripeSubscriptionUseCase
         this.logger.log(`Added product ${product.name} to Stripe subscription`);
       }
 
-      const existingProduct = await this.subscriptionProductModel.findOne({
-        where: {
-          subscriptionId: localSubscription.id,
-          productId: product.id,
-          removedAt: null,
-        },
-        transaction,
-      });
-
-      if (!existingProduct) {
-        await this.subscriptionProductModel.create(
+      if (!activeLinkByProductId.has(product.id)) {
+        const created = await this.subscriptionProductModel.create(
           {
             subscriptionId: localSubscription.id,
             productId: product.id,
@@ -193,6 +201,8 @@ export class UpdateStripeSubscriptionUseCase
           },
           { transaction },
         );
+        // A product listed twice is linked once
+        activeLinkByProductId.set(product.id, created);
       }
     }
 

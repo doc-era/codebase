@@ -2,9 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
-import * as fs from 'fs';
 import * as path from 'path';
-import * as os from 'os';
 import DocumentContent from '../../../../../database/models/document-content.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
 import DocumentVersion from '../../../../../database/models/document-version.model';
@@ -12,7 +10,10 @@ import { OcrStatus } from '../../../../../shared/enums/ocr-status.enum';
 import { TesseractOcrService } from '../services/tesseract-ocr.service';
 import { TrackOcrUsageUseCase } from './track-ocr-usage.useCase';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
-import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
+import {
+  GetFileUseCase,
+  TempFile,
+} from '../../../../storage/useCases/getFile.useCase';
 import { DocumentContentExtractedPublisher } from '../events/documentContentExtracted.publisher';
 
 type Params = {
@@ -59,7 +60,7 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
       `Starting OCR processing for document version ${documentVersionId}`,
     );
 
-    let tempFilePath: string | null = null;
+    let tempFile: TempFile | null = null;
 
     try {
       // 1. Update status to 'processing'
@@ -87,24 +88,15 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
         throw new NotFoundException(`Storage file not found: ${storageFileId}`);
       }
 
-      // 3. Download file from storage to temp directory
-      const tempDir = os.tmpdir();
-      const fileExtension = path.extname(storageFile.originalFilename || '');
-      tempFilePath = path.join(
-        tempDir,
-        `ocr-${documentVersionId}${fileExtension}`,
-      );
-
-      this.logger.debug(`Downloading file to: ${tempFilePath}`);
-      const fileBuffer = await this.getFileUseCase.execute({
-        key: storageFile.key,
+      // 3. Stream file from storage to a temp file (not held in memory)
+      tempFile = await this.getFileUseCase.downloadToTempFile(storageFile.key, {
+        extension: path.extname(storageFile.originalFilename || ''),
       });
-      fs.writeFileSync(tempFilePath, fileBuffer);
 
       // 4. Process OCR
-      this.logger.debug(`Running OCR on file: ${tempFilePath}`);
+      this.logger.debug(`Running OCR on file: ${tempFile.path}`);
       const ocrResult = await this.ocrService.processDocument(
-        tempFilePath,
+        tempFile.path,
         mimeType,
       );
 
@@ -162,12 +154,6 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
         );
         // Don't fail the whole OCR operation if scheduling fails
       }
-
-      // 8. Clean up temp file
-      if (tempFilePath && fs.existsSync(tempFilePath)) {
-        fs.unlinkSync(tempFilePath);
-        this.logger.debug(`Cleaned up temp file: ${tempFilePath}`);
-      }
     } catch (error) {
       this.logger.error(
         `Error processing OCR for document version ${documentVersionId}: ${error.message}`,
@@ -192,18 +178,15 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
         );
       }
 
-      // Clean up temp file even on error
-      if (tempFilePath && fs.existsSync(tempFilePath)) {
-        try {
-          fs.unlinkSync(tempFilePath);
-        } catch (cleanupError) {
+      throw error;
+    } finally {
+      await tempFile
+        ?.cleanup()
+        .catch((cleanupError) =>
           this.logger.error(
             `Failed to clean up temp file: ${cleanupError.message}`,
-          );
-        }
-      }
-
-      throw error;
+          ),
+        );
     }
   }
 }

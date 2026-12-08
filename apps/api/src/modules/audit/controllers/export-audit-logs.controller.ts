@@ -6,7 +6,11 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import { Readable } from 'stream';
+import { pipeline } from 'stream/promises';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -130,8 +134,11 @@ export class ExportAuditLogsController {
   async handle(
     @Param('orgId') organizationId: string,
     @Body() body: ExportAuditLogsDto,
-  ) {
-    return this.exportAuditLogsUseCase.execute({
+    @Res() res: Response,
+  ): Promise<void> {
+    // Same JSON body as before ({ data, hash, format, generatedAt,
+    // recordCount }), streamed so large exports are never held in memory.
+    const auditExport = await this.exportAuditLogsUseCase.open({
       organizationId,
       dateFrom: body.dateFrom ? new Date(body.dateFrom) : undefined,
       dateTo: body.dateTo ? new Date(body.dateTo) : undefined,
@@ -141,5 +148,13 @@ export class ExportAuditLogsController {
       severity: body.severity,
       format: body.format,
     });
+    try {
+      res.status(HttpStatus.OK);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      await pipeline(Readable.from(auditExport.body()), res);
+    } finally {
+      await auditExport.close();
+    }
   }
 }

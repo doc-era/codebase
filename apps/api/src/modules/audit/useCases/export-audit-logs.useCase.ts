@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Op, WhereOptions } from 'sequelize';
+import { Op, Transaction, WhereOptions, literal } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import { createHash } from 'crypto';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import AuditLog, {
@@ -30,14 +31,224 @@ type Response = {
   recordCount: number;
 };
 
+/**
+ * An export being produced. `body()` yields the HTTP response body (the
+ * same JSON object `execute` returns) piece by piece; `close()` must be
+ * called when done, whether or not the body was read to the end.
+ */
+export interface AuditLogExport {
+  body(): AsyncGenerator<string>;
+  close(): Promise<void>;
+}
+
+const CSV_HEADERS = [
+  'ID',
+  'Timestamp',
+  'User ID',
+  'Member ID',
+  'Member Name',
+  'Member Email',
+  'Action',
+  'Resource Type',
+  'Resource ID',
+  'IP Address',
+  'Severity',
+  'Is System Action',
+];
+
 @Injectable()
 export class ExportAuditLogsUseCase implements IUseCase<Params, Response> {
+  /** Rows loaded per query while exporting. */
+  static readonly BATCH_SIZE = 500;
+
   constructor(
     @InjectModel(AuditLog)
     private readonly auditLogModel: typeof AuditLog,
+    private readonly sequelize: Sequelize,
   ) {}
 
+  /** Builds the whole export in memory. Prefer `open` for HTTP responses. */
   public async execute(params: Params): Promise<Response> {
+    const generatedAt = new Date();
+    const transaction = await this.snapshot();
+    try {
+      const hash = createHash('sha256');
+      let data = '';
+      let recordCount = 0;
+      for await (const piece of this.data(params, transaction, (n) => {
+        recordCount = n;
+      })) {
+        hash.update(piece);
+        data += piece;
+      }
+      return {
+        data,
+        hash: hash.digest('hex'),
+        format: params.format,
+        generatedAt,
+        recordCount,
+      };
+    } finally {
+      await this.end(transaction);
+    }
+  }
+
+  /**
+   * Starts an export to stream: logs are read in batches (keyset pagination,
+   * newest first) inside one read-only snapshot, so the count, the rows and
+   * the hash agree even while new logs are written. Fails before anything is
+   * sent when the database cannot be reached.
+   */
+  public async open(params: Params): Promise<AuditLogExport> {
+    const generatedAt = new Date();
+    const transaction = await this.snapshot();
+    let closed: Promise<void> | null = null;
+    const close = () => (closed ??= this.end(transaction));
+
+    const self = this;
+    return {
+      close,
+      async *body() {
+        try {
+          // Key order matches the object `execute` returns
+          yield '{"data":"';
+          const hash = createHash('sha256');
+          let recordCount = 0;
+          for await (const piece of self.data(params, transaction, (n) => {
+            recordCount = n;
+          })) {
+            hash.update(piece);
+            // Escaped as JSON string content (no surrounding quotes)
+            yield JSON.stringify(piece).slice(1, -1);
+          }
+          yield `","hash":${JSON.stringify(hash.digest('hex'))}` +
+            `,"format":${JSON.stringify(params.format)}` +
+            `,"generatedAt":${JSON.stringify(generatedAt)}` +
+            `,"recordCount":${recordCount}}`;
+        } finally {
+          await close();
+        }
+      },
+    };
+  }
+
+  private snapshot(): Promise<Transaction> {
+    return this.sequelize.transaction({
+      isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ,
+      readOnly: true,
+    });
+  }
+
+  /** Read-only, so rolling back just releases the snapshot and connection. */
+  private async end(transaction: Transaction): Promise<void> {
+    await transaction.rollback().catch(() => undefined);
+  }
+
+  /** The export text (`data`), in pieces. Reports the row count at the end. */
+  private async *data(
+    params: Params,
+    transaction: Transaction,
+    onCount: (recordCount: number) => void,
+  ): AsyncGenerator<string> {
+    const where = this.where(params);
+    let recordCount = 0;
+
+    if (params.format === 'csv') {
+      yield CSV_HEADERS.join(',');
+      for await (const logs of this.batches(where, transaction)) {
+        recordCount += logs.length;
+        yield logs.map((log) => '\n' + this.csvRow(log)).join('');
+      }
+      onCount(recordCount);
+      return;
+    }
+
+    // Same text as JSON.stringify(document, null, 2), written log by log
+    const total = await this.auditLogModel.count({ where, transaction });
+    const { organizationId, dateFrom, dateTo, action, resourceType } = params;
+    const { memberId, severity } = params;
+    const head = JSON.stringify(
+      {
+        exportedAt: new Date().toISOString(),
+        organizationId,
+        filters: {
+          dateFrom,
+          dateTo,
+          action,
+          resourceType,
+          memberId,
+          severity,
+        },
+        recordCount: total,
+        logs: [],
+      },
+      null,
+      2,
+    );
+    yield head.slice(0, -'[]\n}'.length) + '[';
+    for await (const logs of this.batches(where, transaction)) {
+      yield logs
+        .map(
+          (log, i) =>
+            (recordCount + i === 0 ? '' : ',') +
+            '\n    ' +
+            JSON.stringify(this.jsonLog(log), null, 2).replace(/\n/g, '\n    '),
+        )
+        .join('');
+      recordCount += logs.length;
+    }
+    yield recordCount ? '\n  ]\n}' : ']\n}';
+    onCount(recordCount);
+  }
+
+  /** All matching logs, newest first, `BATCH_SIZE` at a time. */
+  private async *batches(
+    where: WhereOptions<AuditLog>,
+    transaction: Transaction,
+  ): AsyncGenerator<AuditLog[]> {
+    let last: AuditLog | null = null;
+    for (;;) {
+      const batch: AuditLog[] = await this.auditLogModel.findAll({
+        where: last
+          ? {
+              ...where,
+              [Op.and]: [
+                // Compare with the row itself: no timestamp precision loss
+                literal(
+                  `("AuditLog"."created_at", "AuditLog"."id") < ` +
+                    `(SELECT created_at, id FROM audit_logs WHERE id = ${this.sequelize.escape(last.id)})`,
+                ),
+              ],
+            }
+          : where,
+        include: [
+          {
+            model: OrganizationMember,
+            as: 'member',
+            required: false,
+            include: [
+              {
+                model: User,
+                as: 'user',
+                attributes: ['id', 'firstName', 'lastName', 'email'],
+              },
+            ],
+          },
+        ],
+        order: [
+          ['createdAt', 'DESC'],
+          ['id', 'DESC'],
+        ],
+        limit: ExportAuditLogsUseCase.BATCH_SIZE,
+        transaction,
+      });
+      if (batch.length) yield batch;
+      if (batch.length < ExportAuditLogsUseCase.BATCH_SIZE) return;
+      last = batch[batch.length - 1];
+    }
+  }
+
+  private where(params: Params): WhereOptions<AuditLog> {
     const {
       organizationId,
       dateFrom,
@@ -46,10 +257,8 @@ export class ExportAuditLogsUseCase implements IUseCase<Params, Response> {
       resourceType,
       memberId,
       severity,
-      format,
     } = params;
 
-    // Build where clause
     const where: WhereOptions<AuditLog> = {
       organizationId,
     };
@@ -84,114 +293,51 @@ export class ExportAuditLogsUseCase implements IUseCase<Params, Response> {
       where.severity = severity;
     }
 
-    // Get all logs (no pagination for export)
-    const logs = await this.auditLogModel.findAll({
-      where,
-      include: [
-        {
-          model: OrganizationMember,
-          as: 'member',
-          required: false,
-          include: [
-            {
-              model: User,
-              as: 'user',
-              attributes: ['id', 'firstName', 'lastName', 'email'],
-            },
-          ],
-        },
-      ],
-      order: [['createdAt', 'DESC']],
-    });
+    return where;
+  }
 
-    let data: string;
+  private memberName(log: AuditLog): string {
+    return [log.member?.user?.firstName, log.member?.user?.lastName]
+      .filter(Boolean)
+      .join(' ');
+  }
 
-    if (format === 'json') {
-      const jsonData = {
-        exportedAt: new Date().toISOString(),
-        organizationId,
-        filters: {
-          dateFrom,
-          dateTo,
-          action,
-          resourceType,
-          memberId,
-          severity,
-        },
-        recordCount: logs.length,
-        logs: logs.map((log) => ({
-          id: log.id,
-          timestamp: log.createdAt.toISOString(),
-          userId: log.userId,
-          memberId: log.memberId,
-          memberName:
-            [log.member?.user?.firstName, log.member?.user?.lastName]
-              .filter(Boolean)
-              .join(' ') || null,
-          memberEmail: log.member?.user?.email || null,
-          action: log.action,
-          resourceType: log.resourceType,
-          resourceId: log.resourceId,
-          metadata: log.metadata,
-          ipAddress: log.ipAddress,
-          userAgent: log.userAgent,
-          geolocation: log.geolocation,
-          severity: log.severity,
-          isSystemAction: log.isSystemAction,
-        })),
-      };
-      data = JSON.stringify(jsonData, null, 2);
-    } else {
-      // CSV format
-      const headers = [
-        'ID',
-        'Timestamp',
-        'User ID',
-        'Member ID',
-        'Member Name',
-        'Member Email',
-        'Action',
-        'Resource Type',
-        'Resource ID',
-        'IP Address',
-        'Severity',
-        'Is System Action',
-      ];
-
-      const rows = logs.map((log) => [
-        log.id,
-        log.createdAt.toISOString(),
-        log.userId || '',
-        log.memberId || '',
-        [log.member?.user?.firstName, log.member?.user?.lastName]
-          .filter(Boolean)
-          .join(' ') || '',
-        log.member?.user?.email || '',
-        log.action,
-        log.resourceType,
-        log.resourceId || '',
-        log.ipAddress || '',
-        log.severity,
-        log.isSystemAction ? 'Yes' : 'No',
-      ]);
-
-      data = [
-        headers.join(','),
-        ...rows.map((row) =>
-          row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','),
-        ),
-      ].join('\n');
-    }
-
-    // Generate SHA-256 hash for integrity
-    const hash = createHash('sha256').update(data).digest('hex');
-
+  private jsonLog(log: AuditLog) {
     return {
-      data,
-      hash,
-      format,
-      generatedAt: new Date(),
-      recordCount: logs.length,
+      id: log.id,
+      timestamp: log.createdAt.toISOString(),
+      userId: log.userId,
+      memberId: log.memberId,
+      memberName: this.memberName(log) || null,
+      memberEmail: log.member?.user?.email || null,
+      action: log.action,
+      resourceType: log.resourceType,
+      resourceId: log.resourceId,
+      metadata: log.metadata,
+      ipAddress: log.ipAddress,
+      userAgent: log.userAgent,
+      geolocation: log.geolocation,
+      severity: log.severity,
+      isSystemAction: log.isSystemAction,
     };
+  }
+
+  private csvRow(log: AuditLog): string {
+    return [
+      log.id,
+      log.createdAt.toISOString(),
+      log.userId || '',
+      log.memberId || '',
+      this.memberName(log) || '',
+      log.member?.user?.email || '',
+      log.action,
+      log.resourceType,
+      log.resourceId || '',
+      log.ipAddress || '',
+      log.severity,
+      log.isSystemAction ? 'Yes' : 'No',
+    ]
+      .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+      .join(',');
   }
 }

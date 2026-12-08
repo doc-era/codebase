@@ -162,14 +162,15 @@ export class FileAccessService {
       where: { id: links.map((l) => l.organizationMemberId) },
       attributes: ['id', 'organizationId'],
     });
-    for (const owner of owners) {
-      const isColleague = await this.memberModel.count({
-        where: { organizationId: owner.organizationId, userId },
-      });
-      if (isColleague) {
-        return { kind: 'signature_image', organizationId: owner.organizationId, signatureImageId: image.id };
-      }
-    }
-    return null;
+    if (!owners.length) return null;
+    const memberships = await this.memberModel.findAll({
+      where: { organizationId: owners.map((o) => o.organizationId), userId },
+      attributes: ['organizationId'],
+    });
+    const sharedOrgs = new Set(memberships.map((m) => m.organizationId));
+    const owner = owners.find((o) => sharedOrgs.has(o.organizationId));
+    return owner
+      ? { kind: 'signature_image', organizationId: owner.organizationId, signatureImageId: image.id }
+      : null;
   }
 }

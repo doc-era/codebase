@@ -38,7 +38,6 @@ import { databaseModels } from './database-models';
                 }),
           },
           models: databaseModels,
-          synchronize: true,
         };
       },
       inject: [],

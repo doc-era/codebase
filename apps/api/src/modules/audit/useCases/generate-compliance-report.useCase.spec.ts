@@ -7,7 +7,7 @@ import { createOrganizationMember } from '../../../../tests/factories/organizati
 import { createAuditLog } from '../../../../tests/factories/audit-log.factory';
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
-import { subDays } from 'date-fns';
+import { subDays, subHours } from 'date-fns';
 import { AuditAction } from '../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../database/enums/audit-resource-type.enum';
 
@@ -747,6 +747,159 @@ describe('GenerateComplianceReportUseCase', () => {
       });
 
       expect(result.summary.totalActions).toBe(2);
+    });
+  });
+
+  describe('Counts', () => {
+    let organizationId: string;
+    let logTimes: Date[];
+    const now = new Date();
+    const period = { dateFrom: subDays(now, 30), dateTo: now };
+
+    beforeAll(async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      organizationId = organization.id;
+      const ana = await createUser({
+        data: {
+          email: generateUniqueEmail('ana'),
+          firstName: 'Ana',
+          lastName: 'Souza',
+        },
+      });
+      const bruno = await createUser({
+        data: {
+          email: generateUniqueEmail('bruno'),
+          firstName: 'Bruno',
+          lastName: 'Lima',
+        },
+      });
+      const anaMember = await createOrganizationMember({
+        data: { organizationId, userId: ana.id },
+      });
+      const brunoMember = await createOrganizationMember({
+        data: { organizationId, userId: bruno.id },
+      });
+      const asAna = { userId: ana.id, memberId: anaMember.id };
+      const asBruno = { userId: bruno.id, memberId: brunoMember.id };
+
+      const logs = [
+        { ...asAna, action: AuditAction.VIEW, severity: 'critical' as const },
+        { ...asBruno, action: AuditAction.VIEW },
+        { action: AuditAction.DOWNLOAD }, // system, no user
+        { ...asAna, action: AuditAction.EDIT },
+        { ...asAna, action: AuditAction.DELETE, severity: 'critical' as const },
+        {
+          ...asAna,
+          action: AuditAction.UPDATE_PERMISSIONS,
+          metadata: { before: { role: 'viewer' }, after: { role: 'admin' } },
+        },
+        { ...asBruno, action: AuditAction.SHARE },
+      ];
+      // Newest first, a few hours apart
+      logTimes = logs.map((_, i) => subHours(now, 1 + i * 5));
+      for (const [i, log] of logs.entries()) {
+        await createAuditLog({
+          data: {
+            organizationId,
+            resourceType: AuditResourceType.DOCUMENT,
+            createdAt: logTimes[i],
+            ...log,
+          },
+        });
+      }
+      // Outside the period: not counted
+      await createAuditLog({
+        data: {
+          organizationId,
+          ...asAna,
+          action: AuditAction.VIEW,
+          createdAt: subDays(now, 60),
+        },
+      });
+    });
+
+    const section = (result: any, title: string) =>
+      result.sections.find((s: any) => s.title.startsWith(title)).data;
+
+    it('counts LGPD operations and lists access logs newest first', async () => {
+      const result = await generateComplianceReportUseCase.execute({
+        organizationId,
+        standard: 'lgpd',
+        ...period,
+      });
+
+      expect(result.summary).toMatchObject({
+        totalActions: 7,
+        criticalActions: 2,
+      });
+      expect(section(result, 'Registro de Operações')).toEqual({
+        totalOperations: 7,
+        accessOperations: 5,
+        dataModifications: 1,
+        dataDeletions: 1,
+      });
+      expect(section(result, 'Conformidade')).toEqual({
+        accessRequests: 2,
+        modificationRequests: 1,
+        deletionRequests: 1,
+      });
+      const access = section(result, 'Acessos a Dados').logs;
+      expect(access.map((l: any) => [l.action, l.performedBy])).toEqual([
+        ['view', 'Ana Souza'],
+        ['view', 'Bruno Lima'],
+        ['download', 'Sistema'],
+        ['edit', 'Ana Souza'],
+        ['delete', 'Ana Souza'],
+      ]);
+    });
+
+    it('counts ISO 27001 access, users, hours and privilege changes', async () => {
+      const result = await generateComplianceReportUseCase.execute({
+        organizationId,
+        standard: 'iso27001',
+        ...period,
+      });
+
+      const expectedByHour: Record<number, number> = {};
+      for (let h = 0; h < 24; h++) expectedByHour[h] = 0;
+      for (const i of [0, 1, 2]) expectedByHour[logTimes[i].getHours()]++;
+
+      expect(section(result, 'A.9.4')).toEqual({
+        totalAccessAttempts: 3,
+        uniqueUsers: 3, // Ana, Bruno and "no user"
+        accessByHour: expectedByHour,
+      });
+      expect(section(result, 'A.12.4')).toMatchObject({
+        totalEventsLogged: 7,
+        criticalEvents: 2,
+      });
+      const privileges = section(result, 'A.9.2');
+      expect(privileges.privilegeChanges).toBe(1);
+      expect(privileges.changes).toEqual([
+        {
+          timestamp: logTimes[5],
+          performedBy: 'Ana Souza',
+          targetResource: 'document',
+          before: { role: 'viewer' },
+          after: { role: 'admin' },
+        },
+      ]);
+    });
+
+    it('counts SOC 2 events', async () => {
+      const result = await generateComplianceReportUseCase.execute({
+        organizationId,
+        standard: 'soc2',
+        ...period,
+      });
+
+      expect(section(result, 'CC6.1').totalAccessEvents).toBe(7);
+      expect(section(result, 'CC7.2')).toMatchObject({
+        monitoredActions: 7,
+        criticalActionsMonitored: 2,
+      });
     });
   });
 });
