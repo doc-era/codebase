@@ -116,6 +116,10 @@ class MockReportStorageJob {
       useValue: createMock<S3Client>(),
     },
     {
+      provide: 'S3_PRESIGN_CLIENT',
+      useValue: createMock<S3Client>(),
+    },
+    {
       provide: UploadFileUseCase,
       useClass: MockUploadFileUseCase,
     },
@@ -141,6 +145,7 @@ class MockReportStorageJob {
   ],
   exports: [
     'S3_CLIENT',
+    'S3_PRESIGN_CLIENT',
     UploadFileUseCase,
     SaveFileRecordUseCase,
     DeleteFileUseCase,
