@@ -238,7 +238,7 @@ export function SignaturePositionSelectorClient({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <MapPin className="h-5 w-5" />
-              Posicionar Assinaturas no Documento
+              Posicionar assinaturas no documento
             </DialogTitle>
             <DialogDescription>
               Selecione um assinante na lista e clique no documento para
@@ -436,7 +436,7 @@ export function SignaturePositionSelectorClient({
                 Cancelar
               </Button>
               <Button onClick={handleConfirm} disabled={!allPositioned}>
-                Confirmar Posições
+                Confirmar posições
               </Button>
             </div>
           </DialogFooter>

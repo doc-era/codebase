@@ -30,18 +30,47 @@ const ACTION_TRANSLATIONS: Record<string, string> = {
   remove: "Remover",
   manage: "Gerenciar",
   create: "Criar",
-  delete: "Deletar",
+  delete: "Excluir",
   update: "Atualizar",
   download: "Baixar",
   export: "Exportar",
-  read: "Ler",
-  "security_alerts.view": "Visualizar Alertas",
-  "security_alerts.resolve": "Resolver Alertas",
+  read: "Visualizar",
+  resolve: "Resolver",
+  assign: "Atribuir",
+  sign: "Assinar",
+  cancel: "Cancelar",
+  create_request: "Solicitar",
+  link_documents: "Vincular documentos",
+  manage_fields: "Gerenciar campos",
+  "security_alerts.view": "Visualizar alertas",
+  "security_alerts.resolve": "Resolver alertas",
 };
 
 const translateAction = (action: string): string => {
   return ACTION_TRANSLATIONS[action] || action;
 };
+
+/** Group headings, keyed by the API's permission `resource`. */
+const RESOURCE_LABELS: Record<string, string> = {
+  audit: "Auditoria",
+  billing: "Cobrança",
+  comments: "Comentários",
+  customers: "Clientes",
+  dates: "Datas importantes",
+  departments: "Departamentos",
+  documents: "Documentos",
+  document_signer: "Assinaturas",
+  "document-types": "Tipos de documento",
+  folders: "Pastas",
+  members: "Membros",
+  permissions: "Permissões",
+  roles: "Cargos de aprovação",
+  "service-flows": "Serviços",
+  settings: "Configurações",
+  workflows: "Fluxos de aprovação",
+};
+
+const resourceLabel = (resource: string) => RESOURCE_LABELS[resource] ?? resource;
 
 const schema = z.object({
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres").max(100),
@@ -160,12 +189,12 @@ export function PermissionSetDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {isEditing
-              ? "Editar Conjunto de Permissões"
-              : "Criar Conjunto de Permissões"}
+              ? "Editar conjunto de permissões"
+              : "Criar conjunto de permissões"}
           </DialogTitle>
           <DialogDescription>
             {isEditing
@@ -221,12 +250,11 @@ export function PermissionSetDialog({
                 </InlineError>
               ) : (
                 <div className="space-y-4">
-                  {Object.entries(groupedPermissions).map(
-                    ([resource, perms]) => (
+                  {Object.entries(groupedPermissions)
+                    .sort(([a], [b]) => resourceLabel(a).localeCompare(resourceLabel(b), "pt-BR"))
+                    .map(([resource, perms]) => (
                       <div key={resource}>
-                        <h4 className="font-semibold capitalize mb-2">
-                          {resource}
-                        </h4>
+                        <h4 className="mb-2 font-semibold">{resourceLabel(resource)}</h4>
                         <div className="space-y-2 ml-4">
                           {perms.map((permission) => (
                             <div
@@ -249,10 +277,7 @@ export function PermissionSetDialog({
                                 htmlFor={permission.id}
                                 className="text-sm font-normal cursor-pointer"
                               >
-                                <span className="font-medium">
-                                  {translateAction(permission.action)}
-                                </span>{" "}
-                                - {permission.description}
+                                {translateAction(permission.action)}
                               </Label>
                             </div>
                           ))}
@@ -274,7 +299,7 @@ export function PermissionSetDialog({
               Cancelar
             </Button>
             <Button type="submit" disabled={isLoadingPermissions || isPermissionsError}>
-              {isEditing ? "Salvar Alterações" : "Criar"}
+              {isEditing ? "Salvar alterações" : "Criar"}
             </Button>
           </DialogFooter>
         </form>

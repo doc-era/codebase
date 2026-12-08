@@ -149,7 +149,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Meu Perfil</DialogTitle>
+          <DialogTitle>Meu perfil</DialogTitle>
           <DialogDescription>
             Gerencie suas informações pessoais e segurança da conta
           </DialogDescription>
@@ -173,7 +173,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
             ) : (
               <form onSubmit={handleUpdateProfile} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">E-mail</Label>
                   <Input
                     id="email"
                     type="email"
@@ -263,7 +263,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                     {updateProfileMutation.isPending && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Salvar Alterações
+                    Salvar alterações
                   </Button>
                 </div>
               </form>
@@ -344,7 +344,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                   {changePasswordMutation.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
-                  Alterar Senha
+                  Alterar senha
                 </Button>
               </div>
             </form>

@@ -48,14 +48,14 @@ export function CreateDocumentTypeDialog({
         <DialogTrigger asChild>
           <Button>
             <Plus className="mr-2 h-4 w-4" />
-            Novo Tipo
+            Novo tipo
           </Button>
         </DialogTrigger>
       )}
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Criar Tipo de Documento</DialogTitle>
+            <DialogTitle>Criar tipo de documento</DialogTitle>
             <DialogDescription>
               Crie um novo tipo de documento para categorizar seus arquivos.
             </DialogDescription>

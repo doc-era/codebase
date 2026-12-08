@@ -19,7 +19,7 @@ import { useCreateCustomerMutation } from "@/hooks/api/customers/use-create-cust
 
 const createCustomerSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório").max(255, "Nome muito longo"),
-  email: z.string().email("Email inválido").optional().or(z.literal("")),
+  email: z.string().email("E-mail inválido").optional().or(z.literal("")),
 });
 
 type CreateCustomerFormData = z.infer<typeof createCustomerSchema>;

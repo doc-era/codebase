@@ -160,7 +160,7 @@ export function DocumentPreviewDialog({
           <DialogHeader className="px-6 py-4 border-b flex-shrink-0">
             <DialogTitle className="flex items-center gap-2">
               <Eye className="h-5 w-5" />
-              Preview do Documento
+              Visualizar documento
               {versionNumber ? ` - Versão ${versionNumber}` : ""}
             </DialogTitle>
             <DialogDescription>{fileName}</DialogDescription>

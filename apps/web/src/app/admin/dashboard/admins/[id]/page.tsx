@@ -300,7 +300,7 @@ export default function AdminDetailPage({
                       Cancelar
                     </Button>
                     <Button variant="primary" type="submit" disabled={updateBasicMutation.isPending}>
-                      {updateBasicMutation.isPending ? "Salvando..." : "Salvar Alterações"}
+                      {updateBasicMutation.isPending ? "Salvando..." : "Salvar alterações"}
                     </Button>
                   </div>
                 </form>
@@ -383,7 +383,7 @@ export default function AdminDetailPage({
                   {canEditAdmins && (
                     <Button size="sm" onClick={() => setChangePasswordDialogOpen(true)}>
                       <Key strokeWidth={1.75} aria-hidden="true" />
-                      Alterar Senha
+                      Alterar senha
                     </Button>
                   )}
                 </div>

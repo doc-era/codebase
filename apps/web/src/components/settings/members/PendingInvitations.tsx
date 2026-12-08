@@ -88,7 +88,7 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Email</TableHead>
+                <TableHead>E-mail</TableHead>
                 <TableHead>Conjunto de Permissões</TableHead>
                 <TableHead>Convidado por</TableHead>
                 <TableHead>Data</TableHead>
@@ -220,7 +220,7 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
                   Cancelando...
                 </>
               ) : (
-                "Cancelar Convite"
+                "Cancelar convite"
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

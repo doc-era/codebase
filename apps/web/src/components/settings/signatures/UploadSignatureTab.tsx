@@ -50,7 +50,7 @@ export function UploadSignatureTab({
     <TabsContent value="upload" className="flex flex-col gap-4 font-de-sans text-de-ink">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="upload-input" className={labelClass}>
-          Selecionar Imagem PNG
+          Selecionar imagem PNG
         </label>
         <input
           id="upload-input"
@@ -91,7 +91,7 @@ export function UploadSignatureTab({
             Criando...
           </>
         ) : (
-          "Criar Assinatura"
+          "Criar assinatura"
         )}
       </Button>
     </TabsContent>

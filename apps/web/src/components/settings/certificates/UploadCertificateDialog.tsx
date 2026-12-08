@@ -108,7 +108,7 @@ export function UploadCertificateDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileKey className="h-5 w-5" />
-            Adicionar Certificado Digital
+            Adicionar certificado digital
           </DialogTitle>
           <DialogDescription>
             Envie seu certificado digital ICP-Brasil (e-CPF ou e-CNPJ) para usar em
@@ -198,7 +198,7 @@ export function UploadCertificateDialog({
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Adicionar Certificado
+              Adicionar certificado
             </Button>
           </DialogFooter>
         </form>

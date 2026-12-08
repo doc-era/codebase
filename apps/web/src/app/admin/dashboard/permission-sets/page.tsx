@@ -69,15 +69,18 @@ export default function PermissionSetsPage() {
 
       <Panel aria-label="Conjuntos de permissões">
         {permissionSets.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 pb-10">
-            <PanelEmpty icon={<Users strokeWidth={1.75} />} title="Nenhum conjunto de permissões encontrado">
-              Crie seu primeiro conjunto de permissões para começar
-            </PanelEmpty>
-            <Button size="sm" onClick={goToNew}>
-              <Plus strokeWidth={1.75} aria-hidden="true" />
-              Criar Conjunto
-            </Button>
-          </div>
+          <PanelEmpty
+            icon={<Users strokeWidth={1.75} />}
+            title="Nenhum conjunto de permissões encontrado"
+            action={
+              <Button size="sm" onClick={goToNew}>
+                <Plus strokeWidth={1.75} aria-hidden="true" />
+                Criar conjunto
+              </Button>
+            }
+          >
+            Crie seu primeiro conjunto de permissões para começar
+          </PanelEmpty>
         ) : (
           <ul className="m-0 list-none p-0">
             {permissionSets.map((set) => (

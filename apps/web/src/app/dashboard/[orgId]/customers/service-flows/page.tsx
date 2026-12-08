@@ -210,17 +210,20 @@ export default function ServiceFlowsPage({ params }: Props) {
               Ajuste a busca ou o filtro de status.
             </PanelEmpty>
           ) : (
-            <div className="flex flex-col items-center gap-3 pb-10">
-              <PanelEmpty icon={<Briefcase strokeWidth={1.75} />} title="Nenhum serviço ainda">
-                Monte as etapas de um serviço para contratá-lo para seus clientes.
-              </PanelEmpty>
-              {canCreateServiceFlows && (
-                <Button size="sm" onClick={create}>
-                  <Plus strokeWidth={1.75} aria-hidden="true" />
-                  Criar o primeiro
-                </Button>
-              )}
-            </div>
+            <PanelEmpty
+              icon={<Briefcase strokeWidth={1.75} />}
+              title="Nenhum serviço ainda"
+              action={
+                canCreateServiceFlows && (
+                  <Button size="sm" onClick={create}>
+                    <Plus strokeWidth={1.75} aria-hidden="true" />
+                    Criar o primeiro
+                  </Button>
+                )
+              }
+            >
+              Monte as etapas de um serviço para contratá-lo para seus clientes.
+            </PanelEmpty>
           )
         ) : (
           <div className="overflow-x-auto">

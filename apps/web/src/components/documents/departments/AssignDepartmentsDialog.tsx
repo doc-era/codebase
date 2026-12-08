@@ -95,7 +95,7 @@ export function AssignDepartmentsDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Building2 className="h-5 w-5" />
-            Gerenciar Departamentos
+            Gerenciar departamentos
           </DialogTitle>
           <DialogDescription>
             Selecione os departamentos que terão acesso ao documento &quot;
@@ -189,7 +189,7 @@ export function AssignDepartmentsDialog({
                 Salvando...
               </>
             ) : (
-              "Salvar Alterações"
+              "Salvar alterações"
             )}
           </Button>
         </DialogFooter>

@@ -42,10 +42,10 @@ export function DeletePolicyDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Excluir política de aprovação</AlertDialogTitle>
+          <AlertDialogTitle>Excluir fluxo de aprovação</AlertDialogTitle>
           <AlertDialogDescription>
-            Tem certeza que deseja excluir a política &quot;{policy.name}&quot;?
-            Esta ação não pode ser desfeita e a política será removida
+            Tem certeza que deseja excluir o fluxo &quot;{policy.name}&quot;?
+            Esta ação não pode ser desfeita e o fluxo será removido
             permanentemente.
           </AlertDialogDescription>
         </AlertDialogHeader>

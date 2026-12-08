@@ -92,7 +92,8 @@ export function CreateDocumentDialog({
     }
 
     if (getValues("name") === "") {
-      setValue("name", selectedFile.name.split(".")[0]);
+      // Drop only the extension: "Captura 13.11.28.png" → "Captura 13.11.28"
+      setValue("name", selectedFile.name.replace(/\.[^.]+$/, "") || selectedFile.name);
     }
   }, [selectedFile, setValue, getValues]);
 
@@ -191,7 +192,7 @@ export function CreateDocumentDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FilePlus className="h-5 w-5" />
-            Novo Documento
+            Novo documento
           </DialogTitle>
           <DialogDescription>
             Faça upload de um arquivo e crie um novo documento.
@@ -306,7 +307,7 @@ export function CreateDocumentDialog({
 
           <WorkflowsFeatureGate orgId={organizationId}>
             <div className="space-y-3">
-              <Label>Tipos de Documento (opcional)</Label>
+              <Label>Tipos de documento (opcional)</Label>
               <p className="text-xs text-muted-foreground">
                 Selecione os tipos que classificam este documento.
               </p>
@@ -420,7 +421,7 @@ export function CreateDocumentDialog({
                   {isUploading ? "Fazendo upload..." : "Criando..."}
                 </>
               ) : (
-                "Criar Documento"
+                "Criar documento"
               )}
             </Button>
           </DialogFooter>

@@ -85,7 +85,7 @@ export function EditRoleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Editar Cargo</DialogTitle>
+          <DialogTitle>Editar cargo</DialogTitle>
           <DialogDescription>
             Atualize as informações do cargo personalizado
           </DialogDescription>
@@ -155,7 +155,7 @@ export function EditRoleDialog({
                 Cancelar
               </Button>
               <Button type="submit" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? "Salvando..." : "Salvar Alterações"}
+                {updateMutation.isPending ? "Salvando..." : "Salvar alterações"}
               </Button>
             </DialogFooter>
           </form>

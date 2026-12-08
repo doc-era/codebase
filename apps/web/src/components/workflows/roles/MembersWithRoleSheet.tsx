@@ -183,12 +183,12 @@ export function MembersWithRoleSheet({
                   className="w-full"
                 >
                   <UserPlus className="mr-2 h-4 w-4" />
-                  Adicionar Membro ao Cargo
+                  Adicionar membro ao cargo
                 </Button>
               ) : (
                 <div className="space-y-3 border rounded-lg p-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-medium">Adicionar Membro</h4>
+                    <h4 className="text-sm font-medium">Adicionar membro</h4>
                     <Button
                       variant="secondary"
                       size="sm"

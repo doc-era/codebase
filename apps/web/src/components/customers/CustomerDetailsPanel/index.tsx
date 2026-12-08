@@ -19,7 +19,7 @@ type MetadataValue = string | number | boolean | string[] | null | undefined;
 
 const customerSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
-  email: z.string().email("Email inválido").optional().nullable(),
+  email: z.string().email("E-mail inválido").optional().nullable(),
   phone: z.string().optional().nullable(),
   document: z.string().optional().nullable(),
   isActive: z.boolean(),

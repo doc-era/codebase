@@ -42,7 +42,7 @@ export function DeleteRoleDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Excluir Cargo</AlertDialogTitle>
+          <AlertDialogTitle>Excluir cargo</AlertDialogTitle>
           <AlertDialogDescription>
             Você está prestes a excluir o cargo &quot;{role.name}&quot;.
           </AlertDialogDescription>
@@ -65,7 +65,7 @@ export function DeleteRoleDialog({
             disabled={deleteMutation.isPending}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {deleteMutation.isPending ? "Excluindo..." : "Excluir Cargo"}
+            {deleteMutation.isPending ? "Excluindo..." : "Excluir cargo"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

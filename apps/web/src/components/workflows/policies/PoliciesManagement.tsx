@@ -41,7 +41,7 @@ export function PoliciesManagement({ orgId }: PoliciesManagementProps) {
           <SkeletonLine className="h-16 w-full" />
         </div>
       ) : isError && !data ? (
-        <PanelError title="Não foi possível carregar as políticas" onRetry={refetch} retrying={isRefetching} />
+        <PanelError title="Não foi possível carregar os fluxos" onRetry={refetch} retrying={isRefetching} />
       ) : policies.length > 0 ? (
         <ul className="m-0 list-none p-0">
           {policies.map((policy) => (

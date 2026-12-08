@@ -121,8 +121,8 @@ export default function NotificationsPage({ params }: Props) {
           </label>
           {pagination && (
             <span className="ml-auto font-de-mono text-xs text-de-ink-muted">
-              Mostrando {notifications.length} de {pagination.total} notificação
-              {pagination.total !== 1 ? "ões" : ""}
+              Mostrando {notifications.length} de {pagination.total}{" "}
+              {pagination.total === 1 ? "notificação" : "notificações"}
             </span>
           )}
         </div>

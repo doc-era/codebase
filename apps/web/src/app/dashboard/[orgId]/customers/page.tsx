@@ -192,17 +192,20 @@ export default function CustomersPage({ params }: Props) {
               Ajuste a busca ou o filtro de status.
             </PanelEmpty>
           ) : (
-            <div className="flex flex-col items-center gap-3 pb-10">
-              <PanelEmpty icon={<UserRound strokeWidth={1.75} />} title="Nenhum cliente ainda">
-                Cadastre um cliente para vincular documentos e contratar serviços.
-              </PanelEmpty>
-              {canCreateCustomers && (
-                <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
-                  <Plus strokeWidth={1.75} aria-hidden="true" />
-                  Cadastrar o primeiro
-                </Button>
-              )}
-            </div>
+            <PanelEmpty
+              icon={<UserRound strokeWidth={1.75} />}
+              title="Nenhum cliente ainda"
+              action={
+                canCreateCustomers && (
+                  <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
+                    <Plus strokeWidth={1.75} aria-hidden="true" />
+                    Cadastrar o primeiro
+                  </Button>
+                )
+              }
+            >
+              Cadastre um cliente para vincular documentos e contratar serviços.
+            </PanelEmpty>
           )
         ) : (
           <div className="overflow-x-auto">

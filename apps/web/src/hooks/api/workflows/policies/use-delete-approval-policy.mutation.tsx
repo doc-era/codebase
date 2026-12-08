@@ -24,11 +24,11 @@ export const useDeleteApprovalPolicyMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "approval-policies"],
       });
-      toast.success("Política de aprovação excluída com sucesso");
+      toast.success("Fluxo de aprovação excluído com sucesso");
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao excluir política de aprovação"
+        error.response?.data?.message || "Erro ao excluir fluxo de aprovação"
       );
     },
   });

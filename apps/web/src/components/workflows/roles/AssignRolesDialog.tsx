@@ -108,9 +108,9 @@ export function AssignRolesDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Gerenciar Cargos de {memberName}</DialogTitle>
+          <DialogTitle>Gerenciar cargos de {memberName}</DialogTitle>
           <DialogDescription>
             Adicione ou remova cargos organizacionais para este membro
           </DialogDescription>
@@ -159,7 +159,7 @@ export function AssignRolesDialog({
             {/* Available Roles */}
             <div>
               <h4 className="text-sm font-medium mb-3">
-                Adicionar Cargos Disponíveis
+                Adicionar cargos disponíveis
               </h4>
               {availableRoles.length > 0 ? (
                 <div className="space-y-2 max-h-60 overflow-y-auto">

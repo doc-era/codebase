@@ -37,7 +37,7 @@ export const useInitiateWorkflowMutation = () => {
       queryClient.invalidateQueries({
         queryKey: ["organizations", orgId, "approval-workflows", "pending"],
       });
-      toast.success("Workflow de aprovação iniciado com sucesso");
+      toast.success("Fluxo de aprovação iniciado com sucesso");
     },
     onError: (error) => {
       toast.error(error.message || "Erro ao iniciar workflow de aprovação");

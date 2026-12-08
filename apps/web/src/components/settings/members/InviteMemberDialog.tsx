@@ -29,7 +29,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { InlineError } from "@/components/de";
 
 const schema = z.object({
-  email: z.string().email("Email inválido"),
+  email: z.string().email("E-mail inválido"),
   permissionSetId: z.string().min(1, "Selecione um conjunto de permissões"),
 });
 
@@ -103,11 +103,11 @@ export function InviteMemberDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Convidar Membro</DialogTitle>
+          <DialogTitle>Convidar membro</DialogTitle>
           <DialogDescription>
-            Envie um convite por email para adicionar um novo membro à sua
+            Envie um convite por e-mail para adicionar um novo membro à sua
             organização.
           </DialogDescription>
         </DialogHeader>
@@ -123,7 +123,7 @@ export function InviteMemberDialog({
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">E-mail</Label>
             <Input
               id="email"
               type="email"
@@ -150,7 +150,7 @@ export function InviteMemberDialog({
                 value={selectedPermissionSetId}
                 onValueChange={(value) => setValue("permissionSetId", value)}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione um conjunto" />
                 </SelectTrigger>
                 <SelectContent>
@@ -193,7 +193,7 @@ export function InviteMemberDialog({
                   Enviando...
                 </>
               ) : (
-                "Enviar Convite"
+                "Enviar convite"
               )}
             </Button>
           </DialogFooter>

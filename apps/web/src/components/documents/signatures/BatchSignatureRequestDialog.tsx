@@ -129,11 +129,11 @@ export function BatchSignatureRequestDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSignature className="h-5 w-5" />
-            Nova Solicitação de Assinatura em Lote
+            Nova solicitação de assinatura em lote
           </DialogTitle>
           <DialogDescription>
             Crie solicitações de assinatura para múltiplos documentos com os
@@ -156,12 +156,6 @@ export function BatchSignatureRequestDialog({
               selectedDocuments={selectedDocuments}
               onSelectionChange={setSelectedDocuments}
             />
-
-            {selectedDocuments.length === 0 && (
-              <p className="text-sm text-destructive">
-                Selecione pelo menos um documento
-              </p>
-            )}
           </div>
 
           <Separator />
@@ -302,7 +296,7 @@ export function BatchSignatureRequestDialog({
               {isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Criar Lote de Assinaturas
+              Criar lote de assinaturas
             </Button>
           </DialogFooter>
         </form>

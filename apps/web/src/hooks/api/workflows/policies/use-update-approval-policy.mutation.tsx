@@ -39,12 +39,12 @@ export const useUpdateApprovalPolicyMutation = ({
           policyId,
         ],
       });
-      toast.success("Política de aprovação atualizada com sucesso");
+      toast.success("Fluxo de aprovação atualizado com sucesso");
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
         error.response?.data?.message ||
-          "Erro ao atualizar política de aprovação"
+          "Erro ao atualizar fluxo de aprovação"
       );
     },
   });

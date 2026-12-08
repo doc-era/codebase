@@ -110,7 +110,7 @@ export function ManagePermissionsSheet({
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
-            Gerenciar Permissões
+            Gerenciar permissões
           </SheetTitle>
           <SheetDescription>
             Ajuste as permissões de{" "}
@@ -131,7 +131,7 @@ export function ManagePermissionsSheet({
           )}
 
           <div>
-            <div className="text-sm font-medium mb-2">Email</div>
+            <div className="text-sm font-medium mb-2">E-mail</div>
             <div className="text-sm text-muted-foreground">
               {member.user.email}
             </div>
@@ -218,7 +218,7 @@ export function ManagePermissionsSheet({
                 Salvando...
               </>
             ) : (
-              "Salvar Alterações"
+              "Salvar alterações"
             )}
           </Button>
         </SheetFooter>

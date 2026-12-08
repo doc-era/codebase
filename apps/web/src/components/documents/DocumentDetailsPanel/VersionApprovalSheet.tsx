@@ -45,7 +45,7 @@ export function VersionApprovalSheet({ open, onOpenChange, workflow, versionNumb
           <Panel>
             <PanelHeader size="sm" title="Informações do workflow" />
             <dl className="m-0 grid grid-cols-[140px_1fr] gap-x-3 gap-y-2.5 px-5 py-4 text-[13px] leading-[18px]">
-              <dt className="text-de-ink-muted">Política</dt>
+              <dt className="text-de-ink-muted">Fluxo</dt>
               <dd className="m-0 min-w-0 font-medium break-words">{workflow.policy.name}</dd>
               {workflow.version && (
                 <>

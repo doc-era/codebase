@@ -116,7 +116,7 @@ export function TextSignatureTab({
             Criando...
           </>
         ) : (
-          "Criar Assinatura"
+          "Criar assinatura"
         )}
       </Button>
     </TabsContent>
