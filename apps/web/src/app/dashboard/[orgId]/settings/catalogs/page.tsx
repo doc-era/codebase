@@ -22,15 +22,19 @@ export default function CatalogsPage({ params }: Props) {
     <div className="flex flex-col gap-5">
       <SettingsHeader
         title="Cadastros"
-        description="Tipos de documento, fluxos de aprovação e campos de clientes."
+        description="Cargos de aprovação, tipos de documento, fluxos e campos de clientes."
       />
+      {hasProduct("document-workflows") && (
+        <OrganizationPermissionGuard permission="workflows.read">
+          <RolesManagement orgId={orgId} />
+        </OrganizationPermissionGuard>
+      )}
       <OrganizationPermissionGuard permission="document-types.read">
         <DocumentTypesCard orgId={orgId} />
       </OrganizationPermissionGuard>
       {hasProduct("document-workflows") && (
         <OrganizationPermissionGuard permission="workflows.read">
           <PoliciesManagement orgId={orgId} />
-          <RolesManagement orgId={orgId} />
         </OrganizationPermissionGuard>
       )}
       {hasProduct("customer-management") && (
