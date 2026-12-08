@@ -100,7 +100,7 @@ export default function RegisterPage() {
       <AuthHeading title={invitationToken ? "Crie sua conta para entrar" : "Criar conta"}>
         {invitationToken
           ? "Depois de criar a conta, você entra direto na organização que te convidou."
-          : "Leva menos de um minuto. Você confirma o e-mail no final."}
+          : "Leva menos de um minuto. Você confirma o e\u2011mail no final."}
       </AuthHeading>
 
       {registerMutation.error && (

@@ -82,7 +82,7 @@ export default function CustomersPage({ params }: Props) {
           : undefined,
   };
 
-  const { data, isLoading: customersLoading, isError, refetch, isRefetching } = useCustomersListQuery(
+  const { data, isLoading: customersLoading, isError, error, refetch, isRefetching } = useCustomersListQuery(
     orgId,
     queryParams
   );
@@ -185,7 +185,7 @@ export default function CustomersPage({ params }: Props) {
             ))}
           </div>
         ) : isError && !data ? (
-          <PanelError title="Não foi possível carregar os clientes" onRetry={refetch} retrying={isRefetching} />
+          <PanelError title="Não foi possível carregar os clientes" error={error} onRetry={refetch} retrying={isRefetching} />
         ) : rows.length === 0 ? (
           filtering ? (
             <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Nenhum cliente encontrado">

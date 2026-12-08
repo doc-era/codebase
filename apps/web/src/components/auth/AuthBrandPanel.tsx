@@ -21,11 +21,11 @@ const SIGNERS = [
 export function AuthBrandPanel() {
   return (
     <aside className="relative flex min-h-dvh flex-col justify-between gap-10 overflow-hidden bg-de-brand px-[clamp(32px,4.5vw,72px)] py-14 text-de-on-brand max-lg:hidden dark:border-l dark:border-de-border dark:bg-de-surface-sunken dark:text-de-ink">
-      {/* Circuit rings motif, taken from the Doc Era mark */}
+      {/* Circuit rings motif, taken from the Doc Era mark. Bottom corner, behind the sample card, so it never runs under the headline */}
       <svg
         viewBox="0 0 480 360"
         aria-hidden="true"
-        className="pointer-events-none absolute -top-10 -right-15 h-[360px] w-[480px] fill-none stroke-current stroke-[14] text-white/10 dark:text-de-border"
+        className="pointer-events-none absolute -right-15 -bottom-10 h-[360px] w-[480px] fill-none stroke-current stroke-[14] text-white/10 dark:text-de-border"
       >
         <circle cx="120" cy="96" r="36" />
         <circle cx="240" cy="96" r="36" />

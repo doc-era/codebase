@@ -21,7 +21,7 @@ const statusTones: Record<SubscriptionStatus, BadgeTone> = {
 };
 
 const statusLabels: Record<SubscriptionStatus, string> = {
-  trial: "Trial",
+  trial: "Teste grátis",
   active: "Ativa",
   past_due: "Vencida",
   canceled: "Cancelada",

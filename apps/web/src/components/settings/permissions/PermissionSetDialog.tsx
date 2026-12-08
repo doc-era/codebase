@@ -21,8 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2 } from "lucide-react";
 import { InlineError } from "@/components/de";
 import { useOrganizationPermissionsQuery } from "@/hooks/api/organizations/use-organization-permissions.query";
-
-const DEFAULT_SETS = ["Owner", "Admin", "Member"];
+import { isDefaultPermissionSet } from "@/lib/permission-sets";
 
 const ACTION_TRANSLATIONS: Record<string, string> = {
   view: "Visualizar",
@@ -89,7 +88,7 @@ export function PermissionSetDialog({
 }: PermissionSetDialogProps) {
   const isEditing = !!permissionSet;
   const isDefaultSet =
-    permissionSet && DEFAULT_SETS.includes(permissionSet.name);
+    permissionSet && isDefaultPermissionSet(permissionSet.name);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 
   const {

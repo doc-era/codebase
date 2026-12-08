@@ -33,7 +33,7 @@ export function CreateSignatureCard({
             </TabsTrigger>
             <TabsTrigger value="upload" className={signatureTabClass}>
               <Upload strokeWidth={1.75} aria-hidden="true" />
-              Upload
+              Enviar imagem
             </TabsTrigger>
             <TabsTrigger value="draw" className={signatureTabClass}>
               <PenTool strokeWidth={1.75} aria-hidden="true" />

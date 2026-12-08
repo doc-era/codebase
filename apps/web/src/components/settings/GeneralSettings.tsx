@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -48,24 +48,24 @@ export function GeneralSettings() {
     },
   });
 
+  // Load the saved values as the form's baseline (reset, not setValue, so the
+  // form doesn't count them as unsaved changes).
+  const savedName = currentOrganization?.name || "";
+  const savedLegalName = currentOrganization?.legalName || "";
+  const savedDocument = currentOrganization?.document ? formatDocument(currentOrganization.document) : "";
+  const discard = useCallback(() => {
+    setDocumentValue(savedDocument);
+    reset({ name: savedName, legalName: savedLegalName, document: savedDocument });
+  }, [reset, savedName, savedLegalName, savedDocument]);
+
   useEffect(() => {
-    if (currentOrganization?.document) {
-      const formatted = formatDocument(currentOrganization.document);
-      setDocumentValue(formatted);
-      setValue("document", formatted);
-    }
-  }, [currentOrganization?.document, setValue]);
+    discard();
+  }, [discard]);
 
   const handleDocumentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const masked = maskDocument(e.target.value);
     setDocumentValue(masked);
     setValue("document", masked, { shouldValidate: true, shouldDirty: true });
-  };
-
-  const discard = () => {
-    const formatted = currentOrganization?.document ? formatDocument(currentOrganization.document) : "";
-    setDocumentValue(formatted);
-    reset({ name: currentOrganization?.name || "", legalName: currentOrganization?.legalName || "", document: formatted });
   };
 
   const onSubmit = (data: FormData) => {

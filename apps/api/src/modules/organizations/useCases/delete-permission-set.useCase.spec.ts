@@ -277,6 +277,31 @@ describe('DeletePermissionSetUseCase', () => {
       );
     });
 
+    it.each(['Proprietário', 'Administrador', 'Visualizador', 'Editor'])(
+      'should throw error when trying to delete the default %s permission set',
+      async (name) => {
+        const organization = await createOrganization({
+          data: { name: generateUniqueOrgName() },
+        });
+
+        const permissionSet = await createOrganizationPermissionSet({
+          organization,
+          data: { name, description: `${name} permissions` },
+        });
+
+        await expect(
+          deletePermissionSetUseCase.execute({
+            organizationId: organization.id,
+            permissionSetId: permissionSet.id,
+          }),
+        ).rejects.toThrow(
+          new BadRequestException(
+            `Cannot delete default permission set: ${name}`,
+          ),
+        );
+      },
+    );
+
     it('should throw error when organization ID is invalid format', async () => {
       const params = {
         organizationId: randomUUID(),

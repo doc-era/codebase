@@ -8,6 +8,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import OrganizationPermissionSet from '../../../database/models/organization-permission-set.model';
+import { isDefaultPermissionSetName } from '../constants/default-permission-sets';
 import OrganizationPermissionSetPermission from '../../../database/models/organization-permission-set-permission.model';
 
 type Params = {
@@ -63,6 +64,17 @@ export class UpdatePermissionSetUseCase implements IUseCase<Params, Response> {
 
     if (!permissionSet) {
       throw new NotFoundException('Permission set not found');
+    }
+
+    // Default sets are identified by name, so renaming one would make it deletable
+    if (
+      name !== undefined &&
+      name !== permissionSet.name &&
+      isDefaultPermissionSetName(permissionSet.name)
+    ) {
+      throw new BadRequestException(
+        `Cannot rename default permission set: ${permissionSet.name}`,
+      );
     }
 
     // Check if name already exists (if name is being updated)

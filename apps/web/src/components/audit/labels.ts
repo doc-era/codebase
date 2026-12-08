@@ -264,3 +264,9 @@ export function placeOf(geo: AuditLog["geolocation"]) {
   if (!geo) return null;
   return [geo.city, geo.country].filter(Boolean).join(", ") || null;
 }
+
+/** `::ffff:192.168.0.1` (IPv4-mapped IPv6, as older logs stored it) → `192.168.0.1`. */
+export function displayIp(ip: string | null | undefined) {
+  if (!ip) return ip ?? null;
+  return /^::ffff:\d{1,3}(\.\d{1,3}){3}$/i.test(ip) ? ip.slice(7) : ip;
+}
