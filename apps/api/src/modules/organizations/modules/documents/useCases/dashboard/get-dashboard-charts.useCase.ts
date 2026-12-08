@@ -9,6 +9,10 @@ import DocumentVersion from '../../../../../../database/models/document-version.
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
+import {
+  calendarDate,
+  lastMonths,
+} from '../../../../../../shared/utils/calendar-date';
 import { loadDocumentVisibility } from '../../../../../../shared/utils/document-visibility.loader';
 
 type Params = {
@@ -106,32 +110,21 @@ export class GetDashboardChartsUseCase implements IUseCase<Params, Response> {
       })
     ).filter((doc) => visibility.canSeeFolder(doc.folderId));
 
-    // Calculate documents per month (last 6 months)
-    const monthCounts = new Map<string, number>();
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    // Documents per month, last 6 months (São Paulo calendar), oldest first
+    const months = lastMonths(calendarDate(new Date()), 6);
+    const monthCounts = new Map<string, number>(months.map((m) => [m, 0]));
 
-    // Initialize all months with 0
-    for (let i = 0; i < 6; i++) {
-      const date = new Date();
-      date.setMonth(date.getMonth() - i);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      monthCounts.set(monthKey, 0);
-    }
-
-    // Count documents by month
     documents.forEach((doc) => {
-      if (doc.createdAt >= sixMonthsAgo) {
-        const monthKey = `${doc.createdAt.getFullYear()}-${String(doc.createdAt.getMonth() + 1).padStart(2, '0')}`;
-        if (monthCounts.has(monthKey)) {
-          monthCounts.set(monthKey, (monthCounts.get(monthKey) || 0) + 1);
-        }
+      const monthKey = calendarDate(doc.createdAt).slice(0, 7);
+      if (monthCounts.has(monthKey)) {
+        monthCounts.set(monthKey, monthCounts.get(monthKey)! + 1);
       }
     });
 
-    const documentsPerMonth = Array.from(monthCounts.entries())
-      .map(([month, count]) => ({ month, count }))
-      .reverse(); // Oldest first
+    const documentsPerMonth = months.map((month) => ({
+      month,
+      count: monthCounts.get(month)!,
+    }));
 
     // Count resolved vs pending dates
     let resolvedCount = 0;

@@ -7,6 +7,11 @@ import DocumentDate from '../../../../../../database/models/document-date.model'
 import Document from '../../../../../../database/models/document.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
+import {
+  addDays,
+  calendarDate,
+  daysBetween,
+} from '../../../../../../shared/utils/calendar-date';
 import { loadDocumentVisibility } from '../../../../../../shared/utils/document-visibility.loader';
 
 type Params = {
@@ -64,12 +69,10 @@ export class GetImportantDatesUseCase implements IUseCase<Params, Response> {
 
     const userDepartmentIds = member?.departments?.map((dept) => dept.id) || [];
 
-    // Calculate date ranges
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const futureDate = new Date(today);
-    futureDate.setDate(futureDate.getDate() + 30); // próximos 30 dias
+    // Calendar days in São Paulo: a date due today is not overdue until the
+    // day ends there (the server runs in UTC, 3 hours ahead).
+    const today = calendarDate(new Date());
+    const futureDate = addDays(today, 30); // próximos 30 dias
 
     // Build date filter based on startDate/endDate or type
     let dateFilter: any;
@@ -81,13 +84,10 @@ export class GetImportantDatesUseCase implements IUseCase<Params, Response> {
       };
     } else if (type === 'upcoming') {
       dateFilter = {
-        [Op.between]: [
-          today.toISOString().split('T')[0],
-          futureDate.toISOString().split('T')[0],
-        ],
+        [Op.between]: [today, futureDate],
       };
     } else if (type === 'overdue') {
-      dateFilter = { [Op.lt]: today.toISOString().split('T')[0] };
+      dateFilter = { [Op.lt]: today };
     } else {
       // 'all' - não filtra por data específica
       dateFilter = undefined;
@@ -146,10 +146,8 @@ export class GetImportantDatesUseCase implements IUseCase<Params, Response> {
 
     // Calculate days until each date
     const result = limitedDates.map((date) => {
-      const dateObj = new Date(date.date);
-      dateObj.setHours(0, 0, 0, 0);
-      const diffMs = dateObj.getTime() - today.getTime();
-      const daysUntil = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+      // DATEONLY comes back as 'YYYY-MM-DD'
+      const daysUntil = daysBetween(today, String(date.date).slice(0, 10));
 
       return {
         id: date.id,
