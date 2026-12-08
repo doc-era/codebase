@@ -77,11 +77,13 @@ terraform/
    - Secrets injetados como environment variables
 
 7. **Container Registry (ECR)**
-   - 3 Repositórios:
-     - `docera-hml-api`
-     - `docera-hml-web`
-     - `docera-hml-api-migrations`
-   - Lifecycle policy (mantém últimas 10 imagens)
+   - 3 Repositórios compartilhados entre ambientes (criados pelo state de hml;
+     prd só os lê via data source):
+     - `docera-api`
+     - `docera-web`
+     - `docera-api-migrations`
+   - Tags imutáveis (`IMMUTABLE`): o CI publica `hml-<sha>` e nunca reutiliza tags
+   - Lifecycle policy (mantém últimas 10 imagens `hml-*`)
    - Image scanning habilitado
 
 8. **CI/CD (GitHub Actions + OIDC)**
@@ -102,7 +104,7 @@ brew install terraform  # macOS
 aws configure --profile docera-hml
 
 # Verificar versões
-terraform --version  # >= 1.0
+terraform --version  # >= 1.10 (lock de state nativo do S3)
 aws --version        # >= 2.0
 ```
 
@@ -126,7 +128,21 @@ aws s3 mb s3://docera.terraform.bucket --region us-east-1
 aws s3api put-bucket-versioning \
   --bucket docera.terraform.bucket \
   --versioning-configuration Status=Enabled
+
+# Criptografia padrão (SSE-S3) e bloqueio de acesso público
+aws s3api put-bucket-encryption \
+  --bucket docera.terraform.bucket \
+  --server-side-encryption-configuration \
+  '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"},"BucketKeyEnabled":true}]}'
+aws s3api put-public-access-block \
+  --bucket docera.terraform.bucket \
+  --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 ```
+
+O bucket de state não é gerenciado por este Terraform (é pré-requisito). Os backends
+usam `encrypt = true` e `use_lockfile = true` (lock nativo do S3, Terraform >= 1.10),
+sem tabela DynamoDB. Veja [Backend de state](#backend-de-state).
 
 ### 4. Configurar Variáveis
 
@@ -141,15 +157,13 @@ nano terraform.tfvars
 **Valores obrigatórios**:
 
 - `acm_certificate_arn` - ARN do certificado SSL
-- `database_username` - Username do RDS
-- `database_password` - Senha forte do RDS
-- `jwt_private_key` - Chave JWT
-- `encryption_key` - Chave de criptografia
-- `stripe_secret_key` - Stripe secret
-- `stripe_webhook_secret` - Stripe webhook
+- `database_username` - Username do RDS (a senha é gerada e guardada no Secrets Manager)
 - `api_image` - URL da imagem Docker da API
-- `web_image` - URL da imagem Docker do Web
 - `migrations_image` - URL da imagem das migrations
+- `github_organization` / `github_repository` - repositório autorizado no OIDC
+
+Segredos da aplicação (JWT, `ENCRYPTION_KEY`, Stripe, ...) **não** são variáveis do
+Terraform: veja [Segredos](#segredos).
 
 ### 5. Aplicar Terraform
 
@@ -179,6 +193,60 @@ terraform output
 # - ecr_*_repository_url: URLs dos repositórios ECR
 # - run_migrations_command: Comando para rodar migrations
 ```
+
+## 🔒 Hardening
+
+### Backend de state
+
+`environments/{hml,prd}/terraform.tf`:
+
+```hcl
+backend "s3" {
+  bucket       = "docera.terraform.bucket"
+  key          = "<env>/terraform.tfstate"
+  region       = "us-east-1"
+  encrypt      = true
+  use_lockfile = true # cria <key>.tflock no bucket durante plan/apply
+}
+```
+
+Depois de mudar o bloco `backend`, cada diretório de trabalho precisa de:
+
+```bash
+terraform init -reconfigure
+```
+
+Bucket e key não mudam, então não há migração de state (`-migrate-state` não é
+necessário). Quem roda o Terraform precisa de `s3:GetObject`, `s3:PutObject` e
+`s3:DeleteObject` também em `<key>.tflock`.
+
+### RDS
+
+- `publicly_accessible = false` (`rds_publicly_accessible` nos dois ambientes). O security
+  group já só aceitava a API; agora o endpoint também resolve só para IP privado. Para
+  acessar o banco manualmente, use uma task ECS (ECS Exec) dentro da VPC.
+- A instância continua nas subnets públicas. Movê-la para as privadas é um follow-up
+  (trocar o DB subnet group exige uma janela de manutenção).
+- Backups: 7 dias em prd, 1 dia em hml.
+
+### Segredos
+
+Os segredos da API ficam no Secrets Manager, em `docera-<env>-api-secrets`. O Terraform
+cria o secret com valores vazios e nunca o sobrescreve (`ignore_changes` em
+`secret_string`). Nenhum segredo vai para `terraform.tfvars`. Para alterar um valor:
+
+```bash
+aws secretsmanager get-secret-value --secret-id docera-prd-api-secrets \
+  --query SecretString --output text > secret.json   # editar localmente
+aws secretsmanager put-secret-value --secret-id docera-prd-api-secrets \
+  --secret-string file://secret.json && rm secret.json
+```
+
+### GitHub OIDC
+
+hml cria o provider OIDC da conta (`create_oidc_provider = true`); prd o reutiliza
+(`false`). A role `docera-prd-github-actions` só pode ser assumida a partir de `main` ou do
+GitHub environment `prd` (`allowed_subjects`); a de hml aceita qualquer ref do repositório.
 
 ## 📦 Módulos
 
