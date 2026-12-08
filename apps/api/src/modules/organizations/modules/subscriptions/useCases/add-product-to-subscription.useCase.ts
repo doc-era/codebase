@@ -97,7 +97,10 @@ export class AddProductToSubscriptionUseCase
       { transaction },
     );
 
-    // If subscription is using Stripe, update it there too
+    // If subscription is using Stripe, update it there too. Same transaction:
+    // the Stripe use case must see the link created above (on its own
+    // connection it would wait forever on that uncommitted row), and a Stripe
+    // failure rolls the link back so the product is never granted unbilled.
     if (
       subscription.paymentProvider === PaymentProvider.STRIPE &&
       subscription.providerSubscriptionId
@@ -106,24 +109,18 @@ export class AddProductToSubscriptionUseCase
         `Updating Stripe subscription ${subscription.providerSubscriptionId} with new product ${dto.productId}`,
       );
 
-      try {
-        await this.updateStripeSubscriptionUseCase.execute({
+      await this.updateStripeSubscriptionUseCase.execute(
+        {
           organizationId,
           productIdsToAdd: [dto.productId],
           productIdsToRemove: [],
-        });
+        },
+        transaction,
+      );
 
-        this.logger.log(
-          `Successfully updated Stripe subscription ${subscription.providerSubscriptionId}`,
-        );
-      } catch (error) {
-        this.logger.error(
-          `Failed to update Stripe subscription: ${error}`,
-          error instanceof Error ? error.stack : undefined,
-        );
-        // Continue even if Stripe update fails - the local DB is already updated
-        // The subscription can be synced later
-      }
+      this.logger.log(
+        `Successfully updated Stripe subscription ${subscription.providerSubscriptionId}`,
+      );
     }
 
     // Reload subscription with products
