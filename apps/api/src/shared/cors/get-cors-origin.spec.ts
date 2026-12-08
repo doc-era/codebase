@@ -9,9 +9,35 @@ const allows = (origin: string) =>
   );
 
 describe('getCorsOrigin', () => {
-  it('allows any origin when unset or empty', () => {
-    expect(getCorsOrigin(undefined)).toBe('*');
-    expect(getCorsOrigin('  ')).toBe('*');
+  it('allows any origin when unset in development and test', () => {
+    expect(getCorsOrigin(undefined, { nodeEnv: 'development' })).toBe('*');
+    expect(getCorsOrigin('  ', { nodeEnv: 'test' })).toBe('*');
+  });
+
+  it('falls back to FRONTEND_URL when unset outside development', () => {
+    expect(
+      getCorsOrigin(undefined, {
+        nodeEnv: 'production',
+        frontendUrl: 'https://app.docera.com.br/',
+      }),
+    ).toEqual(['https://app.docera.com.br']);
+  });
+
+  it('denies cross-origin calls when nothing is configured outside development', () => {
+    expect(getCorsOrigin(undefined, { nodeEnv: 'production' })).toBe(false);
+    expect(getCorsOrigin('', {})).toBe(false);
+    expect(
+      getCorsOrigin(undefined, { nodeEnv: 'production', frontendUrl: 'nope' }),
+    ).toBe(false);
+  });
+
+  it('prefers the explicit list over FRONTEND_URL', () => {
+    expect(
+      getCorsOrigin(HML, {
+        nodeEnv: 'production',
+        frontendUrl: 'https://other.example',
+      }),
+    ).toEqual([HML]);
   });
 
   it('ignores spaces and trailing commas', () => {
