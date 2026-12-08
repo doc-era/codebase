@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Transaction, Op } from 'sequelize';
+import { Transaction, Op, literal } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
+import { departmentAccessSql } from '../../../../../../shared/utils/document-visibility';
 import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import DocumentDate from '../../../../../../database/models/document-date.model';
@@ -59,6 +60,10 @@ export class GetRecentActivitiesUseCase implements IUseCase<Params, Response> {
     private readonly memberModel: typeof OrganizationMember,
   ) {}
 
+  /**
+   * Each source returns only its newest `limit` rows the user may see
+   * (department filter in SQL), which is all the merged top `limit` needs.
+   */
   public async execute(
     params: Params,
     transaction?: Transaction,
@@ -80,117 +85,98 @@ export class GetRecentActivitiesUseCase implements IUseCase<Params, Response> {
 
     const userDepartmentIds = member?.departments?.map((dept) => dept.id) || [];
 
+    // Documents with no departments, or one of the user's
+    const escape = (value: string) =>
+      this.documentModel.sequelize!.escape(value);
+    const accessibleDocument = (alias: string) =>
+      literal(
+        departmentAccessSql(`"${alias}"."id"`, userDepartmentIds, escape),
+      );
+
     // Calculate cutoff date
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - days);
 
-    // Get recent documents created
-    const recentDocuments = await this.documentModel.findAll({
-      where: {
-        organizationId,
-        createdAt: { [Op.gte]: cutoffDate },
-        [Op.or]: [
-          { '$departments.id$': null },
-          { '$departments.id$': { [Op.in]: userDepartmentIds } },
-        ],
-      },
-      include: [
-        {
-          model: OrganizationDepartment,
-          as: 'departments',
-          through: { attributes: [] },
-          required: false,
-        },
-        {
-          model: User,
-          as: 'createdBy',
-          attributes: ['id', 'firstName', 'lastName'],
-        },
-      ],
-      order: [['createdAt', 'DESC']],
-      transaction,
-    });
-
-    // Get recent versions uploaded
-    const allRecentVersions = await this.versionModel.findAll({
-      where: {
-        createdAt: { [Op.gte]: cutoffDate },
-      },
-      include: [
-        {
-          model: Document,
-          as: 'document',
-          where: { organizationId },
-          required: true,
+    const [recentDocuments, recentVersions, recentResolvedDates] =
+      await Promise.all([
+        // Get recent documents created
+        this.documentModel.findAll({
+          where: {
+            organizationId,
+            createdAt: { [Op.gte]: cutoffDate },
+            [Op.and]: [accessibleDocument('Document')],
+          },
           include: [
             {
-              model: OrganizationDepartment,
-              as: 'departments',
-              through: { attributes: [] },
-              required: false,
+              model: User,
+              as: 'createdBy',
+              attributes: ['id', 'firstName', 'lastName'],
             },
           ],
-        },
-        {
-          model: User,
-          as: 'uploadedBy',
-          attributes: ['id', 'firstName', 'lastName'],
-        },
-      ],
-      order: [['createdAt', 'DESC']],
-      transaction,
-    });
+          order: [
+            ['createdAt', 'DESC'],
+            ['id', 'DESC'],
+          ],
+          limit,
+          transaction,
+        }),
 
-    // Filter versions by accessible documents
-    const recentVersions = allRecentVersions.filter((version) => {
-      const doc = version.document;
-      if (!doc) return false;
-      if (doc.departments.length === 0) return true;
-      return doc.departments.some((dept) =>
-        userDepartmentIds.includes(dept.id),
-      );
-    });
-
-    // Get recent dates resolved
-    const allRecentResolvedDates = await this.documentDateModel.findAll({
-      where: {
-        resolved: true,
-        resolvedAt: { [Op.gte]: cutoffDate },
-      },
-      include: [
-        {
-          model: Document,
-          as: 'document',
-          where: { organizationId },
-          required: true,
+        // Get recent versions uploaded
+        this.versionModel.findAll({
+          where: {
+            createdAt: { [Op.gte]: cutoffDate },
+            [Op.and]: [accessibleDocument('document')],
+          },
           include: [
             {
-              model: OrganizationDepartment,
-              as: 'departments',
-              through: { attributes: [] },
-              required: false,
+              model: Document,
+              as: 'document',
+              where: { organizationId },
+              required: true,
+            },
+            {
+              model: User,
+              as: 'uploadedBy',
+              attributes: ['id', 'firstName', 'lastName'],
             },
           ],
-        },
-        {
-          model: User,
-          as: 'resolvedBy',
-          attributes: ['id', 'firstName', 'lastName'],
-        },
-      ],
-      order: [['resolvedAt', 'DESC']],
-      transaction,
-    });
+          order: [
+            ['createdAt', 'DESC'],
+            ['id', 'DESC'],
+          ],
+          limit,
+          transaction,
+        }),
 
-    // Filter dates by accessible documents
-    const recentResolvedDates = allRecentResolvedDates.filter((date) => {
-      const doc = date.document;
-      if (!doc) return false;
-      if (doc.departments.length === 0) return true;
-      return doc.departments.some((dept) =>
-        userDepartmentIds.includes(dept.id),
-      );
-    });
+        // Get recent dates resolved (by a user that still exists)
+        this.documentDateModel.findAll({
+          where: {
+            resolved: true,
+            resolvedAt: { [Op.gte]: cutoffDate },
+            [Op.and]: [accessibleDocument('document')],
+          },
+          include: [
+            {
+              model: Document,
+              as: 'document',
+              where: { organizationId },
+              required: true,
+            },
+            {
+              model: User,
+              as: 'resolvedBy',
+              attributes: ['id', 'firstName', 'lastName'],
+              required: true,
+            },
+          ],
+          order: [
+            ['resolvedAt', 'DESC'],
+            ['id', 'DESC'],
+          ],
+          limit,
+          transaction,
+        }),
+      ]);
 
     // Combine all activities
     const activities: Activity[] = [];
