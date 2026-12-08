@@ -83,9 +83,9 @@ export class UploadVersionUseCase implements IUseCase<Params, Response> {
       throw new NotFoundException('Documento não encontrado');
     }
 
-    // Validate storage file exists
+    // Validate storage file exists in this organization (id from the body)
     const storageFile = await this.storageFileModel.findOne({
-      where: { id: storageFileId },
+      where: { id: storageFileId, organizationId },
       transaction,
     });
 

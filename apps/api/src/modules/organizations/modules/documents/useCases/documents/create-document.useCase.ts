@@ -105,7 +105,9 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
     // Validate storage file if provided
     let storageFile: StorageFile | null = null;
     if (storageFileId) {
-      storageFile = await this.storageFileModel.findByPk(storageFileId, {
+      // Only a file uploaded to this organization: the id comes from the body
+      storageFile = await this.storageFileModel.findOne({
+        where: { id: storageFileId, organizationId },
         transaction,
       });
 

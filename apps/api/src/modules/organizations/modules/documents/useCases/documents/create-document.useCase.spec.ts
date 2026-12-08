@@ -438,6 +438,35 @@ describe('CreateDocumentUseCase', () => {
   });
 
   describe('Failure Cases', () => {
+    it("rejects another organization's storage file (it would be served and later deleted through this org)", async () => {
+      const [orgA, orgB] = await Promise.all([
+        createOrganization({ data: { name: generateUniqueOrgName() } }),
+        createOrganization({ data: { name: generateUniqueOrgName() } }),
+      ]);
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: orgA.id, userId: user.id },
+      });
+      const foreignFile = await createStorageFile({
+        data: { organizationId: orgB.id, uploadedBy: user.id },
+      });
+
+      await expect(
+        createDocumentUseCase.execute({
+          organizationId: orgA.id,
+          name: 'Borrowed file',
+          createdByUserId: user.id,
+          storageFileId: foreignFile.id,
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(
+        await versionModel.count({ where: { storageFileId: foreignFile.id } }),
+      ).toBe(0);
+    });
+
     it('should throw error when storage file not found', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
