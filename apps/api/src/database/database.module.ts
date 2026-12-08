@@ -182,7 +182,6 @@ import CustomerServiceFlowFinancialEntry from './models/customer-service-flow-fi
             CustomerServiceFlowStepDocument,
             CustomerServiceFlowFinancialEntry,
           ],
-          synchronize: true,
         };
       },
       inject: [],

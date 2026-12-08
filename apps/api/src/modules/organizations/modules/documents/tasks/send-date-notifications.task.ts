@@ -37,9 +37,7 @@ export class SendDateNotificationsTask {
     private readonly configService: ConfigService,
   ) {}
 
-  // NOTE: Cron decorator removed - now triggered via EventBridge + RabbitMQ
-  // See ScheduledJobsModule for the new implementation
-  // @Cron(CronExpression.EVERY_DAY_AT_3AM)
+  // Triggered daily via EventBridge + RabbitMQ (see ScheduledJobsModule).
   async handleCron() {
     this.logger.log('Starting date notifications task');
 

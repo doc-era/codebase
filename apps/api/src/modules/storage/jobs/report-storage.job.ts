@@ -9,13 +9,7 @@ export class ReportStorageJob {
     private readonly reportAllStorageUseCase: ReportAllStorageUseCase,
   ) {}
 
-  // Run daily at 2 AM
-  // NOTE: Cron decorator removed - now triggered via EventBridge + RabbitMQ
-  // See ScheduledJobsModule for the new implementation
-  // @Cron(CronExpression.EVERY_DAY_AT_2AM, {
-  //   name: 'reportStorage',
-  //   timeZone: 'UTC',
-  // })
+  // Triggered daily via EventBridge + RabbitMQ (see ScheduledJobsModule).
   async handleDailyStorageReport() {
     this.logger.log('Starting daily storage reporting job');
 
