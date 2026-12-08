@@ -283,3 +283,5 @@ export function InlineError({
 export function SkeletonLine({ className }: { className?: string }) {
   return <span aria-hidden="true" className={cn("block animate-pulse rounded-de-sm bg-de-surface-sunken", className)} />;
 }
+
+export { Callout, type CalloutTone } from "./callout";

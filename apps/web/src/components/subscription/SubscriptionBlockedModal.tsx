@@ -9,9 +9,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ShieldX, AlertTriangle, Mail, User } from "lucide-react";
+import { ShieldX, TriangleAlert, Mail, Building2 } from "lucide-react";
+import { Button } from "@/components/de";
+import { dialogClass, dialogTitleClass } from "@/components/customers/ui";
+import { cn } from "@/lib/utils";
 import { useOrganization } from "@/contexts/OrganizationContext";
 
 interface SubscriptionBlockedModalProps {
@@ -50,69 +51,57 @@ export function SubscriptionBlockedModal({
 
   return (
     <AlertDialog open={true}>
-      <AlertDialogContent className="max-w-md">
-        <AlertDialogHeader>
-          <div className="flex items-center justify-center mb-4">
-            {hasBillingManage ? (
-              <div className="h-16 w-16 rounded-full bg-de-warning-soft flex items-center justify-center">
-                <AlertTriangle className="h-8 w-8 text-de-warning" />
-              </div>
-            ) : (
-              <div className="h-16 w-16 rounded-full bg-de-danger-soft flex items-center justify-center">
-                <ShieldX className="h-8 w-8 text-de-danger" />
-              </div>
+      <AlertDialogContent className={cn(dialogClass, "max-w-md")}>
+        <AlertDialogHeader className="items-center text-center sm:text-center">
+          <span
+            className={cn(
+              "mb-2 grid size-12 place-items-center rounded-de-lg [&_svg]:size-6",
+              hasBillingManage ? "bg-de-warning-soft text-de-warning" : "bg-de-danger-soft text-de-danger"
             )}
-          </div>
-          <AlertDialogTitle className="text-center text-2xl">
-            {hasBillingManage ? "Assinatura Expirada" : "Acesso Bloqueado"}
+            aria-hidden="true"
+          >
+            {hasBillingManage ? <TriangleAlert strokeWidth={1.75} /> : <ShieldX strokeWidth={1.75} />}
+          </span>
+          <AlertDialogTitle className={cn(dialogTitleClass, "text-xl leading-7")}>
+            {hasBillingManage ? "Assinatura expirada" : "Acesso bloqueado"}
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-center text-base">
-            {hasBillingManage ? (
-              <div className="space-y-4">
-                <p>{getReasonText()}.</p>
-                <p>
-                  Para continuar usando o sistema, você precisa atualizar sua
-                  forma de pagamento ou reativar sua assinatura.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <p>
-                  {getReasonText()}. Entre em contato com o administrador da
-                  organização para reativar o acesso.
-                </p>
+          <AlertDialogDescription asChild>
+            <div className="flex flex-col gap-3 text-sm leading-5 text-de-ink-muted">
+              {hasBillingManage ? (
+                <>
+                  <p className="m-0">{getReasonText()}.</p>
+                  <p className="m-0">
+                    Para continuar usando o sistema, você precisa atualizar sua forma de pagamento ou reativar sua
+                    assinatura.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="m-0">
+                    {getReasonText()}. Entre em contato com o administrador da organização para reativar o acesso.
+                  </p>
 
-                {currentOrganization && (
-                  <Alert className="mt-4">
-                    <AlertDescription>
-                      <div className="space-y-2 text-sm">
-                        <div className="flex items-start gap-2">
-                          <User className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                          <div>
-                            <p className="font-medium">
-                              Organização: {currentOrganization.name}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-2">
-                          <Mail className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                          <p>
-                            Entre em contato com um administrador da organização
-                            para mais informações.
-                          </p>
-                        </div>
-                      </div>
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </div>
-            )}
+                  {currentOrganization && (
+                    <div className="mt-1 flex flex-col gap-2 rounded-de-md bg-de-surface-sunken px-4 py-3 text-left text-[13px] leading-[18px]">
+                      <p className="m-0 flex items-start gap-2 font-medium text-de-ink">
+                        <Building2 className="mt-px size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        Organização: {currentOrganization.name}
+                      </p>
+                      <p className="m-0 flex items-start gap-2">
+                        <Mail className="mt-px size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        Entre em contato com um administrador da organização para mais informações.
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         {hasBillingManage && (
           <AlertDialogFooter>
-            <Button onClick={handleManageSubscription} className="w-full">
-              Gerenciar Assinatura
+            <Button variant="primary" onClick={handleManageSubscription} className="w-full">
+              Gerenciar assinatura
             </Button>
           </AlertDialogFooter>
         )}

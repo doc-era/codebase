@@ -2,30 +2,13 @@
 
 import { useState } from "react";
 import { useStripe, useElements, CardElement } from "@stripe/react-stripe-js";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Loader2, CreditCard, CheckCircle2, X } from "lucide-react";
+import { Loader2, CreditCard, X } from "lucide-react";
+import { Button, Panel, PanelHeader } from "@/components/de";
+import { iconButtonClass } from "@/components/customers/ui";
+import { CardField, FinePrint } from "./CardField";
 import { toast } from "sonner";
 import { useAddPaymentMethodMutation } from "@/hooks/api/stripe/use-add-payment-method.mutation";
-
-const CARD_ELEMENT_OPTIONS = {
-  style: {
-    base: {
-      fontSize: "16px",
-      color: "#424770",
-      "::placeholder": {
-        color: "#aab7c4",
-      },
-      fontFamily: "system-ui, sans-serif",
-    },
-    invalid: {
-      color: "#9e2146",
-    },
-  },
-  hidePostalCode: false,
-};
 
 interface Props {
   organizationId: string;
@@ -109,95 +92,57 @@ export const AddPaymentMethodForm = ({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            Adicionar Novo Cartão
-          </CardTitle>
-          {onCancel && (
-            <Button variant="ghost" size="sm" onClick={onCancel}>
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Card Element */}
-          <div className="space-y-2">
-            <Label htmlFor="card-element">Dados do Cartão</Label>
-            <div
-              id="card-element"
-              className="border rounded-md p-3 bg-background"
-            >
-              <CardElement
-                options={CARD_ELEMENT_OPTIONS}
-                onChange={(e) => setCardComplete(e.complete)}
-              />
-            </div>
-            {cardComplete && (
-              <div className="flex items-center gap-2 text-sm text-de-success">
-                <CheckCircle2 className="h-4 w-4" />
-                <span>Cartão válido</span>
-              </div>
-            )}
+    <Panel aria-labelledby="add-payment-method-title">
+      <PanelHeader
+        size="sm"
+        titleId="add-payment-method-title"
+        title="Adicionar novo cartão"
+        actions={
+          onCancel && (
+            <button type="button" onClick={onCancel} aria-label="Fechar" className={iconButtonClass}>
+              <X strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          )
+        }
+      />
+      <form onSubmit={handleSubmit}>
+        <div className="flex flex-col gap-4 px-5 py-5">
+          <div className="max-w-[480px]">
+            <CardField id="card-element" complete={cardComplete} onChange={(e) => setCardComplete(e.complete)} />
           </div>
 
-          {/* Set as default checkbox */}
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             <Checkbox
               id="set-default"
               checked={setAsDefault}
               onCheckedChange={(checked) => setSetAsDefault(checked === true)}
             />
-            <Label
-              htmlFor="set-default"
-              className="text-sm font-normal cursor-pointer"
-            >
+            <label htmlFor="set-default" className="cursor-pointer text-[13px] leading-[18px] text-de-ink">
               Definir como método de pagamento padrão
-            </Label>
+            </label>
           </div>
 
-          <div className="text-xs text-muted-foreground space-y-1">
-            <p>• Seus dados são criptografados e seguros</p>
-            <p>• Você pode remover o cartão a qualquer momento</p>
-          </div>
+          <FinePrint
+            items={["Seus dados são criptografados e seguros", "Você pode remover o cartão a qualquer momento"]}
+          />
+        </div>
 
-          <div className="flex gap-2">
-            {onCancel && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onCancel}
-                disabled={isProcessing}
-                className="flex-1"
-              >
-                Cancelar
-              </Button>
-            )}
-            <Button
-              type="submit"
-              disabled={isProcessing || !stripe || !cardComplete}
-              className="flex-1"
-            >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Processando...
-                </>
-              ) : (
-                <>
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  Adicionar Cartão
-                </>
-              )}
+        <div className="flex flex-wrap justify-end gap-2 border-t border-de-border bg-de-surface-sunken px-5 py-3.5">
+          {onCancel && (
+            <Button variant="ghost" onClick={onCancel} disabled={isProcessing}>
+              Cancelar
             </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+          )}
+          <Button type="submit" variant="primary" disabled={isProcessing || !stripe || !cardComplete}>
+            {isProcessing ? (
+              <Loader2 className="animate-spin" aria-hidden="true" />
+            ) : (
+              <CreditCard strokeWidth={1.75} aria-hidden="true" />
+            )}
+            {isProcessing ? "Processando…" : "Adicionar cartão"}
+          </Button>
+        </div>
+      </form>
+    </Panel>
   );
 };
-

@@ -1,18 +1,8 @@
 "use client";
 
 import { useOcrUsageQuery } from "@/hooks/api/organizations/ocr/use-ocr-usage.query";
-import { PanelError } from "@/components/de";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
-import { FileText, AlertCircle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Callout, PanelError, SkeletonLine } from "@/components/de";
+import { PricingNote, PricingNotes, UsageMeter, UsagePanel } from "./UsagePanel";
 import { useAvailableProductsQuery } from "../../hooks/api/stripe/use-available-products.query";
 import { useMemo } from "react";
 import { PRODUCTS_ERROR_MESSAGE, useOrganizationProducts } from "../../hooks/use-product";
@@ -135,186 +125,118 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
     return totalCost.toFixed(2);
   }, [isOverLimit, tiers, usedPages, pagesIncluded, overagePages]);
 
-  // Don't show card if product is not active
+  const panel = { id: "pages-processed-title", title: "Páginas processadas" };
+
+  // Don't show the panel if the product is not active
   if (documentIntelligenceStatus === "inactive") {
     return null;
   }
 
-  // The plan failed to load: say so rather than hiding the card as if the product were off.
+  // The plan failed to load: say so rather than hiding the panel as if the product were off.
   if (documentIntelligenceStatus === "error") {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Páginas Processadas
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <PanelError
-            title="Não foi possível verificar o seu plano"
-            onRetry={() => retryProducts()}
-            retrying={isRetryingProducts}
-            className="py-4"
-          >
-            {PRODUCTS_ERROR_MESSAGE}
-          </PanelError>
-        </CardContent>
-      </Card>
+      <UsagePanel {...panel}>
+        <PanelError
+          title="Não foi possível verificar o seu plano"
+          onRetry={() => retryProducts()}
+          retrying={isRetryingProducts}
+          className="py-4"
+        >
+          {PRODUCTS_ERROR_MESSAGE}
+        </PanelError>
+      </UsagePanel>
     );
   }
 
   if (documentIntelligenceStatus === "loading" || isLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Páginas Processadas
-          </CardTitle>
-          <CardDescription>
-            Carregando dados de processamento...
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-20 w-full" />
-        </CardContent>
-      </Card>
+      <UsagePanel {...panel} description="Carregando dados de processamento…">
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando">
+          <SkeletonLine className="h-4 w-2/3" />
+          <SkeletonLine className="h-1.5 w-full" />
+          <SkeletonLine className="h-16 w-full" />
+        </div>
+      </UsagePanel>
     );
   }
 
   if (!ocrData) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Páginas Processadas
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isError ? (
-            <PanelError title="Não foi possível carregar as páginas processadas" onRetry={refetch} retrying={isRefetching} className="py-4" />
-          ) : (
-            <p className="text-muted-foreground">Nenhum dado disponível</p>
-          )}
-        </CardContent>
-      </Card>
+      <UsagePanel {...panel}>
+        {isError ? (
+          <PanelError
+            title="Não foi possível carregar as páginas processadas"
+            onRetry={refetch}
+            retrying={isRefetching}
+            className="py-4"
+          />
+        ) : (
+          <p className="m-0 text-[13px] text-de-ink-muted">Nenhum dado disponível</p>
+        )}
+      </UsagePanel>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5" />
-          Páginas Processadas
-        </CardTitle>
-        <CardDescription>
-          Acompanhe o uso de processamento OCR da sua organização
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Pages Usage Bar */}
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">
-              {usedPages.toLocaleString()} de {pagesIncluded.toLocaleString()}{" "}
-              páginas inclusas
-            </span>
-            <span className="font-medium">{percentageUsed.toFixed(0)}%</span>
-          </div>
-          <Progress
-            value={Math.min(percentageUsed, 100)}
-            className={
-              isOverLimit ? "bg-de-danger-soft" : isNearLimit ? "bg-de-warning-soft" : ""
-            }
-          />
-        </div>
+    <UsagePanel {...panel} description="Acompanhe o uso de processamento OCR da sua organização.">
+      <UsageMeter
+        label="Páginas processadas"
+        summary={`${usedPages.toLocaleString()} de ${pagesIncluded.toLocaleString()} páginas inclusas`}
+        percentage={percentageUsed}
+        isNearLimit={isNearLimit}
+        isOverLimit={isOverLimit}
+      />
 
-        {/* Document Count */}
-        <div className="text-sm text-muted-foreground">
-          {ocrData.documentCount.toLocaleString()} documento
-          {ocrData.documentCount !== 1 ? "s" : ""} processado
-          {ocrData.documentCount !== 1 ? "s" : ""}
-        </div>
+      <p className="m-0 text-[13px] text-de-ink-muted tabular-nums">
+        {ocrData.documentCount.toLocaleString()} documento
+        {ocrData.documentCount !== 1 ? "s" : ""} processado
+        {ocrData.documentCount !== 1 ? "s" : ""}
+      </p>
 
-        {/* Near Limit Warning */}
-        {isNearLimit && (
-          <Alert className="border-de-warning bg-de-warning-soft">
-            <AlertCircle className="h-4 w-4 text-de-warning" />
-            <AlertDescription className="text-de-warning">
-              Você está próximo do limite de páginas incluídas. Considere
-              revisar seu uso ou esteja ciente de que cobranças adicionais podem
-              ser aplicadas.
-            </AlertDescription>
-          </Alert>
+      {isNearLimit && (
+        <Callout tone="warning">
+          Você está próximo do limite de páginas incluídas. Considere revisar seu uso ou esteja ciente de que cobranças
+          adicionais podem ser aplicadas.
+        </Callout>
+      )}
+
+      {isOverLimit && (
+        <Callout tone="danger">
+          Você ultrapassou o limite de páginas em <strong>{overagePages.toLocaleString()} páginas</strong>.
+          <br />
+          Custo estimado de excedente este período: <strong>R$ {estimatedCost}</strong>
+        </Callout>
+      )}
+
+      <PricingNotes title="Informações de cobrança">
+        <PricingNote>Primeiras {pagesIncluded.toLocaleString()} páginas: Inclusas no plano</PricingNote>
+        {tiers.length > 0 ? (
+          tiers
+            .filter((tier) => Boolean(tier.value))
+            .map((tier, index) => {
+              const tierStart = index === 0 ? pagesIncluded : tiers[index - 1].up_to || 0;
+              const tierEnd = tier.up_to;
+              const pricePerPage = (tier.value / 100).toFixed(2);
+
+              return (
+                <PricingNote key={index}>
+                  {tierStart + 1} a {tierEnd ? `${tierEnd.toLocaleString()} páginas` : "∞"}: R$ {pricePerPage}/página
+                </PricingNote>
+              );
+            })
+        ) : (
+          <PricingNote>
+            Acima de {pagesIncluded.toLocaleString()} páginas: R$ {overagePricePerPage.toFixed(2)}/página
+          </PricingNote>
         )}
+        <PricingNote className="mt-1">A cobrança é calculada ao final do período de faturamento</PricingNote>
+      </PricingNotes>
 
-        {/* Overage Alert */}
-        {isOverLimit && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>
-              Você ultrapassou o limite de páginas em{" "}
-              <span className="font-semibold">
-                {overagePages.toLocaleString()} páginas
-              </span>
-              .
-              <br />
-              Custo estimado de excedente este período:{" "}
-              <span className="font-semibold">R$ {estimatedCost}</span>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Pricing Info */}
-        <div className="rounded-lg bg-muted p-3 text-xs space-y-2">
-          <p className="font-medium">Informações de Cobrança:</p>
-          <div className="space-y-1">
-            <p className="text-muted-foreground">
-              • Primeiras {pagesIncluded.toLocaleString()} páginas: Inclusas no
-              plano
-            </p>
-            {tiers.length > 0 ? (
-              <>
-                {tiers
-                  .filter((tier) => Boolean(tier.value))
-                  .map((tier, index) => {
-                    const tierStart =
-                      index === 0 ? pagesIncluded : tiers[index - 1].up_to || 0;
-                    const tierEnd = tier.up_to;
-                    const pricePerPage = (tier.value / 100).toFixed(2);
-
-                    return (
-                      <p key={index} className="text-muted-foreground">
-                        • {tierStart + 1} a{" "}
-                        {tierEnd ? `${tierEnd.toLocaleString()} páginas` : "∞"}:
-                        R$ {pricePerPage}/página
-                      </p>
-                    );
-                  })}
-              </>
-            ) : (
-              <p className="text-muted-foreground">
-                • Acima de {pagesIncluded.toLocaleString()} páginas: R${" "}
-                {overagePricePerPage.toFixed(2)}/página
-              </p>
-            )}
-            <p className="text-muted-foreground mt-2">
-              • A cobrança é calculada ao final do período de faturamento
-            </p>
-          </div>
-        </div>
-
-        {/* Last Processed */}
-        {ocrData.lastProcessedAt && (
-          <p className="text-xs text-muted-foreground">
-            Último processamento:{" "}
-            {new Date(ocrData.lastProcessedAt).toLocaleString("pt-BR")}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      {ocrData.lastProcessedAt && (
+        <p className="m-0 text-xs text-de-ink-subtle">
+          Último processamento: {new Date(ocrData.lastProcessedAt).toLocaleString("pt-BR")}
+        </p>
+      )}
+    </UsagePanel>
   );
 }
