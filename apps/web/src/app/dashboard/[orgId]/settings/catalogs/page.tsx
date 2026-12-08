@@ -7,7 +7,8 @@ import { CustomerFieldsCard } from "@/components/settings/catalogs/CustomerField
 import { PoliciesManagement } from "@/components/workflows/policies/PoliciesManagement";
 import { RolesManagement } from "@/components/workflows/roles/RolesManagement";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { InlineError } from "@/components/de";
+import { PRODUCTS_ERROR_MESSAGE, useOrganizationProducts } from "@/hooks/use-product";
 
 type Props = {
   params: Promise<{ orgId: string }>;
@@ -16,7 +17,8 @@ type Props = {
 /** Everything the organization registers for its documents and clients, one card each. */
 export default function CatalogsPage({ params }: Props) {
   const { orgId } = use(params);
-  const hasProduct = useOrganizationProduct(orgId);
+  const { hasProduct, isError: productsFailed, refetch: retryProducts, isRefetching: isRetryingProducts } =
+    useOrganizationProducts(orgId);
 
   return (
     <div className="flex flex-col gap-5">
@@ -24,6 +26,12 @@ export default function CatalogsPage({ params }: Props) {
         title="Cadastros"
         description="Cargos de aprovação, tipos de documento, fluxos e campos de clientes."
       />
+      {/* Without the plan we can't tell which module cards apply: say so instead of hiding them silently. */}
+      {productsFailed && (
+        <InlineError onRetry={() => retryProducts()} retrying={isRetryingProducts}>
+          {PRODUCTS_ERROR_MESSAGE} Alguns cadastros podem não aparecer.
+        </InlineError>
+      )}
       {hasProduct("document-workflows") && (
         <OrganizationPermissionGuard permission="workflows.read">
           <RolesManagement orgId={orgId} />

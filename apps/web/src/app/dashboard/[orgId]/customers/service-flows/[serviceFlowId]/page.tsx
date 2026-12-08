@@ -7,7 +7,7 @@ import { useUpdateServiceFlowMutation } from "@/hooks/api/service-flows/use-upda
 import { useCreateServiceFlowMutation } from "@/hooks/api/service-flows/use-create-service-flow.mutation";
 import { useCreateServiceFlowStepMutation } from "@/hooks/api/service-flows/use-create-service-flow-step.mutation";
 import { useOrganization } from "@/contexts/OrganizationContext";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { useOrganizationProducts } from "@/hooks/use-product";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Lock, Plus, Workflow } from "lucide-react";
+import { Plus, Workflow } from "lucide-react";
 import { Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import {
   ActiveBadge,
@@ -24,7 +24,7 @@ import {
   dialogTitleClass,
   inputClass,
   labelClass,
-  Notice,
+  CustomerProductFallback,
   PageHeader,
   textareaClass,
 } from "@/components/customers/ui";
@@ -38,7 +38,12 @@ export default function ServiceFlowDetailPage({ params }: Props) {
   const { orgId, serviceFlowId } = use(params);
   const router = useRouter();
   const { hasPermission } = useOrganization();
-  const hasProduct = useOrganizationProduct(orgId);
+  const {
+    productStatus,
+    refetch: retryProducts,
+    isRefetching: isRetryingProducts,
+  } = useOrganizationProducts(orgId);
+  const customerProduct = productStatus("customer-management");
 
   const isNew = serviceFlowId === "new";
 
@@ -86,11 +91,9 @@ export default function ServiceFlowDetailPage({ params }: Props) {
 
   const canUpdate = hasPermission("service-flows.update");
 
-  if (!hasProduct("customer-management")) {
+  if (customerProduct !== "active") {
     return (
-      <Notice icon={<Lock strokeWidth={1.75} />} title="Gestão de clientes não está ativa">
-        O produto Gestão de Clientes não está ativo para esta organização.
-      </Notice>
+      <CustomerProductFallback status={customerProduct} onRetry={() => retryProducts()} retrying={isRetryingProducts} />
     );
   }
 

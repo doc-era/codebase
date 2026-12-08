@@ -3,7 +3,6 @@
 import { SignatureFeatureGate } from "../signatures/SignatureFeatureGate";
 import { SignatureRequestsSection } from "../signatures/SignatureRequestsSection";
 import { DocumentSectionProps } from "./types";
-import { useOrganizationProduct } from "../../../hooks/use-product";
 import { useMemo } from "react";
 import { DocumentVersion } from "@/types/document";
 
@@ -20,12 +19,6 @@ export function SignatureSection({
   currentUserId,
   onViewDocument,
 }: SignatureSectionProps) {
-  const hasProduct = useOrganizationProduct(orgId);
-  const hasSignatureProduct = useMemo(
-    () => hasProduct("document-signer"),
-    [hasProduct]
-  );
-
   // Check if there are any PDF versions
   const hasPdfVersion = useMemo(
     () =>
@@ -35,10 +28,11 @@ export function SignatureSection({
     [versions]
   );
 
-  if (!hasSignatureProduct || !hasPdfVersion) {
+  if (!hasPdfVersion) {
     return null;
   }
 
+  // The gate checks the Document Signer product (and shows an error if the plan failed to load).
   return (
     <SignatureFeatureGate organizationId={orgId}>
       <SignatureRequestsSection

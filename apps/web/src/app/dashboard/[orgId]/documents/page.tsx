@@ -12,7 +12,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { ChevronRight, FileSignature, FileText, Folder, FolderPlus, MoreHorizontal, Pencil, Trash2, Upload } from "lucide-react";
-import { Button, Panel, PanelError } from "@/components/de";
+import { Button, InlineError, Panel, PanelError } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,7 +31,7 @@ import { buildTreeIndex, folderPath, nextDeadline } from "@/components/documents
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
 import { useMoveDocumentMutation } from "@/hooks/api/documents/use-move-document.mutation";
 import { useMoveFolderMutation } from "@/hooks/api/documents/use-move-folder.mutation";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { PRODUCTS_ERROR_MESSAGE, useOrganizationProducts } from "@/hooks/use-product";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { TreeNode } from "@/types/document";
 
@@ -60,7 +60,14 @@ export default function DocumentsPage({ params }: Props) {
   const loadFailed = isError && !tree;
   const index = useMemo(() => buildTreeIndex(tree), [tree]);
 
-  const hasProduct = useOrganizationProduct(orgId);
+  // Signature/approval actions here and in DocumentPanel stay hidden until the plan is known;
+  // if it fails to load, the InlineError under the header says so (once, for the whole page).
+  const {
+    hasProduct,
+    isError: productsFailed,
+    refetch: retryProducts,
+    isRefetching: isRetryingProducts,
+  } = useOrganizationProducts(orgId);
   const hasSigner = useMemo(() => hasProduct("document-signer"), [hasProduct]);
 
   // URL is the source of truth (keeps links from Início working):
@@ -264,6 +271,12 @@ export default function DocumentsPage({ params }: Props) {
           )}
         </div>
       </div>
+
+      {productsFailed && (
+        <InlineError onRetry={() => retryProducts()} retrying={isRetryingProducts}>
+          {PRODUCTS_ERROR_MESSAGE} Assinaturas e aprovações ficam indisponíveis até carregar.
+        </InlineError>
+      )}
 
       {/* Workspace */}
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>

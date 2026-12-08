@@ -45,7 +45,7 @@ export default function ApprovalsPage({ params }: Props) {
   const overdue = workflows.filter((w) => w.currentStep?.dueAt && new Date(w.currentStep.dueAt) < new Date()).length;
 
   return (
-    <WorkflowsFeatureGate orgId={orgId}>
+    <WorkflowsFeatureGate orgId={orgId} errorVariant="panel">
       <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
         <div className="flex flex-col gap-1.5">
           <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">Aprovações</h1>

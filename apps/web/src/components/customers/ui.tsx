@@ -4,8 +4,9 @@
  */
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ChevronRight, Search } from "lucide-react";
-import { Badge, Button, buttonClass, Panel, PanelEmpty } from "@/components/de";
+import { ArrowDown, ArrowUp, ChevronRight, Lock, Search } from "lucide-react";
+import { Badge, Button, buttonClass, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
+import { PRODUCTS_ERROR_MESSAGE, type ProductStatus } from "@/hooks/use-product";
 import { deInputClass } from "@/components/settings/SettingsSection";
 import { cn } from "@/lib/utils";
 
@@ -169,6 +170,45 @@ export function Notice({ icon, title, children }: { icon: ReactNode; title: stri
         {children}
       </PanelEmpty>
     </Panel>
+  );
+}
+
+/**
+ * What the Clients/Services pages show instead of their content while the
+ * Customer Management product isn't known to be active: a skeleton while the
+ * plan loads, an error with retry if it failed, the "not active" notice only
+ * when the plan really lacks it.
+ */
+export function CustomerProductFallback({
+  status,
+  onRetry,
+  retrying,
+}: {
+  status: Exclude<ProductStatus, "active">;
+  onRetry: () => void;
+  retrying: boolean;
+}) {
+  if (status === "loading") {
+    return (
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando">
+        <SkeletonLine className="h-16 w-full" />
+        <SkeletonLine className="h-64 w-full" />
+      </div>
+    );
+  }
+  if (status === "error") {
+    return (
+      <Panel>
+        <PanelError title="Não foi possível verificar o seu plano" onRetry={onRetry} retrying={retrying}>
+          {PRODUCTS_ERROR_MESSAGE}
+        </PanelError>
+      </Panel>
+    );
+  }
+  return (
+    <Notice icon={<Lock strokeWidth={1.75} />} title="Gestão de clientes não está ativa">
+      O produto Gestão de Clientes não está ativo para esta organização.
+    </Notice>
   );
 }
 

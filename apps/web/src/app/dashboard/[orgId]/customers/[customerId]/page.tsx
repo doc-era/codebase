@@ -1,11 +1,11 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { use } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { Notice } from "@/components/customers/ui";
+import { CustomerProductFallback, Notice } from "@/components/customers/ui";
 import { CustomerDetailsPanel } from "@/components/customers/CustomerDetailsPanel";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { useOrganizationProducts } from "@/hooks/use-product";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useDeleteCustomerMutation } from "@/hooks/api/customers/use-delete-customer.mutation";
 
@@ -17,22 +17,20 @@ export default function CustomerDetailPage({ params }: Props) {
   const { orgId, customerId } = use(params);
   const router = useRouter();
   const { hasPermission } = useOrganization();
-  const hasProduct = useOrganizationProduct(orgId);
-
-  const hasCustomerProduct = useMemo(
-    () => hasProduct("customer-management"),
-    [hasProduct]
-  );
+  const {
+    productStatus,
+    refetch: retryProducts,
+    isRefetching: isRetryingProducts,
+  } = useOrganizationProducts(orgId);
+  const customerProduct = productStatus("customer-management");
 
   const deleteMutation = useDeleteCustomerMutation({ organizationId: orgId });
 
   const canViewCustomers = hasPermission("customers.read");
 
-  if (!hasCustomerProduct) {
+  if (customerProduct !== "active") {
     return (
-      <Notice icon={<Lock strokeWidth={1.75} />} title="Gestão de clientes não está ativa">
-        O produto Gestão de Clientes não está ativo para esta organização.
-      </Notice>
+      <CustomerProductFallback status={customerProduct} onRetry={() => retryProducts()} retrying={isRetryingProducts} />
     );
   }
 

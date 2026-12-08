@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { InlineError } from "@/components/de";
 import { useListMemberRolesQuery } from "@/hooks/api/workflows/roles/use-list-member-roles.query";
 import { RoleBadge } from "../../workflows/shared/RoleBadge";
-import { useOrganizationProduct } from "../../../hooks/use-product";
+import { useOrganizationProducts } from "../../../hooks/use-product";
 
 interface MemberRolesCellProps {
   orgId: string;
@@ -12,15 +12,29 @@ interface MemberRolesCellProps {
 }
 
 export function MemberRolesCell({ orgId, memberId }: MemberRolesCellProps) {
-  const hasProduct = useOrganizationProduct(orgId);
+  const {
+    productStatus,
+    refetch: retryProducts,
+    isRefetching: isRetryingProducts,
+  } = useOrganizationProducts(orgId);
+  const workflowsProduct = productStatus("document-workflows");
 
   const { data, isLoading, isError, refetch, isRefetching } = useListMemberRolesQuery({
     orgId,
     memberId,
-    enabled: Boolean(hasProduct("document-workflows")),
+    enabled: workflowsProduct === "active",
   });
 
-  if (isLoading) {
+  // Roles only exist with Document Workflows; until the plan is known, don't show "no roles".
+  if (workflowsProduct === "error") {
+    return (
+      <InlineError onRetry={() => retryProducts()} retrying={isRetryingProducts} className="px-2 py-1 text-xs">
+        Erro ao carregar
+      </InlineError>
+    );
+  }
+
+  if (workflowsProduct === "loading" || isLoading) {
     return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
   }
 
