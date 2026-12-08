@@ -297,7 +297,7 @@ describe('UpdateCustomerUseCase', () => {
         },
       });
 
-      const customer1 = await createCustomer({
+      await createCustomer({
         data: {
           organizationId: organization.id,
           name: 'Customer 1',
@@ -351,7 +351,7 @@ describe('UpdateCustomerUseCase', () => {
         },
       });
 
-      const customer1 = await createCustomer({
+      await createCustomer({
         data: {
           organizationId: organization.id,
           name: 'Customer 1',

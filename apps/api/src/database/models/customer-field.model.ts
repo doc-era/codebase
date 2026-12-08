@@ -10,14 +10,12 @@ import {
   UpdatedAt,
   ForeignKey,
   BelongsTo,
-  HasMany,
   DefaultScope,
   Scopes,
 } from 'sequelize-typescript';
 import { Op } from 'sequelize';
 import Organization from './organization.model';
 import OrganizationMember from './organization-member.model';
-import Customer from './customer.model';
 
 export enum CustomerFieldType {
   TEXT = 'text',

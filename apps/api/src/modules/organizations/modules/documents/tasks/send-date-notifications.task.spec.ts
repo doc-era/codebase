@@ -8,9 +8,6 @@ import { SendDateNotificationsTask } from './send-date-notifications.task';
 import DocumentDate from '../../../../../database/models/document-date.model';
 import DocumentDateNotification from '../../../../../database/models/document-date-notification.model';
 import DocumentDateNotificationSent from '../../../../../database/models/document-date-notification-sent.model';
-import Document from '../../../../../database/models/document.model';
-import User from '../../../../../database/models/user.model';
-import OrganizationMember from '../../../../../database/models/organization-member.model';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createDocument } from '../../../../../../tests/factories/document.factory';
@@ -27,9 +24,6 @@ describe('SendDateNotificationsTask', () => {
   let documentDateModel: typeof DocumentDate;
   let documentDateNotificationModel: typeof DocumentDateNotification;
   let documentDateNotificationSentModel: typeof DocumentDateNotificationSent;
-  let documentModel: typeof Document;
-  let userModel: typeof User;
-  let organizationMemberModel: typeof OrganizationMember;
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
@@ -51,10 +45,6 @@ describe('SendDateNotificationsTask', () => {
       .DocumentDateNotification as typeof DocumentDateNotification;
     documentDateNotificationSentModel = sequelize.models
       .DocumentDateNotificationSent as typeof DocumentDateNotificationSent;
-    documentModel = sequelize.models.Document as typeof Document;
-    userModel = sequelize.models.User as typeof User;
-    organizationMemberModel = sequelize.models
-      .OrganizationMember as typeof OrganizationMember;
   });
 
   afterAll(async () => {
@@ -71,7 +61,7 @@ describe('SendDateNotificationsTask', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      const member = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,
@@ -133,14 +123,14 @@ describe('SendDateNotificationsTask', () => {
         data: { email: generateUniqueEmail('user2') },
       });
 
-      const member1 = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user1.id,
         },
       });
 
-      const member2 = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user2.id,
@@ -197,7 +187,7 @@ describe('SendDateNotificationsTask', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      const member = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,
@@ -254,7 +244,7 @@ describe('SendDateNotificationsTask', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      const member = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,
@@ -324,7 +314,7 @@ describe('SendDateNotificationsTask', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      const member = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,
@@ -378,7 +368,7 @@ describe('SendDateNotificationsTask', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      const member = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,
@@ -440,7 +430,7 @@ describe('SendDateNotificationsTask', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      const member = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,

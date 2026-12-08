@@ -164,11 +164,7 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
 
     // Check if it's the signer's turn (for sequential flow)
     if (signatureRequest.flowType === SignatureFlowType.SEQUENTIAL) {
-      const canSign = await this.canSignerSignNow(
-        signatureRequest,
-        signer,
-        transaction,
-      );
+      const canSign = await this.canSignerSignNow(signatureRequest, signer);
 
       if (!canSign) {
         throw new BadRequestException(
@@ -217,11 +213,10 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
 
         // Validate certificate belongs to user and is valid
         try {
-          const certificateData =
-            await this.getDecryptedCertificateUseCase.execute({
-              userId: user.id,
-              certificateId,
-            });
+          await this.getDecryptedCertificateUseCase.execute({
+            userId: user.id,
+            certificateId,
+          });
 
           // If we reach here, certificate is valid and belongs to the user
           validatedCertificateId = certificateId;
@@ -372,7 +367,6 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
   private async canSignerSignNow(
     signatureRequest: SignatureRequest,
     signer: SignatureRequestSigner,
-    transaction: Transaction,
   ): Promise<boolean> {
     // For sequential flow, check if all previous signers have signed
     const allSigners = signatureRequest.signers!;

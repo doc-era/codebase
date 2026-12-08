@@ -3,7 +3,6 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Notification from '../../../../../database/models/notification.model';
-import OrganizationMember from '../../../../../database/models/organization-member.model';
 import DocumentComment from '../../../../../database/models/document-comment.model';
 import { NotificationType } from '../../../../../database/enums/notification-type.enum';
 import { NotificationSeverity } from '../../../../../database/enums/notification-severity.enum';

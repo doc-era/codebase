@@ -199,7 +199,7 @@ export class ResolveDepartmentIdsUseCase
     return resolvedIds;
   }
 
-  async execute(params: any): Promise<string[]> {
+  async execute(_params: any): Promise<string[]> {
     // This is a multi-method use case
     // Callers should use resolveForDocument or resolveForFolder directly
     throw new Error(

@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { GetCustomerServiceFlowUseCase } from './get-customer-service-flow.useCase';
-import { Sequelize } from 'sequelize-typescript';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';

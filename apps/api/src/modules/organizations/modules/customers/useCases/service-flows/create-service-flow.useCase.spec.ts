@@ -85,7 +85,7 @@ describe('CreateServiceFlowUseCase', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      const member = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,

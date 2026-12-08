@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ListSuggestedDatesUseCase } from './list-suggested-dates.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import SuggestedDocumentDate from '../../../../../../database/models/suggested-document-date.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createDocument } from '../../../../../../../tests/factories/document.factory';
@@ -18,7 +17,6 @@ describe('ListSuggestedDatesUseCase', () => {
   let module: TestingModule;
   let listSuggestedDatesUseCase: ListSuggestedDatesUseCase;
   let sequelize: Sequelize;
-  let suggestedDateModel: typeof SuggestedDocumentDate;
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
@@ -29,8 +27,6 @@ describe('ListSuggestedDatesUseCase', () => {
       ListSuggestedDatesUseCase,
     );
     sequelize = module.get<Sequelize>(Sequelize);
-    suggestedDateModel = sequelize.models
-      .SuggestedDocumentDate as typeof SuggestedDocumentDate;
   });
 
   afterAll(async () => {

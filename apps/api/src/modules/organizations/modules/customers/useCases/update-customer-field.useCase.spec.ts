@@ -247,7 +247,7 @@ describe('UpdateCustomerFieldUseCase', () => {
         },
       });
 
-      const field1 = await createCustomerField({
+      await createCustomerField({
         data: {
           organizationId: organization.id,
           name: 'Field 1',

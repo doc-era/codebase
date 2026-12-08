@@ -4,8 +4,6 @@ import { AuditService } from '../../../../audit/audit.service';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { SecurityAlertService } from '../../../../audit/services/security-alert.service';
 import { GetCustomerUseCase } from './get-customer.useCase';
-import { Sequelize } from 'sequelize-typescript';
-import Customer from '../../../../../database/models/customer.model';
 import { createOrganizationWithCustomerProduct } from '../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
@@ -18,8 +16,6 @@ import { randomUUID } from 'node:crypto';
 describe('GetCustomerUseCase', () => {
   let module: TestingModule;
   let getCustomerUseCase: GetCustomerUseCase;
-  let sequelize: Sequelize;
-  let customerModel: typeof Customer;
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
@@ -32,8 +28,6 @@ describe('GetCustomerUseCase', () => {
     }).compile();
 
     getCustomerUseCase = module.get<GetCustomerUseCase>(GetCustomerUseCase);
-    sequelize = module.get<Sequelize>(Sequelize);
-    customerModel = sequelize.models.Customer as typeof Customer;
   });
 
   afterAll(async () => {

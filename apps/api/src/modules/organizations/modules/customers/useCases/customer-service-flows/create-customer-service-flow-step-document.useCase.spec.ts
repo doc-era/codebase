@@ -114,7 +114,7 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
         },
       });
 
-      const customerStep = await createCustomerServiceFlowStep({
+      await createCustomerServiceFlowStep({
         data: {
           customerServiceFlowId: customerServiceFlow.id,
           serviceFlowStepId: step1.id,

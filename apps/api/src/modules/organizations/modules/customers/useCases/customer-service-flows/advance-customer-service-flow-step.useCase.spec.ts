@@ -3,17 +3,15 @@ import { createTestModuleBuilder } from '../../../../../../../tests/utils/create
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { AdvanceCustomerServiceFlowStepUseCase } from './advance-customer-service-flow-step.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import CustomerServiceFlow from '../../../../../../database/models/customer-service-flow.model';
 import CustomerServiceFlowStep from '../../../../../../database/models/customer-service-flow-step.model';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
-import { createServiceFlowStepDependency } from '../../../../../../../tests/factories/service-flow-step-dependency.factory';
 import { createServiceFlowStepDocument } from '../../../../../../../tests/factories/service-flow-step-document.factory';
 import { createCustomer } from '../../../../../../../tests/factories/customer.factory';
 import { createCustomerServiceFlow } from '../../../../../../../tests/factories/customer-service-flow.factory';
@@ -22,13 +20,11 @@ import { createDocument } from '../../../../../../../tests/factories/document.fa
 import { createDocumentVersion } from '../../../../../../../tests/factories/documentVersion.factory';
 import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
 import { createCustomerServiceFlowStepDocument } from '../../../../../../../tests/factories/customer-service-flow-step-document.factory';
-import { randomUUID } from 'node:crypto';
 
 describe('AdvanceCustomerServiceFlowStepUseCase', () => {
   let module: TestingModule;
   let advanceCustomerServiceFlowStepUseCase: AdvanceCustomerServiceFlowStepUseCase;
   let sequelize: Sequelize;
-  let customerServiceFlowModel: typeof CustomerServiceFlow;
   let customerServiceFlowStepModel: typeof CustomerServiceFlowStep;
 
   beforeAll(async () => {
@@ -44,8 +40,6 @@ describe('AdvanceCustomerServiceFlowStepUseCase', () => {
         AdvanceCustomerServiceFlowStepUseCase,
       );
     sequelize = module.get<Sequelize>(Sequelize);
-    customerServiceFlowModel = sequelize.models
-      .CustomerServiceFlow as typeof CustomerServiceFlow;
     customerServiceFlowStepModel = sequelize.models
       .CustomerServiceFlowStep as typeof CustomerServiceFlowStep;
   });

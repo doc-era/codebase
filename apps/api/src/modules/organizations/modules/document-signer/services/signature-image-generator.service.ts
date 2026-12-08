@@ -88,7 +88,7 @@ export class SignatureImageGeneratorService {
       // Try to set font with fallback
       try {
         ctx.font = `${fontSize}px "${mappedFont}", "DejaVu Sans", sans-serif`;
-      } catch (e) {
+      } catch {
         // If font setting fails, use default
         this.logger.warn(
           `Font "${mappedFont}" not available, using fallback. Original: "${fontName}"`,

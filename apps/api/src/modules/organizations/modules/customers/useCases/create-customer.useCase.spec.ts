@@ -56,7 +56,7 @@ describe('CreateCustomerUseCase', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      const member = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,
@@ -102,7 +102,7 @@ describe('CreateCustomerUseCase', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      const member = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,
@@ -209,7 +209,7 @@ describe('CreateCustomerUseCase', () => {
         },
       });
 
-      const existingCustomer = await createCustomer({
+      await createCustomer({
         data: {
           organizationId: organization.id,
           name: 'Existing Customer',
