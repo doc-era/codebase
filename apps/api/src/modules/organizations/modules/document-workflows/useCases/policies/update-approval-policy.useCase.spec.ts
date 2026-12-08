@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { UpdateApprovalPolicyUseCase } from './update-approval-policy.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
@@ -19,8 +19,8 @@ describe('UpdateApprovalPolicyUseCase', () => {
   let policyModel: typeof ApprovalPolicy;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [UpdateApprovalPolicyUseCase],
     }).compile();
 
     useCase = module.get<UpdateApprovalPolicyUseCase>(

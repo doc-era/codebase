@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetApprovalPolicyUseCase } from './get-approval-policy.useCase';
 import { NotFoundException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
@@ -15,8 +15,8 @@ describe('GetApprovalPolicyUseCase', () => {
   let useCase: GetApprovalPolicyUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GetApprovalPolicyUseCase],
     }).compile();
 
     useCase = module.get<GetApprovalPolicyUseCase>(GetApprovalPolicyUseCase);

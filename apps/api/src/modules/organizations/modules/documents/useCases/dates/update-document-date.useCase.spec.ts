@@ -1,6 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { Sequelize } from 'sequelize-typescript';
-import { AppModule } from '../../../../../../app.module';
 import { UpdateDocumentDateUseCase } from './update-document-date.useCase';
 import DocumentDate from '../../../../../../database/models/document-date.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
@@ -19,8 +19,8 @@ describe('UpdateDocumentDateUseCase', () => {
   let documentDateModel: typeof DocumentDate;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [UpdateDocumentDateUseCase],
     }).compile();
 
     updateDocumentDateUseCase = module.get<UpdateDocumentDateUseCase>(

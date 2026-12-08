@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { AssignDocumentTypesUseCase } from './assign-document-types.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { DocumentType } from '../../../../../../database/models/document-type.model';
@@ -21,8 +21,8 @@ describe('AssignDocumentTypesUseCase', () => {
   let documentDocumentTypeModel: typeof DocumentDocumentType;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [AssignDocumentTypesUseCase],
     }).compile();
 
     assignDocumentTypesUseCase = module.get<AssignDocumentTypesUseCase>(

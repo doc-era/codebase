@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { DeleteServiceFlowStepUseCase } from './delete-service-flow-step.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import ServiceFlowStep from '../../../../../../database/models/service-flow-step.model';
@@ -9,8 +10,6 @@ import { createOrganizationMember } from '../../../../../../../tests/factories/o
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { randomUUID } from 'node:crypto';
@@ -22,11 +21,9 @@ describe('DeleteServiceFlowStepUseCase', () => {
   let serviceFlowStepModel: typeof ServiceFlowStep;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [DeleteServiceFlowStepUseCase, GetCurrentMemberUseCase],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     deleteServiceFlowStepUseCase = module.get<DeleteServiceFlowStepUseCase>(

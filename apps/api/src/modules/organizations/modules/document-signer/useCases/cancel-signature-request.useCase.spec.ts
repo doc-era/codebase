@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { CancelSignatureRequestUseCase } from './cancel-signature-request.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import {
@@ -16,8 +16,6 @@ import { createStorageFile } from '../../../../../../tests/factories/storageFile
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 
 describe('CancelSignatureRequestUseCase', () => {
   let module: TestingModule;
@@ -26,11 +24,9 @@ describe('CancelSignatureRequestUseCase', () => {
   let signatureRequestModel: typeof SignatureRequest;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [CancelSignatureRequestUseCase],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     cancelSignatureRequestUseCase = module.get<CancelSignatureRequestUseCase>(

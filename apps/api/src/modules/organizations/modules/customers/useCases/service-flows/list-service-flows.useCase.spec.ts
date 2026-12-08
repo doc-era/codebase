@@ -1,13 +1,12 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { ListServiceFlowsUseCase } from './list-service-flows.useCase';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 
 describe('ListServiceFlowsUseCase', () => {
@@ -15,11 +14,9 @@ describe('ListServiceFlowsUseCase', () => {
   let listServiceFlowsUseCase: ListServiceFlowsUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ListServiceFlowsUseCase, GetCurrentMemberUseCase],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     listServiceFlowsUseCase = module.get<ListServiceFlowsUseCase>(

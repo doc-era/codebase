@@ -1,5 +1,8 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
+import { CheckFolderAccessUseCase } from '../folders/check-folder-access.useCase';
+import { RecalculateDocumentDepartmentsPublisher } from '../../events/recalculate-document-departments.publisher';
 import { MoveDocumentUseCase } from './move-document.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import Document from '../../../../../../database/models/document.model';
@@ -12,8 +15,6 @@ import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
 import { NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 
 describe('MoveDocumentUseCase', () => {
   let module: TestingModule;
@@ -22,11 +23,14 @@ describe('MoveDocumentUseCase', () => {
   let documentModel: typeof Document;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        MoveDocumentUseCase,
+        CheckDocumentAccessUseCase,
+        CheckFolderAccessUseCase,
+        RecalculateDocumentDepartmentsPublisher,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     moveDocumentUseCase = module.get<MoveDocumentUseCase>(MoveDocumentUseCase);

@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { VerifyDownloadCodeUseCase } from './verify-download-code.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
@@ -38,8 +38,8 @@ describe('VerifyDownloadCodeUseCase', () => {
     `${prefix}-${Date.now()}-${counter++}@test.com`;
 
   beforeAll(async () => {
-    app = await Test.createTestingModule({
-      imports: [AppModule],
+    app = await createTestModuleBuilder({
+      providers: [VerifyDownloadCodeUseCase],
     }).compile();
 
     verifyDownloadCodeUseCase = app.get<VerifyDownloadCodeUseCase>(

@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { UpdateRoleUseCase } from './update-role.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import {
@@ -19,8 +19,8 @@ describe('UpdateRoleUseCase', () => {
   let roleModel: typeof OrganizationRole;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [UpdateRoleUseCase],
     }).compile();
 
     useCase = module.get<UpdateRoleUseCase>(UpdateRoleUseCase);

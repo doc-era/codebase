@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { UpdateMemberPermissionSetsUseCase } from './update-member-permission-sets.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import OrganizationMemberPermissionSet from '../../../database/models/organization-member-permission-set.model';
@@ -21,8 +21,8 @@ describe('UpdateMemberPermissionSetsUseCase', () => {
   let memberPermissionSetModel: typeof OrganizationMemberPermissionSet;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [UpdateMemberPermissionSetsUseCase],
     }).compile();
 
     updateMemberPermissionSetsUseCase =

@@ -1,5 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
+import { CheckFolderAccessUseCase } from './check-folder-access.useCase';
 import { DeleteFolderUseCase } from './delete-folder.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
@@ -29,8 +31,12 @@ describe('DeleteFolderUseCase', () => {
   let storageFileModel: typeof StorageFile;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        DeleteFolderUseCase,
+        DeleteFileUseCase,
+        CheckFolderAccessUseCase,
+      ],
     }).compile();
 
     deleteFolderUseCase = module.get<DeleteFolderUseCase>(DeleteFolderUseCase);

@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { CreateCustomerServiceFlowStepDocumentUseCase } from './create-customer-service-flow-step-document.useCase';
 import { CheckDocumentAccessUseCase } from '../../../documents/useCases/check-document-access.useCase';
 import { Sequelize } from 'sequelize-typescript';
@@ -10,8 +11,6 @@ import { createOrganizationMember } from '../../../../../../../tests/factories/o
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { NotFoundException, ConflictException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { createServiceFlowStepDocument } from '../../../../../../../tests/factories/service-flow-step-document.factory';
@@ -31,11 +30,13 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
   let customerServiceFlowStepDocumentModel: typeof CustomerServiceFlowStepDocument;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        CreateCustomerServiceFlowStepDocumentUseCase,
+        CheckDocumentAccessUseCase,
+        GetCurrentMemberUseCase,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     createCustomerServiceFlowStepDocumentUseCase =

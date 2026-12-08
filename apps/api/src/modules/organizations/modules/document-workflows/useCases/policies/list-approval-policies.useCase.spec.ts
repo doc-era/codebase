@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ListApprovalPoliciesUseCase } from './list-approval-policies.useCase';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
@@ -11,8 +11,8 @@ describe('ListApprovalPoliciesUseCase', () => {
   let useCase: ListApprovalPoliciesUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ListApprovalPoliciesUseCase],
     }).compile();
 
     useCase = module.get<ListApprovalPoliciesUseCase>(

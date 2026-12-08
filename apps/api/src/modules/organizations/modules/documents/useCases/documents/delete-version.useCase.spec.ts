@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { DeleteVersionUseCase } from './delete-version.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
@@ -28,8 +29,8 @@ describe('DeleteVersionUseCase', () => {
   let contentModel: typeof DocumentContent;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [DeleteVersionUseCase, DeleteFileUseCase],
     }).compile();
 
     deleteVersionUseCase =

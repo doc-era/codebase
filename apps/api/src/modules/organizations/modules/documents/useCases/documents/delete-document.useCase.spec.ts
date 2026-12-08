@@ -1,5 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
+import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 import { DeleteDocumentUseCase } from './delete-document.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import Document from '../../../../../../database/models/document.model';
@@ -25,8 +27,12 @@ describe('DeleteDocumentUseCase', () => {
   let storageFileModel: typeof StorageFile;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        DeleteDocumentUseCase,
+        DeleteFileUseCase,
+        CheckDocumentAccessUseCase,
+      ],
     }).compile();
 
     deleteDocumentUseCase = module.get<DeleteDocumentUseCase>(

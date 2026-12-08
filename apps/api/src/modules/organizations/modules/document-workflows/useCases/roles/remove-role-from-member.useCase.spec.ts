@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { RemoveRoleFromMemberUseCase } from './remove-role-from-member.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { NotFoundException } from '@nestjs/common';
@@ -17,8 +17,8 @@ describe('RemoveRoleFromMemberUseCase', () => {
   let memberRoleModel: typeof OrganizationMemberRole;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [RemoveRoleFromMemberUseCase],
     }).compile();
 
     useCase = module.get<RemoveRoleFromMemberUseCase>(

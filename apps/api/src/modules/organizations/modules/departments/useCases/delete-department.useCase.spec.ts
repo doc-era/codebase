@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { ListDepartmentExclusiveItemsUseCase } from './list-department-exclusive-items.useCase';
 import { DeleteDepartmentUseCase } from './delete-department.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
@@ -27,8 +28,8 @@ describe('DeleteDepartmentUseCase', () => {
   let memberDepartmentModel: typeof OrganizationMemberDepartment;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [DeleteDepartmentUseCase, ListDepartmentExclusiveItemsUseCase],
     }).compile();
 
     deleteDepartmentUseCase = module.get<DeleteDepartmentUseCase>(

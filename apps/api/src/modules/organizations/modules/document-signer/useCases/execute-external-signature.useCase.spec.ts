@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { SignatureRequestCompletedPublisher } from '../events/signatureRequestCompleted.publisher';
 import { ExecuteExternalSignatureUseCase } from './execute-external-signature.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import {
@@ -28,8 +29,6 @@ import { createStorageFile } from '../../../../../../tests/factories/storageFile
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 import * as crypto from 'crypto';
 import {
   BiometricVerification,
@@ -47,11 +46,12 @@ describe('ExecuteExternalSignatureUseCase', () => {
   let biometricVerificationModel: typeof BiometricVerification;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        ExecuteExternalSignatureUseCase,
+        SignatureRequestCompletedPublisher,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     executeExternalSignatureUseCase =

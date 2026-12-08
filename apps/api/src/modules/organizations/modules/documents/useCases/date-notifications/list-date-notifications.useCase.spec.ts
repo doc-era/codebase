@@ -1,6 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { Sequelize } from 'sequelize-typescript';
-import { AppModule } from '../../../../../../app.module';
 import { ListDateNotificationsUseCase } from './list-date-notifications.useCase';
 import DocumentDateNotification from '../../../../../../database/models/document-date-notification.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
@@ -18,8 +18,8 @@ describe('ListDateNotificationsUseCase', () => {
   let sequelize: Sequelize;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ListDateNotificationsUseCase],
     }).compile();
 
     listDateNotificationsUseCase = module.get<ListDateNotificationsUseCase>(
