@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
@@ -17,8 +17,8 @@ describe('GetCurrentMemberUseCase', () => {
   let memberModel: typeof OrganizationMember;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GetCurrentMemberUseCase],
     }).compile();
 
     getCurrentMemberUseCase = module.get<GetCurrentMemberUseCase>(

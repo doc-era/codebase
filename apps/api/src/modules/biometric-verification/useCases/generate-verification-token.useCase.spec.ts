@@ -1,6 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
+import { QRCodeGeneratorService } from '../services/qr-code-generator.service';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { AppModule } from '../../../app.module';
 import { Sequelize } from 'sequelize-typescript';
 import { GenerateVerificationTokenUseCase } from './generate-verification-token.useCase';
 import BiometricVerification, {
@@ -21,8 +22,8 @@ describe('GenerateVerificationTokenUseCase', () => {
   let biometricVerificationModel: typeof BiometricVerification;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GenerateVerificationTokenUseCase, QRCodeGeneratorService],
     }).compile();
 
     useCase = module.get<GenerateVerificationTokenUseCase>(

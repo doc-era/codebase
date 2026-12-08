@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { ListCustomerServiceFlowFinancialEntriesUseCase } from './list-customer-service-flow-financial-entries.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import CustomerServiceFlowFinancialEntry from '../../../../../../database/models/customer-service-flow-financial-entry.model';
@@ -9,8 +10,6 @@ import { createOrganizationMember } from '../../../../../../../tests/factories/o
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { createCustomer } from '../../../../../../../tests/factories/customer.factory';
@@ -24,11 +23,12 @@ describe('ListCustomerServiceFlowFinancialEntriesUseCase', () => {
   let financialEntryModel: typeof CustomerServiceFlowFinancialEntry;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        ListCustomerServiceFlowFinancialEntriesUseCase,
+        GetCurrentMemberUseCase,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     listFinancialEntriesUseCase = module.get<ListCustomerServiceFlowFinancialEntriesUseCase>(

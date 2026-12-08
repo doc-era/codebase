@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
 import { ForgotPasswordUseCase } from './forgot-password.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import User from '../../../../../database/models/user.model';
@@ -17,8 +18,9 @@ describe('ForgotPasswordUseCase', () => {
     `${prefix}-${randomUUID()}@example.com`;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      imports: [MockEmailModule],
+      providers: [ForgotPasswordUseCase],
     }).compile();
 
     forgotPasswordUseCase = module.get<ForgotPasswordUseCase>(

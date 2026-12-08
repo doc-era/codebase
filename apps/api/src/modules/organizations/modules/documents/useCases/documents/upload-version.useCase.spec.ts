@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { DocumentVersionCreatedPublisher } from '../../events/documentVersionCreated.publisher';
 import { UploadVersionUseCase } from './upload-version.useCase';
 import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
 import { Sequelize } from 'sequelize-typescript';
@@ -13,8 +14,6 @@ import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { DOCUMENT_EXCHANGE } from '../../../../../events/exchanges';
 
@@ -27,11 +26,13 @@ describe('UploadVersionUseCase', () => {
   let amqpConnection: AmqpConnection;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        UploadVersionUseCase,
+        CheckProductActiveUseCase,
+        DocumentVersionCreatedPublisher,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     uploadVersionUseCase =

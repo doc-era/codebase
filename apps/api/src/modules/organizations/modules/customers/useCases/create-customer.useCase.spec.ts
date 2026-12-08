@@ -1,5 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { AuditService } from '../../../../audit/audit.service';
+import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+import { CustomerFieldValidationService } from '../services/customer-field-validation.service';
+import { CustomerCreatedPublisher } from '../events/customer-created.publisher';
+import { SecurityAlertService } from '../../../../audit/services/security-alert.service';
 import { CreateCustomerUseCase } from './create-customer.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import Customer from '../../../../../database/models/customer.model';
@@ -9,8 +14,6 @@ import { createOrganizationMember } from '../../../../../../tests/factories/orga
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { NotFoundException, ConflictException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -21,11 +24,16 @@ describe('CreateCustomerUseCase', () => {
   let customerModel: typeof Customer;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        CreateCustomerUseCase,
+        AuditService,
+        GetCurrentMemberUseCase,
+        CustomerFieldValidationService,
+        CustomerCreatedPublisher,
+        SecurityAlertService,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     createCustomerUseCase = module.get<CreateCustomerUseCase>(

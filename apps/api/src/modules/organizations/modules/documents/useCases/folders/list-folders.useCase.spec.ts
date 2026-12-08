@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ListFoldersUseCase } from './list-folders.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
@@ -22,8 +22,8 @@ describe('ListFoldersUseCase', () => {
   let sequelize: Sequelize;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ListFoldersUseCase],
     }).compile();
 
     listFoldersUseCase = module.get<ListFoldersUseCase>(ListFoldersUseCase);

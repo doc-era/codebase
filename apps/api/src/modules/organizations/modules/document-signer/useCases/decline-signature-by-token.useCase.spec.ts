@@ -1,7 +1,8 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { DeclineSignatureUseCase } from './decline-signature.useCase';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { AppModule } from '../../../../../app.module';
 import { DeclineSignatureByTokenUseCase } from './decline-signature-by-token.useCase';
 import {
   SignatureRequest,
@@ -19,20 +20,15 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { createSignatureRequest } from '../../../../../../tests/factories/signature-request.factory';
 import { createSignatureRequestSigner } from '../../../../../../tests/factories/signature-request-signer.factory';
-import { MockEventsModule } from '../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../events/events.module';
 
 describe('DeclineSignatureByTokenUseCase', () => {
   let module: TestingModule;
   let useCase: DeclineSignatureByTokenUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
-      .compile();
+    module = await createTestModuleBuilder({
+      providers: [DeclineSignatureUseCase, DeclineSignatureByTokenUseCase],
+    }).compile();
 
     useCase = module.get(DeclineSignatureByTokenUseCase);
   });

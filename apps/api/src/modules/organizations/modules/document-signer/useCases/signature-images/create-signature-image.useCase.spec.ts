@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { SignatureImageGeneratorService } from '../../services/signature-image-generator.service';
 import { CreateSignatureImageUseCase } from './create-signature-image.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import SignatureImage, {
@@ -13,10 +14,7 @@ import { createOrganizationMember } from '../../../../../../../tests/factories/o
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { NotFoundException } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 import { MockStorageModule } from '../../../../../../../tests/mocks/storage.mockModule';
-import { StorageModule } from '../../../../../storage/storage.module';
 import { randomUUID } from 'node:crypto';
 
 describe('CreateSignatureImageUseCase', () => {
@@ -28,13 +26,10 @@ describe('CreateSignatureImageUseCase', () => {
   let storageFileModel: typeof StorageFile;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      imports: [MockStorageModule],
+      providers: [CreateSignatureImageUseCase, SignatureImageGeneratorService],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
-      .overrideModule(StorageModule)
-      .useModule(MockStorageModule)
       .compile();
 
     createSignatureImageUseCase = module.get<CreateSignatureImageUseCase>(

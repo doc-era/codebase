@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { GetDepartmentUseCase } from './get-department.useCase';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createOrganizationDepartment } from '../../../../../../tests/factories/organizationDepartment.factory';
@@ -17,8 +17,8 @@ describe('GetDepartmentUseCase', () => {
   let getDepartmentUseCase: GetDepartmentUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GetDepartmentUseCase],
     }).compile();
 
     getDepartmentUseCase =

@@ -18,6 +18,8 @@ lerna-debug.log*
 # Tests
 /coverage
 /.nyc_output
+# jest-html-reporters output and coverage (see jest.config.js)
+/results/
 
 # IDEs and editors
 /.idea

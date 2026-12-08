@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { ConfirmEmailUseCase } from './confirm-email.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import User from '../../../../../database/models/user.model';
@@ -14,8 +14,8 @@ describe('ConfirmEmailUseCase', () => {
   let userModel: typeof User;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ConfirmEmailUseCase],
     }).compile();
 
     confirmEmailUseCase = module.get<ConfirmEmailUseCase>(ConfirmEmailUseCase);

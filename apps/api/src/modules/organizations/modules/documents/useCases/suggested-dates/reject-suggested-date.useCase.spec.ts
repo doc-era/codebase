@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { RejectSuggestedDateUseCase } from './reject-suggested-date.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import SuggestedDocumentDate from '../../../../../../database/models/suggested-document-date.model';
@@ -23,8 +23,8 @@ describe('RejectSuggestedDateUseCase', () => {
   let suggestedDateModel: typeof SuggestedDocumentDate;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [RejectSuggestedDateUseCase],
     }).compile();
 
     rejectSuggestedDateUseCase = module.get<RejectSuggestedDateUseCase>(

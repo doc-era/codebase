@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { ListInvitationsUseCase } from './list-invitations.useCase';
 import { createUser } from '../../../../tests/factories/user.factory';
 import { createOrganization } from '../../../../tests/factories/organization.factory';
@@ -14,8 +14,8 @@ describe('ListInvitationsUseCase', () => {
   let listInvitationsUseCase: ListInvitationsUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ListInvitationsUseCase],
     }).compile();
 
     listInvitationsUseCase = module.get<ListInvitationsUseCase>(

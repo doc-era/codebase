@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ResolveCommentUseCase } from './resolve-comment.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentComment from '../../../../../../database/models/document-comment.model';
@@ -22,8 +22,8 @@ describe('ResolveCommentUseCase', () => {
   let commentModel: typeof DocumentComment;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ResolveCommentUseCase, CheckDocumentAccessUseCase],
     }).compile();
 
     resolveCommentUseCase = module.get<ResolveCommentUseCase>(

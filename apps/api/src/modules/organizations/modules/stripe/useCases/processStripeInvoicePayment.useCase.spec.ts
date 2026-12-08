@@ -1,8 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { randomUUID } from 'node:crypto';
 import Stripe from 'stripe';
-import { AppModule } from '../../../../../app.module';
 import Payment from '../../../../../database/models/payment.model';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
 import { PaymentStatus } from '../../../../../database/enums/PaymentStatus';
@@ -69,7 +69,9 @@ describe('ProcessStripeInvoicePaymentUseCase', () => {
     });
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({ imports: [AppModule] })
+    module = await createTestModuleBuilder({
+      providers: [ProcessStripeInvoicePaymentUseCase],
+    })
       .overrideProvider('STRIPE_CLIENT')
       .useValue({ charges: { retrieve: jest.fn() } })
       .compile();

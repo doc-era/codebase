@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { GetPermissionSetUseCase } from './get-permission-set.useCase';
 import { createOrganization } from '../../../../tests/factories/organization.factory';
 import { createOrganizationPermissionSet } from '../../../../tests/factories/organizationPermissionSet.factory';
@@ -18,8 +18,8 @@ describe('GetPermissionSetUseCase', () => {
   let getPermissionSetUseCase: GetPermissionSetUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GetPermissionSetUseCase],
     }).compile();
 
     getPermissionSetUseCase = module.get<GetPermissionSetUseCase>(

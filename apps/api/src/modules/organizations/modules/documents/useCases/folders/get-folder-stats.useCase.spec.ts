@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetFolderStatsUseCase } from './get-folder-stats.useCase';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
@@ -16,8 +16,8 @@ describe('GetFolderStatsUseCase', () => {
   let getFolderStatsUseCase: GetFolderStatsUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GetFolderStatsUseCase],
     }).compile();
 
     getFolderStatsUseCase = module.get<GetFolderStatsUseCase>(

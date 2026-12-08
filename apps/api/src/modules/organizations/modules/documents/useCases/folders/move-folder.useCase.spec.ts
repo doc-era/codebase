@@ -1,5 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { CheckFolderAccessUseCase } from './check-folder-access.useCase';
+import { RecalculateFolderDepartmentsPublisher } from '../../events/recalculate-folder-departments.publisher';
 import { MoveFolderUseCase } from './move-folder.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
@@ -19,8 +21,6 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
-import { EventsModule } from '../../../../../events/events.module';
 
 describe('MoveFolderUseCase', () => {
   let module: TestingModule;
@@ -29,11 +29,13 @@ describe('MoveFolderUseCase', () => {
   let folderModel: typeof DocumentFolder;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        MoveFolderUseCase,
+        CheckFolderAccessUseCase,
+        RecalculateFolderDepartmentsPublisher,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     moveFolderUseCase = module.get<MoveFolderUseCase>(MoveFolderUseCase);

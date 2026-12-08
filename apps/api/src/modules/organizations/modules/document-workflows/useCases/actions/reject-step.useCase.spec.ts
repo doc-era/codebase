@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { RejectStepUseCase } from './reject-step.useCase';
 import {
   NotFoundException,
@@ -26,8 +26,6 @@ import ApprovalAction from '../../../../../../database/models/approval-action.mo
 import { ApprovalStepCompletedPublisher } from '../../events/approvalStepCompleted.publisher';
 import { ApprovalWorkflowCompletedPublisher } from '../../events/approvalWorkflowCompleted.publisher';
 import { randomUUID } from 'node:crypto';
-import { EventsModule } from '../../../../../events/events.module';
-import { MockEventsModule } from '../../../../../../../tests/mocks/events.mockModule';
 
 describe('RejectStepUseCase', () => {
   let module: TestingModule;
@@ -36,11 +34,13 @@ describe('RejectStepUseCase', () => {
   let workflowCompletedPublisher: ApprovalWorkflowCompletedPublisher;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [
+        RejectStepUseCase,
+        ApprovalStepCompletedPublisher,
+        ApprovalWorkflowCompletedPublisher,
+      ],
     })
-      .overrideModule(EventsModule)
-      .useModule(MockEventsModule)
       .compile();
 
     useCase = module.get<RejectStepUseCase>(RejectStepUseCase);

@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { GetInvitationByTokenUseCase } from './get-invitation-by-token.useCase';
 import { createUser } from '../../../../tests/factories/user.factory';
 import { createOrganization } from '../../../../tests/factories/organization.factory';
@@ -16,8 +16,8 @@ describe('GetInvitationByTokenUseCase', () => {
   let getInvitationByTokenUseCase: GetInvitationByTokenUseCase;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [GetInvitationByTokenUseCase],
     }).compile();
 
     getInvitationByTokenUseCase = module.get<GetInvitationByTokenUseCase>(

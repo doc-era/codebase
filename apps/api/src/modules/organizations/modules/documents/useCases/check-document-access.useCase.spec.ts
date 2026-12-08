@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { CheckDocumentAccessUseCase } from './check-document-access.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentFolder from '../../../../../database/models/document-folder.model';
@@ -26,8 +26,8 @@ describe('CheckDocumentAccessUseCase', () => {
   let folderModel: typeof DocumentFolder;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [CheckDocumentAccessUseCase],
     }).compile();
 
     checkDocumentAccessUseCase = module.get<CheckDocumentAccessUseCase>(

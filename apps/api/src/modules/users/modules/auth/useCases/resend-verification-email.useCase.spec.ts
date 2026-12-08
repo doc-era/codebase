@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
 import { ResendVerificationEmailUseCase } from './resend-verification-email.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import User from '../../../../../database/models/user.model';
@@ -13,8 +14,9 @@ describe('ResendVerificationEmailUseCase', () => {
   let userModel: typeof User;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      imports: [MockEmailModule],
+      providers: [ResendVerificationEmailUseCase],
     }).compile();
 
     resendVerificationEmailUseCase = module.get<ResendVerificationEmailUseCase>(
