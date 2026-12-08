@@ -1,34 +1,28 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Param,
-} from '@nestjs/common';
+import { Controller, Post, Body, Param } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { DeclineSignatureDto } from '../dto/decline-signature.dto';
-import { DeclineSignatureUseCase } from '../useCases/decline-signature.useCase';
+import { DeclineSignatureByTokenUseCase } from '../useCases/decline-signature-by-token.useCase';
 
-@ApiTags('Organizations - Document Signer')
-@Controller('signature-requests')
+@ApiTags('Public - Document Signer')
+@Controller('public/sign')
 export class DeclineSignatureController {
   constructor(
-    private readonly declineSignatureUseCase: DeclineSignatureUseCase,
+    private readonly declineSignatureByTokenUseCase: DeclineSignatureByTokenUseCase,
   ) {}
 
-  @Post(':requestId/signers/:signerId/decline')
+  @Post(':token/decline')
   @ApiOperation({
-    summary: 'Recusar assinatura de documento (não requer autenticação JWT)',
+    summary: 'Recusar assinatura de documento (público)',
+    description:
+      'Endpoint público que recusa a assinatura do signatário identificado pelo token de acesso.',
   })
   async handle(
-    @Param('requestId') signatureRequestId: string,
-    @Param('signerId') signerId: string,
+    @Param('token') token: string,
     @Body() body: DeclineSignatureDto,
   ) {
-    return this.declineSignatureUseCase.execute({
-      signatureRequestId,
-      signerId,
+    return this.declineSignatureByTokenUseCase.execute({
+      token,
       reason: body.reason,
     });
   }
 }
-
