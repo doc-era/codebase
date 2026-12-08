@@ -209,6 +209,8 @@ export interface SignatureBatch {
 }
 
 export interface SignatureBatchDetail extends SignatureBatch {
+  /** Requests in the batch for documents the viewer may not see (not listed). */
+  hiddenCount?: number;
   signatureRequests: {
     id: string;
     documentId: string;

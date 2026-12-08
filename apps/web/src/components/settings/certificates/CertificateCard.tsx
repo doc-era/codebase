@@ -2,12 +2,9 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import { Trash2, Shield, CheckCircle2, AlertCircle } from "lucide-react";
+import { KeyRound, Loader2, Trash2 } from "lucide-react";
 import { UserCertificate, CertificateType } from "@/types/certificate";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Panel } from "@/components/de";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,188 +17,105 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useDeleteCertificateMutation } from "@/hooks/api/certificates/use-delete-certificate.mutation";
 
-interface CertificateCardProps {
-  certificate: UserCertificate;
+const TYPE_LABEL: Record<string, string> = {
+  [CertificateType.A1]: "A1",
+  [CertificateType.A3]: "A3",
+};
+
+function Field({ label, children, wide, mono }: { label: string; children: React.ReactNode; wide?: boolean; mono?: boolean }) {
+  return (
+    <div className={wide ? "col-span-full" : undefined}>
+      <dt className="text-de-ink-muted">{label}</dt>
+      <dd className={`m-0 mt-0.5 break-all ${mono ? "font-de-mono text-xs" : ""}`}>{children}</dd>
+    </div>
+  );
 }
 
-export function CertificateCard({ certificate }: CertificateCardProps) {
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+export function CertificateCard({ certificate }: { certificate: UserCertificate }) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const deleteMutation = useDeleteCertificateMutation();
 
-  const isExpired = !certificate.isValid;
-  const validUntilDate = new Date(certificate.validUntil);
-  const now = new Date();
-  const daysUntilExpiration = Math.ceil(
-    (validUntilDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-  );
+  const validUntil = new Date(certificate.validUntil);
+  const daysLeft = Math.ceil((validUntil.getTime() - Date.now()) / 86_400_000);
+  const expired = !certificate.isValid;
+  const expiringSoon = !expired && daysLeft > 0 && daysLeft <= 30;
 
-  const showExpirationWarning =
-    daysUntilExpiration <= 30 && daysUntilExpiration > 0;
-
-  const getCertificateTypeBadge = () => {
-    switch (certificate.certificateType) {
-      case CertificateType.A1:
-        return <Badge variant="default">A1</Badge>;
-      case CertificateType.A3:
-        return <Badge variant="secondary">A3</Badge>;
-      default:
-        return <Badge variant="outline">Desconhecido</Badge>;
-    }
-  };
-
-  const getStatusBadge = () => {
-    if (isExpired) {
-      return (
-        <Badge variant="destructive" className="gap-1">
-          <AlertCircle className="h-3 w-3" />
-          Expirado
-        </Badge>
-      );
-    }
-
-    if (showExpirationWarning) {
-      return (
-        <Badge
-          variant="outline"
-          className="gap-1 border-orange-500 text-orange-600"
-        >
-          <AlertCircle className="h-3 w-3" />
-          Expira em {daysUntilExpiration} dias
-        </Badge>
-      );
-    }
-
-    return (
-      <Badge
-        variant="outline"
-        className="gap-1 border-green-500 text-green-600"
-      >
-        <CheckCircle2 className="h-3 w-3" />
-        Válido
-      </Badge>
-    );
-  };
-
-  const handleDelete = async () => {
-    await deleteMutation.mutateAsync(certificate.id);
-    setShowDeleteDialog(false);
-  };
+  const kind = [certificate.metadata?.documentType, TYPE_LABEL[certificate.certificateType]].filter(Boolean).join(" ");
+  const taxId = certificate.metadata?.cpf || certificate.metadata?.cnpj;
 
   return (
     <>
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-primary" />
-              <CardTitle className="text-lg">{certificate.name}</CardTitle>
+      <Panel aria-label={certificate.name}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-de-border px-6 py-3.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-8 shrink-0 place-items-center rounded-de-sm bg-de-brand-soft text-de-brand-ink" aria-hidden="true">
+              <KeyRound className="size-4" strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <h3 className="m-0 font-de-display text-base leading-6 font-semibold break-words">{certificate.name}</h3>
+              <p className="m-0 truncate text-[13px] text-de-ink-muted" title={certificate.subjectName}>
+                {certificate.subjectName}
+              </p>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setShowDeleteDialog(true)}
+          </div>
+          <div className="flex items-center gap-2">
+            {expired ? (
+              <Badge tone="danger">Expirado</Badge>
+            ) : expiringSoon ? (
+              <Badge tone="warning">Expira em {daysLeft} {daysLeft === 1 ? "dia" : "dias"}</Badge>
+            ) : (
+              <Badge tone="success">Válido</Badge>
+            )}
+            <button
+              type="button"
+              onClick={() => setConfirmOpen(true)}
               disabled={deleteMutation.isPending}
+              aria-label={`Excluir ${certificate.name}`}
+              className="grid size-8 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-danger-soft hover:text-de-danger focus-visible:outline-2 focus-visible:outline-de-focus-ring disabled:opacity-45"
             >
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
+              <Trash2 className="size-4" strokeWidth={1.75} />
+            </button>
           </div>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <div className="flex gap-2">
-              {getCertificateTypeBadge()}
-              {getStatusBadge()}
-            </div>
+        </div>
+        <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-x-6 gap-y-3.5 px-6 py-4 text-[13px] leading-[18px]">
+          {kind && <Field label="Tipo">{kind}</Field>}
+          <Field label="Emissor">{certificate.issuerName}</Field>
+          <Field label="Válido de">
+            <span className="tabular-nums">{format(new Date(certificate.validFrom), "dd/MM/yyyy")}</span>
+          </Field>
+          <Field label="Válido até">
+            <span className="tabular-nums">{format(validUntil, "dd/MM/yyyy")}</span>
+          </Field>
+          {taxId && (
+            <Field label={certificate.metadata?.cpf ? "CPF" : "CNPJ"} mono>
+              {String(taxId)}
+            </Field>
+          )}
+          <Field label="Número de série" wide mono>
+            {certificate.serialNumber}
+          </Field>
+        </dl>
+      </Panel>
 
-            <div className="space-y-2 text-sm">
-              <div>
-                <span className="font-medium text-muted-foreground">
-                  Titular:
-                </span>
-                <p className="mt-0.5 break-all">{certificate.subjectName}</p>
-              </div>
-
-              <div>
-                <span className="font-medium text-muted-foreground">
-                  Emissor:
-                </span>
-                <p className="mt-0.5 break-all">{certificate.issuerName}</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="font-medium text-muted-foreground">
-                    Válido de:
-                  </span>
-                  <p className="mt-0.5">
-                    {format(new Date(certificate.validFrom), "dd/MM/yyyy", {
-                      locale: ptBR,
-                    })}
-                  </p>
-                </div>
-                <div>
-                  <span className="font-medium text-muted-foreground">
-                    Válido até:
-                  </span>
-                  <p className="mt-0.5">
-                    {format(validUntilDate, "dd/MM/yyyy", { locale: ptBR })}
-                  </p>
-                </div>
-              </div>
-
-              {certificate.metadata?.documentType && (
-                <div>
-                  <span className="font-medium text-muted-foreground">
-                    Tipo:
-                  </span>
-                  <p className="mt-0.5">
-                    {String(certificate.metadata.documentType)}
-                  </p>
-                </div>
-              )}
-
-              {(certificate.metadata?.cpf || certificate.metadata?.cnpj) && (
-                <div>
-                  <span className="font-medium text-muted-foreground">
-                    {certificate.metadata?.cpf ? "CPF:" : "CNPJ:"}
-                  </span>
-                  <p className="mt-0.5 font-mono">
-                    {String(
-                      certificate.metadata?.cpf || certificate.metadata?.cnpj
-                    )}
-                  </p>
-                </div>
-              )}
-
-              <div>
-                <span className="font-medium text-muted-foreground">
-                  Número de série:
-                </span>
-                <p className="mt-0.5 font-mono text-xs break-all">
-                  {certificate.serialNumber}
-                </p>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Deletar certificado?</AlertDialogTitle>
+            <AlertDialogTitle>Excluir o certificado “{certificate.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja deletar o certificado &quot;
-              {certificate.name}&quot;? Esta ação não pode ser desfeita.
+              Você não poderá mais assinar com ele. Para voltar a usar, será preciso enviar o arquivo e a senha de novo.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={async () => {
+                await deleteMutation.mutateAsync(certificate.id);
+                setConfirmOpen(false);
+              }}
+              className="bg-de-danger text-de-on-danger hover:bg-de-danger/90"
             >
-              Deletar
+              {deleteMutation.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+              Excluir certificado
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

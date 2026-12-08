@@ -1,4 +1,4 @@
-import { Controller, Delete, Param, UseGuards } from '@nestjs/common';
+import { Controller, Delete, Param, Request, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../../modules/users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../../../modules/organizations/guards/organization-permissions.guard';
@@ -15,7 +15,10 @@ export class EmptyTrashController {
   @Delete()
   @RequireOrgPermission('documents.delete')
   @ApiOperation({ summary: 'Esvaziar lixeira' })
-  async handle(@Param('orgId') organizationId: string) {
-    return this.emptyTrashUseCase.execute({ organizationId });
+  async handle(@Param('orgId') organizationId: string, @Request() req: any) {
+    return this.emptyTrashUseCase.execute({
+      organizationId,
+      userId: req.user.id,
+    });
   }
 }

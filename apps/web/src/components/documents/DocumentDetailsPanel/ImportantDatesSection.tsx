@@ -159,7 +159,7 @@ export function ImportantDatesSection({
                             variant: "secondary" as const,
                             icon: CheckCircle2,
                             text: "Resolvida",
-                            className: "bg-green-100 text-green-800",
+                            className: "bg-de-success-soft text-de-success",
                           };
                         case "overdue":
                           return {
@@ -180,7 +180,7 @@ export function ImportantDatesSection({
                             variant: "secondary" as const,
                             icon: Clock,
                             text: `${daysUntil} ${daysUntil === 1 ? "dia" : "dias"}`,
-                            className: "bg-yellow-100 text-yellow-800",
+                            className: "bg-de-warning-soft text-de-warning",
                           };
                         default:
                           return {
@@ -268,7 +268,7 @@ export function ImportantDatesSection({
                             disabled={deleteDateMutation.isPending}
                           >
                             {date.resolved ? (
-                              <CheckCircle2 className="h-4 w-4 text-green-600" />
+                              <CheckCircle2 className="h-4 w-4 text-de-success" />
                             ) : (
                               <CheckCircle2 className="h-4 w-4" />
                             )}

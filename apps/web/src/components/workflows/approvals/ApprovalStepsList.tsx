@@ -23,7 +23,7 @@ function ActionItem({ action }: { action: ApprovalAction }) {
     <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
       <Icon
         size={18}
-        className={isApproved ? "text-green-600" : "text-red-600"}
+        className={isApproved ? "text-de-success" : "text-de-danger"}
       />
       <div className="flex-1 space-y-1">
         <div className="flex items-center justify-between">

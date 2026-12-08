@@ -1,16 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Check, PenTool, Type, Upload } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Type, Upload, PenTool, Check, ArrowLeft } from "lucide-react";
+import { Button } from "@/components/de";
+import { PublicCard } from "@/components/public/PublicShell";
 import { TextSignatureTab } from "@/components/settings/signatures/TextSignatureTab";
 import { UploadSignatureTab } from "@/components/settings/signatures/UploadSignatureTab";
 import { DrawSignatureTab } from "@/components/settings/signatures/DrawSignatureTab";
@@ -25,6 +19,9 @@ interface SignatureConfigureStepProps {
   signatureImageId?: string | null;
 }
 
+const tabClass =
+  "flex-1 gap-1.5 rounded-de-sm py-2 text-[13px] font-medium text-de-ink-muted data-[state=active]:bg-de-surface data-[state=active]:text-de-ink data-[state=active]:shadow-de-sm [&_svg]:size-4";
+
 export function SignatureConfigureStep({
   onCreateText,
   onCreateUpload,
@@ -34,109 +31,55 @@ export function SignatureConfigureStep({
   isCreating,
   signatureImageId,
 }: SignatureConfigureStepProps) {
-  const [hasCreatedSignature, setHasCreatedSignature] = useState(false);
-
-  const handleCreateText = async (data: { name: string; font: string }) => {
-    await onCreateText(data);
-    setHasCreatedSignature(true);
+  const [created, setCreated] = useState(false);
+  const done = (fn: () => Promise<void>) => async () => {
+    await fn();
+    setCreated(true);
   };
-
-  const handleCreateUpload = async (file: File) => {
-    await onCreateUpload(file);
-    setHasCreatedSignature(true);
-  };
-
-  const handleCreateDraw = async (drawData: string) => {
-    await onCreateDraw(drawData);
-    setHasCreatedSignature(true);
-  };
-
-  const canConfirm = hasCreatedSignature || signatureImageId;
+  const ready = created || !!signatureImageId;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <Card className="border-2">
-        <CardHeader className="pb-4">
-          <div className="flex items-center justify-between">
-            <div className="flex-1">
-              <CardTitle className="text-xl sm:text-2xl">
-                Configure sua Assinatura
-              </CardTitle>
-              <CardDescription className="mt-2 text-sm sm:text-base">
-                Escolha como deseja criar sua assinatura personalizada
-              </CardDescription>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onBack}
-              className="shrink-0"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-6">
-          <Tabs defaultValue="text" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 h-auto">
-              <TabsTrigger
-                value="text"
-                className="py-2 sm:py-3 text-xs sm:text-sm"
-              >
-                <Type className="h-4 w-4 mr-1 sm:mr-2" />
-                <span className="hidden sm:inline">Texto</span>
-                <span className="sm:hidden">Txt</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="upload"
-                className="py-2 sm:py-3 text-xs sm:text-sm"
-              >
-                <Upload className="h-4 w-4 mr-1 sm:mr-2" />
-                Upload
-              </TabsTrigger>
-              <TabsTrigger
-                value="draw"
-                className="py-2 sm:py-3 text-xs sm:text-sm"
-              >
-                <PenTool className="h-4 w-4 mr-1 sm:mr-2" />
-                <span className="hidden sm:inline">Desenhar</span>
-                <span className="sm:hidden">Desenho</span>
-              </TabsTrigger>
-            </TabsList>
+    <PublicCard
+      icon={<PenTool strokeWidth={1.75} />}
+      title="Como vai ficar a sua assinatura"
+      description="Escreva o seu nome, desenhe com o dedo ou o mouse, ou envie uma imagem. Ela aparece no documento assinado."
+    >
+      <Tabs defaultValue="text" className="w-full">
+        <TabsList className="flex h-auto w-full gap-1 rounded-de-md bg-de-surface-sunken p-1">
+          <TabsTrigger value="text" className={tabClass}>
+            <Type strokeWidth={1.75} aria-hidden="true" />
+            Escrever
+          </TabsTrigger>
+          <TabsTrigger value="draw" className={tabClass}>
+            <PenTool strokeWidth={1.75} aria-hidden="true" />
+            Desenhar
+          </TabsTrigger>
+          <TabsTrigger value="upload" className={tabClass}>
+            <Upload strokeWidth={1.75} aria-hidden="true" />
+            Enviar imagem
+          </TabsTrigger>
+        </TabsList>
+        <div className="mt-4">
+          <TextSignatureTab onCreate={(data) => done(() => onCreateText(data))()} isCreating={isCreating} />
+          <DrawSignatureTab onCreate={(data) => done(() => onCreateDraw(data))()} isCreating={isCreating} />
+          <UploadSignatureTab onCreate={(file) => done(() => onCreateUpload(file))()} isCreating={isCreating} />
+        </div>
+      </Tabs>
 
-            <div className="mt-4 sm:mt-6">
-              <TextSignatureTab
-                onCreate={handleCreateText}
-                isCreating={isCreating}
-              />
-              <UploadSignatureTab
-                onCreate={handleCreateUpload}
-                isCreating={isCreating}
-              />
-              <DrawSignatureTab
-                onCreate={handleCreateDraw}
-                isCreating={isCreating}
-              />
-            </div>
-          </Tabs>
-
-          {canConfirm && (
-            <div className="pt-4 border-t space-y-3">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>Assinatura configurada com sucesso!</span>
-              </div>
-              <Button
-                onClick={onConfirm}
-                className="w-full h-12 sm:h-11 text-base sm:text-sm"
-                size="lg"
-              >
-                Confirmar e Continuar
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+      {ready && (
+        <div className="flex flex-col gap-3 border-t border-de-border pt-4">
+          <p className="m-0 inline-flex items-center gap-2 text-de-success">
+            <Check className="size-4" aria-hidden="true" />
+            Assinatura pronta.
+          </p>
+          <Button variant="primary" size="lg" className="w-full" onClick={onConfirm}>
+            Continuar para o documento
+          </Button>
+        </div>
+      )}
+      <Button variant="ghost" size="sm" className="self-start" onClick={onBack}>
+        Voltar
+      </Button>
+    </PublicCard>
   );
 }

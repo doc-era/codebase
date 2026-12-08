@@ -52,7 +52,7 @@ function PolicyDetails({ policy }: { policy: ApprovalPolicy }) {
               <li key={step.id}>
                 {step.stepOrder}. {step.stepName}
                 {step.isRequired && (
-                  <span className="text-red-500 ml-1">*</span>
+                  <span className="text-de-danger ml-1">*</span>
                 )}
               </li>
             ))}

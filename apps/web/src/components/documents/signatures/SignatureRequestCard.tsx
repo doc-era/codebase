@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import {
+  SignatureFlowType,
   SignatureRequestListItem,
+  SignatureRequestStatus,
   SignedDocumentVersion,
+  SignerStatus,
 } from "@/types/signature";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { SignatureStatusBadge } from "./SignatureStatusBadge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,34 +20,21 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  Eye,
-  X,
-  User,
-  Calendar,
-  AlertCircle,
-  CheckCircle2,
-  Download,
-  Hash,
-  FileCheck,
-} from "lucide-react";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { AlertCircle, Check, Clock, Download, Eye, FileCheck, MoreHorizontal, PenLine, ShieldCheck, X } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import {
-  getFlowTypeLabel,
-  canCancelRequest,
-  canSignRequest,
-  formatSignatureHash,
-} from "@/lib/signatureUtils";
+import { cn } from "@/lib/utils";
+import { Badge, Button, type BadgeTone } from "@/components/de";
+import { canCancelRequest, canSignRequest, formatSignatureHash, getSignatureStatusLabel } from "@/lib/signatureUtils";
 import { useCancelSignatureRequestMutation } from "@/hooks/api/signatures/use-cancel-signature-request.mutation";
 import { SignDocumentDialog } from "./SignDocumentDialog";
-import { SignatureProgressTimeline } from "./SignatureProgressTimeline";
 import { DocumentPreviewDialog } from "../preview/DocumentPreviewDialog";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import { toast } from "sonner";
@@ -65,6 +51,25 @@ interface SignatureRequestCardProps {
   onViewDocument?: () => void;
   signedVersion?: SignedDocumentVersion;
 }
+
+const STATUS_TONE: Record<SignatureRequestStatus, BadgeTone> = {
+  [SignatureRequestStatus.PENDING]: "warning",
+  [SignatureRequestStatus.IN_PROGRESS]: "info",
+  [SignatureRequestStatus.COMPLETED]: "success",
+  [SignatureRequestStatus.CANCELLED]: "neutral",
+  [SignatureRequestStatus.EXPIRED]: "danger",
+};
+
+const dateTime = (iso: string) => format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
+const shortDate = (iso: string) => format(new Date(iso), "dd/MM/yyyy", { locale: ptBR });
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return (parts.length >= 2 ? `${parts[0][0]}${parts[parts.length - 1][0]}` : name.slice(0, 2)).toUpperCase();
+}
+
+const iconButton =
+  "grid size-8 shrink-0 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring disabled:opacity-45";
 
 export function SignatureRequestCard({
   request,
@@ -91,9 +96,6 @@ export function SignatureRequestCard({
 
   const downloadMutation = useDownloadFileMutation();
 
-  const canCancel = canCancelRequest(request, currentUserId);
-  const signCheck = canSignRequest(request, currentUserId);
-
   // Fetch current member to check biometric verification status
   const { data: currentMember, isLoading: isLoadingMember } =
     useCurrentMemberQuery({
@@ -101,25 +103,29 @@ export function SignatureRequestCard({
       enabled: !!organizationId,
     });
 
+  const updateBiometricMutation = useUpdateMemberBiometricVerificationMutation({
+    orgId: organizationId,
+  });
+
+  const canCancel = canCancelRequest(request, currentUserId);
+  const signCheck = canSignRequest(request, currentUserId);
+
   // Fetch user profile to check CPF
   const { data: userProfile, isLoading: isLoadingProfile } = useProfileQuery(
     signCheck.canSign && !!organizationId
   );
 
-  const updateBiometricMutation = useUpdateMemberBiometricVerificationMutation({
-    orgId: organizationId,
-  });
+  // Signing requires a CPF on the profile before anything else
+  const needsCPF = signCheck.canSign && !isLoadingProfile && userProfile && !userProfile.cpf;
+  const hasCPF = !isLoadingProfile && !!userProfile?.cpf;
 
   // Check if member needs biometric verification
   const needsBiometricVerification =
     signCheck.canSign &&
+    hasCPF &&
     !isLoadingMember &&
     currentMember &&
     !currentMember.biometricVerificationId;
-
-  // Check if user needs CPF registration
-  const needsCPF =
-    signCheck.canSign && !isLoadingProfile && userProfile && !userProfile.cpf;
 
   const handleCancel = async () => {
     if (!cancelReason.trim()) {
@@ -178,250 +184,216 @@ export function SignatureRequestCard({
     }
   };
 
+  const signers = [...request.signers].sort((a, b) => a.order - b.order);
+  const signedCount = signers.filter((s) => s.status === SignerStatus.SIGNED).length;
+  const sequential = request.flowType === SignatureFlowType.SEQUENTIAL;
+  // In a sequential flow only the first pending signer can sign right now.
+  const currentTurnId = sequential ? signers.find((s) => s.status === SignerStatus.PENDING)?.id : undefined;
+  const requester = `${request.requestedBy.firstName} ${request.requestedBy.lastName}`;
+  const canSignNow = signCheck.canSign && hasCPF && !isLoadingMember && !!currentMember?.biometricVerificationId;
+  const signedFileName = signedVersion ? `documento-assinado-${signedVersion.id}.pdf` : "";
+
   return (
     <>
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <SignatureStatusBadge status={request.status} />
-                <Badge variant="outline" className="text-xs">
-                  {getFlowTypeLabel(request.flowType)}
-                </Badge>
-                <span className="text-xs text-muted-foreground">
-                  Criado em{" "}
-                  {format(
-                    new Date(request.createdAt),
-                    "dd/MM/yyyy 'às' HH:mm",
-                    {
-                      locale: ptBR,
-                    }
-                  )}
-                </span>
-              </div>
-              <CardTitle className="text-base">
-                {request.document.name} - Versão {request.version.versionNumber}
-              </CardTitle>
-            </div>
-
-            <div className="flex gap-2">
-              {onViewDocument && (
-                <Button variant="outline" size="sm" onClick={onViewDocument}>
-                  <Eye className="h-4 w-4 mr-2" />
-                  Visualizar
-                </Button>
-              )}
-              {needsCPF && (
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setShowProfileModal(true)}
-                  disabled={isLoadingProfile || !userProfile}
-                >
-                  <AlertCircle className="h-4 w-4 mr-2" />
-                  Cadastrar CPF
-                </Button>
-              )}
-              {needsBiometricVerification &&
-                !needsCPF &&
-                !isLoadingProfile &&
-                userProfile?.cpf && (
-                  <Button
-                    variant="default"
-                    size="sm"
-                    onClick={() => setShowBiometricModal(true)}
-                    disabled={isLoadingMember || !currentMember}
-                  >
-                    <User className="h-4 w-4 mr-2" />
-                    Validar Identidade
-                  </Button>
-                )}
-              {signCheck.canSign &&
-                !isLoadingMember &&
-                !isLoadingProfile &&
-                currentMember?.biometricVerificationId &&
-                userProfile?.cpf && (
-                  <Button
-                    variant="default"
-                    size="sm"
-                    onClick={() => setShowSignDialog(true)}
-                  >
-                    <CheckCircle2 className="h-4 w-4 mr-2" />
-                    Assinar
-                  </Button>
-                )}
-              {canCancel && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowCancelDialog(true)}
-                  disabled={cancelMutation.isPending}
-                >
-                  <X className="h-4 w-4 mr-2" />
-                  Cancelar
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {/* Requester Info */}
-          <div className="flex items-center gap-2 text-sm">
-            <User className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">Solicitado por:</span>
-            <span className="font-medium">
-              {request.requestedBy.firstName} {request.requestedBy.lastName}
-            </span>
-            <span className="text-muted-foreground">
-              ({request.requestedBy.email})
-            </span>
-          </div>
-
-          {/* Signature Progress Timeline */}
-          <div>
-            <p className="text-sm text-muted-foreground mb-3">Assinantes:</p>
-            <SignatureProgressTimeline
-              signers={request.signers}
-              flowType={request.flowType}
-            />
-          </div>
-
-          {/* Signed Version */}
-          {signedVersion && (
-            <div className="p-4 bg-muted/50 rounded-lg border border-border space-y-3">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <FileCheck className="h-5 w-5 text-green-500" />
-                    <h4 className="font-medium">Documento Assinado</h4>
-                    <Badge variant="secondary" className="text-xs">
-                      {signedVersion.signaturesCount}{" "}
-                      {signedVersion.signaturesCount === 1
-                        ? "assinatura"
-                        : "assinaturas"}
-                    </Badge>
-                  </div>
-
-                  <div className="text-sm text-muted-foreground space-y-1">
-                    <p>
-                      Criado em{" "}
-                      {format(
-                        new Date(signedVersion.createdAt),
-                        "dd/MM/yyyy 'às' HH:mm",
-                        {
-                          locale: ptBR,
-                        }
-                      )}
-                    </p>
-
-                    <div className="flex items-center gap-2">
-                      <Hash className="h-3 w-3" />
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="font-mono text-xs cursor-help">
-                              {formatSignatureHash(signedVersion.documentHash)}
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <div className="space-y-1">
-                              <p className="font-semibold text-xs">
-                                Hash do Documento
-                              </p>
-                              <p className="font-mono text-xs break-all max-w-[300px]">
-                                {signedVersion.documentHash}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                Algoritmo: {signedVersion.hashAlgorithm}
-                              </p>
-                            </div>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex gap-2">
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            setPreviewSignedVersion({
-                              storageFileId: signedVersion.storageFileId,
-                              mimeType: "application/pdf",
-                              fileName: `documento-assinado-${signedVersion.id}.pdf`,
-                            })
-                          }
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Visualizar documento assinado</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            handleDownloadSignedVersion(
-                              signedVersion.storageFileId,
-                              `documento-assinado-${signedVersion.id}.pdf`
-                            )
-                          }
-                          disabled={downloadMutation.isPending}
-                        >
-                          <Download className="h-4 w-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Baixar documento assinado</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Completion */}
-          {request.completedAt && (
-            <div className="flex items-center gap-2 text-sm">
-              <Calendar className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Concluído em:</span>
-              <span className="font-medium">
-                {format(
-                  new Date(request.completedAt),
-                  "dd/MM/yyyy 'às' HH:mm",
-                  {
-                    locale: ptBR,
-                  }
-                )}
+      <article className="flex flex-col gap-3 rounded-de-md border border-de-border bg-de-surface p-3.5">
+        {/* Status line */}
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <Badge tone={STATUS_TONE[request.status] ?? "neutral"}>{getSignatureStatusLabel(request.status)}</Badge>
+              <span className="text-xs text-de-ink-muted tabular-nums">
+                {signedCount} de {signers.length} {signers.length === 1 ? "assinatura" : "assinaturas"}
               </span>
             </div>
-          )}
+            <p className="m-0 text-xs leading-4 text-de-ink-subtle">
+              Versão {request.version.versionNumber} · {sequential ? "em ordem" : "em paralelo"} · por {requester} em{" "}
+              <span title={dateTime(request.createdAt)}>{shortDate(request.createdAt)}</span>
+            </p>
+          </div>
 
-          {/* Message */}
-          {request.message && (
-            <div className="p-3 bg-muted rounded-md">
-              <p className="text-sm text-muted-foreground mb-1">Mensagem:</p>
-              <p className="text-sm">{request.message}</p>
+          {(onViewDocument || canCancel) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="Mais ações da solicitação" className={iconButton}>
+                  <MoreHorizontal className="size-4" strokeWidth={1.75} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52 font-de-sans">
+                {onViewDocument && (
+                  <DropdownMenuItem onClick={onViewDocument}>
+                    <Eye className="mr-2 size-4" />
+                    Ver versão enviada
+                  </DropdownMenuItem>
+                )}
+                {canCancel && (
+                  <DropdownMenuItem
+                    className="text-de-danger focus:text-de-danger"
+                    disabled={cancelMutation.isPending}
+                    onClick={() => setShowCancelDialog(true)}
+                  >
+                    <X className="mr-2 size-4" />
+                    Cancelar solicitação
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+
+        {/* Signers */}
+        <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Assinantes">
+          {signers.map((signer, i) => {
+            const signed = signer.status === SignerStatus.SIGNED;
+            const declined = signer.status === SignerStatus.DECLINED;
+            const isTurn = signer.id === currentTurnId;
+            return (
+              <li key={signer.id} className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "relative grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
+                    signed
+                      ? "bg-de-success-soft text-de-success"
+                      : declined
+                        ? "bg-de-danger-soft text-de-danger"
+                        : "bg-de-surface-sunken text-de-ink-muted",
+                    isTurn && "ring-2 ring-de-focus-ring ring-offset-1 ring-offset-de-surface"
+                  )}
+                >
+                  {sequential ? i + 1 : initials(signer.name)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 truncate text-[13px] leading-5 font-medium" title={signer.email}>
+                    {signer.name}
+                    {signer.isExternal && <span className="ml-1.5 text-xs font-normal text-de-ink-subtle">externo</span>}
+                  </p>
+                  {declined && signer.declineReason && (
+                    <p className="m-0 truncate text-xs text-de-ink-subtle" title={signer.declineReason}>
+                      “{signer.declineReason}”
+                    </p>
+                  )}
+                </div>
+                <span
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap",
+                    signed ? "text-de-success" : declined ? "text-de-danger" : isTurn ? "text-de-ink" : "text-de-ink-subtle"
+                  )}
+                  title={signed && signer.signedAt ? dateTime(signer.signedAt) : undefined}
+                >
+                  {signed ? (
+                    <>
+                      <Check className="size-3.5" aria-hidden="true" />
+                      {signer.signedAt ? shortDate(signer.signedAt) : "Assinou"}
+                    </>
+                  ) : declined ? (
+                    <>
+                      <X className="size-3.5" aria-hidden="true" />
+                      Recusou
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="size-3.5" aria-hidden="true" />
+                      {isTurn ? "Vez de assinar" : "Aguardando"}
+                    </>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+
+        {request.message && (
+          <p className="m-0 border-l-2 border-de-border-strong pl-2.5 text-[13px] text-de-ink-muted">{request.message}</p>
+        )}
+
+        {/* Signed copy */}
+        {signedVersion && (
+          <div className="flex items-center gap-2.5 rounded-de-sm bg-de-success-soft/60 px-2.5 py-2">
+            <FileCheck className="size-4 shrink-0 text-de-success" strokeWidth={1.75} aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="m-0 text-[13px] leading-5 font-medium">Documento assinado</p>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <p className="m-0 cursor-help truncate text-xs text-de-ink-muted">
+                      {request.completedAt ? `Concluído em ${shortDate(request.completedAt)} · ` : ""}
+                      <span className="font-de-mono">{formatSignatureHash(signedVersion.documentHash)}</span>
+                    </p>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold">Hash do documento ({signedVersion.hashAlgorithm})</p>
+                      <p className="max-w-[300px] font-mono text-xs break-all">{signedVersion.documentHash}</p>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <button
+              type="button"
+              aria-label="Visualizar documento assinado"
+              title="Visualizar"
+              className={iconButton}
+              onClick={() =>
+                setPreviewSignedVersion({
+                  storageFileId: signedVersion.storageFileId,
+                  mimeType: "application/pdf",
+                  fileName: signedFileName,
+                })
+              }
+            >
+              <Eye className="size-4" strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              aria-label="Baixar documento assinado"
+              title="Baixar"
+              className={iconButton}
+              disabled={downloadMutation.isPending}
+              onClick={() => handleDownloadSignedVersion(signedVersion.storageFileId, signedFileName)}
+            >
+              <Download className="size-4" strokeWidth={1.75} />
+            </button>
+          </div>
+        )}
 
-      {/* Sign Document Dialog */}
+        {/* The one thing the viewer may need to do */}
+        {needsCPF && (
+          <div className="flex flex-col gap-2 rounded-de-sm bg-de-brand-soft px-3 py-2.5">
+            <p className="m-0 text-[13px] text-de-brand-ink">
+              Sua assinatura é solicitada. Antes de assinar, cadastre seu CPF.
+            </p>
+            <Button size="sm" variant="primary" className="self-start" onClick={() => setShowProfileModal(true)}>
+              <AlertCircle strokeWidth={1.75} aria-hidden="true" />
+              Cadastrar CPF
+            </Button>
+          </div>
+        )}
+        {needsBiometricVerification && (
+          <div className="flex flex-col gap-2 rounded-de-sm bg-de-brand-soft px-3 py-2.5">
+            <p className="m-0 text-[13px] text-de-brand-ink">
+              Sua assinatura é solicitada. Antes da primeira assinatura, valide sua identidade.
+            </p>
+            <Button
+              size="sm"
+              variant="primary"
+              className="self-start"
+              onClick={() => setShowBiometricModal(true)}
+              disabled={isLoadingMember || !currentMember}
+            >
+              <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+              Validar identidade
+            </Button>
+          </div>
+        )}
+        {canSignNow && (
+          <Button size="sm" variant="primary" className="self-start" onClick={() => setShowSignDialog(true)}>
+            <PenLine strokeWidth={1.75} aria-hidden="true" />
+            Assinar documento
+          </Button>
+        )}
+      </article>
+
       {signCheck.canSign && signCheck.signerId && (
         <SignDocumentDialog
           open={showSignDialog}
@@ -433,31 +405,24 @@ export function SignatureRequestCard({
         />
       )}
 
-      {/* Cancel Dialog */}
       <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
-        <AlertDialogContent>
+        <AlertDialogContent className="font-de-sans">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-destructive" />
-              Cancelar Solicitação de Assinatura
-            </AlertDialogTitle>
+            <AlertDialogTitle>Cancelar esta solicitação?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta ação não pode ser desfeita. Os assinantes serão notificados
-              do cancelamento.
+              Quem ainda não assinou não poderá mais assinar, e todos os assinantes serão avisados. Não dá para desfazer.
             </AlertDialogDescription>
           </AlertDialogHeader>
-
           <div className="space-y-2">
-            <Label htmlFor="cancel-reason">Motivo do cancelamento</Label>
+            <Label htmlFor={`cancel-reason-${request.id}`}>Motivo do cancelamento</Label>
             <Textarea
-              id="cancel-reason"
+              id={`cancel-reason-${request.id}`}
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="Informe o motivo do cancelamento..."
+              placeholder="Os assinantes verão este motivo."
               className="min-h-[80px]"
             />
           </div>
-
           <AlertDialogFooter>
             <AlertDialogCancel>Voltar</AlertDialogCancel>
             <AlertDialogAction
@@ -465,13 +430,12 @@ export function SignatureRequestCard({
               disabled={!cancelReason.trim() || cancelMutation.isPending}
               className="bg-destructive hover:bg-destructive/90"
             >
-              Cancelar Solicitação
+              Cancelar solicitação
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Preview Dialog for Signed Version */}
       {previewSignedVersion && (
         <DocumentPreviewDialog
           open={!!previewSignedVersion}
@@ -482,15 +446,12 @@ export function SignatureRequestCard({
         />
       )}
 
-      {/* Biometric Verification Modal */}
       <BiometricVerificationModal
         open={showBiometricModal}
         onOpenChange={setShowBiometricModal}
         onSuccess={handleBiometricSuccess}
         organizationId={organizationId}
       />
-
-      {/* Profile Modal for CPF registration */}
       <ProfileModal
         open={showProfileModal}
         onOpenChange={setShowProfileModal}

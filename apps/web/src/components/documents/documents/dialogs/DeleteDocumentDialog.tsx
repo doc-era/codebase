@@ -113,7 +113,7 @@ export function DeleteDocumentDialog({
           <div className="rounded-lg border p-4 bg-muted/50">
             <p className="font-medium mb-2">Documento a ser excluído:</p>
             <p className="text-sm flex items-center gap-2">
-              <FileText className="h-4 w-4 text-green-500" />
+              <FileText className="h-4 w-4 text-de-success" />
               {document.name}
             </p>
           </div>

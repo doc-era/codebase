@@ -73,15 +73,19 @@ export default function OrganizationLayout({ children, params }: Props) {
 
   return (
     <SubscriptionAccessProvider orgId={orgId}>
-      <div className="flex min-h-dvh w-full">
+      <div className="de-shell flex min-h-dvh w-full bg-de-canvas">
         <SidebarProvider
-          defaultOpen={false}
-          style={{ "--sidebar-width-icon": "4.5625rem" } as CSSProperties}
+          style={
+            {
+              "--sidebar-width": "15.5rem",
+              "--sidebar-width-icon": "4rem",
+            } as CSSProperties
+          }
         >
           <AppSidebar orgId={orgId} />
-          <div className="flex flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col bg-de-canvas">
             <DashboardHeader />
-            <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+            <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pt-7 pb-12 sm:px-8">
               {children}
             </main>
           </div>

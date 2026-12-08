@@ -24,8 +24,9 @@ import { MailerModule } from '@nestjs-modules/mailer';
     MailerModule.forRootAsync({
       useFactory: () => ({
         transport: {
-          host: '127.0.0.1',
-          port: 1025,
+          // Local SMTP (MailHog). In Docker, set SMTP_HOST to the mailhog service name.
+          host: process.env.SMTP_HOST ?? '127.0.0.1',
+          port: Number(process.env.SMTP_PORT ?? 1025),
           secure: false,
           tls: {
             rejectUnauthorized: false,

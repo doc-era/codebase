@@ -1,16 +1,11 @@
-import {
-  Controller,
-  Get,
-  Param,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { ListSignatureRequestsQueryDto } from '../dto/list-signature-requests-query.dto';
 import { ListSignatureRequestsUseCase } from '../useCases/list-signature-requests.useCase';
+import { GetUser } from '../../../../users/modules/auth/decorators/get-user.decorator';
 
 @ApiTags('Organizations - Document Signer')
 @ApiBearerAuth()
@@ -27,9 +22,11 @@ export class ListSignatureRequestsController {
   async handle(
     @Param('orgId') organizationId: string,
     @Query() query: ListSignatureRequestsQueryDto,
+    @GetUser('id') userId: string,
   ) {
     return this.listSignatureRequestsUseCase.execute({
       organizationId,
+      userId,
       status: query.status,
       documentId: query.documentId,
       page: query.page,
@@ -37,4 +34,3 @@ export class ListSignatureRequestsController {
     });
   }
 }
-

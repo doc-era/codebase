@@ -54,12 +54,12 @@ export function SubscriptionBlockedModal({
         <AlertDialogHeader>
           <div className="flex items-center justify-center mb-4">
             {hasBillingManage ? (
-              <div className="h-16 w-16 rounded-full bg-orange-100 flex items-center justify-center">
-                <AlertTriangle className="h-8 w-8 text-orange-600" />
+              <div className="h-16 w-16 rounded-full bg-de-warning-soft flex items-center justify-center">
+                <AlertTriangle className="h-8 w-8 text-de-warning" />
               </div>
             ) : (
-              <div className="h-16 w-16 rounded-full bg-red-100 flex items-center justify-center">
-                <ShieldX className="h-8 w-8 text-red-600" />
+              <div className="h-16 w-16 rounded-full bg-de-danger-soft flex items-center justify-center">
+                <ShieldX className="h-8 w-8 text-de-danger" />
               </div>
             )}
           </div>

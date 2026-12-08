@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Check, ChevronsUpDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Check, ChevronsUpDown } from "lucide-react";
 import {
   Command,
   CommandGroup,
@@ -30,6 +29,12 @@ type Organization = {
   }>;
 };
 
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const initials = parts.length > 1 ? parts[0][0] + parts[1][0] : name.slice(0, 2);
+  return initials.toUpperCase();
+}
+
 export function OrganizationSwitcher() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -50,27 +55,24 @@ export function OrganizationSwitcher() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between gap-2 px-2 py-2 h-auto min-h-[3.5rem] hover:bg-accent group-data-[state=collapsed]:min-h-[3rem]"
+        <button
+          type="button"
+          aria-label={`Organização atual: ${currentOrganization.name}. Trocar organização`}
+          className="flex w-full items-center gap-2 rounded-de-md border border-de-border bg-de-surface-sunken p-2 text-left font-de-sans text-de-ink transition-colors hover:bg-de-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring group-data-[state=collapsed]:justify-center group-data-[state=collapsed]:border-transparent group-data-[state=collapsed]:bg-transparent group-data-[state=collapsed]:p-1"
         >
-          <div className="flex items-center gap-2 truncate min-w-0 group-data-[state=collapsed]:justify-center group-data-[state=collapsed]:w-full">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground group-data-[state=collapsed]:h-8 group-data-[state=collapsed]:w-8">
-              <Building2 className="h-5 w-5 group-data-[state=collapsed]:h-4 group-data-[state=collapsed]:w-4" />
-            </div>
-            <div className="flex flex-col items-start truncate min-w-0 group-data-[state=collapsed]:hidden">
-              <span className="truncate text-sm font-semibold w-full text-left">
-                {currentOrganization.name}
-              </span>
-              <span className="text-xs text-muted-foreground font-medium">
-                {currentOrganization.permissionSets[0].name}
-              </span>
-            </div>
-          </div>
-          <ChevronsUpDown className="ml-auto h-4 w-4 shrink-0 opacity-50 group-data-[state=collapsed]:hidden" />
-        </Button>
+          <span className="grid size-6 shrink-0 place-items-center rounded-de-sm bg-de-ink font-de-display text-[11px] font-bold text-de-surface">
+            {getInitials(currentOrganization.name)}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col group-data-[state=collapsed]:hidden">
+            <span className="truncate text-[13px] leading-[18px] font-medium">
+              {currentOrganization.name}
+            </span>
+            <span className="truncate text-xs leading-4 text-de-ink-subtle">
+              {currentOrganization.permissionSets[0]?.name}
+            </span>
+          </span>
+          <ChevronsUpDown className="size-4 shrink-0 text-de-ink-muted group-data-[state=collapsed]:hidden" strokeWidth={1.75} aria-hidden="true" />
+        </button>
       </PopoverTrigger>
       <PopoverContent className="w-[280px] p-0" align="start">
         <Command>

@@ -5,6 +5,9 @@ import Document from '../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../../database/models/document-version.model';
 import { PermanentDeleteUseCase } from '../useCases/trash/permanent-delete.useCase';
+import { AuditService } from '../../../../audit/audit.service';
+import { AuditAction } from '../../../../../database/enums/audit-action.enum';
+import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
 
 @Injectable()
 export class CleanupTrashTask {
@@ -18,7 +21,31 @@ export class CleanupTrashTask {
     @InjectModel(DocumentVersion)
     private readonly versionModel: typeof DocumentVersion,
     private readonly permanentDeleteUseCase: PermanentDeleteUseCase,
+    private readonly auditService: AuditService,
   ) {}
+
+  /** Each item the cleanup removes is recorded as a system action. */
+  private recordDeletion(
+    organizationId: string,
+    itemType: 'document' | 'folder' | 'version',
+    itemId: string,
+    name: string,
+    deletedAt: Date,
+  ) {
+    return this.auditService.log({
+      organizationId,
+      action: AuditAction.PERMANENT_DELETE,
+      resourceType: AuditResourceType.TRASH,
+      resourceId: itemId,
+      resourceName: name,
+      actor: { type: 'system', name: 'Limpeza automática da lixeira' },
+      isSystemAction: true,
+      metadata: {
+        reason: 'Mais de 30 dias na lixeira',
+        details: { itemType, deletedAt },
+      },
+    });
+  }
 
   // NOTE: Cron decorator removed - now triggered via EventBridge + RabbitMQ
   // See ScheduledJobsModule for the new implementation
@@ -70,6 +97,13 @@ export class CleanupTrashTask {
           itemType: 'document',
           organizationId: document.organizationId,
         });
+        await this.recordDeletion(
+          document.organizationId,
+          'document',
+          document.id,
+          document.name,
+          document.deletedAt,
+        );
       } catch (error) {
         this.logger.error(
           `Failed to permanently delete document ${document.id}: ${error.message}`,
@@ -84,6 +118,13 @@ export class CleanupTrashTask {
           itemType: 'folder',
           organizationId: folder.organizationId,
         });
+        await this.recordDeletion(
+          folder.organizationId,
+          'folder',
+          folder.id,
+          folder.name,
+          folder.deletedAt,
+        );
       } catch (error) {
         this.logger.error(
           `Failed to permanently delete folder ${folder.id}: ${error.message}`,
@@ -98,6 +139,13 @@ export class CleanupTrashTask {
           itemType: 'version',
           organizationId: version.document.organizationId,
         });
+        await this.recordDeletion(
+          version.document.organizationId,
+          'version',
+          version.id,
+          `Versão ${version.versionNumber} de ${version.document.name}`,
+          version.deletedAt,
+        );
       } catch (error) {
         this.logger.error(
           `Failed to permanently delete version ${version.id}: ${error.message}`,

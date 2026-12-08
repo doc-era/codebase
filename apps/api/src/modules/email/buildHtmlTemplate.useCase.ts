@@ -37,6 +37,7 @@ export class BuildHtmlTemplateUseCase implements IUseCase<Params, Response> {
 
       const html = baseTemplate({
         subject: templateName,
+        year: new Date().getFullYear(),
         content: template(data),
       });
 

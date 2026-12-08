@@ -136,8 +136,8 @@ export function BiometricVerificationModal({
     ) {
       return (
         <div className="flex flex-col items-center justify-center space-y-4 py-8">
-          <CheckCircle2 className="h-16 w-16 text-green-500" />
-          <h3 className="text-lg font-semibold text-green-600">
+          <CheckCircle2 className="h-16 w-16 text-de-success" />
+          <h3 className="text-lg font-semibold text-de-success">
             Verificação Aprovada!
           </h3>
           <p className="text-center text-sm text-muted-foreground">
@@ -155,8 +155,8 @@ export function BiometricVerificationModal({
     ) {
       return (
         <div className="flex flex-col items-center justify-center space-y-4 py-8">
-          <XCircle className="h-16 w-16 text-red-500" />
-          <h3 className="text-lg font-semibold text-red-600">
+          <XCircle className="h-16 w-16 text-de-danger" />
+          <h3 className="text-lg font-semibold text-de-danger">
             {statusQuery.data?.status === "expired"
               ? "QR Code Expirado"
               : "Verificação Falhou"}

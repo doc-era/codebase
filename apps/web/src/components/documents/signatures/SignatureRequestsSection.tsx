@@ -1,21 +1,15 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { FileSignature, Plus, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CollapsibleCard } from "../../ui/CollapsibleCard";
+import { useMemo, useState } from "react";
+import { FileSignature, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button, SkeletonLine } from "@/components/de";
 import { SignatureRequestCard } from "./SignatureRequestCard";
 import { CreateSignatureRequestDialog } from "./CreateSignatureRequestDialog";
 import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
 import { useSignatureRequestsQuery } from "@/hooks/api/signatures/use-signature-requests.query";
 import { useSignedDocumentVersionsQuery } from "@/hooks/api/signatures/use-signed-document-versions.query";
-import {
-  SignatureRequestStatus,
-  SignedDocumentVersion,
-} from "@/types/signature";
+import { SignatureRequestStatus, SignedDocumentVersion } from "@/types/signature";
 
 interface DocumentVersion {
   id: string;
@@ -36,6 +30,25 @@ interface SignatureRequestsSectionProps {
   onViewDocument?: (versionId: string) => void;
 }
 
+type Filter = "all" | "active" | "completed" | "cancelled";
+
+const FILTERS: { id: Filter; label: string; empty: string }[] = [
+  { id: "all", label: "Todas", empty: "Nenhuma solicitação de assinatura ainda." },
+  { id: "active", label: "Em aberto", empty: "Nenhuma solicitação em aberto." },
+  { id: "completed", label: "Concluídas", empty: "Nenhuma solicitação concluída." },
+  { id: "cancelled", label: "Canceladas", empty: "Nenhuma solicitação cancelada." },
+];
+
+const isActive = (s: SignatureRequestStatus) =>
+  s === SignatureRequestStatus.PENDING || s === SignatureRequestStatus.IN_PROGRESS;
+
+function matches(filter: Filter, status: SignatureRequestStatus) {
+  if (filter === "active") return isActive(status);
+  if (filter === "completed") return status === SignatureRequestStatus.COMPLETED;
+  if (filter === "cancelled") return status === SignatureRequestStatus.CANCELLED;
+  return true;
+}
+
 export function SignatureRequestsSection({
   documentId,
   organizationId,
@@ -44,239 +57,116 @@ export function SignatureRequestsSection({
   onViewDocument,
 }: SignatureRequestsSectionProps) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<
-    "all" | "active" | "completed" | "cancelled"
-  >("all");
+  const [filter, setFilter] = useState<Filter>("all");
 
-  const { data, isLoading, isError } = useSignatureRequestsQuery({
+  const { data, isLoading, isError } = useSignatureRequestsQuery({ organizationId, documentId });
+  const { data: signedVersionsData, isLoading: isLoadingSignedVersions } = useSignedDocumentVersionsQuery({
     organizationId,
     documentId,
   });
 
-  const { data: signedVersionsData, isLoading: isLoadingSignedVersions } =
-    useSignedDocumentVersionsQuery({
-      organizationId,
-      documentId,
-    });
-
   const requests = useMemo(() => data?.data || [], [data]);
-  const signedVersions = useMemo(
-    () => signedVersionsData?.data || [],
-    [signedVersionsData]
-  );
 
-  // Create a mapping of signatureRequestId to SignedDocumentVersion
   const signedVersionsMap = useMemo(() => {
-    const map = new Map();
-    signedVersions.forEach((version: SignedDocumentVersion) => {
-      map.set(version.signatureRequestId, version);
-    });
+    const map = new Map<string, SignedDocumentVersion>();
+    (signedVersionsData?.data || []).forEach((v: SignedDocumentVersion) => map.set(v.signatureRequestId, v));
     return map;
-  }, [signedVersions]);
+  }, [signedVersionsData]);
 
-  const filteredRequests = requests.filter((request) => {
-    switch (activeTab) {
-      case "active":
-        return (
-          request.status === SignatureRequestStatus.PENDING ||
-          request.status === SignatureRequestStatus.IN_PROGRESS
-        );
-      case "completed":
-        return request.status === SignatureRequestStatus.COMPLETED;
-      case "cancelled":
-        return request.status === SignatureRequestStatus.CANCELLED;
-      default:
-        return true;
-    }
-  });
+  const counts = useMemo(() => {
+    const c: Record<Filter, number> = { all: requests.length, active: 0, completed: 0, cancelled: 0 };
+    requests.forEach((r) => {
+      (["active", "completed", "cancelled"] as const).forEach((f) => {
+        if (matches(f, r.status)) c[f] += 1;
+      });
+    });
+    return c;
+  }, [requests]);
 
-  const activeCount = requests.filter(
-    (r) =>
-      r.status === SignatureRequestStatus.PENDING ||
-      r.status === SignatureRequestStatus.IN_PROGRESS
-  ).length;
-
-  const completedCount = requests.filter(
-    (r) => r.status === SignatureRequestStatus.COMPLETED
-  ).length;
-
-  const cancelledCount = requests.filter(
-    (r) => r.status === SignatureRequestStatus.CANCELLED
-  ).length;
+  const visible = requests.filter((r) => matches(filter, r.status));
+  const loading = isLoading || isLoadingSignedVersions;
+  const canCreate = versions.length > 0;
 
   return (
-    <>
-      <CollapsibleCard
-        id="signature-requests"
-        header={
-          <div className="flex items-center justify-between w-full">
-            <CardTitle className="text-base flex items-center gap-2">
-              <FileSignature className="h-4 w-4" />
-              Solicitações de Assinatura
-            </CardTitle>
-            <OrganizationPermissionGuard permission="document_signer.create_request">
-              <Button
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCreateDialogOpen(true);
-                }}
-                disabled={versions.length === 0}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Nova Solicitação
-              </Button>
-            </OrganizationPermissionGuard>
-          </div>
-        }
-      >
-        {(isLoading || isLoadingSignedVersions) && (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
-        )}
+    <section className="flex flex-col gap-3 px-5 py-4 font-de-sans text-sm text-de-ink">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
+          Solicitações de assinatura
+        </h3>
+        <OrganizationPermissionGuard permission="document_signer.create_request">
+          <Button size="sm" variant="secondary" onClick={() => setCreateDialogOpen(true)} disabled={!canCreate}>
+            <Plus strokeWidth={1.75} aria-hidden="true" />
+            Nova
+          </Button>
+        </OrganizationPermissionGuard>
+      </div>
 
-      {isError && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            Erro ao carregar solicitações de assinatura. Tente novamente.
-          </AlertDescription>
-        </Alert>
+      {loading ? (
+        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando solicitações">
+          <SkeletonLine className="h-24 w-full" />
+          <SkeletonLine className="h-24 w-full" />
+        </div>
+      ) : isError ? (
+        <p role="alert" className="m-0 rounded-de-md bg-de-danger-soft px-3 py-2.5 text-de-danger">
+          Não foi possível carregar as solicitações de assinatura. Tente novamente.
+        </p>
+      ) : requests.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-de-md border border-dashed border-de-border-strong px-4 py-8 text-center">
+          <FileSignature className="size-5 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
+          <p className="m-0 max-w-[32ch] text-de-ink-muted">
+            Ninguém foi convidado a assinar este documento ainda.
+          </p>
+          <OrganizationPermissionGuard permission="document_signer.create_request">
+            <Button size="sm" variant="primary" onClick={() => setCreateDialogOpen(true)} disabled={!canCreate}>
+              <Plus strokeWidth={1.75} aria-hidden="true" />
+              Solicitar assinaturas
+            </Button>
+          </OrganizationPermissionGuard>
+        </div>
+      ) : (
+        <>
+          {/* Filters only earn their space once there is more than one request. */}
+          {requests.length > 1 && (
+            <div role="group" aria-label="Filtrar solicitações" className="flex flex-wrap gap-1.5">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={filter === f.id}
+                  onClick={() => setFilter(f.id)}
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring",
+                    filter === f.id
+                      ? "border-de-brand bg-de-brand-soft text-de-brand-ink"
+                      : "border-de-border text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink"
+                  )}
+                >
+                  {f.label}
+                  <span className="tabular-nums opacity-75">{counts[f.id]}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {visible.length === 0 ? (
+            <p className="m-0 py-6 text-center text-de-ink-muted">{FILTERS.find((f) => f.id === filter)?.empty}</p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-3 p-0">
+              {visible.map((request) => (
+                <li key={request.id}>
+                  <SignatureRequestCard
+                    request={request}
+                    currentUserId={currentUserId}
+                    organizationId={organizationId}
+                    onViewDocument={onViewDocument ? () => onViewDocument(request.documentVersionId) : undefined}
+                    signedVersion={signedVersionsMap.get(request.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
-
-      {!isLoading && !isError && (
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => setActiveTab(v as typeof activeTab)}
-        >
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="all">
-              Todas {requests.length > 0 && `(${requests.length})`}
-            </TabsTrigger>
-            <TabsTrigger value="active">
-              Ativas {activeCount > 0 && `(${activeCount})`}
-            </TabsTrigger>
-            <TabsTrigger value="completed">
-              Concluídas {completedCount > 0 && `(${completedCount})`}
-            </TabsTrigger>
-            <TabsTrigger value="cancelled">
-              Canceladas {cancelledCount > 0 && `(${cancelledCount})`}
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="all" className="space-y-4 mt-4">
-            {filteredRequests.length === 0 ? (
-              <div className="text-center py-8 border rounded-md border-dashed">
-                <FileSignature className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-                <p className="text-sm text-muted-foreground mb-4">
-                  Nenhuma solicitação de assinatura ainda
-                </p>
-                <OrganizationPermissionGuard permission="document_signer.create_request">
-                  <Button
-                    size="sm"
-                    onClick={() => setCreateDialogOpen(true)}
-                    disabled={versions.length === 0}
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Criar Primeira Solicitação
-                  </Button>
-                </OrganizationPermissionGuard>
-              </div>
-            ) : (
-              filteredRequests.map((request) => (
-                <SignatureRequestCard
-                  key={request.id}
-                  request={request}
-                  currentUserId={currentUserId}
-                  organizationId={organizationId}
-                  onViewDocument={
-                    onViewDocument
-                      ? () => onViewDocument(request.documentVersionId)
-                      : undefined
-                  }
-                  signedVersion={signedVersionsMap.get(request.id)}
-                />
-              ))
-            )}
-          </TabsContent>
-
-          <TabsContent value="active" className="space-y-4 mt-4">
-            {filteredRequests.length === 0 ? (
-              <div className="text-center py-8 border rounded-md border-dashed">
-                <p className="text-sm text-muted-foreground">
-                  Nenhuma solicitação ativa
-                </p>
-              </div>
-            ) : (
-              filteredRequests.map((request) => (
-                <SignatureRequestCard
-                  key={request.id}
-                  request={request}
-                  currentUserId={currentUserId}
-                  organizationId={organizationId}
-                  onViewDocument={
-                    onViewDocument
-                      ? () => onViewDocument(request.documentVersionId)
-                      : undefined
-                  }
-                  signedVersion={signedVersionsMap.get(request.id)}
-                />
-              ))
-            )}
-          </TabsContent>
-
-          <TabsContent value="completed" className="space-y-4 mt-4">
-            {filteredRequests.length === 0 ? (
-              <div className="text-center py-8 border rounded-md border-dashed">
-                <p className="text-sm text-muted-foreground">
-                  Nenhuma solicitação concluída
-                </p>
-              </div>
-            ) : (
-              filteredRequests.map((request) => (
-                <SignatureRequestCard
-                  key={request.id}
-                  request={request}
-                  currentUserId={currentUserId}
-                  organizationId={organizationId}
-                  onViewDocument={
-                    onViewDocument
-                      ? () => onViewDocument(request.documentVersionId)
-                      : undefined
-                  }
-                  signedVersion={signedVersionsMap.get(request.id)}
-                />
-              ))
-            )}
-          </TabsContent>
-
-          <TabsContent value="cancelled" className="space-y-4 mt-4">
-            {filteredRequests.length === 0 ? (
-              <div className="text-center py-8 border rounded-md border-dashed">
-                <p className="text-sm text-muted-foreground">
-                  Nenhuma solicitação cancelada
-                </p>
-              </div>
-            ) : (
-              filteredRequests.map((request) => (
-                <SignatureRequestCard
-                  key={request.id}
-                  request={request}
-                  currentUserId={currentUserId}
-                  organizationId={organizationId}
-                  onViewDocument={
-                    onViewDocument
-                      ? () => onViewDocument(request.documentVersionId)
-                      : undefined
-                  }
-                  signedVersion={signedVersionsMap.get(request.id)}
-                />
-              ))
-            )}
-          </TabsContent>
-        </Tabs>
-      )}
-      </CollapsibleCard>
 
       <CreateSignatureRequestDialog
         open={createDialogOpen}
@@ -285,6 +175,6 @@ export function SignatureRequestsSection({
         organizationId={organizationId}
         versions={versions}
       />
-    </>
+    </section>
   );
 }

@@ -46,11 +46,6 @@ export const websiteSchema = {
     "@type": "Organization",
     name: "Doc Era",
   },
-  potentialAction: {
-    "@type": "SearchAction",
-    target: "https://www.docera.com.br/search?q={search_term_string}",
-    "query-input": "required name=search_term_string",
-  },
 };
 
 // SoftwareApplication Schema
@@ -68,11 +63,6 @@ export const softwareApplicationSchema = {
     price: "0",
     priceCurrency: "BRL",
     description: "Teste grátis disponível",
-  },
-  aggregateRating: {
-    "@type": "AggregateRating",
-    ratingValue: "4.8",
-    ratingCount: "150",
   },
   author: {
     "@type": "Organization",

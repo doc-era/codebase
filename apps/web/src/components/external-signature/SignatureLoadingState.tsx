@@ -1,18 +1,10 @@
 import { Loader2 } from "lucide-react";
 
-interface SignatureLoadingStateProps {
-  message?: string;
-}
-
-export function SignatureLoadingState({
-  message = "Carregando informações...",
-}: SignatureLoadingStateProps) {
+export function SignatureLoadingState({ message = "Carregando…" }: { message?: string }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
-        <p className="text-muted-foreground">{message}</p>
-      </div>
+    <div className="flex flex-col items-center gap-3 py-16 text-center text-de-ink-muted" role="status">
+      <Loader2 className="size-7 animate-spin text-de-brand" aria-hidden="true" />
+      <p className="m-0">{message}</p>
     </div>
   );
 }

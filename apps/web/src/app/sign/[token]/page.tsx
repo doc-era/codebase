@@ -1,6 +1,8 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
+import { CheckCircle2, XCircle } from "lucide-react";
+import { PublicCard, PublicShell } from "@/components/public/PublicShell";
 import { useSignatureInfo } from "@/hooks/api/signatures/external/use-signature-info.query";
 import { useRequestSigningCode } from "@/hooks/api/signatures/external/use-request-signing-code.mutation";
 import { useVerifySigningCode } from "@/hooks/api/signatures/external/use-verify-signing-code.mutation";
@@ -8,7 +10,6 @@ import { useExecuteSignature } from "@/hooks/api/signatures/external/use-execute
 import { cleanCPF, validateCPF } from "@/lib/validation/cpfValidation";
 import { toast } from "sonner";
 import {
-  SignatureHeader,
   SignatureLoadingState,
   SignatureInfoStep,
   SignatureVerifyCodeStep,
@@ -44,7 +45,6 @@ export default function SignaturePage({ params }: Props) {
 
   const {
     data: signatureInfo,
-    isLoading: isLoadingInfo,
     error: infoError,
   } = useSignatureInfo({
     token,
@@ -133,20 +133,12 @@ export default function SignaturePage({ params }: Props) {
     },
   });
 
-  // Auto-transition to info step when data loads
-  if (step === "loading" && signatureInfo && !isLoadingInfo) {
-    if (signatureInfo.status === "signed") {
-      toast.error("Este documento já foi assinado.");
-    } else if (signatureInfo.status === "declined") {
-      toast.error("A assinatura deste documento foi recusada.");
-    } else {
-      setStep("info");
-    }
-  }
-
-  if (step === "loading" && infoError && !isLoadingInfo) {
-    toast.error("Token inválido ou expirado.");
-  }
+  // Move on once the link is checked (an effect, not during render).
+  const linkState: "checking" | "invalid" | "signed" | "declined" | "ok" =
+    infoError ? "invalid" : !signatureInfo ? "checking" : signatureInfo.status === "signed" ? "signed" : signatureInfo.status === "declined" ? "declined" : "ok";
+  useEffect(() => {
+    if (step === "loading" && linkState === "ok") setStep("info");
+  }, [step, linkState]);
 
   const handleRequestCode = async () => {
     if (!email) return;
@@ -180,19 +172,39 @@ export default function SignaturePage({ params }: Props) {
     setCode("");
   };
 
-  if (step === "loading" || isLoadingInfo) {
-    return <SignatureLoadingState />;
+  if (step === "loading") {
+    return (
+      <PublicShell label="Assinatura de documento">
+        {linkState === "invalid" ? (
+          <PublicCard
+            tone="danger"
+            icon={<XCircle strokeWidth={1.75} />}
+            title="Este link não é mais válido"
+            description="Ele pode ter expirado, sido cancelado ou estar incompleto. Peça um novo link a quem solicitou a sua assinatura."
+          />
+        ) : linkState === "signed" ? (
+          <PublicCard
+            tone="success"
+            icon={<CheckCircle2 strokeWidth={1.75} />}
+            title="Você já assinou este documento"
+            description={`${signatureInfo?.documentName ?? "O documento"} já tem a sua assinatura. Quando todos assinarem, você recebe o link para baixar a versão assinada por e-mail.`}
+          />
+        ) : linkState === "declined" ? (
+          <PublicCard
+            icon={<XCircle strokeWidth={1.75} />}
+            title="Assinatura recusada"
+            description="A assinatura deste documento foi recusada. Se foi um engano, fale com quem enviou o pedido."
+          />
+        ) : (
+          <SignatureLoadingState message="Conferindo o link…" />
+        )}
+      </PublicShell>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <SignatureHeader />
-
-      <main
-        className={`container mx-auto px-4 py-6 sm:py-8 ${
-          step === "view-document" ? "max-w-7xl" : "max-w-2xl"
-        }`}
-      >
+    <PublicShell label="Assinatura de documento" width={step === "view-document" ? "full" : "narrow"}>
+      <>
         {step === "info" && signatureInfo && (
           <SignatureInfoStep
             signatureInfo={signatureInfo}
@@ -242,7 +254,7 @@ export default function SignaturePage({ params }: Props) {
         )}
 
         {step === "success" && <SignatureSuccessStep />}
-      </main>
-    </div>
+      </>
+    </PublicShell>
   );
 }

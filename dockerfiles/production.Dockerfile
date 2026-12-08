@@ -39,16 +39,9 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json ./apps/api/
 
-# Install dependencies without building native modules
-RUN pnpm install --frozen-lockfile --ignore-scripts
-
-# Fix canvas compilation issue with Node.js 22
-# Add missing #include <cstdint> to FontParser.cc before compilation
-RUN find node_modules/.pnpm -name "FontParser.cc" -path "*/canvas@*/src/FontParser.cc" -exec sh -c 'if ! grep -q "#include <cstdint>" "$1"; then sed -i "1i#include <cstdint>" "$1"; fi' _ {} \;
-
-# Build canvas native module (pnpm rebuild does not run node-gyp for this package)
-RUN CANVAS_DIR="$(find node_modules/.pnpm -path '*canvas@3.2.0*' -name 'binding.gyp' -exec dirname {} \; | head -1)" && \
-  cd "$CANVAS_DIR" && npx --yes node-gyp rebuild
+# Install all dependencies (including devDependencies for build)
+# canvas@3.2.0 omits <cstdint>, which newer Alpine GCC requires
+RUN CXXFLAGS="-include cstdint" pnpm install --frozen-lockfile
 
 # Builder stage - compile TypeScript
 FROM api-deps AS api-builder
@@ -142,15 +135,9 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json ./apps/web/
 
-# Install dependencies without building native modules
-RUN pnpm install --frozen-lockfile --ignore-scripts
-
-# Fix canvas compilation issue with Node.js 22
-# Add missing #include <cstdint> to FontParser.cc before compilation
-RUN find node_modules/.pnpm -name "FontParser.cc" -path "*/canvas@*/src/FontParser.cc" -exec sh -c 'if ! grep -q "#include <cstdint>" "$1"; then sed -i "1i#include <cstdint>" "$1"; fi' _ {} \;
-
-# Rebuild native modules (including canvas) with the fix applied
-RUN pnpm rebuild canvas
+# Install all dependencies (including devDependencies for build)
+# canvas@3.2.0 omits <cstdint>, which newer Alpine GCC requires
+RUN CXXFLAGS="-include cstdint" pnpm install --frozen-lockfile
 
 # Web builder stage - compile Next.js
 FROM web-deps AS web-builder
@@ -192,7 +179,9 @@ COPY --from=web-prod-deps /app/node_modules ./node_modules
 COPY --from=web-prod-deps /app/apps/web/node_modules ./apps/web/node_modules
 
 # Copy built Next.js application
-COPY --from=web-builder /app/apps/web/.next ./apps/web/.next
+# .next must be writable by the runtime user: Next writes optimized images
+# to .next/cache/images on demand (EACCES otherwise).
+COPY --from=web-builder --chown=node:node /app/apps/web/.next ./apps/web/.next
 COPY --from=web-builder /app/apps/web/public ./apps/web/public
 COPY --from=web-builder /app/apps/web/next.config.ts ./apps/web/
 

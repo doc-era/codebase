@@ -130,7 +130,7 @@ export function SuggestedDatesCard({
         id="suggested-dates"
         header={
           <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="h-4 w-4 text-yellow-500" />
+            <Sparkles className="h-4 w-4 text-de-warning" />
             Datas Sugeridas
           </CardTitle>
         }
@@ -149,7 +149,7 @@ export function SuggestedDatesCard({
         header={
           <div className="flex items-center justify-between w-full">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-4 w-4 text-yellow-500" />
+              <Sparkles className="h-4 w-4 text-de-warning" />
               Datas Sugeridas
               <Badge variant="secondary" className="ml-2">
                 {suggestedDates.length}
@@ -188,9 +188,9 @@ export function SuggestedDatesCard({
                 key={date.id}
                 className="border rounded-lg p-3 hover:bg-accent/50 transition-colors"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="font-semibold">{formattedDate}</span>
                       <Badge variant="outline" className="text-xs">
                         {date.labelSuggestion}
@@ -224,26 +224,39 @@ export function SuggestedDatesCard({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-8 text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-950"
-                      onClick={() => handleAcceptClick(date)}
-                    >
-                      <Check className="h-4 w-4 mr-1" />
-                      Aceitar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
-                      onClick={() => handleRejectClick(date)}
-                    >
-                      <X className="h-4 w-4 mr-1" />
-                      Rejeitar
-                    </Button>
-                  </div>
+                  {/* Icon-only actions; the label shows on hover/focus. */}
+                  <TooltipProvider delayDuration={200}>
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label="Aceitar data sugerida"
+                            className="size-8 text-de-success hover:text-de-success hover:bg-de-success-soft dark:hover:bg-de-success"
+                            onClick={() => handleAcceptClick(date)}
+                          >
+                            <Check className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Aceitar</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label="Rejeitar data sugerida"
+                            className="size-8 text-de-ink-muted hover:text-de-danger hover:bg-de-danger-soft dark:hover:bg-de-danger"
+                            onClick={() => handleRejectClick(date)}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Rejeitar</TooltipContent>
+                      </Tooltip>
+                    </div>
+                  </TooltipProvider>
                 </div>
               </div>
             );

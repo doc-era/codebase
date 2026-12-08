@@ -12,7 +12,11 @@ import { appendMemberToDepartment } from '../../../../../../tests/factories/orga
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { generateUniqueDepartmentName } from '../../../../../../tests/helpers/organization';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { createDocument } from '../../../../../../tests/factories/document.factory';
+import { createDocumentFolder } from '../../../../../../tests/factories/documentFolder.factory';
+import { createDocumentDepartment } from '../../../../../../tests/factories/documentDepartment.factory';
+import { createDocumentFolderDepartment } from '../../../../../../tests/factories/documentFolderDepartment.factory';
 import { randomUUID } from 'node:crypto';
 
 describe('DeleteDepartmentUseCase', () => {
@@ -612,6 +616,110 @@ describe('DeleteDepartmentUseCase', () => {
       // Verify department was deleted
       const deletedDepartment = await departmentModel.findByPk(department.id);
       expect(deletedDepartment).toBeNull();
+    });
+  });
+
+  describe('Items restricted only to this department', () => {
+    const setup = async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({ data: { email: generateUniqueEmail() } });
+      const department = await createOrganizationDepartment({
+        organization,
+        data: { name: generateUniqueDepartmentName() },
+      });
+      const other = await createOrganizationDepartment({
+        organization,
+        data: { name: generateUniqueDepartmentName() },
+      });
+      return { organization, user, department, other };
+    };
+
+    it('refuses to delete while a document is restricted to it alone', async () => {
+      const { organization, user, department } = await setup();
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: user.id,
+          name: 'Folha de pagamento',
+        },
+      });
+      await createDocumentDepartment({
+        data: { documentId: document.id, departmentId: department.id },
+      });
+
+      const attempt = deleteDepartmentUseCase.execute({
+        organizationId: organization.id,
+        departmentId: department.id,
+      });
+      await expect(attempt).rejects.toBeInstanceOf(ConflictException);
+      await expect(attempt).rejects.toMatchObject({
+        response: {
+          code: 'DEPARTMENT_HAS_EXCLUSIVE_ITEMS',
+          total: 1,
+          items: [
+            expect.objectContaining({
+              type: 'document',
+              id: document.id,
+              name: 'Folha de pagamento',
+            }),
+          ],
+        },
+      });
+      expect(await departmentModel.findByPk(department.id)).not.toBeNull();
+    });
+
+    it('also counts folders and items in the trash', async () => {
+      const { organization, user, department } = await setup();
+      const folder = await createDocumentFolder({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: user.id,
+          name: 'RH',
+        },
+      });
+      await createDocumentFolderDepartment({
+        data: { documentFolderId: folder.id, departmentId: department.id },
+      });
+      const trashed = await createDocument({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: user.id,
+          deletedAt: new Date(),
+        },
+      });
+      await createDocumentDepartment({
+        data: { documentId: trashed.id, departmentId: department.id },
+      });
+
+      await expect(
+        deleteDepartmentUseCase.execute({
+          organizationId: organization.id,
+          departmentId: department.id,
+        }),
+      ).rejects.toMatchObject({ response: { total: 2 } });
+    });
+
+    it('deletes when every restricted item is also restricted to another department', async () => {
+      const { organization, user, department, other } = await setup();
+      const document = await createDocument({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      await createDocumentDepartment({
+        data: { documentId: document.id, departmentId: department.id },
+      });
+      await createDocumentDepartment({
+        data: { documentId: document.id, departmentId: other.id },
+      });
+
+      await expect(
+        deleteDepartmentUseCase.execute({
+          organizationId: organization.id,
+          departmentId: department.id,
+        }),
+      ).resolves.toMatchObject({ success: true });
+      expect(await departmentModel.findByPk(department.id)).toBeNull();
     });
   });
 });

@@ -41,6 +41,8 @@ type Response = {
       id: string;
       stepOrder: number;
       stepName: string;
+      /** Rejecting a required step ends the whole flow. */
+      isRequired: boolean;
       dueAt: Date | null;
     };
     initiatedBy: {
@@ -211,6 +213,7 @@ export class ListPendingApprovalsUseCase implements IUseCase<Params, Response> {
             id: currentStep.id,
             stepOrder: currentStep.stepOrder,
             stepName: currentStep.stepName,
+            isRequired: currentStep.isRequired,
             dueAt: currentStep.dueAt,
           },
           initiatedBy: {

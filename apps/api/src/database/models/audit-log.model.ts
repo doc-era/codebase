@@ -15,24 +15,14 @@ import OrganizationMember from './organization-member.model';
 import { AuditAction } from '../enums/audit-action.enum';
 import { AuditResourceType } from '../enums/audit-resource-type.enum';
 
-export type ResourceType =
-  | 'document'
-  | 'folder'
-  | 'user'
-  | 'member'
-  | 'policy'
-  | 'approval'
-  | 'comment'
-  | 'department'
-  | 'permission_set'
-  | 'customer'
-  | 'customer_field';
+export type ResourceType = `${AuditResourceType}`;
 
 export type AuditSeverity = 'info' | 'warning' | 'critical';
 
 export interface AuditLogAttributes {
   id: string;
-  organizationId: string;
+  /** Null for events outside any organization (sign-in, admin back office). */
+  organizationId: string | null;
   userId: string | null;
   memberId: string | null;
   action: AuditAction;
@@ -114,9 +104,10 @@ export class AuditLog extends Model<AuditLogAttributes> {
   @Column({ type: DataType.UUID, defaultValue: DataType.UUIDV4 })
   id: string;
 
+  @AllowNull
   @ForeignKey(() => Organization)
   @Column({ field: 'organization_id', type: DataType.UUID })
-  organizationId: string;
+  organizationId: string | null;
 
   @AllowNull
   @ForeignKey(() => User)
@@ -138,7 +129,7 @@ export class AuditLog extends Model<AuditLogAttributes> {
     field: 'resource_type',
     type: DataType.ENUM(...Object.values(AuditResourceType)),
   })
-  resourceType: AuditResourceType;
+  resourceType: ResourceType;
 
   @AllowNull
   @Column({ field: 'resource_id', type: DataType.UUID })

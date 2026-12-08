@@ -39,13 +39,13 @@ const statusConfig: Record<
     label: "Em Andamento",
     variant: "secondary",
     icon: PlayCircle,
-    className: "bg-yellow-100 text-yellow-800 border-yellow-200",
+    className: "bg-de-warning-soft text-de-warning border-de-border",
   },
   approved: {
     label: "Aprovado",
     variant: "outline",
     icon: CheckCircle2,
-    className: "bg-green-100 text-green-800 border-green-200",
+    className: "bg-de-success-soft text-de-success border-de-border",
   },
   rejected: {
     label: "Rejeitado",

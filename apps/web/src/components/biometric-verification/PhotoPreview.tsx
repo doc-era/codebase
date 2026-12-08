@@ -1,16 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { FileImage, User, Send, RotateCcw, AlertTriangle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { RotateCcw, Send } from "lucide-react";
+import { Button } from "@/components/de";
+import { Notice, StepFrame } from "./StepFrame";
 
 interface PhotoPreviewProps {
   documentPhoto: File | null;
@@ -22,6 +15,40 @@ interface PhotoPreviewProps {
   inModal?: boolean;
 }
 
+function usePreview(file: File | null) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) {
+      setUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+  return url;
+}
+
+function Shot({ label, src, onRetake }: { label: string; src: string | null; onRetake: () => void }) {
+  return (
+    <figure className="m-0 flex min-w-0 flex-col gap-2">
+      <div className="aspect-[4/3] overflow-hidden rounded-de-md border border-de-border bg-de-surface-sunken">
+        {src && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt={label} className="block size-full object-cover" />
+        )}
+      </div>
+      <figcaption className="flex items-center justify-between gap-2">
+        <span className="text-[13px] font-medium">{label}</span>
+        <Button variant="ghost" size="sm" onClick={onRetake}>
+          <RotateCcw strokeWidth={1.75} aria-hidden="true" />
+          Refazer
+        </Button>
+      </figcaption>
+    </figure>
+  );
+}
+
 export function PhotoPreview({
   documentPhoto,
   selfiePhoto,
@@ -31,118 +58,30 @@ export function PhotoPreview({
   error,
   inModal = false,
 }: PhotoPreviewProps) {
-  const [documentPreview, setDocumentPreview] = useState<string | null>(null);
-  const [selfiePreview, setSelfiePreview] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (documentPhoto) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setDocumentPreview(reader.result as string);
-      };
-      reader.readAsDataURL(documentPhoto);
-    }
-  }, [documentPhoto]);
-
-  useEffect(() => {
-    if (selfiePhoto) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setSelfiePreview(reader.result as string);
-      };
-      reader.readAsDataURL(selfiePhoto);
-    }
-  }, [selfiePhoto]);
-
-  const containerClass = inModal
-    ? "flex flex-col p-4"
-    : "flex min-h-screen items-center justify-center p-4";
+  const documentPreview = usePreview(documentPhoto);
+  const selfiePreview = usePreview(selfiePhoto);
 
   return (
-    <div className={containerClass}>
-      <Card className="w-full max-w-2xl mx-auto">
-        <CardHeader>
-          <CardTitle className="text-xl">Revisar Fotos</CardTitle>
-          <CardDescription>
-            Verifique se as fotos estão nítidas e bem iluminadas antes de
-            enviar.
-          </CardDescription>
-        </CardHeader>
+    <StepFrame
+      step={3}
+      inModal={inModal}
+      wide
+      title="Confira as fotos"
+      description="Se alguma estiver tremida, escura ou cortada, refaça antes de enviar."
+    >
+      {error && <Notice tone="danger">{error}</Notice>}
 
-        <CardContent className="space-y-6 p-0">
-          {error && (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Shot label="Documento" src={documentPreview} onRetake={onRetakeDocument} />
+        <Shot label="Selfie" src={selfiePreview} onRetake={onRetakeSelfie} />
+      </div>
 
-          <div className="space-y-4">
-            {/* Document Photo */}
-            <div className="rounded-lg border p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <FileImage className="h-5 w-5 text-muted-foreground" />
-                  <h3 className="font-semibold">Documento</h3>
-                </div>
-                <Button onClick={onRetakeDocument} variant="ghost" size="sm">
-                  <RotateCcw className="mr-2 h-4 w-4" />
-                  Tirar Novamente
-                </Button>
-              </div>
-              {documentPreview && (
-                <div className="overflow-hidden rounded-lg">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={documentPreview}
-                    alt="Document"
-                    className="w-full"
-                  />
-                </div>
-              )}
-            </div>
+      <Notice>Cada link de verificação pode ser enviado uma única vez.</Notice>
 
-            {/* Selfie Photo */}
-            <div className="rounded-lg border p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <User className="h-5 w-5 text-muted-foreground" />
-                  <h3 className="font-semibold">Selfie</h3>
-                </div>
-                <Button onClick={onRetakeSelfie} variant="ghost" size="sm">
-                  <RotateCcw className="mr-2 h-4 w-4" />
-                  Tirar Novamente
-                </Button>
-              </div>
-              {selfiePreview && (
-                <div className="overflow-hidden rounded-lg">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={selfiePreview} alt="Selfie" className="w-full" />
-                </div>
-              )}
-            </div>
-          </div>
-
-          <Alert>
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>
-              <strong>Atenção:</strong> Ao clicar em &quot;Enviar para
-              Verificação&quot;, suas fotos serão comparadas para confirmar sua
-              identidade. Certifique-se de que as imagens estão corretas.
-            </AlertDescription>
-          </Alert>
-
-          <Button
-            onClick={onSubmit}
-            disabled={!documentPhoto || !selfiePhoto}
-            className="w-full"
-            size="lg"
-          >
-            <Send className="mr-2 h-4 w-4" />
-            Enviar para Verificação
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+      <Button variant="primary" size="lg" className="w-full" onClick={onSubmit} disabled={!documentPhoto || !selfiePhoto}>
+        <Send strokeWidth={1.75} aria-hidden="true" />
+        Enviar para verificação
+      </Button>
+    </StepFrame>
   );
 }

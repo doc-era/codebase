@@ -244,8 +244,8 @@ export function FolderUploadDropzone({
       <div className="space-y-3">
         <div className="border rounded-lg p-4 bg-muted/50">
           <div className="flex items-start gap-3">
-            <div className="p-2 rounded-md bg-blue-100 dark:bg-blue-900/20">
-              <FolderOpen className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+            <div className="p-2 rounded-md bg-de-brand-soft dark:bg-blue-900/20">
+              <FolderOpen className="h-6 w-6 text-de-brand-ink dark:text-blue-400" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
@@ -293,7 +293,7 @@ export function FolderUploadDropzone({
               ) : (
                 <ChevronRight className="h-4 w-4" />
               )}
-              <FileX className="h-4 w-4 text-orange-500" />
+              <FileX className="h-4 w-4 text-de-warning" />
               <span className="text-sm font-medium">
                 Arquivos não suportados ({invalidFiles.length})
               </span>
@@ -303,15 +303,15 @@ export function FolderUploadDropzone({
                 {invalidFiles.map((file, index) => (
                   <div
                     key={index}
-                    className="flex items-start gap-2 p-2 rounded-md bg-orange-50 dark:bg-orange-950/20 text-sm"
+                    className="flex items-start gap-2 p-2 rounded-md bg-de-warning-soft dark:bg-orange-950/20 text-sm"
                   >
-                    <FileX className="h-4 w-4 text-orange-500 mt-0.5 flex-shrink-0" />
+                    <FileX className="h-4 w-4 text-de-warning mt-0.5 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <div className="truncate font-medium" title={file.path}>
                         {file.name}
                       </div>
                       {file.error && (
-                        <div className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
+                        <div className="text-xs text-de-warning dark:text-orange-400 mt-0.5">
                           {file.error}
                         </div>
                       )}

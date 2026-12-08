@@ -1,26 +1,13 @@
 "use client";
 
-import {
-  Loader2,
-  Calendar,
-  MapPin,
-  Monitor,
-  User,
-  FileText,
-} from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { useAuditLogDetailsQuery } from "@/hooks/api/audit";
+import type { ReactNode } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { X } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Badge, SkeletonLine } from "@/components/de";
+import { useAuditLogDetailsQuery } from "@/hooks/api/audit";
+import { ACTION_LABELS, RESOURCE_LABELS, SEVERITY, actorName, actorTag, describeAction, itemName, placeOf } from "./labels";
 
 type AuditLogDetailsDialogProps = {
   organizationId: string;
@@ -29,212 +16,132 @@ type AuditLogDetailsDialogProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-const severityColors = {
-  info: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
-  warning:
-    "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
-  critical: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
-};
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="text-de-ink-muted">{label}</dt>
+      <dd className="m-0 min-w-0 break-words">{children}</dd>
+    </>
+  );
+}
 
-export function AuditLogDetailsDialog({
-  organizationId,
-  logId,
-  open,
-  onOpenChange,
-}: AuditLogDetailsDialogProps) {
-  const { data: log, isLoading } = useAuditLogDetailsQuery({
-    organizationId,
-    logId,
-  });
+function Json({ value }: { value: unknown }) {
+  return (
+    <pre className="m-0 overflow-x-auto rounded-de-sm bg-de-surface-sunken p-3 font-de-mono text-xs leading-5 text-de-ink">
+      {JSON.stringify(value, null, 2)}
+    </pre>
+  );
+}
+
+const sectionTitle = "m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase";
+
+/** Side panel with everything recorded for one audit entry. */
+export function AuditLogDetailsDialog({ organizationId, logId, open, onOpenChange }: AuditLogDetailsDialogProps) {
+  const { data: log, isLoading } = useAuditLogDetailsQuery({ organizationId, logId });
+  const meta = log?.metadata;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Detalhes do Log de Auditoria</DialogTitle>
-          <DialogDescription>
-            Informações completas sobre a ação registrada
-          </DialogDescription>
-        </DialogHeader>
-
-        {isLoading ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin" />
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 font-de-sans text-sm text-de-ink sm:max-w-[460px] [&>button]:hidden">
+        <SheetHeader className="flex-row items-start justify-between gap-3 border-b border-de-border px-5 py-4 text-left">
+          <div className="flex min-w-0 flex-col gap-1">
+            <SheetTitle className="m-0 font-de-display text-lg leading-[26px] font-semibold text-de-ink">
+              {log ? `${actorName(log)} ${describeAction(log)}` : "Registro de auditoria"}
+            </SheetTitle>
+            <SheetDescription className="m-0 text-[13px] text-de-ink-muted">
+              {log ? format(new Date(log.createdAt), "EEEE, dd 'de' MMMM 'de' yyyy 'às' HH:mm:ss", { locale: ptBR }) : " "}
+            </SheetDescription>
           </div>
-        ) : log ? (
-          <div className="space-y-6">
-            {/* Basic Info */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <div className="text-sm font-medium text-muted-foreground mb-1">
-                  Data/Hora
-                </div>
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  <span className="font-mono text-sm">
-                    {format(new Date(log.createdAt), "dd/MM/yyyy HH:mm:ss", {
-                      locale: ptBR,
-                    })}
-                  </span>
-                </div>
-              </div>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label="Fechar"
+            className="grid size-8 shrink-0 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
+          >
+            <X className="size-4" strokeWidth={1.75} />
+          </button>
+        </SheetHeader>
 
-              <div>
-                <div className="text-sm font-medium text-muted-foreground mb-1">
-                  Severidade
-                </div>
-                <Badge
-                  className={severityColors[log.severity]}
-                  variant="outline"
-                >
-                  {log.severity.toUpperCase()}
-                </Badge>
-              </div>
-
-              <div>
-                <div className="text-sm font-medium text-muted-foreground mb-1">
-                  Usuário
-                </div>
-                <div className="flex items-center gap-2">
-                  <User className="h-4 w-4" />
-                  <span>
-                    {log.memberName || (log.isSystemAction ? "Sistema" : "N/A")}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <div className="text-sm font-medium text-muted-foreground mb-1">
-                  Ação
-                </div>
-                <Badge>{log.action}</Badge>
-              </div>
-
-              <div>
-                <div className="text-sm font-medium text-muted-foreground mb-1">
-                  Tipo de Recurso
-                </div>
-                <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4" />
-                  <span>{log.resourceType}</span>
-                </div>
-              </div>
-
-              <div>
-                <div className="text-sm font-medium text-muted-foreground mb-1">
-                  ID do Recurso
-                </div>
-                <code className="text-xs bg-muted px-2 py-1 rounded">
-                  {log.resourceId || "N/A"}
-                </code>
-              </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {isLoading || !log ? (
+            <div className="flex flex-col gap-3 px-5 py-4" aria-busy="true">
+              <SkeletonLine className="h-4 w-2/3" />
+              <SkeletonLine className="h-4 w-1/2" />
+              <SkeletonLine className="h-4 w-3/4" />
             </div>
+          ) : (
+            <>
+              <section className="flex flex-col gap-2.5 px-5 py-4">
+                <h3 className={sectionTitle}>O que aconteceu</h3>
+                <dl className="m-0 grid grid-cols-[120px_1fr] gap-x-3 gap-y-2">
+                  <Row label="Quem">
+                    {actorName(log)}
+                    {log.metadata?.actor?.email && log.metadata.actor.email !== actorName(log) && (
+                      <span className="block text-xs text-de-ink-muted">{log.metadata.actor.email}</span>
+                    )}
+                    {actorTag(log) && <span className="block text-xs text-de-ink-subtle">{actorTag(log)}</span>}
+                  </Row>
+                  <Row label="Ação">{ACTION_LABELS[log.action] ?? log.action}</Row>
+                  <Row label="Item">
+                    {RESOURCE_LABELS[log.resourceType] ?? log.resourceType}
+                    {itemName(log) && <span className="block text-de-ink-muted">“{itemName(log)}”</span>}
+                  </Row>
+                  {log.resourceId && (
+                    <Row label="ID do item">
+                      <span className="font-de-mono text-xs">{log.resourceId}</span>
+                    </Row>
+                  )}
+                  <Row label="Gravidade">
+                    <Badge tone={SEVERITY[log.severity]?.tone ?? "neutral"}>{SEVERITY[log.severity]?.label ?? log.severity}</Badge>
+                  </Row>
+                  {meta?.reason && <Row label="Motivo">{meta.reason}</Row>}
+                </dl>
+              </section>
 
-            <Separator />
+              <section className="flex flex-col gap-2.5 border-t border-de-border px-5 py-4">
+                <h3 className={sectionTitle}>De onde</h3>
+                <dl className="m-0 grid grid-cols-[120px_1fr] gap-x-3 gap-y-2">
+                  <Row label="Endereço IP">
+                    <span className="font-de-mono text-xs">{log.ipAddress ?? "Não registrado"}</span>
+                  </Row>
+                  <Row label="Local">{placeOf(log.geolocation) ?? "Não registrado"}</Row>
+                  <Row label="Navegador">
+                    <span className="text-xs text-de-ink-muted">{log.userAgent ?? "Não registrado"}</span>
+                  </Row>
+                </dl>
+              </section>
 
-            {/* Network Info */}
-            <div>
-              <h3 className="text-sm font-semibold mb-3">
-                Informações de Rede
-              </h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground mb-1">
-                    Endereço IP
-                  </div>
-                  <code className="text-xs bg-muted px-2 py-1 rounded">
-                    {log.ipAddress || "N/A"}
-                  </code>
-                </div>
-
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground mb-1">
-                    Localização
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4" />
-                    <span className="text-sm">
-                      {log.geolocation
-                        ? `${log.geolocation.city || "N/A"}, ${log.geolocation.country || "N/A"}`
-                        : "N/A"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="col-span-2">
-                  <div className="text-sm font-medium text-muted-foreground mb-1">
-                    User Agent
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Monitor className="h-4 w-4 mt-0.5" />
-                    <span className="text-xs break-all">
-                      {log.userAgent || "N/A"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Metadata */}
-            {log.metadata && (
-              <>
-                <Separator />
-                <div>
-                  <h3 className="text-sm font-semibold mb-3">Metadados</h3>
-
-                  {log.metadata.before && (
-                    <div className="mb-4">
-                      <div className="text-sm font-medium text-muted-foreground mb-2">
-                        Antes
-                      </div>
-                      <pre className="text-xs bg-muted p-3 rounded overflow-x-auto">
-                        {JSON.stringify(log.metadata.before, null, 2)}
-                      </pre>
+              {(meta?.before || meta?.after || meta?.details) && (
+                <section className="flex flex-col gap-3 border-t border-de-border px-5 py-4">
+                  <h3 className={sectionTitle}>Dados registrados</h3>
+                  {meta.before && (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-xs font-medium text-de-ink-muted">Antes</span>
+                      <Json value={meta.before} />
                     </div>
                   )}
-
-                  {log.metadata.after && (
-                    <div className="mb-4">
-                      <div className="text-sm font-medium text-muted-foreground mb-2">
-                        Depois
-                      </div>
-                      <pre className="text-xs bg-muted p-3 rounded overflow-x-auto">
-                        {JSON.stringify(log.metadata.after, null, 2)}
-                      </pre>
+                  {meta.after && (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-xs font-medium text-de-ink-muted">Depois</span>
+                      <Json value={meta.after} />
                     </div>
                   )}
-
-                  {log.metadata.reason && (
-                    <div className="mb-4">
-                      <div className="text-sm font-medium text-muted-foreground mb-2">
-                        Motivo
-                      </div>
-                      <p className="text-sm">{log.metadata.reason}</p>
+                  {meta.details && (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-xs font-medium text-de-ink-muted">Detalhes</span>
+                      <Json value={meta.details} />
                     </div>
                   )}
+                </section>
+              )}
 
-                  {log.metadata.details && (
-                    <div>
-                      <div className="text-sm font-medium text-muted-foreground mb-2">
-                        Detalhes
-                      </div>
-                      <pre className="text-xs bg-muted p-3 rounded overflow-x-auto">
-                        {JSON.stringify(log.metadata.details, null, 2)}
-                      </pre>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        ) : (
-          <Alert variant="destructive">
-            <AlertDescription>
-              Não foi possível carregar os detalhes do log.
-            </AlertDescription>
-          </Alert>
-        )}
-      </DialogContent>
-    </Dialog>
+              <p className="m-0 border-t border-de-border px-5 py-3 font-de-mono text-[11px] text-de-ink-subtle">
+                Registro {log.id}
+              </p>
+            </>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

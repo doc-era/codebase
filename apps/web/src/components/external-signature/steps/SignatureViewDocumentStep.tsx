@@ -4,9 +4,8 @@ import { SignatureConfirmForm } from "../document/SignatureConfirmForm";
 import { BiometricVerificationModal } from "@/components/biometric-verification";
 import { useSignerStatusQuery } from "@/hooks/api/signatures/external/use-signer-status.query";
 import { useUpdateSignerBiometricVerificationMutation } from "@/hooks/api/signatures/external/use-update-signer-biometric-verification.mutation";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { User, Edit2 } from "lucide-react";
+import { Button } from "@/components/de";
+import { Check, Pencil, ScanFace } from "lucide-react";
 import { toast } from "sonner";
 
 interface SignatureViewDocumentStepProps {
@@ -58,9 +57,6 @@ export function SignatureViewDocumentStep({
   const needsBiometricVerification =
     !isLoadingSigner && signerStatus && !signerStatus.biometricVerificationId;
 
-  // Get signature image preview if available
-  // Note: We'd need to fetch the storageFileId from the signatureImageId
-  // For now, we'll just show a message if signatureImageId exists
   const hasSignature = !!signatureImageId;
 
   const handleBiometricSuccess = async (verificationId: string) => {
@@ -75,62 +71,38 @@ export function SignatureViewDocumentStep({
 
   return (
     <>
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <DocumentViewer documentUrl={documentUrl} />
-
         {needsBiometricVerification ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Validação de Identidade</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Para assinar este documento, é necessário validar sua identidade
-                através de verificação biométrica.
-              </p>
-              <Button
-                onClick={() => setShowBiometricModal(true)}
-                className="w-full"
-                disabled={isLoadingSigner}
-              >
-                <User className="h-4 w-4 mr-2" />
-                Validar Identidade
-              </Button>
-            </CardContent>
-          </Card>
+          <section className="flex flex-col gap-4 rounded-de-lg border border-de-border bg-de-surface p-5 lg:self-start">
+            <div className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-de-md bg-de-brand-soft text-de-brand-ink" aria-hidden="true">
+                <ScanFace className="size-[18px]" strokeWidth={1.75} />
+              </span>
+              <div>
+                <h2 className="m-0 font-de-display text-base leading-6 font-semibold">Confirme sua identidade</h2>
+                <p className="m-0 text-[13px] text-de-ink-muted">
+                  Antes de assinar, precisamos de uma foto do seu documento e de uma selfie. Leva cerca de um minuto.
+                </p>
+              </div>
+            </div>
+            <Button variant="primary" size="lg" className="w-full" onClick={() => setShowBiometricModal(true)} disabled={isLoadingSigner}>
+              Começar
+            </Button>
+          </section>
         ) : (
-          <div className="space-y-4">
+          <div className="flex flex-col gap-4 lg:self-start">
             {hasSignature && onEditSignature && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-base sm:text-lg">
-                        Sua Assinatura
-                      </CardTitle>
-                      <CardDescription className="text-xs sm:text-sm mt-1">
-                        Assinatura personalizada configurada
-                      </CardDescription>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={onEditSignature}
-                      className="shrink-0"
-                    >
-                      <Edit2 className="h-4 w-4 mr-2" />
-                      <span className="hidden sm:inline">Editar</span>
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="border rounded-lg p-3 bg-white">
-                    <p className="text-xs text-muted-foreground text-center py-2">
-                      Preview da assinatura será exibido aqui
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="flex items-center justify-between gap-3 rounded-de-lg border border-de-border bg-de-surface px-5 py-3.5">
+                <span className="inline-flex items-center gap-2 text-[13px]">
+                  <Check className="size-4 text-de-success" aria-hidden="true" />
+                  Sua assinatura está pronta
+                </span>
+                <Button variant="ghost" size="sm" onClick={onEditSignature}>
+                  <Pencil strokeWidth={1.75} aria-hidden="true" />
+                  Alterar
+                </Button>
+              </div>
             )}
             <SignatureConfirmForm
               cpf={cpf}
@@ -141,7 +113,6 @@ export function SignatureViewDocumentStep({
           </div>
         )}
       </div>
-
       <BiometricVerificationModal
         open={showBiometricModal}
         onOpenChange={setShowBiometricModal}

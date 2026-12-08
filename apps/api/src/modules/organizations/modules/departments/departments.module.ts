@@ -11,6 +11,8 @@ import { ListDepartmentsUseCase } from './useCases/list-departments.useCase';
 import { GetDepartmentUseCase } from './useCases/get-department.useCase';
 import { UpdateDepartmentUseCase } from './useCases/update-department.useCase';
 import { DeleteDepartmentUseCase } from './useCases/delete-department.useCase';
+import { ListDepartmentExclusiveItemsUseCase } from './useCases/list-department-exclusive-items.useCase';
+import { ListDepartmentExclusiveItemsController } from './controllers/list-department-exclusive-items.controller';
 import { AssignMemberDepartmentsUseCase } from './useCases/assign-member-departments.useCase';
 import { InitializeOrganizationDepartmentsUseCase } from './useCases/initialize-organization-departments.useCase';
 import { GetCurrentMemberDepartmentsUseCase } from './useCases/get-current-member-departments.useCase';
@@ -39,6 +41,7 @@ import { GetCurrentMemberDepartmentsController } from './controllers/get-current
     GetDepartmentController,
     UpdateDepartmentController,
     DeleteDepartmentController,
+    ListDepartmentExclusiveItemsController,
     AssignMemberDepartmentsController,
     GetCurrentMemberDepartmentsController,
   ],
@@ -48,6 +51,7 @@ import { GetCurrentMemberDepartmentsController } from './controllers/get-current
     GetDepartmentUseCase,
     UpdateDepartmentUseCase,
     DeleteDepartmentUseCase,
+    ListDepartmentExclusiveItemsUseCase,
     AssignMemberDepartmentsUseCase,
     InitializeOrganizationDepartmentsUseCase,
     GetCurrentMemberDepartmentsUseCase,

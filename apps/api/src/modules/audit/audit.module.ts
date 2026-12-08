@@ -4,6 +4,7 @@ import { AuditService } from './audit.service';
 import { AuditInterceptor } from './audit.interceptor';
 import { GeolocationService } from './services/geolocation.service';
 import { SecurityAlertService } from './services/security-alert.service';
+import { AuditLookupService } from './services/audit-lookup.service';
 import { DocumentVersionCreatedAuditListener } from './listeners/document-version-created.listener';
 import { ApprovalStepCompletedAuditListener } from './listeners/approval-step-completed.listener';
 import { ApprovalWorkflowCreatedAuditListener } from './listeners/approval-workflow-created.listener';
@@ -25,6 +26,9 @@ import OrganizationMember from '../../database/models/organization-member.model'
 import Document from '../../database/models/document.model';
 import DocumentVersion from '../../database/models/document-version.model';
 import ApprovalAction from '../../database/models/approval-action.model';
+import SignatureRequest from '../../database/models/signature-request.model';
+import SignatureRequestSigner from '../../database/models/signature-request-signer.model';
+import SignatureAccessCode from '../../database/models/signature-access-code.model';
 
 /**
  * Audit Module
@@ -42,6 +46,9 @@ import ApprovalAction from '../../database/models/approval-action.model';
       Document,
       DocumentVersion,
       ApprovalAction,
+      SignatureRequest,
+      SignatureRequestSigner,
+      SignatureAccessCode,
     ]),
   ],
   providers: [
@@ -49,6 +56,7 @@ import ApprovalAction from '../../database/models/approval-action.model';
     AuditInterceptor,
     GeolocationService,
     SecurityAlertService,
+    AuditLookupService,
     // Event listeners for automatic audit logging
     DocumentVersionCreatedAuditListener,
     ApprovalStepCompletedAuditListener,
@@ -74,6 +82,7 @@ import ApprovalAction from '../../database/models/approval-action.model';
     AuditInterceptor,
     GeolocationService,
     SecurityAlertService,
+    AuditLookupService,
   ],
 })
 export class AuditModule {}

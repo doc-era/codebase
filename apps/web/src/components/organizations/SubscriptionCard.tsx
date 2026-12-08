@@ -12,11 +12,11 @@ interface SubscriptionCardProps {
 }
 
 const statusColors: Record<SubscriptionStatus, string> = {
-  trial: "bg-blue-100 text-blue-800",
-  active: "bg-green-100 text-green-800",
-  past_due: "bg-yellow-100 text-yellow-800",
-  canceled: "bg-red-100 text-red-800",
-  paused: "bg-gray-100 text-gray-800",
+  trial: "bg-de-brand-soft text-de-brand-ink",
+  active: "bg-de-success-soft text-de-success",
+  past_due: "bg-de-warning-soft text-de-warning",
+  canceled: "bg-de-danger-soft text-de-danger",
+  paused: "bg-de-surface-sunken text-de-ink",
 };
 
 const statusLabels: Record<SubscriptionStatus, string> = {
@@ -48,8 +48,8 @@ export function SubscriptionCard({ subscription }: SubscriptionCardProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         {subscription.status === "trial" && trialDaysRemaining !== null && (
-          <div className="p-4 bg-blue-50 rounded-lg">
-            <p className="text-sm font-medium text-blue-900">
+          <div className="p-4 bg-de-brand-soft rounded-lg">
+            <p className="text-sm font-medium text-de-brand-ink">
               {trialDaysRemaining > 0
                 ? `${trialDaysRemaining} ${
                     trialDaysRemaining === 1 ? "dia restante" : "dias restantes"
@@ -57,7 +57,7 @@ export function SubscriptionCard({ subscription }: SubscriptionCardProps) {
                 : "Trial finalizado hoje"}
             </p>
             {subscription.trialEndsAt && (
-              <p className="text-xs text-blue-700 mt-1">
+              <p className="text-xs text-de-brand-ink mt-1">
                 Termina em{" "}
                 {format(new Date(subscription.trialEndsAt), "dd 'de' MMMM", {
                   locale: ptBR,

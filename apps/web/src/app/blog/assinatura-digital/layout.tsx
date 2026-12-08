@@ -3,7 +3,7 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Assinatura Digital ICP Brasil | Doc Era",
   description:
-    "Entenda como funciona a assinatura digital ICP Brasil e como usar o Doc Era para realizar assinaturas digitais com validade jurídica plena. Guia completo sobre certificados digitais, e-CPF, e-CNPJ e muito mais.",
+    "O que é a ICP-Brasil, a diferença entre assinatura digital e eletrônica, os tipos de certificado (e-CPF, e-CNPJ, A1 e A3) e como funciona a assinatura de documentos no Doc Era.",
   keywords: [
     "assinatura digital",
     "ICP Brasil",
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Assinatura Digital ICP Brasil | Doc Era",
     description:
-      "Guia completo sobre assinaturas digitais ICP Brasil e como usar o Doc Era para assinar documentos com validade jurídica.",
+      "Guia sobre assinatura digital e ICP-Brasil, e como funciona a assinatura de documentos no Doc Era.",
     type: "article",
     url: "https://www.docera.com.br/blog/assinatura-digital",
     images: [
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Assinatura Digital ICP Brasil | Doc Era",
     description:
-      "Guia completo sobre assinaturas digitais ICP Brasil e como usar o Doc Era para assinar documentos com validade jurídica.",
+      "Guia sobre assinatura digital e ICP-Brasil, e como funciona a assinatura de documentos no Doc Era.",
     images: ["https://www.docera.com.br/twitter-image.png"],
   },
   alternates: {

@@ -1,17 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { PermissionSetCard } from "@/components/settings/permissions/PermissionSetCard";
-import { PermissionSetDialog } from "@/components/settings/permissions/PermissionSetDialog";
-import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
-import { useCreateOrganizationPermissionSetMutation } from "@/hooks/api/organizations/create-organization-permission-set.mutation";
-import { useUpdateOrganizationPermissionSetMutation } from "@/hooks/api/organizations/update-organization-permission-set.mutation";
-import { useDeleteOrganizationPermissionSetMutation } from "@/hooks/api/organizations/delete-organization-permission-set.mutation";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Shield } from "lucide-react";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { AlertCircle, Loader2, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Badge, Button, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,190 +19,207 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PermissionSetDialog } from "@/components/settings/permissions/PermissionSetDialog";
+import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
+import { useCreateOrganizationPermissionSetMutation } from "@/hooks/api/organizations/create-organization-permission-set.mutation";
+import { useUpdateOrganizationPermissionSetMutation } from "@/hooks/api/organizations/update-organization-permission-set.mutation";
+import { useDeleteOrganizationPermissionSetMutation } from "@/hooks/api/organizations/delete-organization-permission-set.mutation";
+import { SettingsHeader } from "./SettingsSection";
 
 type PermissionSet = {
   id: string;
   name: string;
   description: string;
   isActive: boolean;
-  permissions: Array<{
-    id: string;
-    name: string;
-    description: string;
-    resource: string;
-    action: string;
-  }>;
+  permissions: Array<{ id: string; name: string; description: string; resource: string; action: string }>;
   memberCount: number;
 };
 
-type Props = {
-  orgId: string;
-};
-export const PermissionsSettings = ({ orgId }: Props) => {
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+/** Built-in sets: editable, never deletable (same rule as before). */
+const DEFAULT_SETS = ["Owner", "Admin", "Member"];
+
+const countFormat = new Intl.NumberFormat("pt-BR");
+
+export const PermissionsSettings = ({ orgId }: { orgId: string }) => {
+  const [createOpen, setCreateOpen] = useState(false);
   const [editingSet, setEditingSet] = useState<PermissionSet | null>(null);
   const [deletingSet, setDeletingSet] = useState<PermissionSet | null>(null);
 
-  const {
-    data: permissionSets,
-    isLoading,
-    error,
-  } = useOrganizationPermissionSetsQuery(orgId, !!orgId);
+  const { data: permissionSets, isLoading, error } = useOrganizationPermissionSetsQuery(orgId, !!orgId);
   const createMutation = useCreateOrganizationPermissionSetMutation(orgId);
-  const updateMutation = useUpdateOrganizationPermissionSetMutation(
-    orgId,
-    editingSet?.id || ""
-  );
-  const deleteMutation = useDeleteOrganizationPermissionSetMutation(
-    orgId,
-    deletingSet?.id || ""
-  );
+  const updateMutation = useUpdateOrganizationPermissionSetMutation(orgId, editingSet?.id || "");
+  const deleteMutation = useDeleteOrganizationPermissionSetMutation(orgId, deletingSet?.id || "");
 
-  const handleEdit = (set: PermissionSet) => {
-    setEditingSet(set);
-  };
-
-  const handleDelete = (set: PermissionSet) => {
-    setDeletingSet(set);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deletingSet) return;
-
-    try {
-      await deleteMutation.mutateAsync();
-      setDeletingSet(null);
-    } catch (error) {
-      console.error("Failed to delete permission set:", error);
-    }
-  };
-
-  const handleCloseDialog = () => {
-    setCreateDialogOpen(false);
+  const closeDialog = () => {
+    setCreateOpen(false);
     setEditingSet(null);
   };
 
-  const handleSave = async (data: {
-    name: string;
-    description: string;
-    permissionIds: string[];
-  }) => {
+  const handleSave = async (data: { name: string; description: string; permissionIds: string[] }) => {
     try {
-      if (editingSet) {
-        await updateMutation.mutateAsync(data);
-      } else {
-        await createMutation.mutateAsync(data);
-      }
-      handleCloseDialog();
-    } catch (error) {
-      console.error("Failed to save permission set:", error);
+      if (editingSet) await updateMutation.mutateAsync(data);
+      else await createMutation.mutateAsync(data);
+      closeDialog();
+    } catch (err) {
+      console.error("Failed to save permission set:", err);
     }
   };
 
-  if (!orgId || isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  const confirmDelete = async () => {
+    if (!deletingSet) return;
+    try {
+      await deleteMutation.mutateAsync();
+      setDeletingSet(null);
+    } catch (err) {
+      console.error("Failed to delete permission set:", err);
+    }
+  };
 
-  if (error) {
-    return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>
-          Erro ao carregar conjuntos de permissões. Por favor, tente novamente.
-        </AlertDescription>
-      </Alert>
-    );
-  }
+  const sets = (permissionSets ?? []) as PermissionSet[];
+  const maxPermissions = Math.max(1, ...sets.map((s) => s.permissions.length));
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
-        {/* Gradiente sutil de fundo */}
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
-        
-        <div className="relative flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-4 sm:gap-6">
-          <div className="flex-1 min-w-0 space-y-1 sm:space-y-2">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
-              <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
-                Conjuntos de Permissões
-              </span>
-            </h2>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Gerencie funções e permissões da sua organização
-            </p>
-          </div>
-          <Button 
-            onClick={() => setCreateDialogOpen(true)}
-            className="w-full @[600px]:w-auto shadow-sm transition-all duration-200 hover:shadow-md"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Criar Conjunto de Permissões
+    <div className="flex flex-col gap-5">
+      <SettingsHeader
+        title="Permissões"
+        description="Conjuntos de permissões definem o que cada pessoa pode fazer. Um membro pode ter mais de um conjunto."
+        action={
+          <Button variant="primary" onClick={() => setCreateOpen(true)}>
+            <Plus strokeWidth={1.75} aria-hidden="true" />
+            Criar conjunto
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      {permissionSets && permissionSets.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {permissionSets.map((set) => (
-            <PermissionSetCard
-              key={set.id}
-              permissionSet={set}
-              onEdit={() => handleEdit(set)}
-              onDelete={() => handleDelete(set)}
-            />
-          ))}
+      {error ? (
+        <div role="alert" className="flex gap-3 rounded-de-md bg-de-danger-soft px-4 py-3 text-de-ink">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-de-danger" aria-hidden="true" />
+          Não foi possível carregar os conjuntos de permissões. Recarregue a página para tentar de novo.
         </div>
       ) : (
-        <div className="py-8 sm:py-12">
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Shield className="h-8 w-8 sm:h-10 sm:w-10" />
-              </EmptyMedia>
-              <EmptyTitle>Nenhum conjunto de permissões encontrado</EmptyTitle>
-              <EmptyDescription>
-                Crie seu primeiro conjunto de permissões para organizar as funções e acessos da sua organização
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </div>
+        <Panel>
+          {isLoading || !orgId ? (
+            <div className="flex flex-col gap-3 p-6" aria-busy="true" aria-label="Carregando permissões">
+              {[0, 1, 2].map((i) => (
+                <SkeletonLine key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          ) : sets.length === 0 ? (
+            <PanelEmpty icon={<ShieldCheck strokeWidth={1.75} />} title="Nenhum conjunto de permissões">
+              Crie o primeiro conjunto para organizar o que cada pessoa pode fazer.
+            </PanelEmpty>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <thead className="bg-de-surface-sunken">
+                  <tr className="text-left text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
+                    <th className="px-4 py-2.5">Conjunto</th>
+                    <th className="px-4 py-2.5">Permissões</th>
+                    <th className="px-4 py-2.5 text-right">Membros</th>
+                    <th className="w-12 px-4 py-2.5">
+                      <span className="sr-only">Ações</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sets.map((set) => {
+                    const isDefault = DEFAULT_SETS.includes(set.name);
+                    const count = set.permissions.length;
+                    return (
+                      <tr key={set.id} className="border-t border-de-border hover:bg-de-surface-hover">
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-de-ink">{set.name}</span>
+                            {isDefault && (
+                              <Badge dot={false} className="h-5">
+                                Padrão
+                              </Badge>
+                            )}
+                            {!set.isActive && (
+                              <Badge tone="warning" className="h-5">
+                                Inativo
+                              </Badge>
+                            )}
+                          </div>
+                          {set.description && (
+                            <p className="m-0 mt-0.5 max-w-[46ch] text-[13px] leading-[18px] text-de-ink-muted">{set.description}</p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex min-w-[150px] items-center gap-2.5">
+                            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-de-surface-sunken" aria-hidden="true">
+                              <span className="block h-full rounded-full bg-de-brand-ink" style={{ width: `${(count / maxPermissions) * 100}%` }} />
+                            </div>
+                            <span className="font-de-mono text-xs whitespace-nowrap text-de-ink-muted tabular-nums">
+                              {count === 1 ? "1 permissão" : `${countFormat.format(count)} permissões`}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right font-de-mono tabular-nums">{countFormat.format(set.memberCount)}</td>
+                        <td className="pr-3">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                type="button"
+                                aria-label={`Ações de ${set.name}`}
+                                className="grid size-8 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
+                              >
+                                <MoreHorizontal className="size-4" strokeWidth={1.75} />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-44 font-de-sans">
+                              <DropdownMenuItem onClick={() => setEditingSet(set)}>
+                                <Pencil className="mr-2 size-4" />
+                                Editar
+                              </DropdownMenuItem>
+                              {!isDefault && (
+                                <DropdownMenuItem onClick={() => setDeletingSet(set)} className="text-de-danger focus:text-de-danger">
+                                  <Trash2 className="mr-2 size-4" />
+                                  Excluir
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
       )}
 
+      <p className="m-0 text-[13px] text-de-ink-muted">Os conjuntos padrão podem ser editados, mas não excluídos.</p>
+
       <PermissionSetDialog
-        open={createDialogOpen || !!editingSet}
-        onOpenChange={(open) => !open && handleCloseDialog()}
+        open={createOpen || !!editingSet}
+        onOpenChange={(open) => !open && closeDialog()}
         permissionSet={editingSet}
         onSave={handleSave}
         orgId={orgId}
       />
 
-      <AlertDialog
-        open={!!deletingSet}
-        onOpenChange={(open) => !open && setDeletingSet(null)}
-      >
+      <AlertDialog open={!!deletingSet} onOpenChange={(open) => !open && setDeletingSet(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+            <AlertDialogTitle>Excluir o conjunto “{deletingSet?.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta ação não pode ser desfeita. O conjunto de permissões &quot;
-              {deletingSet?.name}&quot; será removido permanentemente.
+              {deletingSet?.memberCount
+                ? `${deletingSet.memberCount === 1 ? "1 membro perde" : `${deletingSet.memberCount} membros perdem`} as permissões deste conjunto. Não é possível desfazer.`
+                : "Nenhum membro usa este conjunto. Não é possível desfazer."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleConfirmDelete}
+              onClick={confirmDelete}
               disabled={deleteMutation.isPending}
+              className="bg-de-danger text-de-on-danger hover:bg-de-danger/90"
             >
-              {deleteMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              Deletar
+              {deleteMutation.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+              Excluir conjunto
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

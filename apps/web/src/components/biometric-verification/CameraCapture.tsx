@@ -2,29 +2,18 @@
 
 import { useState, useRef, useEffect } from "react";
 import Webcam from "react-webcam";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Camera,
-  RotateCcw,
-  SwitchCamera,
-  Check,
-  X,
-  AlertCircle,
-} from "lucide-react";
+import { Camera, Check, RotateCcw, SwitchCamera } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/de";
+import { Notice, StepFrame } from "./StepFrame";
 
 interface CameraCaptureProps {
   title: string;
   description: string;
   onCapture: (file: File) => void;
   onCancel: () => void;
+  step: number;
+  kind: "document" | "selfie";
   useFrontCamera?: boolean;
   inModal?: boolean;
 }
@@ -34,6 +23,8 @@ export function CameraCapture({
   description,
   onCapture,
   onCancel,
+  step,
+  kind,
   useFrontCamera = false,
   inModal = false,
 }: CameraCaptureProps) {
@@ -57,6 +48,7 @@ export function CameraCapture({
   };
 
   const handleUserMediaError = (error: string | DOMException) => {
+    console.error("Camera error:", error);
     if (typeof error === "string") {
       setCameraError(error);
     } else {
@@ -124,97 +116,79 @@ export function CameraCapture({
     setError(null);
   };
 
-  const containerClass = inModal
-    ? "flex flex-col p-4"
-    : "flex min-h-screen items-center justify-center p-4";
-
   return (
-    <div className={containerClass}>
-      <Card className="w-full max-w-2xl mx-auto">
-        <CardHeader>
-          <CardTitle className="text-xl">{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
+    <StepFrame step={step} inModal={inModal} wide title={title} description={description}>
+      {(error || cameraError) && <Notice tone="danger">{error || cameraError}</Notice>}
 
-        <CardContent className="space-y-4 p-0">
-          {(error || cameraError) && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error || cameraError}</AlertDescription>
-            </Alert>
-          )}
-
-          {!capturedImage ? (
-            <div className="relative overflow-hidden rounded-lg bg-gray-900">
-              <Webcam
-                key={facingMode}
-                ref={webcamRef}
-                audio={false}
-                screenshotFormat="image/jpeg"
-                videoConstraints={{
-                  // facingMode: { exact: facingMode },
-                  frameRate: { ideal: 30 },
-                }}
-                onUserMedia={() => {
-                  setCameraError(null);
-                  console.log(`Camera started successfully: ${facingMode}`);
-                }}
-                onUserMediaError={handleUserMediaError}
-                className="w-full"
-                mirrored={facingMode === "user"}
-              />
-              {/* Botão de captura */}
-              <button
-                onClick={handleWebcamCapture}
-                className="absolute bottom-4 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-lg transition-transform hover:scale-110 focus:outline-none focus:ring-4 focus:ring-white focus:ring-opacity-50"
-              >
-                <Camera className="h-8 w-8 text-primary" />
-              </button>
-
-              {/* Botão para trocar câmera */}
-              <button
-                onClick={toggleCamera}
-                className="absolute top-4 left-4 rounded-full bg-black/50 p-3 text-white transition-colors hover:bg-black/70 backdrop-blur-sm"
-                title="Trocar câmera"
-              >
-                <SwitchCamera className="h-5 w-5" />
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="overflow-hidden rounded-lg">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={capturedImage} alt="Captured" className="w-full" />
-              </div>
-              <div className="flex gap-3">
-                <Button
-                  onClick={handleRetake}
-                  variant="outline"
-                  size="lg"
-                  className="flex-1"
-                >
-                  <RotateCcw className="mr-2 h-4 w-4" />
-                  Tirar Novamente
-                </Button>
-                <Button onClick={handleConfirm} size="lg" className="flex-1">
-                  <Check className="mr-2 h-4 w-4" />
-                  Confirmar
-                </Button>
-              </div>
-            </div>
-          )}
-
-          <Button
-            onClick={onCancel}
-            variant="ghost"
-            size="lg"
-            className="w-full"
+      {!capturedImage ? (
+        <div className="relative overflow-hidden rounded-de-md bg-[#0b1020]">
+          <Webcam
+            key={facingMode}
+            ref={webcamRef}
+            audio={false}
+            screenshotFormat="image/jpeg"
+            videoConstraints={{ facingMode: { exact: facingMode } }}
+            onUserMedia={() => setCameraError(null)}
+            onUserMediaError={handleUserMediaError}
+            className="block w-full"
+            mirrored={facingMode === "user"}
+          />
+          {/* Framing guide: a card outline for the document, an oval for the face. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-white/80 shadow-[0_0_0_9999px_rgba(11,16,32,0.35)]",
+              kind === "document" ? "aspect-[1.586] w-[78%] rounded-de-md" : "aspect-[3/4] h-[72%] rounded-[50%]"
+            )}
+          />
+          <button
+            type="button"
+            onClick={toggleCamera}
+            aria-label="Trocar câmera"
+            className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            <X className="mr-2 h-4 w-4" />
-            Voltar
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+            <SwitchCamera className="size-5" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            onClick={handleWebcamCapture}
+            aria-label="Tirar foto"
+            className="absolute bottom-4 left-1/2 grid size-16 -translate-x-1/2 place-items-center rounded-full border-4 border-white/60 bg-white text-de-brand shadow-de-lg transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <Camera className="size-7" strokeWidth={1.75} />
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="overflow-hidden rounded-de-md border border-de-border">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={capturedImage}
+              alt={kind === "document" ? "Foto do documento" : "Selfie"}
+              className="block w-full"
+            />
+          </div>
+          <p className="m-0 text-[13px] text-de-ink-muted">
+            {kind === "document"
+              ? "Os dados e a foto do documento estão legíveis, sem reflexo?"
+              : "Seu rosto aparece inteiro, nítido e iluminado?"}
+          </p>
+          <div className="flex gap-3">
+            <Button variant="secondary" size="lg" className="flex-1" onClick={handleRetake}>
+              <RotateCcw strokeWidth={1.75} aria-hidden="true" />
+              Tirar outra
+            </Button>
+            <Button variant="primary" size="lg" className="flex-1" onClick={handleConfirm}>
+              <Check strokeWidth={1.75} aria-hidden="true" />
+              Usar esta foto
+            </Button>
+          </div>
+        </>
+      )}
+
+      <Button variant="ghost" className="self-center" onClick={onCancel}>
+        Voltar
+      </Button>
+    </StepFrame>
   );
 }

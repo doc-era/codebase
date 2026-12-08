@@ -1,275 +1,163 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { Upload, Hash } from "lucide-react";
-import Image from "next/image";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useCallback, useState } from "react";
+import { FileSearch, Hash, Upload, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/de";
+import { PublicCard, PublicShell, publicInputClass } from "@/components/public/PublicShell";
 import { ValidationResult } from "@/components/validation/ValidationResult";
 import { useValidateDocumentByHash } from "@/hooks/api/validation/use-validate-document-by-hash.mutation";
 import { useValidateDocumentByFile } from "@/hooks/api/validation/use-validate-document-by-file.mutation";
-import { toast } from "sonner";
 
+const MAX_BYTES = 10 * 1024 * 1024;
+
+/** Public page: anyone can check whether a PDF was signed through Doc Era. */
 export default function ValidatePage() {
+  const [mode, setMode] = useState<"file" | "hash">("file");
   const [hash, setHash] = useState("");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [dragActive, setDragActive] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
 
-  const validateByHashMutation = useValidateDocumentByHash();
-  const validateByFileMutation = useValidateDocumentByFile();
+  const byHash = useValidateDocumentByHash();
+  const byFile = useValidateDocumentByFile();
+  const result = byHash.data || byFile.data;
+  const isLoading = byHash.isPending || byFile.isPending;
+  const failed = byHash.isError || byFile.isError;
 
-  const handleHashValidation = (e: React.FormEvent) => {
+  const pick = (f: File | null) => {
+    if (!f) return;
+    if (f.type !== "application/pdf") return void toast.error("Envie o arquivo em PDF.");
+    if (f.size > MAX_BYTES) return void toast.error("O arquivo precisa ter até 10 MB.");
+    setFile(f);
+  };
+
+  const onDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
-    if (hash.length !== 64) {
-      toast.error("Por favor, insira um hash SHA-256 válido de 64 caracteres");
-      return;
-    }
-    validateByHashMutation.mutate({ hash: hash.toLowerCase() });
-  };
-
-  const handleFileChange = (file: File | null) => {
-    if (!file) return;
-
-    if (file.type !== "application/pdf") {
-      toast.error("Por favor, envie um arquivo PDF");
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("O tamanho do arquivo deve ser menor que 10MB");
-      return;
-    }
-
-    setSelectedFile(file);
-  };
-
-  const handleFileValidation = () => {
-    if (!selectedFile) {
-      toast.error("Por favor, selecione um arquivo");
-      return;
-    }
-    validateByFileMutation.mutate(selectedFile);
-  };
-
-  const handleDrag = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
+    setDragging(false);
+    pick(e.dataTransfer.files?.[0] ?? null);
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileChange(e.dataTransfer.files[0]);
-    }
-  }, []);
-
-  const result = validateByHashMutation.data || validateByFileMutation.data;
-  const isLoading =
-    validateByHashMutation.isPending || validateByFileMutation.isPending;
-  const error = validateByHashMutation.error || validateByFileMutation.error;
+  const reset = () => {
+    byHash.reset();
+    byFile.reset();
+    setHash("");
+    setFile(null);
+  };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-background to-muted/20 p-4">
-      <div className="w-full max-w-2xl space-y-8">
-        {/* Header with logo */}
-        <div className="flex flex-col items-center space-y-4">
-          <Image
-            src="/logo/base/icon/base_icon_transparent_background.png"
-            alt="Logo"
-            width={64}
-            height={64}
-            sizes="64px"
-            className="h-16 w-16"
-          />
-          <div className="text-center">
-            <h1 className="text-2xl font-bold">Validar Documento Assinado</h1>
-            <p className="text-sm text-muted-foreground">
-              Verifique a autenticidade de documentos assinados através da nossa
-              plataforma
-            </p>
-          </div>
-        </div>
+    <PublicShell label="Validação de documento" width="wide">
+      {result ? (
+        <>
+          <ValidationResult result={result} />
+          <Button variant="secondary" className="self-center" onClick={reset}>
+            Validar outro documento
+          </Button>
+        </>
+      ) : (
+        <PublicCard
+          icon={<FileSearch strokeWidth={1.75} />}
+          title="Validar um documento assinado"
+          description="Confira se um PDF foi assinado pelo Doc Era e quem assinou. Você não precisa de conta."
+        >
+          {failed && (
+            <div role="alert" className="flex items-start gap-2.5 rounded-de-md bg-de-danger-soft px-3.5 py-3 text-[13px] text-de-danger">
+              <XCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                Não encontramos este documento entre os assinados pelo Doc Era. Confira se é o arquivo assinado (não o
+                original) ou se o código foi copiado inteiro.
+              </span>
+            </div>
+          )}
 
-        {/* Error Alert */}
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>
-              {error instanceof Error
-                ? error.message
-                : "Documento não encontrado. Por favor, verifique o hash ou arquivo e tente novamente."}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Results or Form */}
-        {result ? (
-          <div className="space-y-4">
-            <ValidationResult result={result} />
-            <div className="flex justify-center">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  validateByHashMutation.reset();
-                  validateByFileMutation.reset();
-                  setHash("");
-                  setSelectedFile(null);
-                }}
+          <div role="tablist" aria-label="Como validar" className="flex gap-1 rounded-de-md bg-de-surface-sunken p-1">
+            {(
+              [
+                ["file", "Enviar o PDF", Upload],
+                ["hash", "Digitar o código", Hash],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={mode === id}
+                onClick={() => setMode(id)}
+                className={cn(
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-de-sm py-2 text-[13px] font-medium",
+                  mode === id ? "bg-de-surface text-de-ink shadow-de-sm" : "text-de-ink-muted hover:text-de-ink"
+                )}
               >
-                Validar Outro Documento
+                <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {mode === "file" ? (
+            <div className="flex flex-col gap-3">
+              <label
+                htmlFor="validate-file"
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDragLeave={() => setDragging(false)}
+                onDrop={onDrop}
+                className={cn(
+                  "flex cursor-pointer flex-col items-center gap-2 rounded-de-lg border-[1.5px] border-dashed px-6 py-10 text-center transition-colors",
+                  dragging ? "border-de-brand bg-de-brand-soft" : "border-de-border-strong hover:bg-de-surface-hover"
+                )}
+              >
+                <Upload className="size-6 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
+                <span className="font-medium">{file ? file.name : "Arraste o PDF assinado ou clique para escolher"}</span>
+                <span className="text-xs text-de-ink-subtle">PDF de até 10 MB</span>
+                <input
+                  id="validate-file"
+                  type="file"
+                  accept="application/pdf"
+                  className="sr-only"
+                  onChange={(e) => pick(e.target.files?.[0] ?? null)}
+                  disabled={isLoading}
+                />
+              </label>
+              <Button variant="primary" size="lg" className="w-full" disabled={!file || isLoading} onClick={() => file && byFile.mutate(file)}>
+                {isLoading ? "Validando…" : "Validar"}
               </Button>
             </div>
-          </div>
-        ) : (
-          <Tabs defaultValue="hash" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="hash">
-                <Hash className="mr-2 h-4 w-4" />
-                Por Hash
-              </TabsTrigger>
-              <TabsTrigger value="file">
-                <Upload className="mr-2 h-4 w-4" />
-                Por Arquivo
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="hash">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Validar por Hash do Documento</CardTitle>
-                  <CardDescription>
-                    Digite o hash SHA-256 exibido no seu documento PDF assinado
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={handleHashValidation} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="hash">Hash do Documento (SHA-256)</Label>
-                      <Input
-                        id="hash"
-                        type="text"
-                        placeholder="Digite o hash de 64 caracteres"
-                        value={hash}
-                        onChange={(e) => {
-                          setHash(e.target.value.replaceAll(" ", ""));
-                        }}
-                        className="font-mono"
-                        disabled={isLoading}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        O hash é uma string hexadecimal de 64 caracteres
-                        encontrada no documento assinado
-                      </p>
-                    </div>
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={isLoading || hash.length !== 64}
-                    >
-                      {isLoading ? "Validando..." : "Validar Documento"}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="file">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Validar por Upload de Arquivo</CardTitle>
-                  <CardDescription>
-                    Envie seu documento PDF assinado para verificar sua
-                    autenticidade
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div
-                    className={`relative rounded-lg border-2 border-dashed p-8 transition-colors ${
-                      dragActive
-                        ? "border-primary bg-primary/5"
-                        : "border-muted-foreground/25"
-                    }`}
-                    onDragEnter={handleDrag}
-                    onDragLeave={handleDrag}
-                    onDragOver={handleDrag}
-                    onDrop={handleDrop}
-                  >
-                    <div className="flex flex-col items-center gap-4 text-center">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                        <Upload className="h-6 w-6 text-muted-foreground" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium">
-                          {selectedFile
-                            ? selectedFile.name
-                            : "Arraste seu PDF aqui ou clique para selecionar"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Tamanho máximo: 10MB
-                        </p>
-                      </div>
-                      <Input
-                        type="file"
-                        accept="application/pdf"
-                        className="hidden"
-                        id="file-upload"
-                        onChange={(e) =>
-                          handleFileChange(e.target.files?.[0] || null)
-                        }
-                        disabled={isLoading}
-                      />
-                      <Label htmlFor="file-upload" className="cursor-pointer">
-                        <Button type="button" variant="outline" asChild>
-                          <span>Selecionar Arquivo</span>
-                        </Button>
-                      </Label>
-                    </div>
-                  </div>
-
-                  <Button
-                    onClick={handleFileValidation}
-                    className="w-full"
-                    disabled={isLoading || !selectedFile}
-                  >
-                    {isLoading ? "Validando..." : "Validar Documento"}
-                  </Button>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        )}
-
-        {/* Info Footer */}
-        <div className="rounded-lg border bg-muted/50 p-4">
-          <h3 className="mb-2 text-sm font-semibold">
-            Sobre a Validação de Documentos
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Este serviço de validação permite verificar se um documento foi
-            assinado através da nossa plataforma. Você pode digitar o hash do
-            documento exibido no PDF assinado ou fazer upload do arquivo PDF. O
-            sistema verificará a autenticidade do documento e exibirá
-            informações sobre as assinaturas.
-          </p>
-        </div>
-      </div>
-    </div>
+          ) : (
+            <form
+              className="flex flex-col gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (hash.length === 64) byHash.mutate({ hash: hash.toLowerCase() });
+              }}
+            >
+              <label htmlFor="validate-hash" className="font-medium">
+                Código de verificação
+              </label>
+              <p className="m-0 text-[13px] text-de-ink-muted">
+                Os 64 caracteres que aparecem como “Hash do Documento (SHA-256)” na página de assinaturas do PDF.
+              </p>
+              <input
+                id="validate-hash"
+                value={hash}
+                onChange={(e) => setHash(e.target.value.replace(/\s/g, ""))}
+                placeholder="ex.: 3f7a…"
+                spellCheck={false}
+                autoComplete="off"
+                className={cn(publicInputClass, "font-de-mono text-[13px]")}
+                disabled={isLoading}
+              />
+              <span className="text-xs text-de-ink-subtle tabular-nums">{hash.length}/64</span>
+              <Button type="submit" variant="primary" size="lg" className="mt-1 w-full" disabled={hash.length !== 64 || isLoading}>
+                {isLoading ? "Validando…" : "Validar"}
+              </Button>
+            </form>
+          )}
+        </PublicCard>
+      )}
+    </PublicShell>
   );
 }

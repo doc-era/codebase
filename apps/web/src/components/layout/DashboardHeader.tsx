@@ -12,14 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { NotificationDropdown } from "./NotificationDropdown";
 import { ProfileModal } from "@/components/profile/ProfileModal";
 import { DocumentSearchDialog } from "@/components/documents/search";
@@ -69,38 +62,41 @@ export function DashboardHeader() {
   }, [orgId]);
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 shadow-sm">
-      <div className="flex items-center justify-between gap-4 sm:gap-6 px-3 sm:px-4 md:px-6 py-2.5 sm:py-3">
-        <div className="flex items-center gap-3 sm:gap-4">
-          <SidebarTrigger className="[&_svg]:!size-5 transition-all duration-200 hover:bg-muted/50 rounded-md p-1" />
-          <Separator orientation="vertical" className="h-5 sm:h-6" />
-        </div>
+    <header className="sticky top-0 z-50 border-b border-de-border bg-de-surface font-de-sans">
+      <div className="flex h-14 items-center gap-3 px-3 sm:px-8">
+        <SidebarTrigger
+          aria-label="Mostrar ou ocultar menu"
+          className="size-9 rounded-de-md text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink [&_svg]:!size-5"
+        />
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Search Button */}
+        {orgId && (
+          <OrganizationPermissionGuard permission="documents.view">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="hidden h-9 w-full max-w-[440px] items-center gap-2.5 rounded-de-md border border-de-border-strong bg-de-surface px-3 text-sm text-de-ink-subtle transition-colors hover:border-de-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring sm:flex"
+            >
+              <Search className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="flex-1 truncate text-left">Buscar documentos</span>
+              <kbd className="rounded-de-xs border border-de-border px-1.5 font-de-mono text-[11px] leading-4 font-medium text-de-ink-subtle">
+                ⌘ K
+              </kbd>
+            </button>
+          </OrganizationPermissionGuard>
+        )}
+
+        <div className="ml-auto flex items-center gap-1.5">
           {orgId && (
             <OrganizationPermissionGuard permission="documents.view">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setSearchOpen(true)}
-                    className="h-9 w-9 sm:h-10 sm:w-10 transition-all duration-200 hover:bg-muted/50 hover:text-primary"
-                  >
-                    <Search className="h-4 w-4 sm:h-5 sm:w-5" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent
-                  side="bottom"
-                  className="flex items-center gap-2"
-                >
-                  <span>Buscar documentos</span>
-                  <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-                    <span className="text-xs">⌘</span>K
-                  </kbd>
-                </TooltipContent>
-              </Tooltip>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Buscar documentos"
+                onClick={() => setSearchOpen(true)}
+                className="size-9 rounded-de-md text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink sm:hidden"
+              >
+                <Search className="size-5" strokeWidth={1.75} />
+              </Button>
             </OrganizationPermissionGuard>
           )}
 
@@ -108,17 +104,13 @@ export function DashboardHeader() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 sm:h-10 sm:w-10 transition-all duration-200 hover:bg-muted/50"
+              <button
+                type="button"
+                aria-label={`Conta de ${userName}`}
+                className="grid size-9 place-items-center rounded-full bg-de-brand-soft text-[13px] font-semibold text-de-brand-ink transition-shadow hover:ring-2 hover:ring-de-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring"
               >
-                <Avatar className="h-9 w-9 sm:h-10 sm:w-10 rounded-md ring-2 ring-transparent transition-all duration-200 hover:ring-primary/20">
-                  <AvatarFallback className="rounded-md text-xs sm:text-sm font-medium">
-                    {userInitials}
-                  </AvatarFallback>
-                </Avatar>
-              </Button>
+                {userInitials}
+              </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               className="w-56 shadow-lg"

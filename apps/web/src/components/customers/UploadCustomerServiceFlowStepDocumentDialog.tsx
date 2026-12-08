@@ -22,7 +22,7 @@ import { useListDocumentVersionsQuery } from "@/hooks/api/documents/use-list-doc
 import { useUploadFileMutation } from "@/hooks/api/storage/use-upload-file.mutation";
 import { useCreateDocumentMutation } from "@/hooks/api/documents/use-create-document.mutation";
 import { DocumentUploadDropzone } from "@/components/documents/documents/DocumentUploadDropzone";
-import { DocumentTreeView } from "@/components/documents/tree/DocumentTreeView";
+import { FolderPicker } from "./FolderPicker";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
 
 interface UploadCustomerServiceFlowStepDocumentDialogProps {
@@ -56,7 +56,6 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
   const [selectedFolderId, setSelectedFolderId] = useState<
     string | undefined
   >();
-  const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
   const { data: documentsData, isLoading: isLoadingDocuments } =
     useSearchDocumentsQuery({
@@ -108,7 +107,6 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
       setDocumentNameInput("");
       setDocumentDescription("");
       setSelectedFolderId(undefined);
-      setExpandedIds([]);
     }
   }, [open]);
 
@@ -330,16 +328,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                 </Label>
                 <div className="border rounded-md p-2 max-h-[200px] overflow-y-auto">
                   {folderTreeData ? (
-                    <DocumentTreeView
-                      organizationId={organizationId}
+                    <FolderPicker
+                      nodes={folderTreeData}
                       selectedId={selectedFolderId}
-                      onSelect={(id, type) => {
-                        if (type === "folder") {
-                          setSelectedFolderId(id);
-                        }
-                      }}
-                      expandedIds={expandedIds}
-                      onExpandedChange={setExpandedIds}
+                      onSelect={setSelectedFolderId}
                     />
                   ) : (
                     <Skeleton className="h-32 w-full" />

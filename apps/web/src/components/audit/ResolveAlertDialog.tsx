@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,9 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/de";
 
 type ResolveAlertDialogProps = {
   alertId: string | null;
@@ -21,21 +20,18 @@ type ResolveAlertDialogProps = {
   onResolve: (alertId: string, notes: string) => Promise<void>;
 };
 
-export function ResolveAlertDialog({
-  alertId,
-  open,
-  onOpenChange,
-  onResolve,
-}: ResolveAlertDialogProps) {
+const MIN_NOTES = 10;
+
+export function ResolveAlertDialog({ alertId, open, onOpenChange, onResolve }: ResolveAlertDialogProps) {
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const remaining = MIN_NOTES - notes.trim().length;
 
   const handleSubmit = async () => {
-    if (!alertId || !notes.trim()) return;
-
+    if (!alertId || remaining > 0) return;
     setIsSubmitting(true);
     try {
-      await onResolve(alertId, notes);
+      await onResolve(alertId, notes.trim());
       setNotes("");
     } finally {
       setIsSubmitting(false);
@@ -44,52 +40,36 @@ export function ResolveAlertDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md font-de-sans">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CheckCircle className="h-5 w-5 text-green-600" />
-            Resolver Alerta de Segurança
-          </DialogTitle>
+          <DialogTitle className="font-de-display">Resolver alerta</DialogTitle>
           <DialogDescription>
-            Adicione notas sobre a resolução deste alerta. Isso ajudará na
-            auditoria futura.
+            Conte o que foi verificado e o que foi feito. A nota fica no registro junto com o alerta.
           </DialogDescription>
         </DialogHeader>
-
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="resolution-notes">Notas de Resolução *</Label>
-            <Textarea
-              id="resolution-notes"
-              placeholder="Descreva como o alerta foi investigado e resolvido..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={5}
-              className="resize-none"
-            />
-            <p className="text-xs text-muted-foreground">
-              Mínimo de 10 caracteres
-            </p>
-          </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="resolution-notes">Nota de resolução</Label>
+          <Textarea
+            id="resolution-notes"
+            placeholder="Ex.: Conferi com a pessoa; os downloads eram para a auditoria anual."
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={5}
+            className="resize-none"
+          />
+          <p className="m-0 text-xs text-de-ink-subtle" aria-live="polite">
+            {remaining > 0 ? `Pelo menos mais ${remaining} ${remaining === 1 ? "caractere" : "caracteres"}.` : " "}
+          </p>
         </div>
-
         <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isSubmitting}
-          >
+          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
             Cancelar
           </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={isSubmitting || notes.trim().length < 10}
-          >
-            {isSubmitting ? "Resolvendo..." : "Marcar como Resolvido"}
+          <Button variant="primary" onClick={handleSubmit} disabled={isSubmitting || remaining > 0}>
+            Marcar como resolvido
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-
