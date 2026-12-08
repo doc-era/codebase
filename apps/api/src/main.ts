@@ -7,8 +7,12 @@ import { getCorsOrigin } from './shared/cors/get-cors-origin';
 import fs from 'node:fs';
 import { HttpsOptions } from '@nestjs/common/interfaces/external/https-options.interface';
 import { Logger } from 'nestjs-pino';
+import { getJwtSecret } from './shared/auth/jwt-config';
 
 async function bootstrap() {
+  // Fail fast: never boot with a missing JWT signing secret
+  getJwtSecret();
+
   let httpsOptions: HttpsOptions;
 
   if (process.env.ENABLE_HTTPS === 'true') {
