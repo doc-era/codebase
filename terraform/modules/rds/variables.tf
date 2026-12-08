@@ -21,7 +21,7 @@ variable "security_group_id" {
 variable "engine_version" {
   description = "PostgreSQL engine version"
   type        = string
-  default     = "16.8"
+  default     = "16" # major only: AWS picks a minor it still offers
 }
 
 variable "instance_class" {

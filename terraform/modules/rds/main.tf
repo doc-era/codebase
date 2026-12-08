@@ -100,6 +100,8 @@ resource "random_password" "db_password" {
   count   = var.master_password == null ? 1 : 0
   length  = 16
   special = true
+  # RDS rejects '/', '@', '"' and spaces
+  override_special = "!#$%&*()-_=+[]{}<>:?"
 }
 
 # Store database password in AWS Secrets Manager (only if auto-generated)
