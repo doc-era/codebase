@@ -141,6 +141,10 @@ export class Signature extends Model<SignatureAttributes> {
   @Column({
     type: DataType.DATE,
     field: 'created_at',
+    allowNull: false,
+    // Mirrors the migration's DEFAULT CURRENT_TIMESTAMP (the model has
+    // timestamps: false, so Sequelize does not fill it in).
+    defaultValue: DataType.NOW,
   })
   createdAt!: Date;
 
