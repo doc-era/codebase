@@ -138,6 +138,7 @@ module "alb" {
   subnet_ids        = module.vpc.public_subnet_ids
   security_group_id = module.security_groups.alb_sg_id
   certificate_arn   = var.acm_certificate_arn
+  enable_web        = false # web runs on Vercel
   tags              = var.tags
 
   depends_on = [module.vpc, module.security_groups]
@@ -170,6 +171,8 @@ module "api_task_definition" {
     NODE_ENV     = "production"
     PORT         = "3000"
     ROUTE_PREFIX = "/api"
+
+    CORS_ALLOWED_ORIGINS = "https://hml.docera.kairala.com.br,https://codebase-*-kairala.vercel.app"
   }
 
   secrets = [
@@ -377,80 +380,6 @@ module "api_autoscaling" {
 }
 
 # ============================================================================
-# WEB APPLICATION
-# ============================================================================
-
-# Web Task Definition
-module "web_task_definition" {
-  source = "../../modules/ecs-task-definition"
-
-  project_name       = var.project_name
-  environment        = var.environment
-  family             = "${var.project_name}-${var.environment}-web"
-  task_cpu           = var.web_task_cpu
-  task_memory        = var.web_task_memory
-  container_name     = "web"
-  container_image    = "${var.web_image}:${var.image_tag}"
-  container_port     = 3000
-  execution_role_arn = module.iam_ecs.task_execution_role_arn
-  task_role_arn      = module.iam_ecs.web_task_role_arn
-  aws_region         = var.aws_region
-  log_group_name     = "/ecs/${var.project_name}-${var.environment}/web"
-  log_stream_prefix  = "web"
-  log_retention_days = var.cloudwatch_log_retention_days
-
-  environment_variables = {
-    NODE_ENV                           = "production"
-    PORT                               = "3000"
-    NEXT_PUBLIC_API_URL                = "https://hml.docera.com.br/api"
-    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = "pk_test_51SK8bIADwSWgP8EATN69SdDIREplKWLedaAHnpdQy7B3N18h8YMjs1qX14VtCjrzfeemxg5e6Gh9LE3HVINr1Z3Q004wxuzs8a"
-  }
-
-  tags = var.tags
-
-  depends_on = [module.ecs_cluster, module.iam_ecs]
-}
-
-# Web Service
-module "web_service" {
-  source = "../../modules/ecs-service"
-
-  project_name           = var.project_name
-  environment            = var.environment
-  service_name           = "${var.project_name}-${var.environment}-web"
-  cluster_id             = module.ecs_cluster.cluster_id
-  task_definition_arn    = module.web_task_definition.task_definition_arn
-  desired_count          = var.web_desired_count
-  subnet_ids             = module.vpc.private_subnet_ids
-  security_group_ids     = [module.security_groups.ecs_web_sg_id]
-  assign_public_ip       = false
-  target_group_arn       = module.alb.web_target_group_arn
-  container_name         = "web"
-  container_port         = 3000
-  enable_execute_command = var.enable_ecs_exec
-  tags                   = var.tags
-
-  depends_on = [module.web_task_definition, module.alb]
-}
-
-# Web Autoscaling
-module "web_autoscaling" {
-  source = "../../modules/ecs-autoscaling"
-
-  project_name        = var.project_name
-  environment         = var.environment
-  cluster_name        = module.ecs_cluster.cluster_name
-  service_name        = module.web_service.service_name
-  min_capacity        = var.web_autoscaling_min
-  max_capacity        = var.web_autoscaling_max
-  cpu_target_value    = 70
-  memory_target_value = 70
-  tags                = var.tags
-
-  depends_on = [module.web_service]
-}
-
-# ============================================================================
 # MIGRATIONS (Task Definition Only - No Service)
 # ============================================================================
 
@@ -545,7 +474,7 @@ module "lambda_cron_invoker" {
   environment     = var.environment
   aws_region      = var.aws_region
   aws_account_id  = data.aws_caller_identity.current.account_id
-  api_base_url    = "https://hml.docera.com.br/api"
+  api_base_url    = "https://api.hml.docera.kairala.com.br/api"
   cron_secret_arn = module.secrets.api_secret_arn
   # Cost optimization: Reduced from 30 to 15 seconds for HML environment (~$0.50/month savings)
   timeout            = 15

@@ -45,6 +45,7 @@ enable_vpc_endpoints = false
 
 # IMPORTANT: Create an ACM certificate first and replace this ARN
 # Example: arn:aws:acm:us-east-1:123456789012:certificate/12345678-1234-1234-1234-123456789012
+# TODO: replace with the certificate for api.hml.docera.kairala.com.br (docs/hml-setup.md)
 acm_certificate_arn = "arn:aws:acm:us-east-1:590184035915:certificate/74feb039-5f33-4367-84ab-fcab3b412467"
 
 # ============================================================================
@@ -52,7 +53,7 @@ acm_certificate_arn = "arn:aws:acm:us-east-1:590184035915:certificate/74feb039-5
 # ============================================================================
 
 s3_bucket_name       = "docera-hml-storage"
-cors_allowed_origins = ["https://hml.docera.com.br"]
+cors_allowed_origins = ["https://hml.docera.kairala.com.br", "https://codebase-*-kairala.vercel.app"]
 
 # ============================================================================
 # RDS DATABASE
@@ -94,7 +95,6 @@ enable_ecs_exec               = true # Set to false in production
 # IMPORTANT: Replace with your actual ECR image URLs after pushing images
 # Format: <account-id>.dkr.ecr.us-east-1.amazonaws.com/<repo-name>:<tag>
 api_image        = "590184035915.dkr.ecr.us-east-1.amazonaws.com/docera-api"
-web_image        = "590184035915.dkr.ecr.us-east-1.amazonaws.com/docera-web"
 migrations_image = "590184035915.dkr.ecr.us-east-1.amazonaws.com/docera-api-migrations"
 
 # ============================================================================
@@ -107,17 +107,6 @@ api_desired_count   = 1
 api_autoscaling_min = 1
 # Cost optimization: Reduced from 4 to 3 for HML environment (reduces cost during traffic spikes)
 api_autoscaling_max = 3
-
-# ============================================================================
-# WEB CONFIGURATION
-# ============================================================================
-
-web_task_cpu        = "256"
-web_task_memory     = "512"
-web_desired_count   = 1
-web_autoscaling_min = 1
-# Cost optimization: Reduced from 4 to 3 for HML environment (reduces cost during traffic spikes)
-web_autoscaling_max = 3
 
 # ============================================================================
 # TAGS
