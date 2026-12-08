@@ -9,6 +9,7 @@ function setup(request: Record<string, any>) {
   const filter = new AllExceptionsFilter(auditService, auditLookup);
   const response = { status: jest.fn().mockReturnThis(), json: jest.fn() };
   const host = {
+    getType: () => 'http',
     switchToHttp: () => ({
       getResponse: () => response,
       getRequest: () => ({
@@ -73,5 +74,17 @@ describe('AllExceptionsFilter: access denied is audited', () => {
     filter.catch(new ForbiddenException(), host);
     await flush();
     expect(auditService.log).not.toHaveBeenCalled();
+  });
+});
+
+describe('AllExceptionsFilter: non-HTTP contexts', () => {
+  it('rethrows the original error for RabbitMQ handlers', () => {
+    const { filter } = setup({});
+    const switchToHttp = jest.fn();
+    const host = { getType: () => 'rmq', switchToHttp } as any;
+    const error = new Error('handler failed');
+
+    expect(() => filter.catch(error, host)).toThrow(error);
+    expect(switchToHttp).not.toHaveBeenCalled();
   });
 });

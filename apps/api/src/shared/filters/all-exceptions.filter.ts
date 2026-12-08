@@ -66,6 +66,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
   }
 
   catch(exception: unknown, host: ArgumentsHost) {
+    // RabbitMQ handlers (and any other non-HTTP context) have no response to
+    // write: rethrow so the dead-letter retry logic sees the real error.
+    if (host.getType() !== 'http') throw exception;
+
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
