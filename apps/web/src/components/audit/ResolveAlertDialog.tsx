@@ -40,7 +40,7 @@ export function ResolveAlertDialog({ alertId, open, onOpenChange, onResolve }: R
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md font-de-sans">
+      <DialogContent className="sm:max-w-md font-de-sans">
         <DialogHeader>
           <DialogTitle className="font-de-display">Resolver alerta</DialogTitle>
           <DialogDescription>

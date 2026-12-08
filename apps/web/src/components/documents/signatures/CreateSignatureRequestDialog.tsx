@@ -237,11 +237,11 @@ export function CreateSignatureRequestDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSignature className="h-5 w-5" />
-            Nova Solicitação de Assinatura
+            Nova solicitação de assinatura
           </DialogTitle>
           <DialogDescription>
             Selecione a versão do documento e adicione os assinantes
@@ -256,7 +256,7 @@ export function CreateSignatureRequestDialog({
               value={watch("documentVersionId")}
               onValueChange={handleVersionChange}
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Selecione uma versão" />
               </SelectTrigger>
               <SelectContent>
@@ -386,7 +386,7 @@ export function CreateSignatureRequestDialog({
                 <MapPin className="mr-2 h-4 w-4" />
                 {allSignersPositioned
                   ? `✓ Assinaturas Posicionadas (${signers.length})`
-                  : "Posicionar Assinaturas no Documento"}
+                  : "Posicionar assinaturas no documento"}
               </Button>
               {!allSignersPositioned && (
                 <p className="text-sm text-muted-foreground">
@@ -428,7 +428,7 @@ export function CreateSignatureRequestDialog({
               {isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Criar Solicitação
+              Criar solicitação
             </Button>
           </DialogFooter>
         </form>

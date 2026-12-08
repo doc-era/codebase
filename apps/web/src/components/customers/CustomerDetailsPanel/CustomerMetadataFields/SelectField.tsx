@@ -23,7 +23,7 @@ export function SelectField({ field, value, onChange }: SelectFieldProps) {
       value={typeof value === "string" ? value : ""}
       onValueChange={onChange}
     >
-      <SelectTrigger>
+      <SelectTrigger className="w-full">
         <SelectValue placeholder={`Selecione ${field.name}`} />
       </SelectTrigger>
       <SelectContent>

@@ -54,7 +54,7 @@ export function RoleCard({ role, orgId }: RoleCardProps) {
           <DropdownMenuContent align="end" className="w-48 font-de-sans">
             <DropdownMenuItem onClick={() => setMembersOpen(true)}>
               <Users className="mr-2 size-4" />
-              Ver Membros
+              Ver membros
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />

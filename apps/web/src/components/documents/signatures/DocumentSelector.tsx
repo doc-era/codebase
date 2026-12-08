@@ -128,7 +128,7 @@ export function DocumentSelector({
     <div className="flex flex-col gap-4 font-de-sans text-sm text-de-ink">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="batch-document-search" className={labelClass}>
-          Buscar Documentos
+          Buscar documentos
         </label>
         <div className="relative">
           <Search
@@ -273,7 +273,7 @@ export function DocumentSelector({
             disabled={isAddButtonDisabled}
             className="w-full"
           >
-            Adicionar Documento
+            Adicionar documento
           </Button>
         </div>
       )}

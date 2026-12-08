@@ -72,7 +72,7 @@ function StepItem({
               {step.isRequired && <Badge dot={false}>Obrigatória</Badge>}
               {isCurrent && (
                 <Badge tone="info" dot={false}>
-                  Etapa Atual
+                  Etapa atual
                 </Badge>
               )}
             </div>

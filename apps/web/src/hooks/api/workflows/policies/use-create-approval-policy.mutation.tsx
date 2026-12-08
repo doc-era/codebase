@@ -29,11 +29,11 @@ export const useCreateApprovalPolicyMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "approval-policies"],
       });
-      toast.success("Política de aprovação criada com sucesso");
+      toast.success("Fluxo de aprovação criado com sucesso");
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao criar política de aprovação"
+        error.response?.data?.message || "Erro ao criar fluxo de aprovação"
       );
     },
   });

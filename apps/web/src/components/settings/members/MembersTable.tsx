@@ -242,7 +242,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
                     className="h-auto p-0 hover:bg-transparent font-semibold"
                     onClick={() => handleSort("joinedAt")}
                   >
-                    Data de Entrada
+                    Data de entrada
                     {getSortIcon("joinedAt")}
                   </Button>
                 </TableHead>
@@ -319,13 +319,13 @@ export function MembersTable({ orgId }: MembersTableProps) {
                               onClick={() => handleManagePermissions(member)}
                             >
                               <Shield className="mr-2 h-4 w-4" />
-                              Gerenciar Permissões
+                              Gerenciar permissões
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => handleManageRoles(member)}
                             >
                               <UserCog className="mr-2 h-4 w-4" />
-                              Gerenciar Cargos
+                              Gerenciar cargos
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -387,13 +387,13 @@ export function MembersTable({ orgId }: MembersTableProps) {
                           onClick={() => handleManagePermissions(member)}
                         >
                           <Shield className="mr-2 h-4 w-4" />
-                          Gerenciar Permissões
+                          Gerenciar permissões
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => handleManageRoles(member)}
                         >
                           <UserCog className="mr-2 h-4 w-4" />
-                          Gerenciar Cargos
+                          Gerenciar cargos
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

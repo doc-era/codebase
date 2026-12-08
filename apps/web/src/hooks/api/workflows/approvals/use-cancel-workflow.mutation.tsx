@@ -31,7 +31,7 @@ export const useCancelWorkflowMutation = () => {
       queryClient.invalidateQueries({
         queryKey: ["organizations", orgId, "documents"],
       });
-      toast.success("Workflow cancelado com sucesso");
+      toast.success("Fluxo de aprovação cancelado com sucesso");
     },
     onError: (error) => {
       toast.error(error.message || "Erro ao cancelar workflow");

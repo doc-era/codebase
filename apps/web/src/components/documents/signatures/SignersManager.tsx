@@ -319,7 +319,7 @@ export function SignersManager({
             disabled={availableMembers.length === 0}
           >
             <Plus className="h-4 w-4 mr-2" />
-            Adicionar Membro
+            Adicionar membro
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[400px] p-0">
@@ -362,7 +362,7 @@ export function SignersManager({
         onClick={handleOpenExternalDialog}
       >
         <UserPlus className="h-4 w-4 mr-2" />
-        Adicionar Usuário Externo
+        Adicionar usuário externo
       </Button>
 
       {flowType === SignatureFlowType.SEQUENTIAL && signers.length > 0 && (
@@ -377,16 +377,16 @@ export function SignersManager({
         <Dialog open={!!selectedMemberForLabel} onOpenChange={(open) => !open && cancelInternalSigner()}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Adicionar Label</DialogTitle>
+              <DialogTitle>Adicionar papel</DialogTitle>
               <DialogDescription>
-                Adicione um label para identificar o papel de{" "}
+                Informe o papel de{" "}
                 {selectedMemberForLabel.user.firstName}{" "}
                 {selectedMemberForLabel.user.lastName} neste documento
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="internal-label">Label (opcional)</Label>
+                <Label htmlFor="internal-label">Papel (opcional)</Label>
                 <Input
                   id="internal-label"
                   placeholder="Ex: Proprietário, Inquilino..."
@@ -425,7 +425,7 @@ export function SignersManager({
       <Dialog open={externalDialogOpen} onOpenChange={setExternalDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Adicionar Usuário Externo</DialogTitle>
+            <DialogTitle>Adicionar usuário externo</DialogTitle>
             <DialogDescription>
               Adicione um assinante que não é membro da organização
             </DialogDescription>
@@ -443,7 +443,7 @@ export function SignersManager({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="external-email">Email</Label>
+                <Label htmlFor="external-email">E-mail</Label>
                 <Input
                   id="external-email"
                   type="email"
@@ -460,7 +460,7 @@ export function SignersManager({
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="external-label">Label (opcional)</Label>
+                <Label htmlFor="external-label">Papel (opcional)</Label>
                 <Input
                   id="external-label"
                   placeholder="Ex: Proprietário, Inquilino..."

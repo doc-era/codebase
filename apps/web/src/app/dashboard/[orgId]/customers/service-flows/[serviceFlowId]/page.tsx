@@ -241,17 +241,20 @@ export default function ServiceFlowDetailPage({ params }: Props) {
         serviceFlow &&
         (steps.length === 0 ? (
           <Panel>
-            <div className="flex flex-col items-center gap-3 pb-10">
-              <PanelEmpty icon={<Workflow strokeWidth={1.75} />} title="Nenhuma etapa ainda">
-                Adicione a primeira etapa deste serviço.
-              </PanelEmpty>
-              {canUpdate && (
-                <Button size="sm" onClick={() => setIsCreateStepDialogOpen(true)}>
-                  <Plus strokeWidth={1.75} aria-hidden="true" />
-                  Adicionar a primeira
-                </Button>
-              )}
-            </div>
+            <PanelEmpty
+              icon={<Workflow strokeWidth={1.75} />}
+              title="Nenhuma etapa ainda"
+              action={
+                canUpdate && (
+                  <Button size="sm" onClick={() => setIsCreateStepDialogOpen(true)}>
+                    <Plus strokeWidth={1.75} aria-hidden="true" />
+                    Adicionar a primeira
+                  </Button>
+                )
+              }
+            >
+              Adicione a primeira etapa deste serviço.
+            </PanelEmpty>
           </Panel>
         ) : (
           <ServiceFlowVisualEditor organizationId={orgId} serviceFlowId={serviceFlowId} initialSteps={steps} />

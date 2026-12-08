@@ -94,9 +94,9 @@ export function FolderUploadProgressDialog({
         <DialogHeader>
           <DialogTitle>
             {isUploading
-              ? "Upload em Andamento"
+              ? "Envio em andamento"
               : result
-                ? "Upload Concluído"
+                ? "Envio concluído"
                 : "Preparando Upload"}
           </DialogTitle>
           <DialogDescription>

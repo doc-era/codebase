@@ -69,13 +69,13 @@ export function CreateRoleDialog({
         {trigger || (
           <Button className="w-full @[600px]:w-auto">
             <Plus className="mr-2 h-4 w-4" />
-            Novo Cargo
+            Novo cargo
           </Button>
         )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Criar Cargo</DialogTitle>
+          <DialogTitle>Criar cargo</DialogTitle>
           <DialogDescription>
             Crie um novo cargo personalizado para organizar sua equipe
           </DialogDescription>
@@ -124,7 +124,7 @@ export function CreateRoleDialog({
                 Cancelar
               </Button>
               <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Criando..." : "Criar Cargo"}
+                {createMutation.isPending ? "Criando..." : "Criar cargo"}
               </Button>
             </DialogFooter>
           </form>

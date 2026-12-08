@@ -35,7 +35,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 
 const signDocumentSchema = z
   .object({
-    email: z.string().email("Email inválido"),
+    email: z.string().email("E-mail inválido"),
     password: z.string().min(1, "Senha é obrigatória"),
     authenticationMethod: z.enum(["email_password", "certificate"]),
     certificateId: z.string().optional(),
@@ -149,7 +149,7 @@ export function SignDocumentDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSignature className="h-5 w-5" />
-            Assinar Documento
+            Assinar documento
           </DialogTitle>
           <DialogDescription>
             Para assinar &quot;{documentName}&quot;, confirme seus dados de
@@ -182,7 +182,7 @@ export function SignDocumentDialog({
                         className="flex items-center gap-2 cursor-pointer"
                       >
                         <Shield className="h-4 w-4" />
-                        Assinatura Eletrônica
+                        Assinatura eletrônica
                       </Label>
                       <p className="text-sm text-muted-foreground mt-1">
                         Assinatura com email e senha da sua conta
@@ -251,7 +251,7 @@ export function SignDocumentDialog({
                       onValueChange={field.onChange}
                       disabled={signMutation.isPending}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Selecione um certificado" />
                       </SelectTrigger>
                       <SelectContent>
@@ -292,7 +292,7 @@ export function SignDocumentDialog({
 
           {/* Email Field (read-only) */}
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">E-mail</Label>
             <Input
               id="email"
               type="email"
@@ -355,7 +355,7 @@ export function SignDocumentDialog({
               {signMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Assinar Documento
+              Assinar documento
             </Button>
           </DialogFooter>
         </form>

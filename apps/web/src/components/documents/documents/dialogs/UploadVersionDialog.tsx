@@ -85,7 +85,7 @@ export function UploadVersionDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5" />
-            Nova Versão
+            Nova versão
           </DialogTitle>
           <DialogDescription>
             Faça upload de uma nova versão para o documento &quot;{documentName}
@@ -145,7 +145,7 @@ export function UploadVersionDialog({
                     : "Criando versão..."}
                 </>
               ) : (
-                "Criar Versão"
+                "Criar versão"
               )}
             </Button>
           </DialogFooter>

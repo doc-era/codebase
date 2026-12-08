@@ -218,7 +218,7 @@ export function EditDocumentDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileEdit className="h-5 w-5" />
-            Editar Documento
+            Editar documento
           </DialogTitle>
           <DialogDescription>
             Atualize as informações do documento.
@@ -350,7 +350,7 @@ export function EditDocumentDialog({
                   Salvando...
                 </>
               ) : (
-                "Salvar Alterações"
+                "Salvar alterações"
               )}
             </Button>
           </DialogFooter>

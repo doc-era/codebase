@@ -128,7 +128,7 @@ export function AdminProfileModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={`${dialogClass} sm:max-w-[500px]`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Meu Perfil</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>Meu perfil</DialogTitle>
           <DialogDescription>
             Gerencie suas informações pessoais e segurança da conta
           </DialogDescription>
@@ -211,7 +211,7 @@ export function AdminProfileModal({
                     {updateProfileMutation.isPending && (
                       <Loader2 className="animate-spin" aria-hidden="true" />
                     )}
-                    Salvar Alterações
+                    Salvar alterações
                   </Button>
                 </div>
               </form>
@@ -296,7 +296,7 @@ export function AdminProfileModal({
                   {changePasswordMutation.isPending && (
                     <Loader2 className="animate-spin" aria-hidden="true" />
                   )}
-                  Alterar Senha
+                  Alterar senha
                 </Button>
               </div>
             </form>

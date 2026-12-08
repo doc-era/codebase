@@ -296,7 +296,7 @@ export function PolicyStepsForm({
         className="w-full"
       >
         <Plus className="mr-2 h-4 w-4" />
-        Adicionar Etapa
+        Adicionar etapa
       </Button>
     </div>
   );

@@ -189,10 +189,13 @@ export function PanelEmpty({
   icon,
   title,
   children,
+  action,
 }: {
   icon: ReactNode;
   title: string;
   children?: ReactNode;
+  /** Optional call to action (usually a small button) shown under the text. */
+  action?: ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
@@ -201,6 +204,7 @@ export function PanelEmpty({
       </span>
       <p className="m-0 font-de-display text-[15px] leading-[22px] font-semibold text-de-ink">{title}</p>
       {children && <p className="m-0 max-w-[38ch] text-[13px] leading-[18px] text-de-ink-muted">{children}</p>}
+      {action && <div className="mt-2 empty:hidden">{action}</div>}
     </div>
   );
 }

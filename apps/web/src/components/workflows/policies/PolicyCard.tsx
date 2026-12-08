@@ -32,7 +32,7 @@ export function PolicyCard({ policy, orgId }: PolicyCardProps) {
       case ApprovalPolicyTriggerType.MANUAL:
         return "Manual";
       case ApprovalPolicyTriggerType.AUTO_ON_UPLOAD:
-        return "Automático no Upload";
+        return "Automático no envio";
       default:
         return type;
     }
@@ -71,7 +71,7 @@ export function PolicyCard({ policy, orgId }: PolicyCardProps) {
           <DropdownMenuContent align="end" className="w-48 font-de-sans">
             <DropdownMenuItem onClick={() => setViewOpen(true)}>
               <Eye className="mr-2 size-4" />
-              Ver Detalhes
+              Ver detalhes
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />

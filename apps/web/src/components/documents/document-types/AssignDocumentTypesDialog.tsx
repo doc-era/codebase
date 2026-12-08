@@ -91,10 +91,10 @@ export function AssignDocumentTypesDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md max-h-[80vh] overflow-y-auto">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Gerenciar Tipos de Documento</DialogTitle>
+            <DialogTitle>Gerenciar tipos de documento</DialogTitle>
             <DialogDescription>
               Selecione os tipos de documento para{" "}
               <strong>{documentName}</strong>.

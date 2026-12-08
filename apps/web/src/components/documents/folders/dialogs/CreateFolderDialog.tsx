@@ -150,11 +150,11 @@ export function CreateFolderDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={handleClose}>
-        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FolderPlus className="h-5 w-5" />
-              Nova Pasta
+              Nova pasta
             </DialogTitle>
             <DialogDescription>
               Crie uma nova pasta ou faça upload de uma pasta completa
@@ -168,11 +168,11 @@ export function CreateFolderDialog({
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="create" className="flex items-center gap-2">
                 <FolderPlus className="h-4 w-4" />
-                Criar Pasta
+                Criar pasta
               </TabsTrigger>
               <TabsTrigger value="upload" className="flex items-center gap-2">
                 <Upload className="h-4 w-4" />
-                Upload de Pasta
+                Enviar pasta
               </TabsTrigger>
             </TabsList>
 
@@ -288,7 +288,7 @@ export function CreateFolderDialog({
                         Criando...
                       </>
                     ) : (
-                      "Criar Pasta"
+                      "Criar pasta"
                     )}
                   </Button>
                 </DialogFooter>
@@ -379,7 +379,7 @@ export function CreateFolderDialog({
                     ) : (
                       <>
                         <Upload className="mr-2 h-4 w-4" />
-                        Iniciar Upload
+                        Iniciar envio
                       </>
                     )}
                   </Button>

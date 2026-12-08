@@ -164,7 +164,7 @@ export function AddDepartmentMembersDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5" />
-            Adicionar Membros ao Departamento
+            Adicionar membros ao departamento
           </DialogTitle>
           <DialogDescription>
             Selecione os membros que deseja adicionar a este departamento

@@ -116,17 +116,20 @@ export function DepartmentsList({ organizationId }: { organizationId: string }) 
               Nenhum departamento tem “{debouncedSearch}” no nome.
             </PanelEmpty>
           ) : (
-            <div className="flex flex-col items-center gap-3 pb-10">
-              <PanelEmpty icon={<Building2 strokeWidth={1.75} />} title="Nenhum departamento ainda">
-                Crie departamentos como Financeiro ou RH para restringir documentos a quem precisa vê-los.
-              </PanelEmpty>
-              <OrganizationPermissionGuard permission="departments.manage">
-                <Button variant="secondary" size="sm" onClick={() => setCreateOpen(true)}>
-                  <Plus strokeWidth={1.75} aria-hidden="true" />
-                  Criar o primeiro
-                </Button>
-              </OrganizationPermissionGuard>
-            </div>
+            <PanelEmpty
+              icon={<Building2 strokeWidth={1.75} />}
+              title="Nenhum departamento ainda"
+              action={
+                <OrganizationPermissionGuard permission="departments.manage">
+                  <Button variant="secondary" size="sm" onClick={() => setCreateOpen(true)}>
+                    <Plus strokeWidth={1.75} aria-hidden="true" />
+                    Criar o primeiro
+                  </Button>
+                </OrganizationPermissionGuard>
+              }
+            >
+              Crie departamentos como Financeiro ou RH para restringir documentos a quem precisa vê-los.
+            </PanelEmpty>
           )
         ) : (
           <ul className="m-0 list-none p-0">

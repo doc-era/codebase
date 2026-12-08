@@ -210,15 +210,18 @@ export default function AdminsListPage() {
               Tente ajustar os filtros.
             </PanelEmpty>
           ) : (
-            <div className="flex flex-col items-center gap-3 pb-10">
-              <PanelEmpty icon={<Shield strokeWidth={1.75} />} title="Nenhum administrador cadastrado" />
-              {canCreateAdmins && (
-                <Button size="sm" onClick={() => router.push("/admin/dashboard/admins/new")}>
-                  <Plus strokeWidth={1.75} aria-hidden="true" />
-                  Criar primeiro administrador
-                </Button>
-              )}
-            </div>
+            <PanelEmpty
+              icon={<Shield strokeWidth={1.75} />}
+              title="Nenhum administrador cadastrado"
+              action={
+                canCreateAdmins && (
+                  <Button size="sm" onClick={() => router.push("/admin/dashboard/admins/new")}>
+                    <Plus strokeWidth={1.75} aria-hidden="true" />
+                    Criar primeiro administrador
+                  </Button>
+                )
+              }
+            />
           )
         ) : (
           <div className="overflow-x-auto">

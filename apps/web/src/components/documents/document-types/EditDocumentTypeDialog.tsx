@@ -53,7 +53,7 @@ export function EditDocumentTypeDialog({
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Editar Tipo de Documento</DialogTitle>
+            <DialogTitle>Editar tipo de documento</DialogTitle>
             <DialogDescription>
               Atualize o nome do tipo de documento.
             </DialogDescription>

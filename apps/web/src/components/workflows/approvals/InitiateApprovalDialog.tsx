@@ -149,9 +149,9 @@ export function InitiateApprovalDialog({
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className={`${dialogClass} max-w-2xl max-h-[90vh] overflow-y-auto`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Iniciar Workflow de Aprovação</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>Iniciar fluxo de aprovação</DialogTitle>
           <DialogDescription>
-            Selecione uma política de aprovação para iniciar o processo de
+            Selecione um fluxo de aprovação para iniciar o processo de
             aprovação do documento <strong>{documentName}</strong>.
           </DialogDescription>
         </DialogHeader>
@@ -209,13 +209,13 @@ export function InitiateApprovalDialog({
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="policy" className={labelClass}>Política de Aprovação</label>
+            <label htmlFor="policy" className={labelClass}>Fluxo de aprovação</label>
             <Select
               value={selectedPolicyId}
               onValueChange={setSelectedPolicyId}
             >
               <SelectTrigger id="policy" className={inputClass}>
-                <SelectValue placeholder="Selecione uma política" />
+                <SelectValue placeholder="Selecione um fluxo" />
               </SelectTrigger>
               <SelectContent>
                 {loadingPolicies ? (
@@ -224,11 +224,11 @@ export function InitiateApprovalDialog({
                   </SelectItem>
                 ) : policiesFailed && policies.length === 0 ? (
                   <SelectItem value="error" disabled>
-                    Erro ao carregar as políticas
+                    Erro ao carregar os fluxos
                   </SelectItem>
                 ) : policies.length === 0 ? (
                   <SelectItem value="empty" disabled>
-                    Nenhuma política ativa encontrada
+                    Nenhum fluxo ativo encontrado
                   </SelectItem>
                 ) : (
                   policies.map((policy) => (
@@ -241,7 +241,7 @@ export function InitiateApprovalDialog({
             </Select>
             {policiesFailed && (
               <InlineError onRetry={retryPolicies} retrying={isRetryingPolicies}>
-                Não foi possível carregar as políticas de aprovação.
+                Não foi possível carregar os fluxos de aprovação.
               </InlineError>
             )}
           </div>
@@ -266,7 +266,7 @@ export function InitiateApprovalDialog({
               initiateMutation.isPending
             }
           >
-            {initiateMutation.isPending ? "Iniciando..." : "Iniciar Workflow"}
+            {initiateMutation.isPending ? "Iniciando..." : "Iniciar fluxo"}
           </Button>
         </DialogFooter>
       </DialogContent>

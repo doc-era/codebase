@@ -139,7 +139,7 @@ export function PermissionSetInfoTab({
                 Cancelar
               </Button>
               <Button variant="primary" type="submit" disabled={isUpdating}>
-                {isUpdating ? "Salvando..." : "Salvar Alterações"}
+                {isUpdating ? "Salvando..." : "Salvar alterações"}
               </Button>
             </div>
           </form>

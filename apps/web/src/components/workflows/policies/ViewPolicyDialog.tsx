@@ -48,7 +48,7 @@ export function ViewPolicyDialog({
       case ApprovalPolicyTriggerType.MANUAL:
         return "Manual";
       case ApprovalPolicyTriggerType.AUTO_ON_UPLOAD:
-        return "Automático no Upload";
+        return "Automático no envio";
       default:
         return type;
     }
@@ -71,7 +71,7 @@ export function ViewPolicyDialog({
           <DialogHeader>
             <DialogTitle>{policy.name}</DialogTitle>
             <DialogDescription>
-              Detalhes da política de aprovação
+              Detalhes do fluxo de aprovação
             </DialogDescription>
           </DialogHeader>
 
@@ -81,7 +81,7 @@ export function ViewPolicyDialog({
             </div>
           ) : isError && !data ? (
             <PanelError
-              title="Não foi possível carregar a política"
+              title="Não foi possível carregar o fluxo"
               onRetry={refetch}
               retrying={isRefetching}
               className="py-6"
@@ -124,7 +124,7 @@ export function ViewPolicyDialog({
 
                 <div>
                   <h4 className="text-sm font-medium mb-2">
-                    Tipos de Documento
+                    Tipos de documento
                   </h4>
                   {data.documentTypes && data.documentTypes.length > 0 ? (
                     <div className="flex flex-wrap gap-2">

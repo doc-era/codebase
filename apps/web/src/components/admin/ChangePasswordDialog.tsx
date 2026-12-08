@@ -93,7 +93,7 @@ export function ChangePasswordDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Alterar Senha</DialogTitle>
+          <DialogTitle>Alterar senha</DialogTitle>
           <DialogDescription>
             {adminName
               ? `Altere a senha do administrador ${adminName}`
@@ -183,7 +183,7 @@ export function ChangePasswordDialog({
               <Button type="submit" disabled={changePasswordMutation.isPending}>
                 {changePasswordMutation.isPending
                   ? "Alterando..."
-                  : "Alterar Senha"}
+                  : "Alterar senha"}
               </Button>
             </DialogFooter>
           </form>

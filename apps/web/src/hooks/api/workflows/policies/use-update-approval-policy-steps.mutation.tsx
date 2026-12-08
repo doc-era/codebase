@@ -36,11 +36,11 @@ export const useUpdateApprovalPolicyStepsMutation = ({
           policyId,
         ],
       });
-      toast.success("Etapas da política atualizadas com sucesso");
+      toast.success("Etapas do fluxo atualizadas com sucesso");
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao atualizar etapas da política"
+        error.response?.data?.message || "Erro ao atualizar etapas do fluxo"
       );
     },
   });

@@ -24,13 +24,13 @@ export const useValidatePolicyMutation = ({
     },
     onSuccess: (data) => {
       if (data.isValid) {
-        toast.success("Política validada com sucesso");
+        toast.success("Fluxo validado com sucesso");
       } else {
-        toast.warning(`Política validada com ${data.warnings.length} avisos`);
+        toast.warning(`Fluxo validado com ${data.warnings.length} ${data.warnings.length === 1 ? "aviso" : "avisos"}`);
       }
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(error.response?.data?.message || "Erro ao validar política");
+      toast.error(error.response?.data?.message || "Erro ao validar fluxo");
     },
   });
 };

@@ -176,7 +176,7 @@ export function BiometricVerificationModal({
           <XCircle className="h-16 w-16 text-de-danger" />
           <h3 className="text-lg font-semibold text-de-danger">
             {statusQuery.data?.status === "expired"
-              ? "QR Code Expirado"
+              ? "QR code expirado"
               : "Verificação Falhou"}
           </h3>
           <p className="text-center text-sm text-muted-foreground">
@@ -185,7 +185,7 @@ export function BiometricVerificationModal({
               : "Não foi possível confirmar sua identidade. Tente novamente."}
           </p>
           <Button onClick={handleTryAgain} className="mt-4">
-            Tentar Novamente
+            Tentar novamente
           </Button>
         </div>
       );

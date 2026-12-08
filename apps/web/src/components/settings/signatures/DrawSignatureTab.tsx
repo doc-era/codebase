@@ -63,7 +63,7 @@ export function DrawSignatureTab({
             Criando...
           </>
         ) : (
-          "Criar Assinatura"
+          "Criar assinatura"
         )}
       </Button>
     </TabsContent>

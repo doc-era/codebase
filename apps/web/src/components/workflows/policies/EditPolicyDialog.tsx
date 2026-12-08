@@ -214,9 +214,9 @@ export function EditPolicyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Editar Política de Aprovação</DialogTitle>
+          <DialogTitle>Editar fluxo de aprovação</DialogTitle>
           <DialogDescription>
-            Atualize as informações básicas e as etapas da política.
+            Atualize as informações básicas e as etapas do fluxo.
           </DialogDescription>
         </DialogHeader>
 
@@ -239,10 +239,10 @@ export function EditPolicyDialog({
                     <FormItem className="flex items-center justify-between rounded-lg border p-4">
                       <div className="space-y-0.5">
                         <FormLabel className="text-base">
-                          Status da Política
+                          Status do fluxo
                         </FormLabel>
                         <FormDescription>
-                          Política {field.value ? "ativa" : "inativa"}
+                          Fluxo {field.value ? "ativo" : "inativo"}
                         </FormDescription>
                       </div>
                       <FormControl>
@@ -260,7 +260,7 @@ export function EditPolicyDialog({
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nome da Política</FormLabel>
+                      <FormLabel>Nome do fluxo</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="Ex: Aprovação de Contratos"
@@ -280,7 +280,7 @@ export function EditPolicyDialog({
                       <FormLabel>Descrição (Opcional)</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Descreva o objetivo desta política"
+                          placeholder="Descreva o objetivo deste fluxo"
                           {...field}
                         />
                       </FormControl>
@@ -301,7 +301,7 @@ export function EditPolicyDialog({
                         value={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger className="w-full">
                             <SelectValue placeholder="Selecione o tipo de gatilho" />
                           </SelectTrigger>
                         </FormControl>
@@ -312,12 +312,12 @@ export function EditPolicyDialog({
                           <SelectItem
                             value={ApprovalPolicyTriggerType.AUTO_ON_UPLOAD}
                           >
-                            Automático no Upload
+                            Automático no envio
                           </SelectItem>
                         </SelectContent>
                       </Select>
                       <FormDescription>
-                        Define quando a política será acionada
+                        Define quando o fluxo será acionado
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -329,7 +329,7 @@ export function EditPolicyDialog({
                   name="documentTypeIds"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tipos de Documento (Opcional)</FormLabel>
+                      <FormLabel>Tipos de documento (Opcional)</FormLabel>
                       <Popover
                         open={documentTypesOpen}
                         onOpenChange={setDocumentTypesOpen}
@@ -418,7 +418,7 @@ export function EditPolicyDialog({
                         </InlineError>
                       )}
                       <FormDescription>
-                        Limite a política a tipos específicos de documentos
+                        Limite o fluxo a tipos específicos de documentos
                       </FormDescription>
                       <FormMessage />
                     </FormItem>

@@ -141,7 +141,7 @@ export function ApprovalWorkflowCard({
       <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancelar Workflow</AlertDialogTitle>
+            <AlertDialogTitle>Cancelar fluxo de aprovação</AlertDialogTitle>
             <AlertDialogDescription>
               Tem certeza que deseja cancelar este workflow de aprovação? Esta
               ação não pode ser desfeita.
@@ -150,7 +150,7 @@ export function ApprovalWorkflowCard({
           <AlertDialogFooter>
             <AlertDialogCancel>Voltar</AlertDialogCancel>
             <AlertDialogAction onClick={handleCancel}>
-              Cancelar Workflow
+              Cancelar fluxo de aprovação
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -209,7 +209,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${dialogClass} sm:max-w-[600px] max-h-[90vh] flex flex-col gap-0 p-0`}>
         <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
-          <DialogTitle className={dialogTitleClass}>Vincular Documento: {documentName}
+          <DialogTitle className={dialogTitleClass}>Vincular documento: {documentName}
           </DialogTitle>
           <DialogDescription>
             Vincule um documento existente ou faça upload de um novo documento

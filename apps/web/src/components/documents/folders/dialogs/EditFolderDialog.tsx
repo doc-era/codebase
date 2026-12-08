@@ -118,7 +118,7 @@ export function EditFolderDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FolderEdit className="h-5 w-5" />
-            Editar Pasta
+            Editar pasta
           </DialogTitle>
           <DialogDescription>
             Atualize as informações da pasta.
@@ -233,7 +233,7 @@ export function EditFolderDialog({
                   Salvando...
                 </>
               ) : (
-                "Salvar Alterações"
+                "Salvar alterações"
               )}
             </Button>
           </DialogFooter>

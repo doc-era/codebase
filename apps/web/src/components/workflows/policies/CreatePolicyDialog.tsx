@@ -206,18 +206,18 @@ export function CreatePolicyDialog({
         {trigger || (
           <Button className="w-full @[600px]:w-auto">
             <Plus className="mr-2 h-4 w-4" />
-            Nova Política
+            Novo fluxo
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            Criar Política de Aprovação - Etapa {currentStep} de 2
+            Criar fluxo de aprovação · Etapa {currentStep} de 2
           </DialogTitle>
           <DialogDescription>
             {currentStep === 1
-              ? "Configure as informações básicas da política"
+              ? "Configure as informações básicas do fluxo"
               : "Defina as etapas de aprovação"}
           </DialogDescription>
         </DialogHeader>
@@ -231,7 +231,7 @@ export function CreatePolicyDialog({
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nome da Política</FormLabel>
+                      <FormLabel>Nome do fluxo</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="Ex: Aprovação de Contratos"
@@ -251,7 +251,7 @@ export function CreatePolicyDialog({
                       <FormLabel>Descrição (Opcional)</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Descreva o objetivo desta política"
+                          placeholder="Descreva o objetivo deste fluxo"
                           {...field}
                         />
                       </FormControl>
@@ -271,7 +271,7 @@ export function CreatePolicyDialog({
                         defaultValue={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger className="w-full">
                             <SelectValue placeholder="Selecione o tipo de gatilho" />
                           </SelectTrigger>
                         </FormControl>
@@ -282,12 +282,12 @@ export function CreatePolicyDialog({
                           <SelectItem
                             value={ApprovalPolicyTriggerType.AUTO_ON_UPLOAD}
                           >
-                            Automático no Upload
+                            Automático no envio
                           </SelectItem>
                         </SelectContent>
                       </Select>
                       <FormDescription>
-                        Define quando a política será acionada
+                        Define quando o fluxo será acionado
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -299,7 +299,7 @@ export function CreatePolicyDialog({
                   name="documentTypeIds"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tipos de Documento (Opcional)</FormLabel>
+                      <FormLabel>Tipos de documento (Opcional)</FormLabel>
                       <Popover
                         open={documentTypesOpen}
                         onOpenChange={setDocumentTypesOpen}
@@ -388,7 +388,7 @@ export function CreatePolicyDialog({
                         </InlineError>
                       )}
                       <FormDescription>
-                        Limite a política a tipos específicos de documentos
+                        Limite o fluxo a tipos específicos de documentos
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -418,7 +418,7 @@ export function CreatePolicyDialog({
                 </Button>
               ) : (
                 <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? "Criando..." : "Criar Política"}
+                  {createMutation.isPending ? "Criando..." : "Criar fluxo"}
                 </Button>
               )}
             </DialogFooter>
