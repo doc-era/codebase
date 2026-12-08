@@ -46,13 +46,13 @@ terraform/
    - HTTPS obrigatório (redirect HTTP → HTTPS)
    - Path-based routing:
      - `/api/*` → API Target Group
-     - `/*` → Web Target Group (default)
+     - `/*` → Web Target Group (default; legado: o web roda na Vercel, não no ECS)
 
 3. **Compute (ECS Fargate)**
    - ECS Cluster gerenciado
    - 2 Services:
      - **API**: Node.js/NestJS (porta 3000)
-     - **Web**: Next.js (porta 3000)
+     - **Web**: Next.js (porta 3000) — legado: o web de produção/hml é publicado na Vercel
    - 1 Task Definition (sem service):
      - **Migrations**: Para rodar migrations manualmente
    - Autoscaling baseado em CPU/Memory (70%)
