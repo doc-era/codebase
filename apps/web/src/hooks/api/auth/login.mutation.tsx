@@ -16,7 +16,6 @@ type LoginResponse = {
     isActive: boolean;
     lastLoginAt: string | null;
   };
-  accessToken: string;
   organizations: Array<{
     id: string;
     name: string;
@@ -38,8 +37,8 @@ export const useLoginMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      // Store the session and drop any data cached for a previous user
-      startSession(data.accessToken, data.user);
+      // The API set the session cookie; store the user and drop any data cached for a previous user
+      startSession(data.user);
       // Organizations will be handled in the component
     },
   });

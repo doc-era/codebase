@@ -16,7 +16,6 @@ type LoginResponse = {
     isActive: boolean;
     lastLoginAt: string | null;
   };
-  accessToken: string;
 };
 
 export const useAdminLoginMutation = () => {
@@ -28,8 +27,8 @@ export const useAdminLoginMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      // Admin session is stored separately from the user session
-      startAdminSession(data.accessToken, data.admin);
+      // The API set the admin session cookie (separate from the user one)
+      startAdminSession(data.admin);
       // Redirect to admin dashboard
       window.location.href = "/admin/dashboard";
     },

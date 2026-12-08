@@ -181,6 +181,10 @@ module "api_task_definition" {
     ROUTE_PREFIX = "/api"
 
     CORS_ALLOWED_ORIGINS = "https://hml.docera.kairala.com.br,https://codebase-*-kairala.vercel.app"
+
+    # Session/CSRF cookies are shared by the web (hml.) and API (api.hml.) hosts.
+    # Vercel preview URLs (*.vercel.app) are outside it and cannot sign in.
+    COOKIE_DOMAIN = "hml.docera.kairala.com.br"
   }
 
   secrets = [

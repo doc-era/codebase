@@ -1,6 +1,7 @@
 import { createApiClient } from "@/lib/api-client";
 
-// Unauthenticated calls (login, sign-up, external signing links...).
+// Calls that don't need a session (login, sign-up, external signing links...).
+// Credentials are still sent so login can set the session cookie.
 const publicApiClient = createApiClient();
 
 export const usePublicAxios = () => publicApiClient;

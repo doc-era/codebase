@@ -9,9 +9,22 @@ const allows = (origin: string) =>
   );
 
 describe('getCorsOrigin', () => {
-  it('allows any origin when unset in development and test', () => {
-    expect(getCorsOrigin(undefined, { nodeEnv: 'development' })).toBe('*');
-    expect(getCorsOrigin('  ', { nodeEnv: 'test' })).toBe('*');
+  it('allows the local web app (never *) when unset in development and test', () => {
+    const local = ['http://localhost:3000', 'https://localhost:3000'];
+    expect(getCorsOrigin(undefined, { nodeEnv: 'development' })).toEqual(local);
+    expect(getCorsOrigin('  ', { nodeEnv: 'test' })).toEqual(local);
+    expect(
+      getCorsOrigin(undefined, {
+        nodeEnv: 'development',
+        frontendUrl: 'http://localhost:3000/',
+      }),
+    ).toEqual(local);
+    expect(
+      getCorsOrigin(undefined, {
+        nodeEnv: 'development',
+        frontendUrl: 'http://127.0.0.1:3000',
+      }),
+    ).toEqual(['http://127.0.0.1:3000', ...local]);
   });
 
   it('falls back to FRONTEND_URL when unset outside development', () => {

@@ -10,6 +10,8 @@ export const ADMIN_TOKEN_AUDIENCE = 'admin';
 
 export const JWT_ALGORITHM: jwt.Algorithm = 'HS256';
 export const ACCESS_TOKEN_TTL = '24h';
+/** Same lifetime as ACCESS_TOKEN_TTL, for the session cookie's Max-Age. */
+export const ACCESS_TOKEN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** Only used when NODE_ENV=test and no key is configured. */
 const TEST_ONLY_SECRET = 'test-only-jwt-secret';

@@ -19,8 +19,11 @@ const toOrigin = (url: string | undefined): string | null => {
   }
 };
 
-/** Environments where an unset allow-list still means "any origin". */
-const OPEN_BY_DEFAULT_ENVS = ['development', 'test'];
+/** Environments where an unset allow-list falls back to the local web app. */
+const LOCAL_DEFAULT_ENVS = ['development', 'test'];
+
+/** The web app in local dev (`pnpm dev` and Docker with HTTPS). */
+const LOCAL_WEB_ORIGINS = ['http://localhost:3000', 'https://localhost:3000'];
 
 type CorsDefaults = {
   nodeEnv?: string;
@@ -30,14 +33,15 @@ type CorsDefaults = {
 /**
  * Builds the `origin` option for CORS from CORS_ALLOWED_ORIGINS.
  *
- * When the list is empty: development/test allow any origin; every other
- * environment allows only FRONTEND_URL, or no cross-origin caller at all when
- * that is unset too. An unset variable must never open the API to `*`.
+ * When the list is empty: development/test allow the local web app plus
+ * FRONTEND_URL; every other environment allows only FRONTEND_URL, or no
+ * cross-origin caller at all when that is unset too. Never `*`: the session
+ * lives in cookies (credentials: true), and browsers refuse a wildcard there.
  */
 export const getCorsOrigin = (
   raw: string | undefined,
   { nodeEnv, frontendUrl }: CorsDefaults = {},
-): '*' | false | (string | RegExp)[] => {
+): false | (string | RegExp)[] => {
   const entries = (raw ?? '')
     .split(',')
     .map((entry) => entry.trim())
@@ -45,8 +49,16 @@ export const getCorsOrigin = (
 
   if (entries.length) return entries.map(toRule);
 
-  if (nodeEnv && OPEN_BY_DEFAULT_ENVS.includes(nodeEnv)) return '*';
-
   const frontendOrigin = toOrigin(frontendUrl);
+
+  if (nodeEnv && LOCAL_DEFAULT_ENVS.includes(nodeEnv)) {
+    return [
+      ...new Set([
+        ...(frontendOrigin ? [frontendOrigin] : []),
+        ...LOCAL_WEB_ORIGINS,
+      ]),
+    ];
+  }
+
   return frontendOrigin ? [frontendOrigin] : false;
 };

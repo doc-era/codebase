@@ -4,26 +4,26 @@ import {
   HttpCode,
   HttpStatus,
   UseGuards,
+  Req,
+  Res,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
-import { AuthGuard } from '@nestjs/passport';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { clearAuthCookies } from '../../../../../shared/auth/auth-cookies';
+import { SkipCsrf } from '../../../../../shared/csrf/csrf.guard';
+import { OptionalAdminJwtGuard } from '../guards/optional-admin-jwt.guard';
 
 @ApiTags('Admin Authentication')
 @Controller('admin/auth/logout')
 export class LogoutController {
   @Post()
+  @SkipCsrf()
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('admin-jwt'))
-  @ApiBearerAuth()
+  // Optional: an expired or revoked session must still clear its cookies
+  @UseGuards(OptionalAdminJwtGuard)
   @ApiOperation({
     summary: 'Fazer logout',
-    description:
-      'Endpoint de logout (token deve ser removido no lado do cliente)',
+    description: 'Remove os cookies de sessão do administrador',
   })
   @ApiResponse({
     status: 200,
@@ -35,11 +35,8 @@ export class LogoutController {
       },
     },
   })
-  @ApiResponse({
-    status: 401,
-    description: 'Não autorizado - token inválido ou expirado',
-  })
-  async logout() {
+  logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    clearAuthCookies(req, res, 'admin');
     return {
       message: 'Logout realizado com sucesso',
     };

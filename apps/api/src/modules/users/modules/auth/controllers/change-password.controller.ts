@@ -6,7 +6,10 @@ import {
   HttpStatus,
   UseGuards,
   Request,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import { clearAuthCookies } from '../../../../../shared/auth/auth-cookies';
 import {
   ApiTags,
   ApiOperation,
@@ -53,10 +56,17 @@ export class ChangePasswordController {
     status: 404,
     description: 'Usuário não encontrado',
   })
-  async changePassword(@Request() req: any, @Body() body: ChangePasswordDto) {
-    return this.changePasswordUseCase.execute({
+  async changePassword(
+    @Request() req: any,
+    @Body() body: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.changePasswordUseCase.execute({
       userId: req.user.id,
       ...body,
     });
+    // The web app signs out after a password change: end the session here too
+    clearAuthCookies(req, res, 'user');
+    return result;
   }
 }

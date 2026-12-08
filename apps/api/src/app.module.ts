@@ -19,6 +19,7 @@ import { AuditInterceptor } from './modules/audit/audit.interceptor';
 import { BiometricVerificationModule } from './modules/biometric-verification/biometric-verification.module';
 import { ScheduledJobsModule } from './modules/scheduled-jobs/scheduled-jobs.module';
 import { LoggerModule } from 'nestjs-pino';
+import { CsrfGuard } from './shared/csrf/csrf.guard';
 
 @Module({
   imports: [
@@ -60,6 +61,11 @@ import { LoggerModule } from 'nestjs-pino';
       // Per-IP rate limit on every route; see shared/throttle/throttle-limits.ts
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    {
+      // Double-submit CSRF check for cookie-authenticated writes
+      provide: APP_GUARD,
+      useClass: CsrfGuard,
     },
     {
       provide: APP_INTERCEPTOR,
