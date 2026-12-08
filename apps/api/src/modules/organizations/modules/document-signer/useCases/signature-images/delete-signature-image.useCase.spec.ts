@@ -5,9 +5,6 @@ import { DeleteSignatureImageUseCase } from './delete-signature-image.useCase';
 import { CreateSignatureImageUseCase } from './create-signature-image.useCase';
 import { ListMemberSignatureImagesUseCase } from './list-member-signature-images.useCase';
 import { SetActiveSignatureImageUseCase } from './set-active-signature-image.useCase';
-import { Sequelize } from 'sequelize-typescript';
-import SignatureImage from '../../../../../../database/models/signature-image.model';
-import OrganizationMemberSignatureImage from '../../../../../../database/models/organization-member-signature-image.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -24,9 +21,6 @@ describe('DeleteSignatureImageUseCase', () => {
   let createSignatureImageUseCase: CreateSignatureImageUseCase;
   let listMemberSignatureImagesUseCase: ListMemberSignatureImagesUseCase;
   let setActiveSignatureImageUseCase: SetActiveSignatureImageUseCase;
-  let sequelize: Sequelize;
-  let signatureImageModel: typeof SignatureImage;
-  let memberSignatureImageModel: typeof OrganizationMemberSignatureImage;
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
@@ -38,8 +32,7 @@ describe('DeleteSignatureImageUseCase', () => {
         SetActiveSignatureImageUseCase,
         SignatureImageGeneratorService,
       ],
-    })
-      .compile();
+    }).compile();
 
     deleteSignatureImageUseCase = module.get<DeleteSignatureImageUseCase>(
       DeleteSignatureImageUseCase,
@@ -54,11 +47,6 @@ describe('DeleteSignatureImageUseCase', () => {
     setActiveSignatureImageUseCase = module.get<SetActiveSignatureImageUseCase>(
       SetActiveSignatureImageUseCase,
     );
-    sequelize = module.get<Sequelize>(Sequelize);
-    signatureImageModel = sequelize.models
-      .SignatureImage as typeof SignatureImage;
-    memberSignatureImageModel = sequelize.models
-      .OrganizationMemberSignatureImage as typeof OrganizationMemberSignatureImage;
   });
 
   afterAll(async () => {

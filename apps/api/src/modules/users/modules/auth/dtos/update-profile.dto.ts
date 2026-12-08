@@ -6,7 +6,6 @@ import {
   MaxLength,
   Matches,
   ValidateIf,
-  ValidationArguments,
   ValidatorConstraint,
   ValidatorConstraintInterface,
   Validate,
@@ -16,13 +15,13 @@ import { cleanDocument } from '../../../../../shared/validators/document.validat
 
 @ValidatorConstraint({ name: 'isValidCPF', async: false })
 export class IsValidCPFConstraint implements ValidatorConstraintInterface {
-  validate(cpf: string, args: ValidationArguments) {
+  validate(cpf: string) {
     if (!cpf) return true; // Allow empty/null values (handled by @IsOptional)
     const cleanCPF = cleanDocument(cpf);
     return isValidCPF(cleanCPF);
   }
 
-  defaultMessage(args: ValidationArguments) {
+  defaultMessage() {
     return 'CPF inválido';
   }
 }

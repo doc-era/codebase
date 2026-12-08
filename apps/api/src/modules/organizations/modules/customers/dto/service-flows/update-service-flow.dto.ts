@@ -28,4 +28,3 @@ export class UpdateServiceFlowDto {
   @IsBoolean()
   isActive?: boolean;
 }
-

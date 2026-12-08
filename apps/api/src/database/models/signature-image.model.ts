@@ -99,4 +99,3 @@ export class SignatureImage extends Model<SignatureImageAttributes> {
 }
 
 export default SignatureImage;
-

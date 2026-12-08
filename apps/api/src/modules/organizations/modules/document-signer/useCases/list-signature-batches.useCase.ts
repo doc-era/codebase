@@ -88,24 +88,23 @@ export class ListSignatureBatchesUseCase implements IUseCase<Params, Response> {
     const offset = (page - 1) * limit;
 
     // Fetch all batches (we'll filter by status after calculating)
-    const { rows: batches, count: totalBeforeFilter } =
-      await this.signatureBatchModel.findAndCountAll({
-        where: { organizationId },
-        include: [
-          {
-            model: User,
-            as: 'createdBy',
-            attributes: ['id', 'firstName', 'lastName', 'email'],
-          },
-          {
-            model: SignatureRequest,
-            as: 'signatureRequests',
-            attributes: ['id', 'status'],
-          },
-        ],
-        order: [['createdAt', 'DESC']],
-        transaction,
-      });
+    const { rows: batches } = await this.signatureBatchModel.findAndCountAll({
+      where: { organizationId },
+      include: [
+        {
+          model: User,
+          as: 'createdBy',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+        },
+        {
+          model: SignatureRequest,
+          as: 'signatureRequests',
+          attributes: ['id', 'status'],
+        },
+      ],
+      order: [['createdAt', 'DESC']],
+      transaction,
+    });
 
     // Build summary for each batch with calculated status
     const allBatchSummaries: BatchSummary[] = batches.map((batch) => {

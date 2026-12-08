@@ -19,10 +19,12 @@ const NAME_SQL: Record<string, string> = {
     FROM document_versions v JOIN documents d ON d.id = v.document_id WHERE v.id = :id`,
   department: 'SELECT name FROM organization_departments WHERE id = :id',
   document_type: 'SELECT name FROM document_types WHERE id = :id',
-  permission_set: 'SELECT name FROM organization_permission_sets WHERE id = :id',
+  permission_set:
+    'SELECT name FROM organization_permission_sets WHERE id = :id',
   role: 'SELECT name FROM organization_roles WHERE id = :id',
   policy: 'SELECT name FROM approval_policies WHERE id = :id',
-  invitation: 'SELECT email AS name FROM organization_invitations WHERE id = :id',
+  invitation:
+    'SELECT email AS name FROM organization_invitations WHERE id = :id',
   document_date: 'SELECT label AS name FROM document_dates WHERE id = :id',
   member: `SELECT trim(u.first_name || ' ' || u.last_name) AS name
     FROM organization_members m JOIN users u ON u.id = m.user_id WHERE m.id = :id`,
@@ -60,9 +62,18 @@ export class AuditLookupService {
    * after a deletion or rename. Raw SQL on purpose: it must also find rows
    * that are already soft-deleted.
    */
-  async nameOf(resource: string, id: string, itemType?: string): Promise<string | null> {
+  async nameOf(
+    resource: string,
+    id: string,
+    itemType?: string,
+  ): Promise<string | null> {
     if (!UUID.test(id)) return null;
-    const kind = resource === 'trash' ? (itemType === 'version' ? 'document_version' : itemType) : resource;
+    const kind =
+      resource === 'trash'
+        ? itemType === 'version'
+          ? 'document_version'
+          : itemType
+        : resource;
     const sql = NAME_SQL[kind ?? ''];
     if (!sql) return null;
     try {
@@ -76,7 +87,10 @@ export class AuditLookupService {
     }
   }
 
-  async memberId(organizationId: string, userId: string): Promise<string | null> {
+  async memberId(
+    organizationId: string,
+    userId: string,
+  ): Promise<string | null> {
     try {
       const member = await this.memberModel.findOne({
         where: { organizationId, userId },
@@ -88,7 +102,9 @@ export class AuditLookupService {
     }
   }
 
-  async organizationOfRequest(signatureRequestId: string): Promise<string | null> {
+  async organizationOfRequest(
+    signatureRequestId: string,
+  ): Promise<string | null> {
     try {
       const request = await this.requestModel.findByPk(signatureRequestId, {
         attributes: ['id', 'organizationId'],
@@ -99,9 +115,13 @@ export class AuditLookupService {
     }
   }
 
-  private async describeSigner(signer: SignatureRequestSigner | null): Promise<ExternalActor | null> {
+  private async describeSigner(
+    signer: SignatureRequestSigner | null,
+  ): Promise<ExternalActor | null> {
     if (!signer) return null;
-    const organizationId = await this.organizationOfRequest(signer.signatureRequestId);
+    const organizationId = await this.organizationOfRequest(
+      signer.signatureRequestId,
+    );
     if (!organizationId) return null;
     return {
       organizationId,
@@ -115,7 +135,9 @@ export class AuditLookupService {
   /** Signer behind a public signing / download link (:token). */
   async signerByAccessToken(token: string): Promise<ExternalActor | null> {
     try {
-      const signer = await this.signerModel.findOne({ where: { accessToken: token } });
+      const signer = await this.signerModel.findOne({
+        where: { accessToken: token },
+      });
       return this.describeSigner(signer);
     } catch {
       return null;

@@ -2,8 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { ListCustomerServiceFlowsUseCase } from './list-customer-service-flows.useCase';
-import { Sequelize } from 'sequelize-typescript';
-import CustomerServiceFlow from '../../../../../../database/models/customer-service-flow.model';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -19,21 +17,16 @@ import { randomUUID } from 'node:crypto';
 describe('ListCustomerServiceFlowsUseCase', () => {
   let module: TestingModule;
   let listCustomerServiceFlowsUseCase: ListCustomerServiceFlowsUseCase;
-  let sequelize: Sequelize;
-  let customerServiceFlowModel: typeof CustomerServiceFlow;
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [ListCustomerServiceFlowsUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
-    listCustomerServiceFlowsUseCase = module.get<ListCustomerServiceFlowsUseCase>(
-      ListCustomerServiceFlowsUseCase,
-    );
-    sequelize = module.get<Sequelize>(Sequelize);
-    customerServiceFlowModel =
-      sequelize.models.CustomerServiceFlow as typeof CustomerServiceFlow;
+    listCustomerServiceFlowsUseCase =
+      module.get<ListCustomerServiceFlowsUseCase>(
+        ListCustomerServiceFlowsUseCase,
+      );
   });
 
   afterAll(async () => {
@@ -270,4 +263,3 @@ describe('ListCustomerServiceFlowsUseCase', () => {
     });
   });
 });
-

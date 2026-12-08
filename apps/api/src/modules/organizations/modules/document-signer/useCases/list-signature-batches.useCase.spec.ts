@@ -8,7 +8,6 @@ import { SaveFileRecordUseCase } from '../../../../storage/useCases/saveFileReco
 import { ListSignatureBatchesUseCase } from './list-signature-batches.useCase';
 import { CreateSignatureBatchUseCase } from './create-signature-batch.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { SignatureBatch } from '../../../../../database/models/signature-batch.model';
 import {
   SignatureRequest,
   SignatureFlowType,
@@ -28,7 +27,6 @@ describe('ListSignatureBatchesUseCase', () => {
   let listSignatureBatchesUseCase: ListSignatureBatchesUseCase;
   let createSignatureBatchUseCase: CreateSignatureBatchUseCase;
   let sequelize: Sequelize;
-  let signatureBatchModel: typeof SignatureBatch;
   let signatureRequestModel: typeof SignatureRequest;
 
   beforeAll(async () => {
@@ -42,8 +40,7 @@ describe('ListSignatureBatchesUseCase', () => {
         GetFileUseCase,
         SaveFileRecordUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
     listSignatureBatchesUseCase = module.get<ListSignatureBatchesUseCase>(
       ListSignatureBatchesUseCase,
@@ -52,8 +49,6 @@ describe('ListSignatureBatchesUseCase', () => {
       CreateSignatureBatchUseCase,
     );
     sequelize = module.get<Sequelize>(Sequelize);
-    signatureBatchModel = sequelize.models
-      .SignatureBatch as typeof SignatureBatch;
     signatureRequestModel = sequelize.models
       .SignatureRequest as typeof SignatureRequest;
   });
@@ -924,4 +919,3 @@ describe('ListSignatureBatchesUseCase', () => {
     });
   });
 });
-

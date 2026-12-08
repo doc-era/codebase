@@ -31,8 +31,7 @@ describe('DeclineSignatureUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [DeclineSignatureUseCase],
-    })
-      .compile();
+    }).compile();
 
     declineSignatureUseCase = module.get<DeclineSignatureUseCase>(
       DeclineSignatureUseCase,

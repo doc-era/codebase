@@ -27,10 +27,6 @@ describe('GenerateSignedDocumentUseCase', () => {
   let useCase: GenerateSignedDocumentUseCase;
   let signatureRequestModel: typeof SignatureRequest;
   let signedDocumentVersionModel: typeof SignedDocumentVersion;
-  let getFileUseCase: GetFileUseCase;
-  let saveFileRecordUseCase: SaveFileRecordUseCase;
-  let pdfSignatureRenderer: PdfSignatureRendererService;
-  let s3Client: any;
 
   const mockS3Client = {
     send: jest.fn(),
@@ -214,14 +210,6 @@ describe('GenerateSignedDocumentUseCase', () => {
     signedDocumentVersionModel = module.get(
       getModelToken(SignedDocumentVersion),
     );
-    getFileUseCase = module.get<GetFileUseCase>(GetFileUseCase);
-    saveFileRecordUseCase = module.get<SaveFileRecordUseCase>(
-      SaveFileRecordUseCase,
-    );
-    pdfSignatureRenderer = module.get<PdfSignatureRendererService>(
-      PdfSignatureRendererService,
-    );
-    s3Client = module.get('S3_CLIENT');
   });
 
   afterEach(() => {

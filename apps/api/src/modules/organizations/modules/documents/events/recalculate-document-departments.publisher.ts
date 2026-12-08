@@ -12,7 +12,7 @@ type Response = void;
 
 /**
  * Publisher for document.departments.recalculate event
- * 
+ *
  * Emits an event to trigger async recalculation of resolved department IDs
  * for a specific document via RabbitMQ.
  */
@@ -34,4 +34,3 @@ export class RecalculateDocumentDepartmentsPublisher
     });
   }
 }
-

@@ -219,7 +219,7 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
     // Check if qpdf is installed first
     try {
       await execAsync('which qpdf');
-    } catch (error) {
+    } catch {
       this.logger.error('qpdf is not installed on this system');
       throw new BadRequestException(
         'O sistema não está configurado para processar PDFs protegidos por senha. ' +

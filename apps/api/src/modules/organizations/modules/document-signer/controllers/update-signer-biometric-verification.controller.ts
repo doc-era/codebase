@@ -6,12 +6,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { UpdateSignerBiometricVerificationUseCase } from '../useCases/update-signer-biometric-verification.useCase';
 import { UpdateSignerBiometricVerificationDto } from '../dto/update-signer-biometric-verification.dto';
 
@@ -30,8 +25,7 @@ export class UpdateSignerBiometricVerificationController {
     type: String,
   })
   @ApiOperation({
-    summary:
-      'Atualizar ID de verificação biométrica de um assinante externo',
+    summary: 'Atualizar ID de verificação biométrica de um assinante externo',
     description:
       'Vincula um ID de verificação biométrica concluída a um assinante externo. Endpoint público que usa o token de assinatura para autenticação.',
   })
@@ -62,4 +56,3 @@ export class UpdateSignerBiometricVerificationController {
     });
   }
 }
-

@@ -50,4 +50,3 @@ export class GetCurrentMemberUseCase implements IUseCase<Params, Response> {
     return member.id;
   }
 }
-

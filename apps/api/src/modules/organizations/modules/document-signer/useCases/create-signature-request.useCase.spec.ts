@@ -37,8 +37,7 @@ describe('CreateSignatureRequestUseCase', () => {
         GetFileUseCase,
         SaveFileRecordUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
     createSignatureRequestUseCase = module.get<CreateSignatureRequestUseCase>(
       CreateSignatureRequestUseCase,

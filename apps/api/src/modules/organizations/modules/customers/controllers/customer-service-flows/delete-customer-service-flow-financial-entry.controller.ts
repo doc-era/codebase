@@ -14,7 +14,9 @@ import { RequireOrgPermission } from '../../../../decorators/require-org-permiss
 import { CustomerProductGuard } from '../../guards/customer-product.guard';
 import { DeleteCustomerServiceFlowFinancialEntryUseCase } from '../../useCases/customer-service-flows/delete-customer-service-flow-financial-entry.useCase';
 
-@ApiTags('Organizations - Customers - Customer Service Flows - Financial Entries')
+@ApiTags(
+  'Organizations - Customers - Customer Service Flows - Financial Entries',
+)
 @ApiBearerAuth()
 @Controller(
   'organizations/:orgId/customers/:customerId/service-flows/:customerServiceFlowId/financial-entries',

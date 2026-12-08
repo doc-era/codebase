@@ -28,10 +28,19 @@ export class GenerateQRCodeController {
       properties: {
         id: { type: 'string', format: 'uuid' },
         token: { type: 'string' },
-        qrCodeDataUrl: { type: 'string', description: 'Data URL of QR code image' },
-        verificationUrl: { type: 'string', description: 'Direct URL for verification' },
+        qrCodeDataUrl: {
+          type: 'string',
+          description: 'Data URL of QR code image',
+        },
+        verificationUrl: {
+          type: 'string',
+          description: 'Direct URL for verification',
+        },
         expiresAt: { type: 'string', format: 'date-time' },
-        status: { type: 'string', enum: ['pending', 'completed', 'expired', 'failed'] },
+        status: {
+          type: 'string',
+          enum: ['pending', 'completed', 'expired', 'failed'],
+        },
         createdAt: { type: 'string', format: 'date-time' },
       },
     },
@@ -46,4 +55,3 @@ export class GenerateQRCodeController {
     });
   }
 }
-

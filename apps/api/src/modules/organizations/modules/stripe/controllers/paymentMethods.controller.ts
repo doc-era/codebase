@@ -156,8 +156,7 @@ export class PaymentMethodsController {
   })
   @ApiResponse({
     status: 400,
-    description:
-      'Não é possível remover o método de pagamento padrão ou único',
+    description: 'Não é possível remover o método de pagamento padrão ou único',
   })
   @ApiResponse({
     status: 401,
@@ -177,4 +176,3 @@ export class PaymentMethodsController {
     });
   }
 }
-

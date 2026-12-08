@@ -69,4 +69,3 @@ export class SignatureReminderSent extends Model<SignatureReminderSentAttributes
 }
 
 export default SignatureReminderSent;
-

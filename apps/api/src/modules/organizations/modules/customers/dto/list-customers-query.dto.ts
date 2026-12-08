@@ -78,4 +78,3 @@ export class ListCustomersQueryDto {
   })
   sortOrder?: 'ASC' | 'DESC';
 }
-

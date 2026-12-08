@@ -6,7 +6,12 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags, ApiProperty } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiProperty,
+} from '@nestjs/swagger';
 import { IsString, IsUUID } from 'class-validator';
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
@@ -50,4 +55,3 @@ export class LinkDocumentToCustomerController {
     });
   }
 }
-

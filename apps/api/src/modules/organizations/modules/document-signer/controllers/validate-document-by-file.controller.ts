@@ -6,7 +6,13 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiTags, ApiOperation, ApiConsumes, ApiResponse, ApiBody } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiConsumes,
+  ApiResponse,
+  ApiBody,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { ValidateSignedDocumentUseCase } from '../useCases/validate-signed-document.useCase';
 
@@ -61,7 +67,8 @@ export class ValidateDocumentByFileController {
         signedDate: { type: 'string', format: 'date-time' },
         visualDocumentHash: {
           type: 'string',
-          example: 'c12071bafe5dfeefe119ff19104f83c27c7a5aa9e52b445b0ddb2e4d305a62cf',
+          example:
+            'c12071bafe5dfeefe119ff19104f83c27c7a5aa9e52b445b0ddb2e4d305a62cf',
         },
         signatures: {
           type: 'array',
@@ -70,12 +77,19 @@ export class ValidateDocumentByFileController {
             properties: {
               signerName: { type: 'string', example: 'John Doe' },
               signingDate: { type: 'string', format: 'date-time' },
-              authenticationMethod: { type: 'string', example: 'Email/Password' },
+              authenticationMethod: {
+                type: 'string',
+                example: 'Email/Password',
+              },
             },
           },
         },
         signaturesCount: { type: 'number', example: 2 },
-        organizationName: { type: 'string', example: 'Acme Corp', nullable: true },
+        organizationName: {
+          type: 'string',
+          example: 'Acme Corp',
+          nullable: true,
+        },
       },
     },
   })
@@ -101,6 +115,3 @@ export class ValidateDocumentByFileController {
     });
   }
 }
-
-
-

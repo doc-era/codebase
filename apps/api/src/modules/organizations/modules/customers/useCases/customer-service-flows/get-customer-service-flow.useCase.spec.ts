@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { GetCustomerServiceFlowUseCase } from './get-customer-service-flow.useCase';
-import { Sequelize } from 'sequelize-typescript';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -28,8 +27,7 @@ describe('GetCustomerServiceFlowUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [GetCustomerServiceFlowUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     getCustomerServiceFlowUseCase = module.get<GetCustomerServiceFlowUseCase>(
       GetCustomerServiceFlowUseCase,
@@ -315,4 +313,3 @@ describe('GetCustomerServiceFlowUseCase', () => {
     });
   });
 });
-

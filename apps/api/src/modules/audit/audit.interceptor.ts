@@ -11,9 +11,16 @@ import { Request } from 'express';
 import { isRabbitContext } from '@golevelup/nestjs-rabbitmq';
 import { AuditService, AuditActor } from './audit.service';
 import { GeolocationService } from './services/geolocation.service';
-import { AuditLookupService, ExternalActor } from './services/audit-lookup.service';
+import {
+  AuditLookupService,
+  ExternalActor,
+} from './services/audit-lookup.service';
 import { getClientIp } from '../../shared/utils/get-client-ip';
-import { AuditRoute, AuditRouteContext, auditEntryForRequest } from './audit-routes';
+import {
+  AuditRoute,
+  AuditRouteContext,
+  auditEntryForRequest,
+} from './audit-routes';
 import { redact } from './redact';
 
 /** Params that never identify the item an entry is about. */
@@ -59,8 +66,24 @@ export class AuditInterceptor implements NestInterceptor {
       switchMap(({ external, nameBefore }) =>
         next.handle().pipe(
           tap({
-            next: (result) => void this.record(entry, request, external, nameBefore, result, null),
-            error: (error) => void this.record(entry, request, external, nameBefore, null, error),
+            next: (result) =>
+              void this.record(
+                entry,
+                request,
+                external,
+                nameBefore,
+                result,
+                null,
+              ),
+            error: (error) =>
+              void this.record(
+                entry,
+                request,
+                external,
+                nameBefore,
+                null,
+                error,
+              ),
           }),
         ),
       ),
@@ -68,14 +91,22 @@ export class AuditInterceptor implements NestInterceptor {
   }
 
   private entryFor(request: Request): AuditRoute | null {
-    const entry = auditEntryForRequest(request.method, (request as any).route?.path);
+    const entry = auditEntryForRequest(
+      request.method,
+      (request as any).route?.path,
+    );
     return entry && !('skip' in entry) ? entry : null;
   }
 
-  private async resolveExternal(entry: AuditRoute, request: Request): Promise<ExternalActor | null> {
+  private async resolveExternal(
+    entry: AuditRoute,
+    request: Request,
+  ): Promise<ExternalActor | null> {
     const token = request.params?.token;
-    if (entry.org === 'signerToken' && token) return this.lookup.signerByAccessToken(token);
-    if (entry.org === 'downloadSession' && token) return this.lookup.signerByDownloadSession(token);
+    if (entry.org === 'signerToken' && token)
+      return this.lookup.signerByAccessToken(token);
+    if (entry.org === 'downloadSession' && token)
+      return this.lookup.signerByDownloadSession(token);
     if (entry.org === 'signatureRequest' && request.params?.signerId) {
       return this.lookup.signerById(request.params.signerId);
     }
@@ -83,14 +114,19 @@ export class AuditInterceptor implements NestInterceptor {
   }
 
   /** Name of the item a request targets, read before it is changed or deleted. */
-  private async nameBefore(entry: AuditRoute, request: Request): Promise<string | null> {
+  private async nameBefore(
+    entry: AuditRoute,
+    request: Request,
+  ): Promise<string | null> {
     const params = request.params ?? {};
     const key =
       typeof entry.id === 'string'
         ? entry.id
         : entry.id
           ? undefined
-          : Object.keys(params).reverse().find((k) => !NOT_AN_ID.has(k));
+          : Object.keys(params)
+              .reverse()
+              .find((k) => !NOT_AN_ID.has(k));
     const id = key ? params[key] : undefined;
     return id ? this.lookup.nameOf(entry.resource, id, params.itemType) : null;
   }
@@ -114,39 +150,58 @@ export class AuditInterceptor implements NestInterceptor {
       };
       if (!error && entry.when && !entry.when(ctx)) return;
 
-      let action = typeof entry.action === 'function' ? entry.action(ctx) : entry.action;
+      let action =
+        typeof entry.action === 'function' ? entry.action(ctx) : entry.action;
       let severity = entry.severity;
       let failure: Record<string, unknown> | null = null;
       if (error) {
         const status = statusOf(error);
-        if (!entry.failure || !status || !entry.failure.statuses.includes(status)) return;
+        if (
+          !entry.failure ||
+          !status ||
+          !entry.failure.statuses.includes(status)
+        )
+          return;
         action = entry.failure.action;
         severity = entry.failure.severity ?? severity;
-        failure = { outcome: 'failed', status, message: (error as any)?.message };
+        failure = {
+          outcome: 'failed',
+          status,
+          message: (error as any)?.message,
+        };
       }
 
       // Organization
       const source = entry.org ?? (ctx.params.orgId ? 'param' : 'none');
       const organizationId =
         source === 'param'
-          ? ctx.params.orgId ?? null
+          ? (ctx.params.orgId ?? null)
           : source === 'body'
-            ? ctx.body?.organizationId ?? null
+            ? (ctx.body?.organizationId ?? null)
             : source === 'none'
               ? null
               : source === 'result'
                 ? ((result as any)?.file?.organizationId ?? null)
-                : external?.organizationId ?? null;
+                : (external?.organizationId ?? null);
 
       // Actor
       const actorKind = entry.actor ?? 'user';
       let actor: AuditActor | undefined;
       let userId: string | null = null;
       if (actorKind === 'admin') {
-        actor = { type: 'admin', id: user?.id ?? null, email: user?.email ?? null };
+        actor = {
+          type: 'admin',
+          id: user?.id ?? null,
+          email: user?.email ?? null,
+        };
       } else if (actorKind === 'external') {
         actor = external
-          ? { type: 'external', id: external.signerId, name: external.name, email: external.email }
+          ? {
+              type: 'external',
+              id: external.signerId,
+              name: external.name,
+              email: external.email,
+            }
           : { type: 'external' };
         userId = user?.id ?? null; // a member can also use a public link while signed in
       } else if (actorKind === 'anonymous') {
@@ -155,14 +210,18 @@ export class AuditInterceptor implements NestInterceptor {
         userId = entry.userId?.(ctx) ?? user?.id ?? null;
       }
       const memberId =
-        organizationId && userId ? await this.lookup.memberId(organizationId, userId) : null;
+        organizationId && userId
+          ? await this.lookup.memberId(organizationId, userId)
+          : null;
 
       // Item
       let resourceId: string | null | undefined;
       if (typeof entry.id === 'string') resourceId = ctx.params[entry.id];
       else if (typeof entry.id === 'function') resourceId = entry.id(ctx);
       else {
-        const param = Object.keys(ctx.params).reverse().find((k) => !NOT_AN_ID.has(k));
+        const param = Object.keys(ctx.params)
+          .reverse()
+          .find((k) => !NOT_AN_ID.has(k));
         resourceId = param ? ctx.params[param] : ((result as any)?.id ?? null);
       }
       if (!resourceId && external && entry.resource === 'signature_request') {
@@ -178,14 +237,18 @@ export class AuditInterceptor implements NestInterceptor {
           : undefined);
       const details = redact({
         ...(base ?? {}),
-        ...(external ? { signatureRequestId: external.signatureRequestId } : {}),
+        ...(external
+          ? { signatureRequestId: external.signatureRequestId }
+          : {}),
         ...(failure ?? {}),
       }) as Record<string, unknown>;
 
       // Where from
       const ipAddress = getClientIp(request) || null;
       const geolocation = ipAddress
-        ? await this.geolocationService.getGeolocation(ipAddress).catch(() => null)
+        ? await this.geolocationService
+            .getGeolocation(ipAddress)
+            .catch(() => null)
         : null;
 
       await this.auditService.log({

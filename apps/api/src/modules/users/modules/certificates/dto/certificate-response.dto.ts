@@ -23,7 +23,8 @@ export class CertificateResponseDto {
 
   @ApiProperty({
     description: 'Subject name (certificate holder)',
-    example: 'CN=JOAO DA SILVA:12345678900, OU=AC LINK RFB v5, O=ICP-Brasil, C=BR',
+    example:
+      'CN=JOAO DA SILVA:12345678900, OU=AC LINK RFB v5, O=ICP-Brasil, C=BR',
   })
   subjectName!: string;
 
@@ -72,4 +73,3 @@ export class CertificateResponseDto {
   })
   createdAt!: Date;
 }
-

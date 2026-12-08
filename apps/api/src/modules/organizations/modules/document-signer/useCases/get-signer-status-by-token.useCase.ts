@@ -42,9 +42,7 @@ export class GetSignerStatusByTokenUseCase
     });
 
     if (!signer) {
-      throw new NotFoundException(
-        'Assinante não encontrado para este token',
-      );
+      throw new NotFoundException('Assinante não encontrado para este token');
     }
 
     // Check if token is expired
@@ -66,4 +64,3 @@ export class GetSignerStatusByTokenUseCase
     };
   }
 }
-

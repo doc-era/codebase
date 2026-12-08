@@ -13,7 +13,9 @@ export class CreateDateNotificationDto {
     example: 'days',
     description: 'Unidade de tempo da notificação',
   })
-  @IsEnum(['hours', 'days', 'months'], { message: 'Unidade de notificação deve ser "hours", "days" ou "months"' })
+  @IsEnum(['hours', 'days', 'months'], {
+    message: 'Unidade de notificação deve ser "hours", "days" ou "months"',
+  })
   @IsNotEmpty({ message: 'Unidade de notificação é obrigatória' })
   notificationUnit!: 'hours' | 'days' | 'months';
 }

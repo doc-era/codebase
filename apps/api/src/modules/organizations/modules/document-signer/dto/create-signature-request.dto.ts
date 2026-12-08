@@ -1,4 +1,18 @@
-import { IsNotEmpty, IsString, IsArray, ValidateNested, IsEnum, IsOptional, IsBoolean, IsInt, Min, IsEmail, IsUUID, IsNumber, MaxLength } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsString,
+  IsArray,
+  ValidateNested,
+  IsEnum,
+  IsOptional,
+  IsBoolean,
+  IsInt,
+  Min,
+  IsEmail,
+  IsUUID,
+  IsNumber,
+  MaxLength,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { SignatureFlowType } from '../../../../../database/models/signature-request.model';
@@ -58,7 +72,8 @@ export class SignaturePositionDto {
 
 export class SignerDto {
   @ApiProperty({
-    description: 'User ID for organization members (optional for external users)',
+    description:
+      'User ID for organization members (optional for external users)',
     required: false,
   })
   @IsOptional()
@@ -82,7 +97,8 @@ export class SignerDto {
   name!: string;
 
   @ApiProperty({
-    description: 'Whether this is an external user (not an organization member)',
+    description:
+      'Whether this is an external user (not an organization member)',
     default: false,
   })
   @IsBoolean({ message: 'isExternal deve ser um booleano' })
@@ -97,7 +113,8 @@ export class SignerDto {
   order!: number;
 
   @ApiProperty({
-    description: 'Optional label for the signer (e.g., "Proprietário", "Inquilino")',
+    description:
+      'Optional label for the signer (e.g., "Proprietário", "Inquilino")',
     required: false,
     example: 'Proprietário',
   })
@@ -107,7 +124,8 @@ export class SignerDto {
   label?: string;
 
   @ApiProperty({
-    description: 'Optional custom position for the signature on the PDF. If not provided, signature will be placed in the default location (footer of all pages)',
+    description:
+      'Optional custom position for the signature on the PDF. If not provided, signature will be placed in the default location (footer of all pages)',
     required: false,
     type: SignaturePositionDto,
   })
@@ -131,7 +149,9 @@ export class CreateSignatureRequestDto {
     example: SignatureFlowType.PARALLEL,
   })
   @IsNotEmpty({ message: 'Tipo de fluxo de assinatura é obrigatório' })
-  @IsEnum(SignatureFlowType, { message: 'Tipo de fluxo deve ser um valor válido' })
+  @IsEnum(SignatureFlowType, {
+    message: 'Tipo de fluxo deve ser um valor válido',
+  })
   flowType!: SignatureFlowType;
 
   @ApiProperty({
@@ -152,7 +172,8 @@ export class CreateSignatureRequestDto {
   message?: string;
 
   @ApiProperty({
-    description: 'Password for password-protected PDF documents. Required if the PDF is password-protected.',
+    description:
+      'Password for password-protected PDF documents. Required if the PDF is password-protected.',
     required: false,
   })
   @IsOptional()
@@ -167,4 +188,3 @@ export class CreateSignatureRequestDto {
   @IsString({ message: 'Data de expiração deve ser uma string' })
   expiresAt?: string;
 }
-

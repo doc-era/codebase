@@ -9,6 +9,8 @@ export class MoveFolderDto {
     required: false,
   })
   @IsOptional()
-  @IsUUID('4', { message: 'ID da pasta pai de destino deve ser um UUID válido' })
+  @IsUUID('4', {
+    message: 'ID da pasta pai de destino deve ser um UUID válido',
+  })
   targetParentFolderId?: string | null;
 }

@@ -27,8 +27,7 @@ describe('CreateCustomerServiceFlowUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [CreateCustomerServiceFlowUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     createCustomerServiceFlowUseCase =
       module.get<CreateCustomerServiceFlowUseCase>(
@@ -155,7 +154,7 @@ describe('CreateCustomerServiceFlowUseCase', () => {
         },
       });
 
-      const step1 = await createServiceFlowStep({
+      await createServiceFlowStep({
         data: {
           serviceFlowId: serviceFlow.id,
           name: 'Step 1',
@@ -209,7 +208,7 @@ describe('CreateCustomerServiceFlowUseCase', () => {
       });
 
       // Create step 2 first (with dependency)
-      const step2 = await createServiceFlowStep({
+      await createServiceFlowStep({
         data: {
           serviceFlowId: serviceFlow.id,
           name: 'Step 2',

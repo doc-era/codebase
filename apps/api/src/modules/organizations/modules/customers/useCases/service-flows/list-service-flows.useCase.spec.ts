@@ -16,8 +16,7 @@ describe('ListServiceFlowsUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [ListServiceFlowsUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     listServiceFlowsUseCase = module.get<ListServiceFlowsUseCase>(
       ListServiceFlowsUseCase,
@@ -267,4 +266,3 @@ describe('ListServiceFlowsUseCase', () => {
     });
   });
 });
-

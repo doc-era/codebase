@@ -3,13 +3,21 @@ import { AllExceptionsFilter } from './all-exceptions.filter';
 
 function setup(request: Record<string, any>) {
   const auditService = { log: jest.fn().mockResolvedValue(undefined) } as any;
-  const auditLookup = { memberId: jest.fn().mockResolvedValue('member-1') } as any;
+  const auditLookup = {
+    memberId: jest.fn().mockResolvedValue('member-1'),
+  } as any;
   const filter = new AllExceptionsFilter(auditService, auditLookup);
   const response = { status: jest.fn().mockReturnThis(), json: jest.fn() };
   const host = {
     switchToHttp: () => ({
       getResponse: () => response,
-      getRequest: () => ({ headers: {}, params: {}, method: 'GET', url: '/x', ...request }),
+      getRequest: () => ({
+        headers: {},
+        params: {},
+        method: 'GET',
+        url: '/x',
+        ...request,
+      }),
     }),
   } as any;
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -41,7 +49,10 @@ describe('AllExceptionsFilter: access denied is audited', () => {
   });
 
   it('ignores other errors and anonymous requests', async () => {
-    const a = setup({ user: { id: 'u' }, route: { path: '/organizations/:orgId' } });
+    const a = setup({
+      user: { id: 'u' },
+      route: { path: '/organizations/:orgId' },
+    });
     a.filter.catch(new NotFoundException(), a.host);
     const b = setup({ route: { path: '/organizations/:orgId' } });
     b.filter.catch(new ForbiddenException(), b.host);
@@ -55,7 +66,9 @@ describe('AllExceptionsFilter: access denied is audited', () => {
       user: { id: 'u' },
       method: 'POST',
       params: { orgId: 'o', requestId: 'r', signerId: 's' },
-      route: { path: '/organizations/:orgId/signature-requests/:requestId/signers/:signerId/sign' },
+      route: {
+        path: '/organizations/:orgId/signature-requests/:requestId/signers/:signerId/sign',
+      },
     });
     filter.catch(new ForbiddenException(), host);
     await flush();

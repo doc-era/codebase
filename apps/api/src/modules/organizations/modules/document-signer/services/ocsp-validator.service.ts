@@ -178,7 +178,6 @@ export class OcspValidatorService {
       // Full implementation would use forge's ASN.1 builder
 
       const certId = this.createCertId(cert, issuerCert);
-      const nonce = forge.random.getBytesSync(16);
 
       // Build OCSP request ASN.1 structure
       const request = forge.asn1.create(

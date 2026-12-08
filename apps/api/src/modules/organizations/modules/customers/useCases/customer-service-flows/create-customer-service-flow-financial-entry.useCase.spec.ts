@@ -28,12 +28,12 @@ describe('CreateCustomerServiceFlowFinancialEntryUseCase', () => {
         CreateCustomerServiceFlowFinancialEntryUseCase,
         GetCurrentMemberUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
-    createFinancialEntryUseCase = module.get<CreateCustomerServiceFlowFinancialEntryUseCase>(
-      CreateCustomerServiceFlowFinancialEntryUseCase,
-    );
+    createFinancialEntryUseCase =
+      module.get<CreateCustomerServiceFlowFinancialEntryUseCase>(
+        CreateCustomerServiceFlowFinancialEntryUseCase,
+      );
     sequelize = module.get<Sequelize>(Sequelize);
     financialEntryModel = sequelize.models
       .CustomerServiceFlowFinancialEntry as typeof CustomerServiceFlowFinancialEntry;

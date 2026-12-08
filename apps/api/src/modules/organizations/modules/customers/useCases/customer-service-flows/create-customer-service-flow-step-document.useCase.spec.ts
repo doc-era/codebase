@@ -36,8 +36,7 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
         CheckDocumentAccessUseCase,
         GetCurrentMemberUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
     createCustomerServiceFlowStepDocumentUseCase =
       module.get<CreateCustomerServiceFlowStepDocumentUseCase>(
@@ -47,9 +46,8 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
       CheckDocumentAccessUseCase,
     );
     sequelize = module.get<Sequelize>(Sequelize);
-    customerServiceFlowStepDocumentModel =
-      sequelize.models
-        .CustomerServiceFlowStepDocument as typeof CustomerServiceFlowStepDocument;
+    customerServiceFlowStepDocumentModel = sequelize.models
+      .CustomerServiceFlowStepDocument as typeof CustomerServiceFlowStepDocument;
   });
 
   afterAll(async () => {
@@ -116,7 +114,7 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
         },
       });
 
-      const customerStep = await createCustomerServiceFlowStep({
+      await createCustomerServiceFlowStep({
         data: {
           customerServiceFlowId: customerServiceFlow.id,
           serviceFlowStepId: step1.id,
@@ -146,12 +144,10 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
       });
 
       // Mock CheckDocumentAccessUseCase
-      jest
-        .spyOn(checkDocumentAccessUseCase, 'execute')
-        .mockResolvedValue({
-          hasAccess: true,
-          reason: 'Access granted',
-        });
+      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+        hasAccess: true,
+        reason: 'Access granted',
+      });
 
       const params = {
         organizationId: organization.id,
@@ -305,12 +301,10 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
       });
 
       // Mock CheckDocumentAccessUseCase
-      jest
-        .spyOn(checkDocumentAccessUseCase, 'execute')
-        .mockResolvedValue({
-          hasAccess: true,
-          reason: 'Access granted',
-        });
+      jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
+        hasAccess: true,
+        reason: 'Access granted',
+      });
 
       const { createCustomerServiceFlowStepDocument } = await import(
         '../../../../../../../tests/factories/customer-service-flow-step-document.factory'
@@ -346,4 +340,3 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
     });
   });
 });
-

@@ -19,9 +19,7 @@ import { UpdateCustomerUseCase } from '../useCases/update-customer.useCase';
 @Controller('organizations/:orgId/customers')
 @UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, CustomerProductGuard)
 export class UpdateCustomerController {
-  constructor(
-    private readonly updateCustomerUseCase: UpdateCustomerUseCase,
-  ) {}
+  constructor(private readonly updateCustomerUseCase: UpdateCustomerUseCase) {}
 
   @Put(':customerId')
   @RequireOrgPermission('customers.update')
@@ -45,4 +43,3 @@ export class UpdateCustomerController {
     });
   }
 }
-

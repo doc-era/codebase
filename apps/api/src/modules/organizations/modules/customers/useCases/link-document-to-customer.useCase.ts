@@ -107,9 +107,7 @@ export class LinkDocumentToCustomerUseCase
     });
 
     if (existingLink) {
-      throw new ConflictException(
-        'Documento já está vinculado a este cliente',
-      );
+      throw new ConflictException('Documento já está vinculado a este cliente');
     }
 
     // Create link
@@ -134,7 +132,9 @@ export class LinkDocumentToCustomerUseCase
         metadata: {
           details: {
             documentId,
-            documentName: (await this.documentModel.findByPk(documentId, { transaction }))?.name,
+            documentName: (
+              await this.documentModel.findByPk(documentId, { transaction })
+            )?.name,
           },
         },
       },
@@ -158,4 +158,3 @@ export class LinkDocumentToCustomerUseCase
     };
   }
 }
-

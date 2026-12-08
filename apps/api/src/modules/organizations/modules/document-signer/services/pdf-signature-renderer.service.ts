@@ -37,8 +37,6 @@ export class PdfSignatureRendererService {
     const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
     const defaultFontSize = 8;
-    const defaultLineHeight = 10;
-    const margin = 10;
     const color = rgb(0.3, 0.3, 0.3);
 
     // Handle custom positioned signatures
@@ -380,7 +378,6 @@ export class PdfSignatureRendererService {
     // Colors
     const darkGray = rgb(0.3, 0.3, 0.3); // #4D4D4D
     const lightGray = rgb(0.7, 0.7, 0.7); // #B3B3B3
-    const veryLightGray = rgb(0.95, 0.95, 0.95); // Background for sections
 
     // Layout constants
     const margin = 50;

@@ -23,4 +23,3 @@ export class CreateCustomerServiceFlowStepDocumentDto {
   @IsUUID()
   versionId!: string;
 }
-

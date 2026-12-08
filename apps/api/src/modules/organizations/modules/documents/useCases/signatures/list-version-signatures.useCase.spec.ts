@@ -197,7 +197,7 @@ describe('ListVersionSignaturesUseCase', () => {
 
       // Create signatures with different signing times
       const now = new Date();
-      const signature1 = await createDocumentVersionExistingSignature({
+      await createDocumentVersionExistingSignature({
         data: {
           documentVersionId: version.id,
           signerName: 'First Signer',
@@ -205,7 +205,7 @@ describe('ListVersionSignaturesUseCase', () => {
         },
       });
 
-      const signature2 = await createDocumentVersionExistingSignature({
+      await createDocumentVersionExistingSignature({
         data: {
           documentVersionId: version.id,
           signerName: 'Second Signer',
@@ -213,7 +213,7 @@ describe('ListVersionSignaturesUseCase', () => {
         },
       });
 
-      const signature3 = await createDocumentVersionExistingSignature({
+      await createDocumentVersionExistingSignature({
         data: {
           documentVersionId: version.id,
           signerName: 'Third Signer',
@@ -795,4 +795,3 @@ describe('ListVersionSignaturesUseCase', () => {
     });
   });
 });
-

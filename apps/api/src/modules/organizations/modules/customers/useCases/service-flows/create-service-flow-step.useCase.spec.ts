@@ -27,14 +27,14 @@ describe('CreateServiceFlowStepUseCase', () => {
         GetCurrentMemberUseCase,
         LexorankService,
       ],
-    })
-      .compile();
+    }).compile();
 
     createServiceFlowStepUseCase = module.get<CreateServiceFlowStepUseCase>(
       CreateServiceFlowStepUseCase,
     );
     sequelize = module.get<Sequelize>(Sequelize);
-    serviceFlowStepModel = sequelize.models.ServiceFlowStep as typeof ServiceFlowStep;
+    serviceFlowStepModel = sequelize.models
+      .ServiceFlowStep as typeof ServiceFlowStep;
   });
 
   afterAll(async () => {
@@ -302,13 +302,12 @@ describe('CreateServiceFlowStepUseCase', () => {
         createdByUserId: user.id,
       };
 
-      await expect(createServiceFlowStepUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
-      await expect(createServiceFlowStepUseCase.execute(params)).rejects.toThrow(
-        'Fluxo de serviço não encontrado',
-      );
+      await expect(
+        createServiceFlowStepUseCase.execute(params),
+      ).rejects.toThrow(NotFoundException);
+      await expect(
+        createServiceFlowStepUseCase.execute(params),
+      ).rejects.toThrow('Fluxo de serviço não encontrado');
     });
   });
 });
-

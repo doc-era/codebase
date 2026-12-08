@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../database/models/customer.model';
@@ -69,4 +65,3 @@ export class GetCustomerDocumentStatsUseCase
     }));
   }
 }
-

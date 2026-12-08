@@ -22,8 +22,7 @@ describe('DeleteServiceFlowUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [DeleteServiceFlowUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     deleteServiceFlowUseCase = module.get<DeleteServiceFlowUseCase>(
       DeleteServiceFlowUseCase,
@@ -68,9 +67,9 @@ describe('DeleteServiceFlowUseCase', () => {
       });
 
       // Verify soft delete
-      const deletedFlow = await serviceFlowModel.scope('withDeleted').findByPk(
-        serviceFlow.id,
-      );
+      const deletedFlow = await serviceFlowModel
+        .scope('withDeleted')
+        .findByPk(serviceFlow.id);
       expect(deletedFlow?.deletedAt).not.toBeNull();
 
       // Verify it's not returned in default scope
@@ -113,4 +112,3 @@ describe('DeleteServiceFlowUseCase', () => {
     });
   });
 });
-

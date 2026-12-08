@@ -30,4 +30,3 @@ export class UploadCertificateDto {
   @MaxLength(255, { message: 'Nome deve ter no máximo 255 caracteres' })
   name!: string;
 }
-

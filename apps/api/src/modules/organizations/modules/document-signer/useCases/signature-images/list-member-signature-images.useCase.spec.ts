@@ -4,7 +4,6 @@ import { SignatureImageGeneratorService } from '../../services/signature-image-g
 import { ListMemberSignatureImagesUseCase } from './list-member-signature-images.useCase';
 import { CreateSignatureImageUseCase } from './create-signature-image.useCase';
 import { SetActiveSignatureImageUseCase } from './set-active-signature-image.useCase';
-import { Sequelize } from 'sequelize-typescript';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -20,7 +19,6 @@ describe('ListMemberSignatureImagesUseCase', () => {
   let listMemberSignatureImagesUseCase: ListMemberSignatureImagesUseCase;
   let createSignatureImageUseCase: CreateSignatureImageUseCase;
   let setActiveSignatureImageUseCase: SetActiveSignatureImageUseCase;
-  let sequelize: Sequelize;
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
@@ -31,8 +29,7 @@ describe('ListMemberSignatureImagesUseCase', () => {
         SetActiveSignatureImageUseCase,
         SignatureImageGeneratorService,
       ],
-    })
-      .compile();
+    }).compile();
 
     listMemberSignatureImagesUseCase =
       module.get<ListMemberSignatureImagesUseCase>(
@@ -44,7 +41,6 @@ describe('ListMemberSignatureImagesUseCase', () => {
     setActiveSignatureImageUseCase = module.get<SetActiveSignatureImageUseCase>(
       SetActiveSignatureImageUseCase,
     );
-    sequelize = module.get<Sequelize>(Sequelize);
   });
 
   afterAll(async () => {

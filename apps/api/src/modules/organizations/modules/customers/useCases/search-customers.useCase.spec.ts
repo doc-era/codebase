@@ -16,8 +16,7 @@ describe('SearchCustomersUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [SearchCustomersUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     searchCustomersUseCase = module.get<SearchCustomersUseCase>(
       SearchCustomersUseCase,
@@ -300,4 +299,3 @@ describe('SearchCustomersUseCase', () => {
     });
   });
 });
-

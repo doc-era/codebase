@@ -257,7 +257,7 @@ export class PdfSignatureExtractorService {
       }
 
       return null;
-    } catch (error) {
+    } catch {
       return null;
     }
   }
@@ -302,7 +302,7 @@ export class PdfSignatureExtractorService {
       // Try parsing as regular date if not in PDF format
       const parsed = new Date(value);
       return isNaN(parsed.getTime()) ? null : parsed;
-    } catch (error) {
+    } catch {
       return null;
     }
   }
@@ -324,7 +324,7 @@ export class PdfSignatureExtractorService {
       }
 
       return null;
-    } catch (error) {
+    } catch {
       return null;
     }
   }

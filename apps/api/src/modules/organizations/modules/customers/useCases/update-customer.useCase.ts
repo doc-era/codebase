@@ -219,4 +219,3 @@ export class UpdateCustomerUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-

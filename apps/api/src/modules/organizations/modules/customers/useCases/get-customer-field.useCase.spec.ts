@@ -19,8 +19,7 @@ describe('GetCustomerFieldUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [GetCustomerFieldUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     getCustomerFieldUseCase = module.get<GetCustomerFieldUseCase>(
       GetCustomerFieldUseCase,
@@ -196,4 +195,3 @@ describe('GetCustomerFieldUseCase', () => {
     });
   });
 });
-

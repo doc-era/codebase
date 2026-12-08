@@ -33,8 +33,7 @@ describe('UpdateCustomerUseCase', () => {
         CustomerUpdatedPublisher,
         SecurityAlertService,
       ],
-    })
-      .compile();
+    }).compile();
 
     updateCustomerUseCase = module.get<UpdateCustomerUseCase>(
       UpdateCustomerUseCase,
@@ -298,7 +297,7 @@ describe('UpdateCustomerUseCase', () => {
         },
       });
 
-      const customer1 = await createCustomer({
+      await createCustomer({
         data: {
           organizationId: organization.id,
           name: 'Customer 1',
@@ -331,7 +330,9 @@ describe('UpdateCustomerUseCase', () => {
           email: 'existing@example.com',
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow('Já existe um cliente com este email nesta organização');
+      ).rejects.toThrow(
+        'Já existe um cliente com este email nesta organização',
+      );
     });
 
     it('should throw ConflictException when document already exists', async () => {
@@ -350,7 +351,7 @@ describe('UpdateCustomerUseCase', () => {
         },
       });
 
-      const customer1 = await createCustomer({
+      await createCustomer({
         data: {
           organizationId: organization.id,
           name: 'Customer 1',
@@ -383,7 +384,9 @@ describe('UpdateCustomerUseCase', () => {
           document: '11111111111',
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow('Já existe um cliente com este documento nesta organização');
+      ).rejects.toThrow(
+        'Já existe um cliente com este documento nesta organização',
+      );
     });
 
     it('should not throw ConflictException when updating to same email', async () => {
@@ -424,4 +427,3 @@ describe('UpdateCustomerUseCase', () => {
     });
   });
 });
-

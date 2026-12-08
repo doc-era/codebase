@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../database/models/customer.model';
@@ -75,8 +71,7 @@ export class GetCustomerStatsUseCase implements IUseCase<Params, Response> {
       },
     );
 
-    const withDocuments =
-      (customersWithDocuments as any)?.[0]?.count || 0;
+    const withDocuments = (customersWithDocuments as any)?.[0]?.count || 0;
 
     return {
       total,
@@ -87,4 +82,3 @@ export class GetCustomerStatsUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-

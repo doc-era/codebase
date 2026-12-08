@@ -86,7 +86,6 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
       userId,
       query,
       folderId,
-      departmentIds,
       page = 1,
       limit = 10,
     } = params;

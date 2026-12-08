@@ -95,4 +95,3 @@ export class AddPaymentMethodUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-

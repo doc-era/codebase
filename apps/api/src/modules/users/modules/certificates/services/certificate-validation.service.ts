@@ -88,7 +88,7 @@ export class CertificateValidationService {
       };
     } catch (error) {
       this.logger.warn(`Certificate validation failed: ${error.message}`);
-      
+
       // Common error messages
       if (error.message.includes('Invalid password')) {
         return {
@@ -137,7 +137,7 @@ export class CertificateValidationService {
     try {
       // Extract CPF/CNPJ from subject alternative name or subject
       const subjectAttrs = cert.subject.attributes;
-      
+
       for (const attr of subjectAttrs) {
         // Common name often contains CPF/CNPJ
         if (attr.shortName === 'CN' && attr.value) {
@@ -218,4 +218,3 @@ export class CertificateValidationService {
     }
   }
 }
-

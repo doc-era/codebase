@@ -72,7 +72,10 @@ export class ListCustomerServiceFlowFinancialEntriesUseCase
 
     const entries = await this.financialEntryModel.findAll({
       where: { customerServiceFlowId },
-      order: [['entry_date', 'DESC'], ['created_at', 'DESC']],
+      order: [
+        ['entry_date', 'DESC'],
+        ['created_at', 'DESC'],
+      ],
     });
 
     return entries.map((e) => ({

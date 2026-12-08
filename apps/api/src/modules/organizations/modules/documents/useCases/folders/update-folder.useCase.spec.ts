@@ -36,8 +36,7 @@ describe('UpdateFolderUseCase', () => {
         CheckFolderAccessUseCase,
         RecalculateFolderDepartmentsPublisher,
       ],
-    })
-      .compile();
+    }).compile();
 
     updateFolderUseCase = module.get<UpdateFolderUseCase>(UpdateFolderUseCase);
     sequelize = module.get<Sequelize>(Sequelize);

@@ -73,7 +73,8 @@ export class ExecuteExternalSignatureUseCase
     params: Params,
     transaction: Transaction,
   ): Promise<Response> {
-    const { token, sessionToken, cpf, signatureImageId, ipAddress, userAgent } = params;
+    const { token, sessionToken, cpf, signatureImageId, ipAddress, userAgent } =
+      params;
 
     // Find signer by access token
     const signer = await this.signerModel.findOne({

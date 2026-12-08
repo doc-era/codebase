@@ -33,8 +33,7 @@ describe('GetSignatureRequestUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [GetSignatureRequestUseCase],
-    })
-      .compile();
+    }).compile();
 
     getSignatureRequestUseCase = module.get<GetSignatureRequestUseCase>(
       GetSignatureRequestUseCase,

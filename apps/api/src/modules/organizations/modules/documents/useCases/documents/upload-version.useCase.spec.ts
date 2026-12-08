@@ -32,8 +32,7 @@ describe('UploadVersionUseCase', () => {
         CheckProductActiveUseCase,
         DocumentVersionCreatedPublisher,
       ],
-    })
-      .compile();
+    }).compile();
 
     uploadVersionUseCase =
       module.get<UploadVersionUseCase>(UploadVersionUseCase);

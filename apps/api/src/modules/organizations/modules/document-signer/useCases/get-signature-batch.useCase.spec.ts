@@ -8,7 +8,6 @@ import { SaveFileRecordUseCase } from '../../../../storage/useCases/saveFileReco
 import { GetSignatureBatchUseCase } from './get-signature-batch.useCase';
 import { CreateSignatureBatchUseCase } from './create-signature-batch.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { SignatureBatch } from '../../../../../database/models/signature-batch.model';
 import {
   SignatureRequest,
   SignatureFlowType,
@@ -33,7 +32,6 @@ describe('GetSignatureBatchUseCase', () => {
   let getSignatureBatchUseCase: GetSignatureBatchUseCase;
   let createSignatureBatchUseCase: CreateSignatureBatchUseCase;
   let sequelize: Sequelize;
-  let signatureBatchModel: typeof SignatureBatch;
   let signatureRequestModel: typeof SignatureRequest;
   let signerModel: typeof SignatureRequestSigner;
 
@@ -48,8 +46,7 @@ describe('GetSignatureBatchUseCase', () => {
         GetFileUseCase,
         SaveFileRecordUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
     getSignatureBatchUseCase = module.get<GetSignatureBatchUseCase>(
       GetSignatureBatchUseCase,
@@ -58,8 +55,6 @@ describe('GetSignatureBatchUseCase', () => {
       CreateSignatureBatchUseCase,
     );
     sequelize = module.get<Sequelize>(Sequelize);
-    signatureBatchModel = sequelize.models
-      .SignatureBatch as typeof SignatureBatch;
     signatureRequestModel = sequelize.models
       .SignatureRequest as typeof SignatureRequest;
     signerModel = sequelize.models

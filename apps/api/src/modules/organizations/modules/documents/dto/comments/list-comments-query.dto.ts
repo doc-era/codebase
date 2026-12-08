@@ -1,5 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsUUID, IsBoolean, IsInt, Min, Max, IsIn } from 'class-validator';
+import {
+  IsOptional,
+  IsUUID,
+  IsBoolean,
+  IsInt,
+  Min,
+  Max,
+  IsIn,
+} from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 
 export class ListCommentsQueryDto {
@@ -72,4 +80,3 @@ export class ListCommentsQueryDto {
   @IsIn(['ASC', 'DESC'], { message: 'sortOrder deve ser "ASC" ou "DESC"' })
   sortOrder?: 'ASC' | 'DESC' = 'DESC';
 }
-

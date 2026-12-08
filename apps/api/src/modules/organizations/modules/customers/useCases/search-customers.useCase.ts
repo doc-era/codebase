@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op } from 'sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -57,14 +53,7 @@ export class SearchCustomersUseCase implements IUseCase<Params, Response> {
       },
       limit,
       order: [['name', 'ASC']],
-      attributes: [
-        'id',
-        'name',
-        'email',
-        'phone',
-        'document',
-        'isActive',
-      ],
+      attributes: ['id', 'name', 'email', 'phone', 'document', 'isActive'],
     });
 
     return customers.map((customer) => ({
@@ -77,4 +66,3 @@ export class SearchCustomersUseCase implements IUseCase<Params, Response> {
     }));
   }
 }
-

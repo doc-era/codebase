@@ -21,8 +21,7 @@ describe('CreateServiceFlowUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [CreateServiceFlowUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     createServiceFlowUseCase = module.get<CreateServiceFlowUseCase>(
       CreateServiceFlowUseCase,
@@ -86,7 +85,7 @@ describe('CreateServiceFlowUseCase', () => {
         data: { email: generateUniqueEmail('user') },
       });
 
-      const member = await createOrganizationMember({
+      await createOrganizationMember({
         data: {
           organizationId: organization.id,
           userId: user.id,

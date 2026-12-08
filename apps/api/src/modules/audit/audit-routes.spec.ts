@@ -27,7 +27,10 @@ function declaredRoutes() {
           .map((p) => p.replace(/^\/+|\/+$/g, ''))
           .filter(Boolean)
           .join('/');
-      routes.push({ key: auditRouteKey(match[1], path), file: relative(SRC, file) });
+      routes.push({
+        key: auditRouteKey(match[1], path),
+        file: relative(SRC, file),
+      });
     }
   }
   return routes;

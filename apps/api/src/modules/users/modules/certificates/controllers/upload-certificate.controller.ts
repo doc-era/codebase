@@ -1,5 +1,10 @@
 import { Controller, Post, Body, UseGuards, Request } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { UploadCertificateDto } from '../dto/upload-certificate.dto';
 import { CertificateResponseDto } from '../dto/certificate-response.dto';
@@ -43,4 +48,3 @@ export class UploadCertificateController {
     });
   }
 }
-

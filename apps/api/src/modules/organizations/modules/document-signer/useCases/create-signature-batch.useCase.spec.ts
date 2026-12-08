@@ -39,8 +39,7 @@ describe('CreateSignatureBatchUseCase', () => {
         GetFileUseCase,
         SaveFileRecordUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
     createSignatureBatchUseCase = module.get<CreateSignatureBatchUseCase>(
       CreateSignatureBatchUseCase,

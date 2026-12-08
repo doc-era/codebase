@@ -70,7 +70,7 @@ describe('ListSignedVersionsUseCase', () => {
           status: SignatureRequestStatus.COMPLETED,
         },
       });
-      const signer = await createSignatureRequestSigner({
+      await createSignatureRequestSigner({
         data: {
           signatureRequestId: signatureRequest.id,
           email: 'test@example.com',

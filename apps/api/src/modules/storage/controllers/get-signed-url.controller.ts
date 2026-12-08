@@ -7,7 +7,12 @@ import {
   Request,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { GetSignedUrlUseCase } from '../useCases/getSignedUrl.useCase';
 import { FileAccessService } from '../services/file-access.service';
@@ -36,10 +41,15 @@ export class GetSignedUrlController {
     @Request() req: any,
   ) {
     // Same answer for "does not exist" and "not yours", so ids reveal nothing.
-    const owner = await this.fileAccess.ownerIfAllowed(storageFileId, req.user.id);
+    const owner = await this.fileAccess.ownerIfAllowed(
+      storageFileId,
+      req.user.id,
+    );
     if (!owner) throw new NotFoundException('Arquivo não encontrado');
 
-    const { url, expiresIn } = await this.getSignedUrlUseCase.execute({ storageFileId });
+    const { url, expiresIn } = await this.getSignedUrlUseCase.execute({
+      storageFileId,
+    });
     // `file` tells the audit interceptor what was opened (see audit-routes.ts).
     return { url, expiresIn, file: owner };
   }

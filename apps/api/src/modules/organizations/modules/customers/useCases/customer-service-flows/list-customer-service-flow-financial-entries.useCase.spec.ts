@@ -28,12 +28,12 @@ describe('ListCustomerServiceFlowFinancialEntriesUseCase', () => {
         ListCustomerServiceFlowFinancialEntriesUseCase,
         GetCurrentMemberUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
-    listFinancialEntriesUseCase = module.get<ListCustomerServiceFlowFinancialEntriesUseCase>(
-      ListCustomerServiceFlowFinancialEntriesUseCase,
-    );
+    listFinancialEntriesUseCase =
+      module.get<ListCustomerServiceFlowFinancialEntriesUseCase>(
+        ListCustomerServiceFlowFinancialEntriesUseCase,
+      );
     sequelize = module.get<Sequelize>(Sequelize);
     financialEntryModel = sequelize.models
       .CustomerServiceFlowFinancialEntry as typeof CustomerServiceFlowFinancialEntry;

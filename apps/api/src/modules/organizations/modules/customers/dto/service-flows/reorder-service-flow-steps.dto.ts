@@ -12,4 +12,3 @@ export class ReorderServiceFlowStepsDto {
   @IsUUID('4', { each: true })
   stepIds!: string[];
 }
-

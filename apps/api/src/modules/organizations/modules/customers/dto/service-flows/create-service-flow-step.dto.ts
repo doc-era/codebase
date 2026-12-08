@@ -1,4 +1,11 @@
-import { IsString, IsOptional, IsBoolean, IsInt, Min, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsBoolean,
+  IsInt,
+  Min,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateServiceFlowStepDto {
@@ -29,7 +36,8 @@ export class CreateServiceFlowStepDto {
   isActive?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Posição para inserir o passo (0-based). Se não fornecido, insere no final',
+    description:
+      'Posição para inserir o passo (0-based). Se não fornecido, insere no final',
     example: 0,
     minimum: 0,
   })
@@ -38,4 +46,3 @@ export class CreateServiceFlowStepDto {
   @Min(0)
   position?: number;
 }
-

@@ -881,7 +881,7 @@ describe('AcceptSuggestedDateUseCase', () => {
         },
       });
 
-      const version2 = await createDocumentVersion({
+      await createDocumentVersion({
         data: {
           documentId: document.id,
           storageFileId: storageFile2.id,

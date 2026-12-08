@@ -24,7 +24,9 @@ export function redact(value: unknown, depth = 0): unknown {
   if (value instanceof Date) return value.toISOString();
   if (Array.isArray(value)) {
     const items = value.slice(0, MAX_ARRAY).map((v) => redact(v, depth + 1));
-    return value.length > MAX_ARRAY ? [...items, `… +${value.length - MAX_ARRAY}`] : items;
+    return value.length > MAX_ARRAY
+      ? [...items, `… +${value.length - MAX_ARRAY}`]
+      : items;
   }
   const out: Record<string, unknown> = {};
   for (const [key, v] of Object.entries(value as Record<string, unknown>)) {

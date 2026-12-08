@@ -21,8 +21,7 @@ describe('GetServiceFlowUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [GetServiceFlowUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     getServiceFlowUseCase = module.get<GetServiceFlowUseCase>(
       GetServiceFlowUseCase,
@@ -197,7 +196,7 @@ describe('GetServiceFlowUseCase', () => {
       });
 
       expect(result.steps).toHaveLength(2);
-      
+
       const step1Result = result.steps.find((s) => s.id === step1.id);
       expect(step1Result).toBeDefined();
       expect(step1Result?.documents).toHaveLength(1);
@@ -249,4 +248,3 @@ describe('GetServiceFlowUseCase', () => {
     });
   });
 });
-

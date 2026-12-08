@@ -10,7 +10,8 @@ export class CreateCustomerServiceFlowDto {
   serviceFlowId!: string;
 
   @ApiPropertyOptional({
-    description: 'Nome personalizado da contratação (padrão: "{customer.name} - {serviceFlow.name}")',
+    description:
+      'Nome personalizado da contratação (padrão: "{customer.name} - {serviceFlow.name}")',
     example: 'João Silva - Processo de Onboarding',
     maxLength: 255,
   })
@@ -19,4 +20,3 @@ export class CreateCustomerServiceFlowDto {
   @MaxLength(255)
   name?: string;
 }
-

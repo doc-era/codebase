@@ -56,12 +56,10 @@ export class PadesLtvService {
       // Get or create DSS dictionary
       const catalog = pdfDoc.catalog;
       let dssDict = catalog.lookup(PDFName.of('DSS')) as PDFDict | undefined;
-      let isNewDss = false;
 
       if (!dssDict || !(dssDict instanceof PDFDict)) {
         dssDict = pdfDoc.context.obj({}) as PDFDict;
         catalog.set(PDFName.of('DSS'), dssDict);
-        isNewDss = true;
         this.logger.debug('Created new DSS dictionary');
       } else {
         this.logger.debug('DSS dictionary already exists, will update');

@@ -13,7 +13,6 @@ import { EmailPasswordSignatureProvider } from '../services/email-password-signa
 describe('ValidateSignedDocumentUseCase', () => {
   let useCase: ValidateSignedDocumentUseCase;
   let signedDocumentVersionModel: typeof SignedDocumentVersion;
-  let emailPasswordProvider: EmailPasswordSignatureProvider;
 
   const mockEmailPasswordProvider = {
     getAuthMethodLabel: jest.fn(),
@@ -43,9 +42,6 @@ describe('ValidateSignedDocumentUseCase', () => {
     );
     signedDocumentVersionModel = module.get(
       getModelToken(SignedDocumentVersion),
-    );
-    emailPasswordProvider = module.get<EmailPasswordSignatureProvider>(
-      EmailPasswordSignatureProvider,
     );
   });
 

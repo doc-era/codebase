@@ -45,7 +45,9 @@ describe('GenerateVerificationTokenUseCase', () => {
     it('should generate a verification bound to the external signer', async () => {
       const signer = await newSigner();
 
-      const result = await useCase.execute({ signerToken: signer.accessToken! });
+      const result = await useCase.execute({
+        signerToken: signer.accessToken!,
+      });
 
       expect(result.id).toBeDefined();
       expect(result.token).toHaveLength(64); // 32 bytes = 64 hex chars
@@ -81,8 +83,12 @@ describe('GenerateVerificationTokenUseCase', () => {
     it('should generate unique tokens for multiple requests', async () => {
       const signer = await newSigner();
 
-      const result1 = await useCase.execute({ signerToken: signer.accessToken! });
-      const result2 = await useCase.execute({ signerToken: signer.accessToken! });
+      const result1 = await useCase.execute({
+        signerToken: signer.accessToken!,
+      });
+      const result2 = await useCase.execute({
+        signerToken: signer.accessToken!,
+      });
 
       expect(result1.token).not.toBe(result2.token);
       expect(result1.id).not.toBe(result2.id);
@@ -92,7 +98,9 @@ describe('GenerateVerificationTokenUseCase', () => {
       const signer = await newSigner();
       const before = Date.now() + 24 * 60 * 60 * 1000;
 
-      const result = await useCase.execute({ signerToken: signer.accessToken! });
+      const result = await useCase.execute({
+        signerToken: signer.accessToken!,
+      });
 
       const after = Date.now() + 24 * 60 * 60 * 1000;
       const expiresAt = new Date(result.expiresAt).getTime();
@@ -178,7 +186,9 @@ describe('GenerateVerificationTokenUseCase', () => {
     it('should generate verification URL with token', async () => {
       const signer = await newSigner();
 
-      const result = await useCase.execute({ signerToken: signer.accessToken! });
+      const result = await useCase.execute({
+        signerToken: signer.accessToken!,
+      });
 
       expect(result.qrCodeDataUrl.length).toBeGreaterThan(100);
       expect(result.verificationUrl).toContain('/biometric-verification/');

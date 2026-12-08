@@ -42,8 +42,7 @@ describe('AuthenticateAndSignUseCase', () => {
         SignatureRequestCompletedPublisher,
         GetDecryptedCertificateUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
     authenticateAndSignUseCase = module.get<AuthenticateAndSignUseCase>(
       AuthenticateAndSignUseCase,

@@ -98,4 +98,3 @@ export class UpdateCustomerFieldDto {
   @IsBoolean({ message: 'isActive deve ser um booleano' })
   isActive?: boolean;
 }
-

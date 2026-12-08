@@ -82,16 +82,8 @@ export class DeleteSignatureImageUseCase
     // Delete the association
     await memberSignatureImage.destroy({ transaction });
 
-    // Check if this signature image is used by other members
-    const otherAssociations = await this.memberSignatureImageModel.count({
-      where: {
-        signatureImageId,
-      },
-      transaction,
-    });
-
-    // If no other associations, we could delete the signature image itself
-    // But for safety, we'll keep it (might be reused later)
+    // The signature image itself is intentionally kept even if no other member
+    // uses it (might be reused later).
     // The storage file will be cleaned up by a separate cleanup job if needed
 
     this.logger.debug(

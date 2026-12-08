@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  UseGuards,
-  Request,
-} from '@nestjs/common';
+import { Controller, Get, Param, UseGuards, Request } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
@@ -24,14 +18,10 @@ export class ListCustomerFieldsController {
   @Get()
   @RequireOrgPermission('customers.manage_fields')
   @ApiOperation({ summary: 'Listar campos dinâmicos' })
-  async handle(
-    @Param('orgId') organizationId: string,
-    @Request() req: any,
-  ) {
+  async handle(@Param('orgId') organizationId: string, @Request() req: any) {
     return this.listCustomerFieldsUseCase.execute({
       organizationId,
       userId: req.user.id,
     });
   }
 }
-

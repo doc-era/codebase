@@ -11,7 +11,10 @@ import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import * as crypto from 'crypto';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
-import { SignatureAccessCode, AccessCodeType } from '../../../../../database/models/signature-access-code.model';
+import {
+  SignatureAccessCode,
+  AccessCodeType,
+} from '../../../../../database/models/signature-access-code.model';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
 import { DocumentVersion } from '../../../../../database/models/document-version.model';
@@ -160,4 +163,3 @@ export class VerifySigningCodeUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-

@@ -70,7 +70,10 @@ export class UpdateProfileUseCase implements IUseCase<Params, Response> {
     // Check if CPF is already in use by another user
     if (cpf !== undefined) {
       const cleanCPF = cpf ? cleanDocument(cpf) : null;
-      if (cleanCPF && cleanCPF !== (user.cpf ? cleanDocument(user.cpf) : null)) {
+      if (
+        cleanCPF &&
+        cleanCPF !== (user.cpf ? cleanDocument(user.cpf) : null)
+      ) {
         const existingUserWithCPF = await this.userModel.findOne({
           where: { cpf: cleanCPF },
           transaction,

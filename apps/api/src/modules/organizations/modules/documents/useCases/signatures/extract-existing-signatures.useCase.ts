@@ -50,7 +50,7 @@ export class ExtractExistingSignaturesUseCase
       });
     }
 
-    const { documentVersionId, storageFileId, organizationId } = params;
+    const { documentVersionId, storageFileId } = params;
 
     this.logger.log(
       `Extracting signatures from document version ${documentVersionId}`,

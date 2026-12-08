@@ -31,4 +31,3 @@ export class CreateSignatureImageDto {
   @IsString()
   drawData?: string;
 }
-

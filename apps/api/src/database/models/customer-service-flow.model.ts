@@ -128,4 +128,3 @@ export class CustomerServiceFlow extends Model<CustomerServiceFlowAttributes> {
 }
 
 export default CustomerServiceFlow;
-

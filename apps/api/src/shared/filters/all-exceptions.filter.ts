@@ -32,8 +32,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
   private async recordAccessDenied(request: Request, message: string) {
     const user = (request as any).user;
     if (!user?.id || (request as any).route?.path?.startsWith('/admin')) return;
-    const entry = auditEntryForRequest(request.method, (request as any).route?.path);
-    if (entry && !('skip' in entry) && entry.failure?.statuses.includes(403)) return;
+    const entry = auditEntryForRequest(
+      request.method,
+      (request as any).route?.path,
+    );
+    if (entry && !('skip' in entry) && entry.failure?.statuses.includes(403))
+      return;
 
     const organizationId = (request.params as any)?.orgId ?? null;
     const memberId = organizationId
@@ -45,7 +49,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       memberId,
       action: AuditAction.ACCESS_DENIED,
       resourceType:
-        entry && !('skip' in entry) ? entry.resource : AuditResourceType.ORGANIZATION,
+        entry && !('skip' in entry)
+          ? entry.resource
+          : AuditResourceType.ORGANIZATION,
       metadata: {
         details: {
           method: request.method,

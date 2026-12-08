@@ -82,18 +82,29 @@ export class AuditService {
    * Record one audit entry. Never throws: a failure to audit must not break
    * the action itself, so errors are logged instead.
    */
-  async log(params: CreateAuditLogParams, transaction?: Transaction): Promise<void> {
+  async log(
+    params: CreateAuditLogParams,
+    transaction?: Transaction,
+  ): Promise<void> {
     try {
       const severity = params.severity || this.determineSeverity(params.action);
       // resource_id is a UUID column; anything else goes into the details.
       const resourceId =
-        params.resourceId && UUID.test(params.resourceId) ? params.resourceId : null;
+        params.resourceId && UUID.test(params.resourceId)
+          ? params.resourceId
+          : null;
       const metadata = { ...(params.metadata || {}) };
       if (params.resourceId && !resourceId) {
-        metadata.details = { ...(metadata.details || {}), resourceRef: params.resourceId };
+        metadata.details = {
+          ...(metadata.details || {}),
+          resourceRef: params.resourceId,
+        };
       }
       if (params.resourceName) {
-        metadata.details = { ...(metadata.details || {}), name: params.resourceName };
+        metadata.details = {
+          ...(metadata.details || {}),
+          name: params.resourceName,
+        };
       }
       if (params.actor && params.actor.type !== 'user') {
         (metadata as any).actor = params.actor;
@@ -132,7 +143,11 @@ export class AuditService {
     if (!p.organizationId || p.isSystemAction) return;
     try {
       if (p.action === AuditAction.DOWNLOAD && p.resourceType === 'document') {
-        await this.securityAlerts.checkMassDownload(p.organizationId, p.userId ?? null, p.memberId ?? null);
+        await this.securityAlerts.checkMassDownload(
+          p.organizationId,
+          p.userId ?? null,
+          p.memberId ?? null,
+        );
       }
       if (p.memberId && p.ipAddress) {
         await this.securityAlerts.checkSuspiciousLocation(
@@ -143,7 +158,11 @@ export class AuditService {
           p.geolocation ?? null,
         );
       }
-      if (p.action === AuditAction.UPDATE_PERMISSIONS && p.resourceType === 'member' && p.resourceId) {
+      if (
+        p.action === AuditAction.UPDATE_PERMISSIONS &&
+        p.resourceType === 'member' &&
+        p.resourceId
+      ) {
         await this.securityAlerts.checkPrivilegeEscalation(
           p.organizationId,
           p.userId ?? null,
@@ -152,7 +171,11 @@ export class AuditService {
         );
       }
       if (p.action === AuditAction.ACCESS_DENIED) {
-        await this.securityAlerts.checkFailedAttempts(p.organizationId, p.userId ?? null, p.memberId ?? null);
+        await this.securityAlerts.checkFailedAttempts(
+          p.organizationId,
+          p.userId ?? null,
+          p.memberId ?? null,
+        );
       }
     } catch (error) {
       this.logger.error('Security check failed', error?.stack);

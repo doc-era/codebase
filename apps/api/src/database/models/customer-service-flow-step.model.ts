@@ -107,4 +107,3 @@ export class CustomerServiceFlowStep extends Model<CustomerServiceFlowStepAttrib
 }
 
 export default CustomerServiceFlowStep;
-
