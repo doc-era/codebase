@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Document, Page, pdfjs } from "react-pdf";
+import { Document, Page } from "react-pdf";
+// Side effect: points PDF.js at the locally served worker.
+import "@/lib/pdf-worker";
 import {
   Loader2,
   ChevronLeft,
@@ -24,8 +26,6 @@ import {
 import { SignaturePosition } from "@/types/signature";
 import { cn } from "@/lib/utils";
 
-// Configure PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 export interface SignerWithPosition {
   id: string;
