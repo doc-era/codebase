@@ -221,9 +221,11 @@ export class PdfDigitalSignatureService {
       pdfBuffer,
       reason: 'Documento assinado digitalmente pela plataforma',
       location: 'Brasil/Brazil',
-      contactInfo: signerEmail,
-      name: signerName,
-      appName: this.configService.get<string>('PLATFORM_NAME', 'DocEra'),
+      contactInfo: toPlaceholderText(signerEmail),
+      name: toPlaceholderText(signerName),
+      appName: toPdfName(
+        this.configService.get<string>('PLATFORM_NAME', 'DocEra'),
+      ),
       subFilter: SUBFILTER_ETSI_CADES_DETACHED,
       signingTime: new Date(),
     });
@@ -246,3 +248,29 @@ export class PdfDigitalSignatureService {
     };
   }
 }
+
+/**
+ * @signpdf/placeholder-plain writes appName verbatim as a PDF name
+ * (`/App << /Name /Doc Era >>`), so a space or delimiter makes the signature
+ * dictionary unparseable. Escape such characters as #XX (PDF 1.7, 7.3.5).
+ */
+const toPdfName = (value: string): string =>
+  Array.from(Buffer.from(value, 'utf8'))
+    .map((byte) => {
+      const char = String.fromCharCode(byte);
+      return /[A-Za-z0-9._-]/.test(char)
+        ? char
+        : `#${byte.toString(16).toUpperCase().padStart(2, '0')}`;
+    })
+    .join('');
+
+/**
+ * @signpdf/placeholder-plain UTF-8-encodes the UTF-16 bytes of non-ASCII
+ * strings, so "José" ends up as mojibake in /Name and /ContactInfo. Keep these
+ * entries ASCII: drop accents and replace anything else with "?".
+ */
+const toPlaceholderText = (value: string): string =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\x20-\x7e]/g, '?');
