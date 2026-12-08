@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { LogOut, User, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,33 +17,25 @@ import { ProfileModal } from "@/components/profile/ProfileModal";
 import { DocumentSearchDialog } from "@/components/documents/search";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import {
+  getUserDisplayName,
+  getUserInitials,
+  useCurrentUser,
+} from "@/hooks/use-current-user";
+import { logout } from "@/lib/session";
 
 export function DashboardHeader() {
-  const router = useRouter();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const { currentOrganization } = useOrganization();
   const orgId = currentOrganization?.id;
 
-  // Get user data from localStorage
-  const userDataString =
-    typeof window !== "undefined" ? localStorage.getItem("user") : null;
-  const userData = userDataString ? JSON.parse(userDataString) : null;
+  const currentUser = useCurrentUser();
+  const userName = getUserDisplayName(currentUser) || "Usuário";
+  const userEmail = currentUser?.email || "";
+  const userInitials = getUserInitials(currentUser);
 
-  const userName = userData
-    ? `${userData.firstName} ${userData.lastName}`
-    : "User";
-  const userEmail = userData?.email || "";
-  const userInitials = userData
-    ? `${userData.firstName[0]}${userData.lastName[0]}`.toUpperCase()
-    : "U";
-
-  const handleLogout = () => {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("user");
-    localStorage.removeItem("currentOrgId");
-    router.push("/auth/login");
-  };
+  const handleLogout = () => logout();
 
   // Keyboard shortcut for search (Cmd/Ctrl + K)
   useEffect(() => {

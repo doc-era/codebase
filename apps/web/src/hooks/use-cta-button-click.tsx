@@ -1,4 +1,5 @@
 import { useRouter } from "next/navigation";
+import { getAccessToken, getStoredUser, SESSION_KEYS } from "@/lib/session";
 
 export const useCTAButtonClick = (preCtaCallback?: () => void) => {
   const router = useRouter();
@@ -6,12 +7,14 @@ export const useCTAButtonClick = (preCtaCallback?: () => void) => {
   const handleCTAButtonClick = () => {
     preCtaCallback?.();
     // Check if user is logged in
-    const token = localStorage.getItem("accessToken");
-    const user = localStorage.getItem("user");
-
-    if (token && user) {
+    if (getAccessToken() && getStoredUser()) {
       // Check if user has a current organization saved
-      const currentOrgId = localStorage.getItem("currentOrgId");
+      let currentOrgId: string | null = null;
+      try {
+        currentOrgId = localStorage.getItem(SESSION_KEYS.currentOrgId);
+      } catch {
+        currentOrgId = null;
+      }
 
       if (currentOrgId) {
         // Redirect to the current organization

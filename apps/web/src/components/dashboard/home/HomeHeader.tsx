@@ -7,6 +7,7 @@ import { FolderPlus, Upload } from "lucide-react";
 import { Button } from "@/components/de";
 import { CreateFolderDialog } from "@/components/documents/folders";
 import { CreateDocumentDialog } from "@/components/documents/documents";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 function greetingFor(hour: number) {
   if (hour < 12) return "Bom dia";
@@ -17,31 +18,31 @@ function greetingFor(hour: number) {
 export function HomeHeader({ orgId, orgName }: { orgId: string; orgName?: string }) {
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
   const [createDocumentOpen, setCreateDocumentOpen] = useState(false);
-  // Greeting, name and date depend on the browser (localStorage, local time):
-  // computed after mount to avoid a hydration mismatch.
-  const [greeting, setGreeting] = useState<{ title: string; date: string } | null>(null);
+  // Greeting and date depend on the browser's local time: computed after
+  // mount to avoid a hydration mismatch (useCurrentUser is null until then too).
+  const [greeting, setGreeting] = useState<{ salutation: string; date: string } | null>(null);
+  const firstName = useCurrentUser()?.firstName;
 
   useEffect(() => {
     const now = new Date();
-    let firstName: string | undefined;
-    try {
-      firstName = JSON.parse(localStorage.getItem("user") ?? "null")?.firstName;
-    } catch {
-      firstName = undefined;
-    }
-    const salutation = greetingFor(now.getHours());
     setGreeting({
-      title: firstName ? `${salutation}, ${firstName}` : salutation,
+      salutation: greetingFor(now.getHours()),
       date: format(now, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR }),
     });
   }, []);
+
+  const title = greeting
+    ? firstName
+      ? `${greeting.salutation}, ${firstName}`
+      : greeting.salutation
+    : null;
 
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 font-de-sans">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold tracking-[-0.005em] text-de-ink">
-            {greeting?.title ?? "Início"}
+            {title ?? "Início"}
           </h1>
           <p className="m-0 text-sm leading-5 text-de-ink-muted">
             {[orgName, greeting?.date].filter(Boolean).join(" · ")}
