@@ -15,6 +15,7 @@ import {
   SignatureAccessCode,
   AccessCodeType,
 } from '../../../../../database/models/signature-access-code.model';
+import { checkAccessCodeAttempt } from '../services/access-code-attempts';
 
 type Params = {
   token: string;
@@ -71,12 +72,12 @@ export class VerifyDownloadCodeUseCase implements IUseCase<Params, Response> {
       throw new NotFoundException('Token de download inválido ou expirado');
     }
 
-    // Find and validate access code
+    // Find the signer's active download code (requesting a new code
+    // invalidates the previous ones, so there is at most one)
     const accessCode = await this.accessCodeModel.findOne({
       where: {
         signerId: signer.id,
         codeType: AccessCodeType.DOWNLOAD,
-        accessCode: code,
         expiresAt: { [Op.gte]: new Date() },
         usedAt: null, // Only consider unused codes
       },
@@ -87,6 +88,10 @@ export class VerifyDownloadCodeUseCase implements IUseCase<Params, Response> {
     if (!accessCode) {
       throw new BadRequestException('Código de acesso inválido ou expirado.');
     }
+
+    // Spends one of the limited attempts; throws on a wrong code. Runs
+    // outside the transaction so the counter survives the rollback.
+    await checkAccessCodeAttempt(this.accessCodeModel, accessCode, code);
 
     // Invalidate all previous unused download sessions for this signer
     // Mark them as used instead of deleting for audit purposes

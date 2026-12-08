@@ -16,6 +16,7 @@ import { SignatureRequestSigner } from '../../../../../database/models/signature
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
 import { DocumentVersion } from '../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
+import { checkAccessCodeAttempt } from '../services/access-code-attempts';
 
 type Params = {
   token: string;
@@ -77,28 +78,30 @@ export class VerifySigningCodeUseCase implements IUseCase<Params, Response> {
       throw new NotFoundException('Token de assinatura não encontrado');
     }
 
-    // Find access code
+    // Find the signer's active code (requesting a new code invalidates the
+    // previous ones, so there is at most one)
     const accessCodeRecord = await this.accessCodeModel.findOne({
       where: {
         signerId: signer.id,
-        accessCode: code,
         codeType: AccessCodeType.SIGNING,
+        usedAt: null,
       },
+      order: [['createdAt', 'DESC']],
     });
 
     if (!accessCodeRecord) {
-      throw new BadRequestException('Código de acesso inválido');
-    }
-
-    // Check if code was already used
-    if (accessCodeRecord.usedAt) {
-      throw new BadRequestException('Código já foi utilizado');
+      throw new BadRequestException(
+        'Código de acesso inválido ou já utilizado. Solicite um novo código.',
+      );
     }
 
     // Check if code is expired
     if (new Date() > accessCodeRecord.expiresAt) {
       throw new BadRequestException('Código expirado');
     }
+
+    // Spends one of the limited attempts; throws on a wrong code
+    await checkAccessCodeAttempt(this.accessCodeModel, accessCodeRecord, code);
 
     // Check if can sign
     if (signer.status === 'signed') {
