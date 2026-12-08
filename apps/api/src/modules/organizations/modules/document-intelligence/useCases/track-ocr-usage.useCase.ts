@@ -40,6 +40,21 @@ export class TrackOcrUsageUseCase implements IUseCase<Params, Response> {
 
     const { organizationId, documentVersionId, pageCount } = params;
 
+    // Pages are billed once per document version: a redelivered or
+    // re-processed version must not be reported to Stripe again.
+    const alreadyTracked = await this.ocrUsageRecordModel.findOne({
+      attributes: ['id'],
+      where: { documentVersionId },
+      transaction,
+    });
+
+    if (alreadyTracked) {
+      this.logger.debug(
+        `OCR usage for document version ${documentVersionId} already tracked`,
+      );
+      return;
+    }
+
     // Get subscription to determine billing period
     const subscription = await this.subscriptionModel.findOne({
       where: { organizationId },
@@ -62,6 +77,7 @@ export class TrackOcrUsageUseCase implements IUseCase<Params, Response> {
 
     await this.reportOcrPagesToStripeUseCase.execute({
       organizationId,
+      documentVersionId,
       pageCount,
     });
 

@@ -14,6 +14,8 @@ import { CalculateStorageUseCase } from '../../../../storage/useCases/calculate-
 
 interface Params {
   organizationId: string;
+  /** Billed once: the meter event is keyed by it (see `identifier`). */
+  documentVersionId: string;
   pageCount: number;
 }
 
@@ -38,7 +40,7 @@ export class ReportOcrPagesToStripeUseCase {
   ) {}
 
   async execute(params: Params): Promise<Response> {
-    const { organizationId, pageCount } = params;
+    const { organizationId, documentVersionId, pageCount } = params;
 
     this.logger.log(
       `Reporting OCR pages usage to Stripe for organization ${organizationId} with ${pageCount} pages`,
@@ -79,6 +81,9 @@ export class ReportOcrPagesToStripeUseCase {
     try {
       const meterEvent = await this.stripeClient.billing.meterEvents.create({
         event_name: 'ocr_pages_processed',
+        // Stripe drops a repeated identifier (rolling 24h+ window), so a
+        // retry after a rolled-back transaction does not bill twice.
+        identifier: `ocr-pages-${documentVersionId}`,
         payload: {
           stripe_customer_id: subscription.stripeCustomerId,
           value: String(Math.floor(pageCount)),
