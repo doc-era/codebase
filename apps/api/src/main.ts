@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { setupSwagger } from './swagger';
+import { getCorsOrigin } from './shared/cors/get-cors-origin';
 import fs from 'node:fs';
 import { HttpsOptions } from '@nestjs/common/interfaces/external/https-options.interface';
 import { Logger } from 'nestjs-pino';
@@ -21,7 +22,7 @@ async function bootstrap() {
     httpsOptions,
     bufferLogs: true,
     cors: {
-      origin: '*',
+      origin: getCorsOrigin(process.env.CORS_ALLOWED_ORIGINS),
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
       credentials: true,

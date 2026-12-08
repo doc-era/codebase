@@ -25,7 +25,7 @@ output "api_target_group_arn" {
 
 output "web_target_group_arn" {
   description = "ARN of the Web target group"
-  value       = aws_lb_target_group.web.arn
+  value       = var.enable_web ? aws_lb_target_group.web[0].arn : null
 }
 
 output "https_listener_arn" {

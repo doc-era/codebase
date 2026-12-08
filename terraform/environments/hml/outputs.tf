@@ -131,25 +131,6 @@ output "api_log_group" {
 }
 
 # ============================================================================
-# WEB SERVICE
-# ============================================================================
-
-output "web_service_name" {
-  description = "Nome do serviço Web"
-  value       = module.web_service.service_name
-}
-
-output "web_task_definition_arn" {
-  description = "ARN da task definition do Web"
-  value       = module.web_task_definition.task_definition_arn
-}
-
-output "web_log_group" {
-  description = "CloudWatch Log Group do Web"
-  value       = module.web_task_definition.log_group_name
-}
-
-# ============================================================================
 # MIGRATIONS
 # ============================================================================
 
@@ -168,8 +149,8 @@ output "migrations_log_group" {
 # ============================================================================
 
 output "application_url" {
-  description = "URL da aplicação (ALB DNS)"
-  value       = "https://${module.alb.alb_dns_name}"
+  description = "URL da aplicação (Vercel)"
+  value       = "https://hml.docera.kairala.com.br"
 }
 
 output "run_migrations_command" {

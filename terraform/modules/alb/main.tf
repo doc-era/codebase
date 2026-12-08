@@ -73,6 +73,8 @@ resource "aws_lb_target_group" "api" {
 
 # Target Group for Web
 resource "aws_lb_target_group" "web" {
+  count = var.enable_web ? 1 : 0
+
   name_prefix = "web-"
   port        = 3000
   protocol    = "HTTP"
@@ -103,6 +105,11 @@ resource "aws_lb_target_group" "web" {
   }
 }
 
+moved {
+  from = aws_lb_target_group.web
+  to   = aws_lb_target_group.web[0]
+}
+
 # HTTP Listener (redirect to HTTPS)
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.main.arn
@@ -130,7 +137,7 @@ resource "aws_lb_listener" "https" {
 
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.web.arn
+    target_group_arn = var.enable_web ? aws_lb_target_group.web[0].arn : aws_lb_target_group.api.arn
   }
 }
 

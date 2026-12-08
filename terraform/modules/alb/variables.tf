@@ -28,6 +28,12 @@ variable "certificate_arn" {
   type        = string
 }
 
+variable "enable_web" {
+  description = "Create the web target group and make it the default target"
+  type        = bool
+  default     = true
+}
+
 variable "tags" {
   description = "Additional tags"
   type        = map(string)
