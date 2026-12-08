@@ -50,6 +50,14 @@ resource "aws_ecs_service" "main" {
   # These can be managed through AWS Console or CLI if needed
   # Recommended: maximum_percent = 200, minimum_healthy_percent = 100, circuit_breaker enabled
 
+  dynamic "deployment_circuit_breaker" {
+    for_each = var.enable_rollback ? [1] : []
+    content {
+      enable   = true
+      rollback = true
+    }
+  }
+
   health_check_grace_period_seconds = var.target_group_arn != null ? var.health_check_grace_period : null
 
   tags = merge(

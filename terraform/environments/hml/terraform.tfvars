@@ -46,7 +46,7 @@ enable_vpc_endpoints = false
 # IMPORTANT: Create an ACM certificate first and replace this ARN
 # Example: arn:aws:acm:us-east-1:123456789012:certificate/12345678-1234-1234-1234-123456789012
 # TODO: replace with the certificate for api.hml.docera.kairala.com.br (docs/hml-setup.md)
-acm_certificate_arn = "arn:aws:acm:us-east-1:590184035915:certificate/74feb039-5f33-4367-84ab-fcab3b412467"
+acm_certificate_arn = "arn:aws:acm:us-east-1:590184035915:certificate/26cbc990-4db2-4e52-84bb-cf0d20de2c4f"
 
 # ============================================================================
 # S3 STORAGE

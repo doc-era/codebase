@@ -49,13 +49,15 @@ Do these in order.
    - `ROOT_CERT_DOWNLOAD_TIMEOUT_MS`
    - `CRON_SECRET_KEY`
 
-6. **Images and migrations.** Set the GitHub secret `AWS_OIDC_ROLE_ARN`, push a git tag to publish the
-   API and migrations images, set `image_tag` in tfvars to that tag, apply again, and run
-   `terraform output run_migrations_command`.
+6. **Releases.** Run `terraform apply` so the GitHub role may deploy. Add the GitHub secrets
+   `AWS_OIDC_ROLE_ARN` (Terraform output `github_actions_role_arn`) and `VERCEL_TOKEN` (create it at
+   vercel.com, Account Settings, Tokens, scoped to the `kairala` team). Then push to `dev`, or run the
+   "CI and Deploy" workflow by hand on `dev`. It publishes the images, runs the migrations, releases the
+   API and then deploys the web.
 7. **Stripe (test mode).** Add a webhook to `https://api.hml.docera.kairala.com.br/api/stripe/webhook` for
    `customer.subscription.created`, `.updated`, `.deleted`, `.trial_will_end`,
    `invoice.payment_succeeded` and `invoice.payment_failed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
 8. **Web DNS.** The domain is already attached to the `hml` environment. In GoDaddy add
-   `A  hml.docera  76.76.21.21`. The site updates on each push to `dev`.
+   `A  hml.docera  76.76.21.21`. The site updates with each release.
 
 Check: the site loads, you can log in, and a file upload works.

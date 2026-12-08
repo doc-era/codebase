@@ -111,3 +111,47 @@ resource "aws_iam_role_policy" "ecr_access" {
   })
 }
 
+data "aws_region" "current" {}
+
+# Release to ECS (used by scripts/ci/deploy-ecs.sh)
+resource "aws_iam_role_policy" "ecs_deploy" {
+  count = var.deploy == null ? 0 : 1
+
+  name = "ecs-deploy"
+  role = aws_iam_role.github_actions.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        # These actions do not support resource-level permissions
+        Effect   = "Allow"
+        Action   = ["ecs:DescribeTaskDefinition", "ecs:RegisterTaskDefinition"]
+        Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "ecs:RunTask"
+        Resource = "arn:aws:ecs:${data.aws_region.current.name}:${var.aws_account_id}:task-definition/${var.deploy.migrations_family}:*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "ecs:DescribeTasks"
+        Resource = "arn:aws:ecs:${data.aws_region.current.name}:${var.aws_account_id}:task/${var.deploy.cluster_name}/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ecs:DescribeServices", "ecs:UpdateService"]
+        Resource = "arn:aws:ecs:${data.aws_region.current.name}:${var.aws_account_id}:service/${var.deploy.cluster_name}/${var.deploy.service_name}"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "iam:PassRole"
+        Resource = var.deploy.pass_role_arns
+        Condition = {
+          StringEquals = { "iam:PassedToService" = "ecs-tasks.amazonaws.com" }
+        }
+      }
+    ]
+  })
+}

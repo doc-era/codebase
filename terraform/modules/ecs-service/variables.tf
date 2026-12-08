@@ -104,3 +104,8 @@ variable "tags" {
   default     = {}
 }
 
+variable "enable_rollback" {
+  description = "Roll back a deployment whose tasks cannot start"
+  type        = bool
+  default     = false
+}

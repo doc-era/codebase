@@ -41,3 +41,13 @@ variable "tags" {
   default     = {}
 }
 
+variable "deploy" {
+  description = "When set, GitHub Actions may also release to this ECS service and run its migrations"
+  type = object({
+    cluster_name      = string
+    service_name      = string
+    migrations_family = string
+    pass_role_arns    = list(string)
+  })
+  default = null
+}
