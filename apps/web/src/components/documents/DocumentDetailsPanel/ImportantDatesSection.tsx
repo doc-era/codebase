@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { InlineError } from "@/components/de";
 import {
   Tooltip,
   TooltipContent,
@@ -61,8 +62,13 @@ export function ImportantDatesSection({
     date: DocumentDate;
   } | null>(null);
 
-  const { data: datesData, isLoading: isLoadingDates } =
-    useListDocumentDatesQuery({
+  const {
+    data: datesData,
+    isLoading: isLoadingDates,
+    isError: datesFailed,
+    refetch: retryDates,
+    isRefetching: isRetryingDates,
+  } = useListDocumentDatesQuery({
       organizationId: orgId,
       documentId: selectedNode.id,
       enabled: selectedNode.type === "document",
@@ -294,7 +300,13 @@ export function ImportantDatesSection({
             )}
 
           {/* Empty state */}
-          {!isLoadingDates && !datesData?.dates?.length && (
+          {!isLoadingDates && datesFailed && !datesData?.dates?.length && (
+            <InlineError onRetry={retryDates} retrying={isRetryingDates}>
+              Não foi possível carregar as datas.
+            </InlineError>
+          )}
+
+          {!isLoadingDates && !datesFailed && !datesData?.dates?.length && (
             <p className="text-sm text-muted-foreground">
               Nenhuma data importante cadastrada.
             </p>

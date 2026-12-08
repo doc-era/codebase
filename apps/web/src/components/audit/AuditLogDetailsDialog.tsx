@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Badge, SkeletonLine } from "@/components/de";
+import { Badge, PanelError, SkeletonLine } from "@/components/de";
 import { useAuditLogDetailsQuery } from "@/hooks/api/audit";
 import { ACTION_LABELS, RESOURCE_LABELS, SEVERITY, actorName, actorTag, describeAction, itemName, placeOf } from "./labels";
 
@@ -37,7 +37,10 @@ const sectionTitle = "m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] 
 
 /** Side panel with everything recorded for one audit entry. */
 export function AuditLogDetailsDialog({ organizationId, logId, open, onOpenChange }: AuditLogDetailsDialogProps) {
-  const { data: log, isLoading } = useAuditLogDetailsQuery({ organizationId, logId });
+  const { data: log, isLoading, isError, refetch, isRefetching } = useAuditLogDetailsQuery({
+    organizationId,
+    logId,
+  });
   const meta = log?.metadata;
 
   return (
@@ -63,7 +66,9 @@ export function AuditLogDetailsDialog({ organizationId, logId, open, onOpenChang
         </SheetHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {isLoading || !log ? (
+          {isError && !log ? (
+            <PanelError title="Não foi possível carregar o registro" onRetry={refetch} retrying={isRefetching} />
+          ) : isLoading || !log ? (
             <div className="flex flex-col gap-3 px-5 py-4" aria-busy="true">
               <SkeletonLine className="h-4 w-2/3" />
               <SkeletonLine className="h-4 w-1/2" />

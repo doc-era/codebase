@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { InlineError } from "@/components/de";
 import {
   Command,
   CommandEmpty,
@@ -95,13 +96,24 @@ export function CreateDocumentDialog({
     }
   }, [selectedFile, setValue, getValues]);
 
-  const { data: departmentsData, isLoading: isLoadingDepartments } =
-    useCurrentMemberDepartmentsQuery({
-      organizationId,
-      enabled: open,
-    });
+  const {
+    data: departmentsData,
+    isLoading: isLoadingDepartments,
+    isError: departmentsFailed,
+    refetch: refetchDepartments,
+    isRefetching: isRefetchingDepartments,
+  } = useCurrentMemberDepartmentsQuery({
+    organizationId,
+    enabled: open,
+  });
+  const departmentsLoadFailed = departmentsFailed && !departmentsData;
 
-  const { data: documentTypesData } = useListDocumentTypesQuery({
+  const {
+    data: documentTypesData,
+    isError: documentTypesFailed,
+    refetch: refetchDocumentTypes,
+    isRefetching: isRefetchingDocumentTypes,
+  } = useListDocumentTypesQuery({
     organizationId,
     page: 1,
     limit: 100,
@@ -240,6 +252,7 @@ export function CreateDocumentDialog({
           </div>
 
           {(isLoadingDepartments ||
+            departmentsLoadFailed ||
             (departmentsData?.departments &&
               departmentsData.departments.length > 0)) && (
             <div className="space-y-3">
@@ -254,6 +267,10 @@ export function CreateDocumentDialog({
                 <div className="flex items-center justify-center py-4">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
+              ) : departmentsLoadFailed ? (
+                <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
+                  Não foi possível carregar os departamentos.
+                </InlineError>
               ) : (
                 <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
                   {departmentsData?.departments.map((department) => (
@@ -344,6 +361,12 @@ export function CreateDocumentDialog({
                   </Command>
                 </PopoverContent>
               </Popover>
+
+              {documentTypesFailed && !documentTypesData && (
+                <InlineError onRetry={refetchDocumentTypes} retrying={isRefetchingDocumentTypes}>
+                  Não foi possível carregar os tipos de documento.
+                </InlineError>
+              )}
 
               {selectedDocumentTypes.length > 0 && (
                 <div className="flex flex-wrap gap-2">

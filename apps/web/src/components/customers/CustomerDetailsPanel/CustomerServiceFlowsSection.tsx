@@ -2,7 +2,16 @@
 
 import { useState } from "react";
 import { Briefcase } from "lucide-react";
-import { Button, Meter, Panel, PanelEmpty, PanelHeader, SkeletonLine } from "@/components/de";
+import {
+  Button,
+  InlineError,
+  Meter,
+  Panel,
+  PanelEmpty,
+  PanelError,
+  PanelHeader,
+  SkeletonLine,
+} from "@/components/de";
 import { useCustomerServiceFlowsListQuery } from "@/hooks/api/customer-service-flows/use-customer-service-flows-list.query";
 import { useCustomerServiceFlowQuery } from "@/hooks/api/customer-service-flows/use-customer-service-flow.query";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
@@ -22,7 +31,7 @@ export function CustomerServiceFlowsSection({
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [expandedFlowId, setExpandedFlowId] = useState<string | null>(null);
 
-  const { data: flowsData, isLoading } = useCustomerServiceFlowsListQuery(
+  const { data: flowsData, isLoading, isError, refetch, isRefetching } = useCustomerServiceFlowsListQuery(
     orgId,
     customer.id,
     { limit: 100 }
@@ -48,6 +57,13 @@ export function CustomerServiceFlowsSection({
             <SkeletonLine className="h-14 w-full" />
             <SkeletonLine className="h-14 w-full" />
           </div>
+        ) : isError ? (
+          <PanelError
+            title="Não foi possível carregar os serviços contratados"
+            onRetry={refetch}
+            retrying={isRefetching}
+            className="py-6"
+          />
         ) : flows.length === 0 ? (
           <PanelEmpty icon={<Briefcase strokeWidth={1.75} />} title="Nenhum serviço contratado">
             Contrate um serviço para acompanhar as etapas e os lançamentos deste cliente.
@@ -96,7 +112,11 @@ function ServiceFlowItem({
   isExpanded: boolean;
   onToggleExpand: () => void;
 }) {
-  const { data: flowDetail, isLoading } = useCustomerServiceFlowQuery(orgId, customerId, flow.id);
+  const { data: flowDetail, isLoading, isError, refetch, isRefetching } = useCustomerServiceFlowQuery(
+    orgId,
+    customerId,
+    flow.id
+  );
   const steps = flowDetail?.serviceFlow.steps ?? [];
   const done = steps.filter((s) => s.status === "completed").length;
 
@@ -120,6 +140,10 @@ function ServiceFlowItem({
       {isExpanded &&
         (isLoading ? (
           <SkeletonLine className="mx-6 mb-4 h-32" />
+        ) : isError ? (
+          <InlineError onRetry={refetch} retrying={isRefetching} className="mx-6 mb-4">
+            Não foi possível carregar as etapas deste serviço.
+          </InlineError>
         ) : flowDetail ? (
           <>
             <CustomerServiceFlowTimeline

@@ -7,7 +7,7 @@ import { useCreateSignatureImageMutation } from "@/hooks/api/signatures/use-crea
 import { useSetActiveSignatureImageMutation } from "@/hooks/api/signatures/use-set-active-signature-image.mutation";
 import { useDeleteSignatureImageMutation } from "@/hooks/api/signatures/use-delete-signature-image.mutation";
 import { Loader2 } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PanelError } from "@/components/de";
 import { CreateSignatureCard } from "./signatures/CreateSignatureCard";
 import { SignaturesList } from "./signatures/SignaturesList";
 import { SettingsHeader } from "./SettingsSection";
@@ -16,11 +16,21 @@ export function SignatureSettings() {
   const { currentOrganization } = useOrganization();
   const orgId = currentOrganization?.id || "";
 
-  const { data: currentMember, isLoading: isLoadingMember } =
-    useCurrentMemberQuery({ orgId });
+  const {
+    data: currentMember,
+    isLoading: isLoadingMember,
+    isError: memberFailed,
+    refetch: retryMember,
+    isRefetching: isRetryingMember,
+  } = useCurrentMemberQuery({ orgId });
 
-  const { data: signatureImages = [], isLoading: isLoadingImages } =
-    useMemberSignatureImagesQuery({
+  const {
+    data: signatureImages = [],
+    isLoading: isLoadingImages,
+    isError: imagesFailed,
+    refetch: retryImages,
+    isRefetching: isRetryingImages,
+  } = useMemberSignatureImagesQuery({
       orgId,
       memberId: currentMember?.id || "",
       enabled: !!currentMember?.id,
@@ -93,11 +103,12 @@ export function SignatureSettings() {
 
   if (!currentMember) {
     return (
-      <Alert>
-        <AlertDescription>
-          Não foi possível carregar suas informações de membro.
-        </AlertDescription>
-      </Alert>
+      <PanelError
+        title="Não foi possível carregar suas informações de membro"
+        onRetry={memberFailed ? retryMember : undefined}
+        retrying={isRetryingMember}
+        className="rounded-de-lg border border-de-border bg-de-surface"
+      />
     );
   }
 
@@ -116,14 +127,23 @@ export function SignatureSettings() {
           isCreating={createMutation.isPending}
         />
 
-        <SignaturesList
-          signatures={signatureImages}
-          isLoading={isLoadingImages}
-          onSetActive={handleSetActive}
-          onDelete={handleDelete}
-          isSettingActive={setActiveMutation.isPending}
-          isDeleting={deleteMutation.isPending}
-        />
+        {imagesFailed ? (
+          <PanelError
+            title="Não foi possível carregar suas assinaturas"
+            onRetry={retryImages}
+            retrying={isRetryingImages}
+            className="rounded-de-lg border border-de-border bg-de-surface"
+          />
+        ) : (
+          <SignaturesList
+            signatures={signatureImages}
+            isLoading={isLoadingImages}
+            onSetActive={handleSetActive}
+            onDelete={handleDelete}
+            isSettingActive={setActiveMutation.isPending}
+            isDeleting={deleteMutation.isPending}
+          />
+        )}
       </div>
     </div>
   );

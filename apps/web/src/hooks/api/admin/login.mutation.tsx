@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAdminAxios } from "../useAdminAxios";
+import { startAdminSession } from "@/lib/session";
 
 type LoginData = {
   email: string;
@@ -27,9 +28,8 @@ export const useAdminLoginMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      // Store admin token in localStorage (separate from user token)
-      localStorage.setItem("adminAccessToken", data.accessToken);
-      localStorage.setItem("admin", JSON.stringify(data.admin));
+      // Admin session is stored separately from the user session
+      startAdminSession(data.accessToken, data.admin);
       // Redirect to admin dashboard
       window.location.href = "/admin/dashboard";
     },

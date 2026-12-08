@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/de";
+import { Button, InlineError } from "@/components/de";
 import { dialogClass, dialogTitleClass, inputClass } from "./ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,22 +58,37 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
     string | undefined
   >();
 
-  const { data: documentsData, isLoading: isLoadingDocuments } =
-    useSearchDocumentsQuery({
+  const {
+    data: documentsData,
+    isLoading: isLoadingDocuments,
+    isError: documentsFailed,
+    refetch: retryDocuments,
+    isRefetching: isRetryingDocuments,
+  } = useSearchDocumentsQuery({
       organizationId,
       query: search,
       limit: 20,
       enabled: open && activeTab === "link" && search.length >= 3,
     });
 
-  const { data: versionsData, isLoading: isLoadingVersions } =
-    useListDocumentVersionsQuery({
+  const {
+    data: versionsData,
+    isLoading: isLoadingVersions,
+    isError: versionsFailed,
+    refetch: retryVersions,
+    isRefetching: isRetryingVersions,
+  } = useListDocumentVersionsQuery({
       organizationId,
       documentId: selectedDocumentId,
       enabled: open && activeTab === "link" && !!selectedDocumentId,
     });
 
-  const { data: folderTreeData } = useFolderTreeQuery({
+  const {
+    data: folderTreeData,
+    isError: foldersFailed,
+    refetch: retryFolders,
+    isRefetching: isRetryingFolders,
+  } = useFolderTreeQuery({
     organizationId,
     enabled: open && activeTab === "upload",
   });
@@ -254,6 +269,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                           <Skeleton className="h-12 w-full" />
                           <Skeleton className="h-12 w-full" />
                         </div>
+                      ) : versionsFailed ? (
+                        <InlineError onRetry={retryVersions} retrying={isRetryingVersions}>
+                          Não foi possível carregar as versões.
+                        </InlineError>
                       ) : versions.length > 0 ? (
                         versions.map((version) => (
                           <div
@@ -287,6 +306,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                         <Skeleton className="h-12 w-full" />
                         <Skeleton className="h-12 w-full" />
                       </div>
+                    ) : search.length >= 3 && documentsFailed ? (
+                      <InlineError onRetry={retryDocuments} retrying={isRetryingDocuments}>
+                        Não foi possível buscar os documentos.
+                      </InlineError>
                     ) : search.length >= 3 && documents.length > 0 ? (
                       documents.map((doc) => (
                         <div
@@ -333,6 +356,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                       selectedId={selectedFolderId}
                       onSelect={setSelectedFolderId}
                     />
+                  ) : foldersFailed ? (
+                    <InlineError onRetry={retryFolders} retrying={isRetryingFolders}>
+                      Não foi possível carregar as pastas.
+                    </InlineError>
                   ) : (
                     <Skeleton className="h-32 w-full" />
                   )}

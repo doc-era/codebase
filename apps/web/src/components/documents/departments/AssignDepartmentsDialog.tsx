@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InlineError } from "@/components/de";
 import { useCurrentMemberDepartmentsQuery } from "@/hooks/api/organizations/departments/use-current-member-departments.query";
 import { useUpdateDocumentMutation } from "@/hooks/api/documents/use-update-document.mutation";
 
@@ -36,11 +37,16 @@ export function AssignDepartmentsDialog({
 }: AssignDepartmentsDialogProps) {
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
 
-  const { data: departmentsData, isLoading: isLoadingDepartments } =
-    useCurrentMemberDepartmentsQuery({
-      organizationId,
-      enabled: open,
-    });
+  const {
+    data: departmentsData,
+    isLoading: isLoadingDepartments,
+    isError: departmentsFailed,
+    refetch: refetchDepartments,
+    isRefetching: isRefetchingDepartments,
+  } = useCurrentMemberDepartmentsQuery({
+    organizationId,
+    enabled: open,
+  });
 
   const updateDocumentMutation = useUpdateDocumentMutation({ organizationId });
 
@@ -110,6 +116,10 @@ export function AssignDepartmentsDialog({
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
+          ) : departmentsFailed && !departmentsData ? (
+            <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
+              Não foi possível carregar os departamentos.
+            </InlineError>
           ) : departmentsData?.departments &&
             departmentsData.departments.length > 0 ? (
             <div className="space-y-2">
@@ -169,7 +179,8 @@ export function AssignDepartmentsDialog({
             disabled={
               updateDocumentMutation.isPending ||
               !hasChanges ||
-              isLoadingDepartments
+              isLoadingDepartments ||
+              (departmentsFailed && !departmentsData)
             }
           >
             {updateDocumentMutation.isPending ? (

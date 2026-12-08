@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InlineError } from "@/components/de";
 import { useSignDocumentMutation } from "@/hooks/api/signatures/use-sign-document.mutation";
 import { useCertificatesQuery } from "@/hooks/api/certificates/use-certificates.query";
 import { toast } from "sonner";
@@ -77,8 +78,13 @@ export function SignDocumentDialog({
     signerId,
   });
 
-  const { data: certificates, isLoading: isLoadingCertificates } =
-    useCertificatesQuery();
+  const {
+    data: certificates,
+    isLoading: isLoadingCertificates,
+    isError: certificatesFailed,
+    refetch: refetchCertificates,
+    isRefetching: isRefetchingCertificates,
+  } = useCertificatesQuery();
 
   const validCertificates = certificates?.filter((cert) => cert.isValid) || [];
 
@@ -215,6 +221,10 @@ export function SignDocumentDialog({
                     Carregando certificados...
                   </span>
                 </div>
+              ) : certificatesFailed && !certificates ? (
+                <InlineError onRetry={refetchCertificates} retrying={isRefetchingCertificates}>
+                  Não foi possível carregar seus certificados.
+                </InlineError>
               ) : validCertificates.length === 0 ? (
                 <Alert>
                   <FileKey className="h-4 w-4" />

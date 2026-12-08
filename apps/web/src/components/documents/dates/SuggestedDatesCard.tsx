@@ -7,6 +7,7 @@ import { CollapsibleCard } from "../../ui/CollapsibleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { InlineError } from "@/components/de";
 import {
   Tooltip,
   TooltipContent,
@@ -47,7 +48,7 @@ export function SuggestedDatesCard({
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
 
   // Queries and Mutations
-  const { data: suggestedDates, isLoading } = useSuggestedDatesQuery({
+  const { data: suggestedDates, isLoading, isError, refetch, isRefetching } = useSuggestedDatesQuery({
     organizationId,
     documentId,
     status: SuggestedDateStatus.PENDING,
@@ -119,6 +120,25 @@ export function SuggestedDatesCard({
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
         </div>
+      </CollapsibleCard>
+    );
+  }
+
+  // Error state
+  if (isError && !suggestedDates) {
+    return (
+      <CollapsibleCard
+        id="suggested-dates"
+        header={
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Sparkles className="h-4 w-4 text-de-warning" />
+            Datas Sugeridas
+          </CardTitle>
+        }
+      >
+        <InlineError onRetry={refetch} retrying={isRefetching}>
+          Não foi possível carregar as datas sugeridas.
+        </InlineError>
       </CollapsibleCard>
     );
   }

@@ -22,6 +22,7 @@ import { useInitiateWorkflowMutation } from "@/hooks/api/workflows/approvals/use
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { ApprovalPolicy } from "@/types/approval-workflows";
 import { Card, CardContent } from "@/components/ui/card";
+import { InlineError } from "@/components/de";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -87,15 +88,25 @@ export function InitiateApprovalDialog({
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const setOpen = controlledOnOpenChange || setInternalOpen;
 
-  const { data: policiesData, isLoading: loadingPolicies } =
-    useListApprovalPoliciesQuery({
-      orgId: organizationId,
-      isActive: true,
-      enabled: open,
-    });
+  const {
+    data: policiesData,
+    isLoading: loadingPolicies,
+    isError: policiesFailed,
+    refetch: retryPolicies,
+    isRefetching: isRetryingPolicies,
+  } = useListApprovalPoliciesQuery({
+    orgId: organizationId,
+    isActive: true,
+    enabled: open,
+  });
 
-  const { data: versionsData, isLoading: loadingVersions } =
-    useDocumentVersionsQuery({
+  const {
+    data: versionsData,
+    isLoading: loadingVersions,
+    isError: versionsFailed,
+    refetch: retryVersions,
+    isRefetching: isRetryingVersions,
+  } = useDocumentVersionsQuery({
       organizationId,
       documentId,
       enabled: open,
@@ -164,6 +175,10 @@ export function InitiateApprovalDialog({
                   <SelectItem value="loading" disabled>
                     Carregando...
                   </SelectItem>
+                ) : versionsFailed && versions.length === 0 ? (
+                  <SelectItem value="error" disabled>
+                    Erro ao carregar as versões
+                  </SelectItem>
                 ) : versions.length === 0 ? (
                   <SelectItem value="empty" disabled>
                     Nenhuma versão encontrada
@@ -187,6 +202,11 @@ export function InitiateApprovalDialog({
                 )}
               </SelectContent>
             </Select>
+            {versionsFailed && (
+              <InlineError onRetry={retryVersions} retrying={isRetryingVersions}>
+                Não foi possível carregar as versões do documento.
+              </InlineError>
+            )}
             <p className="text-xs text-muted-foreground">
               Selecione qual versão do documento deve ser aprovada
             </p>
@@ -206,6 +226,10 @@ export function InitiateApprovalDialog({
                   <SelectItem value="loading" disabled>
                     Carregando...
                   </SelectItem>
+                ) : policiesFailed && policies.length === 0 ? (
+                  <SelectItem value="error" disabled>
+                    Erro ao carregar as políticas
+                  </SelectItem>
                 ) : policies.length === 0 ? (
                   <SelectItem value="empty" disabled>
                     Nenhuma política ativa encontrada
@@ -219,6 +243,11 @@ export function InitiateApprovalDialog({
                 )}
               </SelectContent>
             </Select>
+            {policiesFailed && (
+              <InlineError onRetry={retryPolicies} retrying={isRetryingPolicies}>
+                Não foi possível carregar as políticas de aprovação.
+              </InlineError>
+            )}
           </div>
 
           {selectedPolicy && <PolicyDetails policy={selectedPolicy} />}

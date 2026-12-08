@@ -16,6 +16,7 @@ import { useProfileQuery } from "@/hooks/api/auth/profile.query";
 import { useUpdateProfileMutation } from "@/hooks/api/auth/update-profile.mutation";
 import { useChangePasswordMutation } from "@/hooks/api/auth/change-password.mutation";
 import { Loader2 } from "lucide-react";
+import { InlineError } from "@/components/de";
 import { maskDocument, isValidCPF, formatCPF } from "@/lib/validators/document";
 
 interface ProfileModalProps {
@@ -39,7 +40,13 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
-  const { data: profile, isLoading: isLoadingProfile } = useProfileQuery(open);
+  const {
+    data: profile,
+    isLoading: isLoadingProfile,
+    isError: isProfileError,
+    refetch: refetchProfile,
+    isRefetching: isRefetchingProfile,
+  } = useProfileQuery(open);
   const updateProfileMutation = useUpdateProfileMutation();
   const changePasswordMutation = useChangePasswordMutation();
 
@@ -159,6 +166,10 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
+            ) : isProfileError ? (
+              <InlineError onRetry={refetchProfile} retrying={isRefetchingProfile}>
+                Não foi possível carregar seu perfil.
+              </InlineError>
             ) : (
               <form onSubmit={handleUpdateProfile} className="space-y-4">
                 <div className="space-y-2">

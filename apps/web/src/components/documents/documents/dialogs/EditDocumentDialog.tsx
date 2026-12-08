@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InlineError } from "@/components/de";
 import { useCurrentMemberDepartmentsQuery } from "@/hooks/api/organizations/departments/use-current-member-departments.query";
 import { useUpdateDocumentMutation } from "@/hooks/api/documents/use-update-document.mutation";
 import { useListDocumentDatesQuery } from "@/hooks/api/documents/dates/use-list-document-dates.query";
@@ -65,18 +66,29 @@ export function EditDocumentDialog({
     resolver: zodResolver(editDocumentSchema),
   });
 
-  const { data: departmentsData, isLoading: isLoadingDepartments } =
-    useCurrentMemberDepartmentsQuery({
-      organizationId,
-      enabled: open,
-    });
+  const {
+    data: departmentsData,
+    isLoading: isLoadingDepartments,
+    isError: departmentsFailed,
+    refetch: refetchDepartments,
+    isRefetching: isRefetchingDepartments,
+  } = useCurrentMemberDepartmentsQuery({
+    organizationId,
+    enabled: open,
+  });
+  const departmentsLoadFailed = departmentsFailed && !departmentsData;
 
-  const { data: datesData, isLoading: isLoadingDates } =
-    useListDocumentDatesQuery({
-      organizationId,
-      documentId: document.id,
-      enabled: open,
-    });
+  const {
+    data: datesData,
+    isLoading: isLoadingDates,
+    isError: datesFailed,
+    refetch: refetchDates,
+    isRefetching: isRefetchingDates,
+  } = useListDocumentDatesQuery({
+    organizationId,
+    documentId: document.id,
+    enabled: open,
+  });
 
   const updateDocumentMutation = useUpdateDocumentMutation({ organizationId });
   const createDateMutation = useCreateDocumentDateMutation({
@@ -255,6 +267,7 @@ export function EditDocumentDialog({
           </div>
 
           {(isLoadingDepartments ||
+            departmentsLoadFailed ||
             (departmentsData?.departments &&
               departmentsData.departments.length > 0)) && (
             <div className="space-y-3">
@@ -267,6 +280,10 @@ export function EditDocumentDialog({
                 <div className="flex items-center justify-center py-4">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
+              ) : departmentsLoadFailed ? (
+                <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
+                  Não foi possível carregar os departamentos.
+                </InlineError>
               ) : (
                 <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
                   {departmentsData?.departments.map((department) => (
@@ -304,6 +321,11 @@ export function EditDocumentDialog({
             <div className="flex items-center justify-center py-4">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
+          ) : datesFailed && !datesData ? (
+            // Hide the editor so the dates don't look empty; saving leaves them untouched.
+            <InlineError onRetry={refetchDates} retrying={isRefetchingDates}>
+              Não foi possível carregar as datas do documento.
+            </InlineError>
           ) : (
             <DocumentDatesManager
               dates={documentDates}

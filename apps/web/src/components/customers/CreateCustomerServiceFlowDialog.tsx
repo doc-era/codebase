@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/de";
+import { Button, InlineError } from "@/components/de";
 import { dialogClass, dialogTitleClass, inputClass } from "./ui";
 import { useServiceFlowsListQuery } from "@/hooks/api/service-flows/use-service-flows-list.query";
 import { useCreateCustomerServiceFlowMutation } from "@/hooks/api/customer-service-flows/use-create-customer-service-flow.mutation";
@@ -57,7 +57,12 @@ export function CreateCustomerServiceFlowDialog({
   const [defaultName, setDefaultName] = useState("");
 
   const { data: customer } = useCustomerQuery(organizationId, customerId, !!customerId);
-  const { data: serviceFlowsData } = useServiceFlowsListQuery(organizationId, {
+  const {
+    data: serviceFlowsData,
+    isError: serviceFlowsFailed,
+    refetch: retryServiceFlows,
+    isRefetching: isRetryingServiceFlows,
+  } = useServiceFlowsListQuery(organizationId, {
     isActive: true,
   });
   const createMutation = useCreateCustomerServiceFlowMutation({
@@ -141,6 +146,11 @@ export function CreateCustomerServiceFlowDialog({
                       ))}
                     </SelectContent>
                   </Select>
+                  {serviceFlowsFailed && (
+                    <InlineError onRetry={retryServiceFlows} retrying={isRetryingServiceFlows}>
+                      Não foi possível carregar os serviços.
+                    </InlineError>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}

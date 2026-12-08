@@ -2,20 +2,13 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { ADMIN_LOGIN_PATH, hasAdminSession } from "@/lib/session";
 
 export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    // Check if user is logged in
-    const token = localStorage.getItem("adminAccessToken");
-    const admin = localStorage.getItem("admin");
-
-    if (token && admin) {
-      router.push("/admin/dashboard");
-    } else {
-      router.push("/admin/auth/login");
-    }
+    router.replace(hasAdminSession() ? "/admin/dashboard" : ADMIN_LOGIN_PATH);
   }, [router]);
 
   return (

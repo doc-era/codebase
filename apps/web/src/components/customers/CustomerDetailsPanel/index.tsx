@@ -13,7 +13,7 @@ import { CustomerMetadataSection } from "./CustomerMetadataSection";
 import { CustomerDocumentsSection } from "./CustomerDocumentsSection";
 import { CustomerServiceFlowsSection } from "./CustomerServiceFlowsSection";
 import { DeleteCustomerDialog } from "../DeleteCustomerDialog";
-import { SkeletonLine } from "@/components/de";
+import { Panel, PanelError, SkeletonLine } from "@/components/de";
 
 type MetadataValue = string | number | boolean | string[] | null | undefined;
 
@@ -42,7 +42,7 @@ export function CustomerDetailsPanel({
   const [isEditing, setIsEditing] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const { data: customer, isLoading } = useCustomerQuery(
+  const { data: customer, isLoading, isError, refetch, isRefetching } = useCustomerQuery(
     orgId,
     customerId || "",
     !!customerId
@@ -152,6 +152,14 @@ export function CustomerDetailsPanel({
         <SkeletonLine className="h-16 w-full" />
         <SkeletonLine className="h-64 w-full" />
       </div>
+    );
+  }
+
+  if (isError && !customer) {
+    return (
+      <Panel>
+        <PanelError title="Não foi possível carregar o cliente" onRetry={refetch} retrying={isRefetching} />
+      </Panel>
     );
   }
 

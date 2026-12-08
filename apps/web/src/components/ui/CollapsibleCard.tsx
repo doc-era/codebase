@@ -8,6 +8,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
+import { readPref, writePref } from "@/lib/local-prefs";
 
 interface CollapsibleCardProps {
   id: string;
@@ -23,19 +24,12 @@ export function CollapsibleCard({
   defaultOpen = true,
 }: CollapsibleCardProps) {
   const [isOpen, setIsOpen] = useState(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(`collapsible-card-${id}`);
-      if (saved !== null) {
-        return saved === "true";
-      }
-    }
-    return defaultOpen;
+    const saved = readPref(`collapsible-card-${id}`);
+    return saved !== null ? saved === "true" : defaultOpen;
   });
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem(`collapsible-card-${id}`, String(isOpen));
-    }
+    writePref(`collapsible-card-${id}`, String(isOpen));
   }, [id, isOpen]);
 
   return (

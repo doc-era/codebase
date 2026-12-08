@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { InlineError } from "@/components/de";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -84,23 +85,38 @@ export function VersionHistorySection({
     [hasProduct]
   );
 
-  const { data: versionsData, isLoading: isLoadingVersions } =
-    useDocumentVersionsQuery({
-      organizationId: orgId,
-      documentId: selectedNode.id,
-      enabled: selectedNode.type === "document",
-    });
+  const {
+    data: versionsData,
+    isLoading: isLoadingVersions,
+    isError: versionsFailed,
+    refetch: retryVersions,
+    isRefetching: isRetryingVersions,
+  } = useDocumentVersionsQuery({
+    organizationId: orgId,
+    documentId: selectedNode.id,
+    enabled: selectedNode.type === "document",
+  });
 
-  const { data: workflowsData } = useDocumentWorkflowsQuery({
+  const workflowsQuery = useDocumentWorkflowsQuery({
     orgId,
     documentId: selectedNode.id,
     enabled: selectedNode.type === "document" && hasWorkflowsProduct,
   });
+  const workflowsData = workflowsQuery.data;
 
-  const { data: pendingApprovalsData } = usePendingApprovalsQuery({
+  const pendingApprovalsQuery = usePendingApprovalsQuery({
     orgId,
     enabled: hasWorkflowsProduct,
   });
+  const pendingApprovalsData = pendingApprovalsQuery.data;
+
+  // Either approvals request failing leaves the per-version approvals incomplete.
+  const approvalsFailed = workflowsQuery.isError || pendingApprovalsQuery.isError;
+  const isRetryingApprovals = workflowsQuery.isRefetching || pendingApprovalsQuery.isRefetching;
+  const retryApprovals = () => {
+    if (workflowsQuery.isError) workflowsQuery.refetch();
+    if (pendingApprovalsQuery.isError) pendingApprovalsQuery.refetch();
+  };
 
   // Create a map of versionId to workflow for quick lookup
   const versionWorkflowMap = useMemo(() => {
@@ -209,7 +225,13 @@ export function VersionHistorySection({
             </div>
           )}
 
-          {!isLoadingVersions && !versionsData?.versions?.length && (
+          {!isLoadingVersions && versionsFailed && !versionsData?.versions?.length && (
+            <InlineError onRetry={retryVersions} retrying={isRetryingVersions}>
+              Não foi possível carregar as versões.
+            </InlineError>
+          )}
+
+          {!isLoadingVersions && !versionsFailed && !versionsData?.versions?.length && (
             <Alert>
               <AlertDescription>
                 Nenhuma versão encontrada para este documento.
@@ -436,7 +458,11 @@ export function VersionHistorySection({
 
                           {expandedApprovals.has(version.id) && (
                             <div className="mt-3 space-y-2">
-                              {getVersionWorkflows(version.id).length === 0 ? (
+                              {approvalsFailed ? (
+                                <InlineError onRetry={retryApprovals} retrying={isRetryingApprovals}>
+                                  Não foi possível carregar as aprovações.
+                                </InlineError>
+                              ) : getVersionWorkflows(version.id).length === 0 ? (
                                 <div className="text-sm text-muted-foreground bg-muted/50 rounded-md p-3 flex items-center justify-between">
                                   <span>Sem aprovações iniciadas</span>
                                   <OrganizationPermissionGuard permission="workflows.create">

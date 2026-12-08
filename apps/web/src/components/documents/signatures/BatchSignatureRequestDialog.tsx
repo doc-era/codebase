@@ -24,6 +24,7 @@ import { DocumentSelector } from "./DocumentSelector";
 import { SignatureFlowType, BatchDocument } from "@/types/signature";
 import { useCreateSignatureBatchMutation } from "@/hooks/api/signatures/use-create-signature-batch.mutation";
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
+import { InlineError } from "@/components/de";
 
 const batchSignatureRequestSchema = z.object({
   flowType: z.enum([SignatureFlowType.PARALLEL, SignatureFlowType.SEQUENTIAL]),
@@ -51,7 +52,12 @@ export function BatchSignatureRequestDialog({
 
   const createMutation = useCreateSignatureBatchMutation({ organizationId });
 
-  const { data: membersData } = useMembersQuery({
+  const {
+    data: membersData,
+    isError: membersFailed,
+    refetch: retryMembers,
+    isRefetching: isRetryingMembers,
+  } = useMembersQuery({
     orgId: organizationId,
     limit: 100,
     isActive: true,
@@ -170,6 +176,12 @@ export function BatchSignatureRequestDialog({
                 validação.
               </p>
             </div>
+
+            {membersFailed && (
+              <InlineError onRetry={retryMembers} retrying={isRetryingMembers}>
+                Não foi possível carregar os membros da organização.
+              </InlineError>
+            )}
 
             <SignersManager
               members={members}

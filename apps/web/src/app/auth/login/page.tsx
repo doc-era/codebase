@@ -10,7 +10,7 @@ import { AlertCircle, Eye, EyeOff, Loader2, Mail, UserPlus } from "lucide-react"
 
 import { cn } from "@/lib/utils";
 import { useLoginMutation } from "@/hooks/api/auth/login.mutation";
-import { CURRENT_ORG_ID_KEY } from "@/contexts/OrganizationContext";
+import { setCurrentOrgId } from "@/lib/session";
 import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
 import { DocEraLogo } from "@/components/auth/DocEraLogo";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
@@ -80,7 +80,7 @@ export default function LoginPage() {
         const redirect = new URLSearchParams(window.location.search).get("redirect");
         if (redirect && redirect.startsWith("/") && !redirect.startsWith("//") && !redirect.includes("\\")) {
           if (response.organizations.length > 0) {
-            localStorage.setItem(CURRENT_ORG_ID_KEY, response.organizations[0].id);
+            setCurrentOrgId(response.organizations[0].id);
           }
           router.push(redirect);
           return;
@@ -89,7 +89,7 @@ export default function LoginPage() {
         // Redirect to first organization
         if (response.organizations.length > 0) {
           const firstOrg = response.organizations[0];
-          localStorage.setItem(CURRENT_ORG_ID_KEY, firstOrg.id);
+          setCurrentOrgId(firstOrg.id);
 
           router.push(`/dashboard/${firstOrg.id}`);
         } else {

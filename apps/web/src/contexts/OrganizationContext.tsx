@@ -10,7 +10,11 @@ import {
 } from "react";
 import { useUserOrganizationsQuery } from "@/hooks/api/organizations/use-user-organizations.query";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { getStoredUser } from "@/lib/session";
+import {
+  getCurrentOrgId as readStoredOrgId,
+  getStoredUser,
+  setCurrentOrgId as storeCurrentOrgId,
+} from "@/lib/session";
 
 export type Organization = {
   id: string;
@@ -41,8 +45,6 @@ const OrganizationContext = createContext<OrganizationContextType | undefined>(
   undefined
 );
 
-export const CURRENT_ORG_ID_KEY = "currentOrgId";
-
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   const [currentOrgId, setCurrentOrgId] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
@@ -64,7 +66,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   // Initialize currentOrgId from localStorage on mount
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const savedOrgId = localStorage.getItem(CURRENT_ORG_ID_KEY);
+      const savedOrgId = readStoredOrgId();
       if (savedOrgId) {
         setCurrentOrgId(savedOrgId);
       }
@@ -111,10 +113,10 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined") {
       if (org) {
         setCurrentOrgId(org.id);
-        localStorage.setItem(CURRENT_ORG_ID_KEY, org.id);
+        storeCurrentOrgId(org.id);
       } else {
         setCurrentOrgId(null);
-        localStorage.removeItem(CURRENT_ORG_ID_KEY);
+        storeCurrentOrgId(null);
       }
     }
   };

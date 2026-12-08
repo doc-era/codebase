@@ -239,6 +239,45 @@ export function PanelError({
   );
 }
 
+/**
+ * Compact one-line error for small spaces (dialog sections, selects, sheets).
+ * Use PanelError when a whole panel or list failed to load.
+ */
+export function InlineError({
+  children = "Não foi possível carregar.",
+  onRetry,
+  retrying = false,
+  className,
+}: {
+  children?: ReactNode;
+  onRetry?: () => void;
+  retrying?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "flex items-center gap-2 rounded-de-md bg-de-danger-soft px-3 py-2 font-de-sans text-[13px] leading-[18px] text-de-danger",
+        className
+      )}
+    >
+      <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <span className="min-w-0 flex-1">{children}</span>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={() => onRetry()}
+          disabled={retrying}
+          className="shrink-0 rounded-de-sm font-medium underline underline-offset-2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          {retrying ? "Tentando…" : "Tentar novamente"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* ---------- Skeleton row ---------- */
 
 export function SkeletonLine({ className }: { className?: string }) {

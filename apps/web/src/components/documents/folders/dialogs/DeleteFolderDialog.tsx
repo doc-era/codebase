@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InlineError } from "@/components/de";
 import { useFolderStatsQuery } from "@/hooks/api/documents/use-folder-stats.query";
 import { useDeleteFolderMutation } from "@/hooks/api/documents/use-delete-folder.mutation";
 import { TreeNode } from "@/types/document";
@@ -35,7 +36,13 @@ export function DeleteFolderDialog({
 }: DeleteFolderDialogProps) {
   const [confirmationText, setConfirmationText] = useState("");
 
-  const { data: stats, isLoading: isLoadingStats } = useFolderStatsQuery({
+  const {
+    data: stats,
+    isLoading: isLoadingStats,
+    isError: statsFailed,
+    refetch: refetchStats,
+    isRefetching: isRefetchingStats,
+  } = useFolderStatsQuery({
     organizationId,
     folderId: folder.id,
     enabled: open,
@@ -136,6 +143,11 @@ export function DeleteFolderDialog({
                 </p>
               </AlertDescription>
             </Alert>
+          ) : statsFailed ? (
+            <InlineError onRetry={refetchStats} retrying={isRefetchingStats}>
+              Não foi possível contar o conteúdo da pasta. Todas as subpastas e
+              documentos dentro dela serão excluídos.
+            </InlineError>
           ) : null}
 
           {/* Confirmation Input */}

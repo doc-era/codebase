@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { GripVertical, Plus, X } from "lucide-react";
+import { InlineError } from "@/components/de";
 import { useListRolesQuery } from "@/hooks/api/workflows/roles/use-list-roles.query";
 
 export interface PolicyStepFormData {
@@ -192,7 +193,12 @@ export function PolicyStepsForm({
   onChange,
   errors,
 }: PolicyStepsFormProps) {
-  const { data: rolesData } = useListRolesQuery({
+  const {
+    data: rolesData,
+    isError: rolesFailed,
+    refetch: retryRoles,
+    isRefetching: isRetryingRoles,
+  } = useListRolesQuery({
     orgId,
     includeInactive: false,
   });
@@ -249,6 +255,12 @@ export function PolicyStepsForm({
           Configure as etapas de aprovação e arraste para reordenar
         </p>
       </div>
+
+      {rolesFailed && (
+        <InlineError onRetry={retryRoles} retrying={isRetryingRoles}>
+          Não foi possível carregar os cargos aprovadores.
+        </InlineError>
+      )}
 
       <DndContext
         sensors={sensors}

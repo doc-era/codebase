@@ -17,6 +17,7 @@ import { ApprovalPolicyTriggerType } from "@/types/enums";
 import { useGetApprovalPolicyQuery } from "@/hooks/api/workflows/policies/use-get-approval-policy.query";
 import { RoleBadge } from "@/components/workflows/shared/RoleBadge";
 import { Loader2, Edit, Trash2, CheckCircle2, XCircle } from "lucide-react";
+import { PanelError } from "@/components/de";
 import { EditPolicyDialog } from "./EditPolicyDialog";
 import { DeletePolicyDialog } from "./DeletePolicyDialog";
 
@@ -36,7 +37,7 @@ export function ViewPolicyDialog({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const { data, isLoading } = useGetApprovalPolicyQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useGetApprovalPolicyQuery({
     orgId,
     policyId: policy.id,
     enabled: open,
@@ -78,6 +79,13 @@ export function ViewPolicyDialog({
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
+          ) : isError && !data ? (
+            <PanelError
+              title="Não foi possível carregar a política"
+              onRetry={refetch}
+              retrying={isRefetching}
+              className="py-6"
+            />
           ) : data ? (
             <div className="space-y-6">
               <div className="space-y-4">

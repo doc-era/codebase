@@ -10,6 +10,7 @@ import { FactList, PublicCard, PublicShell } from "@/components/public/PublicShe
 import { SignatureLoadingState } from "@/components/external-signature";
 import { useInvitationQuery } from "@/hooks/api/organizations/use-invitation.query";
 import { useAcceptInvitationMutation } from "@/hooks/api/organizations/use-accept-invitation.mutation";
+import { getAccessToken } from "@/lib/session";
 
 type Props = {
   params: Promise<{ token: string }>;
@@ -24,7 +25,8 @@ export default function InvitationPage({ params }: Props) {
   const acceptMutation = useAcceptInvitationMutation();
 
   useEffect(() => {
-    setIsAuthenticated(!!localStorage.getItem("accessToken"));
+    // Read after mount: storage isn't available during server render.
+    setIsAuthenticated(!!getAccessToken());
   }, []);
 
   const accept = () =>

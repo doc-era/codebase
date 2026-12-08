@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PanelError } from "@/components/de";
 import { Check, Plus, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { usePermissions } from "../../hooks/use-permissions";
@@ -24,10 +25,18 @@ type Props = {
 export const StripeProductsManager = ({ orgId }: Props) => {
   const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
 
-  const { data: products, isLoading: loadingProducts } =
-    useAvailableProductsQuery(orgId);
-  const { data: subscription, isLoading: loadingSubscription } =
-    useSubscriptionQuery(orgId);
+  const productsQuery = useAvailableProductsQuery(orgId);
+  const subscriptionQuery = useSubscriptionQuery(orgId);
+  const { data: products, isLoading: loadingProducts } = productsQuery;
+  const { data: subscription, isLoading: loadingSubscription } = subscriptionQuery;
+  // Without the subscription we can't tell which products are active, so
+  // toggling would add/remove the wrong ones: show an error instead.
+  const loadFailed =
+    (productsQuery.isError && !products) || (subscriptionQuery.isError && !subscription);
+  const retryLoad = () => {
+    if (productsQuery.isError) productsQuery.refetch();
+    if (subscriptionQuery.isError) subscriptionQuery.refetch();
+  };
   const updateProducts = useUpdateSubscriptionProductsMutation();
   const { hasBillingManage } = usePermissions();
 
@@ -97,6 +106,18 @@ export const StripeProductsManager = ({ orgId }: Props) => {
         <Skeleton className="h-[200px] w-full" />
         <Skeleton className="h-[200px] w-full" />
       </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <Card>
+        <PanelError
+          title="Não foi possível carregar os produtos"
+          onRetry={retryLoad}
+          retrying={productsQuery.isRefetching || subscriptionQuery.isRefetching}
+        />
+      </Card>
     );
   }
 

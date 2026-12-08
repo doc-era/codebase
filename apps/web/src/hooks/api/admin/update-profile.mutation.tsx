@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAdminAxios } from "../useAdminAxios";
 import { toast } from "sonner";
+import { getStoredAdmin, setStoredAdmin } from "@/lib/session";
 
 type UpdateAdminProfileData = {
   firstName?: string;
@@ -32,18 +33,14 @@ export const useUpdateAdminProfileMutation = () => {
         queryClient.invalidateQueries({ queryKey: ["admin", "profile"] });
 
         // Update localStorage with new admin data
-        if (typeof window !== "undefined") {
-          const currentAdmin = localStorage.getItem("admin");
-          if (currentAdmin) {
-            const adminData = JSON.parse(currentAdmin);
-            const updatedAdmin = {
-              ...adminData,
-              firstName: data.firstName,
-              lastName: data.lastName,
-              email: data.email,
-            };
-            localStorage.setItem("admin", JSON.stringify(updatedAdmin));
-          }
+        const currentAdmin = getStoredAdmin();
+        if (currentAdmin) {
+          setStoredAdmin({
+            ...currentAdmin,
+            firstName: data.firstName,
+            lastName: data.lastName,
+            email: data.email,
+          });
         }
 
         toast.success("Perfil atualizado com sucesso");

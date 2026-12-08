@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Check, Trash2 } from "lucide-react";
 import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
+import { InlineError } from "@/components/de";
 
 interface SignatureImageItemProps {
   signature: {
@@ -25,7 +26,12 @@ export function SignatureImageItem({
   isSettingActive,
   isDeleting,
 }: SignatureImageItemProps) {
-  const { data: signedUrlData } = useGetSignedUrl({
+  const {
+    data: signedUrlData,
+    isError: imageFailed,
+    refetch: refetchImage,
+    isRefetching: isRefetchingImage,
+  } = useGetSignedUrl({
     storageFileId: signature.storageFileId,
     enabled: !!signature.storageFileId,
   });
@@ -70,6 +76,11 @@ export function SignatureImageItem({
             className="max-w-full h-auto max-h-32"
           />
         </div>
+      )}
+      {imageFailed && !signedUrlData && (
+        <InlineError onRetry={() => refetchImage()} retrying={isRefetchingImage}>
+          Não foi possível carregar a imagem.
+        </InlineError>
       )}
       <p className="text-xs text-muted-foreground">
         Criada em {new Date(signature.createdAt).toLocaleDateString("pt-BR")}

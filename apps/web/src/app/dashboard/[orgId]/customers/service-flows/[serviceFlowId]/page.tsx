@@ -17,7 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Lock, Plus, Workflow } from "lucide-react";
-import { Button, Panel, PanelEmpty, PanelHeader, SkeletonLine } from "@/components/de";
+import { Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import {
   ActiveBadge,
   dialogClass,
@@ -42,7 +42,7 @@ export default function ServiceFlowDetailPage({ params }: Props) {
 
   const isNew = serviceFlowId === "new";
 
-  const { data: serviceFlow, isLoading } = useServiceFlowQuery(
+  const { data: serviceFlow, isLoading, isError, refetch, isRefetching } = useServiceFlowQuery(
     orgId,
     serviceFlowId,
     {
@@ -100,6 +100,14 @@ export default function ServiceFlowDetailPage({ params }: Props) {
         <SkeletonLine className="h-16 w-full" />
         <SkeletonLine className="h-96 w-full" />
       </div>
+    );
+  }
+
+  if (!isNew && isError) {
+    return (
+      <Panel>
+        <PanelError title="Não foi possível carregar o serviço" onRetry={refetch} retrying={isRefetching} />
+      </Panel>
     );
   }
 

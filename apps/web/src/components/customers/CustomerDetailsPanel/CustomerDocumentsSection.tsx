@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ExternalLink, FileText, X } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Button, Panel, PanelEmpty, PanelHeader, SkeletonLine } from "@/components/de";
+import { Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import { useCustomerDocumentsQuery } from "@/hooks/api/customers/use-customer-documents.query";
 import { useUnlinkDocumentMutation } from "@/hooks/api/customers/use-unlink-document.mutation";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
@@ -23,7 +23,7 @@ export function CustomerDocumentsSection({
 }: CustomerDocumentsSectionProps) {
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
 
-  const { data: documentsData, isLoading } = useCustomerDocumentsQuery(
+  const { data: documentsData, isLoading, isError, refetch, isRefetching } = useCustomerDocumentsQuery(
     orgId,
     customer.id
   );
@@ -60,6 +60,13 @@ export function CustomerDocumentsSection({
             <SkeletonLine className="h-10 w-full" />
             <SkeletonLine className="h-10 w-full" />
           </div>
+        ) : isError ? (
+          <PanelError
+            title="Não foi possível carregar os documentos"
+            onRetry={refetch}
+            retrying={isRefetching}
+            className="py-6"
+          />
         ) : documents.length === 0 ? (
           <PanelEmpty icon={<FileText strokeWidth={1.75} />} title="Nenhum documento vinculado">
             Vincule contratos e outros arquivos deste cliente.
