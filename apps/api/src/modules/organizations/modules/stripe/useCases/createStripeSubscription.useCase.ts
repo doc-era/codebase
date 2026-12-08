@@ -118,6 +118,10 @@ export class CreateStripeSubscriptionUseCase
 
       stripeCustomerId = stripeCustomer.id;
       this.logger.log(`Created Stripe customer: ${stripeCustomerId}`);
+
+      // Keep the customer even if a later step fails (declined card, network
+      // error), so a retry reuses it instead of creating a duplicate customer.
+      await localSubscription.update({ stripeCustomerId });
     }
 
     // Attach payment method to customer
@@ -210,14 +214,16 @@ export class CreateStripeSubscriptionUseCase
         ? SubscriptionStatus.TRIAL
         : SubscriptionStatus.ACTIVE;
 
-    const currentPeriodStart = (stripeSubscription as any).current_period_start;
+    // Since API 2025-03-31 the billing period lives on the subscription items
+    const firstItem = stripeSubscription.items?.data?.[0];
+    const currentPeriodStart = firstItem?.current_period_start;
     if (currentPeriodStart) {
       localSubscription.currentPeriodStart = new Date(
         currentPeriodStart * 1000,
       );
     }
 
-    const currentPeriodEnd = (stripeSubscription as any).current_period_end;
+    const currentPeriodEnd = firstItem?.current_period_end;
     if (currentPeriodEnd) {
       localSubscription.currentPeriodEnd = new Date(currentPeriodEnd * 1000);
     }
