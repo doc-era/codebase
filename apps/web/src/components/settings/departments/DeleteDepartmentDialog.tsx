@@ -15,6 +15,7 @@ import {
 import { useDeleteDepartmentMutation } from "@/hooks/api/organizations/departments/delete-department.mutation";
 import { useDepartmentExclusiveItemsQuery } from "@/hooks/api/organizations/departments/department-exclusive-items.query";
 import { Department } from "@/types/department";
+import { InlineError } from "@/components/de";
 
 interface DeleteDepartmentDialogProps {
   organizationId: string;
@@ -27,16 +28,18 @@ const SHOWN = 8;
 
 export function DeleteDepartmentDialog({ organizationId, department, open, onOpenChange }: DeleteDepartmentDialogProps) {
   const deleteMutation = useDeleteDepartmentMutation({ organizationId });
-  const { data: exclusive, isLoading, refetch } = useDepartmentExclusiveItemsQuery({
+  const { data: exclusive, isLoading, isError, refetch, isRefetching } = useDepartmentExclusiveItemsQuery({
     organizationId,
     departmentId: department?.id,
     enabled: open,
   });
   const blocked = (exclusive?.total ?? 0) > 0;
+  // If the check failed we don't know whether items depend on it: don't allow deleting.
+  const unverified = isError && !blocked;
 
   const handleDelete = (e: React.MouseEvent) => {
     e.preventDefault(); // keep the dialog open until the API answers
-    if (!department || blocked) return;
+    if (!department || blocked || unverified) return;
     deleteMutation.mutate(department.id, {
       onSuccess: () => onOpenChange(false),
       // Something may have been restricted to it in the meantime.
@@ -63,6 +66,10 @@ export function DeleteDepartmentDialog({ organizationId, department, open, onOpe
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   Verificando documentos e pastas restritos a ele…
                 </p>
+              ) : unverified ? (
+                <InlineError onRetry={refetch} retrying={isRefetching}>
+                  Não foi possível verificar os documentos e pastas restritos a este departamento.
+                </InlineError>
               ) : blocked && exclusive ? (
                 <>
                   <p className="m-0">
@@ -108,7 +115,7 @@ export function DeleteDepartmentDialog({ organizationId, department, open, onOpe
           {!blocked && (
             <AlertDialogAction
               onClick={handleDelete}
-              disabled={isLoading || deleteMutation.isPending}
+              disabled={isLoading || unverified || deleteMutation.isPending}
               className="bg-destructive hover:bg-destructive/90"
             >
               {deleteMutation.isPending ? "Excluindo…" : "Excluir departamento"}

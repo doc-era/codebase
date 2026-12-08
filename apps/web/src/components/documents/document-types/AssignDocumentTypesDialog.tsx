@@ -18,6 +18,7 @@ import { useAssignDocumentTypesMutation } from "@/hooks/api/documents/document-t
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { InlineError } from "@/components/de";
 
 interface AssignDocumentTypesDialogProps {
   organizationId: string;
@@ -37,14 +38,24 @@ export function AssignDocumentTypesDialog({
   const [search, setSearch] = useState("");
   const [selectedTypeIds, setSelectedTypeIds] = useState<string[]>([]);
 
-  const { data: typesData, isLoading: isLoadingTypes } =
-    useListDocumentTypesQuery({
-      organizationId,
-      search,
-      limit: 100,
-    });
+  const {
+    data: typesData,
+    isLoading: isLoadingTypes,
+    isError: typesFailed,
+    refetch: retryTypes,
+    isRefetching: isRetryingTypes,
+  } = useListDocumentTypesQuery({
+    organizationId,
+    search,
+    limit: 100,
+  });
 
-  const { data: currentTypesData } = useDocumentTypesQuery({
+  const {
+    data: currentTypesData,
+    isError: currentTypesFailed,
+    refetch: retryCurrentTypes,
+    isRefetching: isRetryingCurrentTypes,
+  } = useDocumentTypesQuery({
     organizationId,
     documentId,
   });
@@ -100,6 +111,12 @@ export function AssignDocumentTypesDialog({
               />
             </div>
 
+            {currentTypesFailed && !currentTypesData && (
+              <InlineError onRetry={retryCurrentTypes} retrying={isRetryingCurrentTypes}>
+                Não foi possível carregar os tipos atuais deste documento.
+              </InlineError>
+            )}
+
             <div className="space-y-2 max-h-[300px] overflow-y-auto">
               {isLoadingTypes ? (
                 <>
@@ -110,6 +127,10 @@ export function AssignDocumentTypesDialog({
                     </div>
                   ))}
                 </>
+              ) : typesFailed ? (
+                <InlineError onRetry={retryTypes} retrying={isRetryingTypes}>
+                  Não foi possível carregar os tipos de documento.
+                </InlineError>
               ) : typesData && typesData.documentTypes.length > 0 ? (
                 typesData.documentTypes.map((type) => (
                   <div key={type.id} className="flex items-center space-x-2">
@@ -143,7 +164,11 @@ export function AssignDocumentTypesDialog({
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={assignMutation.isPending}>
+            {/* Saving without the current types would drop the existing ones. */}
+            <Button
+              type="submit"
+              disabled={assignMutation.isPending || (currentTypesFailed && !currentTypesData)}
+            >
               {assignMutation.isPending ? "Salvando..." : "Salvar"}
             </Button>
           </DialogFooter>

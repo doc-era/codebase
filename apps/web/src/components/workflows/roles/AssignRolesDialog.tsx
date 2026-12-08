@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, X } from "lucide-react";
+import { PanelError } from "@/components/de";
 import { useListRolesQuery } from "@/hooks/api/workflows/roles/use-list-roles.query";
 import { useListMemberRolesQuery } from "@/hooks/api/workflows/roles/use-list-member-roles.query";
 import { useAssignRolesMutation } from "@/hooks/api/workflows/roles/use-assign-roles.mutation";
@@ -34,13 +35,24 @@ export function AssignRolesDialog({
 }: AssignRolesDialogProps) {
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
 
-  const { data: allRolesData, isLoading: isLoadingRoles } = useListRolesQuery({
+  const {
+    data: allRolesData,
+    isLoading: isLoadingRoles,
+    isError: rolesFailed,
+    refetch: retryRoles,
+    isRefetching: isRetryingRoles,
+  } = useListRolesQuery({
     orgId,
     enabled: open,
   });
 
-  const { data: memberRolesData, isLoading: isLoadingMemberRoles } =
-    useListMemberRolesQuery({
+  const {
+    data: memberRolesData,
+    isLoading: isLoadingMemberRoles,
+    isError: memberRolesFailed,
+    refetch: retryMemberRoles,
+    isRefetching: isRetryingMemberRoles,
+  } = useListMemberRolesQuery({
       orgId,
       memberId,
       enabled: open,
@@ -86,6 +98,12 @@ export function AssignRolesDialog({
   };
 
   const isLoading = isLoadingRoles || isLoadingMemberRoles;
+  // Both lists are needed to tell assigned roles from available ones.
+  const loadFailed = rolesFailed || memberRolesFailed;
+  const retryLoad = () => {
+    if (rolesFailed) retryRoles();
+    if (memberRolesFailed) retryMemberRoles();
+  };
   const currentRoles = memberRolesData?.roles || [];
 
   return (
@@ -102,6 +120,13 @@ export function AssignRolesDialog({
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
+        ) : loadFailed ? (
+          <PanelError
+            title="Não foi possível carregar os cargos"
+            onRetry={retryLoad}
+            retrying={isRetryingRoles || isRetryingMemberRoles}
+            className="py-6"
+          />
         ) : (
           <div className="space-y-6">
             {/* Current Roles */}

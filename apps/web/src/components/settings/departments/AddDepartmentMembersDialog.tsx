@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InlineError } from "@/components/de";
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { useMemberDepartments } from "@/hooks/api/organizations/departments/use-member-departments";
 import { useAssignMemberDepartmentsMutation } from "@/hooks/api/organizations/departments/assign-member-departments.mutation";
@@ -42,7 +43,13 @@ export function AddDepartmentMembersDialog({
   const [error, setError] = useState<string | null>(null);
 
   // Fetch all members
-  const { data: membersData, isLoading: isLoadingMembers } = useMembersQuery({
+  const {
+    data: membersData,
+    isLoading: isLoadingMembers,
+    isError: membersFailed,
+    refetch: refetchMembers,
+    isRefetching: isRefetchingMembers,
+  } = useMembersQuery({
     orgId: organizationId,
     page: 1,
     limit: 100,
@@ -50,11 +57,18 @@ export function AddDepartmentMembersDialog({
   });
 
   // Fetch all departments with members to track department assignments
-  const { getMemberDepartmentIds, isLoading: isLoadingMemberDepartments } =
-    useMemberDepartments({
-      organizationId,
-      enabled: open,
-    });
+  // Needed to keep each person's other departments when saving.
+  const {
+    getMemberDepartmentIds,
+    isLoading: isLoadingMemberDepartments,
+    isSuccess: memberDepartmentsLoaded,
+    isError: memberDepartmentsFailed,
+    refetch: refetchMemberDepartments,
+    isRefetching: isRefetchingMemberDepartments,
+  } = useMemberDepartments({
+    organizationId,
+    enabled: open,
+  });
 
   const assignMutation = useAssignMemberDepartmentsMutation({
     organizationId,
@@ -98,7 +112,7 @@ export function AddDepartmentMembersDialog({
   };
 
   const handleAdd = async () => {
-    if (selectedMemberIds.length === 0) return;
+    if (selectedMemberIds.length === 0 || !memberDepartmentsLoaded) return;
 
     setIsSubmitting(true);
     setError(null);
@@ -194,11 +208,21 @@ export function AddDepartmentMembersDialog({
             </div>
           )}
 
+          {memberDepartmentsFailed && (
+            <InlineError onRetry={() => refetchMemberDepartments()} retrying={isRefetchingMemberDepartments}>
+              Não foi possível carregar os departamentos atuais das pessoas.
+            </InlineError>
+          )}
+
           {/* Members List */}
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
+          ) : membersFailed && !membersData ? (
+            <InlineError onRetry={() => refetchMembers()} retrying={isRefetchingMembers}>
+              Não foi possível carregar os membros.
+            </InlineError>
           ) : filteredMembers.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-sm text-muted-foreground">
@@ -259,7 +283,7 @@ export function AddDepartmentMembersDialog({
           </Button>
           <Button
             onClick={handleAdd}
-            disabled={isSubmitting || selectedMemberIds.length === 0}
+            disabled={isSubmitting || selectedMemberIds.length === 0 || !memberDepartmentsLoaded}
           >
             {isSubmitting ? (
               <>

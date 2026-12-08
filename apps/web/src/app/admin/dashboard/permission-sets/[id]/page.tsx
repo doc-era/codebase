@@ -15,6 +15,7 @@ import { useDeletePermissionSetMutation } from "@/hooks/api/admin/permissions/de
 import { useUpdatePermissionSetPermissionsMutation } from "@/hooks/api/admin/permissions/update-permission-set-permissions.mutation";
 import { useUpdatePermissionSetAdminsMutation } from "@/hooks/api/admin/permissions/update-permission-set-admins.mutation";
 import { DeleteConfirmationDialog } from "@/components/admin/DeleteConfirmationDialog";
+import { PanelError } from "@/components/de";
 import { PermissionSetInfoTab } from "@/components/admin/permission-sets/PermissionSetInfoTab";
 import { PermissionSetPermissionsTab } from "@/components/admin/permission-sets/PermissionSetPermissionsTab";
 import { PermissionSetAdminsTab } from "@/components/admin/permission-sets/PermissionSetAdminsTab";
@@ -36,11 +37,17 @@ export default function PermissionSetConfigPage({
   const [selectedAdminIds, setSelectedAdminIds] = useState<string[]>([]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const { data: permissionSet, isLoading: isLoadingSet } =
-    usePermissionSetQuery(id);
+  const permissionSetQuery = usePermissionSetQuery(id);
+  const permissionsQuery = usePermissionsListQuery();
+  const adminsQuery = useAdminsListQuery();
+  const { data: permissionSet, isLoading: isLoadingSet } = permissionSetQuery;
   const { data: permissionsData, isLoading: isLoadingPermissions } =
-    usePermissionsListQuery();
-  const { data: adminsData, isLoading: isLoadingAdmins } = useAdminsListQuery();
+    permissionsQuery;
+  const { data: adminsData, isLoading: isLoadingAdmins } = adminsQuery;
+  // Any failure blocks the page: saving with a missing list would wipe data.
+  const failedQueries = [permissionSetQuery, permissionsQuery, adminsQuery].filter(
+    (q) => q.isError
+  );
 
   const updateBasicMutation = useUpdatePermissionSetMutation();
   const deleteMutation = useDeletePermissionSetMutation();
@@ -87,6 +94,16 @@ export default function PermissionSetConfigPage({
   const handleDelete = () => {
     deleteMutation.mutate(id);
   };
+
+  if (!permissionsLoading && failedQueries.length > 0) {
+    return (
+      <PanelError
+        title="Não foi possível carregar o conjunto de permissões"
+        onRetry={() => failedQueries.forEach((q) => q.refetch())}
+        retrying={failedQueries.some((q) => q.isRefetching)}
+      />
+    );
+  }
 
   if (
     permissionsLoading ||
