@@ -3,11 +3,22 @@
  * because the API origin comes from NEXT_PUBLIC_API_URL, which is injected at
  * runtime (one Docker image serves every environment).
  *
+ * Two script policies:
+ * - App routes (STRICT_CSP_PREFIXES: dashboard, admin, auth, invitations and the
+ *   public signing/download/biometric flows) get a per-request nonce with
+ *   'strict-dynamic' and no 'unsafe-inline'. Next reads the nonce from the
+ *   request's CSP header (set in middleware) and stamps it on its bootstrap and
+ *   RSC payload scripts and on every next/script (PublicEnvScript, GTM, GA).
+ *   Scripts those load (Stripe.js, gtm.js, HubSpot) inherit trust through
+ *   'strict-dynamic'; the host allowlist is only a fallback for browsers
+ *   without CSP3 (which otherwise ignore it).
+ * - Marketing and other public pages keep 'unsafe-inline' + host allowlist.
+ *
  * Known gaps (kept deliberately, see PR):
- * - script-src needs 'unsafe-inline': next-runtime-env's <PublicEnvScript>, the
- *   GTM/GA snippets and Next's own inline bootstrap scripts are inline. Moving
- *   to nonces would force every page to render dynamically.
- * - style-src needs 'unsafe-inline' (Next/Radix/framer-motion inline styles).
+ * - style-src needs 'unsafe-inline' on every route (React style props,
+ *   Radix/framer-motion inline styles, next/font).
+ * - On app routes, GTM "Custom HTML" tags only run if the container copies the
+ *   nonce onto them (see PR); built-in GA4 tags are unaffected.
  * - GTM can load arbitrary tags: a new tag type may need its origin added here.
  * 'unsafe-eval' is only allowed in development (React Refresh).
  */
@@ -44,6 +55,29 @@ const HUBSPOT = {
 /** Presigned S3 URLs (PDF previews fetched by PDF.js, media playback). */
 const STORAGE = ["https://*.amazonaws.com"];
 
+/** Route prefixes that get the strict, nonce-based script policy. */
+export const STRICT_CSP_PREFIXES = [
+  "/dashboard",
+  "/admin",
+  "/auth",
+  "/invitations",
+  "/sign",
+  "/download",
+  "/biometric-verification",
+] as const;
+
+export function usesStrictCsp(pathname: string): boolean {
+  return STRICT_CSP_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
+/** 128 random bits, base64 (Web Crypto, so it works in any runtime). */
+export function generateNonce(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return btoa(String.fromCharCode(...bytes));
+}
+
 function originOf(url: string | undefined): string | null {
   if (!url) return null;
   try {
@@ -62,12 +96,15 @@ export type CspOptions = {
   /** Extra origins for connect/img/media (e.g. a non-AWS storage endpoint). */
   extraOrigins?: string;
   isDev: boolean;
+  /** Per-request nonce: switches script-src to the strict policy. */
+  nonce?: string;
 };
 
 export function buildContentSecurityPolicy({
   apiUrl,
   extraOrigins,
   isDev,
+  nonce,
 }: CspOptions): string {
   const apiOrigin = originOf(apiUrl);
   const extra = splitList(extraOrigins);
@@ -78,7 +115,9 @@ export function buildContentSecurityPolicy({
     "default-src": ["'self'"],
     "script-src": [
       "'self'",
-      "'unsafe-inline'",
+      ...(nonce
+        ? [`'nonce-${nonce}'`, "'strict-dynamic'"]
+        : ["'unsafe-inline'"]),
       ...(isDev ? ["'unsafe-eval'"] : []),
       ...STRIPE.script,
       ...GOOGLE.script,
