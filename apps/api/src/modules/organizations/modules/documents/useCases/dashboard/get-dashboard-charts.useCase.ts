@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction, Op } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import Document from '../../../../../../database/models/document.model';
 import DocumentDate from '../../../../../../database/models/document-date.model';
@@ -8,6 +9,7 @@ import DocumentVersion from '../../../../../../database/models/document-version.
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
+import { loadDocumentVisibility } from '../../../../../../shared/utils/document-visibility.loader';
 
 type Params = {
   organizationId: string;
@@ -29,6 +31,7 @@ export class GetDashboardChartsUseCase implements IUseCase<Params, Response> {
     private readonly documentDateModel: typeof DocumentDate,
     @InjectModel(OrganizationMember)
     private readonly memberModel: typeof OrganizationMember,
+    private readonly sequelize: Sequelize,
   ) {}
 
   public async execute(
@@ -52,45 +55,56 @@ export class GetDashboardChartsUseCase implements IUseCase<Params, Response> {
 
     const userDepartmentIds = member?.departments?.map((dept) => dept.id) || [];
 
-    // Get all accessible documents with versions
-    const documents = await this.documentModel.findAll({
-      where: {
-        organizationId,
-        [Op.or]: [
-          { '$departments.id$': null },
-          { '$departments.id$': { [Op.in]: userDepartmentIds } },
-        ],
-      },
-      include: [
-        {
-          model: OrganizationDepartment,
-          as: 'departments',
-          through: { attributes: [] },
-          required: false,
-        },
-        {
-          model: DocumentVersion,
-          as: 'versions',
-          attributes: ['id', 'storageFileId'],
-          include: [
-            {
-              model: StorageFile,
-              as: 'storageFile',
-              attributes: ['mimeType', 'originalFilename'],
-            },
-          ],
-          limit: 1,
-          order: [['versionNumber', 'DESC']],
-          separate: true,
-        },
-        {
-          model: DocumentDate,
-          as: 'dates',
-          attributes: ['id', 'resolved'],
-        },
-      ],
+    // Folders restrict everything below them (same rule as the documents
+    // page); the department filter below only looks at the document itself.
+    const visibility = await loadDocumentVisibility(
+      this.sequelize,
+      organizationId,
+      userId,
       transaction,
-    });
+    );
+
+    // Get all accessible documents with versions
+    const documents = (
+      await this.documentModel.findAll({
+        where: {
+          organizationId,
+          [Op.or]: [
+            { '$departments.id$': null },
+            { '$departments.id$': { [Op.in]: userDepartmentIds } },
+          ],
+        },
+        include: [
+          {
+            model: OrganizationDepartment,
+            as: 'departments',
+            through: { attributes: [] },
+            required: false,
+          },
+          {
+            model: DocumentVersion,
+            as: 'versions',
+            attributes: ['id', 'storageFileId'],
+            include: [
+              {
+                model: StorageFile,
+                as: 'storageFile',
+                attributes: ['mimeType', 'originalFilename'],
+              },
+            ],
+            limit: 1,
+            order: [['versionNumber', 'DESC']],
+            separate: true,
+          },
+          {
+            model: DocumentDate,
+            as: 'dates',
+            attributes: ['id', 'resolved'],
+          },
+        ],
+        transaction,
+      })
+    ).filter((doc) => visibility.canSeeFolder(doc.folderId));
 
     // Calculate documents per month (last 6 months)
     const monthCounts = new Map<string, number>();

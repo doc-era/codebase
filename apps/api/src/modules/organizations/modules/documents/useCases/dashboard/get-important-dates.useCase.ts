@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction, Op } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import DocumentDate from '../../../../../../database/models/document-date.model';
 import Document from '../../../../../../database/models/document.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
+import { loadDocumentVisibility } from '../../../../../../shared/utils/document-visibility.loader';
 
 type Params = {
   organizationId: string;
@@ -38,6 +40,7 @@ export class GetImportantDatesUseCase implements IUseCase<Params, Response> {
     private readonly documentModel: typeof Document,
     @InjectModel(OrganizationMember)
     private readonly memberModel: typeof OrganizationMember,
+    private readonly sequelize: Sequelize,
   ) {}
 
   public async execute(
@@ -118,10 +121,20 @@ export class GetImportantDatesUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
+    // Folders restrict everything below them (same rule as the documents
+    // page), so a document in another department's folder stays hidden.
+    const visibility = await loadDocumentVisibility(
+      this.sequelize,
+      organizationId,
+      userId,
+      transaction,
+    );
+
     // Filter only accessible dates
     const accessibleDates = dates.filter((date) => {
       const doc = date.document;
       if (!doc) return false;
+      if (!visibility.canSeeFolder(doc.folderId)) return false;
       if (doc.departments.length === 0) return true;
       return doc.departments.some((dept) =>
         userDepartmentIds.includes(dept.id),
