@@ -35,7 +35,8 @@ New deployment, hml only. The web app runs on Vercel; API, database, storage and
   and this project's preview links (`codebase-*-kairala.vercel.app`).
 
 ### CI
-- Stop building and publishing the web image. The Dockerfile and ECR repository stay.
+- Stop building and publishing the web image. The Dockerfile keeps only the web stage local Docker uses;
+  the ECR repository stays.
 
 ## Manual steps (owner)
 - GoDaddy records for both hosts and for certificate validation.
