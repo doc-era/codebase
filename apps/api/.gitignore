@@ -57,4 +57,7 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 
 jest-html-reporters-attach/
-apps/api/jest_html_reporters.html
+jest_html_reporters.html
+
+# tesseract.js downloads and caches its language data into the working directory
+*.traineddata
