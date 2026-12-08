@@ -126,7 +126,7 @@ export function CreateCustomerFieldDialog({
         <DialogTrigger asChild>{trigger}</DialogTrigger>
       ) : (
         <DialogTrigger asChild>
-          <Button variant="primary">
+          <Button size="sm">
             <Plus aria-hidden="true" />
             Novo campo
           </Button>

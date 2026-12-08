@@ -70,7 +70,7 @@ export function CustomerMetadataSection({
         title="Campos personalizados"
         size="sm"
         actions={
-          <Link href={`/dashboard/${orgId}/settings/customer-fields`} className={`${linkClass} text-[13px] text-de-brand-ink`}>
+          <Link href={`/dashboard/${orgId}/settings/catalogs#customer-fields`} className={`${linkClass} text-[13px] text-de-brand-ink`}>
             Configurar
           </Link>
         }

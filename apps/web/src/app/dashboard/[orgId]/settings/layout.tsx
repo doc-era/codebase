@@ -4,7 +4,7 @@ import { use } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { Building2, CreditCard, GitBranch, KeyRound, ListChecks, PenLine, ShieldCheck, Tag, Users } from "lucide-react";
+import { Building2, CreditCard, KeyRound, Layers, PenLine, ShieldCheck, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useOrganization } from "@/contexts/OrganizationContext";
@@ -16,6 +16,8 @@ type Section = {
   icon: LucideIcon;
   permission: string | null;
   productSlug?: OrganizationProductSlugs;
+  /** Shown when the user can see at least one of these. */
+  anyOf?: { permission: string; productSlug?: OrganizationProductSlugs }[];
 };
 
 const GROUPS: { label: string; sections: Section[] }[] = [
@@ -25,20 +27,16 @@ const GROUPS: { label: string; sections: Section[] }[] = [
       { id: "general", label: "Geral", icon: Building2, permission: null },
       { id: "members", label: "Membros", icon: Users, permission: "members.view" },
       { id: "permissions", label: "Permissões", icon: ShieldCheck, permission: "permissions.manage" },
-      { id: "document-types", label: "Tipos de documento", icon: Tag, permission: "document-types.read" },
       {
-        id: "customer-fields",
-        label: "Campos de clientes",
-        icon: ListChecks,
-        permission: "customers.manage_fields",
-        productSlug: "customer-management",
-      },
-      {
-        id: "workflows",
-        label: "Fluxos de aprovação",
-        icon: GitBranch,
-        permission: "workflows.read",
-        productSlug: "document-workflows" as OrganizationProductSlugs,
+        id: "catalogs",
+        label: "Cadastros",
+        icon: Layers,
+        permission: null,
+        anyOf: [
+          { permission: "document-types.read" },
+          { permission: "workflows.read", productSlug: "document-workflows" as OrganizationProductSlugs },
+          { permission: "customers.manage_fields", productSlug: "customer-management" },
+        ],
       },
     ],
   },
@@ -64,10 +62,13 @@ export default function SettingsLayout({ children, params }: Props) {
   const { orgId } = use(params);
   const pathname = usePathname();
   const hasProduct = useOrganizationProduct(orgId);
-  const { currentOrganization } = useOrganization();
+  const { currentOrganization, hasPermission } = useOrganization();
   const role = currentOrganization?.permissionSets?.[0]?.name;
 
-  const visible = (s: Section) => !s.productSlug || hasProduct(s.productSlug);
+  const visible = (s: Section) =>
+    s.anyOf
+      ? s.anyOf.some((c) => hasPermission(c.permission) && (!c.productSlug || hasProduct(c.productSlug)))
+      : !s.productSlug || hasProduct(s.productSlug);
   const isActive = (id: string) => {
     const base = `/dashboard/${orgId}/settings`;
     return pathname === `${base}/${id}` || pathname.startsWith(`${base}/${id}/`) || (id === "general" && pathname === base);

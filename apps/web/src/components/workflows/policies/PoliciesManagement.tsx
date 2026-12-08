@@ -4,7 +4,8 @@ import { useListApprovalPoliciesQuery } from "@/hooks/api/workflows/policies/use
 import { CreatePolicyDialog } from "./CreatePolicyDialog";
 import { PolicyCard } from "./PolicyCard";
 import { PoliciesEmptyState } from "./PoliciesEmptyState";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Plus } from "lucide-react";
+import { Button, Panel, PanelHeader, SkeletonLine } from "@/components/de";
 
 interface PoliciesManagementProps {
   orgId: string;
@@ -15,45 +16,42 @@ export function PoliciesManagement({ orgId }: PoliciesManagementProps) {
     orgId,
   });
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-10 w-32" />
-        </div>
-        <div className="grid gap-4 @container">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-32 w-full" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   const policies = data?.policies || [];
 
   return (
-    <div className="space-y-6 @container">
-      <div className="flex flex-col gap-3 @[600px]:flex-row @[600px]:items-center @[600px]:justify-between">
-        <div className="min-w-0">
-          <h3 className="text-lg font-semibold">Políticas de Aprovação</h3>
-          <p className="text-sm text-muted-foreground">
-            Configure fluxos de aprovação para documentos
-          </p>
+    <Panel aria-label="Fluxos de aprovação">
+      <PanelHeader
+        title="Fluxos de aprovação"
+        description="Quem precisa aprovar um documento antes de ele valer. Cada etapa é aprovada por um cargo."
+        actions={
+          <CreatePolicyDialog
+            organizationId={orgId}
+            trigger={
+              <Button size="sm">
+                <Plus strokeWidth={1.75} aria-hidden="true" />
+                Novo fluxo
+              </Button>
+            }
+          />
+        }
+      />
+      {isLoading ? (
+        <div className="flex flex-col gap-3 p-4" aria-busy="true">
+          <SkeletonLine className="h-16 w-full" />
+          <SkeletonLine className="h-16 w-full" />
         </div>
-        <CreatePolicyDialog organizationId={orgId} />
-      </div>
-
-      {policies.length > 0 ? (
-        <div className="grid gap-4 @container @[800px]:grid-cols-2">
-          {policies.map((policy) => (
-            <PolicyCard key={policy.id} policy={policy} orgId={orgId} />
-          ))}
+      ) : policies.length > 0 ? (
+        // .de-legacy-cards restyles the item cards until they are rebuilt
+        <div className="de-legacy-cards @container p-4">
+          <div className="grid gap-4 @[800px]:grid-cols-2">
+            {policies.map((policy) => (
+              <PolicyCard key={policy.id} policy={policy} orgId={orgId} />
+            ))}
+          </div>
         </div>
       ) : (
         <PoliciesEmptyState />
       )}
-    </div>
+    </Panel>
   );
 }
