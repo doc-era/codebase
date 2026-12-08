@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { APP_INTERCEPTOR, APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { buildThrottlerOptions } from './shared/throttle/throttle-limits';
 import { SharedModule } from './shared/shared.module';
 import { UsersModule } from './modules/users/users.modules';
 import { DatabaseModule } from './database/database.module';
@@ -40,12 +41,7 @@ import { LoggerModule } from 'nestjs-pino';
         };
       },
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000, // 60 seconds
-        limit: 10, // 10 requests per ttl
-      },
-    ]),
+    ThrottlerModule.forRoot(buildThrottlerOptions()),
     DatabaseModule,
     EventsModule,
     AuditModule,
@@ -60,6 +56,11 @@ import { LoggerModule } from 'nestjs-pino';
   ],
   controllers: [HealthController],
   providers: [
+    {
+      // Per-IP rate limit on every route; see shared/throttle/throttle-limits.ts
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
     {
       provide: APP_INTERCEPTOR,
       useClass: HttpLoggingInterceptor,

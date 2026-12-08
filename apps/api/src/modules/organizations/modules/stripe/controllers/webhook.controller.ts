@@ -10,6 +10,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Request } from 'express';
 import Stripe from 'stripe';
 import { SyncStripeSubscriptionUseCase } from '../useCases/syncStripeSubscription.useCase';
@@ -17,6 +18,7 @@ import { ProcessStripeInvoicePaymentUseCase } from '../useCases/processStripeInv
 import { ConfigService } from '@nestjs/config';
 
 @ApiTags('Stripe Webhooks')
+@SkipThrottle()
 @Controller('stripe/webhook')
 export class StripeWebhookController {
   private readonly logger = new Logger(StripeWebhookController.name);

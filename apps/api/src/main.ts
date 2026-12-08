@@ -7,6 +7,8 @@ import { getCorsOrigin } from './shared/cors/get-cors-origin';
 import fs from 'node:fs';
 import { HttpsOptions } from '@nestjs/common/interfaces/external/https-options.interface';
 import { Logger } from 'nestjs-pino';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { parseTrustProxy } from './shared/http/trust-proxy';
 import { getJwtSecret } from './shared/auth/jwt-config';
 
 async function bootstrap() {
@@ -22,7 +24,7 @@ async function bootstrap() {
     };
   }
 
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     httpsOptions,
     bufferLogs: true,
     cors: {
@@ -35,6 +37,10 @@ async function bootstrap() {
   });
 
   app.useLogger(app.get(Logger));
+
+  // Behind the ALB: take the client IP from the hop it appends to
+  // X-Forwarded-For (used by the rate limiter and req.ip)
+  app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
 
   // // Use custom logger
   const logger = app.get(Logger);
