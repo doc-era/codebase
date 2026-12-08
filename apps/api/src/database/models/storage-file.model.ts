@@ -34,11 +34,6 @@ export interface StorageFileAttributes {
   paranoid: false,
   indexes: [
     {
-      unique: true,
-      fields: ['key'],
-      name: 'storage_files_key_unique',
-    },
-    {
       fields: ['uploaded_by'],
       name: 'storage_files_uploaded_by_idx',
     },

@@ -9,7 +9,7 @@ import { Badge, Meter, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
 import { SignaturesShell } from "@/components/signatures/SignaturesShell";
 import { statusOf } from "@/components/signatures/status";
 import { useGetSignatureBatchQuery } from "@/hooks/api/signatures/use-get-signature-batch.query";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { useOrganizationProducts } from "@/hooks/use-product";
 
 type Props = { params: Promise<{ orgId: string; batchId: string }> };
 
@@ -23,7 +23,7 @@ const STATS: { key: "pending" | "inProgress" | "completed" | "cancelled" | "expi
 
 export default function SignatureBatchDetailPage({ params }: Props) {
   const { orgId, batchId } = use(params);
-  const hasProduct = useOrganizationProduct(orgId);
+  const { hasProduct } = useOrganizationProducts(orgId);
   const { data: batch, isLoading, isError } = useGetSignatureBatchQuery({
     organizationId: orgId,
     batchId,

@@ -29,11 +29,6 @@ export interface AdminPermissionAttributes {
   underscored: true,
   indexes: [
     {
-      unique: true,
-      fields: ['name'],
-      name: 'admin_permissions_name_unique',
-    },
-    {
       fields: ['resource'],
       name: 'admin_permissions_resource_idx',
     },

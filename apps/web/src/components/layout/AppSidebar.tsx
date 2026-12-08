@@ -32,7 +32,7 @@ import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import {
   OrganizationProductSlugs,
-  useOrganizationProduct,
+  useOrganizationProducts,
 } from "../../hooks/use-product";
 
 type NavItem = {
@@ -126,7 +126,12 @@ type Props = {
 
 export const AppSidebar = ({ orgId }: Props) => {
   const pathname = usePathname();
-  const hasProduct = useOrganizationProduct(orgId);
+  const { productStatus } = useOrganizationProducts(orgId);
+  // If the plan failed to load, keep module links: their pages show the error and a retry.
+  const showModule = (slug: OrganizationProductSlugs) => {
+    const status = productStatus(slug);
+    return status === "active" || status === "error";
+  };
 
   const isActive = (href: string) => {
     if (href === `/dashboard/${orgId}`) {
@@ -164,7 +169,7 @@ export const AppSidebar = ({ orgId }: Props) => {
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
                 {group.items
-                  .filter((item) => !item.productSlug || hasProduct(item.productSlug))
+                  .filter((item) => !item.productSlug || showModule(item.productSlug))
                   .map((item) => {
                     const href = item.href(orgId);
                     const active = isActive(href);

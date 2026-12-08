@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, use } from "react";
+import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import {
   flexRender,
@@ -8,14 +8,14 @@ import {
   useReactTable,
   SortingState,
 } from "@tanstack/react-table";
-import { Briefcase, Lock, Plus, Search, X } from "lucide-react";
+import { Briefcase, Plus, Search, X } from "lucide-react";
 import { Button, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
 import {
   ActiveBadge,
   iconButtonClass,
   linkClass,
   NativeSelect,
-  Notice,
+  CustomerProductFallback,
   PageHeader,
   Pagination,
   SearchField,
@@ -25,7 +25,7 @@ import {
 import { useDebounce } from "@/hooks/use-debounce";
 import { useServiceFlowsListQuery } from "@/hooks/api/service-flows/use-service-flows-list.query";
 import { useOrganization } from "@/contexts/OrganizationContext";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { useOrganizationProducts } from "@/hooks/use-product";
 import { ServiceFlow } from "@/hooks/api/service-flows/use-service-flows-list.query";
 import { Row } from "@tanstack/react-table";
 
@@ -64,12 +64,12 @@ export default function ServiceFlowsPage({ params }: Props) {
   const { orgId } = use(params);
   const router = useRouter();
   const { hasPermission } = useOrganization();
-  const hasProduct = useOrganizationProduct(orgId);
-
-  const hasCustomerProduct = useMemo(
-    () => hasProduct("customer-management"),
-    [hasProduct]
-  );
+  const {
+    productStatus,
+    refetch: retryProducts,
+    isRefetching: isRetryingProducts,
+  } = useOrganizationProducts(orgId);
+  const customerProduct = productStatus("customer-management");
 
   // Pagination & Filtering State
   const [page, setPage] = useState(1);
@@ -140,11 +140,9 @@ export default function ServiceFlowsPage({ params }: Props) {
     setStatusFilter("all");
   };
 
-  if (!hasCustomerProduct) {
+  if (customerProduct !== "active") {
     return (
-      <Notice icon={<Lock strokeWidth={1.75} />} title="Gestão de clientes não está ativa">
-        O produto Gestão de Clientes não está ativo para esta organização.
-      </Notice>
+      <CustomerProductFallback status={customerProduct} onRetry={() => retryProducts()} retrying={isRetryingProducts} />
     );
   }
 

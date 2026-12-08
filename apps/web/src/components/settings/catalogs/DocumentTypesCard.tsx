@@ -10,7 +10,7 @@ import { DeleteDocumentTypeDialog } from "@/components/documents/document-types/
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useListDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-list-document-types.query";
 import { useListApprovalPoliciesQuery } from "@/hooks/api/workflows/policies/use-list-approval-policies.query";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { useOrganizationProducts } from "@/hooks/use-product";
 import type { DocumentType } from "@/types/document";
 
 export function DocumentTypesCard({ orgId }: { orgId: string }) {
@@ -18,7 +18,7 @@ export function DocumentTypesCard({ orgId }: { orgId: string }) {
   const [editing, setEditing] = useState<DocumentType | null>(null);
   const [deleting, setDeleting] = useState<DocumentType | null>(null);
 
-  const hasProduct = useOrganizationProduct(orgId);
+  const { hasProduct } = useOrganizationProducts(orgId);
   const hasWorkflows = hasProduct("document-workflows");
 
   const { data, isLoading, isError, refetch, isRefetching } = useListDocumentTypesQuery({ organizationId: orgId, search, limit: 100 });

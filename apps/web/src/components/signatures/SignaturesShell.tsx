@@ -5,9 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FileSignature } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button, Panel, PanelEmpty } from "@/components/de";
+import { Button, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
+import { ProductGuard } from "@/components/guards/ProductGuard";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
-import { useOrganizationProduct } from "@/hooks/use-product";
 
 const TABS = [
   { href: "", label: "Solicitações" },
@@ -17,7 +17,6 @@ const TABS = [
 /** Title, tabs and the module/permission checks shared by the Assinaturas pages. */
 export function SignaturesShell({ orgId, children }: { orgId: string; children: ReactNode }) {
   const pathname = usePathname();
-  const hasProduct = useOrganizationProduct(orgId);
   const base = `/dashboard/${orgId}/signatures`;
 
   return (
@@ -30,13 +29,24 @@ export function SignaturesShell({ orgId, children }: { orgId: string; children: 
         </p>
       </div>
 
-      {!hasProduct("document-signer") ? (
-        <Panel>
-          <PanelEmpty icon={<FileSignature strokeWidth={1.75} />} title="Assinaturas não estão no seu plano">
-            Ative o módulo de assinatura em Configurações → Plano e cobrança.
-          </PanelEmpty>
-        </Panel>
-      ) : (
+      <ProductGuard
+        orgId={orgId}
+        product="document-signer"
+        errorVariant="panel"
+        loading={
+          <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando">
+            <SkeletonLine className="h-9 w-48" />
+            <SkeletonLine className="h-48 w-full" />
+          </div>
+        }
+        inactive={
+          <Panel>
+            <PanelEmpty icon={<FileSignature strokeWidth={1.75} />} title="Assinaturas não estão no seu plano">
+              Ative o módulo de assinatura em Configurações → Plano e cobrança.
+            </PanelEmpty>
+          </Panel>
+        }
+      >
         <OrganizationPermissionGuard permission="document_signer.view">
           <nav aria-label="Seções de assinaturas" className="flex gap-6 border-b border-de-border">
             {TABS.map((tab) => {
@@ -60,7 +70,7 @@ export function SignaturesShell({ orgId, children }: { orgId: string; children: 
           </nav>
           <div className="min-w-0">{children}</div>
         </OrganizationPermissionGuard>
-      )}
+      </ProductGuard>
     </div>
   );
 }

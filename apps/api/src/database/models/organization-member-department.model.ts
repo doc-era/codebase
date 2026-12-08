@@ -24,11 +24,6 @@ export interface OrganizationMemberDepartmentAttributes {
   underscored: true,
   indexes: [
     {
-      unique: true,
-      fields: ['organization_member_id', 'department_id'],
-      name: 'organization_member_departments_member_dept_unique',
-    },
-    {
       fields: ['organization_member_id'],
       name: 'organization_member_departments_member_id_idx',
     },

@@ -28,11 +28,6 @@ export interface SignatureRequestDecryptedFileAttributes {
   underscored: true,
   indexes: [
     {
-      fields: ['signature_request_id'],
-      name: 'signature_request_decrypted_files_request_id_unique',
-      unique: true,
-    },
-    {
       fields: ['storage_file_id'],
       name: 'signature_request_decrypted_files_storage_file_id_idx',
     },

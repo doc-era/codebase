@@ -15,7 +15,7 @@ import { FileText, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAvailableProductsQuery } from "../../hooks/api/stripe/use-available-products.query";
 import { useMemo } from "react";
-import { useOrganizationProduct } from "../../hooks/use-product";
+import { PRODUCTS_ERROR_MESSAGE, useOrganizationProducts } from "../../hooks/use-product";
 
 interface PagesProcessedCardProps {
   orgId: string;
@@ -31,8 +31,12 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
   }, [products]);
 
   const { data: ocrData, isLoading, isError, refetch, isRefetching } = useOcrUsageQuery(orgId);
-  const hasProduct = useOrganizationProduct(orgId);
-  const hasDocumentIntelligenceProduct = hasProduct("document-intelligence");
+  const {
+    productStatus,
+    refetch: retryProducts,
+    isRefetching: isRetryingProducts,
+  } = useOrganizationProducts(orgId);
+  const documentIntelligenceStatus = productStatus("document-intelligence");
 
   const pagesIncluded = useMemo(() => {
     if (!documentIntelligenceProduct) {
@@ -132,11 +136,35 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
   }, [isOverLimit, tiers, usedPages, pagesIncluded, overagePages]);
 
   // Don't show card if product is not active
-  if (!hasDocumentIntelligenceProduct) {
+  if (documentIntelligenceStatus === "inactive") {
     return null;
   }
 
-  if (isLoading) {
+  // The plan failed to load: say so rather than hiding the card as if the product were off.
+  if (documentIntelligenceStatus === "error") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5" />
+            Páginas Processadas
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <PanelError
+            title="Não foi possível verificar o seu plano"
+            onRetry={() => retryProducts()}
+            retrying={isRetryingProducts}
+            className="py-4"
+          >
+            {PRODUCTS_ERROR_MESSAGE}
+          </PanelError>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (documentIntelligenceStatus === "loading" || isLoading) {
     return (
       <Card>
         <CardHeader>

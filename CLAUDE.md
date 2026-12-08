@@ -35,9 +35,11 @@ organizations. The product UI and most docs are in Portuguese.
 
 - API tests are Jest specs next to the code (`*.spec.ts`) and hit a real Postgres
   test database (env from `apps/api/.env.test`, `.env.ci` in CI).
-- **Never run the full API test suite locally** — it is too memory heavy. Run only the
-  specs you touched, e.g. `cd apps/api && pnpm test src/modules/.../my.useCase.spec.ts`.
-  CI runs the full suite in 4 shards.
+- Prefer running only the specs you touched, e.g.
+  `cd apps/api && pnpm test src/modules/.../my.useCase.spec.ts`. CI runs the full suite
+  in 4 shards. A full local run is fine when useful: `pnpm test -- --max-workers=2`
+  (~95 s, ~1.1 GB peak on Node 22). If it gets heavy again, look for specs that import
+  `AppModule`.
 - Build test modules with `createTestModuleBuilder({ providers: [...] })` from
   `apps/api/tests/utils/createTestModule.ts` — never `imports: [AppModule]` (it reloads
   the whole app per spec file). It already provides config, the test DB with all models,

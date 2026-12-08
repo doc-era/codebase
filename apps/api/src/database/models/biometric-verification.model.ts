@@ -51,11 +51,6 @@ export interface BiometricVerificationAttributes {
   underscored: true,
   indexes: [
     {
-      unique: true,
-      fields: ['token'],
-      name: 'biometric_verifications_token_idx',
-    },
-    {
       fields: ['verification_status'],
       name: 'biometric_verifications_status_idx',
     },

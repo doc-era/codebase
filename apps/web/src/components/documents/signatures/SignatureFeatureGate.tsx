@@ -1,23 +1,18 @@
 "use client";
 
 import { ReactNode } from "react";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { ProductGuard } from "@/components/guards/ProductGuard";
 
 interface SignatureFeatureGateProps {
   children: ReactNode;
   organizationId: string;
 }
 
-export function SignatureFeatureGate({
-  children,
-  organizationId,
-}: SignatureFeatureGateProps) {
-  const hasProduct = useOrganizationProduct(organizationId);
-  const hasSignatureProduct = hasProduct("document-signer");
-
-  if (!hasSignatureProduct) {
-    return null;
-  }
-
-  return <>{children}</>;
+/** Renders children only with the Document Signer product; shows an error (not nothing) if the plan can't be loaded. */
+export function SignatureFeatureGate({ children, organizationId }: SignatureFeatureGateProps) {
+  return (
+    <ProductGuard orgId={organizationId} product="document-signer">
+      {children}
+    </ProductGuard>
+  );
 }

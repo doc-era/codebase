@@ -23,13 +23,6 @@ export interface AdminAdminPermissionSetAttributes {
   timestamps: true,
   updatedAt: false,
   underscored: true,
-  indexes: [
-    {
-      unique: true,
-      fields: ['admin_id', 'permission_set_id'],
-      name: 'admins_permission_sets_unique',
-    },
-  ],
 })
 export class AdminAdminPermissionSet extends Model<AdminAdminPermissionSetAttributes> {
   @PrimaryKey
