@@ -54,7 +54,9 @@ export class DocumentCreatedListener
       {
         documentId,
         organizationId,
-        createdByMemberId: createdByMember.id,
+        // The uploader may have left the organization since; still notify
+        // the others instead of failing the message.
+        createdByMemberId: createdByMember?.id,
       },
       transaction,
     );

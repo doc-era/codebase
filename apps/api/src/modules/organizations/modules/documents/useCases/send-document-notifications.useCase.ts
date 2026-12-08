@@ -10,7 +10,7 @@ import { NotifyDocumentUploadedUseCase } from '../../notifications/useCases/noti
 type Params = {
   documentId: string;
   organizationId: string;
-  createdByMemberId: string;
+  createdByMemberId?: string;
 };
 
 type Response = {
