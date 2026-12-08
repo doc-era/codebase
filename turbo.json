@@ -11,9 +11,9 @@
         ".env*"
       ],
       "outputs": [
-        "./apps/web/.next/**",
-        "!./apps/web/.next/cache/**",
-        "./apps/api/dist/**"
+        ".next/**",
+        "!.next/cache/**",
+        "dist/**"
       ]
     },
     "lint": {
