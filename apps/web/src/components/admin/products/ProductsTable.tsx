@@ -1,17 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Edit, Trash2 } from "lucide-react";
+import { Edit, Package, Trash2 } from "lucide-react";
+import { Badge, PanelEmpty } from "@/components/de";
+import { iconButtonClass, tdClass, thClass } from "@/components/customers/ui";
 import { Product } from "@/types/product";
 
 interface ProductsTableProps {
@@ -28,67 +20,65 @@ export function ProductsTable({ products, onDelete }: ProductsTableProps) {
   };
 
   if (products.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <p className="text-muted-foreground">Nenhum produto encontrado</p>
-      </div>
-    );
+    return <PanelEmpty icon={<Package strokeWidth={1.75} />} title="Nenhum produto encontrado" />;
   }
 
   return (
-    <div className="border rounded-lg">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Nome</TableHead>
-            <TableHead>Slug</TableHead>
-            <TableHead>Preço</TableHead>
-            <TableHead>Moeda</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Ações</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr>
+            <th className={thClass}>Nome</th>
+            <th className={thClass}>Slug</th>
+            <th className={thClass}>Preço</th>
+            <th className={thClass}>Moeda</th>
+            <th className={thClass}>Status</th>
+            <th className={`${thClass} text-right`}>
+              <span className="sr-only">Ações</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
           {products.map((product) => (
-            <TableRow key={product.id}>
-              <TableCell className="font-medium">{product.name}</TableCell>
-              <TableCell>
-                <code className="text-xs bg-muted px-2 py-1 rounded">
+            <tr key={product.id} className="hover:bg-de-surface-hover">
+              <td className={`${tdClass} font-medium`}>{product.name}</td>
+              <td className={tdClass}>
+                <code className="rounded-de-xs bg-de-surface-sunken px-1.5 py-0.5 font-de-mono text-xs text-de-ink-muted">
                   {product.slug}
                 </code>
-              </TableCell>
-              <TableCell>
-                {formatPrice(product.price, product.currency)}
-              </TableCell>
-              <TableCell>{product.currency}</TableCell>
-              <TableCell>
+              </td>
+              <td className={`${tdClass} font-de-mono tabular-nums`}>{formatPrice(product.price, product.currency)}</td>
+              <td className={`${tdClass} text-de-ink-muted`}>{product.currency}</td>
+              <td className={tdClass}>
                 {product.isAvailable ? (
-                  <Badge variant="default">Disponível</Badge>
+                  <Badge tone="success">Disponível</Badge>
                 ) : (
-                  <Badge variant="secondary">Indisponível</Badge>
+                  <Badge>Indisponível</Badge>
                 )}
-              </TableCell>
-              <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-2">
-                  <Button variant="ghost" size="icon" asChild>
-                    <Link href={`/admin/dashboard/products/${product.id}`}>
-                      <Edit className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                  <Button
+              </td>
+              <td className={tdClass}>
+                <div className="flex items-center justify-end gap-1">
+                  <Link
+                    href={`/admin/dashboard/products/${product.id}`}
+                    aria-label={`Editar produto ${product.name}`}
+                    className={iconButtonClass}
+                  >
+                    <Edit />
+                  </Link>
+                  <button
+                    type="button"
                     aria-label={`Excluir produto ${product.name}`}
-                    variant="ghost"
-                    size="icon"
+                    className={iconButtonClass}
                     onClick={() => onDelete(product)}
                   >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
+                    <Trash2 />
+                  </button>
                 </div>
-              </TableCell>
-            </TableRow>
+              </td>
+            </tr>
           ))}
-        </TableBody>
-      </Table>
+        </tbody>
+      </table>
     </div>
   );
 }

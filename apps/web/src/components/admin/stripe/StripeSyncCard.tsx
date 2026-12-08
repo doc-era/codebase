@@ -1,18 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { RefreshCw, CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { Button, Panel, PanelHeader } from "@/components/de";
 import { useSyncProductsMutation } from "@/hooks/api/admin/stripe/use-sync-products.mutation";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 export function StripeSyncCard() {
   const [syncResult, setSyncResult] = useState<{
@@ -43,72 +36,54 @@ export function StripeSyncCard() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <RefreshCw className="h-5 w-5" />
-          Sincronizar Produtos do Stripe
-        </CardTitle>
-        <CardDescription>
-          Importe produtos do Stripe para o sistema local
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Alert>
-          <Info className="h-4 w-4" />
-          <AlertDescription>
-            Esta ação irá buscar todos os produtos ativos no Stripe e
-            criar/atualizar os produtos locais. Os produtos devem ter{" "}
-            <code className="text-xs bg-muted px-2 py-1 rounded">
-              metadata.slug
-            </code>{" "}
+    <Panel aria-label="Sincronizar Produtos do Stripe">
+      <PanelHeader
+        title="Sincronizar Produtos do Stripe"
+        description="Importe produtos do Stripe para o sistema local"
+        actions={
+          <Button size="sm" onClick={handleSync} disabled={syncMutation.isPending}>
+            <RefreshCw className={cn(syncMutation.isPending && "animate-spin")} strokeWidth={1.75} aria-hidden="true" />
+            {syncMutation.isPending ? "Sincronizando..." : "Sincronizar Produtos"}
+          </Button>
+        }
+      />
+      <div className="flex flex-col gap-3 px-6 py-4">
+        <div className="flex gap-3 rounded-de-md bg-de-surface-sunken px-4 py-3 text-[13px] leading-[18px] text-de-ink-muted">
+          <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <p className="m-0">
+            Esta ação irá buscar todos os produtos ativos no Stripe e criar/atualizar os produtos locais. Os produtos
+            devem ter{" "}
+            <code className="rounded-de-xs bg-de-surface px-1.5 py-0.5 font-de-mono text-xs">metadata.slug</code>{" "}
             configurado no Stripe.
-          </AlertDescription>
-        </Alert>
+          </p>
+        </div>
 
         {syncResult && (
-          <Alert
-            variant={syncResult.success ? "default" : "destructive"}
-            className={syncResult.success ? "border-green-500" : ""}
+          <div
+            role={syncResult.success ? "status" : "alert"}
+            className={cn(
+              "flex gap-3 rounded-de-md px-4 py-3 text-[13px] leading-[18px] text-de-ink",
+              syncResult.success ? "bg-de-success-soft" : "bg-de-danger-soft"
+            )}
           >
             {syncResult.success ? (
-              <CheckCircle2 className="h-4 w-4 text-green-600" />
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-de-success" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <AlertCircle className="h-4 w-4" />
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-de-danger" strokeWidth={1.75} aria-hidden="true" />
             )}
-            <AlertDescription>
-              <p className="font-semibold">{syncResult.message}</p>
+            <div className="min-w-0 flex-1">
+              <p className="m-0 font-semibold">{syncResult.message}</p>
               {syncResult.success && (
-                <div className="mt-2 text-sm space-y-1">
-                  <p>
-                    • Total de produtos no Stripe: {syncResult.productsTotal}
-                  </p>
-                  <p>• Produtos criados: {syncResult.productsCreated}</p>
-                  <p>• Produtos atualizados: {syncResult.productsUpdated}</p>
-                </div>
+                <ul className="m-0 mt-1 list-none p-0">
+                  <li>Total de produtos no Stripe: {syncResult.productsTotal}</li>
+                  <li>Produtos criados: {syncResult.productsCreated}</li>
+                  <li>Produtos atualizados: {syncResult.productsUpdated}</li>
+                </ul>
               )}
-            </AlertDescription>
-          </Alert>
+            </div>
+          </div>
         )}
-
-        <Button
-          onClick={handleSync}
-          disabled={syncMutation.isPending}
-          className="w-full"
-        >
-          {syncMutation.isPending ? (
-            <>
-              <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-              Sincronizando...
-            </>
-          ) : (
-            <>
-              <RefreshCw className="mr-2 h-4 w-4" />
-              Sincronizar Produtos
-            </>
-          )}
-        </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 }

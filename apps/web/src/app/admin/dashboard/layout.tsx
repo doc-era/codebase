@@ -17,7 +17,7 @@ export default function AdminDashboardLayout({
 
   return (
     <AdminPermissionsProvider>
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-de-canvas font-de-sans text-sm text-de-ink">
         {/* Mobile sidebar overlay */}
         {sidebarOpen && (
           <div
@@ -33,12 +33,12 @@ export default function AdminDashboardLayout({
         />
 
         {/* Main content */}
-        <div className="lg:pl-64">
+        <div className="lg:pl-[15.5rem]">
           {/* Header */}
           <AdminDashboardHeader onMenuClick={() => setSidebarOpen(true)} />
 
           {/* Page content */}
-          <main className="p-6">{children}</main>
+          <main className="mx-auto w-full max-w-[1320px] px-4 pt-7 pb-12 sm:px-8">{children}</main>
         </div>
 
         {/* Toast notifications */}

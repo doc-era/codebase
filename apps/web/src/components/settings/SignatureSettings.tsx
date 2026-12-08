@@ -6,8 +6,7 @@ import { useMemberSignatureImagesQuery } from "@/hooks/api/signatures/use-member
 import { useCreateSignatureImageMutation } from "@/hooks/api/signatures/use-create-signature-image.mutation";
 import { useSetActiveSignatureImageMutation } from "@/hooks/api/signatures/use-set-active-signature-image.mutation";
 import { useDeleteSignatureImageMutation } from "@/hooks/api/signatures/use-delete-signature-image.mutation";
-import { Loader2 } from "lucide-react";
-import { PanelError } from "@/components/de";
+import { PanelError, SkeletonLine } from "@/components/de";
 import { CreateSignatureCard } from "./signatures/CreateSignatureCard";
 import { SignaturesList } from "./signatures/SignaturesList";
 import { SettingsHeader } from "./SettingsSection";
@@ -95,8 +94,9 @@ export function SignatureSettings() {
 
   if (isLoadingMember) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <Loader2 className="h-8 w-8 animate-spin" />
+      <div className="flex flex-col gap-5" aria-busy="true" aria-label="Carregando">
+        <SkeletonLine className="h-12 w-full max-w-[420px]" />
+        <SkeletonLine className="h-64 w-full" />
       </div>
     );
   }
@@ -113,7 +113,7 @@ export function SignatureSettings() {
   }
 
   return (
-    <div className="de-legacy-cards flex flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <SettingsHeader
         title="Minha assinatura"
         description="Aparece nos documentos que você assina pelo Doc Era. Desenhe, digite seu nome ou envie uma imagem. Só você vê e usa estas assinaturas."

@@ -8,30 +8,14 @@ import {
   useReactTable,
   SortingState,
 } from "@tanstack/react-table";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Card, CardContent } from "@/components/ui/card";
+import { Building2 } from "lucide-react";
+import { Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
+import { PageHeader, Pagination, tdClass, thClass } from "@/components/customers/ui";
 import { useAdminPermissions } from "@/contexts/AdminPermissionsContext";
 import { useOrganizationsListQuery } from "@/hooks/api/admin/organizations/use-organizations-list.query";
 import { useDebounce } from "@/hooks/use-debounce";
 import { createOrganizationColumns } from "@/components/admin/organizations/organization-columns";
 import { OrganizationFilters } from "@/components/admin/organizations/organization-filters";
-import { PanelError } from "@/components/de";
 
 export default function OrganizationsListPage() {
   const router = useRouter();
@@ -125,8 +109,9 @@ export default function OrganizationsListPage() {
 
   if (permissionsLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex flex-col gap-5" aria-busy="true" aria-label="Carregando">
+        <SkeletonLine className="h-12 w-full max-w-[420px]" />
+        <SkeletonLine className="h-64 w-full" />
       </div>
     );
   }
@@ -136,18 +121,11 @@ export default function OrganizationsListPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Organizações</h1>
-        <p className="text-muted-foreground mt-2">
-          Gerencie todas as organizações do sistema
-        </p>
-      </div>
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <PageHeader title="Organizações" description="Gerencie todas as organizações do sistema" />
 
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-6">
+      <Panel aria-label="Lista de organizações">
+        <div className="flex flex-wrap items-center gap-2 border-b border-de-border px-4 py-3">
           <OrganizationFilters
             search={searchInput}
             onSearchChange={setSearchInput}
@@ -155,131 +133,67 @@ export default function OrganizationsListPage() {
             onStatusFilterChange={setStatusFilter}
             onClearFilters={handleClearFilters}
           />
-        </CardContent>
-      </Card>
+          {pagination && pagination.total > 0 && (
+            <span className="ml-auto font-de-mono text-xs text-de-ink-muted">
+              Mostrando {startIndex}-{endIndex} de {pagination.total} resultados
+            </span>
+          )}
+        </div>
 
-      {/* Table */}
-      <Card>
-        <CardContent className="p-0">
+        {organizationsLoading ? (
+          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando organizações">
+            {[0, 1, 2, 3].map((i) => (
+              <SkeletonLine key={i} className="h-10 w-full" />
+            ))}
+          </div>
+        ) : isError && !data ? (
+          <PanelError title="Não foi possível carregar as organizações" onRetry={refetch} retrying={isRefetching} />
+        ) : organizations.length === 0 ? (
+          <PanelEmpty icon={<Building2 strokeWidth={1.75} />} title="Nenhuma organização encontrada" />
+        ) : (
           <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
+            <table className="w-full border-collapse">
+              <thead>
                 {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
+                  <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => (
-                      <TableHead key={header.id}>
+                      <th key={header.id} className={thClass}>
                         {header.isPlaceholder
                           ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </TableHead>
+                          : flexRender(header.column.columnDef.header, header.getContext())}
+                      </th>
                     ))}
-                  </TableRow>
+                  </tr>
                 ))}
-              </TableHeader>
-              <TableBody>
-                {organizationsLoading ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-24 text-center"
-                    >
-                      <div className="flex items-center justify-center">
-                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-                        <span className="ml-2">Carregando organizações...</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : isError && !data ? (
-                  <TableRow>
-                    <TableCell colSpan={columns.length}>
-                      <PanelError title="Não foi possível carregar as organizações" onRetry={refetch} retrying={isRefetching} />
-                    </TableCell>
-                  </TableRow>
-                ) : organizations.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-24 text-center"
-                    >
-                      <div className="text-muted-foreground">
-                        Nenhuma organização encontrada
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  organizations.map((organization) => (
-                    <TableRow key={organization.id}>
-                      {table
-                        .getRowModel()
-                        .rows.find((row) => row.original.id === organization.id)
-                        ?.getVisibleCells()
-                        .map((cell) => (
-                          <TableCell key={cell.id}>
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext()
-                            )}
-                          </TableCell>
-                        ))}
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+              </thead>
+              <tbody>
+                {table.getRowModel().rows.map((row) => (
+                  <tr key={row.id} className="hover:bg-de-surface-hover">
+                    {row.getVisibleCells().map((cell) => (
+                      <td key={cell.id} className={tdClass}>
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </CardContent>
-      </Card>
+        )}
 
-      {/* Pagination */}
-      {pagination && pagination.total > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="text-sm text-muted-foreground">
-            Mostrando {startIndex}-{endIndex} de {pagination.total} resultados
-          </div>
-          <div className="flex items-center gap-2">
-            <Select
-              value={pageSize.toString()}
-              onValueChange={(value) => {
-                setPageSize(Number(value));
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="w-[100px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="25">25</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-              </SelectContent>
-            </Select>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage(page - 1)}
-                disabled={page === 1}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="text-sm text-muted-foreground px-2">
-                Página {page} de {pagination.totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage(page + 1)}
-                disabled={page >= pagination.totalPages}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+        {pagination && pagination.total > 0 && (
+          <Pagination
+            page={page}
+            totalPages={pagination.totalPages}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        )}
+      </Panel>
     </div>
   );
 }

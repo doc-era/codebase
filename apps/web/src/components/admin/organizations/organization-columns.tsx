@@ -3,10 +3,10 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowUpDown, Copy, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Copy, Check } from "lucide-react";
 import { useState } from "react";
+import { Badge, type BadgeTone } from "@/components/de";
+import { ActiveBadge, iconButtonClass, SortHeader } from "@/components/customers/ui";
 
 type Organization = {
   id: string;
@@ -36,112 +36,77 @@ function IdCell({ id }: { id: string }) {
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="font-mono text-sm text-muted-foreground">
-        {id.slice(0, 8)}...
-      </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={handleCopy}
-        className="h-6 w-6 p-0"
-      >
-        {copied ? (
-          <Check className="h-3 w-3 text-green-600" />
-        ) : (
-          <Copy className="h-3 w-3" />
-        )}
-      </Button>
+    <div className="flex items-center gap-1">
+      <span className="font-de-mono text-[13px] text-de-ink-muted">{id.slice(0, 8)}...</span>
+      <button type="button" aria-label="Copiar ID" onClick={handleCopy} className={iconButtonClass}>
+        {copied ? <Check className="text-de-success" /> : <Copy />}
+      </button>
     </div>
   );
 }
 
+const sortable = (label: string): ColumnDef<Organization>["header"] =>
+  function Header({ column }) {
+    return (
+      <SortHeader
+        label={label}
+        sorted={column.getIsSorted()}
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+      />
+    );
+  };
+
+const getStatusTone = (status: string): BadgeTone => {
+  switch (status.toLowerCase()) {
+    case "active":
+      return "success";
+    case "trialing":
+      return "info";
+    case "past_due":
+    case "unpaid":
+      return "danger";
+    default:
+      return "neutral";
+  }
+};
+
+const getStatusText = (status: string) => {
+  switch (status.toLowerCase()) {
+    case "active":
+      return "Ativa";
+    case "trialing":
+      return "Teste";
+    case "past_due":
+      return "Vencida";
+    case "unpaid":
+      return "Não paga";
+    default:
+      return status;
+  }
+};
+
 export const createOrganizationColumns = (): ColumnDef<Organization>[] => [
   {
     accessorKey: "id",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          ID
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return <IdCell id={row.original.id} />;
-    },
+    header: sortable("ID"),
+    cell: ({ row }) => <IdCell id={row.original.id} />,
     sortingFn: "text",
   },
   {
     accessorKey: "name",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Nome
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return <div className="font-medium">{row.original.name}</div>;
-    },
+    header: sortable("Nome"),
+    cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
     sortingFn: "text",
   },
   {
     accessorKey: "isActive",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Status
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const isActive = row.original.isActive;
-      return (
-        <Badge
-          variant={isActive ? "default" : "secondary"}
-          className={
-            isActive
-              ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-              : ""
-          }
-        >
-          {isActive ? "Ativo" : "Inativo"}
-        </Badge>
-      );
-    },
+    header: sortable("Status"),
+    cell: ({ row }) => <ActiveBadge active={row.original.isActive} />,
   },
   {
     accessorKey: "memberCount",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Membros
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return <div className="text-center">{row.original.memberCount}</div>;
-    },
+    header: sortable("Membros"),
+    cell: ({ row }) => <span className="font-de-mono tabular-nums">{row.original.memberCount}</span>,
   },
   {
     accessorKey: "subscription",
@@ -150,50 +115,15 @@ export const createOrganizationColumns = (): ColumnDef<Organization>[] => [
       const subscription = row.original.subscription;
 
       if (!subscription) {
-        return (
-          <Badge variant="outline" className="text-muted-foreground">
-            Sem assinatura
-          </Badge>
-        );
+        return <Badge dot={false}>Sem assinatura</Badge>;
       }
 
-      const getStatusVariant = (status: string) => {
-        switch (status.toLowerCase()) {
-          case "active":
-            return "default";
-          case "trialing":
-            return "secondary";
-          case "past_due":
-          case "unpaid":
-            return "destructive";
-          default:
-            return "outline";
-        }
-      };
-
-      const getStatusText = (status: string) => {
-        switch (status.toLowerCase()) {
-          case "active":
-            return "Ativa";
-          case "trialing":
-            return "Teste";
-          case "past_due":
-            return "Vencida";
-          case "unpaid":
-            return "Não paga";
-          default:
-            return status;
-        }
-      };
-
       return (
-        <div className="space-y-1">
-          <div className="text-sm font-medium">
+        <div className="flex flex-col items-start gap-1">
+          <span className="text-[13px] font-medium">
             {subscription.product?.name || "Produto não encontrado"}
-          </div>
-          <Badge variant={getStatusVariant(subscription.status)}>
-            {getStatusText(subscription.status)}
-          </Badge>
+          </span>
+          <Badge tone={getStatusTone(subscription.status)}>{getStatusText(subscription.status)}</Badge>
         </div>
       );
     },
@@ -201,26 +131,13 @@ export const createOrganizationColumns = (): ColumnDef<Organization>[] => [
   },
   {
     accessorKey: "createdAt",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Criado em
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return (
-        <div className="text-muted-foreground">
-          {format(new Date(row.original.createdAt), "dd/MM/yyyy", {
-            locale: ptBR,
-          })}
-        </div>
-      );
-    },
+    header: sortable("Criado em"),
+    cell: ({ row }) => (
+      <span className="text-de-ink-muted">
+        {format(new Date(row.original.createdAt), "dd/MM/yyyy", {
+          locale: ptBR,
+        })}
+      </span>
+    ),
   },
 ];

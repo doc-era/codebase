@@ -1,14 +1,7 @@
 "use client";
 
 import { Save } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, Panel, PanelHeader } from "@/components/de";
 import { AdminSelector } from "@/components/admin/AdminSelector";
 
 type Admin = {
@@ -41,14 +34,12 @@ export function PermissionSetAdminsTab({
     JSON.stringify([...originalAdminIds].sort());
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Administradores Associados</CardTitle>
-        <CardDescription>
-          Atribua administradores a este conjunto de permissões
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Panel aria-label="Administradores associados">
+      <PanelHeader
+        title="Administradores Associados"
+        description="Atribua administradores a este conjunto de permissões"
+      />
+      <div className="flex flex-col gap-4 p-6">
         <AdminSelector
           admins={availableAdmins}
           selectedAdminIds={selectedAdminIds}
@@ -56,17 +47,15 @@ export function PermissionSetAdminsTab({
         />
 
         {hasUnsavedChanges && (
-          <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-            <div className="text-sm">
-              Você tem alterações não salvas nos administradores
-            </div>
-            <Button onClick={onSave} disabled={isSaving}>
-              <Save className="mr-2 h-4 w-4" />
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-de-md bg-de-surface-sunken p-4">
+            <p className="m-0">Você tem alterações não salvas nos administradores</p>
+            <Button variant="primary" onClick={onSave} disabled={isSaving}>
+              <Save strokeWidth={1.75} aria-hidden="true" />
               {isSaving ? "Salvando..." : "Salvar Administradores"}
             </Button>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 }

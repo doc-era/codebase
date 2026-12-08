@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import {
   NotificationType,
-  NotificationSeverity,
   Notification,
 } from "@/types/notification";
 
@@ -38,48 +37,6 @@ export function getNotificationIcon(type: NotificationType): LucideIcon {
   };
 
   return iconMap[type] || Bell;
-}
-
-/**
- * Returns TailwindCSS color classes for notification severity
- */
-export function getNotificationSeverityColor(severity: NotificationSeverity): {
-  dot: string;
-  bg: string;
-  text: string;
-  border: string;
-} {
-  const colorMap: Record<
-    NotificationSeverity,
-    { dot: string; bg: string; text: string; border: string }
-  > = {
-    [NotificationSeverity.INFO]: {
-      dot: "bg-blue-500",
-      bg: "bg-blue-50 dark:bg-blue-950",
-      text: "text-blue-700 dark:text-blue-300",
-      border: "border-blue-200 dark:border-blue-800",
-    },
-    [NotificationSeverity.SUCCESS]: {
-      dot: "bg-green-500",
-      bg: "bg-green-50 dark:bg-green-950",
-      text: "text-green-700 dark:text-green-300",
-      border: "border-green-200 dark:border-green-800",
-    },
-    [NotificationSeverity.WARNING]: {
-      dot: "bg-yellow-500",
-      bg: "bg-yellow-50 dark:bg-yellow-950",
-      text: "text-yellow-700 dark:text-yellow-300",
-      border: "border-yellow-200 dark:border-yellow-800",
-    },
-    [NotificationSeverity.ERROR]: {
-      dot: "bg-red-500",
-      bg: "bg-red-50 dark:bg-red-950",
-      text: "text-red-700 dark:text-red-300",
-      border: "border-red-200 dark:border-red-800",
-    },
-  };
-
-  return colorMap[severity];
 }
 
 /**

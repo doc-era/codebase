@@ -8,7 +8,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, InlineError } from "@/components/de";
+import { dialogClass, dialogTitleClass, inputClass, labelClass } from "@/components/customers/ui";
 import {
   Select,
   SelectContent,
@@ -16,13 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
 import { useListApprovalPoliciesQuery } from "@/hooks/api/workflows/policies/use-list-approval-policies.query";
 import { useInitiateWorkflowMutation } from "@/hooks/api/workflows/approvals/use-initiate-workflow.mutation";
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { ApprovalPolicy } from "@/types/approval-workflows";
-import { Card, CardContent } from "@/components/ui/card";
-import { InlineError } from "@/components/de";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -38,17 +36,16 @@ interface InitiateApprovalDialogProps {
 
 function PolicyDetails({ policy }: { policy: ApprovalPolicy }) {
   return (
-    <Card className="bg-muted/50">
-      <CardContent className="pt-4 space-y-2">
+    <div className="flex flex-col gap-3 rounded-de-md bg-de-surface-sunken p-4 text-sm">
         <div>
-          <p className="text-sm font-medium">Descrição:</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="m-0 font-medium">Descrição:</p>
+          <p className="m-0 text-de-ink-muted">
             {policy.description || "Sem descrição"}
           </p>
         </div>
         <div>
-          <p className="text-sm font-medium">Etapas ({policy.steps.length}):</p>
-          <ul className="text-sm text-muted-foreground space-y-1 mt-1">
+          <p className="m-0 font-medium">Etapas ({policy.steps.length}):</p>
+          <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 text-de-ink-muted">
             {policy.steps.map((step) => (
               <li key={step.id}>
                 {step.stepOrder}. {step.stepName}
@@ -59,8 +56,7 @@ function PolicyDetails({ policy }: { policy: ApprovalPolicy }) {
             ))}
           </ul>
         </div>
-      </CardContent>
-    </Card>
+    </div>
   );
 }
 
@@ -151,9 +147,9 @@ export function InitiateApprovalDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className={`${dialogClass} max-w-2xl max-h-[90vh] overflow-y-auto`}>
         <DialogHeader>
-          <DialogTitle>Iniciar Workflow de Aprovação</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>Iniciar Workflow de Aprovação</DialogTitle>
           <DialogDescription>
             Selecione uma política de aprovação para iniciar o processo de
             aprovação do documento <strong>{documentName}</strong>.
@@ -162,12 +158,12 @@ export function InitiateApprovalDialog({
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="version">Versão do Documento</Label>
+            <label htmlFor="version" className={labelClass}>Versão do Documento</label>
             <Select
               value={selectedVersionId}
               onValueChange={setSelectedVersionId}
             >
-              <SelectTrigger id="version">
+              <SelectTrigger id="version" className={inputClass}>
                 <SelectValue placeholder="Selecione uma versão" />
               </SelectTrigger>
               <SelectContent>
@@ -207,18 +203,18 @@ export function InitiateApprovalDialog({
                 Não foi possível carregar as versões do documento.
               </InlineError>
             )}
-            <p className="text-xs text-muted-foreground">
+            <p className="m-0 text-xs text-de-ink-muted">
               Selecione qual versão do documento deve ser aprovada
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="policy">Política de Aprovação</Label>
+            <label htmlFor="policy" className={labelClass}>Política de Aprovação</label>
             <Select
               value={selectedPolicyId}
               onValueChange={setSelectedPolicyId}
             >
-              <SelectTrigger id="policy">
+              <SelectTrigger id="policy" className={inputClass}>
                 <SelectValue placeholder="Selecione uma política" />
               </SelectTrigger>
               <SelectContent>
@@ -255,13 +251,14 @@ export function InitiateApprovalDialog({
 
         <DialogFooter>
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => setOpen(false)}
             disabled={initiateMutation.isPending}
           >
             Cancelar
           </Button>
           <Button
+            variant="primary"
             onClick={handleInitiate}
             disabled={
               !selectedPolicyId ||

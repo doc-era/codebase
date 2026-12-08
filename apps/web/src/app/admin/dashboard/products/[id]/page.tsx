@@ -1,16 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useGetProductQuery } from "@/hooks/api/admin/products/use-get-product.query";
 import { useUpdateProductMutation } from "@/hooks/api/admin/products/use-update-product.mutation";
 import { ProductForm } from "@/components/admin/products/ProductForm";
-import { PanelError } from "@/components/de";
+import { Panel, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
+import { PageHeader } from "@/components/customers/ui";
 import { use } from "react";
+
+const PRODUCTS_CRUMB = { label: "Produtos", href: "/admin/dashboard/products" };
 
 export default function EditProductPage({
   params,
@@ -42,81 +40,46 @@ export default function EditProductPage({
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/admin/dashboard/products">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <div>
-            <Skeleton className="h-9 w-48 mb-2" />
-            <Skeleton className="h-5 w-64" />
-          </div>
-        </div>
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-6 w-48" />
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </CardContent>
-        </Card>
+      <div className="flex flex-col gap-5" aria-busy="true" aria-label="Carregando produto">
+        <SkeletonLine className="h-14 w-full max-w-[420px]" />
+        <SkeletonLine className="h-80 w-full" />
       </div>
     );
   }
 
   if (!data?.product) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/admin/dashboard/products" aria-label="Voltar">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          {!isError && (
-            <div>
-              <h1 className="text-3xl font-bold">Produto não encontrado</h1>
-            </div>
-          )}
-        </div>
+      <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+        <PageHeader
+          title={isError ? "Produto" : "Produto não encontrado"}
+          crumbs={[PRODUCTS_CRUMB, { label: isError ? "Produto" : "Não encontrado" }]}
+        />
         {isError && (
-          <PanelError title="Não foi possível carregar o produto" onRetry={refetch} retrying={isRefetching} />
+          <Panel>
+            <PanelError title="Não foi possível carregar o produto" onRetry={refetch} retrying={isRefetching} />
+          </Panel>
         )}
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/admin/dashboard/products">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold">Editar Produto</h1>
-          <p className="text-muted-foreground">{data.product.name}</p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <PageHeader
+        title="Editar Produto"
+        description={data.product.name}
+        crumbs={[PRODUCTS_CRUMB, { label: data.product.name }]}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Informações do Produto</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ProductForm
-            product={data.product}
-            onSubmit={handleSubmit}
-            onCancel={handleCancel}
-            isSubmitting={updateMutation.isPending}
-          />
-        </CardContent>
-      </Card>
+      <Panel aria-label="Informações do Produto">
+        <PanelHeader title="Informações do Produto" />
+        <ProductForm
+          product={data.product}
+          onSubmit={handleSubmit}
+          onCancel={handleCancel}
+          isSubmitting={updateMutation.isPending}
+        />
+      </Panel>
     </div>
   );
 }

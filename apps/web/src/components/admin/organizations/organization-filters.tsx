@@ -1,15 +1,7 @@
 "use client";
 
-import { Search, X } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { X } from "lucide-react";
+import { iconButtonClass, NativeSelect, SearchField } from "@/components/customers/ui";
 
 interface OrganizationFiltersProps {
   search: string;
@@ -29,37 +21,27 @@ export function OrganizationFilters({
   const hasActiveFilters = search || statusFilter !== "all";
 
   return (
-    <div className="flex flex-col sm:flex-row gap-4">
-      {/* Search */}
-      <div className="relative flex-1">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          placeholder="Buscar organizações..."
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-9"
-        />
-      </div>
-
-      {/* Status Filter */}
-      <Select value={statusFilter} onValueChange={onStatusFilterChange}>
-        <SelectTrigger className="w-[180px]">
-          <SelectValue placeholder="Filtrar por status" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Todos os status</SelectItem>
-          <SelectItem value="active">Ativo</SelectItem>
-          <SelectItem value="inactive">Inativo</SelectItem>
-        </SelectContent>
-      </Select>
-
-      {/* Clear Filters */}
+    <>
+      <SearchField
+        value={search}
+        onChange={onSearchChange}
+        label="Buscar organizações"
+        placeholder="Buscar organizações..."
+      />
+      <NativeSelect
+        aria-label="Filtrar por status"
+        value={statusFilter}
+        onChange={(e) => onStatusFilterChange(e.target.value as "all" | "active" | "inactive")}
+      >
+        <option value="all">Todos os status</option>
+        <option value="active">Ativo</option>
+        <option value="inactive">Inativo</option>
+      </NativeSelect>
       {hasActiveFilters && (
-        <Button variant="outline" onClick={onClearFilters} className="shrink-0">
-          <X className="mr-2 h-4 w-4" />
-          Limpar filtros
-        </Button>
+        <button type="button" onClick={onClearFilters} aria-label="Limpar filtros" className={iconButtonClass}>
+          <X />
+        </button>
       )}
-    </div>
+    </>
   );
 }

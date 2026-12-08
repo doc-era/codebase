@@ -1,17 +1,12 @@
 "use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Panel, PanelHeader } from "@/components/de";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Type, Upload, PenTool } from "lucide-react";
 import { TextSignatureTab } from "./TextSignatureTab";
 import { UploadSignatureTab } from "./UploadSignatureTab";
 import { DrawSignatureTab } from "./DrawSignatureTab";
+import { signatureTabClass } from "./constants";
 
 interface CreateSignatureCardProps {
   onCreateText: (data: { name: string; font: string }) => Promise<void>;
@@ -27,38 +22,32 @@ export function CreateSignatureCard({
   isCreating,
 }: CreateSignatureCardProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Criar Nova Assinatura</CardTitle>
-        <CardDescription>
-          Escolha um método para criar sua assinatura
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Panel aria-label="Criar nova assinatura" className="self-start">
+      <PanelHeader size="sm" title="Criar nova assinatura" description="Escolha um método para criar sua assinatura." />
+      <div className="p-5">
         <Tabs defaultValue="text" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="text">
-              <Type className="h-4 w-4 mr-2" />
+          <TabsList className="flex h-auto w-full gap-1 rounded-de-md bg-de-surface-sunken p-1">
+            <TabsTrigger value="text" className={signatureTabClass}>
+              <Type strokeWidth={1.75} aria-hidden="true" />
               Texto
             </TabsTrigger>
-            <TabsTrigger value="upload">
-              <Upload className="h-4 w-4 mr-2" />
+            <TabsTrigger value="upload" className={signatureTabClass}>
+              <Upload strokeWidth={1.75} aria-hidden="true" />
               Upload
             </TabsTrigger>
-            <TabsTrigger value="draw">
-              <PenTool className="h-4 w-4 mr-2" />
+            <TabsTrigger value="draw" className={signatureTabClass}>
+              <PenTool strokeWidth={1.75} aria-hidden="true" />
               Desenhar
             </TabsTrigger>
           </TabsList>
 
-          <TextSignatureTab onCreate={onCreateText} isCreating={isCreating} />
-          <UploadSignatureTab
-            onCreate={onCreateUpload}
-            isCreating={isCreating}
-          />
-          <DrawSignatureTab onCreate={onCreateDraw} isCreating={isCreating} />
+          <div className="mt-4">
+            <TextSignatureTab onCreate={onCreateText} isCreating={isCreating} />
+            <UploadSignatureTab onCreate={onCreateUpload} isCreating={isCreating} />
+            <DrawSignatureTab onCreate={onCreateDraw} isCreating={isCreating} />
+          </div>
         </Tabs>
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 }
