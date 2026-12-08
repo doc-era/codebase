@@ -2,12 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
-import * as fs from 'fs';
-import * as path from 'path';
-import * as os from 'os';
-import { PDFDocument } from 'pdf-lib';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import { GetFileUseCase } from '../../../../../storage/useCases/getFile.useCase';
+import { checkPdfProtection } from '../../../../../../shared/utils/pdf-protection';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
 
@@ -51,8 +48,6 @@ export class CheckPdfProtectionUseCase implements IUseCase<Params, Response> {
       `Checking PDF protection for document version ${documentVersionId}`,
     );
 
-    let tempFilePath: string | null = null;
-
     try {
       // Get storage file info
       const storageFile = await this.storageFileModel.findByPk(storageFileId, {
@@ -64,22 +59,19 @@ export class CheckPdfProtectionUseCase implements IUseCase<Params, Response> {
         return;
       }
 
-      // Download file to temp directory
-      const tempDir = os.tmpdir();
-      const fileExtension = path.extname(storageFile.originalFilename || '');
-      tempFilePath = path.join(
-        tempDir,
-        `pdf-protection-check-${documentVersionId}${fileExtension}`,
-      );
-
-      this.logger.debug(`Downloading file to: ${tempFilePath}`);
+      // pdf-lib parses from memory, so the file is read straight into a
+      // buffer (writing it to a temp file first only added disk I/O).
       const fileBuffer = await this.getFileUseCase.execute({
         key: storageFile.key,
       });
-      fs.writeFileSync(tempFilePath, fileBuffer);
 
       // Check if PDF is password-protected
-      const isProtected = await this.checkPdfProtection(tempFilePath);
+      const { isProtected, loadError } = await checkPdfProtection(fileBuffer);
+      if (loadError && !isProtected) {
+        this.logger.warn(
+          `PDF load warning (assuming not protected): ${loadError.message}`,
+        );
+      }
 
       // Update document version with protection status
       await this.documentVersionModel.update(
@@ -107,63 +99,6 @@ export class CheckPdfProtectionUseCase implements IUseCase<Params, Response> {
         `Error checking PDF protection for document version ${documentVersionId}: ${error.message}`,
         error.stack,
       );
-    } finally {
-      // Clean up temp file
-      if (tempFilePath && fs.existsSync(tempFilePath)) {
-        try {
-          fs.unlinkSync(tempFilePath);
-          this.logger.debug(`Cleaned up temp file: ${tempFilePath}`);
-        } catch (cleanupError) {
-          this.logger.error(
-            `Failed to clean up temp file: ${cleanupError.message}`,
-          );
-        }
-      }
-    }
-  }
-
-  /**
-   * Check if a PDF file is password-protected using pdf-lib
-   * @param filePath Path to the PDF file
-   * @returns true if the PDF is password-protected, false otherwise
-   */
-  private async checkPdfProtection(filePath: string): Promise<boolean> {
-    try {
-      const dataBuffer = fs.readFileSync(filePath);
-
-      // Try to load PDF with pdf-lib
-      try {
-        await PDFDocument.load(dataBuffer, { ignoreEncryption: false });
-        // If we get here, PDF is not protected
-        return false;
-      } catch (loadError) {
-        // Check if error is related to encryption
-        const errorMessage = loadError.message?.toLowerCase() || '';
-
-        if (
-          errorMessage.includes('encrypt') ||
-          errorMessage.includes('password') ||
-          errorMessage.includes('protected')
-        ) {
-          // PDF is encrypted
-          this.logger.debug(`PDF is encrypted: ${loadError.message}`);
-          return true;
-        }
-
-        // Some other error - assume not protected
-        this.logger.warn(
-          `PDF load warning (assuming not protected): ${loadError.message}`,
-        );
-        return false;
-      }
-    } catch (error) {
-      // File read error or other critical error
-      this.logger.error(
-        `Error reading PDF file: ${error.message}`,
-        error.stack,
-      );
-      // Default to not protected
-      return false;
     }
   }
 }
