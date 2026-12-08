@@ -82,10 +82,12 @@ export class SyncStripeSubscriptionUseCase
       localSubscription.trialEndsAt = new Date(trialEnd * 1000);
     }
 
-    const canceledAt = (stripeSubscription as any).canceled_at;
-    if (canceledAt && typeof canceledAt === 'number') {
-      localSubscription.canceledAt = new Date(canceledAt * 1000);
-    }
+    // Mirror Stripe both ways: canceled_at goes back to null when a pending
+    // cancellation is undone, and the web reads a non-null canceledAt as
+    // "cancellation pending".
+    const canceledAt = stripeSubscription.canceled_at;
+    localSubscription.canceledAt =
+      typeof canceledAt === 'number' ? new Date(canceledAt * 1000) : null;
 
     // Log if subscription is set to cancel at period end
     const cancelAtPeriodEnd = params.webhookSubscription?.cancel_at_period_end;
