@@ -22,7 +22,10 @@ export const useSearchDocumentsQuery = ({
     queryFn: async () => {
       const response = await axios.get<SearchDocumentsResponse>(
         `/organizations/${organizationId}/documents/search`,
-        { params }
+        // Repeated keys (departmentIds=a&departmentIds=b), which the API's
+        // query parser reads as an array; axios' default departmentIds[]=…
+        // would not be.
+        { params, paramsSerializer: { indexes: null } }
       );
       return response.data;
     },
