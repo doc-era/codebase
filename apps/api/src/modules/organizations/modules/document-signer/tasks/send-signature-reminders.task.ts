@@ -4,6 +4,7 @@ import { Op } from 'sequelize';
 import { startOfDay, endOfDay } from 'date-fns';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import {
+  SignatureFlowType,
   SignatureRequest,
   SignatureRequestStatus,
 } from '../../../../../database/models/signature-request.model';
@@ -108,6 +109,8 @@ export class SendSignatureRemindersTask {
       const alreadyReminded = new Set(
         remindedToday.map((r) => r.signatureRequestSignerId),
       );
+      const currentTurnBySequentialRequest =
+        await this.currentTurnBySequentialRequest(pendingSigners);
 
       let totalSent = 0;
       let totalSkipped = 0;
@@ -122,6 +125,17 @@ export class SendSignatureRemindersTask {
             this.logger.warn(
               `Signature request not found for signer ${signer.id}`,
             );
+            continue;
+          }
+
+          if (
+            signatureRequest.flowType === SignatureFlowType.SEQUENTIAL &&
+            signer.order !==
+              currentTurnBySequentialRequest.get(signatureRequest.id)
+          ) {
+            // Not their turn yet (or an earlier signer declined): signing
+            // would be refused, and they were never invited.
+            totalSkipped++;
             continue;
           }
 
@@ -163,6 +177,44 @@ export class SendSignatureRemindersTask {
       );
       throw error;
     }
+  }
+
+  /**
+   * In a sequential flow only the lowest-order signer who has not signed may
+   * sign (see AuthenticateAndSignUseCase.canSignerSignNow). Returns that
+   * order per sequential request; a declined signer blocks everyone after.
+   */
+  private async currentTurnBySequentialRequest(
+    pendingSigners: SignatureRequestSigner[],
+  ): Promise<Map<string, number>> {
+    const sequentialRequestIds = [
+      ...new Set(
+        pendingSigners
+          .filter(
+            (s) =>
+              s.signatureRequest?.flowType === SignatureFlowType.SEQUENTIAL,
+          )
+          .map((s) => s.signatureRequestId),
+      ),
+    ];
+    if (sequentialRequestIds.length === 0) return new Map();
+
+    const notSigned = await this.signatureRequestSignerModel.findAll({
+      where: {
+        signatureRequestId: { [Op.in]: sequentialRequestIds },
+        status: { [Op.ne]: SignerStatus.SIGNED },
+      },
+      attributes: ['signatureRequestId', 'order'],
+    });
+
+    const turn = new Map<string, number>();
+    for (const { signatureRequestId, order } of notSigned) {
+      const current = turn.get(signatureRequestId);
+      if (current === undefined || order < current) {
+        turn.set(signatureRequestId, order);
+      }
+    }
+    return turn;
   }
 
   private async sendReminderEmail(
