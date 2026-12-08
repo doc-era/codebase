@@ -1,15 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/de";
+import { iconButtonClass } from "@/components/customers/ui";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ApprovalPolicy } from "@/types/approval-workflows";
 import { ApprovalPolicyTriggerType } from "@/types/enums";
-import { MoreVertical, Edit, Trash2, Eye, ListOrdered } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2, Eye, ListOrdered } from "lucide-react";
 import { ViewPolicyDialog } from "./ViewPolicyDialog";
 import { EditPolicyDialog } from "./EditPolicyDialog";
 import { DeletePolicyDialog } from "./DeletePolicyDialog";
@@ -47,88 +40,52 @@ export function PolicyCard({ policy, orgId }: PolicyCardProps) {
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div className="space-y-1 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <CardTitle className="text-lg">{policy.name}</CardTitle>
-                {!policy.isActive && (
-                  <Badge variant="outline" className="text-xs">
-                    Inativa
-                  </Badge>
-                )}
-              </div>
-              {policy.description && (
-                <CardDescription className="line-clamp-2">
-                  {policy.description}
-                </CardDescription>
-              )}
-            </div>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setViewOpen(true)}>
-                  <Eye className="mr-2 h-4 w-4" />
-                  Ver Detalhes
-                </DropdownMenuItem>
-
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setEditOpen(true)}>
-                  <Edit className="mr-2 h-4 w-4" />
-                  Editar
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setDeleteOpen(true)}
-                  className="text-destructive"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Excluir
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Tipo de gatilho:</span>
-            <Badge variant="secondary">
+      <li className="flex items-start gap-3 border-t border-de-border px-4 py-3 first:border-t-0">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium break-words">{policy.name}</span>
+            <Badge tone="info" dot={false}>
               {getTriggerTypeLabel(policy.triggerType)}
             </Badge>
+            {!policy.isActive && <Badge>Inativa</Badge>}
           </div>
-
-          {policy.documentTypes && policy.documentTypes.length > 0 ? (
-            <div className="space-y-1">
-              <span className="text-sm text-muted-foreground">
-                Tipos de documento:
-              </span>
-              <div className="flex flex-wrap gap-1">
-                {policy.documentTypes.map((docType) => (
-                  <Badge key={docType.id} variant="outline" className="text-xs">
-                    {docType.name}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="text-sm text-muted-foreground">
-              Aplica-se a todos os documentos
-            </div>
+          {policy.description && (
+            <p className="m-0 line-clamp-2 text-[13px] leading-[18px] text-de-ink-muted">{policy.description}</p>
           )}
+          <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-xs leading-4 text-de-ink-subtle">
+            <ListOrdered className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+            {policy.steps.length} {policy.steps.length === 1 ? "etapa" : "etapas"}
+            <span aria-hidden="true">·</span>
+            {policy.documentTypes && policy.documentTypes.length > 0
+              ? `Tipos de documento: ${policy.documentTypes.map((docType) => docType.name).join(", ")}`
+              : "Aplica-se a todos os documentos"}
+          </p>
+        </div>
 
-          <div className="flex items-center text-sm text-muted-foreground">
-            <ListOrdered className="mr-2 h-4 w-4" />
-            {policy.steps.length}{" "}
-            {policy.steps.length === 1 ? "etapa" : "etapas"}
-          </div>
-        </CardContent>
-      </Card>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label={`Ações de ${policy.name}`} className={iconButtonClass}>
+              <MoreHorizontal />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48 font-de-sans">
+            <DropdownMenuItem onClick={() => setViewOpen(true)}>
+              <Eye className="mr-2 size-4" />
+              Ver Detalhes
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => setEditOpen(true)}>
+              <Edit className="mr-2 size-4" />
+              Editar
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setDeleteOpen(true)} className="text-de-danger focus:text-de-danger">
+              <Trash2 className="mr-2 size-4" />
+              Excluir
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </li>
 
       <ViewPolicyDialog
         policy={policy}

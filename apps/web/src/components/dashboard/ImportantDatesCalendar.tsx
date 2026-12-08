@@ -12,14 +12,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, FileText, ExternalLink } from "lucide-react";
 import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
 import { ImportantDate } from "@/types/dashboard";
 import { cn } from "@/lib/utils";
-import { Button } from "../ui/button";
-import { InlineError } from "@/components/de";
+import { Badge, Button, InlineError, PanelEmpty, SkeletonLine } from "@/components/de";
 
 type UrgencyType = "overdue" | "urgent" | "soon" | "future";
 
@@ -119,27 +116,12 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
 
   if (isLoading) {
     return (
-      <div className="grid gap-6 @[900px]:grid-cols-[minmax(350px,420px),1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Calendário</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Skeleton className="h-[400px] w-full" />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Datas Importantes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid gap-4 @[900px]:grid-cols-[300px_1fr]" aria-busy="true" aria-label="Carregando calendário">
+        <SkeletonLine className="h-[320px] w-full" />
+        <div className="flex flex-col gap-3">
+          <SkeletonLine className="h-20 w-full" />
+          <SkeletonLine className="h-20 w-full" />
+        </div>
       </div>
     );
   }
@@ -153,22 +135,21 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
     : null;
 
   return (
-    <Card className="@container">
-      <CardHeader>
-        <CardTitle className="text-xl @[600px]:text-2xl">Calendário</CardTitle>
-        <div className="flex flex-wrap gap-2 @[500px]:gap-3 mt-3 text-xs">
+    <div className="@container flex flex-col gap-4 font-de-sans text-sm text-de-ink">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2 text-xs @[500px]:gap-3">
           {Object.entries(urgencyLabels).map(([key, label]) => (
             <div key={key} className="flex items-center gap-1.5">
               <span
                 className={cn(
-                  "h-3 w-3 rounded-full",
+                  "size-2 rounded-full",
                   urgencyColors[key as UrgencyType]
                 )}
               />
-              <span className="text-muted-foreground hidden @[400px]:inline">
+              <span className="hidden text-de-ink-muted @[400px]:inline">
                 {label}
               </span>
-              <span className="text-muted-foreground @[400px]:hidden">
+              <span className="text-de-ink-muted @[400px]:hidden">
                 {key === "overdue"
                   ? "Vencida"
                   : key === "urgent"
@@ -181,13 +162,13 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
           ))}
         </div>
         {isError && (
-          <InlineError onRetry={refetch} retrying={isRefetching} className="mt-3">
+          <InlineError onRetry={refetch} retrying={isRefetching}>
             Não foi possível carregar as datas deste mês.
           </InlineError>
         )}
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 @[900px]:grid-cols-[300px_1fr] gap-4 @[900px]:gap-2">
+      </div>
+      <div>
+        <div className="grid grid-cols-1 gap-4 @[900px]:grid-cols-[300px_1fr]">
           <Calendar
             mode="single"
             selected={selectedDate}
@@ -195,7 +176,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
             month={currentMonth}
             onMonthChange={setCurrentMonth}
             showOutsideDays={false}
-            className="rounded-lg border w-full"
+            className="w-full rounded-de-md border border-de-border"
             components={{
               DayButton: ({ day, modifiers, ...props }) => {
                 const dateKey = format(day.date, "yyyy-MM-dd");
@@ -239,7 +220,6 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                       >
                         <div className="space-y-2">
                           <p className="font-semibold text-sm">
-                            📅{" "}
                             {format(day.date, "dd 'de' MMMM 'de' yyyy", {
                               locale: ptBR,
                             })}
@@ -248,7 +228,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                             {dayData.dates.map((date) => (
                               <div
                                 key={date.id}
-                                className="flex items-start gap-2 text-xs border-t pt-2 first:border-t-0 first:pt-0"
+                                className="flex items-start gap-2 border-t pt-2 text-xs first:border-t-0 first:pt-0"
                               >
                                 <FileText className="h-3 w-3 mt-0.5 flex-shrink-0" />
                                 <div className="flex-1 min-w-0">
@@ -259,7 +239,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                                     {date.documentName}
                                     <ExternalLink className="h-2.5 w-2.5 inline" />
                                   </Link>
-                                  <p className="text-muted-foreground">
+                                  <p className="opacity-80">
                                     {date.label}
                                   </p>
                                   {date.daysUntil < 0 ? (
@@ -275,7 +255,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                                       Vence hoje
                                     </p>
                                   ) : (
-                                    <p className="text-muted-foreground">
+                                    <p className="opacity-80">
                                       Em {date.daysUntil}{" "}
                                       {date.daysUntil === 1 ? "dia" : "dias"}
                                     </p>
@@ -294,136 +274,100 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
           />
 
           {selectedDate && selectedDayData ? (
-            <div className="space-y-3 max-h-[550px] min-h-[400px] overflow-y-auto pr-2 @[900px]:pr-2">
+            <ul className="m-0 flex max-h-[550px] min-h-[320px] list-none flex-col gap-3 overflow-y-auto p-0 pr-1">
               {selectedDayData.dates.map((date) => {
                 const isOverdue = date.daysUntil < 0;
                 const isToday = date.daysUntil === 0;
 
                 return (
-                  <Card
+                  <li
                     key={date.id}
                     className={cn(
-                      "transition-colors",
-                      isOverdue && "border-de-border bg-de-danger-soft/50",
-                      isToday && "border-de-border bg-de-warning-soft/50",
-                      "p-4"
+                      "flex flex-col gap-3 rounded-de-md border border-de-border p-4",
+                      isOverdue ? "bg-de-danger-soft/50" : isToday ? "bg-de-warning-soft/50" : "bg-de-surface"
                     )}
                   >
-                    <CardContent className="pt-0 pb-3">
-                      <div className="flex flex-col @[500px]:flex-row @[500px]:items-start @[500px]:justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <Link
-                            href={`/dashboard/${orgId}/documents?itemId=${date.documentId}&itemType=document`}
-                            className="group flex items-center gap-1.5 hover:underline"
-                          >
-                            <CardTitle className="text-sm @[500px]:text-base font-semibold">
-                              {date.documentName}
-                            </CardTitle>
-                            <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                          </Link>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {date.label}
-                          </p>
-                        </div>
+                    <div className="flex flex-col gap-2 @[500px]:flex-row @[500px]:items-start @[500px]:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/dashboard/${orgId}/documents?itemId=${date.documentId}&itemType=document`}
+                          className="group flex items-center gap-1.5 font-medium text-de-ink hover:underline"
+                        >
+                          <span className="break-words">{date.documentName}</span>
+                          <ExternalLink className="size-3 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+                        </Link>
+                        <p className="m-0 mt-0.5 text-xs leading-4 text-de-ink-muted">{date.label}</p>
+                      </div>
+                      {isOverdue ? (
+                        <Badge tone="danger">Vencida</Badge>
+                      ) : isToday ? (
+                        <Badge tone="warning">Hoje</Badge>
+                      ) : (
+                        <Badge tone="info">
+                          {date.daysUntil} {date.daysUntil === 1 ? "dia" : "dias"}
+                        </Badge>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-2 @[500px]:flex-row @[500px]:items-end @[500px]:justify-between">
+                      <div className="flex-1">
                         {isOverdue ? (
-                          <span
-                            className={cn(
-                              "flex items-center gap-1 text-xs font-medium px-2 rounded-full",
-                              "bg-de-danger-soft text-de-danger"
-                            )}
-                          >
-                            <AlertCircle className="h-3 w-3" />
-                            Vencida
-                          </span>
+                          <p className="m-0 flex items-center gap-1.5 text-xs text-de-danger">
+                            <AlertCircle className="size-3.5" aria-hidden="true" />
+                            Vencida há {Math.abs(date.daysUntil)}{" "}
+                            {Math.abs(date.daysUntil) === 1 ? "dia" : "dias"}
+                          </p>
                         ) : isToday ? (
-                          <span
-                            className={cn(
-                              "flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full",
-                              "bg-de-warning-soft text-de-warning"
-                            )}
-                          >
-                            Hoje
-                          </span>
+                          <p className="m-0 flex items-center gap-1.5 text-xs font-medium text-de-warning">
+                            <AlertCircle className="size-3.5" aria-hidden="true" />
+                            Esta data vence hoje
+                          </p>
                         ) : (
-                          <span
-                            className={cn(
-                              "flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full",
-                              "bg-de-brand-soft text-de-brand-ink"
-                            )}
-                          >
-                            {date.daysUntil}{" "}
-                            {date.daysUntil === 1 ? "dia" : "dias"}
-                          </span>
+                          <p className="m-0 text-xs text-de-ink-muted">
+                            Faltam {date.daysUntil} {date.daysUntil === 1 ? "dia" : "dias"} para esta data
+                          </p>
+                        )}
+
+                        {date.departments && date.departments.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {date.departments.map((dept, idx) => (
+                              <Badge key={idx} dot={false}>
+                                {dept}
+                              </Badge>
+                            ))}
+                          </div>
                         )}
                       </div>
 
-                      <div className="flex flex-col @[500px]:flex-row @[500px]:items-end gap-2 @[500px]:justify-between">
-                        <div className="flex-1">
-                          {isOverdue ? (
-                            <p className="text-xs text-de-danger flex items-center gap-1.5">
-                              <AlertCircle className="h-3.5 w-3.5" />
-                              Vencida há {Math.abs(date.daysUntil)}{" "}
-                              {Math.abs(date.daysUntil) === 1 ? "dia" : "dias"}
-                            </p>
-                          ) : isToday ? (
-                            <p className="text-xs text-de-warning font-medium flex items-center gap-1.5">
-                              <AlertCircle className="h-3.5 w-3.5" />
-                              Esta data vence hoje
-                            </p>
-                          ) : (
-                            <p className="text-xs text-muted-foreground">
-                              Faltam {date.daysUntil}{" "}
-                              {date.daysUntil === 1 ? "dia" : "dias"} para esta
-                              data
-                            </p>
-                          )}
-
-                          {date.departments && date.departments.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-2">
-                              {date.departments.map((dept, idx) => (
-                                <span
-                                  key={idx}
-                                  className="inline-flex items-center text-xs px-2 py-0.5 rounded-full bg-muted"
-                                >
-                                  {dept}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="w-full @[500px]:w-auto">
-                          <Button
-                            onClick={() => {
-                              router.push(
-                                `/dashboard/${orgId}/documents?itemId=${date.documentId}&itemType=document`
-                              );
-                            }}
-                            className="w-full @[500px]:w-auto"
-                          >
-                            Ver documento
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          router.push(
+                            `/dashboard/${orgId}/documents?itemId=${date.documentId}&itemType=document`
+                          );
+                        }}
+                        className="w-full @[500px]:w-auto"
+                      >
+                        Ver documento
+                      </Button>
+                    </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           ) : selectedDate ? (
-            <div className="flex flex-col items-center justify-center min-h-[300px] @[900px]:min-h-[400px] text-center text-muted-foreground">
-              <FileText className="h-12 w-12 mb-3 opacity-20" />
-              <p>Nenhuma data importante neste dia</p>
+            <div className="flex min-h-[300px] items-center justify-center @[900px]:min-h-[320px]">
+              <PanelEmpty icon={<FileText strokeWidth={1.75} />} title="Nenhuma data importante neste dia" />
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center min-h-[300px] @[900px]:min-h-[400px] text-center text-muted-foreground">
-              <FileText className="h-12 w-12 mb-3 opacity-20" />
-              <p>Selecione um dia no calendário</p>
-              <p className="text-sm mt-1">para ver as datas importantes</p>
+            <div className="flex min-h-[300px] items-center justify-center @[900px]:min-h-[320px]">
+              <PanelEmpty icon={<FileText strokeWidth={1.75} />} title="Selecione um dia no calendário">
+                para ver as datas importantes
+              </PanelEmpty>
             </div>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 };

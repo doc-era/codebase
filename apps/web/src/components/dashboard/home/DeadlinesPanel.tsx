@@ -181,7 +181,7 @@ export function DeadlinesPanel({
       />
 
       {view === "calendar" ? (
-        <div className="p-4 [&>[data-slot=card]]:border-0 [&>[data-slot=card]]:bg-transparent [&>[data-slot=card]]:shadow-none">
+        <div className="p-4">
           <ImportantDatesCalendar orgId={orgId} />
         </div>
       ) : loading ? (

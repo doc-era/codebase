@@ -1,15 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/de";
+import { iconButtonClass } from "@/components/customers/ui";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { OrganizationRole } from "@/types/approval-workflows";
-import { MoreVertical, Edit, Trash2, Users } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2, Users } from "lucide-react";
 import { EditRoleDialog } from "./EditRoleDialog";
 import { DeleteRoleDialog } from "./DeleteRoleDialog";
 import { MembersWithRoleSheet } from "./MembersWithRoleSheet";
@@ -37,62 +30,45 @@ export function RoleCard({ role, orgId }: RoleCardProps) {
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div className="space-y-1 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <CardTitle className="text-lg">{role.name}</CardTitle>
-
-                {!role.isActive && (
-                  <Badge variant="outline" className="text-xs">
-                    Inativo
-                  </Badge>
-                )}
-              </div>
-              {role.description && (
-                <CardDescription className="line-clamp-2">
-                  {role.description}
-                </CardDescription>
-              )}
-            </div>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setMembersOpen(true)}>
-                  <Users className="mr-2 h-4 w-4" />
-                  Ver Membros
-                </DropdownMenuItem>
-
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setEditOpen(true)}>
-                  <Edit className="mr-2 h-4 w-4" />
-                  Editar
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setDeleteOpen(true)}
-                  className="text-destructive"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Excluir
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+      <li className="flex items-start gap-3 border-t border-de-border px-4 py-3 first:border-t-0">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium break-words">{role.name}</span>
+            {!role.isActive && <Badge>Inativo</Badge>}
           </div>
-        </CardHeader>
-
-        <CardContent>
-          <div className="flex items-center text-sm text-muted-foreground">
-            <Users className="mr-2 h-4 w-4" />
+          {role.description && (
+            <p className="m-0 line-clamp-2 text-[13px] leading-[18px] text-de-ink-muted">{role.description}</p>
+          )}
+          <p className="m-0 mt-0.5 inline-flex items-center gap-1.5 text-xs leading-4 text-de-ink-subtle">
+            <Users className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
             {membersCount} {membersCount === 1 ? "membro" : "membros"}
-          </div>
-        </CardContent>
-      </Card>
+          </p>
+        </div>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label={`Ações de ${role.name}`} className={iconButtonClass}>
+              <MoreHorizontal />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48 font-de-sans">
+            <DropdownMenuItem onClick={() => setMembersOpen(true)}>
+              <Users className="mr-2 size-4" />
+              Ver Membros
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => setEditOpen(true)}>
+              <Edit className="mr-2 size-4" />
+              Editar
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setDeleteOpen(true)} className="text-de-danger focus:text-de-danger">
+              <Trash2 className="mr-2 size-4" />
+              Excluir
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </li>
 
       <EditRoleDialog
         role={role}
