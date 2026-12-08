@@ -1,6 +1,4 @@
-import * as jwt from 'jsonwebtoken';
+import { signUserAccessToken } from '../../src/shared/auth/jwt-config';
 
 export const generateValidToken = (userId: string, email: string) =>
-  jwt.sign({ sub: userId, email }, process.env.JWT_PRIVATE_KEY || 'secret', {
-    expiresIn: '24h',
-  });
+  signUserAccessToken({ sub: userId, email });

@@ -1,3 +1,4 @@
+import * as crypto from 'crypto';
 import {
   Injectable,
   Logger,
@@ -119,7 +120,7 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
     }
 
     // Generate 6-digit code
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes validity
 
     // Save code to database

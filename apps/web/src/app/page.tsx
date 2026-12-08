@@ -1,6 +1,3 @@
-"use client";
-
-import { useMemo } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -8,7 +5,6 @@ import {
   Bell,
   Building2,
   CalendarClock,
-  Check,
   FileText,
   FolderTree,
   GitBranch,
@@ -20,6 +16,9 @@ import {
 import { buttonClass } from "@/components/de";
 import { DocEraLogo } from "@/components/auth/DocEraLogo";
 import { ContactForm } from "@/components/landing/contact-form";
+import { FooterLink, PricingNavLink, TrialCTAButton } from "@/components/landing/landing-client";
+import { LandingPricing, TRIAL_DAYS, TrialCTA } from "@/components/landing/landing-pricing";
+import { LandingPricingFallback } from "@/components/landing/landing-pricing-fallback";
 import {
   StructuredData,
   breadcrumbSchema,
@@ -27,12 +26,7 @@ import {
   softwareApplicationSchema,
   websiteSchema,
 } from "@/components/seo/structured-data";
-import { usePublicProductsQuery, type PublicProduct } from "@/hooks/api/public/use-public-products.query";
-import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
-import { useCTAButtonClick } from "../hooks/use-cta-button-click";
-
-const BASE_PRODUCT_SLUG = "gestao-de-documentos";
-const TRIAL_DAYS = 30; // apps/api …/subscriptions/useCases/create-subscription.useCase.ts
+import { fetchPublicProducts } from "@/lib/public-products";
 
 /** What the product does today (each item maps to a shipped feature). */
 const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
@@ -67,23 +61,6 @@ const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
     text: "Tudo o que acontece fica registrado: quem abriu, baixou, alterou, assinou ou excluiu, de onde e quando.",
   },
 ];
-
-const formatBRL = (value: number) =>
-  new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
-
-function priceLabel(p: PublicProduct) {
-  return p.price > 0 ? `${formatBRL(p.price)}/mês` : "Sob consulta";
-}
-
-/** Storage tiers as "Até 10 GB incluídos · Acima: R$ 2,00/GB". */
-function storageLines(p: PublicProduct | undefined) {
-  const tiers = p?.storageMeteredPrice?.tiers ?? [];
-  return tiers.map((t, i) => {
-    const from = i === 0 ? 0 : (tiers[i - 1].up_to ?? 0);
-    const range = t.up_to === null ? `Acima de ${from} GB` : i === 0 ? `Até ${t.up_to} GB` : `De ${from} a ${t.up_to} GB`;
-    return { range, price: t.value === 0 ? "Incluído" : `${formatBRL(t.value / 100)} por GB` };
-  });
-}
 
 function ProductPreview() {
   // Illustration of the documents screen (sample content, not real data).
@@ -123,29 +100,8 @@ function ProductPreview() {
   );
 }
 
-export default function Home() {
-  const { data: products } = usePublicProductsQuery();
-  const { trackCTAClick, trackTrialStart, trackPricingView, trackFooterLinkClick } = useGoogleAnalytics();
-  const { handleCTAButtonClick } = useCTAButtonClick(() => {
-    trackCTAClick("Começar teste grátis", "hero_section");
-    trackTrialStart();
-  });
-
-  const { base, modules } = useMemo(() => {
-    const available = (products ?? []).filter((p) => p.isAvailable);
-    return {
-      base: available.find((p) => p.slug === BASE_PRODUCT_SLUG),
-      modules: available.filter((p) => p.slug !== BASE_PRODUCT_SLUG),
-    };
-  }, [products]);
-  const storage = storageLines(base);
-
-  const cta = (label: string, variant: "primary" | "secondary" = "primary") => (
-    <button type="button" onClick={handleCTAButtonClick} className={buttonClass({ variant, size: "lg" })}>
-      {label}
-      {variant === "primary" && <ArrowRight strokeWidth={1.75} aria-hidden="true" />}
-    </button>
-  );
+export default async function Home() {
+  const products = await fetchPublicProducts();
 
   return (
     <>
@@ -163,9 +119,7 @@ export default function Home() {
               <a href="#recursos" className="hover:text-de-ink">
                 Recursos
               </a>
-              <a href="#planos" className="hover:text-de-ink" onClick={() => trackPricingView()}>
-                Planos
-              </a>
+              <PricingNavLink className="hover:text-de-ink">Planos</PricingNavLink>
               <a href="#contato" className="hover:text-de-ink">
                 Contato
               </a>
@@ -174,9 +128,13 @@ export default function Home() {
               <Link href="/auth/login" className={buttonClass({ variant: "ghost" })}>
                 Entrar
               </Link>
-              <button type="button" onClick={handleCTAButtonClick} className={buttonClass({ variant: "primary", className: "max-sm:hidden" })}>
+              <TrialCTAButton
+                ctaName="Começar teste grátis"
+                ctaLocation="hero_section"
+                className={buttonClass({ variant: "primary", className: "max-sm:hidden" })}
+              >
                 Testar grátis
-              </button>
+              </TrialCTAButton>
             </div>
           </div>
         </header>
@@ -196,7 +154,7 @@ export default function Home() {
                 assinaturas, e não perder nenhum prazo.
               </p>
               <div className="flex flex-wrap gap-3">
-                {cta("Começar teste grátis")}
+                <TrialCTA label="Começar teste grátis" />
                 <a href="#contato" className={buttonClass({ variant: "secondary", size: "lg" })}>
                   Falar com a gente
                 </a>
@@ -254,58 +212,7 @@ export default function Home() {
                 </p>
               </div>
 
-              <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
-                <article className="flex flex-col gap-5 rounded-de-lg border-2 border-de-brand bg-de-surface p-6">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[11px] font-semibold tracking-[0.06em] text-de-brand-ink uppercase">Plano base</span>
-                    <h3 className="m-0 font-de-display text-xl leading-7 font-semibold">{base?.name ?? "Gestão de Documentos"}</h3>
-                    {base && <p className="m-0 font-de-display text-[28px] leading-9 font-semibold">{priceLabel(base)}</p>}
-                  </div>
-                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                    {[
-                      "Documentos, pastas, versões e lixeira",
-                      "Departamentos e permissões",
-                      "Prazos, lembretes e notificações",
-                      "Auditoria de tudo o que acontece",
-                      "Pessoas ilimitadas na organização",
-                    ].map((item) => (
-                      <li key={item} className="flex items-start gap-2">
-                        <Check className="mt-0.5 size-4 shrink-0 text-de-success" aria-hidden="true" />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                  {storage.length > 0 && (
-                    <div className="flex flex-col gap-1.5 rounded-de-md bg-de-surface-sunken px-4 py-3">
-                      <span className="text-[13px] font-medium">Armazenamento</span>
-                      {storage.map((s) => (
-                        <span key={s.range} className="flex justify-between gap-4 text-[13px] text-de-ink-muted">
-                          <span>{s.range}</span>
-                          <span className="font-medium text-de-ink">{s.price}</span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <div className="mt-auto">{cta("Começar teste grátis")}</div>
-                </article>
-
-                <div className="flex flex-col gap-3">
-                  <span className="text-[11px] font-semibold tracking-[0.06em] text-de-ink-muted uppercase">Módulos opcionais</span>
-                  {modules.length === 0 ? (
-                    <p className="m-0 text-de-ink-muted">Carregando os módulos…</p>
-                  ) : (
-                    modules.map((m) => (
-                      <article key={m.id} className="flex flex-col gap-1.5 rounded-de-lg border border-de-border bg-de-surface p-5">
-                        <div className="flex items-baseline justify-between gap-3">
-                          <h3 className="m-0 font-de-display text-base leading-6 font-semibold">{m.name}</h3>
-                          <span className="shrink-0 text-[13px] font-medium text-de-ink-muted">{priceLabel(m)}</span>
-                        </div>
-                        <p className="m-0 text-[13px] leading-5 text-de-ink-muted">{m.description}</p>
-                      </article>
-                    ))
-                  )}
-                </div>
-              </div>
+              {products ? <LandingPricing products={products} /> : <LandingPricingFallback />}
             </div>
           </section>
 
@@ -332,14 +239,14 @@ export default function Home() {
                 <h2 className="m-0 font-de-display text-[28px] leading-9 font-semibold">Comece hoje, sem cartão.</h2>
                 <p className="m-0 text-white/80">{TRIAL_DAYS} dias para testar com a sua equipe.</p>
               </div>
-              <button
-                type="button"
-                onClick={handleCTAButtonClick}
+              <TrialCTAButton
+                ctaName="Começar teste grátis"
+                ctaLocation="hero_section"
                 className="inline-flex h-11 items-center gap-2 rounded-de-md bg-white px-[18px] text-[15px] font-medium text-de-brand hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Começar teste grátis
                 <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
-              </button>
+              </TrialCTAButton>
             </div>
           </section>
         </main>
@@ -356,9 +263,7 @@ export default function Home() {
                 { name: "Termos de uso", href: "/terms" },
                 { name: "Privacidade", href: "/privacy" },
               ].map((l) => (
-                <Link key={l.name} href={l.href} className="hover:text-de-ink hover:underline" onClick={() => trackFooterLinkClick(l.name)}>
-                  {l.name}
-                </Link>
+                <FooterLink key={l.name} name={l.name} href={l.href} className="hover:text-de-ink hover:underline" />
               ))}
             </nav>
             <span className="text-xs text-de-ink-subtle">© {new Date().getFullYear()} Doc Era</span>

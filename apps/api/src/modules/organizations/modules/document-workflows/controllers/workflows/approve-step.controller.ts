@@ -6,14 +6,12 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
-  Request,
-  NotFoundException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { InjectModel } from '@nestjs/sequelize';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
 import { WorkflowsProductGuard } from '../../../../guards/workflows-product.guard';
+import { CurrentMember } from '../../../../decorators/current-member.decorator';
 import { ApproveStepDto } from '../../dto/workflows/approve-step.dto';
 import { ApproveStepUseCase } from '../../useCases/actions/approve-step.useCase';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
@@ -23,11 +21,7 @@ import OrganizationMember from '../../../../../../database/models/organization-m
 @Controller('organizations/:orgId/approval-workflows')
 @UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, WorkflowsProductGuard)
 export class ApproveStepController {
-  constructor(
-    private readonly approveStepUseCase: ApproveStepUseCase,
-    @InjectModel(OrganizationMember)
-    private readonly organizationMemberModel: typeof OrganizationMember,
-  ) {}
+  constructor(private readonly approveStepUseCase: ApproveStepUseCase) {}
 
   @Post(':workflowId/steps/:stepId/approve')
   @HttpCode(HttpStatus.OK)
@@ -40,19 +34,8 @@ export class ApproveStepController {
     @Param('workflowId') workflowId: string,
     @Param('stepId') stepId: string,
     @Body() body: ApproveStepDto,
-    @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
-    const member = await this.organizationMemberModel.findOne({
-      where: {
-        userId: req.user.id,
-        organizationId,
-      },
-    });
-
-    if (!member) {
-      throw new NotFoundException('Membro da organização não encontrado');
-    }
-
     return this.approveStepUseCase.execute({
       workflowId,
       stepId,

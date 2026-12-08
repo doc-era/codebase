@@ -13,6 +13,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { ListAvailableProductsUseCase } from '../useCases/listAvailableProducts.useCase';
 
 @ApiTags('Organizations - Stripe Products')
@@ -24,7 +25,7 @@ export class ListProductsController {
 
   @Get()
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Listar produtos disponíveis do Stripe',

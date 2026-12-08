@@ -17,6 +17,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { IsString, IsNotEmpty, IsBoolean, IsOptional } from 'class-validator';
 import { ListPaymentMethodsUseCase } from '../useCases/listPaymentMethods.useCase';
 import { AddPaymentMethodUseCase } from '../useCases/addPaymentMethod.useCase';
@@ -45,7 +47,8 @@ export class PaymentMethodsController {
 
   @Get()
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
+  @RequireOrgPermission('billing.view')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Listar métodos de pagamento',
@@ -69,7 +72,8 @@ export class PaymentMethodsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
+  @RequireOrgPermission('billing.manage')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Adicionar método de pagamento',
@@ -104,7 +108,8 @@ export class PaymentMethodsController {
 
   @Put(':pmId/set-default')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
+  @RequireOrgPermission('billing.manage')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Definir método de pagamento padrão',
@@ -138,7 +143,8 @@ export class PaymentMethodsController {
 
   @Delete(':pmId')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
+  @RequireOrgPermission('billing.manage')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Remover método de pagamento',

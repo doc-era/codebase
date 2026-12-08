@@ -31,6 +31,8 @@ export const useUploadFileMutation = ({
         `/storage/${organizationId}/upload?folder=${folder}`,
         formData,
         {
+          // Uploads can take longer than the default timeout
+          timeout: 0,
           headers: {
             "Content-Type": "multipart/form-data",
           },

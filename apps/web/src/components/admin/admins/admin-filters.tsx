@@ -55,7 +55,7 @@ export function AdminFilters({
 
       {/* Clear Filters Button */}
       {hasFilters && (
-        <Button variant="outline" onClick={onClearFilters} size="icon">
+        <Button aria-label="Limpar filtros" variant="outline" onClick={onClearFilters} size="icon">
           <X className="h-4 w-4" />
         </Button>
       )}

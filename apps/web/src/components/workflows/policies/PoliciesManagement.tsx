@@ -5,14 +5,14 @@ import { CreatePolicyDialog } from "./CreatePolicyDialog";
 import { PolicyCard } from "./PolicyCard";
 import { PoliciesEmptyState } from "./PoliciesEmptyState";
 import { Plus } from "lucide-react";
-import { Button, Panel, PanelHeader, SkeletonLine } from "@/components/de";
+import { Button, Panel, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 
 interface PoliciesManagementProps {
   orgId: string;
 }
 
 export function PoliciesManagement({ orgId }: PoliciesManagementProps) {
-  const { data, isLoading } = useListApprovalPoliciesQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useListApprovalPoliciesQuery({
     orgId,
   });
 
@@ -40,6 +40,8 @@ export function PoliciesManagement({ orgId }: PoliciesManagementProps) {
           <SkeletonLine className="h-16 w-full" />
           <SkeletonLine className="h-16 w-full" />
         </div>
+      ) : isError && !data ? (
+        <PanelError title="Não foi possível carregar as políticas" onRetry={refetch} retrying={isRefetching} />
       ) : policies.length > 0 ? (
         // .de-legacy-cards restyles the item cards until they are rebuilt
         <div className="de-legacy-cards @container p-4">

@@ -1,16 +1,6 @@
-import axios from "axios";
-import { env } from "next-runtime-env";
+import { createApiClient } from "@/lib/api-client";
 
-export const usePublicAxios = () => {
-  const apiUrl = env("NEXT_PUBLIC_API_URL");
+// Unauthenticated calls (login, sign-up, external signing links...).
+const publicApiClient = createApiClient();
 
-  const instance = axios.create({
-    baseURL: apiUrl || "http://localhost:3001",
-    timeout: 10000,
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
-
-  return instance;
-};
+export const usePublicAxios = () => publicApiClient;

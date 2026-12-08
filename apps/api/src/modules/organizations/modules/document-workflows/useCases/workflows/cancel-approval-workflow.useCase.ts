@@ -12,6 +12,7 @@ import ApprovalWorkflow, {
   ApprovalWorkflowStatus,
 } from '../../../../../../database/models/approval-workflow.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
+import Document from '../../../../../../database/models/document.model';
 import { ApprovalWorkflowCompletedPublisher } from '../../events/approvalWorkflowCompleted.publisher';
 
 type Params = {
@@ -56,8 +57,18 @@ export class CancelApprovalWorkflowUseCase
       hasWorkflowsManagePermission = false,
     } = params;
 
-    // Get workflow with document to validate organization
-    const workflow = await this.approvalWorkflowModel.findByPk(workflowId, {
+    // Get workflow scoped to the organization through its document
+    const workflow = await this.approvalWorkflowModel.findOne({
+      where: { id: workflowId },
+      include: [
+        {
+          model: Document,
+          as: 'document',
+          where: { organizationId },
+          required: true,
+          attributes: ['id', 'organizationId'],
+        },
+      ],
       transaction,
     });
 
@@ -92,12 +103,15 @@ export class CancelApprovalWorkflowUseCase
     workflow.completedAt = new Date();
     await workflow.save({ transaction });
 
-    // Publish event
-    await this.approvalWorkflowCompletedPublisher.execute({
-      workflowId: workflow.id,
-      documentId: workflow.documentId,
-      status: 'cancelled',
-      organizationId,
+    // Publish event only once the cancellation is committed, so consumers
+    // never observe a cancellation that was rolled back
+    transaction.afterCommit(async () => {
+      await this.approvalWorkflowCompletedPublisher.execute({
+        workflowId: workflow.id,
+        documentId: workflow.documentId,
+        status: 'cancelled',
+        organizationId,
+      });
     });
 
     return {

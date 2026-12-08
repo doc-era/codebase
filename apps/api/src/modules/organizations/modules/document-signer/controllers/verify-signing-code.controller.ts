@@ -1,4 +1,6 @@
 import { Controller, Post, Param, Body, Req } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { VERIFY_CODE_THROTTLE } from '../../../../../shared/throttle/throttle-limits';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { VerifySigningCodeUseCase } from '../useCases/verify-signing-code.useCase';
@@ -13,6 +15,7 @@ export class VerifySigningCodeController {
   ) {}
 
   @Post(':token/verify-code')
+  @Throttle(VERIFY_CODE_THROTTLE)
   @ApiOperation({
     summary: 'Verificar código de acesso e obter documento (público)',
     description:

@@ -8,15 +8,20 @@ import {
   Logger,
   BadRequestException,
   Inject,
+  NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Request } from 'express';
 import Stripe from 'stripe';
 import { SyncStripeSubscriptionUseCase } from '../useCases/syncStripeSubscription.useCase';
 import { ProcessStripeInvoicePaymentUseCase } from '../useCases/processStripeInvoicePayment.useCase';
 import { ConfigService } from '@nestjs/config';
+import { NonRetryableWebhookError } from '../errors/non-retryable-webhook.error';
 
 @ApiTags('Stripe Webhooks')
+@SkipThrottle()
 @Controller('stripe/webhook')
 export class StripeWebhookController {
   private readonly logger = new Logger(StripeWebhookController.name);
@@ -118,6 +123,13 @@ export class StripeWebhookController {
     }
   }
 
+  /*
+   * Error policy: Stripe retries any non-2xx response (with backoff, for up
+   * to three days), so errors must only be swallowed when a retry can never
+   * succeed. Those are logged and answered with 200; everything else
+   * (database or Stripe API failures, bugs) propagates as a 5xx.
+   */
+
   private async handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     this.logger.log(
       `Subscription updated: ${subscription.id}, status: ${subscription.status}`,
@@ -129,9 +141,7 @@ export class StripeWebhookController {
         webhookSubscription: subscription,
       });
     } catch (error) {
-      this.logger.error(
-        `Failed to sync subscription ${subscription.id}: ${error}`,
-      );
+      this.ignoreUnknownSubscription(error, subscription.id);
     }
   }
 
@@ -143,10 +153,27 @@ export class StripeWebhookController {
         stripeSubscriptionId: subscription.id,
       });
     } catch (error) {
-      this.logger.error(
-        `Failed to sync deleted subscription ${subscription.id}: ${error}`,
-      );
+      this.ignoreUnknownSubscription(error, subscription.id);
     }
+  }
+
+  /**
+   * A subscription with no local row was not created through Docera (the
+   * local row is written by the create-subscription flow, which syncs its
+   * own state), so retrying the event cannot help.
+   */
+  private ignoreUnknownSubscription(error: unknown, subscriptionId: string) {
+    if (error instanceof NotFoundException) {
+      this.logger.warn(
+        `Ignoring event for unknown subscription ${subscriptionId}: ${error.message}`,
+      );
+      return;
+    }
+
+    this.logger.error(
+      `Failed to sync subscription ${subscriptionId}: ${error}`,
+    );
+    throw error;
   }
 
   private async handleTrialWillEnd(subscription: Stripe.Subscription) {
@@ -159,34 +186,41 @@ export class StripeWebhookController {
   private async handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
     this.logger.log(`Invoice payment succeeded: ${invoice.id}`);
 
-    try {
-      await this.processStripeInvoicePaymentUseCase.execute({ invoice });
-      this.logger.log(`Payment record created for invoice ${invoice.id}`);
-    } catch (error) {
-      this.logger.error(
-        `Failed to process payment for invoice ${invoice.id}: ${error}`,
-      );
-      // Don't throw error to avoid webhook retry
-      // The payment can be synced later if needed
-    }
+    await this.processInvoice(invoice);
   }
 
   private async handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
     this.logger.log(`Invoice payment failed: ${invoice.id}`);
 
+    // Records the payment with FAILED status
+    await this.processInvoice(invoice);
+
+    // TODO: Send notification to customer about failed payment
+    // This can be implemented later using the email module
+  }
+
+  private async processInvoice(invoice: Stripe.Invoice) {
     try {
-      // Process the failed payment to create a record with FAILED status
       await this.processStripeInvoicePaymentUseCase.execute({ invoice });
-      this.logger.log(
-        `Failed payment record created for invoice ${invoice.id}`,
+      this.logger.log(`Payment record saved for invoice ${invoice.id}`);
+    } catch (error) {
+      if (error instanceof NonRetryableWebhookError) {
+        this.logger.warn(`Ignoring invoice ${invoice.id}: ${error.message}`);
+        return;
+      }
+
+      this.logger.error(
+        `Failed to process payment for invoice ${invoice.id}: ${error}`,
       );
 
-      // TODO: Send notification to customer about failed payment
-      // This can be implemented later using the email module
-    } catch (error) {
-      this.logger.error(
-        `Failed to process failed payment for invoice ${invoice.id}: ${error}`,
-      );
+      // The local subscription row may not be committed yet (the invoice
+      // event can arrive before the create-subscription request finishes):
+      // answer 503 so Stripe delivers the event again later.
+      if (error instanceof NotFoundException) {
+        throw new ServiceUnavailableException(error.message);
+      }
+
+      throw error;
     }
   }
 }

@@ -149,7 +149,7 @@ resource "aws_db_instance" "main" {
   # Network
   db_subnet_group_name   = aws_db_subnet_group.main.name
   vpc_security_group_ids = [var.security_group_id]
-  publicly_accessible    = true
+  publicly_accessible    = var.publicly_accessible
 
   # Parameters
   parameter_group_name = aws_db_parameter_group.main.name

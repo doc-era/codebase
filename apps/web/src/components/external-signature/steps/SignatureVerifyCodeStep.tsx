@@ -28,7 +28,7 @@ export function SignatureVerifyCodeStep({
       title="Digite o código"
       description={
         <>
-          Enviamos um código de 6 dígitos para <strong className="text-de-ink">{email}</strong>. Ele vale por 1 hora.
+          Enviamos um código de 6 dígitos para <strong className="text-de-ink">{email}</strong>. Ele vale por 15 minutos.
         </>
       }
     >

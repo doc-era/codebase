@@ -2,8 +2,9 @@
 
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { Meter, Panel, PanelHeader, SkeletonLine } from "@/components/de";
+import { Meter, Panel, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import { useDashboardChartsQuery } from "@/hooks/api/dashboard/use-dashboard-charts.query";
 import type { DashboardStats } from "@/types/dashboard";
 import { formatCount } from "./format";
@@ -16,7 +17,15 @@ function monthLabel(month: string, pattern: string) {
   return format(new Date(year, m - 1, 1), pattern, { locale: ptBR }).replace(".", "");
 }
 
-function DocumentsPerMonth({ data, loading }: { data?: { month: string; count: number }[]; loading: boolean }) {
+function DocumentsPerMonth({
+  data,
+  loading,
+  error,
+}: {
+  data?: { month: string; count: number }[];
+  loading: boolean;
+  error?: ReactNode;
+}) {
   const months = data ?? [];
   const max = Math.max(1, ...months.map((m) => m.count));
   const last = months[months.length - 1];
@@ -56,6 +65,8 @@ function DocumentsPerMonth({ data, loading }: { data?: { month: string; count: n
       <div className="flex flex-1 flex-col gap-2 px-6 pt-5 pb-4">
         {loading ? (
           <SkeletonLine className="h-[150px] w-full" />
+        ) : error ? (
+          error
         ) : months.length === 0 ? (
           <p className="m-0 py-10 text-center text-[13px] text-de-ink-muted">Ainda não há documentos para mostrar.</p>
         ) : (
@@ -98,7 +109,15 @@ function DocumentsPerMonth({ data, loading }: { data?: { month: string; count: n
   );
 }
 
-function ByDepartment({ items, loading }: { items: { departmentName: string; count: number }[]; loading: boolean }) {
+function ByDepartment({
+  items,
+  loading,
+  error,
+}: {
+  items: { departmentName: string; count: number }[];
+  loading: boolean;
+  error?: ReactNode;
+}) {
   const sorted = [...items].sort((a, b) => b.count - a.count).slice(0, 6);
   const max = Math.max(1, ...sorted.map((d) => d.count));
   return (
@@ -107,6 +126,8 @@ function ByDepartment({ items, loading }: { items: { departmentName: string; cou
       <div className="flex flex-col gap-3.5 px-6 pt-4 pb-5">
         {loading ? (
           [0, 1, 2].map((i) => <SkeletonLine key={i} className="h-7 w-full" />)
+        ) : error ? (
+          error
         ) : sorted.length === 0 ? (
           <p className="m-0 py-6 text-center text-[13px] text-de-ink-muted">Nenhum documento associado a departamentos.</p>
         ) : (
@@ -129,7 +150,17 @@ function ByDepartment({ items, loading }: { items: { departmentName: string; cou
   );
 }
 
-function DatesResolved({ resolved, pending, loading }: { resolved: number; pending: number; loading: boolean }) {
+function DatesResolved({
+  resolved,
+  pending,
+  loading,
+  error,
+}: {
+  resolved: number;
+  pending: number;
+  loading: boolean;
+  error?: ReactNode;
+}) {
   const total = resolved + pending;
   const pct = total > 0 ? Math.round((resolved / total) * 100) : 0;
   return (
@@ -138,6 +169,8 @@ function DatesResolved({ resolved, pending, loading }: { resolved: number; pendi
       <div className="flex flex-col gap-3.5 px-6 py-5">
         {loading ? (
           <SkeletonLine className="h-24 w-full" />
+        ) : error ? (
+          error
         ) : total === 0 ? (
           <p className="m-0 py-6 text-center text-[13px] text-de-ink-muted">Nenhum prazo cadastrado ainda.</p>
         ) : (
@@ -169,16 +202,35 @@ function DatesResolved({ resolved, pending, loading }: { resolved: number; pendi
   );
 }
 
-export function InsightsRow({ orgId, stats, statsLoading }: { orgId: string; stats?: DashboardStats; statsLoading: boolean }) {
-  const { data: charts, isLoading } = useDashboardChartsQuery({ organizationId: orgId });
+export function InsightsRow({
+  orgId,
+  stats,
+  statsLoading,
+  statsError = false,
+  onRetryStats,
+}: {
+  orgId: string;
+  stats?: DashboardStats;
+  statsLoading: boolean;
+  statsError?: boolean;
+  onRetryStats?: () => void;
+}) {
+  const { data: charts, isLoading, isError, refetch, isRefetching } = useDashboardChartsQuery({ organizationId: orgId });
+  const chartsError =
+    isError && !charts ? <PanelError className="py-6" onRetry={refetch} retrying={isRefetching} /> : undefined;
   return (
     <div className="flex flex-wrap items-stretch gap-6">
-      <DocumentsPerMonth data={charts?.documentsPerMonth} loading={isLoading} />
-      <ByDepartment items={stats?.documentsByDepartment ?? []} loading={statsLoading} />
+      <DocumentsPerMonth data={charts?.documentsPerMonth} loading={isLoading} error={chartsError} />
+      <ByDepartment
+        items={stats?.documentsByDepartment ?? []}
+        loading={statsLoading}
+        error={statsError ? <PanelError className="py-6" onRetry={onRetryStats} /> : undefined}
+      />
       <DatesResolved
         resolved={charts?.datesResolvedVsPending.resolved ?? 0}
         pending={charts?.datesResolvedVsPending.pending ?? 0}
         loading={isLoading}
+        error={chartsError}
       />
     </div>
   );

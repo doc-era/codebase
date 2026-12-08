@@ -14,6 +14,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { IsString, IsNotEmpty } from 'class-validator';
 import { CreateStripeSubscriptionUseCase } from '../useCases/createStripeSubscription.useCase';
 
@@ -32,7 +34,8 @@ export class ActivateSubscriptionController {
 
   @Post('activate')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
+  @RequireOrgPermission('billing.manage')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Ativar assinatura no Stripe',

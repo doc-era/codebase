@@ -1,4 +1,4 @@
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
 import { DocumentSuggestedDateCreatedPublisherParams } from '../../document-intelligence/events/documentSuggestedDateCreated.publisher';
 import { NotifyDatesSuggestedUseCase } from '../useCases/notify-dates-suggested.useCase';
@@ -13,7 +13,7 @@ export class DatesSuggestedListener
     private readonly notifyDatesSuggestedUseCase: NotifyDatesSuggestedUseCase,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: DOCUMENT_EXCHANGE,
     routingKey: 'document.date.suggested.created',
     queue: 'document.date.suggested.created',

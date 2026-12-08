@@ -355,6 +355,7 @@ export function CreateDocumentDialog({
                       <Badge key={typeId} variant="secondary">
                         {docType?.name || typeId}
                         <button
+                          aria-label={`Remover ${docType?.name || typeId}`}
                           type="button"
                           onClick={() =>
                             setSelectedDocumentTypes((prev) =>

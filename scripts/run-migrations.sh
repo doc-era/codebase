@@ -4,7 +4,12 @@
 # Script para executar Migrations no ECS
 ################################################################################
 
-set -e
+set -euo pipefail
+
+# Set before the EXIT trap and optional steps read them
+TASK_ARN=""
+TASK_ID=""
+LOGS_PID=""
 
 # Cores para output
 RED='\033[0;31m'
@@ -52,7 +57,8 @@ ${YELLOW}OPTIONS:${NC}
   --security-group SG_ID       Security Group ID
   --follow-logs                Seguir logs em tempo real (default: true)
   --timeout SECONDS            Timeout em segundos (default: 600)
-  --yes, -y                    Pular confirmação (auto-aprovar)
+  --yes, -y                    Pular confirmação (auto-aprovar; em prd ainda é
+                               preciso digitar o nome do ambiente)
   --help                       Mostrar esta ajuda
 
 ${YELLOW}EXAMPLES:${NC}
@@ -135,27 +141,27 @@ parse_args() {
     while [[ $# -gt 0 ]]; do
         case $1 in
             --cluster)
-                CLUSTER_NAME="$2"
+                CLUSTER_NAME="${2:-}"
                 shift 2
                 ;;
             --task-def)
-                TASK_DEFINITION="$2"
+                TASK_DEFINITION="${2:-}"
                 shift 2
                 ;;
             --subnets)
-                SUBNETS="$2"
+                SUBNETS="${2:-}"
                 shift 2
                 ;;
             --security-group)
-                SECURITY_GROUP="$2"
+                SECURITY_GROUP="${2:-}"
                 shift 2
                 ;;
             --follow-logs)
-                FOLLOW_LOGS="$2"
+                FOLLOW_LOGS="${2:-}"
                 shift 2
                 ;;
             --timeout)
-                TIMEOUT="$2"
+                TIMEOUT="${2:-}"
                 shift 2
                 ;;
             --yes|-y)
@@ -234,15 +240,13 @@ run_ecs_task() {
     SUBNET_ARRAY=$(echo "\"$SUBNETS\"" | sed 's/,/","/g')
     
     # Executar task
-    TASK_ARN=$(aws ecs run-task \
+    if ! TASK_ARN=$(aws ecs run-task \
         --cluster "$CLUSTER_NAME" \
         --task-definition "$TASK_DEFINITION" \
         --launch-type FARGATE \
         --network-configuration "awsvpcConfiguration={subnets=[$SUBNET_ARRAY],securityGroups=[\"$SECURITY_GROUP\"],assignPublicIp=ENABLED}" \
         --query 'tasks[0].taskArn' \
-        --output text 2>&1)
-    
-    if [ $? -ne 0 ]; then
+        --output text 2>&1); then
         print_error "Falha ao executar task"
         echo "$TASK_ARN"
         exit 1
@@ -448,8 +452,17 @@ main() {
     echo "  Security Group: $SECURITY_GROUP"
     echo ""
     
-    # Confirmar execução (pular se --yes foi passado)
-    if [ "$AUTO_APPROVE" != "true" ]; then
+    # Confirmar execução. Produção sempre exige digitar o nome do ambiente,
+    # mesmo com --yes; hml pode ser auto-aprovado (CI)
+    if [ "$ENVIRONMENT" == "prd" ]; then
+        print_warning "Você está prestes a executar migrations em PRODUÇÃO"
+        CONFIRM_ENV=""
+        read -r -p "Digite 'prd' para confirmar: " CONFIRM_ENV || true
+        if [ "$CONFIRM_ENV" != "prd" ]; then
+            print_info "Cancelado: confirmação não corresponde"
+            exit 1
+        fi
+    elif [ "$AUTO_APPROVE" != "true" ]; then
         read -p "$(echo -e ${YELLOW}Continuar? \(y/n\):${NC}) " -n 1 -r
         echo ""
         

@@ -63,13 +63,27 @@ export class UpdateMemberBiometricVerificationUseCase
     }
 
     // Validate the biometric verification
+    // Locked so two concurrent attaches cannot both consume it
     const verification = await this.biometricVerificationModel.findByPk(
       biometricVerificationId,
-      { transaction },
+      { lock: transaction.LOCK.UPDATE, transaction },
     );
 
     if (!verification) {
       throw new NotFoundException('Verificação biométrica não encontrada');
+    }
+
+    // The verification must have been generated for this member
+    if (verification.organizationMemberId !== member.id) {
+      throw new BadRequestException(
+        'Esta verificação biométrica não pertence a este membro',
+      );
+    }
+
+    if (verification.consumedAt) {
+      throw new BadRequestException(
+        'Esta verificação biométrica já foi utilizada',
+      );
     }
 
     // Validate verification status
@@ -88,7 +102,8 @@ export class UpdateMemberBiometricVerificationUseCase
       );
     }
 
-    // Update member with biometric verification ID
+    // Consume the verification and update the member
+    await verification.update({ consumedAt: new Date() }, { transaction });
     await member.update(
       {
         biometricVerificationId,

@@ -1,0 +1,496 @@
+import { randomUUID } from 'node:crypto';
+import {
+  CanActivate,
+  ExecutionContext,
+  INestApplication,
+} from '@nestjs/common';
+import { DiscoveryModule, DiscoveryService } from '@nestjs/core';
+import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { AuthGuard } from '@nestjs/passport';
+import { Test, TestingModule } from '@nestjs/testing';
+import request from 'supertest';
+import { AppModule } from '../../../app.module';
+import { EventsModule } from '../../events/events.module';
+import { MockEventsModule } from '../../../../tests/mocks/events.mockModule';
+import { createOrganization } from '../../../../tests/factories/organization.factory';
+import { createUser } from '../../../../tests/factories/user.factory';
+import { createOrganizationMember } from '../../../../tests/factories/organizationMember.factory';
+import { createOrganizationPermissionSet } from '../../../../tests/factories/organizationPermissionSet.factory';
+import { createOrganizationPermission } from '../../../../tests/factories/organizationPermission.factory';
+import { appendPermissionToPermissionSet } from '../../../../tests/factories/organizationPermissionSetPermissions.factory';
+import { appendMemberToPermissionSet } from '../../../../tests/factories/organizationMemberPermissionSet.factory';
+import Organization from '../../../database/models/organization.model';
+import OrganizationMember from '../../../database/models/organization-member.model';
+import User from '../../../database/models/user.model';
+import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
+import { OrganizationPermissionsGuard } from './organization-permissions.guard';
+import { WorkflowsProductGuard } from './workflows-product.guard';
+import { CancelStripeSubscriptionUseCase } from '../modules/stripe/useCases/cancelStripeSubscription.useCase';
+import { ListPaymentMethodsUseCase } from '../modules/stripe/useCases/listPaymentMethods.useCase';
+import { AddPaymentMethodUseCase } from '../modules/stripe/useCases/addPaymentMethod.useCase';
+import { SetDefaultPaymentMethodUseCase } from '../modules/stripe/useCases/setDefaultPaymentMethod.useCase';
+import { RemovePaymentMethodUseCase } from '../modules/stripe/useCases/removePaymentMethod.useCase';
+import { CreateStripeSubscriptionUseCase } from '../modules/stripe/useCases/createStripeSubscription.useCase';
+import { UpdateStripeSubscriptionUseCase } from '../modules/stripe/useCases/updateStripeSubscription.useCase';
+import { CreateDateNotificationUseCase } from '../modules/documents/useCases/date-notifications/create-date-notification.useCase';
+import { ListDateNotificationsUseCase } from '../modules/documents/useCases/date-notifications/list-date-notifications.useCase';
+import { UpdateDateNotificationUseCase } from '../modules/documents/useCases/date-notifications/update-date-notification.useCase';
+import { DeleteDateNotificationUseCase } from '../modules/documents/useCases/date-notifications/delete-date-notification.useCase';
+import { GetDashboardStatsUseCase } from '../modules/documents/useCases/dashboard/get-dashboard-stats.useCase';
+import { CalculateOcrUsageUseCase } from '../modules/document-intelligence/useCases/calculate-ocr-usage.useCase';
+import { CheckSubscriptionAccessUseCase } from '../modules/subscriptions/useCases/check-subscription-access.useCase';
+import { CalculateStorageUseCase } from '../../storage/useCases/calculate-storage.useCase';
+import { UploadFileUseCase } from '../../storage/useCases/uploadFile.useCase';
+import { UpdateMemberBiometricVerificationUseCase } from '../useCases/update-member-biometric-verification.useCase';
+import { ApproveStepUseCase } from '../modules/document-workflows/useCases/actions/approve-step.useCase';
+import { RejectStepUseCase } from '../modules/document-workflows/useCases/actions/reject-step.useCase';
+import { CancelApprovalWorkflowUseCase } from '../modules/document-workflows/useCases/workflows/cancel-approval-workflow.useCase';
+import { DeclineSignatureByTokenUseCase } from '../modules/document-signer/useCases/decline-signature-by-token.useCase';
+
+/**
+ * Routes under `:orgId` that intentionally do not use
+ * OrganizationPermissionsGuard. Each entry must say why.
+ */
+const ORG_ROUTES_WITHOUT_ORG_GUARD: Record<string, string> = {
+  // The use case already scopes the lookup to (userId, orgId) and must also
+  // answer for inactive members, which the guard rejects.
+  'GET organizations/:orgId/members/me': 'membership checked by use case',
+};
+
+// Fake auth: the test authenticates by sending the user id in a header, so
+// these specs don't depend on how JWTs are signed or validated.
+const TEST_USER_HEADER = 'x-test-user-id';
+const fakeAuthGuard: CanActivate = {
+  canActivate: (context: ExecutionContext) => {
+    const req = context.switchToHttp().getRequest();
+    const userId = req.headers[TEST_USER_HEADER];
+    if (!userId) return false;
+    req.user = { id: userId };
+    return true;
+  },
+};
+
+type UseCaseClass = { prototype: { execute: (...args: any[]) => any } };
+
+describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
+  let module: TestingModule;
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    module = await Test.createTestingModule({
+      imports: [AppModule, DiscoveryModule],
+    })
+      .overrideModule(EventsModule)
+      .useModule(MockEventsModule)
+      .overrideGuard(AuthGuard('jwt'))
+      .useValue(fakeAuthGuard)
+      .overrideGuard(JwtAuthGuard)
+      .useValue(fakeAuthGuard)
+      .overrideGuard(WorkflowsProductGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    app = module.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const spyUseCase = (useCase: UseCaseClass) =>
+    jest.spyOn(useCase.prototype, 'execute').mockResolvedValue({} as never);
+
+  const createMember = async (
+    organization: Organization,
+    permissions: string[] = [],
+  ): Promise<{ user: User; member: OrganizationMember }> => {
+    const user = await createUser();
+    const member = await createOrganizationMember({
+      data: {
+        organizationId: organization.id,
+        userId: user.id,
+        isActive: true,
+        joinedAt: new Date(),
+      },
+    });
+
+    if (permissions.length) {
+      const permissionSet = await createOrganizationPermissionSet({
+        organization,
+        data: { name: `Set ${randomUUID()}` },
+      });
+      for (const name of permissions) {
+        const [resource, action] = name.split('.');
+        const permission = await createOrganizationPermission({
+          data: { name, resource, action },
+        });
+        await appendPermissionToPermissionSet({ permissionSet, permission });
+      }
+      await appendMemberToPermissionSet({ member, permissionSet });
+    }
+
+    return { user, member };
+  };
+
+  describe('route coverage', () => {
+    it('protects every route under :orgId with OrganizationPermissionsGuard', () => {
+      const discovery = module.get(DiscoveryService);
+      const unprotected: string[] = [];
+
+      for (const wrapper of discovery.getControllers()) {
+        const controller = wrapper.metatype as any;
+        if (!controller?.prototype) continue;
+
+        const classPaths: string[] = [].concat(
+          Reflect.getMetadata(PATH_METADATA, controller) ?? '',
+        );
+        const classGuards: unknown[] =
+          Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+
+        for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+          const handler = controller.prototype[name];
+          if (name === 'constructor' || typeof handler !== 'function') continue;
+          const methodPath = Reflect.getMetadata(PATH_METADATA, handler);
+          if (methodPath === undefined) continue;
+
+          const methodGuards: unknown[] =
+            Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+          const guarded = [...classGuards, ...methodGuards].includes(
+            OrganizationPermissionsGuard,
+          );
+          const requestMethod = [
+            'GET',
+            'POST',
+            'PUT',
+            'DELETE',
+            'PATCH',
+            'ALL',
+            'OPTIONS',
+            'HEAD',
+          ][Reflect.getMetadata('method', handler) ?? 0];
+
+          for (const classPath of classPaths) {
+            const fullPath = [classPath, ...[].concat(methodPath)]
+              .filter((p) => p && p !== '/')
+              .join('/');
+            if (!fullPath.includes(':orgId') || guarded) continue;
+            const key = `${requestMethod} ${fullPath}`;
+            if (!ORG_ROUTES_WITHOUT_ORG_GUARD[key]) {
+              unprotected.push(`${key} (${controller.name})`);
+            }
+          }
+        }
+      }
+
+      expect(unprotected).toEqual([]);
+    });
+  });
+
+  describe('cross-org and permission enforcement', () => {
+    const docId = randomUUID();
+    const dateId = randomUUID();
+    const notificationId = randomUUID();
+
+    const cases: {
+      name: string;
+      method: 'get' | 'post' | 'put' | 'patch' | 'delete';
+      path: (orgId: string) => string;
+      permission?: string;
+      useCase: UseCaseClass;
+    }[] = [
+      {
+        name: 'cancel subscription',
+        method: 'post',
+        path: (o) => `/organizations/${o}/subscription/cancel`,
+        permission: 'billing.manage',
+        useCase: CancelStripeSubscriptionUseCase,
+      },
+      {
+        name: 'activate subscription',
+        method: 'post',
+        path: (o) => `/organizations/${o}/subscription/activate`,
+        permission: 'billing.manage',
+        useCase: CreateStripeSubscriptionUseCase,
+      },
+      {
+        name: 'update subscription products',
+        method: 'patch',
+        path: (o) => `/organizations/${o}/subscription/products`,
+        permission: 'billing.manage',
+        useCase: UpdateStripeSubscriptionUseCase,
+      },
+      {
+        name: 'list payment methods',
+        method: 'get',
+        path: (o) => `/organizations/${o}/subscription/payment-methods`,
+        permission: 'billing.view',
+        useCase: ListPaymentMethodsUseCase,
+      },
+      {
+        name: 'add payment method',
+        method: 'post',
+        path: (o) => `/organizations/${o}/subscription/payment-methods`,
+        permission: 'billing.manage',
+        useCase: AddPaymentMethodUseCase,
+      },
+      {
+        name: 'set default payment method',
+        method: 'put',
+        path: (o) =>
+          `/organizations/${o}/subscription/payment-methods/pm_1/set-default`,
+        permission: 'billing.manage',
+        useCase: SetDefaultPaymentMethodUseCase,
+      },
+      {
+        name: 'remove payment method',
+        method: 'delete',
+        path: (o) => `/organizations/${o}/subscription/payment-methods/pm_1`,
+        permission: 'billing.manage',
+        useCase: RemovePaymentMethodUseCase,
+      },
+      {
+        name: 'list date notifications',
+        method: 'get',
+        path: (o) =>
+          `/organizations/${o}/documents/${docId}/dates/${dateId}/notifications`,
+        permission: 'dates.view',
+        useCase: ListDateNotificationsUseCase,
+      },
+      {
+        name: 'create date notification',
+        method: 'post',
+        path: (o) =>
+          `/organizations/${o}/documents/${docId}/dates/${dateId}/notifications`,
+        permission: 'dates.edit',
+        useCase: CreateDateNotificationUseCase,
+      },
+      {
+        name: 'update date notification',
+        method: 'patch',
+        path: (o) =>
+          `/organizations/${o}/documents/${docId}/dates/${dateId}/notifications/${notificationId}`,
+        permission: 'dates.edit',
+        useCase: UpdateDateNotificationUseCase,
+      },
+      {
+        name: 'delete date notification',
+        method: 'delete',
+        path: (o) =>
+          `/organizations/${o}/documents/${docId}/dates/${dateId}/notifications/${notificationId}`,
+        permission: 'dates.edit',
+        useCase: DeleteDateNotificationUseCase,
+      },
+      {
+        name: 'storage usage',
+        method: 'get',
+        path: (o) => `/organizations/${o}/storage/usage`,
+        useCase: CalculateStorageUseCase,
+      },
+      {
+        name: 'ocr usage',
+        method: 'get',
+        path: (o) => `/organizations/${o}/ocr/usage`,
+        useCase: CalculateOcrUsageUseCase,
+      },
+      {
+        name: 'upload file',
+        method: 'post',
+        path: (o) => `/storage/${o}/upload`,
+        useCase: UploadFileUseCase,
+      },
+      {
+        name: 'subscription access',
+        method: 'get',
+        path: (o) => `/organizations/${o}/subscription/access`,
+        useCase: CheckSubscriptionAccessUseCase,
+      },
+      {
+        name: 'dashboard stats',
+        method: 'get',
+        path: (o) => `/organizations/${o}/documents/dashboard/stats`,
+        useCase: GetDashboardStatsUseCase,
+      },
+    ];
+
+    it.each(cases)(
+      '$name: rejects a user from another organization',
+      async ({ method, path, permission, useCase }) => {
+        const victimOrg = await createOrganization();
+        const attackerOrg = await createOrganization();
+        const { user: attacker } = await createMember(
+          attackerOrg,
+          permission ? [permission] : [],
+        );
+        const spy = spyUseCase(useCase);
+
+        await request(app.getHttpServer())
+          [method](path(victimOrg.id))
+          .set(TEST_USER_HEADER, attacker.id)
+          .send({})
+          .expect(404);
+
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(cases.filter((c) => c.permission))(
+      '$name: rejects a member without $permission',
+      async ({ method, path, useCase }) => {
+        const org = await createOrganization();
+        const { user } = await createMember(org, ['members.view']);
+        const spy = spyUseCase(useCase);
+
+        await request(app.getHttpServer())
+          [method](path(org.id))
+          .set(TEST_USER_HEADER, user.id)
+          .send({})
+          .expect(403);
+
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(cases)(
+      '$name: allows a member with the required permission',
+      async ({ method, path, permission, useCase }) => {
+        const org = await createOrganization();
+        const { user } = await createMember(
+          org,
+          permission ? [permission] : [],
+        );
+        const spy = spyUseCase(useCase);
+
+        const res = await request(app.getHttpServer())
+          [method](path(org.id))
+          .set(TEST_USER_HEADER, user.id)
+          .send({});
+
+        expect(res.status).toBeLessThan(300);
+        expect(spy).toHaveBeenCalledWith(
+          expect.objectContaining({ organizationId: org.id }),
+        );
+      },
+    );
+  });
+
+  describe('member biometric verification', () => {
+    it('rejects updating another member of the same organization', async () => {
+      const org = await createOrganization();
+      const { user: actor } = await createMember(org);
+      const { member: other } = await createMember(org);
+      const spy = spyUseCase(UpdateMemberBiometricVerificationUseCase);
+
+      await request(app.getHttpServer())
+        .patch(
+          `/organizations/${org.id}/members/${other.id}/biometric-verification`,
+        )
+        .set(TEST_USER_HEADER, actor.id)
+        .send({ biometricVerificationId: randomUUID() })
+        .expect(403);
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('rejects a user from another organization', async () => {
+      const org = await createOrganization();
+      const { member } = await createMember(org);
+      const { user: outsider } = await createMember(await createOrganization());
+      const spy = spyUseCase(UpdateMemberBiometricVerificationUseCase);
+
+      await request(app.getHttpServer())
+        .patch(
+          `/organizations/${org.id}/members/${member.id}/biometric-verification`,
+        )
+        .set(TEST_USER_HEADER, outsider.id)
+        .send({ biometricVerificationId: randomUUID() })
+        .expect(404);
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('allows the member to update their own verification', async () => {
+      const org = await createOrganization();
+      const { user, member } = await createMember(org);
+      const spy = spyUseCase(UpdateMemberBiometricVerificationUseCase);
+
+      await request(app.getHttpServer())
+        .patch(
+          `/organizations/${org.id}/members/${member.id}/biometric-verification`,
+        )
+        .set(TEST_USER_HEADER, user.id)
+        .send({ biometricVerificationId: randomUUID() })
+        .expect(200);
+
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({ memberId: member.id }),
+      );
+    });
+  });
+
+  describe('@CurrentMember()', () => {
+    it.each([
+      {
+        name: 'approve step',
+        path: 'steps/s1/approve',
+        useCase: ApproveStepUseCase as UseCaseClass,
+      },
+      {
+        name: 'reject step',
+        path: 'steps/s1/reject',
+        useCase: RejectStepUseCase as UseCaseClass,
+      },
+      {
+        name: 'cancel workflow',
+        path: 'cancel',
+        useCase: CancelApprovalWorkflowUseCase as UseCaseClass,
+      },
+    ])(
+      '$name receives the member loaded by the guard',
+      async ({ path, useCase }) => {
+        const org = await createOrganization();
+        const { user, member } = await createMember(org);
+        const spy = spyUseCase(useCase);
+
+        await request(app.getHttpServer())
+          .post(`/organizations/${org.id}/approval-workflows/wf1/${path}`)
+          .set(TEST_USER_HEADER, user.id)
+          .send({})
+          .expect(200);
+
+        expect(spy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            memberId: member.id,
+            organizationId: org.id,
+          }),
+        );
+      },
+    );
+  });
+
+  describe('decline signature', () => {
+    it('no longer exposes the unauthenticated id-based route', async () => {
+      await request(app.getHttpServer())
+        .post(
+          `/signature-requests/${randomUUID()}/signers/${randomUUID()}/decline`,
+        )
+        .send({ reason: 'x' })
+        .expect(404);
+    });
+
+    it('declines through the signer access token route', async () => {
+      const spy = spyUseCase(DeclineSignatureByTokenUseCase);
+
+      await request(app.getHttpServer())
+        .post('/public/sign/some-token/decline')
+        .send({ reason: 'x' })
+        .expect(201);
+
+      expect(spy).toHaveBeenCalledWith({ token: 'some-token', reason: 'x' });
+    });
+  });
+});

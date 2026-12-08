@@ -51,6 +51,7 @@ export function SignatureImageItem({
             </Button>
           )}
           <Button
+            aria-label="Excluir assinatura"
             variant="ghost"
             size="icon"
             onClick={() => onDelete(signature.id)}

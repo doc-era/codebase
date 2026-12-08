@@ -78,6 +78,7 @@ export function DocumentUploadDropzone({
           </div>
           {!disabled && (
             <Button
+              aria-label="Remover arquivo"
               variant="ghost"
               size="icon"
               onClick={handleRemove}

@@ -4,6 +4,7 @@ import {
   BadRequestException,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -17,6 +18,7 @@ import OrganizationMemberPermissionSet from '../../../database/models/organizati
 import Organization from '../../../database/models/organization.model';
 import OrganizationPermissionSet from '../../../database/models/organization-permission-set.model';
 import OrganizationPermission from '../../../database/models/organization-permission.model';
+import User from '../../../database/models/user.model';
 
 type Params = {
   token: string;
@@ -49,6 +51,8 @@ export class AcceptInvitationUseCase implements IUseCase<Params, Response> {
     private readonly memberPermissionSetModel: typeof OrganizationMemberPermissionSet,
     @InjectModel(Organization)
     private readonly organizationModel: typeof Organization,
+    @InjectModel(User)
+    private readonly userModel: typeof User,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -64,19 +68,10 @@ export class AcceptInvitationUseCase implements IUseCase<Params, Response> {
 
     const { token, userId } = params;
 
-    // Find invitation by token
+    // Find invitation by token, locked so it cannot be accepted twice
     const invitation = await this.invitationModel.findOne({
       where: { token },
-      include: [
-        {
-          model: Organization,
-          as: 'organization',
-        },
-        {
-          model: OrganizationPermissionSet,
-          as: 'permissionSet',
-        },
-      ],
+      lock: transaction.LOCK.UPDATE,
       transaction,
     });
 
@@ -88,6 +83,27 @@ export class AcceptInvitationUseCase implements IUseCase<Params, Response> {
     if (invitation.status !== InvitationStatus.PENDING) {
       throw new BadRequestException(
         `Convite já foi ${invitation.status === InvitationStatus.ACCEPTED ? 'aceito' : 'cancelado'}`,
+      );
+    }
+
+    if (invitation.expiresAt <= new Date()) {
+      throw new BadRequestException(
+        'Este convite expirou. Peça um novo convite a quem te convidou.',
+      );
+    }
+
+    // The invitation can only be accepted by the account it was sent to
+    const user = await this.userModel.findByPk(userId, {
+      attributes: ['id', 'email'],
+      transaction,
+    });
+
+    if (
+      !user ||
+      user.email.trim().toLowerCase() !== invitation.email.trim().toLowerCase()
+    ) {
+      throw new ForbiddenException(
+        'Este convite foi enviado para outro email. Entre com a conta do email convidado para aceitá-lo.',
       );
     }
 

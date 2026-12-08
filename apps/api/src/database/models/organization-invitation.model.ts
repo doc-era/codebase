@@ -15,6 +15,11 @@ import Organization from './organization.model';
 import User from './user.model';
 import OrganizationPermissionSet from './organization-permission-set.model';
 
+export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const invitationExpiryFromNow = () =>
+  new Date(Date.now() + INVITATION_TTL_MS);
+
 export enum InvitationStatus {
   PENDING = 'pending',
   ACCEPTED = 'accepted',
@@ -32,6 +37,7 @@ export interface OrganizationInvitationAttributes {
   acceptedAt: Date | null;
   cancelledAt: Date | null;
   cancelledBy: string | null;
+  expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -133,6 +139,14 @@ export class OrganizationInvitation extends Model<OrganizationInvitationAttribut
     field: 'cancelled_by',
   })
   cancelledBy!: string | null;
+
+  @AllowNull(false)
+  @Default(invitationExpiryFromNow)
+  @Column({
+    type: DataType.DATE,
+    field: 'expires_at',
+  })
+  expiresAt!: Date;
 
   @CreatedAt
   @Column(DataType.DATE)

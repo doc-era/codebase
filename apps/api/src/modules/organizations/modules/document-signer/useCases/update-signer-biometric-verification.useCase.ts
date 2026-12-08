@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import BiometricVerification, {
@@ -36,12 +37,19 @@ export class UpdateSignerBiometricVerificationUseCase
     private readonly signerModel: typeof SignatureRequestSigner,
     @InjectModel(BiometricVerification)
     private readonly biometricVerificationModel: typeof BiometricVerification,
+    private readonly sequelize: Sequelize,
   ) {}
 
   public async execute(
     params: Params,
     transaction?: Transaction,
   ): Promise<Response> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
     const { token, biometricVerificationId } = params;
 
     // 1. Find the signer by access token
@@ -59,14 +67,29 @@ export class UpdateSignerBiometricVerificationUseCase
       throw new BadRequestException('Token de assinatura expirado');
     }
 
-    // 2. Find the biometric verification record
+    // 2. Find the biometric verification record, locked so two concurrent
+    // attaches cannot both consume it
     const verification = await this.biometricVerificationModel.findOne({
       where: { id: biometricVerificationId },
+      lock: transaction.LOCK.UPDATE,
       transaction,
     });
 
     if (!verification) {
       throw new NotFoundException('Verificação biométrica não encontrada');
+    }
+
+    // The verification must have been generated for this signer
+    if (verification.signatureRequestSignerId !== signer.id) {
+      throw new BadRequestException(
+        'Esta verificação biométrica não pertence a este assinante',
+      );
+    }
+
+    if (verification.consumedAt) {
+      throw new BadRequestException(
+        'Esta verificação biométrica já foi utilizada',
+      );
     }
 
     // 3. Validate verification status
@@ -84,7 +107,8 @@ export class UpdateSignerBiometricVerificationUseCase
       );
     }
 
-    // 4. Update the signer
+    // 4. Consume the verification and update the signer
+    await verification.update({ consumedAt: new Date() }, { transaction });
     await signer.update({ biometricVerificationId }, { transaction });
 
     this.logger.log(

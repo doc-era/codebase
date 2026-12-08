@@ -1,13 +1,9 @@
-"use client";
-
-import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { buttonClass } from "@/components/de";
 import { TextPage } from "@/components/public/TextPage";
 import { StructuredData } from "@/components/seo/structured-data";
-import { useCTAButtonClick } from "../../../hooks/use-cta-button-click";
-import { useGoogleAnalytics } from "../../../hooks/use-google-analytics";
+import { TrackPageView, TrialCTAButton } from "@/components/landing/landing-client";
 
 const URL = "https://www.docera.com.br/blog/assinatura-digital";
 
@@ -70,18 +66,9 @@ const faqSchema = {
 };
 
 export default function AssinaturaDigitalBlog() {
-  const { trackCTAClick, trackTrialStart, trackPageView } = useGoogleAnalytics();
-  useEffect(() => {
-    trackPageView("Assinatura Digital ICP Brasil - Doc Era");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const { handleCTAButtonClick } = useCTAButtonClick(() => {
-    trackCTAClick("Começar Trial Grátis", "assinatura-digital-blog");
-    trackTrialStart();
-  });
-
   return (
     <>
+      <TrackPageView title="Assinatura Digital ICP Brasil - Doc Era" />
       <StructuredData data={articleSchema} />
       <StructuredData data={breadcrumbSchema} />
       <StructuredData data={faqSchema} />
@@ -213,10 +200,14 @@ export default function AssinaturaDigitalBlog() {
         <section className="not-prose rounded-de-lg border border-de-border bg-de-surface p-6">
           <h2 className="m-0">Teste a assinatura no Doc Era</h2>
           <p className="mt-2 mb-4">30 dias grátis, sem cartão de crédito.</p>
-          <button type="button" onClick={handleCTAButtonClick} className={buttonClass({ variant: "primary", size: "lg" })}>
+          <TrialCTAButton
+            ctaName="Começar Trial Grátis"
+            ctaLocation="assinatura-digital-blog"
+            className={buttonClass({ variant: "primary", size: "lg" })}
+          >
             Começar teste grátis
             <ArrowRight strokeWidth={1.75} aria-hidden="true" />
-          </button>
+          </TrialCTAButton>
         </section>
       </TextPage>
     </>

@@ -102,10 +102,10 @@ variable "log_retention_days" {
 variable "health_check" {
   description = "Container health check configuration"
   type = object({
-    command     = list(string)
-    interval    = number
-    timeout     = number
-    retries     = number
+    command      = list(string)
+    interval     = number
+    timeout      = number
+    retries      = number
     start_period = number
   })
   default = null

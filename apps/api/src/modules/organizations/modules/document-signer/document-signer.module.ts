@@ -64,6 +64,7 @@ import { GetSignatureRequestUseCase } from './useCases/get-signature-request.use
 import { CancelSignatureRequestUseCase } from './useCases/cancel-signature-request.useCase';
 import { AuthenticateAndSignUseCase } from './useCases/authenticate-and-sign.useCase';
 import { DeclineSignatureUseCase } from './useCases/decline-signature.useCase';
+import { DeclineSignatureByTokenUseCase } from './useCases/decline-signature-by-token.useCase';
 import { ListSignedVersionsUseCase } from './useCases/list-signed-versions.useCase';
 import { GenerateSignedDocumentUseCase } from './useCases/generate-signed-document.useCase';
 import { DecryptProtectedPdfUseCase } from './useCases/decrypt-protected-pdf.useCase';
@@ -178,6 +179,7 @@ import { StripeModule } from '../stripe/stripe.module';
     CancelSignatureRequestUseCase,
     AuthenticateAndSignUseCase,
     DeclineSignatureUseCase,
+    DeclineSignatureByTokenUseCase,
     ListSignedVersionsUseCase,
     GenerateSignedDocumentUseCase,
     DecryptProtectedPdfUseCase,

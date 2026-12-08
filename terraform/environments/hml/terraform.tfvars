@@ -69,16 +69,16 @@ rds_max_allocated_storage = 100
 # Cost optimization: Reduced from 7 to 3 days for HML environment (~$2-3/month savings)
 rds_backup_retention_period      = 1
 rds_performance_insights_enabled = false
+# Only ECS tasks inside the VPC connect to the database
+rds_publicly_accessible = false
 
 # ============================================================================
 # APPLICATION SECRETS
 # ============================================================================
 
-# IMPORTANT: Store these securely - consider using environment variables or AWS Systems Manager Parameter Store
-jwt_private_key       = "REPLACE_WITH_YOUR_JWT_PRIVATE_KEY"
-encryption_key        = "REPLACE_WITH_YOUR_ENCRYPTION_KEY"
-stripe_secret_key     = "REPLACE_WITH_YOUR_STRIPE_SECRET_KEY"
-stripe_webhook_secret = "REPLACE_WITH_YOUR_STRIPE_WEBHOOK_SECRET"
+# Not set here: the API reads its secrets (JWT_PRIVATE_KEY, ENCRYPTION_KEY,
+# STRIPE_*, ...) from the Secrets Manager secret docera-hml-api-secrets.
+# See "Secrets" in terraform/README.md.
 
 # ============================================================================
 # ECS GENERAL

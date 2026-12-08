@@ -9,6 +9,8 @@ import {
   useMemo,
 } from "react";
 import { useUserOrganizationsQuery } from "@/hooks/api/organizations/use-user-organizations.query";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { getStoredUser } from "@/lib/session";
 
 export type Organization = {
   id: string;
@@ -30,6 +32,9 @@ type OrganizationContextType = {
   setCurrentOrganization: (org: Organization | null) => void;
   hasPermission: (permission: string) => boolean;
   isLoading: boolean;
+  /** The organizations request failed (e.g. network error). */
+  isError: boolean;
+  refetch: () => void;
 };
 
 const OrganizationContext = createContext<OrganizationContextType | undefined>(
@@ -41,9 +46,20 @@ export const CURRENT_ORG_ID_KEY = "currentOrgId";
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   const [currentOrgId, setCurrentOrgId] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
+  // User id read directly from storage on mount, to tell "user not resolved
+  // by useCurrentUser yet" apart from "no user" (the query is disabled in both).
+  const [storedUserId, setStoredUserId] = useState<string | null>(null);
+  const currentUserId = useCurrentUser()?.id ?? null;
 
   // Fetch organizations using React Query
-  const { data: organizations = [], isLoading } = useUserOrganizationsQuery();
+  const {
+    data: organizations = [],
+    isLoading: isQueryLoading,
+    isError,
+    refetch,
+  } = useUserOrganizationsQuery();
+  const isLoading =
+    isQueryLoading || (storedUserId !== null && currentUserId !== storedUserId);
 
   // Initialize currentOrgId from localStorage on mount
   useEffect(() => {
@@ -52,6 +68,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       if (savedOrgId) {
         setCurrentOrgId(savedOrgId);
       }
+      setStoredUserId(getStoredUser()?.id ?? null);
       setIsInitialized(true);
     }
   }, []);
@@ -115,6 +132,8 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
         setCurrentOrganization,
         hasPermission,
         isLoading,
+        isError,
+        refetch: () => void refetch(),
       }}
     >
       {isInitialized ? children : null}

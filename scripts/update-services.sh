@@ -4,7 +4,7 @@
 # Script para atualizar serviços ECS com novas Task Definitions
 ################################################################################
 
-set -e
+set -euo pipefail
 
 # Cores para output
 RED='\033[0;31m'
@@ -59,7 +59,8 @@ ${YELLOW}OPTIONS:${NC}
   --timeout SECONDS            Timeout para aguardar (default: 600)
   --no-rollback                Não fazer rollback automático em caso de falha
   --skip-migrations            Pular execução de migrations
-  --yes, -y                    Pular confirmação (auto-aprovar)
+  --yes, -y                    Pular confirmação (auto-aprovar; em prd ainda é
+                               preciso digitar o nome do ambiente)
   --help                       Mostrar esta ajuda
 
 ${YELLOW}EXAMPLES:${NC}
@@ -147,23 +148,23 @@ parse_args() {
     while [[ $# -gt 0 ]]; do
         case $1 in
             --cluster)
-                CLUSTER_NAME="$2"
+                CLUSTER_NAME="${2:-}"
                 shift 2
                 ;;
             --services)
-                SERVICES="$2"
+                SERVICES="${2:-}"
                 shift 2
                 ;;
             --force-new-deployment)
-                FORCE_NEW_DEPLOYMENT="$2"
+                FORCE_NEW_DEPLOYMENT="${2:-}"
                 shift 2
                 ;;
             --wait)
-                WAIT_FOR_STABLE="$2"
+                WAIT_FOR_STABLE="${2:-}"
                 shift 2
                 ;;
             --timeout)
-                TIMEOUT="$2"
+                TIMEOUT="${2:-}"
                 shift 2
                 ;;
             --no-rollback)
@@ -196,7 +197,7 @@ list_services() {
     AVAILABLE_SERVICES=$(aws ecs list-services \
         --cluster "$CLUSTER_NAME" \
         --query 'serviceArns[*]' \
-        --output text 2>/dev/null | tr '\t' '\n' | awk -F/ '{print $NF}')
+        --output text 2>/dev/null | tr '\t' '\n' | awk -F/ '{print $NF}') || AVAILABLE_SERVICES=""
     
     if [ -z "$AVAILABLE_SERVICES" ]; then
         print_error "Nenhum serviço encontrado no cluster"
@@ -223,7 +224,7 @@ list_services() {
             full_name="docera-${ENVIRONMENT}-${service}"
             
             print_info "Procurando: $full_name"
-            if echo "$AVAILABLE_SERVICES" | grep -q "$full_name"; then
+            if echo "$AVAILABLE_SERVICES" | grep -F "$full_name" >/dev/null; then
                 SERVICES_TO_UPDATE+=("$full_name")
                 print_success "✓ Encontrado: $full_name"
             else
@@ -249,6 +250,11 @@ list_services() {
                 echo "  ⏭️  Ignorado (migrations): $service"
             fi
         done
+
+        if [ ${#SERVICES_TO_UPDATE[@]} -eq 0 ]; then
+            print_error "Nenhum serviço para atualizar (apenas migrations encontradas)"
+            exit 1
+        fi
     fi
     
     echo ""
@@ -306,14 +312,12 @@ force_new_deployment() {
     print_info "Versão mais recente encontrada: $LATEST_TASK_DEF_VERSION"
     
     # Atualizar serviço com a versão mais recente
-    UPDATE_RESULT=$(aws ecs update-service \
+    if ! UPDATE_RESULT=$(aws ecs update-service \
         --cluster "$CLUSTER_NAME" \
         --service "$service" \
         --task-definition "$LATEST_TASK_DEF" \
         --force-new-deployment \
-        --output json 2>&1)
-    
-    if [ $? -ne 0 ]; then
+        --output json 2>&1); then
         print_error "Falha ao atualizar serviço: $service"
         echo "$UPDATE_RESULT"
         return 1
@@ -593,12 +597,17 @@ main() {
     echo "  Skip migrations: $SKIP_MIGRATIONS"
     echo ""
     
-    # Confirmar execução
+    # Confirmar execução. Produção sempre exige digitar o nome do ambiente,
+    # mesmo com --yes; hml pode ser auto-aprovado (CI)
     if [ "$ENVIRONMENT" = "prd" ]; then
         print_warning "ATENÇÃO: Executando em PRODUÇÃO!"
-    fi
-    
-    if [ "$AUTO_APPROVE" != "true" ]; then
+        CONFIRM_ENV=""
+        read -r -p "Digite 'prd' para confirmar: " CONFIRM_ENV || true
+        if [ "$CONFIRM_ENV" != "prd" ]; then
+            print_info "Cancelado: confirmação não corresponde"
+            exit 1
+        fi
+    elif [ "$AUTO_APPROVE" != "true" ]; then
         read -p "$(echo -e ${YELLOW}Continuar com atualização? \(y/n\):${NC}) " -n 1 -r
         echo ""
         

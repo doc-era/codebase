@@ -1,4 +1,27 @@
 # ============================================================================
+# ECR REPOSITORIES (shared, owned by hml)
+# ============================================================================
+
+output "ecr_api_repository_url" {
+  description = "URL do repositório ECR da API"
+  value       = data.aws_ecr_repository.repositories["${var.project_name}-api"].repository_url
+}
+
+output "ecr_api_migrations_repository_url" {
+  description = "URL do repositório ECR das Migrations da API"
+  value       = data.aws_ecr_repository.repositories["${var.project_name}-api-migrations"].repository_url
+}
+
+# ============================================================================
+# GITHUB OIDC
+# ============================================================================
+
+output "github_actions_role_arn" {
+  description = "ARN da IAM Role para GitHub Actions (prd)"
+  value       = module.github_oidc.role_arn
+}
+
+# ============================================================================
 # NETWORKING
 # ============================================================================
 
@@ -103,25 +126,6 @@ output "api_log_group" {
 }
 
 # ============================================================================
-# WEB SERVICE
-# ============================================================================
-
-output "web_service_name" {
-  description = "Nome do serviço Web"
-  value       = module.web_service.service_name
-}
-
-output "web_task_definition_arn" {
-  description = "ARN da task definition do Web"
-  value       = module.web_task_definition.task_definition_arn
-}
-
-output "web_log_group" {
-  description = "CloudWatch Log Group do Web"
-  value       = module.web_task_definition.log_group_name
-}
-
-# ============================================================================
 # MIGRATIONS
 # ============================================================================
 
@@ -140,8 +144,8 @@ output "migrations_log_group" {
 # ============================================================================
 
 output "application_url" {
-  description = "URL da aplicação (ALB DNS)"
-  value       = "https://${module.alb.alb_dns_name}"
+  description = "URL da aplicação (Vercel)"
+  value       = "https://www.docera.com.br"
 }
 
 output "run_migrations_command" {

@@ -5,6 +5,51 @@ data "aws_caller_identity" "current" {}
 # MÓDULOS DE INFRAESTRUTURA
 # ============================================================================
 
+# ECR Repositories
+# The repositories (docera-api, docera-web, docera-api-migrations) are shared by
+# every environment and owned by the hml state (module.ecr in environments/hml).
+# Creating them here would fail with RepositoryAlreadyExistsException, so prd
+# only reads them.
+data "aws_ecr_repository" "repositories" {
+  for_each = toset([
+    "${var.project_name}-api",
+    "${var.project_name}-web",
+    "${var.project_name}-api-migrations",
+  ])
+
+  name = each.value
+}
+
+# GitHub OIDC Role
+# The account-wide OIDC provider is created by hml, so create_oidc_provider is
+# false here and the module only reads it.
+module "github_oidc" {
+  source = "../../modules/github-oidc"
+
+  project_name         = var.project_name
+  environment          = var.environment
+  aws_account_id       = data.aws_caller_identity.current.account_id
+  github_organization  = var.github_organization
+  github_repository    = var.github_repository
+  ecr_repository_arns  = [for repo in data.aws_ecr_repository.repositories : repo.arn]
+  create_oidc_provider = var.create_oidc_provider
+  tags                 = var.tags
+
+  # Unlike hml (any ref), only main or the "prd" GitHub environment may
+  # assume the prd role, so a feature branch cannot release to production.
+  allowed_subjects = [
+    "repo:${var.github_organization}/${var.github_repository}:ref:refs/heads/main",
+    "repo:${var.github_organization}/${var.github_repository}:environment:prd",
+  ]
+
+  deploy = {
+    cluster_name      = "${var.project_name}-${var.environment}-cluster"
+    service_name      = "${var.project_name}-${var.environment}-api"
+    migrations_family = "${var.project_name}-${var.environment}-migrations"
+    pass_role_arns    = [module.iam_ecs.task_execution_role_arn, module.iam_ecs.api_task_role_arn]
+  }
+}
+
 # VPC
 module "vpc" {
   source = "../../modules/vpc"
@@ -55,6 +100,7 @@ module "rds" {
   allocated_storage            = var.rds_allocated_storage
   max_allocated_storage        = var.rds_max_allocated_storage
   backup_retention_period      = var.rds_backup_retention_period
+  publicly_accessible          = var.rds_publicly_accessible
   performance_insights_enabled = var.rds_performance_insights_enabled
   log_retention_days           = var.cloudwatch_log_retention_days
   monitoring_role_arn          = null # Will be created if needed
@@ -113,6 +159,7 @@ module "alb" {
   subnet_ids        = module.vpc.public_subnet_ids
   security_group_id = module.security_groups.alb_sg_id
   certificate_arn   = var.acm_certificate_arn
+  enable_web        = false # web runs on Vercel
   tags              = var.tags
 
   depends_on = [module.vpc, module.security_groups]
@@ -145,6 +192,8 @@ module "api_task_definition" {
     NODE_ENV     = "production"
     PORT         = "3000"
     ROUTE_PREFIX = "/api"
+
+    CORS_ALLOWED_ORIGINS = join(",", var.cors_allowed_origins)
   }
 
   secrets = [
@@ -224,7 +273,6 @@ module "api_task_definition" {
       name       = "PLATFORM_CONTACT_EMAIL"
       value_from = "${module.secrets.api_secret_arn}:PLATFORM_CONTACT_EMAIL::"
     },
-
     {
       name       = "ENABLE_REVOCATION_CHECK",
       value_from = "${module.secrets.api_secret_arn}:ENABLE_REVOCATION_CHECK::"
@@ -301,6 +349,7 @@ module "api_service" {
   container_name         = "api"
   container_port         = 3000
   enable_execute_command = var.enable_ecs_exec
+  enable_rollback        = true
   tags                   = var.tags
 
   depends_on = [module.api_task_definition, module.alb]
@@ -321,82 +370,6 @@ module "api_autoscaling" {
   tags                = var.tags
 
   depends_on = [module.api_service]
-}
-
-# ============================================================================
-# WEB APPLICATION
-# ============================================================================
-
-# Web Task Definition
-module "web_task_definition" {
-  source = "../../modules/ecs-task-definition"
-
-  project_name       = var.project_name
-  environment        = var.environment
-  family             = "${var.project_name}-${var.environment}-web"
-  task_cpu           = var.web_task_cpu
-  task_memory        = var.web_task_memory
-  container_name     = "web"
-  container_image    = "${var.web_image}:${var.image_tag}"
-  container_port     = 3000
-  execution_role_arn = module.iam_ecs.task_execution_role_arn
-  task_role_arn      = module.iam_ecs.web_task_role_arn
-  aws_region         = var.aws_region
-  log_group_name     = "/ecs/${var.project_name}-${var.environment}/web"
-  log_stream_prefix  = "web"
-  log_retention_days = var.cloudwatch_log_retention_days
-
-  environment_variables = {
-    NODE_ENV                           = "production"
-    PORT                               = "3000"
-    NEXT_PUBLIC_API_URL                = "https://www.docera.com.br/api"
-    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = "pk_live_51SL44KLYvgIW3902fQBiPeKX0fog9sWj7SYXCUzSpAbX3VBXatnh7eEO7dIyNev56AIxRVHsqxEaUgqpqq25Xks600gtBiyCTF"
-    NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID  = "GTM-K9S8QZFQ"
-    NEXT_PUBLIC_GOOGLE_ANALYTICS_ID    = "G-F4GBHGMTLB"
-  }
-
-  tags = var.tags
-
-  depends_on = [module.ecs_cluster, module.iam_ecs]
-}
-
-# Web Service
-module "web_service" {
-  source = "../../modules/ecs-service"
-
-  project_name           = var.project_name
-  environment            = var.environment
-  service_name           = "${var.project_name}-${var.environment}-web"
-  cluster_id             = module.ecs_cluster.cluster_id
-  task_definition_arn    = module.web_task_definition.task_definition_arn
-  desired_count          = var.web_desired_count
-  subnet_ids             = module.vpc.private_subnet_ids
-  security_group_ids     = [module.security_groups.ecs_web_sg_id]
-  assign_public_ip       = false
-  target_group_arn       = module.alb.web_target_group_arn
-  container_name         = "web"
-  container_port         = 3000
-  enable_execute_command = var.enable_ecs_exec
-  tags                   = var.tags
-
-  depends_on = [module.web_task_definition, module.alb]
-}
-
-# Web Autoscaling
-module "web_autoscaling" {
-  source = "../../modules/ecs-autoscaling"
-
-  project_name        = var.project_name
-  environment         = var.environment
-  cluster_name        = module.ecs_cluster.cluster_name
-  service_name        = module.web_service.service_name
-  min_capacity        = var.web_autoscaling_min
-  max_capacity        = var.web_autoscaling_max
-  cpu_target_value    = 70
-  memory_target_value = 70
-  tags                = var.tags
-
-  depends_on = [module.web_service]
 }
 
 # ============================================================================
@@ -490,10 +463,13 @@ module "migrations_task_definition" {
 module "lambda_cron_invoker" {
   source = "../../modules/lambda-cron-invoker"
 
-  project_name    = var.project_name
-  environment     = var.environment
-  aws_region      = var.aws_region
-  aws_account_id  = data.aws_caller_identity.current.account_id
+  project_name   = var.project_name
+  environment    = var.environment
+  aws_region     = var.aws_region
+  aws_account_id = data.aws_caller_identity.current.account_id
+  # TODO(web on Vercel): once www.docera.com.br points to Vercel, change this to
+  # the API's own host (e.g. https://api.docera.com.br/api, like hml), unless
+  # Vercel rewrites /api/* to the ALB.
   api_base_url    = "https://www.docera.com.br/api"
   cron_secret_arn = module.secrets.api_secret_arn
   # Cost optimization: Reduced from 30 to 15 seconds (~$0.50/month savings)

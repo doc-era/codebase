@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DocumentContentExtractedPublisherParams } from './documentContentExtracted.publisher';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { ExtractDocumentDatesUseCase } from '../useCases/extract-document-dates.useCase';
@@ -15,7 +15,7 @@ export class ExtractRelevantDatesListener
     private readonly sequelize: Sequelize,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: DOCUMENT_EXCHANGE,
     routingKey: 'document.content.extracted',
     queue: 'document.content.extracted',

@@ -1,4 +1,5 @@
-import { Nack, RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { Nack } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
 import { Transaction } from 'sequelize';
@@ -20,7 +21,7 @@ export class CommentCreatedListener
     private readonly notifyCommentReplyUseCase: NotifyCommentReplyUseCase,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: DOCUMENT_EXCHANGE,
     routingKey: 'comment.created',
     queue: 'comment.created',

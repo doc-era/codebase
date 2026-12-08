@@ -29,6 +29,12 @@ variable "ecr_repository_arns" {
   type        = list(string)
 }
 
+variable "allowed_subjects" {
+  description = "OIDC subject patterns allowed to assume the role (e.g. repo:org/repo:ref:refs/heads/main). Null allows any ref of the repository."
+  type        = list(string)
+  default     = null
+}
+
 variable "create_oidc_provider" {
   description = "Whether to create the OIDC provider (only needed once per account)"
   type        = bool

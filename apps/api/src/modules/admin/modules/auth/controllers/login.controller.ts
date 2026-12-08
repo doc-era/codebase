@@ -1,4 +1,6 @@
 import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { LOGIN_THROTTLE } from '../../../../../shared/throttle/throttle-limits';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { LoginUseCase } from '../useCases/login.useCase';
 import { LoginDto } from '../dtos/login.dto';
@@ -9,6 +11,7 @@ export class LoginController {
   constructor(private readonly loginUseCase: LoginUseCase) {}
 
   @Post()
+  @Throttle(LOGIN_THROTTLE)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Fazer login como administrador' })
   @ApiResponse({

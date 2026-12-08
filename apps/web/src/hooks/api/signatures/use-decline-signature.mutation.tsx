@@ -5,14 +5,13 @@ import { usePublicAxios } from "../usePublicAxios";
 import { AxiosError } from "axios";
 
 interface UseDeclineSignatureMutationProps {
-  requestId: string;
-  signerId: string;
+  /** Signer access token (same one used by the other /public/sign/:token routes). */
+  token: string;
   onSuccess?: () => void;
 }
 
 export const useDeclineSignatureMutation = ({
-  requestId,
-  signerId,
+  token,
   onSuccess: onSuccessCallback,
 }: UseDeclineSignatureMutationProps) => {
   const queryClient = useQueryClient();
@@ -20,15 +19,15 @@ export const useDeclineSignatureMutation = ({
 
   return useMutation({
     mutationFn: async (data: DeclineSignatureDto) => {
-      const response = await axios.post(
-        `/signature-requests/${requestId}/signers/${signerId}/decline`,
-        data
-      );
+      const response = await axios.post(`/public/sign/${token}/decline`, data);
       return response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["signature-requests", requestId],
+        queryKey: ["signature-info", token],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["signer-status", token],
       });
       toast.success("Assinatura recusada");
       onSuccessCallback?.();
@@ -38,4 +37,3 @@ export const useDeclineSignatureMutation = ({
     },
   });
 };
-

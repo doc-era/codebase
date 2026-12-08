@@ -34,6 +34,7 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CommentEditor } from "./CommentEditor";
+import { renderCommentContent } from "@/lib/safe-text";
 
 interface Member {
   id: string;
@@ -106,68 +107,6 @@ export function CommentItem({
       .join("")
       .toUpperCase()
       .slice(0, 2);
-  };
-
-  // Render comment content with mentions
-  const renderContent = (content: string) => {
-    const parts: React.ReactNode[] = [];
-    let lastIndex = 0;
-    const mentionRegex = /@\[([^\]]+)\]\(([^)]+)\)/g;
-    let match;
-
-    while ((match = mentionRegex.exec(content)) !== null) {
-      // Add text before mention
-      if (match.index > lastIndex) {
-        const textBefore = content.slice(lastIndex, match.index);
-        parts.push(
-          <span
-            key={`text-${lastIndex}`}
-            dangerouslySetInnerHTML={{ __html: formatMarkdown(textBefore) }}
-          />
-        );
-      }
-
-      // Add mention
-      parts.push(
-        <span
-          key={`mention-${match.index}`}
-          className="text-primary font-medium"
-        >
-          @{match[1]}
-        </span>
-      );
-
-      lastIndex = match.index + match[0].length;
-    }
-
-    // Add remaining text after last mention
-    if (lastIndex < content.length) {
-      const textAfter = content.slice(lastIndex);
-      parts.push(
-        <span
-          key={`text-${lastIndex}`}
-          dangerouslySetInnerHTML={{ __html: formatMarkdown(textAfter) }}
-        />
-      );
-    }
-
-    return parts;
-  };
-
-  // Format markdown (bold, italic)
-  const formatMarkdown = (text: string) => {
-    let formatted = text;
-    // Bold
-    formatted = formatted.replace(
-      /\*\*(.*?)\*\*/g,
-      (_, text) => `<strong>${text}</strong>`
-    );
-    // Italic
-    formatted = formatted.replace(
-      /\*(.*?)\*/g,
-      (_, text) => `<em>${text}</em>`
-    );
-    return formatted;
   };
 
   return (
@@ -251,7 +190,7 @@ export function CommentItem({
             </div>
           ) : (
             <div className="text-sm text-foreground whitespace-pre-wrap break-words">
-              {renderContent(comment.content)}
+              {renderCommentContent(comment.content)}
             </div>
           )}
 
