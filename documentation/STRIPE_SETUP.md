@@ -90,6 +90,7 @@ The catalog:
 | `document-intelligence` | Document Intelligence | R$ 0,00 | OCR per page (`ocr_pages_processed`) | OCR, content search, date extraction |
 | `document-signer` | Assinatura Digital | R$ 0,00 | Per signed document (`documents_signed`) | Signatures |
 | `document-workflows` | Workflows de Aprovação | R$ 0,00 | — | Approval workflows |
+| `customer-management` | Gestão de Clientes | R$ 30,00 | — | Customers and service flows |
 
 > ⚠️ The usage prices are **placeholders** until pricing is final: 10 GB free then R$ 1,00/GB, 100 pages free then R$ 0,10/page, 10 signed documents free then R$ 2,00 each. Change them with the script flags (below) and re-run.
 
