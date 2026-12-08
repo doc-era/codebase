@@ -75,6 +75,20 @@ export class ExtractDocumentDatesUseCase implements IUseCase<Params, Response> {
       );
     }
 
+    // At-least-once delivery: a version whose suggestions were already
+    // saved (by a delivery that committed) is done; don't duplicate them.
+    const alreadySuggested = await this.suggestedDateModel.count({
+      where: { documentVersionId },
+      transaction,
+    });
+
+    if (alreadySuggested > 0) {
+      this.logger.debug(
+        `Dates of document version ${documentVersionId} already suggested`,
+      );
+      return { datesFound: 0, datesSaved: 0 };
+    }
+
     // Parse dates from text
     const extractedDates = await this.parseTextDatesUseCase.execute({
       text: documentContent.extractedText,
