@@ -1,50 +1,34 @@
 import type { Metadata } from "next";
-import {
-  Archivo,
-  Geist,
-  Geist_Mono,
-  IBM_Plex_Mono,
-  IBM_Plex_Sans,
-} from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { PublicEnvScript } from "next-runtime-env";
 import { GoogleMarketingTools } from "../components/marketing/google";
 import { Toaster } from "../components/ui/sonner";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-  preload: true,
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap",
-  preload: true,
-});
-
-// Doc Era design system faces (new UI): display, UI text and data.
-const archivo = Archivo({
+// Doc Era design system faces (display, UI text and data), self-hosted from
+// ./fonts (latin subset, SIL OFL; see the LICENSE files there) so builds never
+// depend on Google Fonts being reachable.
+const archivo = localFont({
   variable: "--font-archivo",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  src: "./fonts/archivo-latin-wght-normal.woff2",
+  weight: "100 900",
   display: "swap",
 });
 
-const plexSans = IBM_Plex_Sans({
+const plexSans = localFont({
   variable: "--font-plex-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  src: "./fonts/ibm-plex-sans-latin-wght-normal.woff2",
+  weight: "100 700",
   display: "swap",
 });
 
-const plexMono = IBM_Plex_Mono({
+const plexMono = localFont({
   variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  src: [
+    { path: "./fonts/ibm-plex-mono-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/ibm-plex-mono-latin-500-normal.woff2", weight: "500" },
+  ],
   display: "swap",
 });
 
@@ -120,7 +104,7 @@ export default function RootLayout({
         <PublicEnvScript />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${archivo.variable} ${plexSans.variable} ${plexMono.variable} antialiased w-full overflow-x-hidden`}
+        className={`${archivo.variable} ${plexSans.variable} ${plexMono.variable} antialiased w-full overflow-x-hidden`}
       >
         <GoogleMarketingTools />
 

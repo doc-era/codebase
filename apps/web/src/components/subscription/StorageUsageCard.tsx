@@ -1,18 +1,8 @@
 "use client";
 
 import { useStorageUsageQuery } from "@/hooks/api/organizations/storage/use-storage-usage.query";
-import { PanelError } from "@/components/de";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
-import { HardDrive, AlertCircle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Callout, PanelError, SkeletonLine } from "@/components/de";
+import { PricingNote, PricingNotes, UsageMeter, UsagePanel } from "./UsagePanel";
 import { useAvailableProductsQuery } from "../../hooks/api/stripe/use-available-products.query";
 import { useMemo } from "react";
 
@@ -122,153 +112,97 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
     return totalCost.toFixed(2);
   }, [isOverLimit, tiers, usedGB, storageIncludedGB, overageGB]);
 
+  const panel = { id: "storage-usage-title", title: "Uso de armazenamento" };
+
   if (isLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <HardDrive className="h-5 w-5" />
-            Uso de Armazenamento
-          </CardTitle>
-          <CardDescription>
-            Carregando dados de armazenamento...
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-20 w-full" />
-        </CardContent>
-      </Card>
+      <UsagePanel {...panel} description="Carregando dados de armazenamento…">
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando">
+          <SkeletonLine className="h-4 w-2/3" />
+          <SkeletonLine className="h-1.5 w-full" />
+          <SkeletonLine className="h-16 w-full" />
+        </div>
+      </UsagePanel>
     );
   }
 
   if (!storageData) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <HardDrive className="h-5 w-5" />
-            Uso de Armazenamento
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isError ? (
-            <PanelError title="Não foi possível carregar o uso de armazenamento" onRetry={refetch} retrying={isRefetching} className="py-4" />
-          ) : (
-            <p className="text-muted-foreground">Nenhum dado disponível</p>
-          )}
-        </CardContent>
-      </Card>
+      <UsagePanel {...panel}>
+        {isError ? (
+          <PanelError
+            title="Não foi possível carregar o uso de armazenamento"
+            onRetry={refetch}
+            retrying={isRefetching}
+            className="py-4"
+          />
+        ) : (
+          <p className="m-0 text-[13px] text-de-ink-muted">Nenhum dado disponível</p>
+        )}
+      </UsagePanel>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <HardDrive className="h-5 w-5" />
-          Uso de Armazenamento
-        </CardTitle>
-        <CardDescription>
-          Acompanhe o uso de armazenamento da sua organização
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Storage Usage Bar */}
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">
-              {usedGB.toFixed(2)} GB de {storageIncludedGB} GB inclusos
-            </span>
-            <span className="font-medium">{percentageUsed.toFixed(0)}%</span>
-          </div>
-          <Progress
-            value={Math.min(percentageUsed, 100)}
-            className={
-              isOverLimit ? "bg-de-danger-soft" : isNearLimit ? "bg-de-warning-soft" : ""
-            }
-          />
-        </div>
+    <UsagePanel {...panel} description="Acompanhe o uso de armazenamento da sua organização.">
+      <UsageMeter
+        label="Armazenamento usado"
+        summary={`${usedGB.toFixed(2)} GB de ${storageIncludedGB} GB inclusos`}
+        percentage={percentageUsed}
+        isNearLimit={isNearLimit}
+        isOverLimit={isOverLimit}
+      />
 
-        {/* File Count */}
-        <div className="text-sm text-muted-foreground">
-          {storageData.fileCount.toLocaleString()} arquivo
-          {storageData.fileCount !== 1 ? "s" : ""} armazenado
-          {storageData.fileCount !== 1 ? "s" : ""}
-        </div>
+      <p className="m-0 text-[13px] text-de-ink-muted tabular-nums">
+        {storageData.fileCount.toLocaleString()} arquivo
+        {storageData.fileCount !== 1 ? "s" : ""} armazenado
+        {storageData.fileCount !== 1 ? "s" : ""}
+      </p>
 
-        {/* Near Limit Warning */}
-        {isNearLimit && (
-          <Alert className="border-de-warning bg-de-warning-soft">
-            <AlertCircle className="h-4 w-4 text-de-warning" />
-            <AlertDescription className="text-de-warning">
-              Você está próximo do limite de armazenamento incluído. Considere
-              limpar arquivos antigos ou esteja ciente de que cobranças
-              adicionais podem ser aplicadas.
-            </AlertDescription>
-          </Alert>
+      {isNearLimit && (
+        <Callout tone="warning">
+          Você está próximo do limite de armazenamento incluído. Considere limpar arquivos antigos ou esteja ciente de
+          que cobranças adicionais podem ser aplicadas.
+        </Callout>
+      )}
+
+      {isOverLimit && (
+        <Callout tone="danger">
+          Você ultrapassou o limite de armazenamento em <strong>{overageGB.toFixed(2)} GB</strong>.
+          <br />
+          Custo estimado de excedente este período: <strong>R$ {estimatedCost}</strong>
+        </Callout>
+      )}
+
+      <PricingNotes title="Informações de cobrança">
+        <PricingNote>Primeiros {storageIncludedGB} GB: Inclusos no plano</PricingNote>
+        {tiers.length > 0 ? (
+          tiers
+            .filter((tier) => Boolean(tier.value))
+            .map((tier, index) => {
+              const tierStart = index === 0 ? storageIncludedGB : tiers[index - 1].up_to || 0;
+              const tierEnd = tier.up_to;
+              const pricePerGB = (tier.value / 100).toFixed(2);
+
+              return (
+                <PricingNote key={index}>
+                  {tierStart + 1} GB a {tierEnd ? `${tierEnd} GB` : "∞"}: R$ {pricePerGB}/GB
+                </PricingNote>
+              );
+            })
+        ) : (
+          <PricingNote>
+            Acima de {storageIncludedGB} GB: R$ {overagePricePerGB.toFixed(2)}/GB
+          </PricingNote>
         )}
+        <PricingNote className="mt-1">A cobrança é calculada ao final do período de faturamento</PricingNote>
+      </PricingNotes>
 
-        {/* Overage Alert */}
-        {isOverLimit && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>
-              Você ultrapassou o limite de armazenamento em{" "}
-              <span className="font-semibold">{overageGB.toFixed(2)} GB</span>.
-              <br />
-              Custo estimado de excedente este período:{" "}
-              <span className="font-semibold">R$ {estimatedCost}</span>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Pricing Info */}
-        <div className="rounded-lg bg-muted p-3 text-xs space-y-2">
-          <p className="font-medium">Informações de Cobrança:</p>
-          <div className="space-y-1">
-            <p className="text-muted-foreground">
-              • Primeiros {storageIncludedGB} GB: Inclusos no plano
-            </p>
-            {tiers.length > 0 ? (
-              <>
-                {tiers
-                  .filter((tier) => Boolean(tier.value))
-                  .map((tier, index) => {
-                    const tierStart =
-                      index === 0
-                        ? storageIncludedGB
-                        : tiers[index - 1].up_to || 0;
-                    const tierEnd = tier.up_to;
-                    const pricePerGB = (tier.value / 100).toFixed(2);
-
-                    return (
-                      <p key={index} className="text-muted-foreground">
-                        • {tierStart + 1} GB a {tierEnd ? `${tierEnd} GB` : "∞"}
-                        : R$ {pricePerGB}/GB
-                      </p>
-                    );
-                  })}
-              </>
-            ) : (
-              <p className="text-muted-foreground">
-                • Acima de {storageIncludedGB} GB: R${" "}
-                {overagePricePerGB.toFixed(2)}/GB
-              </p>
-            )}
-            <p className="text-muted-foreground mt-2">
-              • A cobrança é calculada ao final do período de faturamento
-            </p>
-          </div>
-        </div>
-
-        {/* Last Sync */}
-        {storageData.lastSyncAt && (
-          <p className="text-xs text-muted-foreground">
-            Última atualização:{" "}
-            {new Date(storageData.lastSyncAt).toLocaleString("pt-BR")}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      {storageData.lastSyncAt && (
+        <p className="m-0 text-xs text-de-ink-subtle">
+          Última atualização: {new Date(storageData.lastSyncAt).toLocaleString("pt-BR")}
+        </p>
+      )}
+    </UsagePanel>
   );
 }

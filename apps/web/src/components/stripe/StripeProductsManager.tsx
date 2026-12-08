@@ -4,18 +4,10 @@ import { useState } from "react";
 import { useAvailableProductsQuery } from "@/hooks/api/stripe/use-available-products.query";
 import { useUpdateSubscriptionProductsMutation } from "@/hooks/api/stripe/use-update-subscription-products.mutation";
 import { useSubscriptionQuery } from "@/hooks/api/organizations/subscriptions/use-subscription.query";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { PanelError } from "@/components/de";
-import { Check, Plus, X, Loader2 } from "lucide-react";
+import { Badge, Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
+import { PricingNote, PricingNotes } from "@/components/subscription/UsagePanel";
+import { cn } from "@/lib/utils";
+import { Loader2, Package, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { usePermissions } from "../../hooks/use-permissions";
 
@@ -99,191 +91,162 @@ export const StripeProductsManager = ({ orgId }: Props) => {
     return freeTier?.up_to || 0;
   };
 
+  const header = (
+    <PanelHeader
+      titleId="available-products-title"
+      title="Produtos disponíveis"
+      description="Adicione ou remova produtos da sua assinatura."
+    />
+  );
+
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-[200px] w-full" />
-        <Skeleton className="h-[200px] w-full" />
-        <Skeleton className="h-[200px] w-full" />
-      </div>
+      <Panel aria-labelledby="available-products-title">
+        {header}
+        <div
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4 p-5"
+          aria-busy="true"
+          aria-label="Carregando produtos"
+        >
+          {[0, 1, 2].map((i) => (
+            <SkeletonLine key={i} className="h-[200px] w-full rounded-de-md" />
+          ))}
+        </div>
+      </Panel>
     );
   }
 
   if (loadFailed) {
     return (
-      <Card>
+      <Panel aria-labelledby="available-products-title">
+        {header}
         <PanelError
           title="Não foi possível carregar os produtos"
           onRetry={retryLoad}
           retrying={productsQuery.isRefetching || subscriptionQuery.isRefetching}
         />
-      </Card>
+      </Panel>
     );
   }
 
   if (!products || products.length === 0) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Produtos Disponíveis</CardTitle>
-          <CardDescription>
-            Nenhum produto disponível no momento
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <Panel aria-labelledby="available-products-title">
+        {header}
+        <PanelEmpty icon={<Package strokeWidth={1.75} />} title="Nenhum produto disponível no momento" />
+      </Panel>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="text-2xl font-bold">Produtos Disponíveis</h2>
-        <p className="text-muted-foreground">
-          Adicione ou remova produtos da sua assinatura
-        </p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <Panel aria-labelledby="available-products-title">
+      {header}
+      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4 p-5">
         {products.map((product) => {
           const isActive = activeProductIds.has(product.id);
           const isLoading = loadingProductId === product.id;
+          const hasTiers = Boolean(product.storageMeteredPrice?.tiers && product.storageMeteredPrice.tiers.length > 0);
 
           return (
-            <Card
+            <li
               key={product.id}
-              padding="none"
-              className="relative gap-4 py-6"
+              aria-label={product.name}
+              className={cn(
+                "flex flex-col gap-3 rounded-de-md border p-4",
+                isActive ? "border-de-brand" : "border-de-border"
+              )}
             >
-              <CardHeader>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <CardTitle className="text-xl leading-tight">{product.name}</CardTitle>
-                    {product.stripePrice && (
-                      <div className="mt-2">
-                        {product.storageMeteredPrice?.tiers &&
-                          product.storageMeteredPrice.tiers.length > 0 && (
-                            <span className="text-xs text-muted-foreground block mb-1">
-                              Preço Base:
-                            </span>
-                          )}
-                        <span className="text-2xl font-bold">
-                          {formatPrice(
-                            product.price,
-                            product.stripePrice.currency
-                          )}
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="m-0 font-de-display text-base leading-6 font-semibold text-de-ink">{product.name}</h3>
+                  {product.stripePrice && (
+                    <div className="mt-1.5">
+                      {hasTiers && <span className="mb-0.5 block text-xs text-de-ink-muted">Preço base:</span>}
+                      <span className="font-de-display text-xl leading-7 font-semibold text-de-ink tabular-nums">
+                        {formatPrice(product.price, product.stripePrice.currency)}
+                      </span>
+                      {product.stripePrice.recurring && (
+                        <span className="text-[13px] text-de-ink-muted">
+                          /{product.stripePrice.recurring.interval === "month" ? "mês" : "ano"}
                         </span>
-                        {product.stripePrice.recurring && (
-                          <span className="text-muted-foreground">
-                            /
-                            {product.stripePrice.recurring.interval === "month"
-                              ? "mês"
-                              : "ano"}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  {isActive && (
-                    <Badge variant="default" className="shrink-0">
-                      <Check className="mr-1 h-3 w-3" />
-                      Ativo
-                    </Badge>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col">
-                <p className="text-sm text-muted-foreground mb-4">
-                  {product.description}
-                </p>
-                {/* Tiered Pricing Info */}
-                {product.storageMeteredPrice?.tiers &&
-                  product.storageMeteredPrice.tiers.length > 0 && (
-                    <div className="rounded-lg bg-muted p-3 text-xs space-y-2 mb-4">
-                      <p className="font-medium">Preço Variável por Uso:</p>
-                      <div className="space-y-1">
-                        {(() => {
-                          const tiers = product.storageMeteredPrice.tiers;
-                          const baseIncluded = getBaseIncluded(tiers);
-                          const unit = getUnitName(product.slug);
-
-                          return (
-                            <>
-                              {baseIncluded > 0 && (
-                                <p className="text-muted-foreground">
-                                  • Primeiros {baseIncluded} {unit}: Inclusos no
-                                  plano
-                                </p>
-                              )}
-                              {tiers
-                                .filter((tier) => tier.value > 0)
-                                .map((tier, index) => {
-                                  const tierStart =
-                                    index === 0 && baseIncluded === 0
-                                      ? 0
-                                      : (index > 0
-                                          ? tiers[index - 1].up_to
-                                          : baseIncluded) || 0;
-                                  const tierEnd = tier.up_to;
-                                  const pricePerUnit = (
-                                    tier.value / 100
-                                  ).toFixed(2);
-
-                                  return (
-                                    <p
-                                      key={index}
-                                      className="text-muted-foreground"
-                                    >
-                                      • {tierStart + 1} a{" "}
-                                      {tierEnd ? `${tierEnd}` : "∞"} {unit}: R${" "}
-                                      {pricePerUnit}/
-                                      {unit === "páginas"
-                                        ? "página"
-                                        : unit === "GB"
-                                          ? "GB"
-                                          : "unidade"}
-                                    </p>
-                                  );
-                                })}
-                            </>
-                          );
-                        })()}
-                      </div>
+                      )}
                     </div>
                   )}
-                <Button
-                  onClick={() => handleToggleProduct(product.id, isActive)}
-                  disabled={
-                    isLoading ||
-                    product.slug === "gestao-de-documentos" ||
-                    !hasBillingManage
-                  }
-                  variant={isActive ? "outline" : "default"}
-                  className="mt-auto w-full"
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Processando...
-                    </>
-                  ) : product.slug === "gestao-de-documentos" ? (
-                    <>Não pode ser removido</>
-                  ) : isActive ? (
-                    <>
-                      <X className="mr-2 h-4 w-4" />
-                      Remover
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Adicionar
-                    </>
-                  )}
-                </Button>
-              </CardContent>
-            </Card>
+                </div>
+                {isActive && <Badge tone="success">Ativo</Badge>}
+              </div>
+
+              {product.description && (
+                <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted">{product.description}</p>
+              )}
+
+              {/* Tiered Pricing Info */}
+              {hasTiers && product.storageMeteredPrice && (
+                <PricingNotes title="Preço variável por uso">
+                  {(() => {
+                    const tiers = product.storageMeteredPrice.tiers;
+                    const baseIncluded = getBaseIncluded(tiers);
+                    const unit = getUnitName(product.slug);
+
+                    return (
+                      <>
+                        {baseIncluded > 0 && (
+                          <PricingNote>
+                            Primeiros {baseIncluded} {unit}: Inclusos no plano
+                          </PricingNote>
+                        )}
+                        {tiers
+                          .filter((tier) => tier.value > 0)
+                          .map((tier, index) => {
+                            const tierStart =
+                              index === 0 && baseIncluded === 0
+                                ? 0
+                                : (index > 0 ? tiers[index - 1].up_to : baseIncluded) || 0;
+                            const tierEnd = tier.up_to;
+                            const pricePerUnit = (tier.value / 100).toFixed(2);
+
+                            return (
+                              <PricingNote key={index}>
+                                {tierStart + 1} a {tierEnd ? `${tierEnd}` : "∞"} {unit}: R$ {pricePerUnit}/
+                                {unit === "páginas" ? "página" : unit === "GB" ? "GB" : "unidade"}
+                              </PricingNote>
+                            );
+                          })}
+                      </>
+                    );
+                  })()}
+                </PricingNotes>
+              )}
+
+              <Button
+                onClick={() => handleToggleProduct(product.id, isActive)}
+                disabled={isLoading || product.slug === "gestao-de-documentos" || !hasBillingManage}
+                variant={isActive ? "secondary" : "primary"}
+                className="mt-auto w-full"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                    Processando…
+                  </>
+                ) : product.slug === "gestao-de-documentos" ? (
+                  <>Não pode ser removido</>
+                ) : isActive ? (
+                  <>
+                    <X strokeWidth={1.75} aria-hidden="true" />
+                    Remover
+                  </>
+                ) : (
+                  <>
+                    <Plus strokeWidth={1.75} aria-hidden="true" />
+                    Adicionar
+                  </>
+                )}
+              </Button>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </Panel>
   );
 };
