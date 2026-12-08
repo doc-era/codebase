@@ -2,11 +2,11 @@
 
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Trash2 } from "lucide-react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Trash2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
+import { Button, Panel, SkeletonLine } from "@/components/de";
+import { ActiveBadge, PageHeader } from "@/components/customers/ui";
+import { sectionTabClass, sectionTabsListClass } from "@/components/admin/detail-ui";
 import { useAdminPermissions } from "@/contexts/AdminPermissionsContext";
 import { usePermissionSetQuery } from "@/hooks/api/admin/permissions/use-permission-set.query";
 import { usePermissionsListQuery } from "@/hooks/api/admin/permissions/use-permissions-list.query";
@@ -97,11 +97,13 @@ export default function PermissionSetConfigPage({
 
   if (!permissionsLoading && failedQueries.length > 0) {
     return (
-      <PanelError
-        title="Não foi possível carregar o conjunto de permissões"
-        onRetry={() => failedQueries.forEach((q) => q.refetch())}
-        retrying={failedQueries.some((q) => q.isRefetching)}
-      />
+      <Panel>
+        <PanelError
+          title="Não foi possível carregar o conjunto de permissões"
+          onRetry={() => failedQueries.forEach((q) => q.refetch())}
+          retrying={failedQueries.some((q) => q.isRefetching)}
+        />
+      </Panel>
     );
   }
 
@@ -112,8 +114,9 @@ export default function PermissionSetConfigPage({
     isLoadingAdmins
   ) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando">
+        <SkeletonLine className="h-16 w-full" />
+        <SkeletonLine className="h-64 w-full" />
       </div>
     );
   }
@@ -128,53 +131,39 @@ export default function PermissionSetConfigPage({
   const originalAdminIds = permissionSet.admins.map((a) => a.id);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/admin/dashboard/permission-sets">
-            <Button aria-label="Voltar" variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-3xl font-bold tracking-tight">
-                {permissionSet.name}
-              </h1>
-              <Badge variant={permissionSet.isActive ? "default" : "secondary"}>
-                {permissionSet.isActive ? "Ativo" : "Inativo"}
-              </Badge>
-            </div>
-            <p className="text-muted-foreground mt-2">
-              {permissionSet.description}
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="destructive"
-          size="sm"
-          onClick={() => setDeleteDialogOpen(true)}
-        >
-          <Trash2 className="mr-2 h-4 w-4" />
-          Excluir
-        </Button>
-      </div>
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <PageHeader
+        title={permissionSet.name}
+        crumbs={[
+          { label: "Conjuntos de Permissões", href: "/admin/dashboard/permission-sets" },
+          { label: permissionSet.name },
+        ]}
+        badge={<ActiveBadge active={permissionSet.isActive} />}
+        description={permissionSet.description}
+        actions={
+          <Button variant="danger" size="sm" onClick={() => setDeleteDialogOpen(true)}>
+            <Trash2 strokeWidth={1.75} aria-hidden="true" />
+            Excluir
+          </Button>
+        }
+      />
 
       {/* Content */}
-      <Tabs defaultValue="info" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="info">Informações</TabsTrigger>
-          <TabsTrigger value="permissions">
+      <Tabs defaultValue="info" className="gap-5">
+        <TabsList className={sectionTabsListClass}>
+          <TabsTrigger value="info" className={sectionTabClass}>
+            Informações
+          </TabsTrigger>
+          <TabsTrigger value="permissions" className={sectionTabClass}>
             Permissões ({selectedPermissionIds.length})
           </TabsTrigger>
-          <TabsTrigger value="admins">
+          <TabsTrigger value="admins" className={sectionTabClass}>
             Administradores ({selectedAdminIds.length})
           </TabsTrigger>
         </TabsList>
 
         {/* Basic Info Tab */}
-        <TabsContent value="info" className="space-y-4">
+        <TabsContent value="info">
           <PermissionSetInfoTab
             permissionSet={permissionSet}
             onUpdate={handleUpdateBasicInfo}
@@ -183,7 +172,7 @@ export default function PermissionSetConfigPage({
         </TabsContent>
 
         {/* Permissions Tab */}
-        <TabsContent value="permissions" className="space-y-4">
+        <TabsContent value="permissions">
           <PermissionSetPermissionsTab
             availablePermissions={availablePermissions}
             selectedPermissionIds={selectedPermissionIds}
@@ -195,7 +184,7 @@ export default function PermissionSetConfigPage({
         </TabsContent>
 
         {/* Admins Tab */}
-        <TabsContent value="admins" className="space-y-4">
+        <TabsContent value="admins">
           <PermissionSetAdminsTab
             availableAdmins={availableAdmins || []}
             selectedAdminIds={selectedAdminIds}

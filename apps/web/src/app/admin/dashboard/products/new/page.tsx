@@ -1,12 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useCreateProductMutation } from "@/hooks/api/admin/products/use-create-product.mutation";
 import { ProductForm } from "@/components/admin/products/ProductForm";
+import { Panel, PanelHeader } from "@/components/de";
+import { PageHeader } from "@/components/customers/ui";
 
 export default function NewProductPage() {
   const router = useRouter();
@@ -28,33 +26,17 @@ export default function NewProductPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/admin/dashboard/products">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold">Novo Produto</h1>
-          <p className="text-muted-foreground">
-            Crie um novo produto no sistema
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <PageHeader
+        title="Novo Produto"
+        description="Crie um novo produto no sistema"
+        crumbs={[{ label: "Produtos", href: "/admin/dashboard/products" }, { label: "Novo Produto" }]}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Informações do Produto</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ProductForm
-            onSubmit={handleSubmit}
-            onCancel={handleCancel}
-            isSubmitting={createMutation.isPending}
-          />
-        </CardContent>
-      </Card>
+      <Panel aria-label="Informações do Produto">
+        <PanelHeader title="Informações do Produto" />
+        <ProductForm onSubmit={handleSubmit} onCancel={handleCancel} isSubmitting={createMutation.isPending} />
+      </Panel>
     </div>
   );
 }

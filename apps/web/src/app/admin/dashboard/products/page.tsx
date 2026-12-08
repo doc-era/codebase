@@ -2,17 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button, buttonClass, Panel, PanelError, SkeletonLine } from "@/components/de";
+import { NativeSelect, PageHeader, SearchField } from "@/components/customers/ui";
+import { Pager } from "@/components/signatures/SignaturesShell";
 import { Plus, Search } from "lucide-react";
 import { useListProductsQuery } from "@/hooks/api/admin/products/use-list-products.query";
 import { useDeleteProductMutation } from "@/hooks/api/admin/products/use-delete-product.mutation";
@@ -20,15 +12,6 @@ import { ProductsTable } from "@/components/admin/products/ProductsTable";
 import { DeleteProductDialog } from "@/components/admin/products/DeleteProductDialog";
 import { StripeSyncCard } from "@/components/admin/stripe/StripeSyncCard";
 import { Product } from "@/types/product";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import { PanelError } from "@/components/de";
 
 export default function ProductsPage() {
   const [page, setPage] = useState(1);
@@ -62,127 +45,73 @@ export default function ProductsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Produtos</h1>
-          <p className="text-muted-foreground">
-            Gerencie os produtos disponíveis no sistema
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/dashboard/products/new">
-            <Plus className="mr-2 h-4 w-4" />
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <PageHeader
+        title="Produtos"
+        description="Gerencie os produtos disponíveis no sistema"
+        actions={
+          <Link href="/admin/dashboard/products/new" className={buttonClass({ variant: "primary" })}>
+            <Plus strokeWidth={1.75} aria-hidden="true" />
             Novo Produto
           </Link>
-        </Button>
-      </div>
+        }
+      />
 
-      {/* Stripe Sync Card */}
+      {/* Stripe Sync */}
       <StripeSyncCard />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filtros</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1 flex gap-2">
-              <Input
-                placeholder="Buscar por nome, descrição ou slug..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    handleSearch();
-                  }
-                }}
-              />
-              <Button onClick={handleSearch}>
-                <Search className="h-4 w-4" />
-              </Button>
-            </div>
-            <Select value={isAvailable} onValueChange={setIsAvailable}>
-              <SelectTrigger className="w-full sm:w-[200px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos</SelectItem>
-                <SelectItem value="true">Disponíveis</SelectItem>
-                <SelectItem value="false">Indisponíveis</SelectItem>
-              </SelectContent>
-            </Select>
+      <Panel aria-label="Lista de produtos">
+        <div className="flex flex-wrap items-center gap-2 border-b border-de-border px-4 py-3">
+          <form
+            role="search"
+            className="flex min-w-[200px] flex-[1_1_240px] items-center gap-2 sm:max-w-[420px]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSearch();
+            }}
+          >
+            <SearchField
+              value={searchInput}
+              onChange={setSearchInput}
+              label="Buscar produtos"
+              placeholder="Buscar por nome, descrição ou slug..."
+            />
+            <Button type="submit" size="sm" aria-label="Buscar">
+              <Search aria-hidden="true" />
+            </Button>
+          </form>
+          <NativeSelect
+            aria-label="Filtrar por disponibilidade"
+            value={isAvailable}
+            onChange={(e) => setIsAvailable(e.target.value)}
+          >
+            <option value="all">Todos</option>
+            <option value="true">Disponíveis</option>
+            <option value="false">Indisponíveis</option>
+          </NativeSelect>
+        </div>
+
+        {isLoading ? (
+          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando produtos">
+            {[0, 1, 2].map((i) => (
+              <SkeletonLine key={i} className="h-10 w-full" />
+            ))}
           </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="pt-6">
-          {isLoading ? (
-            <div className="space-y-4">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-            </div>
-          ) : isError && !data ? (
-            <PanelError title="Não foi possível carregar os produtos" onRetry={refetch} retrying={isRefetching} />
-          ) : (
-            <>
-              <ProductsTable
-                products={data?.products || []}
-                onDelete={setProductToDelete}
+        ) : isError && !data ? (
+          <PanelError title="Não foi possível carregar os produtos" onRetry={refetch} retrying={isRefetching} />
+        ) : (
+          <>
+            <ProductsTable products={data?.products || []} onDelete={setProductToDelete} />
+            {data && (
+              <Pager
+                page={page}
+                totalPages={data.pagination.totalPages}
+                onPage={(p) => setPage(Math.min(data.pagination.totalPages, Math.max(1, p)))}
               />
-
-              {data && data.pagination.totalPages > 1 && (
-                <div className="mt-6">
-                  <Pagination>
-                    <PaginationContent>
-                      <PaginationItem>
-                        <PaginationPrevious
-                          onClick={() => setPage((p) => Math.max(1, p - 1))}
-                          className={
-                            page === 1
-                              ? "pointer-events-none opacity-50"
-                              : "cursor-pointer"
-                          }
-                        />
-                      </PaginationItem>
-                      {Array.from(
-                        { length: data.pagination.totalPages },
-                        (_, i) => i + 1,
-                      ).map((pageNum) => (
-                        <PaginationItem key={pageNum}>
-                          <PaginationLink
-                            onClick={() => setPage(pageNum)}
-                            isActive={page === pageNum}
-                            className="cursor-pointer"
-                          >
-                            {pageNum}
-                          </PaginationLink>
-                        </PaginationItem>
-                      ))}
-                      <PaginationItem>
-                        <PaginationNext
-                          onClick={() =>
-                            setPage((p) =>
-                              Math.min(data.pagination.totalPages, p + 1),
-                            )
-                          }
-                          className={
-                            page === data.pagination.totalPages
-                              ? "pointer-events-none opacity-50"
-                              : "cursor-pointer"
-                          }
-                        />
-                      </PaginationItem>
-                    </PaginationContent>
-                  </Pagination>
-                </div>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+            )}
+          </>
+        )}
+      </Panel>
 
       <DeleteProductDialog
         product={productToDelete}

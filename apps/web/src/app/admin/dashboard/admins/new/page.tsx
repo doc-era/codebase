@@ -5,15 +5,11 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Button, buttonClass, Panel, PanelHeader, SkeletonLine } from "@/components/de";
+import { iconButtonClass, inputClass, PageHeader } from "@/components/customers/ui";
+import { cn } from "@/lib/utils";
 import {
   Form,
   FormControl,
@@ -24,7 +20,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAdminPermissions } from "@/contexts/AdminPermissionsContext";
 import { useCreateAdminMutation } from "@/hooks/api/admin/admins/create-admin.mutation";
@@ -97,8 +92,9 @@ export default function NewAdminPage() {
 
   if (permissionsLoading || isLoadingPermissionSets) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando">
+        <SkeletonLine className="h-16 w-full" />
+        <SkeletonLine className="h-64 w-full" />
       </div>
     );
   }
@@ -110,36 +106,20 @@ export default function NewAdminPage() {
   const permissionSets = permissionSetsData || [];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Link href="/admin/dashboard/admins">
-          <Button aria-label="Voltar" variant="ghost" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Novo Administrador
-          </h1>
-          <p className="text-muted-foreground mt-2">
-            Crie um novo administrador do sistema
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <PageHeader
+        title="Novo Administrador"
+        description="Crie um novo administrador do sistema"
+        crumbs={[{ label: "Administradores", href: "/admin/dashboard/admins" }, { label: "Novo" }]}
+      />
 
       {/* Form */}
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Informações Básicas</CardTitle>
-              <CardDescription>
-                Preencha as informações do novo administrador
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5">
+          <Panel aria-label="Informações básicas">
+            <PanelHeader title="Informações Básicas" description="Preencha as informações do novo administrador" />
+            <div className="flex flex-col gap-6 p-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="firstName"
@@ -147,7 +127,7 @@ export default function NewAdminPage() {
                     <FormItem>
                       <FormLabel>Nome</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: João" {...field} />
+                        <Input className={inputClass} placeholder="Ex: João" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -161,7 +141,7 @@ export default function NewAdminPage() {
                     <FormItem>
                       <FormLabel>Sobrenome</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: Silva" {...field} />
+                        <Input className={inputClass} placeholder="Ex: Silva" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -176,15 +156,9 @@ export default function NewAdminPage() {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="admin@example.com"
-                        {...field}
-                      />
+                      <Input className={inputClass} type="email" placeholder="admin@example.com" {...field} />
                     </FormControl>
-                    <FormDescription>
-                      Email único usado para login
-                    </FormDescription>
+                    <FormDescription>Email único usado para login</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -199,23 +173,19 @@ export default function NewAdminPage() {
                     <FormControl>
                       <div className="relative">
                         <Input
+                          className={cn(inputClass, "pr-10")}
                           type={showPassword ? "text" : "password"}
                           placeholder="Senha segura"
                           {...field}
                         />
-                        <Button
+                        <button
                           type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                          aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                          className={cn(iconButtonClass, "absolute top-0.5 right-0.5")}
                           onClick={() => setShowPassword(!showPassword)}
                         >
-                          {showPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </Button>
+                          {showPassword ? <EyeOff /> : <Eye />}
+                        </button>
                       </div>
                     </FormControl>
                     <FormDescription>Mínimo de 8 caracteres</FormDescription>
@@ -228,33 +198,26 @@ export default function NewAdminPage() {
                 control={form.control}
                 name="isActive"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
-                      <FormLabel className="text-base">Ativo</FormLabel>
-                      <FormDescription>
-                        O administrador poderá fazer login quando ativo
-                      </FormDescription>
+                  <FormItem className="flex flex-row items-center justify-between gap-4 rounded-de-md border border-de-border p-4">
+                    <div className="flex flex-col gap-0.5">
+                      <FormLabel>Ativo</FormLabel>
+                      <FormDescription>O administrador poderá fazer login quando ativo</FormDescription>
                     </div>
                     <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
+                      <Switch checked={field.value} onCheckedChange={field.onChange} />
                     </FormControl>
                   </FormItem>
                 )}
               />
-            </CardContent>
-          </Card>
+            </div>
+          </Panel>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Conjuntos de Permissões</CardTitle>
-              <CardDescription>
-                Atribua conjuntos de permissões ao administrador (opcional)
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+          <Panel aria-label="Conjuntos de permissões">
+            <PanelHeader
+              title="Conjuntos de Permissões"
+              description="Atribua conjuntos de permissões ao administrador (opcional)"
+            />
+            <div className="p-6">
               {permissionSetsFailed ? (
                 <InlineError onRetry={retryPermissionSets} retrying={isRetryingPermissionSets}>
                   Não foi possível carregar os conjuntos de permissões.
@@ -266,20 +229,20 @@ export default function NewAdminPage() {
                   onChange={setSelectedPermissionSetIds}
                 />
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </Panel>
 
-          <div className="flex gap-4 justify-end">
-            <Link href="/admin/dashboard/admins">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={createMutation.isPending}
-              >
-                Cancelar
-              </Button>
+          <div className="flex justify-end gap-2">
+            <Link
+              href="/admin/dashboard/admins"
+              aria-disabled={createMutation.isPending}
+              className={buttonClass({
+                className: createMutation.isPending ? "pointer-events-none opacity-45" : undefined,
+              })}
+            >
+              Cancelar
             </Link>
-            <Button type="submit" disabled={createMutation.isPending}>
+            <Button variant="primary" type="submit" disabled={createMutation.isPending}>
               {createMutation.isPending ? "Criando..." : "Criar Administrador"}
             </Button>
           </div>

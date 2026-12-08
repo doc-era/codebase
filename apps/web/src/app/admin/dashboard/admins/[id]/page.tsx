@@ -5,20 +5,13 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { ArrowLeft, Edit2, Trash2, Key, Save } from "lucide-react";
-import Link from "next/link";
+import { Edit2, Trash2, Key, Save } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Button, Panel, PanelHeader, SkeletonLine } from "@/components/de";
+import { ActiveBadge, inputClass, PageHeader } from "@/components/customers/ui";
+import { DetailRow, sectionTabClass, sectionTabsListClass } from "@/components/admin/detail-ui";
 import {
   Form,
   FormControl,
@@ -30,7 +23,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
 import { useAdminPermissions } from "@/contexts/AdminPermissionsContext";
 import { useAdminQuery } from "@/hooks/api/admin/admins/use-admin.query";
 import { useUpdateAdminMutation } from "@/hooks/api/admin/admins/update-admin.mutation";
@@ -142,14 +134,16 @@ export default function AdminDetailPage({
 
   if (!permissionsLoading && loadFailed) {
     return (
-      <PanelError
-        title="Não foi possível carregar o administrador"
-        onRetry={() => {
-          if (adminQuery.isError) adminQuery.refetch();
-          if (permissionSetsQuery.isError) permissionSetsQuery.refetch();
-        }}
-        retrying={adminQuery.isRefetching || permissionSetsQuery.isRefetching}
-      />
+      <Panel>
+        <PanelError
+          title="Não foi possível carregar o administrador"
+          onRetry={() => {
+            if (adminQuery.isError) adminQuery.refetch();
+            if (permissionSetsQuery.isError) permissionSetsQuery.refetch();
+          }}
+          retrying={adminQuery.isRefetching || permissionSetsQuery.isRefetching}
+        />
+      </Panel>
     );
   }
 
@@ -160,8 +154,9 @@ export default function AdminDetailPage({
     !admin
   ) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando">
+        <SkeletonLine className="h-16 w-full" />
+        <SkeletonLine className="h-64 w-full" />
       </div>
     );
   }
@@ -179,118 +174,69 @@ export default function AdminDetailPage({
     JSON.stringify([...selectedPermissionSetIds].sort()) !==
     JSON.stringify([...originalPermissionSetIds].sort());
 
+  const lastLogin = admin.lastLoginAt
+    ? format(new Date(admin.lastLoginAt), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })
+    : null;
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/admin/dashboard/admins">
-            <Button aria-label="Voltar" variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <PageHeader
+        title={`${admin.firstName} ${admin.lastName}`}
+        crumbs={[{ label: "Administradores", href: "/admin/dashboard/admins" }, { label: `${admin.firstName} ${admin.lastName}` }]}
+        badge={<ActiveBadge active={admin.isActive} />}
+        description={admin.email}
+        actions={
+          canDeleteAdmins && (
+            <Button variant="danger" size="sm" onClick={() => setDeleteDialogOpen(true)}>
+              <Trash2 strokeWidth={1.75} aria-hidden="true" />
+              Excluir
             </Button>
-          </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-3xl font-bold tracking-tight">
-                {admin.firstName} {admin.lastName}
-              </h1>
-              <Badge variant={admin.isActive ? "default" : "secondary"}>
-                {admin.isActive ? "Ativo" : "Inativo"}
-              </Badge>
-            </div>
-            <p className="text-muted-foreground mt-2">{admin.email}</p>
-          </div>
-        </div>
-        {canDeleteAdmins && (
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => setDeleteDialogOpen(true)}
-          >
-            <Trash2 className="mr-2 h-4 w-4" />
-            Excluir
-          </Button>
-        )}
-      </div>
+          )
+        }
+      />
 
       {/* Content */}
-      <Tabs defaultValue="info" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="info">Informações</TabsTrigger>
-          <TabsTrigger value="permission-sets">
+      <Tabs defaultValue="info" className="gap-5">
+        <TabsList className={sectionTabsListClass}>
+          <TabsTrigger value="info" className={sectionTabClass}>
+            Informações
+          </TabsTrigger>
+          <TabsTrigger value="permission-sets" className={sectionTabClass}>
             Conjuntos de Permissões ({selectedPermissionSetIds.length})
           </TabsTrigger>
-          <TabsTrigger value="security">Segurança</TabsTrigger>
+          <TabsTrigger value="security" className={sectionTabClass}>
+            Segurança
+          </TabsTrigger>
         </TabsList>
 
         {/* Basic Info Tab */}
-        <TabsContent value="info" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Informações Básicas</CardTitle>
-                  <CardDescription>
-                    Edite o nome, email e status do administrador
-                  </CardDescription>
-                </div>
-                {!isEditingBasicInfo && canEditAdmins && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIsEditingBasicInfo(true)}
-                  >
-                    <Edit2 className="mr-2 h-4 w-4" />
+        <TabsContent value="info">
+          <Panel aria-label="Informações básicas">
+            <PanelHeader
+              title="Informações Básicas"
+              description="Edite o nome, email e status do administrador"
+              actions={
+                !isEditingBasicInfo &&
+                canEditAdmins && (
+                  <Button size="sm" onClick={() => setIsEditingBasicInfo(true)}>
+                    <Edit2 strokeWidth={1.75} aria-hidden="true" />
                     Editar
                   </Button>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent>
-              {isEditingBasicInfo ? (
-                <Form {...form}>
-                  <form
-                    onSubmit={form.handleSubmit(handleUpdateBasicInfo)}
-                    className="space-y-6"
-                  >
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <FormField
-                        control={form.control}
-                        name="firstName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Nome</FormLabel>
-                            <FormControl>
-                              <Input {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="lastName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Sobrenome</FormLabel>
-                            <FormControl>
-                              <Input {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
+                )
+              }
+            />
+            {isEditingBasicInfo ? (
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(handleUpdateBasicInfo)} className="flex flex-col gap-6 p-6">
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <FormField
                       control={form.control}
-                      name="email"
+                      name="firstName"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Email</FormLabel>
+                          <FormLabel>Nome</FormLabel>
                           <FormControl>
-                            <Input type="email" {...field} />
+                            <Input className={inputClass} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -299,112 +245,92 @@ export default function AdminDetailPage({
 
                     <FormField
                       control={form.control}
-                      name="isActive"
+                      name="lastName"
                       render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                          <div className="space-y-0.5">
-                            <FormLabel className="text-base">Ativo</FormLabel>
-                            <FormDescription>
-                              Desative para impedir login
-                            </FormDescription>
-                          </div>
+                        <FormItem>
+                          <FormLabel>Sobrenome</FormLabel>
                           <FormControl>
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
+                            <Input className={inputClass} {...field} />
                           </FormControl>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
+                  </div>
 
-                    <div className="flex gap-4 justify-end">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          form.reset();
-                          setIsEditingBasicInfo(false);
-                        }}
-                        disabled={updateBasicMutation.isPending}
-                      >
-                        Cancelar
-                      </Button>
-                      <Button
-                        type="submit"
-                        disabled={updateBasicMutation.isPending}
-                      >
-                        {updateBasicMutation.isPending
-                          ? "Salvando..."
-                          : "Salvar Alterações"}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              ) : (
-                <div className="space-y-4">
-                  <div>
-                    <div className="text-sm font-medium mb-1">
-                      Nome Completo
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {admin.firstName} {admin.lastName}
-                    </div>
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input className={inputClass} type="email" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="isActive"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between gap-4 rounded-de-md border border-de-border p-4">
+                        <div className="flex flex-col gap-0.5">
+                          <FormLabel>Ativo</FormLabel>
+                          <FormDescription>Desative para impedir login</FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        form.reset();
+                        setIsEditingBasicInfo(false);
+                      }}
+                      disabled={updateBasicMutation.isPending}
+                    >
+                      Cancelar
+                    </Button>
+                    <Button variant="primary" type="submit" disabled={updateBasicMutation.isPending}>
+                      {updateBasicMutation.isPending ? "Salvando..." : "Salvar Alterações"}
+                    </Button>
                   </div>
-                  <Separator />
-                  <div>
-                    <div className="text-sm font-medium mb-1">Email</div>
-                    <div className="text-sm text-muted-foreground">
-                      {admin.email}
-                    </div>
-                  </div>
-                  <Separator />
-                  <div>
-                    <div className="text-sm font-medium mb-1">Status</div>
-                    <Badge variant={admin.isActive ? "default" : "secondary"}>
-                      {admin.isActive ? "Ativo" : "Inativo"}
-                    </Badge>
-                  </div>
-                  <Separator />
-                  <div>
-                    <div className="text-sm font-medium mb-1">Último Login</div>
-                    <div className="text-sm text-muted-foreground">
-                      {admin.lastLoginAt
-                        ? format(
-                            new Date(admin.lastLoginAt),
-                            "dd/MM/yyyy 'às' HH:mm",
-                            { locale: ptBR }
-                          )
-                        : "Nunca"}
-                    </div>
-                  </div>
-                  <Separator />
-                  <div>
-                    <div className="text-sm font-medium mb-1">Criado em</div>
-                    <div className="text-sm text-muted-foreground">
-                      {format(
-                        new Date(admin.createdAt),
-                        "dd/MM/yyyy 'às' HH:mm",
-                        { locale: ptBR }
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                </form>
+              </Form>
+            ) : (
+              <dl className="m-0">
+                <DetailRow label="Nome Completo">
+                  {admin.firstName} {admin.lastName}
+                </DetailRow>
+                <DetailRow label="Email">{admin.email}</DetailRow>
+                <DetailRow label="Status">
+                  <ActiveBadge active={admin.isActive} />
+                </DetailRow>
+                <DetailRow label="Último Login">{lastLogin ?? "Nunca"}</DetailRow>
+                <DetailRow label="Criado em">
+                  {format(new Date(admin.createdAt), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                </DetailRow>
+              </dl>
+            )}
+          </Panel>
         </TabsContent>
 
         {/* Permission Sets Tab */}
-        <TabsContent value="permission-sets" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Conjuntos de Permissões Atribuídos</CardTitle>
-              <CardDescription>
-                Gerencie os conjuntos de permissões deste administrador
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <TabsContent value="permission-sets">
+          <Panel aria-label="Conjuntos de permissões atribuídos">
+            <PanelHeader
+              title="Conjuntos de Permissões Atribuídos"
+              description="Gerencie os conjuntos de permissões deste administrador"
+            />
+            <div className="flex flex-col gap-4 p-6">
               <PermissionSetSelector
                 permissionSets={permissionSets}
                 selectedSetIds={selectedPermissionSetIds}
@@ -412,95 +338,59 @@ export default function AdminDetailPage({
               />
 
               {hasUnsavedPermissionSets && canEditAdmins && (
-                <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-                  <div className="text-sm">
-                    Você tem alterações não salvas nos conjuntos de permissões
-                  </div>
-                  <Button
-                    onClick={handleSavePermissionSets}
-                    disabled={updateBasicMutation.isPending}
-                  >
-                    <Save className="mr-2 h-4 w-4" />
-                    {updateBasicMutation.isPending
-                      ? "Salvando..."
-                      : "Salvar Conjuntos"}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-de-md bg-de-surface-sunken p-4">
+                  <p className="m-0">Você tem alterações não salvas nos conjuntos de permissões</p>
+                  <Button variant="primary" onClick={handleSavePermissionSets} disabled={updateBasicMutation.isPending}>
+                    <Save strokeWidth={1.75} aria-hidden="true" />
+                    {updateBasicMutation.isPending ? "Salvando..." : "Salvar Conjuntos"}
                   </Button>
                 </div>
               )}
 
               {/* Display current permission sets */}
               {selectedPermissionSetIds.length > 0 && (
-                <div className="space-y-4 mt-6">
-                  <h3 className="text-sm font-medium">
+                <div className="mt-2 flex flex-col gap-3">
+                  <h3 className="m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
                     Detalhes dos Conjuntos
                   </h3>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
                     {admin.permissionSets
                       .filter((ps) => selectedPermissionSetIds.includes(ps.id))
                       .map((ps) => (
-                        <Card key={ps.id}>
-                          <CardHeader>
-                            <CardTitle className="text-base">
-                              {ps.name}
-                            </CardTitle>
-                            <CardDescription>{ps.description}</CardDescription>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="text-sm text-muted-foreground">
-                              {ps.permissions.length} permissões
-                            </div>
-                          </CardContent>
-                        </Card>
+                        <li key={ps.id} className="flex flex-col gap-1 rounded-de-md border border-de-border p-4">
+                          <span className="font-medium">{ps.name}</span>
+                          {ps.description && (
+                            <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted">{ps.description}</p>
+                          )}
+                          <p className="m-0 text-xs leading-4 text-de-ink-subtle">{ps.permissions.length} permissões</p>
+                        </li>
                       ))}
-                  </div>
+                  </ul>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </Panel>
         </TabsContent>
 
         {/* Security Tab */}
-        <TabsContent value="security" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Segurança</CardTitle>
-              <CardDescription>
-                Gerencie a senha e configurações de segurança
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <div className="text-sm font-medium mb-1">Senha</div>
-                <div className="text-sm text-muted-foreground mb-4">
-                  Altere a senha do administrador
+        <TabsContent value="security">
+          <Panel aria-label="Segurança">
+            <PanelHeader title="Segurança" description="Gerencie a senha e configurações de segurança" />
+            <dl className="m-0">
+              <DetailRow label="Senha">
+                <div className="flex flex-col items-start gap-3">
+                  <span className="text-de-ink-muted">Altere a senha do administrador</span>
+                  {canEditAdmins && (
+                    <Button size="sm" onClick={() => setChangePasswordDialogOpen(true)}>
+                      <Key strokeWidth={1.75} aria-hidden="true" />
+                      Alterar Senha
+                    </Button>
+                  )}
                 </div>
-                {canEditAdmins && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setChangePasswordDialogOpen(true)}
-                  >
-                    <Key className="mr-2 h-4 w-4" />
-                    Alterar Senha
-                  </Button>
-                )}
-              </div>
-
-              <Separator />
-
-              <div>
-                <div className="text-sm font-medium mb-1">Último Login</div>
-                <div className="text-sm text-muted-foreground">
-                  {admin.lastLoginAt
-                    ? format(
-                        new Date(admin.lastLoginAt),
-                        "dd/MM/yyyy 'às' HH:mm",
-                        { locale: ptBR }
-                      )
-                    : "Este administrador nunca fez login"}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </DetailRow>
+              <DetailRow label="Último Login">{lastLogin ?? "Este administrador nunca fez login"}</DetailRow>
+            </dl>
+          </Panel>
         </TabsContent>
       </Tabs>
 

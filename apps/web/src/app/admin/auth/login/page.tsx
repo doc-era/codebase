@@ -1,22 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+  AuthField,
+  AuthHeading,
+  AuthNotice,
+  AuthPage,
+  AuthPasswordField,
+  AuthSubmit,
+} from "@/components/auth/AuthKit";
 import { useAdminLoginMutation } from "@/hooks/api/admin/login.mutation";
 
 const loginSchema = z.object({
@@ -27,7 +22,6 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function AdminLoginPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const loginMutation = useAdminLoginMutation();
 
   const {
@@ -43,84 +37,35 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-bold text-center">
-          Painel Administrativo
-        </CardTitle>
-        <CardDescription className="text-center">
-          Digite suas credenciais de administrador
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          {loginMutation.error && (
-            <Alert variant="destructive">
-              <AlertDescription>{loginMutation.error.message}</AlertDescription>
-            </Alert>
-          )}
+    <AuthPage>
+      <AuthHeading title="Painel Administrativo">Digite suas credenciais de administrador</AuthHeading>
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="admin@exemplo.com"
-              {...register("email")}
-              className={errors.email ? "border-destructive" : ""}
-            />
-            {errors.email && (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
-            )}
-          </div>
+      {loginMutation.error && <AuthNotice tone="danger">{loginMutation.error.message}</AuthNotice>}
 
-          <div className="space-y-2">
-            <Label htmlFor="password">Senha</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Sua senha"
-                {...register("password")}
-                className={errors.password ? "border-destructive" : ""}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </Button>
-            </div>
-            {errors.password && (
-              <p className="text-sm text-destructive">
-                {errors.password.message}
-              </p>
-            )}
-          </div>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        <AuthField
+          id="email"
+          type="email"
+          label="Email"
+          placeholder="admin@exemplo.com"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register("email")}
+        />
 
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={loginMutation.isPending}
-          >
-            {loginMutation.isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Entrando...
-              </>
-            ) : (
-              "Entrar"
-            )}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+        <AuthPasswordField
+          id="password"
+          label="Senha"
+          placeholder="Sua senha"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...register("password")}
+        />
+
+        <AuthSubmit pending={loginMutation.isPending} pendingLabel="Entrando...">
+          Entrar
+        </AuthSubmit>
+      </form>
+    </AuthPage>
   );
 }

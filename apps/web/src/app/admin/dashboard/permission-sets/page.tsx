@@ -2,18 +2,11 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Plus, Shield, Users } from "lucide-react";
 import { useAdminPermissions } from "@/contexts/AdminPermissionsContext";
 import { usePermissionSetsListQuery } from "@/hooks/api/admin/permissions/use-permission-sets-list.query";
-import { PanelError } from "@/components/de";
+import { Button, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
+import { ActiveBadge, PageHeader } from "@/components/customers/ui";
 
 export default function PermissionSetsPage() {
   const router = useRouter();
@@ -36,8 +29,9 @@ export default function PermissionSetsPage() {
 
   if (permissionsLoading || setsLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando">
+        <SkeletonLine className="h-16 w-full" />
+        <SkeletonLine className="h-64 w-full" />
       </div>
     );
   }
@@ -48,110 +42,73 @@ export default function PermissionSetsPage() {
 
   if (setsError) {
     return (
-      <PanelError
-        title="Não foi possível carregar os conjuntos de permissões"
-        onRetry={refetchSets}
-        retrying={setsRefetching}
-      />
+      <Panel>
+        <PanelError
+          title="Não foi possível carregar os conjuntos de permissões"
+          onRetry={refetchSets}
+          retrying={setsRefetching}
+        />
+      </Panel>
     );
   }
 
+  const goToNew = () => router.push("/admin/dashboard/permission-sets/new");
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Conjuntos de Permissões
-          </h1>
-          <p className="text-muted-foreground mt-2">
-            Gerencie grupos de permissões para administradores
-          </p>
-        </div>
-        <Button
-          onClick={() => router.push("/admin/dashboard/permission-sets/new")}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Novo Conjunto
-        </Button>
-      </div>
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <PageHeader
+        title="Conjuntos de Permissões"
+        description="Gerencie grupos de permissões para administradores"
+        actions={
+          <Button variant="primary" onClick={goToNew}>
+            <Plus strokeWidth={1.75} aria-hidden="true" />
+            Novo Conjunto
+          </Button>
+        }
+      />
 
-      {/* Permission Sets List */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {permissionSets.map((set) => (
-          <Card key={set.id}>
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2">
-                  <Shield className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">{set.name}</CardTitle>
-                </div>
-                <div
-                  className={`h-2 w-2 rounded-full ${
-                    set.isActive ? "bg-green-500" : "bg-gray-400"
-                  }`}
-                />
-              </div>
-              <CardDescription>{set.description}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Permissões:</span>
-                  <span className="font-semibold">
-                    {set.permissions.length}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Status:</span>
-                  <span
-                    className={`font-semibold ${
-                      set.isActive ? "text-green-600" : "text-gray-600"
-                    }`}
-                  >
-                    {set.isActive ? "Ativo" : "Inativo"}
-                  </span>
-                </div>
-                <div className="flex gap-2 pt-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1"
-                    onClick={() =>
-                      router.push(`/admin/dashboard/permission-sets/${set.id}`)
-                    }
-                  >
-                    Configurar
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Empty State */}
-      {permissionSets.length === 0 && (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <Users className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">
-              Nenhum conjunto de permissões encontrado
-            </h3>
-            <p className="text-muted-foreground text-center mb-4">
+      <Panel aria-label="Conjuntos de permissões">
+        {permissionSets.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 pb-10">
+            <PanelEmpty icon={<Users strokeWidth={1.75} />} title="Nenhum conjunto de permissões encontrado">
               Crie seu primeiro conjunto de permissões para começar
-            </p>
-            <Button
-              onClick={() =>
-                router.push("/admin/dashboard/permission-sets/new")
-              }
-            >
-              <Plus className="mr-2 h-4 w-4" />
+            </PanelEmpty>
+            <Button size="sm" onClick={goToNew}>
+              <Plus strokeWidth={1.75} aria-hidden="true" />
               Criar Conjunto
             </Button>
-          </CardContent>
-        </Card>
-      )}
+          </div>
+        ) : (
+          <ul className="m-0 list-none p-0">
+            {permissionSets.map((set) => (
+              <li
+                key={set.id}
+                className="flex flex-wrap items-center gap-3 border-t border-de-border px-4 py-3 first:border-t-0"
+              >
+                <span
+                  className="grid size-8 shrink-0 place-items-center rounded-de-sm bg-de-brand-soft text-de-brand-ink"
+                  aria-hidden="true"
+                >
+                  <Shield className="size-4" strokeWidth={1.75} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium break-words">{set.name}</span>
+                    <ActiveBadge active={set.isActive} />
+                  </div>
+                  <p className="m-0 text-xs leading-4 text-de-ink-subtle">
+                    {set.permissions.length} permissões
+                    {set.description && ` · ${set.description}`}
+                  </p>
+                </div>
+                <Button size="sm" onClick={() => router.push(`/admin/dashboard/permission-sets/${set.id}`)}>
+                  Configurar
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }

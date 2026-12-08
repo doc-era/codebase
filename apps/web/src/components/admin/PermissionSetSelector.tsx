@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -16,7 +15,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Badge } from "@/components/ui/badge";
+import { Badge, Button } from "@/components/de";
+import { labelClass } from "@/components/customers/ui";
 
 type PermissionSet = {
   id: string;
@@ -64,54 +64,44 @@ export function PermissionSetSelector({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4 font-de-sans text-sm text-de-ink">
       {/* Selected Permission Sets */}
       {selectedSets.length > 0 && (
-        <div className="space-y-2">
-          <div className="text-sm font-medium">
-            Conjuntos de Permissões Atribuídos ({selectedSets.length})
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2">
+          <span className={labelClass}>Conjuntos de Permissões Atribuídos ({selectedSets.length})</span>
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {selectedSets.map((set) => (
-              <Badge key={set.id} variant="secondary" className="pr-1">
-                <span className="mr-2">{set.name}</span>
-                <span className="text-xs text-muted-foreground mr-2">
-                  ({getPermissionCount(set)} permissões)
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-4 w-4 p-0 hover:bg-transparent"
+              <li
+                key={set.id}
+                className="inline-flex h-7 items-center gap-1.5 rounded-de-sm bg-de-surface-sunken pr-1 pl-2.5 text-[13px]"
+              >
+                <span className="font-medium">{set.name}</span>
+                <span className="text-xs text-de-ink-muted">({getPermissionCount(set)} permissões)</span>
+                <button
+                  type="button"
+                  aria-label={`Remover ${set.name}`}
+                  className="grid size-5 place-items-center rounded-de-xs text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
                   onClick={() => removeSet(set.id)}
                 >
-                  <X className="h-3 w-3" />
-                </Button>
-              </Badge>
+                  <X className="size-3" aria-hidden="true" />
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 
       {/* Add Permission Set */}
-      <div className="space-y-2">
-        <div className="text-sm font-medium">
-          Adicionar Conjunto de Permissões
-        </div>
+      <div className="flex flex-col gap-2">
+        <span className={labelClass}>Adicionar Conjunto de Permissões</span>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              aria-expanded={open}
-              className="w-full justify-between"
-            >
-              <span className="text-muted-foreground">
-                Selecionar conjunto de permissões...
-              </span>
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <Button role="combobox" aria-expanded={open} className="w-full justify-between font-normal">
+              <span className="text-de-ink-muted">Selecionar conjunto de permissões...</span>
+              <ChevronsUpDown className="opacity-50" aria-hidden="true" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-full p-0">
+          <PopoverContent className="w-full p-0 font-de-sans">
             <Command>
               <CommandInput placeholder="Buscar conjunto de permissões..." />
               <CommandEmpty>Nenhum conjunto encontrado.</CommandEmpty>
@@ -127,26 +117,16 @@ export function PermissionSetSelector({
                   >
                     <Check
                       className={cn(
-                        "mr-2 h-4 w-4",
-                        selectedSetIds.includes(set.id)
-                          ? "opacity-100"
-                          : "opacity-0"
+                        "mr-2 size-4",
+                        selectedSetIds.includes(set.id) ? "opacity-100" : "opacity-0"
                       )}
                     />
-                    <div className="flex flex-col flex-1">
+                    <div className="flex flex-1 flex-col">
                       <span className="text-sm font-medium">{set.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {set.description}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {getPermissionCount(set)} permissões
-                      </span>
+                      <span className="text-xs text-de-ink-muted">{set.description}</span>
+                      <span className="text-xs text-de-ink-subtle">{getPermissionCount(set)} permissões</span>
                     </div>
-                    {set.isActive === false && (
-                      <Badge variant="outline" className="ml-2">
-                        Inativo
-                      </Badge>
-                    )}
+                    {set.isActive === false && <Badge className="ml-2">Inativo</Badge>}
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -154,9 +134,7 @@ export function PermissionSetSelector({
           </PopoverContent>
         </Popover>
         {availableSets.length === 0 && selectedSets.length > 0 && (
-          <p className="text-xs text-muted-foreground">
-            Todos os conjuntos de permissões já estão atribuídos
-          </p>
+          <p className="m-0 text-xs text-de-ink-muted">Todos os conjuntos de permissões já estão atribuídos</p>
         )}
       </div>
     </div>

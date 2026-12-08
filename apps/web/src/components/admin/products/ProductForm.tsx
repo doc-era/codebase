@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/de";
+import { inputClass, textareaClass } from "@/components/customers/ui";
+import { FormRow } from "@/components/settings/SettingsSection";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -69,46 +69,35 @@ export function ProductForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="name">Nome do Produto*</Label>
-          <Input
-            id="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Ex: Plano Premium"
-            required
-          />
-        </div>
+    <form onSubmit={handleSubmit} className="flex flex-col">
+      <FormRow label="Nome do Produto*" htmlFor="name">
+        <input
+          id="name"
+          className={inputClass}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Ex: Plano Premium"
+          required
+        />
+      </FormRow>
 
-        <div className="space-y-2">
-          <Label htmlFor="description">Descrição*</Label>
-          <Textarea
-            id="description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Descrição detalhada do produto..."
-            required
-            rows={4}
-          />
-        </div>
+      <FormRow label="Descrição*" htmlFor="description">
+        <textarea
+          id="description"
+          className={textareaClass}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Descrição detalhada do produto..."
+          required
+          rows={4}
+        />
+      </FormRow>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="slug">Slug*</Label>
-            {!product && (
-              <button
-                type="button"
-                onClick={() => setAutoSlug(!autoSlug)}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                {autoSlug ? "✓ Auto-gerado" : "Gerar automático"}
-              </button>
-            )}
-          </div>
-          <Input
+      <FormRow label="Slug*" htmlFor="slug" hint="Apenas letras minúsculas, números e hífens">
+        <div className="flex flex-col items-start gap-1.5">
+          <input
             id="slug"
+            className={cn(inputClass, "font-de-mono")}
             value={slug}
             onChange={(e) => {
               setSlug(e.target.value);
@@ -119,66 +108,54 @@ export function ProductForm({
             pattern="^[a-z0-9-]+$"
             title="Apenas letras minúsculas, números e hífens"
           />
-          <p className="text-xs text-muted-foreground">
-            Apenas letras minúsculas, números e hífens
-          </p>
+          {!product && (
+            <button
+              type="button"
+              onClick={() => setAutoSlug(!autoSlug)}
+              aria-pressed={autoSlug}
+              className="rounded-de-xs text-xs text-de-ink-muted hover:text-de-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring"
+            >
+              {autoSlug ? "✓ Auto-gerado" : "Gerar automático"}
+            </button>
+          )}
         </div>
+      </FormRow>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="price">Preço*</Label>
-            <Input
-              id="price"
-              type="number"
-              step="0.01"
-              min="0"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="99.90"
-              required
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="currency">Moeda*</Label>
-            <Select value={currency} onValueChange={setCurrency}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="BRL">BRL - Real</SelectItem>
-                <SelectItem value="USD">USD - Dólar</SelectItem>
-                <SelectItem value="EUR">EUR - Euro</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between p-4 border rounded-lg">
-          <div className="space-y-0.5">
-            <Label htmlFor="isAvailable">Disponível para aquisição</Label>
-            <p className="text-sm text-muted-foreground">
-              Produto visível na listagem pública
-            </p>
-          </div>
-          <Switch
-            id="isAvailable"
-            checked={isAvailable}
-            onCheckedChange={setIsAvailable}
+      <FormRow label="Preço e moeda*" htmlFor="price">
+        <div className="grid grid-cols-2 gap-3">
+          <input
+            id="price"
+            className={inputClass}
+            type="number"
+            step="0.01"
+            min="0"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder="99.90"
+            required
           />
+          <Select value={currency} onValueChange={setCurrency}>
+            <SelectTrigger id="currency" aria-label="Moeda" className={inputClass}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="BRL">BRL - Real</SelectItem>
+              <SelectItem value="USD">USD - Dólar</SelectItem>
+              <SelectItem value="EUR">EUR - Euro</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      </div>
+      </FormRow>
 
-      <div className="flex gap-3 justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={isSubmitting}
-        >
+      <FormRow label="Disponível para aquisição" htmlFor="isAvailable" hint="Produto visível na listagem pública">
+        <Switch id="isAvailable" checked={isAvailable} onCheckedChange={setIsAvailable} />
+      </FormRow>
+
+      <div className="flex justify-end gap-2 border-t border-de-border px-6 py-4">
+        <Button type="button" onClick={onCancel} disabled={isSubmitting}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button variant="primary" type="submit" disabled={isSubmitting}>
           {isSubmitting
             ? "Salvando..."
             : product

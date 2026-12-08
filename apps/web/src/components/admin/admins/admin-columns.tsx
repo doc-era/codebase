@@ -3,19 +3,16 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowUpDown, Eye, KeyRound, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Eye, KeyRound, MoreHorizontal, Trash2 } from "lucide-react";
+import { Avatar } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Shield, MoreHorizontal } from "lucide-react";
+import { ActiveBadge, iconButtonClass, initialsOf, SortHeader } from "@/components/customers/ui";
 
 type Admin = {
   id: string;
@@ -36,42 +33,30 @@ type ColumnConfig = {
   canDelete: boolean;
 };
 
+const sortable = (label: string): ColumnDef<Admin>["header"] =>
+  function Header({ column }) {
+    return (
+      <SortHeader
+        label={label}
+        sorted={column.getIsSorted()}
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+      />
+    );
+  };
+
 export const createAdminColumns = (
   config: ColumnConfig
 ): ColumnDef<Admin>[] => [
   {
-    id: "avatar",
-    header: "",
-    cell: () => {
-      return (
-        <Avatar className="h-8 w-8">
-          <AvatarFallback className="bg-primary/10 text-primary">
-            <Shield className="h-4 w-4" />
-          </AvatarFallback>
-        </Avatar>
-      );
-    },
-    enableSorting: false,
-  },
-  {
     accessorKey: "name",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Nome
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
+    header: sortable("Nome"),
     cell: ({ row }) => {
       const admin = row.original;
+      const name = `${admin.firstName} ${admin.lastName}`;
       return (
-        <div className="font-medium">
-          {admin.firstName} {admin.lastName}
+        <div className="flex min-w-[200px] items-center gap-3">
+          <Avatar initials={initialsOf(name)} />
+          <span className="font-medium">{name}</span>
         </div>
       );
     },
@@ -79,101 +64,48 @@ export const createAdminColumns = (
   },
   {
     accessorKey: "email",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Email
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return <div className="text-muted-foreground">{row.original.email}</div>;
-    },
+    header: sortable("E-mail"),
+    cell: ({ row }) => <span className="text-de-ink-muted">{row.original.email}</span>,
   },
   {
     accessorKey: "isActive",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Status
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const isActive = row.original.isActive;
-      return (
-        <Badge
-          variant={isActive ? "default" : "secondary"}
-          className={
-            isActive
-              ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-              : ""
-          }
-        >
-          {isActive ? "Ativo" : "Inativo"}
-        </Badge>
-      );
-    },
+    header: sortable("Status"),
+    cell: ({ row }) => <ActiveBadge active={row.original.isActive} />,
   },
   {
     accessorKey: "createdAt",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Criado em
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return (
-        <div className="text-muted-foreground">
-          {format(new Date(row.original.createdAt), "dd/MM/yyyy", {
-            locale: ptBR,
-          })}
-        </div>
-      );
-    },
+    header: sortable("Criado em"),
+    cell: ({ row }) => (
+      <span className="text-de-ink-muted">
+        {format(new Date(row.original.createdAt), "dd/MM/yyyy", { locale: ptBR })}
+      </span>
+    ),
   },
   {
     id: "actions",
-    header: "Ações",
+    header: () => <span className="sr-only">Ações</span>,
     cell: ({ row }) => {
       const admin = row.original;
 
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Abrir menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
+            <button
+              type="button"
+              aria-label={`Ações de ${admin.firstName} ${admin.lastName}`}
+              className={iconButtonClass}
+            >
+              <MoreHorizontal />
+            </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Ações</DropdownMenuLabel>
+          <DropdownMenuContent align="end" className="w-48 font-de-sans">
             <DropdownMenuItem onClick={() => config.onViewDetails(admin)}>
-              <Eye className="mr-2 h-4 w-4" />
+              <Eye className="mr-2 size-4" />
               Ver detalhes
             </DropdownMenuItem>
             {config.canEdit && config.onChangePassword && (
-              <DropdownMenuItem
-                onClick={() => config.onChangePassword?.(admin)}
-              >
-                <KeyRound className="mr-2 h-4 w-4" />
+              <DropdownMenuItem onClick={() => config.onChangePassword?.(admin)}>
+                <KeyRound className="mr-2 size-4" />
                 Alterar senha
               </DropdownMenuItem>
             )}
@@ -182,9 +114,9 @@ export const createAdminColumns = (
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => config.onDelete?.(admin)}
-                  className="text-destructive"
+                  className="text-de-danger focus:text-de-danger"
                 >
-                  <Trash2 className="mr-2 h-4 w-4" />
+                  <Trash2 className="mr-2 size-4" />
                   Excluir
                 </DropdownMenuItem>
               </>
