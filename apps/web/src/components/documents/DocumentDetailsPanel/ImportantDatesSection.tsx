@@ -1,29 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Calendar,
-  Plus,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  Trash2,
-  Loader2,
-} from "lucide-react";
-import { CardTitle } from "@/components/ui/card";
-import { CollapsibleCard } from "../../ui/CollapsibleCard";
-import { Button } from "@/components/ui/button";
+import { CalendarDays, CheckCircle2, Loader2, Plus, Trash2 } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { InlineError } from "@/components/de";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,33 +16,47 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { Badge, buttonClass, InlineError, PanelSection, SectionAction, SkeletonLine } from "@/components/de";
+import type { BadgeTone } from "@/components/de";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useListDocumentDatesQuery } from "@/hooks/api/documents/dates/use-list-document-dates.query";
 import { useDeleteDocumentDateMutation } from "@/hooks/api/documents/dates/use-delete-document-date.mutation";
-import {
-  DateNotificationsManager,
-  ResolveDateDialog,
-  AddDateDialog,
-} from "../dates";
 import { DocumentDate } from "@/types/document";
 import { parseDate, getDateUrgency, getDaysUntilDate } from "@/lib/baseUtils";
+import { cn } from "@/lib/utils";
+import { DateNotificationsManager, ResolveDateDialog, AddDateDialog } from "../dates";
+import { dialogClass, dialogTitleClass, iconButtonClass } from "../ui";
 import { DocumentSectionProps } from "./types";
 
-export function ImportantDatesSection({
-  selectedNode,
-  orgId,
-}: DocumentSectionProps) {
+function days(n: number) {
+  return `${n} ${n === 1 ? "dia" : "dias"}`;
+}
+
+function urgencyBadge(date: DocumentDate): { tone: BadgeTone; text: string } {
+  const urgency = getDateUrgency(date.date, date.resolved);
+  const daysUntil = getDaysUntilDate(date.date);
+  switch (urgency) {
+    case "resolved":
+      return { tone: "success", text: "Resolvida" };
+    case "overdue":
+      return { tone: "danger", text: `Vencida (${days(Math.abs(daysUntil))})` };
+    case "urgent":
+      return { tone: "danger", text: `Urgente (${days(daysUntil)})` };
+    case "warning":
+      return { tone: "warning", text: days(daysUntil) };
+    default:
+      return { tone: "neutral", text: days(daysUntil) };
+  }
+}
+
+export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionProps) {
   const [addDateDialogOpen, setAddDateDialogOpen] = useState(false);
   const [showResolvedDates, setShowResolvedDates] = useState(true);
   const [deleteDateConfirmation, setDeleteDateConfirmation] = useState<{
     dateId: string;
     dateLabel: string;
   } | null>(null);
-  const [resolveDateDialog, setResolveDateDialog] = useState<{
-    date: DocumentDate;
-  } | null>(null);
+  const [resolveDateDialog, setResolveDateDialog] = useState<{ date: DocumentDate } | null>(null);
 
   const {
     data: datesData,
@@ -69,10 +65,10 @@ export function ImportantDatesSection({
     refetch: retryDates,
     isRefetching: isRetryingDates,
   } = useListDocumentDatesQuery({
-      organizationId: orgId,
-      documentId: selectedNode.id,
-      enabled: selectedNode.type === "document",
-    });
+    organizationId: orgId,
+    documentId: selectedNode.id,
+    enabled: selectedNode.type === "document",
+  });
 
   const deleteDateMutation = useDeleteDocumentDateMutation({
     organizationId: orgId,
@@ -83,238 +79,145 @@ export function ImportantDatesSection({
     if (deleteDateConfirmation) {
       deleteDateMutation.mutate(
         { dateId: deleteDateConfirmation.dateId },
-        {
-          onSuccess: () => {
-            setDeleteDateConfirmation(null);
-          },
-        }
+        { onSuccess: () => setDeleteDateConfirmation(null) }
       );
     }
   };
 
+  const dates = datesData?.dates ?? [];
+
   return (
     <OrganizationPermissionGuard permission="dates.view">
-      <CollapsibleCard
-        id="important-dates"
-        header={
-          <div className="flex flex-row items-center justify-between w-full">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              Datas Importantes
-            </CardTitle>
-            <OrganizationPermissionGuard permission="dates.create">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setAddDateDialogOpen(true);
-                }}
-              >
-                <Plus className="h-4 w-4 mr-1" />
-                Adicionar Data
-              </Button>
-            </OrganizationPermissionGuard>
-          </div>
+      <PanelSection
+        title="Datas importantes"
+        count={dates.length || undefined}
+        collapsibleId="important-dates"
+        action={
+          <OrganizationPermissionGuard permission="dates.create">
+            <SectionAction onClick={() => setAddDateDialogOpen(true)}>
+              <Plus strokeWidth={2} aria-hidden="true" />
+              Adicionar
+            </SectionAction>
+          </OrganizationPermissionGuard>
         }
       >
-        <div className="space-y-4">
-          {/* Filter toggle */}
-          <div className="flex items-center space-x-2">
-            <OrganizationPermissionGuard permission="dates.edit">
-              <Checkbox
-                id="show-resolved"
-                checked={showResolvedDates}
-                onCheckedChange={(checked) =>
-                  setShowResolvedDates(checked as boolean)
-                }
-              />
-            </OrganizationPermissionGuard>
-            <Label
-              htmlFor="show-resolved"
-              className="text-sm font-normal text-muted-foreground cursor-pointer"
-            >
-              Mostrar datas resolvidas
-            </Label>
-          </div>
-          {/* Loading state */}
-          {isLoadingDates && (
-            <div className="space-y-3">
-              {[1, 2].map((i) => (
-                <Skeleton key={i} className="h-16 w-full" />
-              ))}
-            </div>
-          )}
-
-          {/* List of existing dates */}
-          {!isLoadingDates &&
-            datesData?.dates &&
-            datesData.dates.length > 0 && (
-              <div className="space-y-3 mb-4">
-                {datesData.dates
-                  .filter((date) => showResolvedDates || !date.resolved)
-                  .map((date) => {
-                    const urgency = getDateUrgency(date.date, date.resolved);
-                    const daysUntil = getDaysUntilDate(date.date);
-
-                    // Badge config based on urgency
-                    const getBadgeConfig = () => {
-                      switch (urgency) {
-                        case "resolved":
-                          return {
-                            variant: "secondary" as const,
-                            icon: CheckCircle2,
-                            text: "Resolvida",
-                            className: "bg-de-success-soft text-de-success",
-                          };
-                        case "overdue":
-                          return {
-                            variant: "destructive" as const,
-                            icon: AlertCircle,
-                            text: `Vencida (${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? "dia" : "dias"})`,
-                            className: "",
-                          };
-                        case "urgent":
-                          return {
-                            variant: "destructive" as const,
-                            icon: AlertCircle,
-                            text: `Urgente (${daysUntil} ${daysUntil === 1 ? "dia" : "dias"})`,
-                            className: "",
-                          };
-                        case "warning":
-                          return {
-                            variant: "secondary" as const,
-                            icon: Clock,
-                            text: `${daysUntil} ${daysUntil === 1 ? "dia" : "dias"}`,
-                            className: "bg-de-warning-soft text-de-warning",
-                          };
-                        default:
-                          return {
-                            variant: "secondary" as const,
-                            icon: Calendar,
-                            text: `${daysUntil} ${daysUntil === 1 ? "dia" : "dias"}`,
-                            className: "",
-                          };
-                      }
-                    };
-
-                    const badgeConfig = getBadgeConfig();
-                    const BadgeIcon = badgeConfig.icon;
-
-                    return (
-                      <div
-                        key={date.id}
-                        className="flex justify-between items-start p-3 border rounded-md hover:bg-muted/50 transition-colors"
-                      >
-                        <div className="flex-1 space-y-2">
-                          <div className="flex items-start gap-2">
-                            <div className="flex-1">
-                              <p className="font-medium text-sm">
-                                {date.label}
-                              </p>
-                              <p className="text-sm text-muted-foreground">
-                                {format(
-                                  parseDate(date.date),
-                                  "dd 'de' MMMM 'de' yyyy",
-                                  {
-                                    locale: ptBR,
-                                  }
-                                )}
-                              </p>
-                            </div>
-                            <Badge
-                              variant={badgeConfig.variant}
-                              className={badgeConfig.className}
-                            >
-                              <BadgeIcon className="h-3 w-3 mr-1" />
-                              {badgeConfig.text}
-                            </Badge>
-                          </div>
-
-                          {/* Resolution info tooltip */}
-                          {date.resolved && date.resolvedBy && (
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <p className="text-xs text-muted-foreground cursor-help">
-                                    Resolvida por {date.resolvedBy.firstName}{" "}
-                                    {date.resolvedBy.lastName}
-                                    {date.resolvedAt &&
-                                      ` em ${format(new Date(date.resolvedAt), "dd/MM/yyyy")}`}
-                                  </p>
-                                </TooltipTrigger>
-                                {date.resolutionNotes && (
-                                  <TooltipContent>
-                                    <p className="max-w-xs">
-                                      {date.resolutionNotes}
-                                    </p>
-                                  </TooltipContent>
-                                )}
-                              </Tooltip>
-                            </TooltipProvider>
-                          )}
-
-                          {/* Notifications for non-resolved dates */}
-                          {!date.resolved && (
-                            <div className="mt-3 pt-3 border-t">
-                              <DateNotificationsManager
-                                organizationId={orgId}
-                                documentId={selectedNode.id}
-                                dateId={date.id}
-                              />
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex gap-1 ml-2">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setResolveDateDialog({ date })}
-                            disabled={deleteDateMutation.isPending}
-                          >
-                            {date.resolved ? (
-                              <CheckCircle2 className="h-4 w-4 text-de-success" />
-                            ) : (
-                              <CheckCircle2 className="h-4 w-4" />
-                            )}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() =>
-                              setDeleteDateConfirmation({
-                                dateId: date.id,
-                                dateLabel: date.label,
-                              })
-                            }
-                            disabled={deleteDateMutation.isPending}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            )}
-
-          {/* Empty state */}
-          {!isLoadingDates && datesFailed && !datesData?.dates?.length && (
-            <InlineError onRetry={retryDates} retrying={isRetryingDates}>
-              Não foi possível carregar as datas.
-            </InlineError>
-          )}
-
-          {!isLoadingDates && !datesFailed && !datesData?.dates?.length && (
-            <p className="text-sm text-muted-foreground">
-              Nenhuma data importante cadastrada.
-            </p>
-          )}
+        <div className="flex items-center gap-2">
+          <OrganizationPermissionGuard permission="dates.edit">
+            <Checkbox
+              id="show-resolved"
+              checked={showResolvedDates}
+              onCheckedChange={(checked) => setShowResolvedDates(checked as boolean)}
+            />
+          </OrganizationPermissionGuard>
+          <label htmlFor="show-resolved" className="cursor-pointer text-[13px] text-de-ink-muted">
+            Mostrar datas resolvidas
+          </label>
         </div>
-      </CollapsibleCard>
 
-      {/* Add Date Dialog */}
+        {isLoadingDates && (
+          <div className="flex flex-col gap-2" aria-busy="true">
+            <SkeletonLine className="h-14 w-full" />
+            <SkeletonLine className="h-14 w-full" />
+          </div>
+        )}
+
+        {!isLoadingDates && dates.length > 0 && (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {dates
+              .filter((date) => showResolvedDates || !date.resolved)
+              .map((date) => {
+                const badge = urgencyBadge(date);
+                const day = parseDate(date.date);
+                return (
+                  <li key={date.id} className="rounded-de-md border border-de-border p-3">
+                    <div className="flex items-start gap-3">
+                      <div
+                        aria-hidden="true"
+                        className="flex w-11 shrink-0 flex-col items-center rounded-de-md border border-de-border bg-de-surface py-1"
+                      >
+                        <span className="text-[10px] leading-[14px] font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
+                          {format(day, "MMM", { locale: ptBR }).replace(".", "")}
+                        </span>
+                        <span className="font-de-mono text-lg leading-[22px] font-semibold text-de-ink">
+                          {format(day, "dd")}
+                        </span>
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <p className="m-0 font-medium break-words text-de-ink">{date.label}</p>
+                        <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted">
+                          {format(day, "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+                        </p>
+                        <Badge tone={badge.tone} className="self-start">
+                          {badge.text}
+                        </Badge>
+                      </div>
+                      <div className="flex shrink-0 gap-0.5">
+                        <button
+                          type="button"
+                          aria-label={date.resolved ? `Editar resolução de “${date.label}”` : `Resolver “${date.label}”`}
+                          title={date.resolved ? "Resolução" : "Resolver"}
+                          className={cn(iconButtonClass, date.resolved && "text-de-success hover:text-de-success")}
+                          onClick={() => setResolveDateDialog({ date })}
+                          disabled={deleteDateMutation.isPending}
+                        >
+                          <CheckCircle2 strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Excluir “${date.label}”`}
+                          title="Excluir"
+                          className={cn(iconButtonClass, "hover:bg-de-danger-soft hover:text-de-danger")}
+                          onClick={() => setDeleteDateConfirmation({ dateId: date.id, dateLabel: date.label })}
+                          disabled={deleteDateMutation.isPending}
+                        >
+                          <Trash2 strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {date.resolved && date.resolvedBy && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <p className="m-0 mt-2 cursor-help text-xs leading-4 text-de-ink-subtle">
+                              Resolvida por {date.resolvedBy.firstName} {date.resolvedBy.lastName}
+                              {date.resolvedAt && ` em ${format(new Date(date.resolvedAt), "dd/MM/yyyy")}`}
+                            </p>
+                          </TooltipTrigger>
+                          {date.resolutionNotes && (
+                            <TooltipContent>
+                              <p className="max-w-xs">{date.resolutionNotes}</p>
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+
+                    {!date.resolved && (
+                      <div className="mt-3 border-t border-de-border pt-3">
+                        <DateNotificationsManager organizationId={orgId} documentId={selectedNode.id} dateId={date.id} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+          </ul>
+        )}
+
+        {!isLoadingDates && datesFailed && dates.length === 0 && (
+          <InlineError onRetry={retryDates} retrying={isRetryingDates}>
+            Não foi possível carregar as datas.
+          </InlineError>
+        )}
+
+        {!isLoadingDates && !datesFailed && dates.length === 0 && (
+          <p className="m-0 flex items-center gap-2 text-[13px] text-de-ink-muted">
+            <CalendarDays className="size-4 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
+            Nenhuma data importante cadastrada.
+          </p>
+        )}
+      </PanelSection>
+
       <AddDateDialog
         open={addDateDialogOpen}
         onOpenChange={setAddDateDialogOpen}
@@ -322,7 +225,6 @@ export function ImportantDatesSection({
         documentId={selectedNode.id}
       />
 
-      {/* Resolve Date Dialog */}
       {resolveDateDialog && (
         <ResolveDateDialog
           open={!!resolveDateDialog}
@@ -333,32 +235,25 @@ export function ImportantDatesSection({
         />
       )}
 
-      {/* Delete Date Confirmation Dialog */}
-      <AlertDialog
-        open={!!deleteDateConfirmation}
-        onOpenChange={(open) => !open && setDeleteDateConfirmation(null)}
-      >
-        <AlertDialogContent>
+      <AlertDialog open={!!deleteDateConfirmation} onOpenChange={(open) => !open && setDeleteDateConfirmation(null)}>
+        <AlertDialogContent className={dialogClass}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir data?</AlertDialogTitle>
+            <AlertDialogTitle className={dialogTitleClass}>Excluir data?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir a data &quot;
-              {deleteDateConfirmation?.dateLabel}&quot;? Esta ação não pode ser
-              desfeita.
+              Tem certeza que deseja excluir a data &quot;{deleteDateConfirmation?.dateLabel}&quot;? Esta ação não pode
+              ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteDateMutation.isPending}>
-              Cancelar
-            </AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteDateMutation.isPending}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteDateConfirm}
               disabled={deleteDateMutation.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className={buttonClass({ variant: "danger" })}
             >
               {deleteDateMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="animate-spin" aria-hidden="true" />
                   Excluindo...
                 </>
               ) : (

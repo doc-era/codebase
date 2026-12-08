@@ -812,6 +812,13 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
       severity: 'warning',
     },
   },
+  'POST /auth/logout': {
+    action: A.LOGOUT,
+    resource: R.SESSION,
+    org: 'none',
+    id: () => null,
+    userId: (c) => c.user?.id,
+  },
   'POST /auth/validate-token': skip(
     'Session check made by the web app on every page load.',
   ),

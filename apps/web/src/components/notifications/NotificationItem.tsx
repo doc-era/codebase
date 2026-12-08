@@ -1,12 +1,16 @@
 "use client";
 
-import { Notification } from "@/types/notification";
-import {
-  getNotificationIcon,
-  getNotificationSeverityColor,
-  formatNotificationTime,
-} from "@/lib/notifications";
+import { Notification, NotificationSeverity } from "@/types/notification";
+import { getNotificationIcon, formatNotificationTime } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
+
+/** Severity colour in the Doc Era tokens: the unread dot and the icon. */
+const SEVERITY: Record<NotificationSeverity, { dot: string; icon: string }> = {
+  [NotificationSeverity.INFO]: { dot: "bg-de-brand", icon: "bg-de-brand-soft text-de-brand-ink" },
+  [NotificationSeverity.SUCCESS]: { dot: "bg-de-success", icon: "bg-de-success-soft text-de-success" },
+  [NotificationSeverity.WARNING]: { dot: "bg-de-warning", icon: "bg-de-warning-soft text-de-warning" },
+  [NotificationSeverity.ERROR]: { dot: "bg-de-danger", icon: "bg-de-danger-soft text-de-danger" },
+};
 
 interface NotificationItemProps {
   notification: Notification;
@@ -20,7 +24,7 @@ export function NotificationItem({
   compact = false,
 }: NotificationItemProps) {
   const Icon = getNotificationIcon(notification.type);
-  const colors = getNotificationSeverityColor(notification.severity);
+  const colors = SEVERITY[notification.severity] ?? SEVERITY[NotificationSeverity.INFO];
   const isUnread = !notification.readAt;
   const relativeTime = formatNotificationTime(notification.createdAt);
 
@@ -30,65 +34,54 @@ export function NotificationItem({
 
   return (
     <button
+      type="button"
       onClick={onClick}
       className={cn(
-        "w-full text-left rounded-md p-3 sm:p-3.5 transition-all duration-200 hover:bg-accent hover:shadow-sm",
-        isUnread && "bg-muted/50",
-        compact && "p-2"
+        "flex w-full items-start gap-3 text-left font-de-sans text-de-ink transition-colors hover:bg-de-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-de-focus-ring",
+        compact ? "rounded-de-md p-2" : "px-4 py-3",
+        isUnread && "bg-de-brand-soft/40"
       )}
     >
-      <div className="flex items-start gap-3">
-        {/* Unread indicator */}
-        {isUnread && (
-          <span
-            className={cn(
-              "mt-1.5 h-2 w-2 rounded-full flex-shrink-0",
-              colors.dot
-            )}
-          />
+      <span
+        className={cn(
+          "grid shrink-0 place-items-center rounded-de-sm",
+          compact ? "size-7 [&_svg]:size-3.5" : "size-8 [&_svg]:size-4",
+          colors.icon
         )}
+        aria-hidden="true"
+      >
+        <Icon strokeWidth={1.75} />
+      </span>
 
-        {/* Icon with severity color */}
-        <div className={cn("mt-0.5 flex-shrink-0", colors.text)}>
-          <Icon className={cn(compact ? "h-4 w-4" : "h-5 w-5")} />
-        </div>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className={cn("flex items-center gap-2 font-medium", compact ? "text-xs leading-4" : "text-sm leading-5")}>
+          <span className="min-w-0 break-words">{notification.title}</span>
+          {isUnread && (
+            <span className={cn("size-2 shrink-0 rounded-full", colors.dot)}>
+              <span className="sr-only">Não lida</span>
+            </span>
+          )}
+        </span>
 
-        {/* Content */}
-        <div className="flex-1 space-y-1 min-w-0">
-          <p
-            className={cn(
-              "font-medium leading-none",
-              compact ? "text-xs" : "text-sm"
-            )}
-          >
-            {notification.title}
-          </p>
+        <span
+          className={cn(
+            "text-de-ink-muted",
+            compact ? "line-clamp-1 text-xs leading-4" : "line-clamp-2 text-[13px] leading-[18px]"
+          )}
+        >
+          {notification.description}
+        </span>
 
-          <p
-            className={cn(
-              "text-muted-foreground",
-              compact ? "text-xs line-clamp-1" : "text-sm line-clamp-2"
-            )}
-          >
-            {notification.description}
-          </p>
-
-          <div
-            className={cn(
-              "flex items-center gap-2 text-muted-foreground",
-              compact ? "text-xs" : "text-xs"
-            )}
-          >
-            <span>{relativeTime}</span>
-            {senderName && (
-              <>
-                <span>•</span>
-                <span className="truncate">{senderName}</span>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+        <span className="flex min-w-0 items-center gap-1.5 text-xs leading-4 text-de-ink-subtle">
+          <span>{relativeTime}</span>
+          {senderName && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="truncate">{senderName}</span>
+            </>
+          )}
+        </span>
+      </span>
     </button>
   );
 }

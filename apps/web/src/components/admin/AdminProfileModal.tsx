@@ -9,7 +9,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/de";
+import { dialogClass, dialogTitleClass, inputClass, labelClass } from "@/components/customers/ui";
+import { signatureTabClass } from "@/components/settings/signatures/constants";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAdminProfileQuery } from "@/hooks/api/admin/profile.query";
@@ -124,24 +126,24 @@ export function AdminProfileModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className={`${dialogClass} sm:max-w-[500px]`}>
         <DialogHeader>
-          <DialogTitle>Meu Perfil</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>Meu Perfil</DialogTitle>
           <DialogDescription>
             Gerencie suas informações pessoais e segurança da conta
           </DialogDescription>
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="info">Informações</TabsTrigger>
-            <TabsTrigger value="password">Senha</TabsTrigger>
+          <TabsList className="flex h-auto w-full gap-1 rounded-de-md bg-de-surface-sunken p-1">
+            <TabsTrigger value="info" className={signatureTabClass}>Informações</TabsTrigger>
+            <TabsTrigger value="password" className={signatureTabClass}>Senha</TabsTrigger>
           </TabsList>
 
           <TabsContent value="info" className="space-y-4 mt-4">
             {isLoadingProfile ? (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <Loader2 className="h-6 w-6 animate-spin text-de-ink-muted" />
               </div>
             ) : isProfileError ? (
               <InlineError onRetry={refetchProfile} retrying={isRefetchingProfile}>
@@ -150,8 +152,9 @@ export function AdminProfileModal({
             ) : (
               <form onSubmit={handleUpdateProfile} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label className={labelClass} htmlFor="email">Email</Label>
                   <Input
+                    className={inputClass}
                     id="email"
                     type="email"
                     value={email}
@@ -162,8 +165,9 @@ export function AdminProfileModal({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">Primeiro Nome</Label>
+                  <Label className={labelClass} htmlFor="firstName">Primeiro Nome</Label>
                   <Input
+                    className={inputClass}
                     id="firstName"
                     type="text"
                     value={firstName}
@@ -176,8 +180,9 @@ export function AdminProfileModal({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Sobrenome</Label>
+                  <Label className={labelClass} htmlFor="lastName">Sobrenome</Label>
                   <Input
+                    className={inputClass}
                     id="lastName"
                     type="text"
                     value={lastName}
@@ -192,18 +197,19 @@ export function AdminProfileModal({
                 <div className="flex justify-end gap-2 pt-4">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => onOpenChange(false)}
                     disabled={updateProfileMutation.isPending}
                   >
                     Cancelar
                   </Button>
                   <Button
+                    variant="primary"
                     type="submit"
                     disabled={updateProfileMutation.isPending}
                   >
                     {updateProfileMutation.isPending && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="animate-spin" aria-hidden="true" />
                     )}
                     Salvar Alterações
                   </Button>
@@ -215,8 +221,9 @@ export function AdminProfileModal({
           <TabsContent value="password" className="space-y-4 mt-4">
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="currentPassword">Senha Atual</Label>
+                <Label className={labelClass} htmlFor="currentPassword">Senha Atual</Label>
                 <Input
+                  className={inputClass}
                   id="currentPassword"
                   type="password"
                   value={currentPassword}
@@ -228,8 +235,9 @@ export function AdminProfileModal({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="newPassword">Nova Senha</Label>
+                <Label className={labelClass} htmlFor="newPassword">Nova Senha</Label>
                 <Input
+                  className={inputClass}
                   id="newPassword"
                   type="password"
                   value={newPassword}
@@ -239,14 +247,15 @@ export function AdminProfileModal({
                   minLength={8}
                   autoComplete="new-password"
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-de-ink-muted">
                   Mínimo de 8 caracteres
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirmar Nova Senha</Label>
+                <Label className={labelClass} htmlFor="confirmPassword">Confirmar Nova Senha</Label>
                 <Input
+                  className={inputClass}
                   id="confirmPassword"
                   type="password"
                   value={confirmPassword}
@@ -259,11 +268,11 @@ export function AdminProfileModal({
               </div>
 
               {passwordError && (
-                <p className="text-sm text-destructive">{passwordError}</p>
+                <p role="alert" className="m-0 text-sm text-de-danger">{passwordError}</p>
               )}
 
-              <div className="rounded-lg bg-muted p-3">
-                <p className="text-sm text-muted-foreground">
+              <div className="rounded-de-md bg-de-surface-sunken p-3">
+                <p className="text-sm text-de-ink-muted">
                   <strong>Atenção:</strong> Ao alterar sua senha, você será
                   desconectado e precisará fazer login novamente com a nova
                   senha.
@@ -273,18 +282,19 @@ export function AdminProfileModal({
               <div className="flex justify-end gap-2 pt-4">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => onOpenChange(false)}
                   disabled={changePasswordMutation.isPending}
                 >
                   Cancelar
                 </Button>
                 <Button
+                  variant="primary"
                   type="submit"
                   disabled={changePasswordMutation.isPending}
                 >
                   {changePasswordMutation.isPending && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="animate-spin" aria-hidden="true" />
                   )}
                   Alterar Senha
                 </Button>

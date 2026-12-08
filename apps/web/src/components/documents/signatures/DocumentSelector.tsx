@@ -2,8 +2,6 @@
 
 import { useState, useMemo } from "react";
 import { Search, FileText, CheckSquare, Lock, Loader2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -11,10 +9,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { PanelError } from "@/components/de";
+import { Button, InlineError } from "@/components/de";
+import { inputClass, labelClass } from "@/components/customers/ui";
+import { cn } from "@/lib/utils";
 import { useSearchDocumentsQuery } from "@/hooks/api/documents/use-search-documents.query";
 import { useListDocumentVersionsQuery } from "@/hooks/api/documents/use-list-document-versions.query";
 import { BatchDocument } from "@/types/signature";
@@ -127,40 +125,43 @@ export function DocumentSelector({
   const isAddButtonDisabled = !selectedDocument || !selectedVersion;
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label>Buscar Documentos</Label>
+    <div className="flex flex-col gap-4 font-de-sans text-sm text-de-ink">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="batch-document-search" className={labelClass}>
+          Buscar Documentos
+        </label>
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-de-ink-subtle"
+            aria-hidden="true"
+          />
+          <input
+            id="batch-document-search"
             placeholder="Digite o nome do documento (mínimo 3 caracteres)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
+            className={cn(inputClass, "pl-9")}
           />
         </div>
       </div>
 
       {/* Search Results */}
       {debouncedQuery.length >= 3 && (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           {isSearching && (
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              <Loader2 className="size-6 animate-spin text-de-ink-subtle" aria-label="Buscando" />
             </div>
           )}
 
           {!isSearching && searchFailed && !searchData && (
-            <PanelError
-              title="Não foi possível buscar os documentos"
-              onRetry={retrySearch}
-              retrying={isRetryingSearch}
-              className="py-6"
-            />
+            <InlineError onRetry={retrySearch} retrying={isRetryingSearch}>
+              Não foi possível buscar os documentos.
+            </InlineError>
           )}
 
           {!isSearching && searchData && availableDocuments.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">
+            <p className="m-0 py-4 text-center text-[13px] text-de-ink-muted">
               {searchData.documents.length === 0
                 ? "Nenhum documento encontrado"
                 : "Todos os documentos encontrados já foram adicionados"}
@@ -168,61 +169,57 @@ export function DocumentSelector({
           )}
 
           {!isSearching && availableDocuments.length > 0 && (
-            <Card>
-              <CardContent className="p-4">
-                <ScrollArea className="h-[300px] pr-4">
-                  <div className="space-y-2">
-                    {availableDocuments.map((doc) => (
-                      <button
-                        key={doc.id}
-                        onClick={() => {
-                          setSelectedDocumentId(doc.id);
-                          setSelectedVersionId("");
-                          setPdfPassword("");
-                        }}
-                        className={`w-full text-left p-3 rounded-md border transition-colors ${
-                          selectedDocumentId === doc.id
-                            ? "border-primary bg-primary/5"
-                            : "border-border hover:border-primary/50"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <FileText className="h-4 w-4" />
-                          <span className="font-medium">{doc.name}</span>
-                        </div>
-                        {doc.folder && (
-                          <p className="text-xs text-muted-foreground mt-1 ml-6">
-                            {doc.folder.name}
-                          </p>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </ScrollArea>
-              </CardContent>
-            </Card>
+            <div className="rounded-de-md border border-de-border p-2">
+              <ScrollArea className="h-[300px] pr-2">
+                <div className="flex flex-col gap-1.5">
+                  {availableDocuments.map((doc) => (
+                    <button
+                      key={doc.id}
+                      type="button"
+                      aria-pressed={selectedDocumentId === doc.id}
+                      onClick={() => {
+                        setSelectedDocumentId(doc.id);
+                        setSelectedVersionId("");
+                        setPdfPassword("");
+                      }}
+                      className={cn(
+                        "w-full rounded-de-md border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring",
+                        selectedDocumentId === doc.id
+                          ? "border-de-brand bg-de-brand-soft"
+                          : "border-de-border hover:bg-de-surface-hover"
+                      )}
+                    >
+                      <span className="flex items-center gap-2">
+                        <FileText className="size-4 shrink-0 text-de-ink-muted" aria-hidden="true" />
+                        <span className="font-medium break-words">{doc.name}</span>
+                      </span>
+                      {doc.folder && (
+                        <span className="mt-1 ml-6 block text-xs text-de-ink-subtle">{doc.folder.name}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
           )}
         </div>
       )}
 
       {/* Version Selection */}
       {selectedDocumentId && (
-        <div className="space-y-3">
-          <div className="space-y-2">
-            <Label>Selecionar Versão</Label>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <span className={labelClass}>Selecionar Versão</span>
             {isLoadingVersions && (
               <div className="flex items-center justify-center py-4">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                <Loader2 className="size-5 animate-spin text-de-ink-subtle" aria-label="Carregando versões" />
               </div>
             )}
 
             {!isLoadingVersions && versionsFailed && !versionsData && (
-              <PanelError
-                title="Não foi possível carregar as versões"
-                onRetry={retryVersions}
-                retrying={isRetryingVersions}
-                className="py-6"
-              />
+              <InlineError onRetry={retryVersions} retrying={isRetryingVersions}>
+                Não foi possível carregar as versões.
+              </InlineError>
             )}
 
             {!isLoadingVersions && versionsData && (
@@ -230,7 +227,7 @@ export function DocumentSelector({
                 value={selectedVersionId}
                 onValueChange={setSelectedVersionId}
               >
-                <SelectTrigger>
+                <SelectTrigger className={inputClass} aria-label="Selecionar versão">
                   <SelectValue placeholder="Selecione uma versão" />
                 </SelectTrigger>
                 <SelectContent>
@@ -254,16 +251,15 @@ export function DocumentSelector({
 
           {/* Password Input */}
           {selectedVersion?.isPasswordProtected && (
-            <div className="space-y-2">
-              <Label htmlFor="pdfPassword">
-                <div className="flex items-center gap-2">
-                  <Lock className="h-4 w-4" />
-                  Senha do PDF
-                </div>
-              </Label>
-              <Input
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="pdfPassword" className={cn(labelClass, "flex items-center gap-2")}>
+                <Lock className="size-4" aria-hidden="true" />
+                Senha do PDF
+              </label>
+              <input
                 id="pdfPassword"
                 type="password"
+                className={inputClass}
                 placeholder="Digite a senha do PDF"
                 value={pdfPassword}
                 onChange={(e) => setPdfPassword(e.target.value)}
@@ -272,6 +268,7 @@ export function DocumentSelector({
           )}
 
           <Button
+            variant="primary"
             onClick={handleAddDocument}
             disabled={isAddButtonDisabled}
             className="w-full"
@@ -283,57 +280,53 @@ export function DocumentSelector({
 
       {/* Selected Documents */}
       {selectedDocuments.length > 0 && (
-        <div className="space-y-2">
-          <Label>Documentos Selecionados ({selectedDocuments.length})</Label>
-          <Card>
-            <CardContent className="p-4">
-              <ScrollArea className="h-[200px] pr-4">
-                <div className="space-y-2">
-                  {selectedDocuments.map((doc) => (
-                    <div
-                      key={`${doc.documentId}-${doc.documentVersionId}`}
-                      className="flex items-center justify-between p-3 border rounded-md"
-                    >
-                      <div className="flex items-center gap-2 flex-1">
-                        <CheckSquare className="h-4 w-4 text-primary" />
-                        <div>
-                          <p className="font-medium text-sm">
-                            {doc.documentName}
-                          </p>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <span>Versão {doc.versionNumber}</span>
-                            {doc.isPasswordProtected && (
-                              <div className="flex items-center gap-1">
-                                <Lock className="h-3 w-3" />
-                                <span>Protegido</span>
-                              </div>
-                            )}
-                          </div>
+        <div className="flex flex-col gap-1.5">
+          <span className={labelClass}>Documentos Selecionados ({selectedDocuments.length})</span>
+          <div className="rounded-de-md border border-de-border p-2">
+            <ScrollArea className="h-[200px] pr-2">
+              <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                {selectedDocuments.map((doc) => (
+                  <li
+                    key={`${doc.documentId}-${doc.documentVersionId}`}
+                    className="flex items-center justify-between gap-2 rounded-de-md border border-de-border p-3"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <CheckSquare className="size-4 shrink-0 text-de-brand-ink" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p className="m-0 font-medium break-words">{doc.documentName}</p>
+                        <div className="flex items-center gap-2 text-xs text-de-ink-muted">
+                          <span>Versão {doc.versionNumber}</span>
+                          {doc.isPasswordProtected && (
+                            <span className="flex items-center gap-1">
+                              <Lock className="size-3" aria-hidden="true" />
+                              Protegido
+                            </span>
+                          )}
                         </div>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          handleRemoveDocument(
-                            doc.documentId,
-                            doc.documentVersionId
-                          )
-                        }
-                      >
-                        Remover
-                      </Button>
                     </div>
-                  ))}
-                </div>
-              </ScrollArea>
-            </CardContent>
-          </Card>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        handleRemoveDocument(
+                          doc.documentId,
+                          doc.documentVersionId
+                        )
+                      }
+                    >
+                      Remover
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
+          </div>
         </div>
       )}
 
       {selectedDocuments.length === 0 && debouncedQuery.length < 3 && (
-        <p className="text-sm text-muted-foreground text-center py-8">
+        <p className="m-0 py-8 text-center text-[13px] text-de-ink-muted">
           Use a busca para encontrar e selecionar documentos
         </p>
       )}

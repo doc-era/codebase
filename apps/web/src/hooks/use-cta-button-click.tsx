@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { getAccessToken, getCurrentOrgId, getStoredUser } from "@/lib/session";
+import { getCurrentOrgId, hasUserSession } from "@/lib/session";
 
 export const useCTAButtonClick = (preCtaCallback?: () => void) => {
   const router = useRouter();
@@ -7,7 +7,7 @@ export const useCTAButtonClick = (preCtaCallback?: () => void) => {
   const handleCTAButtonClick = () => {
     preCtaCallback?.();
     // Check if user is logged in
-    if (getAccessToken() && getStoredUser()) {
+    if (hasUserSession()) {
       // Check if user has a current organization saved
       const currentOrgId = getCurrentOrgId();
 

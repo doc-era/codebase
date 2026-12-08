@@ -43,14 +43,11 @@ export function PoliciesManagement({ orgId }: PoliciesManagementProps) {
       ) : isError && !data ? (
         <PanelError title="Não foi possível carregar as políticas" onRetry={refetch} retrying={isRefetching} />
       ) : policies.length > 0 ? (
-        // .de-legacy-cards restyles the item cards until they are rebuilt
-        <div className="de-legacy-cards @container p-4">
-          <div className="grid gap-4 @[800px]:grid-cols-2">
-            {policies.map((policy) => (
-              <PolicyCard key={policy.id} policy={policy} orgId={orgId} />
-            ))}
-          </div>
-        </div>
+        <ul className="m-0 list-none p-0">
+          {policies.map((policy) => (
+            <PolicyCard key={policy.id} policy={policy} orgId={orgId} />
+          ))}
+        </ul>
       ) : (
         <PoliciesEmptyState />
       )}

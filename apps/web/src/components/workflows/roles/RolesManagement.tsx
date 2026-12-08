@@ -41,14 +41,11 @@ export function RolesManagement({ orgId }: RolesManagementProps) {
       ) : isError && !data ? (
         <PanelError title="Não foi possível carregar os cargos" onRetry={refetch} retrying={isRefetching} />
       ) : roles.length > 0 ? (
-        // .de-legacy-cards restyles the item cards until they are rebuilt
-        <div className="de-legacy-cards @container p-4">
-          <div className="grid gap-4 @[800px]:grid-cols-2">
-            {roles.map((role) => (
-              <RoleCard key={role.id} role={role} orgId={orgId} />
-            ))}
-          </div>
-        </div>
+        <ul className="m-0 list-none p-0">
+          {roles.map((role) => (
+            <RoleCard key={role.id} role={role} orgId={orgId} />
+          ))}
+        </ul>
       ) : (
         <RolesEmptyState />
       )}

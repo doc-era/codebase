@@ -25,35 +25,47 @@ export function getApiUrl(): string {
   return DEV_FALLBACK_API_URL;
 }
 
+/** Non-httpOnly cookie set by the API next to the session cookie. */
+export const CSRF_COOKIE = "de_csrf";
+export const CSRF_HEADER = "X-CSRF-Token";
+
+const SAFE_METHODS = new Set(["get", "head", "options"]);
+
+/** Reads the double-submit CSRF token the API set at login (if any). */
+export function getCsrfToken(): string | null {
+  if (typeof document === "undefined") return null;
+  for (const part of document.cookie.split(";")) {
+    const [name, ...value] = part.trim().split("=");
+    if (name === CSRF_COOKIE) return decodeURIComponent(value.join("="));
+  }
+  return null;
+}
+
 type ApiClientOptions = {
-  /** localStorage key of the bearer token to send; omit for public calls. */
-  tokenKey?: string;
   /** Called on a 401 response from an authenticated client. */
   onUnauthorized?: () => void;
 };
 
+/**
+ * The session lives in httpOnly cookies set by the API (de_at for users,
+ * de_admin_at for the back office), so every client sends credentials and
+ * echoes the CSRF cookie on writes. No token is stored or read in JS.
+ */
 export function createApiClient({
-  tokenKey,
   onUnauthorized,
 }: ApiClientOptions = {}): AxiosInstance {
   const instance = axios.create({
     timeout: DEFAULT_TIMEOUT_MS,
     headers: { "Content-Type": "application/json" },
+    withCredentials: true,
   });
 
   instance.interceptors.request.use((config) => {
     config.baseURL ??= getApiUrl();
 
-    if (tokenKey && typeof window !== "undefined") {
-      let token: string | null = null;
-      try {
-        token = localStorage.getItem(tokenKey);
-      } catch {
-        // Storage unavailable: send the request unauthenticated.
-      }
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+    if (!SAFE_METHODS.has((config.method ?? "get").toLowerCase())) {
+      const csrf = getCsrfToken();
+      if (csrf) config.headers.set(CSRF_HEADER, csrf);
     }
     return config;
   });

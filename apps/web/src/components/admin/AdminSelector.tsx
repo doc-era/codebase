@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -16,8 +15,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, Badge, Button } from "@/components/de";
+import { labelClass } from "@/components/customers/ui";
 
 type Admin = {
   id: string;
@@ -65,56 +64,46 @@ export function AdminSelector({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4 font-de-sans text-sm text-de-ink">
       {/* Selected Admins */}
       {selectedAdmins.length > 0 && (
-        <div className="space-y-2">
-          <div className="text-sm font-medium">
-            Administradores Atribuídos ({selectedAdmins.length})
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2">
+          <span className={labelClass}>Administradores Atribuídos ({selectedAdmins.length})</span>
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {selectedAdmins.map((admin) => (
-              <Badge key={admin.id} variant="secondary" className="pr-1">
-                <Avatar className="h-4 w-4 mr-2">
-                  <AvatarFallback className="text-xs">
-                    {getInitials(admin)}
-                  </AvatarFallback>
-                </Avatar>
-                <span>
+              <li
+                key={admin.id}
+                className="inline-flex h-8 items-center gap-1.5 rounded-de-sm bg-de-surface-sunken pr-1 pl-1 text-[13px]"
+              >
+                <Avatar initials={getInitials(admin)} className="size-6 text-[10px]" />
+                <span className="font-medium">
                   {admin.firstName} {admin.lastName}
                 </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-4 w-4 p-0 ml-2 hover:bg-transparent"
+                <button
+                  type="button"
+                  aria-label={`Remover ${admin.firstName} ${admin.lastName}`}
+                  className="grid size-5 place-items-center rounded-de-xs text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
                   onClick={() => removeAdmin(admin.id)}
                 >
-                  <X className="h-3 w-3" />
-                </Button>
-              </Badge>
+                  <X className="size-3" aria-hidden="true" />
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 
       {/* Add Admin */}
-      <div className="space-y-2">
-        <div className="text-sm font-medium">Adicionar Administrador</div>
+      <div className="flex flex-col gap-2">
+        <span className={labelClass}>Adicionar Administrador</span>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              aria-expanded={open}
-              className="w-full justify-between"
-            >
-              <span className="text-muted-foreground">
-                Selecionar administrador...
-              </span>
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <Button role="combobox" aria-expanded={open} className="w-full justify-between font-normal">
+              <span className="text-de-ink-muted">Selecionar administrador...</span>
+              <ChevronsUpDown className="opacity-50" aria-hidden="true" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-full p-0">
+          <PopoverContent className="w-full p-0 font-de-sans">
             <Command>
               <CommandInput placeholder="Buscar administrador..." />
               <CommandEmpty>Nenhum administrador encontrado.</CommandEmpty>
@@ -130,32 +119,20 @@ export function AdminSelector({
                   >
                     <Check
                       className={cn(
-                        "mr-2 h-4 w-4",
-                        selectedAdminIds.includes(admin.id)
-                          ? "opacity-100"
-                          : "opacity-0"
+                        "mr-2 size-4",
+                        selectedAdminIds.includes(admin.id) ? "opacity-100" : "opacity-0"
                       )}
                     />
-                    <div className="flex items-center gap-2 flex-1">
-                      <Avatar className="h-6 w-6">
-                        <AvatarFallback className="text-xs">
-                          {getInitials(admin)}
-                        </AvatarFallback>
-                      </Avatar>
+                    <div className="flex flex-1 items-center gap-2">
+                      <Avatar initials={getInitials(admin)} className="size-6 text-[10px]" />
                       <div className="flex flex-col">
                         <span className="text-sm">
                           {admin.firstName} {admin.lastName}
                         </span>
-                        <span className="text-xs text-muted-foreground">
-                          {admin.email}
-                        </span>
+                        <span className="text-xs text-de-ink-muted">{admin.email}</span>
                       </div>
                     </div>
-                    {!admin.isActive && (
-                      <Badge variant="outline" className="ml-2">
-                        Inativo
-                      </Badge>
-                    )}
+                    {!admin.isActive && <Badge className="ml-2">Inativo</Badge>}
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -163,9 +140,7 @@ export function AdminSelector({
           </PopoverContent>
         </Popover>
         {availableAdmins.length === 0 && selectedAdmins.length > 0 && (
-          <p className="text-xs text-muted-foreground">
-            Todos os administradores já estão atribuídos a este conjunto
-          </p>
+          <p className="m-0 text-xs text-de-ink-muted">Todos os administradores já estão atribuídos a este conjunto</p>
         )}
       </div>
     </div>

@@ -1,4 +1,3 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ApprovalWorkflowStep,
   ApprovalAction,
@@ -7,8 +6,8 @@ import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { User, MessageSquare, Clock, CheckCircle, XCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/de";
+import { cn } from "@/lib/utils";
 
 interface ApprovalStepsListProps {
   steps: ApprovalWorkflowStep[];
@@ -20,27 +19,28 @@ function ActionItem({ action }: { action: ApprovalAction }) {
   const Icon = isApproved ? CheckCircle : XCircle;
 
   return (
-    <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+    <div className="flex items-start gap-3 rounded-de-md bg-de-surface-sunken p-3">
       <Icon
-        size={18}
-        className={isApproved ? "text-de-success" : "text-de-danger"}
+        className={cn("mt-0.5 size-4 shrink-0", isApproved ? "text-de-success" : "text-de-danger")}
+        strokeWidth={1.75}
+        aria-hidden="true"
       />
-      <div className="flex-1 space-y-1">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <User size={14} />
-            <span className="font-medium text-sm">{action.approver.name}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <User className="size-3.5 text-de-ink-muted" aria-hidden="true" />
+            <span className="text-[13px] font-medium">{action.approver.name}</span>
           </div>
-          <span className="text-xs text-muted-foreground">
+          <span className="font-de-mono text-xs text-de-ink-subtle tabular-nums">
             {format(new Date(action.actionAt), "dd/MM/yyyy HH:mm", {
               locale: ptBR,
             })}
           </span>
         </div>
         {action.comment && (
-          <div className="flex items-start gap-2 text-sm text-muted-foreground">
-            <MessageSquare size={14} className="mt-0.5" />
-            <p>{action.comment}</p>
+          <div className="flex items-start gap-1.5 text-[13px] leading-[18px] text-de-ink-muted">
+            <MessageSquare className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <p className="m-0 break-words">{action.comment}</p>
           </div>
         )}
       </div>
@@ -56,60 +56,52 @@ function StepItem({
   isCurrent: boolean;
 }) {
   return (
-    <Card className={isCurrent ? "border-primary shadow-md" : ""}>
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="space-y-1">
-            <CardTitle className="text-base flex items-center gap-2">
-              <span className="text-muted-foreground">
-                Etapa {step.stepOrder}:
-              </span>
-              {step.stepName}
-            </CardTitle>
-            <div className="flex items-center gap-2">
-              {step.isRequired && (
-                <Badge variant="outline" className="text-xs">
-                  Obrigatória
-                </Badge>
-              )}
+    <li
+      className={cn(
+        "flex flex-col gap-3 rounded-de-md border bg-de-surface p-4",
+        isCurrent ? "border-de-brand shadow-de-sm" : "border-de-border"
+      )}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h4 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold break-words">
+            <span className="text-de-ink-muted">Etapa {step.stepOrder}:</span> {step.stepName}
+          </h4>
+          {(step.isRequired || isCurrent) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {step.isRequired && <Badge dot={false}>Obrigatória</Badge>}
               {isCurrent && (
-                <Badge variant="default" className="text-xs">
+                <Badge tone="info" dot={false}>
                   Etapa Atual
                 </Badge>
               )}
             </div>
-          </div>
-          <ApprovalStatusBadge status={step.status} size="sm" />
+          )}
         </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {step.dueAt && step.status === "pending" && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock size={14} />
-            <span>
-              Prazo:{" "}
-              {format(new Date(step.dueAt), "dd/MM/yyyy HH:mm", {
-                locale: ptBR,
-              })}
-            </span>
-          </div>
-        )}
+        <ApprovalStatusBadge status={step.status} size="sm" />
+      </div>
 
-        {step.actions.length > 0 && (
-          <>
-            <Separator />
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Ações:</p>
-              <div className="space-y-2">
-                {step.actions.map((action) => (
-                  <ActionItem key={action.id} action={action} />
-                ))}
-              </div>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+      {step.dueAt && step.status === "pending" && (
+        <div className="flex items-center gap-1.5 text-[13px] text-de-ink-muted">
+          <Clock className="size-3.5" aria-hidden="true" />
+          <span>
+            Prazo:{" "}
+            {format(new Date(step.dueAt), "dd/MM/yyyy HH:mm", {
+              locale: ptBR,
+            })}
+          </span>
+        </div>
+      )}
+
+      {step.actions.length > 0 && (
+        <div className="flex flex-col gap-2 border-t border-de-border pt-3">
+          <p className="m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">Ações</p>
+          {step.actions.map((action) => (
+            <ActionItem key={action.id} action={action} />
+          ))}
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -118,7 +110,7 @@ export function ApprovalStepsList({
   currentStepOrder,
 }: ApprovalStepsListProps) {
   return (
-    <div className="space-y-4">
+    <ul className="m-0 flex list-none flex-col gap-3 p-0 font-de-sans text-sm text-de-ink">
       {steps.map((step) => (
         <StepItem
           key={step.id}
@@ -126,6 +118,6 @@ export function ApprovalStepsList({
           isCurrent={step.stepOrder === currentStepOrder}
         />
       ))}
-    </div>
+    </ul>
   );
 }

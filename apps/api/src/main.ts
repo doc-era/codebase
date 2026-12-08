@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { isSwaggerEnabled, setupSwagger } from './swagger';
 import { buildHelmetOptions } from './shared/http/helmet-options';
 import { getCorsOrigin } from './shared/cors/get-cors-origin';
@@ -35,7 +36,7 @@ async function bootstrap() {
         frontendUrl: process.env.FRONTEND_URL,
       }),
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
       credentials: true,
     },
     rawBody: true,
@@ -48,6 +49,8 @@ async function bootstrap() {
   app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
   app.disable('x-powered-by');
   app.use(helmet(buildHelmetOptions({ swaggerEnabled: isSwaggerEnabled() })));
+  // Session (de_at / de_admin_at) and CSRF (de_csrf) cookies
+  app.use(cookieParser());
 
   // // Use custom logger
   const logger = app.get(Logger);

@@ -4,8 +4,11 @@ import {
   HttpCode,
   HttpStatus,
   UseGuards,
-  Request,
+  Req,
+  Res,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { setAuthCookies } from '../../../../../shared/auth/auth-cookies';
 import {
   ApiTags,
   ApiOperation,
@@ -42,10 +45,15 @@ export class RefreshController {
     status: 401,
     description: 'Não autorizado - token inválido ou expirado',
   })
-  async refresh(@Request() req: any) {
-    return this.refreshUseCase.execute({
+  async refresh(
+    @Req() req: Request & { user: { id: string; email: string } },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.refreshUseCase.execute({
       adminId: req.user.id,
       email: req.user.email,
     });
+    setAuthCookies(req, res, 'admin', result.accessToken);
+    return result;
   }
 }

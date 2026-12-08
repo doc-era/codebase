@@ -243,37 +243,18 @@ hooks/api/
 
 ```typescript
 // hooks/api/useAxios.ts
-import axios from "axios";
+import { createApiClient } from "@/lib/api-client";
+import { logout } from "@/lib/session";
 
-export const useAxios = () => {
-  const instance = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001",
-    timeout: 10000,
-  });
+// Uma instância por módulo. A sessão é o cookie httpOnly `de_at` definido pela
+// API: o cliente usa `withCredentials` e envia `X-CSRF-Token` (cookie `de_csrf`)
+// em POST/PUT/PATCH/DELETE. Nenhum token é guardado ou lido no JS.
+// Em 401 encerra a sessão e volta ao login com ?redirect=<rota atual>.
+const apiClient = createApiClient({
+  onUnauthorized: () => logout({ returnHere: true }),
+});
 
-  // Adiciona token automaticamente
-  instance.interceptors.request.use((config) => {
-    const token = localStorage.getItem("accessToken");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  });
-
-  // Redireciona para login em 401
-  instance.interceptors.response.use(
-    (response) => response,
-    (error) => {
-      if (error.response?.status === 401) {
-        localStorage.removeItem("accessToken");
-        window.location.href = "/auth/login";
-      }
-      return Promise.reject(error);
-    }
-  );
-
-  return instance;
-};
+export const useAxios = () => apiClient;
 ```
 
 ### Query Hook (GET)

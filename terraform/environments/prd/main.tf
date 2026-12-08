@@ -194,6 +194,9 @@ module "api_task_definition" {
     ROUTE_PREFIX = "/api"
 
     CORS_ALLOWED_ORIGINS = join(",", var.cors_allowed_origins)
+
+    # Session/CSRF cookies are shared by the web (www.) and API (api.) hosts.
+    COOKIE_DOMAIN = "docera.com.br"
   }
 
   secrets = [
@@ -467,10 +470,8 @@ module "lambda_cron_invoker" {
   environment    = var.environment
   aws_region     = var.aws_region
   aws_account_id = data.aws_caller_identity.current.account_id
-  # TODO(web on Vercel): once www.docera.com.br points to Vercel, change this to
-  # the API's own host (e.g. https://api.docera.com.br/api, like hml), unless
-  # Vercel rewrites /api/* to the ALB.
-  api_base_url    = "https://www.docera.com.br/api"
+  # The API's own host (the web app on www.docera.com.br is on Vercel)
+  api_base_url    = "https://api.docera.com.br/api"
   cron_secret_arn = module.secrets.api_secret_arn
   # Cost optimization: Reduced from 30 to 15 seconds (~$0.50/month savings)
   timeout            = 15

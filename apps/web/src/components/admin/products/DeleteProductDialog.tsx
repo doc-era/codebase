@@ -11,6 +11,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Product } from "@/types/product";
+import { buttonClass } from "@/components/de";
+import { dialogClass, dialogTitleClass } from "@/components/customers/ui";
 
 interface DeleteProductDialogProps {
   product: Product | null;
@@ -31,9 +33,9 @@ export function DeleteProductDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className={dialogClass}>
         <AlertDialogHeader>
-          <AlertDialogTitle>Deletar produto?</AlertDialogTitle>
+          <AlertDialogTitle className={dialogTitleClass}>Deletar produto?</AlertDialogTitle>
           <AlertDialogDescription>
             Tem certeza que deseja deletar o produto{" "}
             <strong>{product.name}</strong>? Esta ação não pode ser desfeita.
@@ -47,7 +49,7 @@ export function DeleteProductDialog({
               onConfirm();
             }}
             disabled={isDeleting}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className={buttonClass({ variant: "danger" })}
           >
             {isDeleting ? "Deletando..." : "Deletar"}
           </AlertDialogAction>

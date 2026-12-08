@@ -8,6 +8,7 @@ import { PublicCard } from "@/components/public/PublicShell";
 import { TextSignatureTab } from "@/components/settings/signatures/TextSignatureTab";
 import { UploadSignatureTab } from "@/components/settings/signatures/UploadSignatureTab";
 import { DrawSignatureTab } from "@/components/settings/signatures/DrawSignatureTab";
+import { signatureTabClass as tabClass } from "@/components/settings/signatures/constants";
 
 interface SignatureConfigureStepProps {
   onCreateText: (data: { name: string; font: string }) => Promise<void>;
@@ -18,9 +19,6 @@ interface SignatureConfigureStepProps {
   isCreating: boolean;
   signatureImageId?: string | null;
 }
-
-const tabClass =
-  "flex-1 gap-1.5 rounded-de-sm py-2 text-[13px] font-medium text-de-ink-muted data-[state=active]:bg-de-surface data-[state=active]:text-de-ink data-[state=active]:shadow-de-sm [&_svg]:size-4";
 
 export function SignatureConfigureStep({
   onCreateText,

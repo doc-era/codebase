@@ -5,15 +5,9 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Button, buttonClass, Panel, PanelHeader, SkeletonLine } from "@/components/de";
+import { inputClass, PageHeader, textareaClass } from "@/components/customers/ui";
 import {
   Form,
   FormControl,
@@ -24,7 +18,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAdminPermissions } from "@/contexts/AdminPermissionsContext";
@@ -71,8 +64,9 @@ export default function NewPermissionSetPage() {
 
   if (permissionsLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando">
+        <SkeletonLine className="h-16 w-full" />
+        <SkeletonLine className="h-64 w-full" />
       </div>
     );
   }
@@ -82,111 +76,85 @@ export default function NewPermissionSetPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Link href="/admin/dashboard/permission-sets">
-          <Button aria-label="Voltar" variant="ghost" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Novo Conjunto de Permissões
-          </h1>
-          <p className="text-muted-foreground mt-2">
-            Crie um novo conjunto e configure as permissões depois
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <PageHeader
+        title="Novo Conjunto de Permissões"
+        description="Crie um novo conjunto e configure as permissões depois"
+        crumbs={[{ label: "Conjuntos de Permissões", href: "/admin/dashboard/permission-sets" }, { label: "Novo" }]}
+      />
 
       {/* Form */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Informações Básicas</CardTitle>
-          <CardDescription>
-            Defina o nome e descrição do conjunto de permissões
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nome</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Ex: Gerente de Conteúdo" {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      Nome único para identificar o conjunto
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+      <Panel aria-label="Informações básicas">
+        <PanelHeader title="Informações Básicas" description="Defina o nome e descrição do conjunto de permissões" />
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6 p-6">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nome</FormLabel>
+                  <FormControl>
+                    <Input className={inputClass} placeholder="Ex: Gerente de Conteúdo" {...field} />
+                  </FormControl>
+                  <FormDescription>Nome único para identificar o conjunto</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Descrição</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Descreva o propósito deste conjunto de permissões"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      Descrição clara sobre o uso deste conjunto
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Descrição</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      className={textareaClass}
+                      placeholder="Descreva o propósito deste conjunto de permissões"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>Descrição clara sobre o uso deste conjunto</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-              <FormField
-                control={form.control}
-                name="isActive"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
-                      <FormLabel className="text-base">Ativo</FormLabel>
-                      <FormDescription>
-                        Conjuntos inativos não são aplicados aos administradores
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+            <FormField
+              control={form.control}
+              name="isActive"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between gap-4 rounded-de-md border border-de-border p-4">
+                  <div className="flex flex-col gap-0.5">
+                    <FormLabel>Ativo</FormLabel>
+                    <FormDescription>Conjuntos inativos não são aplicados aos administradores</FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
 
-              <div className="flex gap-4 justify-end">
-                <Link href="/admin/dashboard/permission-sets">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={createMutation.isPending}
-                  >
-                    Cancelar
-                  </Button>
-                </Link>
-                <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? "Criando..." : "Criar Conjunto"}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
+            <div className="flex justify-end gap-2">
+              <Link
+                href="/admin/dashboard/permission-sets"
+                aria-disabled={createMutation.isPending}
+                className={buttonClass({
+                  className: createMutation.isPending ? "pointer-events-none opacity-45" : undefined,
+                })}
+              >
+                Cancelar
+              </Link>
+              <Button variant="primary" type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? "Criando..." : "Criar Conjunto"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </Panel>
     </div>
   );
 }

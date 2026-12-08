@@ -6,33 +6,6 @@ export function formatConfidenceScore(score: number): string {
 }
 
 /**
- * Retorna classes CSS baseadas no score de confiança
- */
-export function getConfidenceColor(score: number): {
-  badge: string;
-  text: string;
-} {
-  if (score >= 0.8) {
-    return {
-      badge:
-        "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
-      text: "text-green-700 dark:text-green-300",
-    };
-  } else if (score >= 0.5) {
-    return {
-      badge:
-        "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
-      text: "text-yellow-700 dark:text-yellow-300",
-    };
-  } else {
-    return {
-      badge: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
-      text: "text-red-700 dark:text-red-300",
-    };
-  }
-}
-
-/**
  * Trunca texto de contexto para exibição
  */
 export function truncateContext(text: string, maxLength: number = 80): string {
