@@ -120,17 +120,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Build Web (validation only)
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ${{ env.DOCKERFILE_PATH }}
-          target: web-runner
-          push: false
-          tags: docera-web:test
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
       - name: Build Migrations (validation only)
         uses: docker/build-push-action@v5
         with:
@@ -179,18 +168,6 @@ jobs:
           cache-to: type=gha,mode=max
           provenance: false
 
-      - name: Build and Push Web
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ${{ env.DOCKERFILE_PATH }}
-          target: web-runner
-          push: true
-          tags: ${{ steps.login-ecr.outputs.registry }}/docera-web:${{ needs.setup.outputs.image_tag }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          provenance: false
-
       - name: Build and Push Migrations
         uses: docker/build-push-action@v5
         with:
@@ -211,5 +188,4 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Images:" >> $GITHUB_STEP_SUMMARY
           echo "- 🔵 API: \`${{ steps.login-ecr.outputs.registry }}/docera-api:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "- 🟢 Web: \`${{ steps.login-ecr.outputs.registry }}/docera-web:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- 🟡 Migrations: \`${{ steps.login-ecr.outputs.registry }}/docera-api-migrations:${{ needs.setup.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
