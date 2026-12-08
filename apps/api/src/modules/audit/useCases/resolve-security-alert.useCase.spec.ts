@@ -1,5 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppModule } from '../../../app.module';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { ResolveSecurityAlertUseCase } from './resolve-security-alert.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import SecurityAlert from '../../../database/models/security-alert.model';
@@ -19,8 +19,8 @@ describe('ResolveSecurityAlertUseCase', () => {
   let securityAlertModel: typeof SecurityAlert;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      imports: [AppModule],
+    module = await createTestModuleBuilder({
+      providers: [ResolveSecurityAlertUseCase],
     }).compile();
 
     resolveSecurityAlertUseCase = module.get<ResolveSecurityAlertUseCase>(
