@@ -14,6 +14,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { IsArray, IsOptional, IsString } from 'class-validator';
 import { UpdateStripeSubscriptionUseCase } from '../useCases/updateStripeSubscription.useCase';
 
@@ -38,7 +40,8 @@ export class UpdateSubscriptionProductsController {
 
   @Patch('products')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
+  @RequireOrgPermission('billing.manage')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Atualizar produtos da assinatura',

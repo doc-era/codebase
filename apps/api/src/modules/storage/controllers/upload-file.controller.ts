@@ -17,13 +17,14 @@ import {
   ApiParam,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
+import { OrganizationPermissionsGuard } from '../../organizations/guards/organization-permissions.guard';
 import { UploadFileUseCase } from '../useCases/uploadFile.useCase';
 import { decodeUploadFilename } from '../../../shared/utils/decode-upload-filename';
 
 @ApiTags('Storage')
 @ApiBearerAuth()
 @Controller('storage')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 export class UploadFileController {
   constructor(private readonly uploadFileUseCase: UploadFileUseCase) {}
 

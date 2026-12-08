@@ -6,6 +6,7 @@ import DocumentContent from '../../../../database/models/document-content.model'
 import OcrUsageRecord from '../../../../database/models/ocr-usage-record.model';
 import StorageFile from '../../../../database/models/storage-file.model';
 import Subscription from '../../../../database/models/subscription.model';
+import OrganizationMember from '../../../../database/models/organization-member.model';
 import SuggestedDocumentDate from '../../../../database/models/suggested-document-date.model';
 import DocumentVersion from '../../../../database/models/document-version.model';
 
@@ -42,6 +43,7 @@ import Organization from '../../../../database/models/organization.model';
       SuggestedDocumentDate,
       DocumentVersion,
       Organization,
+      OrganizationMember,
     ]),
     StorageModule,
     StripeModule,

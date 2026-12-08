@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
 import Product from '../../../../database/models/product.model';
 import Subscription from '../../../../database/models/subscription.model';
+import OrganizationMember from '../../../../database/models/organization-member.model';
 
 // Use Cases
 import { ListProductsUseCase } from './useCases/list-products.useCase';
@@ -12,7 +13,9 @@ import { CheckProductActiveUseCase } from './useCases/check-product-active.useCa
 import { CheckWorkflowsProductActiveUseCase } from './useCases/check-workflows-product-active.useCase';
 
 @Module({
-  imports: [SequelizeModule.forFeature([Product, Subscription])],
+  imports: [
+    SequelizeModule.forFeature([Product, Subscription, OrganizationMember]),
+  ],
   controllers: [ListProductsController],
   providers: [
     ListProductsUseCase,

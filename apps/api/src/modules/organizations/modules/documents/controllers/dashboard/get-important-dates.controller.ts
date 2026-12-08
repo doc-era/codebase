@@ -1,13 +1,14 @@
 import { Controller, Get, Param, Query, UseGuards, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
+import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
 import { GetImportantDatesUseCase } from '../../useCases/dashboard/get-important-dates.useCase';
 import { GetImportantDatesQueryDto } from '../../dto/dashboard/get-important-dates-query.dto';
 
 @ApiTags('Organizations - Documents - Dashboard')
 @ApiBearerAuth()
 @Controller('organizations/:orgId/documents/dashboard')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 export class GetImportantDatesController {
   constructor(
     private readonly getImportantDatesUseCase: GetImportantDatesUseCase,
