@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { logout } from "@/lib/session";
 
 type ChangePasswordData = {
   currentPassword: string;
@@ -14,7 +14,6 @@ type ChangePasswordResponse = {
 
 export const useChangePasswordMutation = () => {
   const axios = useAxios();
-  const router = useRouter();
 
   return useMutation<ChangePasswordResponse, Error, ChangePasswordData>({
     mutationFn: async (data: ChangePasswordData) => {
@@ -27,14 +26,7 @@ export const useChangePasswordMutation = () => {
       );
 
       // Clear auth data and redirect to login since password change invalidates token
-      setTimeout(() => {
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("accessToken");
-          localStorage.removeItem("user");
-          localStorage.removeItem("currentOrgId");
-          router.push("/auth/login");
-        }
-      }, 1500);
+      setTimeout(() => logout(), 1500);
     },
     onError: (error: unknown) => {
       const message =

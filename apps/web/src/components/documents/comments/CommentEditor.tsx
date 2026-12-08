@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Bold, Italic, List, Link as LinkIcon } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { renderCommentPreview } from "@/lib/safe-text";
 
 interface Member {
   id: string;
@@ -190,31 +191,12 @@ export const CommentEditor = forwardRef<
     };
   }, [value, onSubmit]);
 
-  // Render preview (simplified markdown)
-  const renderPreview = () => {
-    let preview = value;
-
-    // Bold
-    preview = preview.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-    // Italic
-    preview = preview.replace(/\*(.*?)\*/g, "<em>$1</em>");
-    // Lists
-    preview = preview.replace(/^- (.+)$/gm, "<li>$1</li>");
-    // Mentions
-    preview = preview.replace(
-      /@\[([^\]]+)\]\(([^)]+)\)/g,
-      '<span class="text-primary font-medium">@$1</span>'
-    );
-    // Line breaks
-    preview = preview.replace(/\n/g, "<br/>");
-
-    return (
-      <div
-        className="prose prose-sm max-w-none"
-        dangerouslySetInnerHTML={{ __html: preview }}
-      />
-    );
-  };
+  // Render preview (simplified markdown, built as React nodes: no innerHTML)
+  const renderPreview = () => (
+    <div className="prose prose-sm max-w-none break-words">
+      {renderCommentPreview(value)}
+    </div>
+  );
 
   return (
     <div className="space-y-2">

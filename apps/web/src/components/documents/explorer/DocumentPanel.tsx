@@ -29,6 +29,7 @@ import { ImportantDatesSection } from "../DocumentDetailsPanel/ImportantDatesSec
 import { DocumentTypesSection } from "../DocumentDetailsPanel/DocumentTypesSection";
 import type { PreviewVersion } from "../DocumentDetailsPanel/types";
 import { fileKind, formatFileSize } from "./tree-utils";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 type Tab = "details" | "versions" | "signatures";
 type DocumentNode = TreeNode & { type: "document" };
@@ -64,15 +65,7 @@ export function DocumentPanel({
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [approvalVersionId, setApprovalVersionId] = useState("");
   const [signatureOpen, setSignatureOpen] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState("");
-
-  useEffect(() => {
-    try {
-      setCurrentUserId(JSON.parse(localStorage.getItem("user") ?? "null")?.id ?? "");
-    } catch {
-      setCurrentUserId("");
-    }
-  }, []);
+  const currentUserId = useCurrentUser()?.id ?? "";
 
   // A new document starts on its details.
   useEffect(() => setTab("details"), [node.id]);

@@ -7,13 +7,13 @@ import "react-pdf/dist/Page/TextLayer.css";
 import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Document, Page, pdfjs } from "react-pdf";
+import { Document, Page } from "react-pdf";
+// Side effect: points PDF.js at the locally served worker.
+import "@/lib/pdf-worker";
 import { DocumentComment, PdfAnnotation } from "@/types/comment";
 import { PdfAnnotationLayer } from "./PdfAnnotationLayer";
 import { PdfTextSelector } from "./PdfTextSelector";
 
-// Configure PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 interface PdfViewerClientProps {
   url: string;

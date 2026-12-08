@@ -30,6 +30,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useSignDocumentMutation } from "@/hooks/api/signatures/use-sign-document.mutation";
 import { useCertificatesQuery } from "@/hooks/api/certificates/use-certificates.query";
 import { toast } from "sonner";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 const signDocumentSchema = z
   .object({
@@ -101,20 +102,13 @@ export function SignDocumentDialog({
 
   const authenticationMethod = watch("authenticationMethod");
 
-  // Get user email from localStorage on mount
+  // Prefill the logged-in user's email when the dialog opens
+  const currentUserEmail = useCurrentUser()?.email;
   useEffect(() => {
-    if (open) {
-      const userStr = localStorage.getItem("user");
-      if (userStr) {
-        try {
-          const user = JSON.parse(userStr);
-          setValue("email", user.email);
-        } catch (error) {
-          console.error("Error parsing user from localStorage", error);
-        }
-      }
+    if (open && currentUserEmail) {
+      setValue("email", currentUserEmail);
     }
-  }, [open, setValue]);
+  }, [open, currentUserEmail, setValue]);
 
   const onSubmit = async (data: SignDocumentFormData) => {
     try {

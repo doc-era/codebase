@@ -7,6 +7,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { SubscriptionAccessProvider } from "@/components/providers/SubscriptionAccessProvider";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   children: React.ReactNode;
@@ -18,13 +19,18 @@ export default function OrganizationLayout({ children, params }: Props) {
   const router = useRouter();
   const {
     isLoading: isOrganizationsLoading,
+    isError: isOrganizationsError,
+    refetch: refetchOrganizations,
     organizations,
     setCurrentOrganization,
     currentOrganization,
   } = useOrganization();
 
   useEffect(() => {
-    if (isOrganizationsLoading) {
+    // A failed request (e.g. network error) is not a logged-out session: show
+    // the error below instead of sending the user to login. A 401 is handled
+    // by the API client, which logs out.
+    if (isOrganizationsLoading || isOrganizationsError) {
       return;
     }
 
@@ -55,7 +61,26 @@ export default function OrganizationLayout({ children, params }: Props) {
     setCurrentOrganization,
     router,
     isOrganizationsLoading,
+    isOrganizationsError,
   ]);
+
+  if (isOrganizationsError) {
+    return (
+      <div className="flex h-screen items-center justify-center px-4">
+        <div role="alert" className="max-w-sm text-center">
+          <p className="font-medium text-foreground">
+            Não foi possível carregar suas organizações.
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Verifique sua conexão e tente novamente.
+          </p>
+          <Button className="mt-4" onClick={refetchOrganizations}>
+            Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   // Show loading state while organizations are being set
   if (!currentOrganization || currentOrganization.id !== orgId) {
