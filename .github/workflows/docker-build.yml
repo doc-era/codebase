@@ -82,7 +82,9 @@ jobs:
 
       - name: Test release script
         if: matrix.shard == 1
-        run: bash scripts/ci/deploy-ecs.test.sh
+        run: |
+          bash scripts/ci/deploy-ecs.test.sh
+          bash scripts/create-admin.test.sh
 
       - name: Run tests
         working-directory: apps/api
