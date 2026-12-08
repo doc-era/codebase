@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FileSignature, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { signatureRefetchInterval, signedFileState } from "@/lib/signature-polling";
 import { Button, SkeletonLine } from "@/components/de";
 import { SignatureRequestCard } from "./SignatureRequestCard";
 import { CreateSignatureRequestDialog } from "./CreateSignatureRequestDialog";
@@ -59,11 +60,18 @@ export function SignatureRequestsSection({
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
 
-  const { data, isLoading, isError } = useSignatureRequestsQuery({ organizationId, documentId });
-  const { data: signedVersionsData, isLoading: isLoadingSignedVersions } = useSignedDocumentVersionsQuery({
+  const [refetchInterval, setRefetchInterval] = useState<number | false>(false);
+
+  const { data, isLoading, isError, dataUpdatedAt } = useSignatureRequestsQuery({
     organizationId,
     documentId,
+    refetchInterval,
   });
+  const {
+    data: signedVersionsData,
+    isLoading: isLoadingSignedVersions,
+    dataUpdatedAt: signedVersionsUpdatedAt,
+  } = useSignedDocumentVersionsQuery({ organizationId, documentId, refetchInterval });
 
   const requests = useMemo(() => data?.data || [], [data]);
 
@@ -72,6 +80,11 @@ export function SignatureRequestsSection({
     (signedVersionsData?.data || []).forEach((v: SignedDocumentVersion) => map.set(v.signatureRequestId, v));
     return map;
   }, [signedVersionsData]);
+
+  // Re-evaluated after every fetch, because the pace also depends on elapsed time.
+  useEffect(() => {
+    setRefetchInterval(signatureRefetchInterval(requests, signedVersionsMap, Date.now()));
+  }, [requests, signedVersionsMap, dataUpdatedAt, signedVersionsUpdatedAt]);
 
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { all: requests.length, active: 0, completed: 0, cancelled: 0 };
@@ -160,6 +173,7 @@ export function SignatureRequestsSection({
                     organizationId={organizationId}
                     onViewDocument={onViewDocument ? () => onViewDocument(request.documentVersionId) : undefined}
                     signedVersion={signedVersionsMap.get(request.id)}
+                    signedFileState={signedFileState(request, signedVersionsMap.has(request.id), Date.now())}
                   />
                 </li>
               ))}

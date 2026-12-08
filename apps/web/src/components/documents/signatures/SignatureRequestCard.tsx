@@ -27,12 +27,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AlertCircle, Check, Clock, Download, Eye, FileCheck, MoreHorizontal, PenLine, ShieldCheck, X } from "lucide-react";
+import { AlertCircle, Check, Clock, Download, Eye, FileCheck, MoreHorizontal, PenLine, ShieldCheck, X, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Badge, Button, type BadgeTone } from "@/components/de";
 import { canCancelRequest, canSignRequest, formatSignatureHash, getSignatureStatusLabel } from "@/lib/signatureUtils";
+import type { SignedFileState } from "@/lib/signature-polling";
 import { useCancelSignatureRequestMutation } from "@/hooks/api/signatures/use-cancel-signature-request.mutation";
 import { SignDocumentDialog } from "./SignDocumentDialog";
 import { DocumentPreviewDialog } from "../preview/DocumentPreviewDialog";
@@ -50,6 +51,7 @@ interface SignatureRequestCardProps {
   organizationId: string;
   onViewDocument?: () => void;
   signedVersion?: SignedDocumentVersion;
+  signedFileState?: SignedFileState;
 }
 
 const STATUS_TONE: Record<SignatureRequestStatus, BadgeTone> = {
@@ -77,6 +79,7 @@ export function SignatureRequestCard({
   organizationId,
   onViewDocument,
   signedVersion,
+  signedFileState,
 }: SignatureRequestCardProps) {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -307,6 +310,20 @@ export function SignatureRequestCard({
         )}
 
         {/* Signed copy */}
+        {signedFileState && (
+          <div role="status" className="flex items-center gap-2.5 rounded-de-sm bg-de-surface-sunken px-2.5 py-2">
+            {signedFileState === "generating" ? (
+              <Loader2 className="size-4 shrink-0 animate-spin text-de-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <AlertCircle className="size-4 shrink-0 text-de-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <p className="m-0 text-[13px] leading-5 text-de-ink-muted">
+              {signedFileState === "generating"
+                ? "Gerando documento assinado…"
+                : "O documento assinado ainda não está disponível."}
+            </p>
+          </div>
+        )}
         {signedVersion && (
           <div className="flex items-center gap-2.5 rounded-de-sm bg-de-success-soft/60 px-2.5 py-2">
             <FileCheck className="size-4 shrink-0 text-de-success" strokeWidth={1.75} aria-hidden="true" />
