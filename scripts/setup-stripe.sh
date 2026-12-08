@@ -89,6 +89,7 @@ CATALOG=(
   "document-intelligence|Document Intelligence|0|ocr_pages_processed|$OCR_FREE_PAGES|$OCR_PRICE_CENTS|OCR automático, extração de texto, busca por conteúdo dentro dos documentos e identificação de datas importantes. Cobrança por página processada."
   "document-signer|Assinatura Digital|0|documents_signed|$SIGNATURES_FREE|$SIGNATURE_PRICE_CENTS|Sistema completo de assinatura digital de documentos com suporte a múltiplos signatários, fluxos sequenciais e paralelos, autenticação por email e senha (com suporte futuro para certificados ICP Brasil)."
   "document-workflows|Workflows de Aprovação|0|-|-|-|Sistema configurável de fluxos de aprovação para documentos com políticas baseadas em cargos organizacionais. Permite criar workflows sequenciais com aprovadores, prazos (SLA), delegação e histórico completo."
+  "customer-management|Gestão de Clientes|3000|-|-|-|Sistema completo de gestão de clientes com campos dinâmicos e integração com documentos"
 )
 
 info() { echo "• $*"; }
