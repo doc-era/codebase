@@ -1,10 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { AppModule } from '../../../app.module';
 import { Sequelize } from 'sequelize-typescript';
 import { GenerateVerificationTokenUseCase } from './generate-verification-token.useCase';
 import BiometricVerification, {
   BiometricVerificationStatus,
 } from '../../../database/models/biometric-verification.model';
+import { SignerStatus } from '../../../database/models/signature-request-signer.model';
+import { createOrgWithMembers } from '../../../../tests/helpers/organization';
+import {
+  createExternalSigner,
+  createSignatureRequestScenario,
+} from '../../../../tests/helpers/signature-request';
+import { createOrganization } from '../../../../tests/factories/organization.factory';
 
 describe('GenerateVerificationTokenUseCase', () => {
   let module: TestingModule;
@@ -29,95 +37,124 @@ describe('GenerateVerificationTokenUseCase', () => {
     await module.close();
   });
 
-  describe('Success Cases', () => {
-    it('should generate a verification token with QR code', async () => {
-      // Act
-      const result = await useCase.execute({});
+  const newSigner = async (data?: Parameters<typeof createExternalSigner>[1]) =>
+    createExternalSigner(await createSignatureRequestScenario(), data);
 
-      // Assert
+  describe('Success Cases', () => {
+    it('should generate a verification bound to the external signer', async () => {
+      const signer = await newSigner();
+
+      const result = await useCase.execute({ signerToken: signer.accessToken! });
+
       expect(result.id).toBeDefined();
-      expect(result.token).toBeDefined();
       expect(result.token).toHaveLength(64); // 32 bytes = 64 hex chars
       expect(result.qrCodeDataUrl).toMatch(/^data:image\/png;base64,/);
       expect(result.verificationUrl).toContain(result.token);
       expect(result.status).toBe(BiometricVerificationStatus.PENDING);
-      expect(result.expiresAt).toBeDefined();
-      expect(result.createdAt).toBeDefined();
 
-      // Verify database record
-      const verification = await biometricVerificationModel.findByPk(
-        result.id,
-      );
-      expect(verification).toBeDefined();
-      expect(verification?.token).toBe(result.token);
-      expect(verification?.verificationStatus).toBe(
-        BiometricVerificationStatus.PENDING,
-      );
+      const verification = await biometricVerificationModel.findByPk(result.id);
+      expect(verification?.signatureRequestSignerId).toBe(signer.id);
+      expect(verification?.organizationMemberId).toBeNull();
+      expect(verification?.consumedAt).toBeNull();
+      expect(verification?.usedAt).toBeNull();
       expect(verification?.documentPhotoFileId).toBeNull();
       expect(verification?.selfiePhotoFileId).toBeNull();
-      expect(verification?.usedAt).toBeNull();
+    });
+
+    it("should generate a verification bound to the caller's membership", async () => {
+      const { organization, members } = await createOrgWithMembers({
+        memberCount: 1,
+      });
+      const [{ user, member }] = members;
+
+      const result = await useCase.execute({
+        organizationId: organization.id,
+        userId: user.id,
+      });
+
+      const verification = await biometricVerificationModel.findByPk(result.id);
+      expect(verification?.organizationMemberId).toBe(member.id);
+      expect(verification?.signatureRequestSignerId).toBeNull();
     });
 
     it('should generate unique tokens for multiple requests', async () => {
-      // Arrange & Act
-      const result1 = await useCase.execute({});
-      const result2 = await useCase.execute({});
+      const signer = await newSigner();
 
-      // Assert
+      const result1 = await useCase.execute({ signerToken: signer.accessToken! });
+      const result2 = await useCase.execute({ signerToken: signer.accessToken! });
+
       expect(result1.token).not.toBe(result2.token);
       expect(result1.id).not.toBe(result2.id);
     });
 
     it('should set expiration to 24 hours from now', async () => {
-      // Arrange
-      const beforeExecution = new Date();
-      beforeExecution.setHours(beforeExecution.getHours() + 24);
+      const signer = await newSigner();
+      const before = Date.now() + 24 * 60 * 60 * 1000;
 
-      // Act
-      const result = await useCase.execute({});
+      const result = await useCase.execute({ signerToken: signer.accessToken! });
 
-      // Assert
-      const afterExecution = new Date();
-      afterExecution.setHours(afterExecution.getHours() + 24);
+      const after = Date.now() + 24 * 60 * 60 * 1000;
+      const expiresAt = new Date(result.expiresAt).getTime();
+      expect(expiresAt).toBeGreaterThanOrEqual(before - 1000);
+      expect(expiresAt).toBeLessThanOrEqual(after + 1000);
+    });
+  });
 
-      const expiresAt = new Date(result.expiresAt);
-      expect(expiresAt.getTime()).toBeGreaterThanOrEqual(
-        beforeExecution.getTime() - 1000,
-      ); // 1 second tolerance
-      expect(expiresAt.getTime()).toBeLessThanOrEqual(
-        afterExecution.getTime() + 1000,
-      ); // 1 second tolerance
+  describe('Subject validation', () => {
+    it('should reject an unknown signer token', async () => {
+      await expect(
+        useCase.execute({ signerToken: 'not-a-signer-token' }),
+      ).rejects.toThrow(NotFoundException);
     });
 
-    it('should accept optional organizationId and context', async () => {
-      // Arrange
-      const organizationId = 'test-org-id';
-      const context = 'member_verification';
+    it('should reject an expired signer token', async () => {
+      const signer = await newSigner({
+        tokenExpiresAt: new Date(Date.now() - 1000),
+      });
 
-      // Act
-      const result = await useCase.execute({ organizationId, context });
+      await expect(
+        useCase.execute({ signerToken: signer.accessToken! }),
+      ).rejects.toThrow(BadRequestException);
+    });
 
-      // Assert
-      expect(result.id).toBeDefined();
-      expect(result.token).toBeDefined();
-      // Note: organizationId and context are not stored in the model currently
-      // They're available for future use if needed
+    it('should reject a signer that already signed', async () => {
+      const signer = await newSigner({ status: SignerStatus.SIGNED });
+
+      await expect(
+        useCase.execute({ signerToken: signer.accessToken! }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should reject a user that is not a member of the organization', async () => {
+      const { members } = await createOrgWithMembers({ memberCount: 1 });
+      const otherOrganization = await createOrganization();
+
+      await expect(
+        useCase.execute({
+          organizationId: otherOrganization.id,
+          userId: members[0].user.id,
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should reject generation without a subject', async () => {
+      await expect(useCase.execute({} as any)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
   describe('Transaction Handling', () => {
     it('should work with transaction', async () => {
-      // Arrange
+      const signer = await newSigner();
       const transaction = await sequelize.transaction();
 
       try {
-        // Act
-        const result = await useCase.execute({}, transaction);
+        const result = await useCase.execute(
+          { signerToken: signer.accessToken! },
+          transaction,
+        );
 
-        // Assert
-        expect(result.id).toBeDefined();
-
-        // Verify within transaction
         const verification = await biometricVerificationModel.findByPk(
           result.id,
           { transaction },
@@ -126,7 +163,6 @@ describe('GenerateVerificationTokenUseCase', () => {
 
         await transaction.commit();
 
-        // Verify after commit
         const verificationAfterCommit =
           await biometricVerificationModel.findByPk(result.id);
         expect(verificationAfterCommit).toBeDefined();
@@ -138,23 +174,14 @@ describe('GenerateVerificationTokenUseCase', () => {
   });
 
   describe('QR Code Generation', () => {
-    it('should generate valid QR code data URL', async () => {
-      // Act
-      const result = await useCase.execute({});
-
-      // Assert
-      expect(result.qrCodeDataUrl).toMatch(/^data:image\/png;base64,/);
-      expect(result.qrCodeDataUrl.length).toBeGreaterThan(100); // QR code should be substantial
-    });
-
     it('should generate verification URL with token', async () => {
-      // Act
-      const result = await useCase.execute({});
+      const signer = await newSigner();
 
-      // Assert
+      const result = await useCase.execute({ signerToken: signer.accessToken! });
+
+      expect(result.qrCodeDataUrl.length).toBeGreaterThan(100);
       expect(result.verificationUrl).toContain('/biometric-verification/');
       expect(result.verificationUrl).toContain(result.token);
     });
   });
 });
-

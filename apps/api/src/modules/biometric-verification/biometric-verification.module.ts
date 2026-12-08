@@ -16,6 +16,7 @@ import { CheckVerificationStatusUseCase } from './useCases/check-verification-st
 
 // Controllers
 import { GenerateQRCodeController } from './controllers/generate-qr-code.controller';
+import { GenerateMemberQRCodeController } from './controllers/generate-member-qr-code.controller';
 import { SubmitBiometricVerificationController } from './controllers/submit-biometric-verification.controller';
 import { GetVerificationStatusController } from './controllers/get-verification-status.controller';
 
@@ -36,6 +37,7 @@ import { RekognitionClient } from '@aws-sdk/client-rekognition';
   ],
   controllers: [
     GenerateQRCodeController,
+    GenerateMemberQRCodeController,
     SubmitBiometricVerificationController,
     GetVerificationStatusController,
   ],
