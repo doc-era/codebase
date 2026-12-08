@@ -359,6 +359,7 @@ export function CreatePolicyDialog({
                               <Badge key={typeId} variant="secondary">
                                 {docType?.name || typeId}
                                 <button
+                                  aria-label={`Remover ${docType?.name || typeId}`}
                                   type="button"
                                   onClick={() => {
                                     const newValue = (field.value || []).filter(

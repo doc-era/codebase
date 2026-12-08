@@ -76,6 +76,7 @@ export function ProductsTable({ products, onDelete }: ProductsTableProps) {
                     </Link>
                   </Button>
                   <Button
+                    aria-label={`Excluir produto ${product.name}`}
                     variant="ghost"
                     size="icon"
                     onClick={() => onDelete(product)}

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Pencil, Plus, Search, Tag, Trash2 } from "lucide-react";
-import { Button, Panel, PanelEmpty, PanelHeader, SkeletonLine } from "@/components/de";
+import { Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import { CreateDocumentTypeDialog } from "@/components/documents/document-types/CreateDocumentTypeDialog";
 import { EditDocumentTypeDialog } from "@/components/documents/document-types/EditDocumentTypeDialog";
 import { DeleteDocumentTypeDialog } from "@/components/documents/document-types/DeleteDocumentTypeDialog";
@@ -21,7 +21,7 @@ export function DocumentTypesCard({ orgId }: { orgId: string }) {
   const hasProduct = useOrganizationProduct(orgId);
   const hasWorkflows = hasProduct("document-workflows");
 
-  const { data, isLoading } = useListDocumentTypesQuery({ organizationId: orgId, search, limit: 100 });
+  const { data, isLoading, isError, refetch, isRefetching } = useListDocumentTypesQuery({ organizationId: orgId, search, limit: 100 });
   const { data: policiesData } = useListApprovalPoliciesQuery({ orgId, limit: 100, enabled: hasWorkflows });
 
   // Which approval flows apply to each type. A flow without types applies to all documents.
@@ -70,7 +70,7 @@ export function DocumentTypesCard({ orgId }: { orgId: string }) {
               className="h-8 w-full rounded-de-sm border border-de-border-strong bg-de-surface pr-2.5 pl-8 text-[13px] text-de-ink placeholder:text-de-ink-subtle focus:border-de-focus-ring focus:outline-2 focus:outline-offset-0 focus:outline-de-focus-ring"
             />
           </label>
-          {!isLoading && (
+          {!isLoading && !(isError && !data) && (
             <span className="ml-auto font-de-mono text-xs text-de-ink-subtle tabular-nums">
               {types.length === 1 ? "1 tipo" : `${types.length} tipos`}
             </span>
@@ -83,6 +83,8 @@ export function DocumentTypesCard({ orgId }: { orgId: string }) {
               <SkeletonLine key={i} className="h-9 w-full" />
             ))}
           </div>
+        ) : isError && !data ? (
+          <PanelError title="Não foi possível carregar os tipos de documento" onRetry={refetch} retrying={isRefetching} />
         ) : types.length === 0 ? (
           <PanelEmpty icon={<Tag strokeWidth={1.75} />} title={search ? `Nenhum tipo encontrado para “${search}”` : "Nenhum tipo de documento"}>
             {search ? "Confira a grafia ou limpe a busca." : "Crie tipos como Contrato, Política ou Procuração para organizar os documentos."}

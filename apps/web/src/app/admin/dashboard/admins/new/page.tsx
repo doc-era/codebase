@@ -108,7 +108,7 @@ export default function NewAdminPage() {
       {/* Header */}
       <div className="flex items-center gap-4">
         <Link href="/admin/dashboard/admins">
-          <Button variant="ghost" size="icon">
+          <Button aria-label="Voltar" variant="ghost" size="icon">
             <ArrowLeft className="h-4 w-4" />
           </Button>
         </Link>

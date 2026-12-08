@@ -9,7 +9,7 @@ import {
   SortingState,
 } from "@tanstack/react-table";
 import { Plus, Search, UserRound, Lock } from "lucide-react";
-import { Button, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
+import { Button, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
 import { Notice, PageHeader, Pagination, tdClass, thClass } from "@/components/customers/ui";
 import { useDebounce } from "@/hooks/use-debounce";
 import { createCustomerColumns } from "@/components/customers/customer-columns";
@@ -82,7 +82,7 @@ export default function CustomersPage({ params }: Props) {
           : undefined,
   };
 
-  const { data, isLoading: customersLoading } = useCustomersListQuery(
+  const { data, isLoading: customersLoading, isError, refetch, isRefetching } = useCustomersListQuery(
     orgId,
     queryParams
   );
@@ -173,7 +173,7 @@ export default function CustomersPage({ params }: Props) {
             onStatusFilterChange={setStatusFilter}
             onClearFilters={handleClearFilters}
           />
-          {!customersLoading && (
+          {!customersLoading && !(isError && !data) && (
             <span className="ml-auto font-de-mono text-xs text-de-ink-muted">
               {totalCustomers} {totalCustomers === 1 ? "cliente" : "clientes"}
             </span>
@@ -186,6 +186,8 @@ export default function CustomersPage({ params }: Props) {
               <SkeletonLine key={i} className="h-10 w-full" />
             ))}
           </div>
+        ) : isError && !data ? (
+          <PanelError title="Não foi possível carregar os clientes" onRetry={refetch} retrying={isRefetching} />
         ) : rows.length === 0 ? (
           filtering ? (
             <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Nenhum cliente encontrado">

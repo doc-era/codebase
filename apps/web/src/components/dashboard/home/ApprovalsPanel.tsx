@@ -4,14 +4,14 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CheckCircle2, FileText } from "lucide-react";
-import { Badge, buttonClass, Panel, PanelEmpty, PanelHeader, SkeletonLine } from "@/components/de";
+import { Badge, buttonClass, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import { getDocumentUrl } from "@/lib/baseUtils";
 import { usePendingApprovalsQuery } from "@/hooks/api/workflows/approvals/use-pending-approvals.query";
 
 const VISIBLE_ROWS = 3;
 
 export function ApprovalsPanel({ orgId }: { orgId: string }) {
-  const { data, isLoading } = usePendingApprovalsQuery({ orgId });
+  const { data, isLoading, isError, refetch, isRefetching } = usePendingApprovalsQuery({ orgId });
   const workflows = data?.workflows ?? [];
   const total = data?.pagination?.total ?? workflows.length;
 
@@ -35,6 +35,8 @@ export function ApprovalsPanel({ orgId }: { orgId: string }) {
             <SkeletonLine key={i} className="h-10 w-full" />
           ))}
         </div>
+      ) : isError && !data ? (
+        <PanelError title="Não foi possível carregar as aprovações" onRetry={refetch} retrying={isRefetching} />
       ) : workflows.length === 0 ? (
         <PanelEmpty icon={<CheckCircle2 strokeWidth={1.75} />} title="Tudo em dia">
           Nenhum documento aguarda a sua aprovação.

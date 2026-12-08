@@ -5,7 +5,7 @@ import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { FileText, Folder, History, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge, Button, Panel, PanelEmpty, SkeletonLine, type BadgeTone } from "@/components/de";
+import { Badge, Button, Panel, PanelEmpty, PanelError, SkeletonLine, type BadgeTone } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -131,7 +131,7 @@ export function TrashList({ organizationId }: { organizationId: string }) {
   const [measureRef, width] = useElementWidth<HTMLDivElement>();
   const asList = width > 0 && width < LIST_BELOW;
 
-  const { data, isLoading } = useTrashQuery({ organizationId, page, limit: PAGE_SIZE, type: filter });
+  const { data, isLoading, isError, refetch, isRefetching } = useTrashQuery({ organizationId, page, limit: PAGE_SIZE, type: filter });
   // Whole-trash count for the header and "Esvaziar"; same request when no filter is on.
   const { data: allData } = useTrashQuery({ organizationId, page: 1, limit: PAGE_SIZE, type: "all" });
   const total = allData?.total ?? 0;
@@ -199,6 +199,8 @@ export function TrashList({ organizationId }: { organizationId: string }) {
               <SkeletonLine key={i} className="h-10 w-full" />
             ))}
           </div>
+        ) : isError && !data ? (
+          <PanelError title="Não foi possível carregar a lixeira" onRetry={refetch} retrying={isRefetching} />
         ) : items.length === 0 ? (
           <PanelEmpty icon={<Trash2 strokeWidth={1.75} />} title={filter === "all" ? "A lixeira está vazia" : "Nada deste tipo na lixeira"}>
             {filter === "all"

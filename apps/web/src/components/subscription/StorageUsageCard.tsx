@@ -1,6 +1,7 @@
 "use client";
 
 import { useStorageUsageQuery } from "@/hooks/api/organizations/storage/use-storage-usage.query";
+import { PanelError } from "@/components/de";
 import {
   Card,
   CardContent,
@@ -26,7 +27,7 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
     return products?.find((product) => product.slug === "gestao-de-documentos");
   }, [products]);
 
-  const { data: storageData, isLoading } = useStorageUsageQuery(orgId);
+  const { data: storageData, isLoading, isError, refetch, isRefetching } = useStorageUsageQuery(orgId);
 
   const storageIncludedGB = useMemo(() => {
     if (!defaultProduct) {
@@ -121,22 +122,6 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
     return totalCost.toFixed(2);
   }, [isOverLimit, tiers, usedGB, storageIncludedGB, overageGB]);
 
-  if (!storageData) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <HardDrive className="h-5 w-5" />
-            Uso de Armazenamento
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">Nenhum dado disponível</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
   if (isLoading) {
     return (
       <Card>
@@ -151,6 +136,26 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
         </CardHeader>
         <CardContent>
           <Skeleton className="h-20 w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!storageData) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <HardDrive className="h-5 w-5" />
+            Uso de Armazenamento
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isError ? (
+            <PanelError title="Não foi possível carregar o uso de armazenamento" onRetry={refetch} retrying={isRefetching} className="py-4" />
+          ) : (
+            <p className="text-muted-foreground">Nenhum dado disponível</p>
+          )}
         </CardContent>
       </Card>
     );

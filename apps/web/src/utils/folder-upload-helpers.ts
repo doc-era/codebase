@@ -223,3 +223,45 @@ export function getFolderStructureSummary(
     maxDepth,
   };
 }
+
+/**
+ * Extract a user-facing message from an API (axios) error
+ */
+export function getUploadErrorMessage(error: unknown, fallback: string): string {
+  const err = error as {
+    response?: { data?: { message?: string } };
+    message?: string;
+  };
+  return err.response?.data?.message || err.message || fallback;
+}
+
+/**
+ * Run `worker` for indexes 0..count-1 with at most `limit` tasks in flight.
+ * Stops scheduling new work (and stops waiting) once `isCancelled` returns true.
+ * `worker` is expected to handle its own errors.
+ */
+export async function runWithConcurrency(
+  count: number,
+  limit: number,
+  isCancelled: () => boolean,
+  worker: (index: number) => Promise<void>
+): Promise<void> {
+  const queue = Array.from({ length: count }, (_, index) => index);
+  const inProgress = new Set<Promise<void>>();
+
+  while (queue.length > 0 || inProgress.size > 0) {
+    if (isCancelled()) break;
+
+    while (inProgress.size < limit && queue.length > 0) {
+      const task = worker(queue.shift()!);
+      inProgress.add(task);
+      task.finally(() => {
+        inProgress.delete(task);
+      });
+    }
+
+    if (inProgress.size > 0) {
+      await Promise.race(inProgress);
+    }
+  }
+}

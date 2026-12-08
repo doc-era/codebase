@@ -8,7 +8,7 @@ import { ptBR } from "date-fns/locale";
 import { CalendarCheck, CalendarDays, Check, List, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getDocumentUrl, parseDate } from "@/lib/baseUtils";
-import { Badge, Button, Panel, PanelEmpty, PanelHeader, SkeletonLine } from "@/components/de";
+import { Badge, Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import type { BadgeTone } from "@/components/de";
 import { ImportantDatesCalendar } from "@/components/dashboard/ImportantDatesCalendar";
 import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
@@ -122,21 +122,33 @@ export function DeadlinesPanel({
   orgId,
   overdue,
   overdueLoading,
+  overdueError = false,
+  onRetryOverdue,
   documentsWithoutDates,
 }: {
   orgId: string;
   overdue?: ImportantDate[];
   overdueLoading: boolean;
+  overdueError?: boolean;
+  onRetryOverdue?: () => void;
   documentsWithoutDates?: number;
 }) {
   const [view, setView] = useState<"list" | "calendar">("list");
-  const { data: upcomingData, isLoading: upcomingLoading } = useImportantDatesQuery({
+  const {
+    data: upcomingData,
+    isLoading: upcomingLoading,
+    isError: upcomingFailed,
+    refetch: refetchUpcoming,
+    isRefetching: upcomingRefetching,
+  } = useImportantDatesQuery({
     organizationId: orgId,
     type: "upcoming",
     limit: 100,
   });
   const upcoming = upcomingData?.dates ?? [];
   const loading = overdueLoading || upcomingLoading;
+  const upcomingError = upcomingFailed && !upcomingData;
+  const failed = !loading && (overdueError || upcomingError);
   const isEmpty = !loading && (overdue?.length ?? 0) === 0 && upcoming.length === 0;
 
   return (
@@ -178,6 +190,15 @@ export function DeadlinesPanel({
             <SkeletonLine key={i} className="h-11 w-full" />
           ))}
         </div>
+      ) : failed ? (
+        <PanelError
+          title="Não foi possível carregar os prazos"
+          retrying={upcomingRefetching}
+          onRetry={() => {
+            if (overdueError) onRetryOverdue?.();
+            if (upcomingError) refetchUpcoming();
+          }}
+        />
       ) : isEmpty ? (
         <PanelEmpty icon={<CalendarCheck strokeWidth={1.75} />} title="Nenhum prazo nos próximos 30 dias">
           Quando um documento tiver vencimento, renovação ou revisão, o prazo aparece aqui.

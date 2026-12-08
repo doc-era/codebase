@@ -14,6 +14,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { PanelError } from "@/components/de";
 import { useSearchDocumentsQuery } from "@/hooks/api/documents/use-search-documents.query";
 import { useListDocumentVersionsQuery } from "@/hooks/api/documents/use-list-document-versions.query";
 import { BatchDocument } from "@/types/signature";
@@ -39,7 +40,13 @@ export function DocumentSelector({
   const [selectedVersionId, setSelectedVersionId] = useState<string>("");
   const [pdfPassword, setPdfPassword] = useState("");
 
-  const { data: searchData, isLoading: isSearching } = useSearchDocumentsQuery({
+  const {
+    data: searchData,
+    isLoading: isSearching,
+    isError: searchFailed,
+    refetch: retrySearch,
+    isRefetching: isRetryingSearch,
+  } = useSearchDocumentsQuery({
     organizationId,
     query: debouncedQuery,
     page: 1,
@@ -47,8 +54,13 @@ export function DocumentSelector({
     enabled: debouncedQuery.length >= 3,
   });
 
-  const { data: versionsData, isLoading: isLoadingVersions } =
-    useListDocumentVersionsQuery({
+  const {
+    data: versionsData,
+    isLoading: isLoadingVersions,
+    isError: versionsFailed,
+    refetch: retryVersions,
+    isRefetching: isRetryingVersions,
+  } = useListDocumentVersionsQuery({
       organizationId,
       documentId: selectedDocumentId || "",
       enabled: !!selectedDocumentId,
@@ -138,6 +150,15 @@ export function DocumentSelector({
             </div>
           )}
 
+          {!isSearching && searchFailed && !searchData && (
+            <PanelError
+              title="Não foi possível buscar os documentos"
+              onRetry={retrySearch}
+              retrying={isRetryingSearch}
+              className="py-6"
+            />
+          )}
+
           {!isSearching && searchData && availableDocuments.length === 0 && (
             <p className="text-sm text-muted-foreground text-center py-4">
               {searchData.documents.length === 0
@@ -193,6 +214,15 @@ export function DocumentSelector({
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
+            )}
+
+            {!isLoadingVersions && versionsFailed && !versionsData && (
+              <PanelError
+                title="Não foi possível carregar as versões"
+                onRetry={retryVersions}
+                retrying={isRetryingVersions}
+                className="py-6"
+              />
             )}
 
             {!isLoadingVersions && versionsData && (

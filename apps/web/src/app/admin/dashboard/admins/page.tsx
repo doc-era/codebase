@@ -34,6 +34,7 @@ import { AdminFilters } from "@/components/admin/admins/admin-filters";
 import { ChangePasswordDialog } from "@/components/admin/ChangePasswordDialog";
 import { DeleteConfirmationDialog } from "@/components/admin/DeleteConfirmationDialog";
 import { useDeleteAdminMutation } from "@/hooks/api/admin/admins/delete-admin.mutation";
+import { PanelError } from "@/components/de";
 
 type Admin = {
   id: string;
@@ -95,7 +96,7 @@ export default function AdminsListPage() {
           : undefined,
   };
 
-  const { data, isLoading: adminsLoading } = useAdminsListQuery(queryParams);
+  const { data, isLoading: adminsLoading, isError, refetch, isRefetching } = useAdminsListQuery(queryParams);
   const deleteMutation = useDeleteAdminMutation();
 
   // Permission checks
@@ -235,6 +236,12 @@ export default function AdminsListPage() {
                       <div className="flex items-center justify-center">
                         <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
                       </div>
+                    </TableCell>
+                  </TableRow>
+                ) : isError && !data ? (
+                  <TableRow>
+                    <TableCell colSpan={columns.length}>
+                      <PanelError title="Não foi possível carregar os administradores" onRetry={refetch} retrying={isRefetching} />
                     </TableCell>
                   </TableRow>
                 ) : table.getRowModel().rows?.length ? (
