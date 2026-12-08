@@ -22,13 +22,33 @@ variable "project_name" {
 variable "environment" {
   description = "Deployment environment"
   type        = string
-  default     = "hml"
+  default     = "prd"
 }
 
 variable "tags" {
   description = "A map of tags to assign to all resources."
   type        = map(string)
   default     = {}
+}
+
+# ============================================================================
+# GITHUB OIDC
+# ============================================================================
+
+variable "github_organization" {
+  description = "GitHub organization name"
+  type        = string
+}
+
+variable "github_repository" {
+  description = "GitHub repository name"
+  type        = string
+}
+
+variable "create_oidc_provider" {
+  description = "Whether to create the OIDC provider. False in prd: hml already created it in this account."
+  type        = bool
+  default     = false
 }
 
 # ============================================================================
@@ -208,45 +228,6 @@ variable "api_autoscaling_min" {
 
 variable "api_autoscaling_max" {
   description = "Maximum number of API tasks"
-  type        = number
-  default     = 10
-}
-
-# ============================================================================
-# WEB APPLICATION
-# ============================================================================
-
-variable "web_image" {
-  description = "Docker image for Web"
-  type        = string
-}
-
-variable "web_task_cpu" {
-  description = "CPU units for Web task"
-  type        = string
-  default     = "256"
-}
-
-variable "web_task_memory" {
-  description = "Memory in MB for Web task"
-  type        = string
-  default     = "512"
-}
-
-variable "web_desired_count" {
-  description = "Desired number of Web tasks"
-  type        = number
-  default     = 1
-}
-
-variable "web_autoscaling_min" {
-  description = "Minimum number of Web tasks"
-  type        = number
-  default     = 1
-}
-
-variable "web_autoscaling_max" {
-  description = "Maximum number of Web tasks"
   type        = number
   default     = 10
 }

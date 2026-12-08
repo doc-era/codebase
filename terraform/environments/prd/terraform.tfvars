@@ -2,12 +2,23 @@
 # GENERAL CONFIGURATION
 # ============================================================================
 
+# Same as hml: only used when Terraform registers a new task definition
+# revision (images are released out of band). Keep it on the tag prd runs.
 image_tag = "v1.13.2"
 
 aws_region   = "us-east-1"
 project_name = "docera"
 environment  = "prd"
 
+# ============================================================================
+# GITHUB OIDC
+# ============================================================================
+
+github_organization = "doc-era"
+github_repository   = "codebase"
+
+# The OIDC provider is account-wide and already created by hml
+create_oidc_provider = false
 
 # ============================================================================
 # NETWORKING
@@ -83,7 +94,6 @@ enable_ecs_exec               = true # Set to false in production
 # IMPORTANT: Replace with your actual ECR image URLs after pushing images
 # Format: <account-id>.dkr.ecr.us-east-1.amazonaws.com/<repo-name>:<tag>
 api_image        = "590184035915.dkr.ecr.us-east-1.amazonaws.com/docera-api"
-web_image        = "590184035915.dkr.ecr.us-east-1.amazonaws.com/docera-web"
 migrations_image = "590184035915.dkr.ecr.us-east-1.amazonaws.com/docera-api-migrations"
 
 # ============================================================================
@@ -97,21 +107,11 @@ api_autoscaling_min = 1
 api_autoscaling_max = 1
 
 # ============================================================================
-# WEB CONFIGURATION
-# ============================================================================
-
-web_task_cpu        = "256"
-web_task_memory     = "512"
-web_desired_count   = 1
-web_autoscaling_min = 1
-web_autoscaling_max = 1
-
-# ============================================================================
 # TAGS
 # ============================================================================
 
 tags = {
-  Environment = "hml"
+  Environment = "prd"
   Project     = "Docera"
   Team        = "DevOps"
   CostCenter  = "Engineering"
