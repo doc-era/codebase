@@ -1,22 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Bell, Plus, X, Edit2, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { InlineError } from "@/components/de";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useState, type ReactNode } from "react";
+import { Bell, Check, Pencil, Plus, X } from "lucide-react";
+import { Button, InlineError, SectionAction, SkeletonLine } from "@/components/de";
+import { cn } from "@/lib/utils";
 import { useListDateNotificationsQuery } from "@/hooks/api/documents/date-notifications/use-list-date-notifications.query";
 import { useCreateDateNotificationMutation } from "@/hooks/api/documents/date-notifications/use-create-date-notification.mutation";
 import { useUpdateDateNotificationMutation } from "@/hooks/api/documents/date-notifications/use-update-date-notification.mutation";
 import { useDeleteDateNotificationMutation } from "@/hooks/api/documents/date-notifications/use-delete-date-notification.mutation";
+import { iconButtonClass, smallInputClass } from "../ui";
 
 interface DateNotificationsManagerProps {
   organizationId: string;
@@ -24,23 +16,87 @@ interface DateNotificationsManagerProps {
   dateId: string;
 }
 
-const UNIT_LABELS = {
+type Unit = "hours" | "days" | "months";
+
+const UNIT_LABELS: Record<Unit, string> = {
   hours: "hora(s)",
   days: "dia(s)",
   months: "mês(es)",
 };
 
-export const DateNotificationsManager = ({
-  organizationId,
-  documentId,
-  dateId,
-}: DateNotificationsManagerProps) => {
+const fieldLabelClass = "text-xs leading-4 font-medium text-de-ink-muted";
+
+/** Value + unit fields with confirm/cancel, used to add and to edit a reminder. */
+function NotificationForm({
+  value,
+  unit,
+  units,
+  onValueChange,
+  onUnitChange,
+  onConfirm,
+  onCancel,
+  confirmLabel,
+  confirmIcon,
+  confirmDisabled,
+  autoFocus,
+}: {
+  value: string;
+  unit: Unit;
+  units: Unit[];
+  onValueChange: (value: string) => void;
+  onUnitChange: (unit: Unit) => void;
+  onConfirm: () => void;
+  onCancel: () => void;
+  confirmLabel: string;
+  confirmIcon: ReactNode;
+  confirmDisabled?: boolean;
+  autoFocus?: boolean;
+}) {
+  return (
+    <div className="flex items-end gap-2 rounded-de-md border border-de-border bg-de-surface-sunken p-2.5">
+      <div className="grid flex-1 grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1">
+          <span className={fieldLabelClass}>Valor</span>
+          <input
+            type="number"
+            min="1"
+            value={value}
+            onChange={(e) => onValueChange(e.target.value)}
+            placeholder="Ex: 1"
+            className={smallInputClass}
+            autoFocus={autoFocus}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={fieldLabelClass}>Unidade</span>
+          <select
+            value={unit}
+            onChange={(e) => onUnitChange(e.target.value as Unit)}
+            className={cn(smallInputClass, "de-select")}
+          >
+            {units.map((u) => (
+              <option key={u} value={u}>
+                {UNIT_LABELS[u].charAt(0).toUpperCase() + UNIT_LABELS[u].slice(1)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <Button variant="primary" size="sm" className="w-8 px-0" aria-label={confirmLabel} onClick={onConfirm} disabled={confirmDisabled}>
+        {confirmIcon}
+      </Button>
+      <button type="button" className={iconButtonClass} aria-label="Cancelar" onClick={onCancel}>
+        <X strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+export const DateNotificationsManager = ({ organizationId, documentId, dateId }: DateNotificationsManagerProps) => {
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notificationValue, setNotificationValue] = useState("");
-  const [notificationUnit, setNotificationUnit] = useState<
-    "hours" | "days" | "months"
-  >("days");
+  const [notificationUnit, setNotificationUnit] = useState<Unit>("days");
 
   const { data, isLoading, isError, refetch, isRefetching } = useListDateNotificationsQuery({
     organizationId,
@@ -48,20 +104,12 @@ export const DateNotificationsManager = ({
     dateId,
   });
 
-  const createMutation = useCreateDateNotificationMutation({
-    organizationId,
-    documentId,
-    dateId,
-  });
+  const createMutation = useCreateDateNotificationMutation({ organizationId, documentId, dateId });
 
-  // Create mutation hooks for each notification dynamically
   const notifications = data?.notifications || [];
 
-  // We need to use a single mutation hook and pass the ID dynamically
-  // Create a state to track which notification is being updated/deleted
-  const [targetNotificationId, setTargetNotificationId] = useState<
-    string | null
-  >(null);
+  // One update/delete hook, pointed at the notification being changed.
+  const [targetNotificationId, setTargetNotificationId] = useState<string | null>(null);
 
   const updateMutation = useUpdateDateNotificationMutation({
     organizationId,
@@ -77,30 +125,27 @@ export const DateNotificationsManager = ({
     notificationId: targetNotificationId || "",
   });
 
+  const resetForm = () => {
+    setNotificationValue("");
+    setNotificationUnit("days");
+  };
+
   const handleAdd = () => {
     const value = parseInt(notificationValue);
     if (!value || value < 1) return;
 
     createMutation.mutate(
-      {
-        notificationValue: value,
-        notificationUnit,
-      },
+      { notificationValue: value, notificationUnit },
       {
         onSuccess: () => {
-          setNotificationValue("");
-          setNotificationUnit("days");
+          resetForm();
           setIsAdding(false);
         },
       }
     );
   };
 
-  const handleEdit = (notification: {
-    id: string;
-    notificationValue: number;
-    notificationUnit: "hours" | "days" | "months";
-  }) => {
+  const handleEdit = (notification: { id: string; notificationValue: number; notificationUnit: Unit }) => {
     setEditingId(notification.id);
     setNotificationValue(notification.notificationValue.toString());
     setNotificationUnit(notification.notificationUnit);
@@ -113,15 +158,11 @@ export const DateNotificationsManager = ({
     setTargetNotificationId(notificationId);
 
     updateMutation.mutate(
-      {
-        notificationValue: value,
-        notificationUnit,
-      },
+      { notificationValue: value, notificationUnit },
       {
         onSuccess: () => {
           setEditingId(null);
-          setNotificationValue("");
-          setNotificationUnit("days");
+          resetForm();
           setTargetNotificationId(null);
         },
         onError: () => {
@@ -133,30 +174,26 @@ export const DateNotificationsManager = ({
 
   const handleCancelEdit = () => {
     setEditingId(null);
-    setNotificationValue("");
-    setNotificationUnit("days");
+    resetForm();
   };
 
   const handleRemove = (notificationId: string) => {
     setTargetNotificationId(notificationId);
-
     deleteMutation.mutate(undefined, {
-      onSettled: () => {
-        setTargetNotificationId(null);
-      },
+      onSettled: () => setTargetNotificationId(null),
     });
   };
 
   const handleCancel = () => {
     setIsAdding(false);
-    setNotificationValue("");
-    setNotificationUnit("days");
+    resetForm();
   };
 
   if (isLoading) {
     return (
-      <div className="text-sm text-muted-foreground">
-        Carregando notificações...
+      <div className="flex flex-col gap-1.5" aria-busy="true" aria-label="Carregando notificações">
+        <SkeletonLine className="h-4 w-24" />
+        <SkeletonLine className="h-8 w-full" />
       </div>
     );
   }
@@ -170,186 +207,89 @@ export const DateNotificationsManager = ({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <Bell className="h-4 w-4" />
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-de-ink">
+          <Bell className="size-3.5 text-de-ink-muted" strokeWidth={1.75} aria-hidden="true" />
           Notificações
-        </div>
+        </span>
         {!isAdding && !editingId && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsAdding(true)}
-            disabled={createMutation.isPending}
-          >
-            <Plus className="h-3 w-3 mr-1" />
+          <SectionAction onClick={() => setIsAdding(true)} disabled={createMutation.isPending}>
+            <Plus strokeWidth={2} aria-hidden="true" />
             Adicionar
-          </Button>
+          </SectionAction>
         )}
       </div>
 
-      {/* Existing notifications */}
       {notifications.length > 0 && (
-        <div className="space-y-2">
-          {notifications.map((notification) => {
-            const isEditing = editingId === notification.id;
-
-            if (isEditing) {
-              return (
-                <div
-                  key={notification.id}
-                  className="flex items-end gap-2 p-3 border rounded-md bg-muted/50"
-                >
-                  <div className="flex-1 grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs">Valor</Label>
-                      <Input
-                        type="number"
-                        min="1"
-                        value={notificationValue}
-                        onChange={(e) => setNotificationValue(e.target.value)}
-                        placeholder="Ex: 1"
-                        className="h-8"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs">Unidade</Label>
-                      <Select
-                        value={notificationUnit}
-                        onValueChange={(value: "hours" | "days" | "months") =>
-                          setNotificationUnit(value)
-                        }
-                      >
-                        <SelectTrigger className="h-8">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="hours">Hora(s)</SelectItem>
-                          <SelectItem value="days">Dia(s)</SelectItem>
-                          <SelectItem value="months">Mês(es)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="default"
-                    size="sm"
-                    onClick={() => handleSaveEdit(notification.id)}
-                    className="h-8"
-                  >
-                    <Check className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleCancelEdit}
-                    className="h-8"
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </div>
-              );
-            }
-
-            return (
-              <div
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+          {notifications.map((notification) =>
+            editingId === notification.id ? (
+              <li key={notification.id}>
+                <NotificationForm
+                  value={notificationValue}
+                  unit={notificationUnit}
+                  units={["hours", "days", "months"]}
+                  onValueChange={setNotificationValue}
+                  onUnitChange={setNotificationUnit}
+                  onConfirm={() => handleSaveEdit(notification.id)}
+                  onCancel={handleCancelEdit}
+                  confirmLabel="Salvar notificação"
+                  confirmIcon={<Check strokeWidth={2} aria-hidden="true" />}
+                />
+              </li>
+            ) : (
+              <li
                 key={notification.id}
-                className="flex items-center justify-between p-2 border rounded-md hover:bg-muted/50 transition-colors"
+                className="flex items-center justify-between gap-2 rounded-de-md border border-de-border py-1 pr-1 pl-2.5"
               >
-                <span className="text-sm">
-                  {notification.notificationValue}{" "}
-                  {UNIT_LABELS[notification.notificationUnit]} de antecedência
+                <span className="text-[13px] text-de-ink">
+                  {notification.notificationValue} {UNIT_LABELS[notification.notificationUnit]} de antecedência
                 </span>
-                <div className="flex gap-1">
-                  <Button
+                <div className="flex gap-0.5">
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
+                    className={iconButtonClass}
+                    aria-label="Editar notificação"
                     onClick={() => handleEdit(notification)}
                     disabled={isAdding || !!editingId}
                   >
-                    <Edit2 className="h-3 w-3" />
-                  </Button>
-                  <Button
+                    <Pencil strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
+                    className={cn(iconButtonClass, "hover:bg-de-danger-soft hover:text-de-danger")}
+                    aria-label="Remover notificação"
                     onClick={() => handleRemove(notification.id)}
                     disabled={isAdding || !!editingId}
                   >
-                    <X className="h-3 w-3" />
-                  </Button>
+                    <X strokeWidth={1.75} aria-hidden="true" />
+                  </button>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              </li>
+            )
+          )}
+        </ul>
       )}
 
-      {/* Add new notification form */}
       {isAdding && (
-        <div className="flex items-end gap-2 p-3 border rounded-md bg-muted/50">
-          <div className="flex-1 grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <Label className="text-xs">Valor</Label>
-              <Input
-                type="number"
-                min="1"
-                value={notificationValue}
-                onChange={(e) => setNotificationValue(e.target.value)}
-                placeholder="Ex: 1"
-                className="h-8"
-                autoFocus
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Unidade</Label>
-              <Select
-                value={notificationUnit}
-                onValueChange={(value: "days" | "months") =>
-                  setNotificationUnit(value)
-                }
-              >
-                <SelectTrigger className="h-8">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="days">Dia(s)</SelectItem>
-                  <SelectItem value="months">Mês(es)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={handleAdd}
-            disabled={createMutation.isPending}
-            className="h-8"
-          >
-            <Plus className="h-3 w-3" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleCancel}
-            className="h-8"
-          >
-            <X className="h-3 w-3" />
-          </Button>
-        </div>
+        <NotificationForm
+          value={notificationValue}
+          unit={notificationUnit}
+          units={["days", "months"]}
+          onValueChange={setNotificationValue}
+          onUnitChange={setNotificationUnit}
+          onConfirm={handleAdd}
+          onCancel={handleCancel}
+          confirmLabel="Adicionar notificação"
+          confirmIcon={<Plus strokeWidth={2} aria-hidden="true" />}
+          confirmDisabled={createMutation.isPending}
+          autoFocus
+        />
       )}
 
       {notifications.length === 0 && !isAdding && (
-        <p className="text-sm text-muted-foreground">
-          Nenhuma notificação configurada
-        </p>
+        <p className="m-0 text-[13px] text-de-ink-muted">Nenhuma notificação configurada</p>
       )}
     </div>
   );

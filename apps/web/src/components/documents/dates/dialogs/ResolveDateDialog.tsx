@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Loader2 } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import {
   Dialog,
   DialogContent,
@@ -10,16 +12,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { Button } from "@/components/de";
 import { parseDate } from "@/lib/baseUtils";
 import { DocumentDate } from "@/types/document";
 import { useResolveDocumentDateMutation } from "@/hooks/api/documents/dates/use-resolve-document-date.mutation";
+import { dialogClass, dialogTitleClass, labelClass, textareaClass } from "../../ui";
 
 interface ResolveDateDialogProps {
   open: boolean;
@@ -29,13 +27,7 @@ interface ResolveDateDialogProps {
   documentId: string;
 }
 
-export function ResolveDateDialog({
-  open,
-  onOpenChange,
-  date,
-  organizationId,
-  documentId,
-}: ResolveDateDialogProps) {
+export function ResolveDateDialog({ open, onOpenChange, date, organizationId, documentId }: ResolveDateDialogProps) {
   const [resolved, setResolved] = useState(false);
   const [resolutionNotes, setResolutionNotes] = useState("");
 
@@ -74,44 +66,42 @@ export function ResolveDateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className={`${dialogClass} sm:max-w-[500px]`}>
         <DialogHeader>
-          <DialogTitle>Resolver Data: {date.label}</DialogTitle>
-          <DialogDescription>
-            Gerencie o status de resolução desta data importante.
-          </DialogDescription>
+          <DialogTitle className={dialogTitleClass}>Resolver data: {date.label}</DialogTitle>
+          <DialogDescription>Gerencie o status de resolução desta data importante.</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          {/* Data display (read-only) */}
-          <div className="space-y-2">
-            <Label>Data</Label>
-            <div className="px-3 py-2 border rounded-md bg-muted text-sm">
+        <div className="flex flex-col gap-4 py-2">
+          <div className="flex flex-col gap-1.5">
+            <span className={labelClass}>Data</span>
+            <div className="rounded-de-md border border-de-border bg-de-surface-sunken px-3 py-2 text-sm text-de-ink">
               {formattedDate}
             </div>
           </div>
 
-          {/* Resolved checkbox */}
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             <Checkbox
               id="resolved"
               checked={resolved}
               onCheckedChange={(checked) => setResolved(checked as boolean)}
               disabled={resolveMutation.isPending}
             />
-            <Label
+            <label
               htmlFor="resolved"
-              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+              className={`${labelClass} peer-disabled:cursor-not-allowed peer-disabled:opacity-70`}
             >
               Marcar como resolvida
-            </Label>
+            </label>
           </div>
 
-          {/* Resolution notes */}
-          <div className="space-y-2">
-            <Label htmlFor="notes">Notas de resolução (opcional)</Label>
-            <Textarea
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="notes" className={labelClass}>
+              Notas de resolução (opcional)
+            </label>
+            <textarea
               id="notes"
+              className={textareaClass}
               placeholder="Ex: Documento renovado, prazo estendido, etc."
               value={resolutionNotes}
               onChange={(e) => setResolutionNotes(e.target.value)}
@@ -119,43 +109,33 @@ export function ResolveDateDialog({
               rows={4}
               maxLength={1000}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="m-0 font-de-mono text-xs leading-4 text-de-ink-subtle tabular-nums">
               {resolutionNotes.length}/1000 caracteres
             </p>
           </div>
 
-          {/* Show resolution info if already resolved */}
           {date.resolved && date.resolvedBy && (
-            <Alert>
-              <AlertDescription>
-                <strong>Resolvida anteriormente por:</strong>{" "}
-                {date.resolvedBy.firstName} {date.resolvedBy.lastName}
+            <div className="flex items-start gap-2 rounded-de-md bg-de-brand-soft px-3 py-2 text-[13px] leading-[18px] text-de-brand-ink">
+              <Info className="mt-px size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <p className="m-0">
+                <strong className="font-semibold">Resolvida anteriormente por:</strong> {date.resolvedBy.firstName}{" "}
+                {date.resolvedBy.lastName}
                 {date.resolvedAt && (
-                  <>
-                    {" "}
-                    em{" "}
-                    {format(new Date(date.resolvedAt), "PPP 'às' HH:mm", {
-                      locale: ptBR,
-                    })}
-                  </>
+                  <> em {format(new Date(date.resolvedAt), "PPP 'às' HH:mm", { locale: ptBR })}</>
                 )}
-              </AlertDescription>
-            </Alert>
+              </p>
+            </div>
           )}
         </div>
 
         <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={handleCancel}
-            disabled={resolveMutation.isPending}
-          >
+          <Button variant="secondary" onClick={handleCancel} disabled={resolveMutation.isPending}>
             Cancelar
           </Button>
-          <Button onClick={handleSubmit} disabled={resolveMutation.isPending}>
+          <Button variant="primary" onClick={handleSubmit} disabled={resolveMutation.isPending}>
             {resolveMutation.isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="animate-spin" aria-hidden="true" />
                 Salvando...
               </>
             ) : (

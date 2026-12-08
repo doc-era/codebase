@@ -1,53 +1,39 @@
 "use client";
 
 import { useState } from "react";
-import { Check, X, Sparkles, Info } from "lucide-react";
-import { CardTitle } from "@/components/ui/card";
-import { CollapsibleCard } from "../../ui/CollapsibleCard";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { InlineError } from "@/components/de";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Check, Info, X } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Badge, InlineError, PanelSection, SkeletonLine } from "@/components/de";
+import type { BadgeTone } from "@/components/de";
 import { useSuggestedDatesQuery } from "@/hooks/api/documents/suggested-dates/use-suggested-dates.query";
 import { useAcceptDateMutation } from "@/hooks/api/documents/suggested-dates/use-accept-date.mutation";
 import { useRejectDateMutation } from "@/hooks/api/documents/suggested-dates/use-reject-date.mutation";
-import {
-  SuggestedDocumentDate,
-  SuggestedDateStatus,
-} from "@/types/suggested-date";
+import { SuggestedDocumentDate, SuggestedDateStatus } from "@/types/suggested-date";
+import { formatConfidenceScore, truncateContext, highlightDateInContext } from "@/lib/dateUtils";
+import { cn } from "@/lib/utils";
 import { AcceptDateDialog } from "./dialogs/AcceptDateDialog";
 import { RejectDateDialog } from "./dialogs/RejectDateDialog";
 import { HighlightedText } from "../search/HighlightedText";
-import {
-  formatConfidenceScore,
-  getConfidenceColor,
-  truncateContext,
-  highlightDateInContext,
-} from "@/lib/dateUtils";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { iconButtonClass } from "../ui";
 
 interface SuggestedDatesCardProps {
   documentId: string;
   organizationId: string;
 }
 
-export function SuggestedDatesCard({
-  documentId,
-  organizationId,
-}: SuggestedDatesCardProps) {
-  const [selectedDate, setSelectedDate] =
-    useState<SuggestedDocumentDate | null>(null);
+function confidenceTone(score: number): BadgeTone {
+  if (score >= 0.8) return "success";
+  if (score >= 0.5) return "warning";
+  return "danger";
+}
+
+export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDatesCardProps) {
+  const [selectedDate, setSelectedDate] = useState<SuggestedDocumentDate | null>(null);
   const [acceptDialogOpen, setAcceptDialogOpen] = useState(false);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
 
-  // Queries and Mutations
   const { data: suggestedDates, isLoading, isError, refetch, isRefetching } = useSuggestedDatesQuery({
     organizationId,
     documentId,
@@ -57,7 +43,6 @@ export function SuggestedDatesCard({
   const acceptMutation = useAcceptDateMutation();
   const rejectMutation = useRejectDateMutation();
 
-  // Handlers
   const handleAcceptClick = (date: SuggestedDocumentDate) => {
     setSelectedDate(date);
     setAcceptDialogOpen(true);
@@ -70,13 +55,8 @@ export function SuggestedDatesCard({
 
   const handleAcceptConfirm = (customLabel?: string) => {
     if (!selectedDate) return;
-
     acceptMutation.mutate(
-      {
-        organizationId,
-        suggestedDateId: selectedDate.id,
-        customLabel,
-      },
+      { organizationId, suggestedDateId: selectedDate.id, customLabel },
       {
         onSuccess: () => {
           setAcceptDialogOpen(false);
@@ -88,13 +68,8 @@ export function SuggestedDatesCard({
 
   const handleRejectConfirm = (reason?: string) => {
     if (!selectedDate) return;
-
     rejectMutation.mutate(
-      {
-        organizationId,
-        suggestedDateId: selectedDate.id,
-        reason,
-      },
+      { organizationId, suggestedDateId: selectedDate.id, reason },
       {
         onSuccess: () => {
           setRejectDialogOpen(false);
@@ -104,187 +79,120 @@ export function SuggestedDatesCard({
     );
   };
 
-  // Loading state
-  if (isLoading) {
-    return (
-      <CollapsibleCard
-        id="suggested-dates"
-        header={
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="h-4 w-4" />
-            Datas Sugeridas
-          </CardTitle>
-        }
-      >
-        <div className="space-y-3">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </div>
-      </CollapsibleCard>
-    );
-  }
-
-  // Error state
-  if (isError && !suggestedDates) {
-    return (
-      <CollapsibleCard
-        id="suggested-dates"
-        header={
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="h-4 w-4 text-de-warning" />
-            Datas Sugeridas
-          </CardTitle>
-        }
-      >
-        <InlineError onRetry={refetch} retrying={isRefetching}>
-          Não foi possível carregar as datas sugeridas.
-        </InlineError>
-      </CollapsibleCard>
-    );
-  }
-
-  // Empty state
-  if (!suggestedDates || suggestedDates.length === 0) {
-    return (
-      <CollapsibleCard
-        id="suggested-dates"
-        header={
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="h-4 w-4 text-de-warning" />
-            Datas Sugeridas
-          </CardTitle>
-        }
-      >
-        <p className="text-sm text-muted-foreground text-center py-4">
-          Nenhuma data sugerida pendente
-        </p>
-      </CollapsibleCard>
-    );
-  }
+  const hasDates = !!suggestedDates && suggestedDates.length > 0;
 
   return (
     <>
-      <CollapsibleCard
-        id="suggested-dates"
-        header={
-          <div className="flex items-center justify-between w-full">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-4 w-4 text-de-warning" />
-              Datas Sugeridas
-              <Badge variant="secondary" className="ml-2">
-                {suggestedDates.length}
-              </Badge>
-            </CardTitle>
+      <PanelSection
+        title="Datas sugeridas"
+        count={hasDates ? suggestedDates.length : undefined}
+        collapsibleId="suggested-dates"
+        action={
+          hasDates && (
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Info
-                    className="h-4 w-4 text-muted-foreground cursor-help"
-                    onClick={(e) => e.stopPropagation()}
-                  />
+                  <button
+                    type="button"
+                    aria-label="Sobre as datas sugeridas"
+                    className="grid size-6 place-items-center rounded-de-xs text-de-ink-subtle hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
+                  >
+                    <Info className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs">
                   <p className="text-sm">
-                    Estas datas foram extraídas automaticamente do documento.
-                    Revise e aceite ou rejeite cada uma.
+                    Estas datas foram extraídas automaticamente do documento. Revise e aceite ou rejeite cada uma.
                   </p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-          </div>
+          )
         }
       >
-        <div className="space-y-3">
-          {suggestedDates.map((date) => {
-            const formattedDate = format(
-              new Date(date.suggestedDate),
-              "dd/MM/yyyy",
-              { locale: ptBR }
-            );
-            const confidenceColors = getConfidenceColor(date.confidenceScore);
-
-            return (
-              <div
-                key={date.id}
-                className="border rounded-lg p-3 hover:bg-accent/50 transition-colors"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-semibold">{formattedDate}</span>
-                      <Badge variant="outline" className="text-xs">
-                        {date.labelSuggestion}
-                      </Badge>
-                      <Badge className={`text-xs ${confidenceColors.badge}`}>
-                        {formatConfidenceScore(date.confidenceScore)}
-                      </Badge>
-                    </div>
-
-                    {date.contextText && (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <p className="text-xs text-muted-foreground cursor-help">
-                              <HighlightedText
-                                parts={highlightDateInContext(
-                                  truncateContext(date.contextText, 60)
-                                )}
-                              />
-                            </p>
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-sm">
-                            <p className="text-sm">
-                              <HighlightedText
-                                parts={highlightDateInContext(date.contextText)}
-                              />
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    )}
+        {isLoading ? (
+          <div className="flex flex-col gap-2" aria-busy="true">
+            <SkeletonLine className="h-16 w-full" />
+            <SkeletonLine className="h-16 w-full" />
+          </div>
+        ) : isError && !suggestedDates ? (
+          <InlineError onRetry={refetch} retrying={isRefetching}>
+            Não foi possível carregar as datas sugeridas.
+          </InlineError>
+        ) : !hasDates ? (
+          <p className="m-0 text-[13px] text-de-ink-muted">Nenhuma data sugerida pendente.</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {suggestedDates.map((date) => (
+              <li key={date.id} className="flex items-start gap-2 rounded-de-md border border-de-border p-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-de-mono text-[13px] font-semibold text-de-ink tabular-nums">
+                      {format(new Date(date.suggestedDate), "dd/MM/yyyy", { locale: ptBR })}
+                    </span>
+                    <Badge tone="info" dot={false}>
+                      {date.labelSuggestion}
+                    </Badge>
+                    <Badge tone={confidenceTone(date.confidenceScore)}>
+                      {formatConfidenceScore(date.confidenceScore)}
+                    </Badge>
                   </div>
 
-                  {/* Icon-only actions; the label shows on hover/focus. */}
-                  <TooltipProvider delayDuration={200}>
-                    <div className="flex shrink-0 items-center gap-0.5">
+                  {date.contextText && (
+                    <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label="Aceitar data sugerida"
-                            className="size-8 text-de-success hover:text-de-success hover:bg-de-success-soft dark:hover:bg-de-success"
-                            onClick={() => handleAcceptClick(date)}
-                          >
-                            <Check className="h-4 w-4" />
-                          </Button>
+                          <p className="m-0 cursor-help text-xs leading-4 text-de-ink-muted">
+                            <HighlightedText parts={highlightDateInContext(truncateContext(date.contextText, 60))} />
+                          </p>
                         </TooltipTrigger>
-                        <TooltipContent>Aceitar</TooltipContent>
+                        <TooltipContent className="max-w-sm">
+                          <p className="text-sm">
+                            <HighlightedText parts={highlightDateInContext(date.contextText)} />
+                          </p>
+                        </TooltipContent>
                       </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label="Rejeitar data sugerida"
-                            className="size-8 text-de-ink-muted hover:text-de-danger hover:bg-de-danger-soft dark:hover:bg-de-danger"
-                            onClick={() => handleRejectClick(date)}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Rejeitar</TooltipContent>
-                      </Tooltip>
-                    </div>
-                  </TooltipProvider>
+                    </TooltipProvider>
+                  )}
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      </CollapsibleCard>
 
-      {/* Dialogs */}
+                {/* Icon-only actions; the label shows on hover/focus. */}
+                <TooltipProvider delayDuration={200}>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label="Aceitar data sugerida"
+                          className={cn(iconButtonClass, "text-de-success hover:bg-de-success-soft hover:text-de-success")}
+                          onClick={() => handleAcceptClick(date)}
+                        >
+                          <Check strokeWidth={2} aria-hidden="true" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>Aceitar</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label="Rejeitar data sugerida"
+                          className={cn(iconButtonClass, "hover:bg-de-danger-soft hover:text-de-danger")}
+                          onClick={() => handleRejectClick(date)}
+                        >
+                          <X strokeWidth={2} aria-hidden="true" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>Rejeitar</TooltipContent>
+                    </Tooltip>
+                  </div>
+                </TooltipProvider>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PanelSection>
+
       <AcceptDateDialog
         open={acceptDialogOpen}
         onOpenChange={setAcceptDialogOpen}

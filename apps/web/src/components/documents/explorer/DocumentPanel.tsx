@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { CheckCircle2, Download, Eye, FileSignature, Loader2, MoreHorizontal, Pencil, Trash2, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button, InlineError } from "@/components/de";
+import { Button, InlineError, PanelSection, SectionAction } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,15 +33,6 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 
 type Tab = "details" | "versions" | "signatures";
 type DocumentNode = TreeNode & { type: "document" };
-
-function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <h3 className="m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">{children}</h3>
-      {action}
-    </div>
-  );
-}
 
 export function DocumentPanel({
   node,
@@ -243,29 +234,21 @@ export function DocumentPanel({
         role="tabpanel"
         id={`doc-tabpanel-${tab}`}
         aria-labelledby={`doc-tab-${tab}`}
-        className="de-legacy min-h-0 flex-1 overflow-y-auto"
+        className="min-h-0 flex-1 overflow-y-auto"
       >
         {tab === "details" && (
           <>
             <ImportantDatesSection selectedNode={node} orgId={orgId} />
             <SuggestedDatesCard documentId={node.id} organizationId={orgId} />
 
-            <section className="flex flex-col gap-2.5 border-t border-de-border px-5 py-4">
-              <SectionTitle
-                action={
-                  <OrganizationPermissionGuard permission="documents.edit">
-                    <button
-                      type="button"
-                      onClick={() => setDepartmentsOpen(true)}
-                      className="text-[13px] font-medium text-de-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-de-focus-ring"
-                    >
-                      Gerenciar
-                    </button>
-                  </OrganizationPermissionGuard>
-                }
-              >
-                Acesso
-              </SectionTitle>
+            <PanelSection
+              title="Acesso"
+              action={
+                <OrganizationPermissionGuard permission="documents.edit">
+                  <SectionAction onClick={() => setDepartmentsOpen(true)}>Gerenciar</SectionAction>
+                </OrganizationPermissionGuard>
+              }
+            >
               {node.departments.length > 0 ? (
                 <>
                   <div className="flex flex-wrap gap-1.5">
@@ -280,12 +263,11 @@ export function DocumentPanel({
               ) : (
                 <p className="m-0 text-[13px] text-de-ink-muted">Todos os membros da organização veem este documento.</p>
               )}
-            </section>
+            </PanelSection>
 
             <DocumentTypesSection selectedNode={node} orgId={orgId} />
 
-            <section className="flex flex-col gap-2.5 border-t border-de-border px-5 py-4">
-              <SectionTitle>Informações</SectionTitle>
+            <PanelSection title="Informações">
               <dl className="m-0 grid grid-cols-[110px_1fr] gap-x-3 gap-y-2.5 text-[13px] leading-[18px]">
                 {node.description && (
                   <>
@@ -308,7 +290,7 @@ export function DocumentPanel({
                   </>
                 )}
               </dl>
-            </section>
+            </PanelSection>
           </>
         )}
 

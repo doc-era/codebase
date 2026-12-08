@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import {
   Dialog,
   DialogContent,
@@ -9,12 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/de";
 import { SuggestedDocumentDate } from "@/types/suggested-date";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { dialogClass, dialogTitleClass, labelClass, textareaClass } from "../../ui";
 
 interface RejectDateDialogProps {
   open: boolean;
@@ -47,60 +46,50 @@ export function RejectDateDialog({
 
   if (!suggestedDate) return null;
 
-  const formattedDate = format(
-    new Date(suggestedDate.suggestedDate),
-    "dd/MM/yyyy",
-    { locale: ptBR }
-  );
+  const formattedDate = format(new Date(suggestedDate.suggestedDate), "dd/MM/yyyy", { locale: ptBR });
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className={`${dialogClass} sm:max-w-[440px]`}>
         <DialogHeader>
-          <DialogTitle>Rejeitar Data Sugerida</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>Rejeitar data sugerida</DialogTitle>
           <DialogDescription>
-            A data será marcada como rejeitada e não aparecerá mais nas
-            sugestões.
+            A data será marcada como rejeitada e não aparecerá mais nas sugestões.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label>Data</Label>
-            <div className="text-lg font-semibold">
-              {formattedDate} - {suggestedDate.labelSuggestion}
-            </div>
+        <div className="flex flex-col gap-4 py-2">
+          <div className="flex flex-col gap-1">
+            <span className={labelClass}>Data</span>
+            <span className="text-base leading-6 font-semibold">
+              <span className="font-de-mono tabular-nums">{formattedDate}</span> – {suggestedDate.labelSuggestion}
+            </span>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="reason">Motivo da Rejeição (Opcional)</Label>
-            <Textarea
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="reason" className={labelClass}>
+              Motivo da rejeição (opcional)
+            </label>
+            <textarea
               id="reason"
+              className={textareaClass}
               placeholder="Ex: Data incorreta, não se aplica..."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={500}
               rows={3}
             />
-            <p className="text-sm text-muted-foreground">
+            <p className="m-0 font-de-mono text-xs leading-4 text-de-ink-subtle tabular-nums">
               {reason.length}/500 caracteres
             </p>
           </div>
         </div>
 
         <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => handleOpenChange(false)}
-            disabled={isLoading}
-          >
+          <Button variant="secondary" onClick={() => handleOpenChange(false)} disabled={isLoading}>
             Cancelar
           </Button>
-          <Button
-            variant="destructive"
-            onClick={handleConfirm}
-            disabled={isLoading}
-          >
+          <Button variant="danger" onClick={handleConfirm} disabled={isLoading}>
             {isLoading ? "Rejeitando..." : "Rejeitar"}
           </Button>
         </DialogFooter>

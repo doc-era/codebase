@@ -1,22 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { format, isPast } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ShieldCheck, AlertTriangle, FileSignature } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
+import { ShieldCheck } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge, InlineError, Panel, PanelEmpty, PanelError, PanelHeader, SectionTitle, SkeletonLine } from "@/components/de";
 import { useVersionSignaturesQuery } from "@/hooks/api/documents/use-version-signatures.query";
 import { ExistingSignature } from "@/types/document";
+import { dialogClass, dialogTitleClass } from "../ui";
 
 interface ViewSignaturesDialogProps {
   open: boolean;
@@ -27,152 +19,88 @@ interface ViewSignaturesDialogProps {
   versionNumber: number;
 }
 
+function Field({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
+  return (
+    <>
+      <dt className="text-de-ink-muted">{label}</dt>
+      <dd className={mono ? "m-0 min-w-0 font-de-mono text-xs break-all" : "m-0 min-w-0 break-words"}>{children}</dd>
+    </>
+  );
+}
+
+const dlClass = "m-0 grid grid-cols-[150px_1fr] gap-x-3 gap-y-2 text-[13px] leading-[18px]";
+
 function SignatureCard({ signature }: { signature: ExistingSignature }) {
-  const isCertExpired = signature.certificateValidTo
-    ? isPast(new Date(signature.certificateValidTo))
-    : false;
+  const isCertExpired = signature.certificateValidTo ? isPast(new Date(signature.certificateValidTo)) : false;
+  const hasCertificate = signature.certificateIssuer || signature.certificateSerialNumber;
+  const hasMetadata = signature.signatureReason || signature.signatureLocation || signature.signatureContactInfo;
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <CardTitle className="text-base flex items-center gap-2">
-            <FileSignature className="h-4 w-4" />
-            {signature.signerName || "Assinante não identificado"}
-          </CardTitle>
-          {isCertExpired && (
-            <Badge variant="destructive" className="text-xs">
-              Certificado expirado
-            </Badge>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {/* Organization */}
-        {signature.signerOrganization && (
-          <div>
-            <p className="text-xs text-muted-foreground">Organização</p>
-            <p className="text-sm font-medium">{signature.signerOrganization}</p>
-          </div>
+    <Panel>
+      <PanelHeader
+        size="sm"
+        title={signature.signerName || "Assinante não identificado"}
+        actions={isCertExpired && <Badge tone="danger">Certificado expirado</Badge>}
+      />
+      <div className="flex flex-col gap-4 px-5 py-4">
+        {(signature.signerOrganization || signature.signingTime) && (
+          <dl className={dlClass}>
+            {signature.signerOrganization && <Field label="Organização">{signature.signerOrganization}</Field>}
+            {signature.signingTime && (
+              <Field label="Data da assinatura">
+                {format(new Date(signature.signingTime), "PPpp", { locale: ptBR })}
+              </Field>
+            )}
+          </dl>
         )}
 
-        {/* Signing Time */}
-        {signature.signingTime && (
-          <div>
-            <p className="text-xs text-muted-foreground">Data da assinatura</p>
-            <p className="text-sm">
-              {format(new Date(signature.signingTime), "PPpp", { locale: ptBR })}
-            </p>
-          </div>
-        )}
-
-        {/* Certificate Info */}
-        {(signature.certificateIssuer ||
-          signature.certificateSerialNumber) && (
-          <>
-            <Separator />
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">
-                Informações do Certificado
-              </p>
-
+        {hasCertificate && (
+          <div className="flex flex-col gap-2 border-t border-de-border pt-4">
+            <SectionTitle>Informações do certificado</SectionTitle>
+            <dl className={dlClass}>
               {signature.certificateIssuer && (
-                <div>
-                  <p className="text-xs text-muted-foreground">Emissor</p>
-                  <p className="text-sm break-all">
-                    {signature.certificateIssuer}
-                  </p>
-                </div>
+                <Field label="Emissor">
+                  <span className="break-all">{signature.certificateIssuer}</span>
+                </Field>
               )}
-
               {signature.certificateSerialNumber && (
-                <div>
-                  <p className="text-xs text-muted-foreground">
-                    Número de série
-                  </p>
-                  <p className="text-sm font-mono text-xs break-all">
-                    {signature.certificateSerialNumber}
-                  </p>
-                </div>
+                <Field label="Número de série" mono>
+                  {signature.certificateSerialNumber}
+                </Field>
               )}
-
               {signature.certificateValidFrom && signature.certificateValidTo && (
-                <div>
-                  <p className="text-xs text-muted-foreground">
-                    Validade do certificado
-                  </p>
-                  <p className="text-sm">
-                    {format(new Date(signature.certificateValidFrom), "P", {
-                      locale: ptBR,
-                    })}{" "}
-                    até{" "}
-                    {format(new Date(signature.certificateValidTo), "P", {
-                      locale: ptBR,
-                    })}
-                  </p>
-                </div>
+                <Field label="Validade do certificado">
+                  {format(new Date(signature.certificateValidFrom), "P", { locale: ptBR })} até{" "}
+                  {format(new Date(signature.certificateValidTo), "P", { locale: ptBR })}
+                </Field>
               )}
-            </div>
-          </>
+            </dl>
+          </div>
         )}
 
-        {/* Signature Metadata */}
-        {(signature.signatureReason ||
-          signature.signatureLocation ||
-          signature.signatureContactInfo) && (
-          <>
-            <Separator />
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">
-                Metadados da Assinatura
-              </p>
-
-              {signature.signatureReason && (
-                <div>
-                  <p className="text-xs text-muted-foreground">Motivo</p>
-                  <p className="text-sm">{signature.signatureReason}</p>
-                </div>
-              )}
-
-              {signature.signatureLocation && (
-                <div>
-                  <p className="text-xs text-muted-foreground">Localização</p>
-                  <p className="text-sm">{signature.signatureLocation}</p>
-                </div>
-              )}
-
-              {signature.signatureContactInfo && (
-                <div>
-                  <p className="text-xs text-muted-foreground">Contato</p>
-                  <p className="text-sm">{signature.signatureContactInfo}</p>
-                </div>
-              )}
-
+        {hasMetadata && (
+          <div className="flex flex-col gap-2 border-t border-de-border pt-4">
+            <SectionTitle>Metadados da assinatura</SectionTitle>
+            <dl className={dlClass}>
+              {signature.signatureReason && <Field label="Motivo">{signature.signatureReason}</Field>}
+              {signature.signatureLocation && <Field label="Localização">{signature.signatureLocation}</Field>}
+              {signature.signatureContactInfo && <Field label="Contato">{signature.signatureContactInfo}</Field>}
               {signature.signatureFieldName && (
-                <div>
-                  <p className="text-xs text-muted-foreground">
-                    Campo de assinatura
-                  </p>
-                  <p className="text-sm font-mono text-xs">
-                    {signature.signatureFieldName}
-                  </p>
-                </div>
+                <Field label="Campo de assinatura" mono>
+                  {signature.signatureFieldName}
+                </Field>
               )}
-            </div>
-          </>
+            </dl>
+          </div>
         )}
 
-        {/* Extraction Error */}
         {signature.extractionError && (
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription className="text-xs">
-              <strong>Erro na extração:</strong> {signature.extractionError}
-            </AlertDescription>
-          </Alert>
+          <InlineError>
+            <strong className="font-semibold">Erro na extração:</strong> {signature.extractionError}
+          </InlineError>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 }
 
@@ -184,7 +112,7 @@ export function ViewSignaturesDialog({
   versionId,
   versionNumber,
 }: ViewSignaturesDialogProps) {
-  const { data, isLoading, isError } = useVersionSignaturesQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useVersionSignaturesQuery({
     organizationId,
     documentId,
     versionId,
@@ -195,68 +123,44 @@ export function ViewSignaturesDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className={`${dialogClass} max-h-[85vh] overflow-y-auto sm:max-w-2xl`}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5" />
-            Assinaturas Digitais - Versão {versionNumber}
-          </DialogTitle>
-          <DialogDescription>
-            Assinaturas digitais encontradas nesta versão do documento
-          </DialogDescription>
+          <DialogTitle className={dialogTitleClass}>Assinaturas digitais · versão {versionNumber}</DialogTitle>
+          <DialogDescription>Assinaturas digitais encontradas nesta versão do documento</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="flex flex-col gap-3">
           {isLoading && (
-            <div className="space-y-4">
-              {[1, 2].map((i) => (
-                <Card key={i}>
-                  <CardHeader>
-                    <Skeleton className="h-5 w-1/3" />
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
-                    <Skeleton className="h-4 w-1/2" />
-                  </CardContent>
-                </Card>
-              ))}
+            <div className="flex flex-col gap-3" aria-busy="true">
+              <SkeletonLine className="h-40 w-full rounded-de-lg" />
+              <SkeletonLine className="h-40 w-full rounded-de-lg" />
             </div>
           )}
 
           {isError && (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>
+            <Panel>
+              <PanelError title="Não foi possível carregar as assinaturas" onRetry={() => refetch()} retrying={isRefetching}>
                 Erro ao carregar assinaturas. Tente novamente.
-              </AlertDescription>
-            </Alert>
+              </PanelError>
+            </Panel>
           )}
 
           {!isLoading && !isError && signatures.length === 0 && (
-            <Alert>
-              <AlertDescription>
+            <Panel>
+              <PanelEmpty icon={<ShieldCheck strokeWidth={1.75} />} title="Nenhuma assinatura digital">
                 Nenhuma assinatura digital foi encontrada nesta versão.
-              </AlertDescription>
-            </Alert>
+              </PanelEmpty>
+            </Panel>
           )}
 
           {!isLoading && !isError && signatures.length > 0 && (
             <>
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-muted-foreground">
-                  {signatures.length}{" "}
-                  {signatures.length === 1
-                    ? "assinatura encontrada"
-                    : "assinaturas encontradas"}
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                {signatures.map((signature) => (
-                  <SignatureCard key={signature.id} signature={signature} />
-                ))}
-              </div>
+              <p className="m-0 text-[13px] text-de-ink-muted">
+                {signatures.length} {signatures.length === 1 ? "assinatura encontrada" : "assinaturas encontradas"}
+              </p>
+              {signatures.map((signature) => (
+                <SignatureCard key={signature.id} signature={signature} />
+              ))}
             </>
           )}
         </div>
@@ -264,4 +168,3 @@ export function ViewSignaturesDialog({
     </Dialog>
   );
 }
-

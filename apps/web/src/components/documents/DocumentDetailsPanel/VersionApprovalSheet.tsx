@@ -1,29 +1,13 @@
 "use client";
 
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Meter, Panel, PanelHeader } from "@/components/de";
 import { ApprovalWorkflow } from "@/types/approval-workflows";
 import { ApprovalStatusBadge } from "@/components/workflows/approvals/ApprovalStatusBadge";
 import { ApprovalStepsList } from "@/components/workflows/approvals/ApprovalStepsList";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import {
-  User,
-  Calendar,
-  FileText,
-  FileStack,
-  CheckCircle2,
-  XCircle,
-} from "lucide-react";
-import { Progress } from "@/components/ui/progress";
+import { dialogClass, dialogTitleClass } from "../ui";
 
 interface VersionApprovalSheetProps {
   open: boolean;
@@ -33,159 +17,81 @@ interface VersionApprovalSheetProps {
   orgId: string;
 }
 
-export function VersionApprovalSheet({
-  open,
-  onOpenChange,
-  workflow,
-  versionNumber,
-}: VersionApprovalSheetProps) {
+export function VersionApprovalSheet({ open, onOpenChange, workflow, versionNumber }: VersionApprovalSheetProps) {
   if (!workflow) return null;
 
   const totalSteps = workflow.steps.length;
   const completedSteps = workflow.steps.filter(
-    (s) =>
-      s.status === "approved" ||
-      s.status === "rejected" ||
-      s.status === "skipped"
+    (s) => s.status === "approved" || s.status === "rejected" || s.status === "skipped"
   ).length;
   const progress = (completedSteps / totalSteps) * 100;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-2xl overflow-y-auto p-6">
-        <SheetHeader className="space-y-4">
-          <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <SheetTitle className="text-xl flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5" />
-                Aprovação da Versão {versionNumber}
-              </SheetTitle>
-              <SheetDescription>
-                Detalhes do workflow de aprovação para esta versão do documento
-              </SheetDescription>
-            </div>
-            <ApprovalStatusBadge status={workflow.status} size="lg" />
+      <SheetContent className={`${dialogClass} w-full gap-0 overflow-y-auto bg-de-canvas p-0 sm:max-w-xl`}>
+        <SheetHeader className="gap-1 border-b border-de-border bg-de-surface px-6 py-5 pr-12">
+          <div className="flex flex-wrap items-center gap-3">
+            <SheetTitle className={`${dialogTitleClass} text-lg leading-[26px]`}>
+              Aprovação da versão {versionNumber}
+            </SheetTitle>
+            <ApprovalStatusBadge status={workflow.status} size="sm" />
           </div>
+          <SheetDescription className="text-[13px] text-de-ink-muted">
+            Detalhes do workflow de aprovação para esta versão do documento
+          </SheetDescription>
         </SheetHeader>
 
-        <div className="mt-6 space-y-6">
-          {/* Workflow Info Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <FileText className="h-4 w-4" />
-                Informações do Workflow
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Policy Name */}
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-muted-foreground">
-                  Política de Aprovação
-                </p>
-                <p className="text-sm font-semibold">{workflow.policy.name}</p>
-              </div>
-
-              <Separator />
-
-              {/* Version Info */}
+        <div className="flex flex-col gap-4 p-6">
+          <Panel>
+            <PanelHeader size="sm" title="Informações do workflow" />
+            <dl className="m-0 grid grid-cols-[140px_1fr] gap-x-3 gap-y-2.5 px-5 py-4 text-[13px] leading-[18px]">
+              <dt className="text-de-ink-muted">Política</dt>
+              <dd className="m-0 min-w-0 font-medium break-words">{workflow.policy.name}</dd>
               {workflow.version && (
                 <>
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                      <FileStack className="h-3.5 w-3.5" />
-                      Versão
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary">
-                        v{workflow.version.versionNumber}
-                      </Badge>
-                      <span className="text-sm text-muted-foreground">
-                        Enviado por {workflow.version.uploadedBy.name}
-                      </span>
-                    </div>
-                  </div>
-                  <Separator />
+                  <dt className="text-de-ink-muted">Versão</dt>
+                  <dd className="m-0 min-w-0">
+                    <span className="font-de-mono text-xs font-semibold">v{workflow.version.versionNumber}</span>
+                    <span className="text-de-ink-muted"> · enviado por {workflow.version.uploadedBy.name}</span>
+                  </dd>
                 </>
               )}
+              <dt className="text-de-ink-muted">Iniciado por</dt>
+              <dd className="m-0 min-w-0 break-words">{workflow.initiatedBy.name}</dd>
+              <dt className="text-de-ink-muted">Data de início</dt>
+              <dd className="m-0 tabular-nums">
+                {format(new Date(workflow.createdAt), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+              </dd>
+              {workflow.completedAt && (
+                <>
+                  <dt className="text-de-ink-muted">Data de conclusão</dt>
+                  <dd className="m-0 tabular-nums">
+                    {format(new Date(workflow.completedAt), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                  </dd>
+                </>
+              )}
+            </dl>
+          </Panel>
 
-              {/* Initiated By */}
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                  <User className="h-3.5 w-3.5" />
-                  Iniciado por
-                </p>
-                <p className="text-sm">{workflow.initiatedBy.name}</p>
-              </div>
-
-              <Separator />
-
-              {/* Dates */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5" />
-                    Data de Início
-                  </p>
-                  <p className="text-sm">
-                    {format(new Date(workflow.createdAt), "dd/MM/yyyy HH:mm", {
-                      locale: ptBR,
-                    })}
-                  </p>
-                </div>
-
-                {workflow.completedAt && (
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                      {workflow.status === "approved" ? (
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                      ) : (
-                        <XCircle className="h-3.5 w-3.5" />
-                      )}
-                      Data de Conclusão
-                    </p>
-                    <p className="text-sm">
-                      {format(
-                        new Date(workflow.completedAt),
-                        "dd/MM/yyyy HH:mm",
-                        {
-                          locale: ptBR,
-                        }
-                      )}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Progress Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Progresso</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Etapas Concluídas</span>
-                <span className="font-medium">
+          <Panel>
+            <PanelHeader size="sm" title="Progresso" />
+            <div className="flex flex-col gap-2 px-5 py-4">
+              <div className="flex items-center justify-between text-[13px]">
+                <span className="text-de-ink-muted">Etapas concluídas</span>
+                <span className="font-de-mono text-xs font-medium tabular-nums">
                   {completedSteps} de {totalSteps}
                 </span>
               </div>
-              <Progress value={progress} className="h-2" />
-              <p className="text-xs text-muted-foreground text-center">
-                {Math.round(progress)}% concluído
-              </p>
-            </CardContent>
-          </Card>
+              <Meter value={progress} label={`${completedSteps} de ${totalSteps} etapas concluídas`} />
+              <p className="m-0 text-xs text-de-ink-subtle">{Math.round(progress)}% concluído</p>
+            </div>
+          </Panel>
 
-          {/* Steps Details */}
-          <div className="space-y-3">
-            <h3 className="text-base font-semibold">Etapas de Aprovação</h3>
-            <ApprovalStepsList
-              steps={workflow.steps}
-              currentStepOrder={workflow.currentStepOrder}
-            />
-          </div>
+          {/* The steps list draws its own cards. */}
+          <section className="flex flex-col gap-3">
+            <h3 className="m-0 font-de-display text-base leading-6 font-semibold">Etapas de aprovação</h3>
+            <ApprovalStepsList steps={workflow.steps} currentStepOrder={workflow.currentStepOrder} />
+          </section>
         </div>
       </SheetContent>
     </Sheet>
