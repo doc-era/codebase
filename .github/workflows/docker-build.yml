@@ -71,11 +71,7 @@ jobs:
       - name: Lint Web
         run: pnpm --filter web lint
 
-      # Not blocking yet: the API has a backlog of prettier and unused-variable
-      # errors (ESLint could not even load its config before). Remove
-      # continue-on-error once `pnpm --filter api lint:ci` is clean.
       - name: Lint API
-        continue-on-error: true
         run: pnpm --filter api lint:ci
 
       - name: Build Web
