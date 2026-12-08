@@ -60,4 +60,7 @@ Do these in order.
 8. **Web DNS.** The domain is already attached to the `hml` environment. In GoDaddy add
    `A  hml.docera  76.76.21.21`. The site updates with each release.
 
+**First admin.** Once the API is running, `./scripts/create-admin.sh hml` creates one with the
+Super Admin permission set. Create the others from the admin area.
+
 Check: the site loads, you can log in, and a file upload works.
