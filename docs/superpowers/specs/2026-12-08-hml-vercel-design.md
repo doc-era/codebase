@@ -6,7 +6,7 @@ New deployment, hml only. The web app runs on Vercel; API, database, storage and
 ## Goals / non-goals
 - `hml.docera.kairala.com.br` serves `apps/web` from Vercel (project `kairala/codebase`).
 - `api.hml.docera.kairala.com.br/api` serves the API from the AWS load balancer.
-- Not in scope: production, `terraform/environments/prd` (its plan must not change), the `dev` branch.
+- Not in scope: production, `terraform/environments/prd` (its plan must not change).
 
 ## Approaches
 - **A. API on its own subdomain (chosen).** Uploads and slow requests skip Vercel. Needs CORS rules.
@@ -15,7 +15,8 @@ New deployment, hml only. The web app runs on Vercel; API, database, storage and
 ## Design
 
 ### Vercel
-- Deploy branch: `main` (`dev` and `main` have diverged; `main` has the current UI).
+- Custom environment `hml` deploys `dev`. Production keeps tracking `main` and has no app variables yet.
+  (Revised 2026-12-08. `dev` and `main` have diverged and need to be reconciled.)
 - Root directory `apps/web` (already set). Node 22.x, matching `.nvmrc` (now 26.x).
 - Env: `ENABLE_EXPERIMENTAL_COREPACK=1` (use pnpm 9), `NEXT_PUBLIC_API_URL`,
   `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (the test key from hml Terraform).

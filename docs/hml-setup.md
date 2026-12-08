@@ -1,6 +1,6 @@
 # hml setup: owner steps
 
-Web: `https://hml.docera.kairala.com.br` (Vercel, project `kairala/codebase`, deploys `main`).
+Web: `https://hml.docera.kairala.com.br` (Vercel, project `kairala/codebase`, environment `hml`, deploys `dev`).
 API: `https://api.hml.docera.kairala.com.br/api` (AWS).
 
 Do these in order.
@@ -55,8 +55,7 @@ Do these in order.
 7. **Stripe (test mode).** Add a webhook to `https://api.hml.docera.kairala.com.br/api/stripe/webhook` for
    `customer.subscription.created`, `.updated`, `.deleted`, `.trial_will_end`,
    `invoice.payment_succeeded` and `invoice.payment_failed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
-8. **Web domain.** After the branch is merged to `main` and Vercel's production build succeeds:
-   `vercel domains add hml.docera.kairala.com.br codebase --scope kairala`,
-   then add the DNS record it shows in GoDaddy.
+8. **Web DNS.** The domain is already attached to the `hml` environment. In GoDaddy add
+   `A  hml.docera  76.76.21.21`. The site updates on each push to `dev`.
 
 Check: the site loads, you can log in, and a file upload works.
