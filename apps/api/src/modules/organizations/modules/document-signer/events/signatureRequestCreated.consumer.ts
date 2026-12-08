@@ -3,14 +3,26 @@ import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { InjectModel } from '@nestjs/sequelize';
 import { SIGNATURE_EXCHANGE } from '../../../../events/exchanges';
 import { SignatureRequestCreatedPublisherParams } from './signatureRequestCreated.publisher';
-import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
+import {
+  SignatureRequestSigner,
+  SignerStatus,
+} from '../../../../../database/models/signature-request-signer.model';
 import { SignatureInvitationEmailUseCase } from '../../../../email/emails/signatureInvitation.useCase';
 import { InternalSignatureInvitationEmailUseCase } from '../../../../email/emails/internalSignatureInvitation.useCase';
-import { SignatureRequest } from '../../../../../database/models/signature-request.model';
+import {
+  SignatureRequest,
+  SignatureRequestStatus,
+} from '../../../../../database/models/signature-request.model';
 import { Document } from '../../../../../database/models/document.model';
 import Organization from '../../../../../database/models/organization.model';
 import User from '../../../../../database/models/user.model';
 import { ConfigService } from '@nestjs/config';
+
+/** Requests whose signers may still be invited / notified. */
+export const OPEN_REQUEST_STATUSES: SignatureRequestStatus[] = [
+  SignatureRequestStatus.PENDING,
+  SignatureRequestStatus.IN_PROGRESS,
+];
 
 /**
  * Consumer for signature-request.created events
@@ -73,6 +85,13 @@ export class SignatureRequestCreatedConsumer {
         return;
       }
 
+      if (!OPEN_REQUEST_STATUSES.includes(signatureRequest.status)) {
+        this.logger.warn(
+          `Signature request ${event.signatureRequestId} is ${signatureRequest.status}; not sending invitations`,
+        );
+        return;
+      }
+
       const frontendUrl =
         this.configService.get<string>('FRONTEND_URL') ||
         'http://localhost:3000';
@@ -99,6 +118,15 @@ export class SignatureRequestCreatedConsumer {
 
           if (!signer) {
             this.logger.error(`Signer ${signerData.id} not found`);
+            continue;
+          }
+
+          // At-least-once delivery: a redelivered message must not invite
+          // the same signer again, nor someone who already signed/declined.
+          if (signer.notifiedAt || signer.status !== SignerStatus.PENDING) {
+            this.logger.debug(
+              `Signer ${signer.id} already notified or no longer pending; skipping`,
+            );
             continue;
           }
 
