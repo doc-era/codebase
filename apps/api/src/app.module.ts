@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_INTERCEPTOR, APP_FILTER, APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { HttpThrottlerGuard } from './shared/throttle/http-throttler.guard';
 import { buildThrottlerOptions } from './shared/throttle/throttle-limits';
 import { SharedModule } from './shared/shared.module';
 import { UsersModule } from './modules/users/users.modules';
@@ -58,9 +59,9 @@ import { CsrfGuard } from './shared/csrf/csrf.guard';
   controllers: [HealthController],
   providers: [
     {
-      // Per-IP rate limit on every route; see shared/throttle/throttle-limits.ts
+      // Per-IP rate limit on every HTTP route; see shared/throttle/throttle-limits.ts
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: HttpThrottlerGuard,
     },
     {
       // Double-submit CSRF check for cookie-authenticated writes
