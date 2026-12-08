@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { IUseCase } from '../../shared/useCases/use_case.interface';
 import * as path from 'path';
-import * as fs from 'fs';
-import * as Handlebars from 'handlebars';
+import { compiledTemplate } from './template-cache';
 
 type Params = {
   templateName: string;
@@ -20,9 +19,9 @@ export class BuildTextTemplateUseCase implements IUseCase<Params, Response> {
 
     const templatesBasePath = path.join(__dirname, 'templates');
 
-    const templatePath = path.join(templatesBasePath, templateName, 'text.txt');
-    const templateContent = fs.readFileSync(templatePath, 'utf-8');
-    const template = Handlebars.compile(templateContent);
+    const template = await compiledTemplate(
+      path.join(templatesBasePath, templateName, 'text.txt'),
+    );
 
     return template(data);
   }
