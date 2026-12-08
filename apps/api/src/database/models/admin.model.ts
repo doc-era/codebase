@@ -35,11 +35,6 @@ export interface AdminAttributes {
   underscored: true,
   indexes: [
     {
-      unique: true,
-      fields: ['email'],
-      name: 'admins_email_unique',
-    },
-    {
       fields: ['is_active'],
       name: 'admins_is_active_idx',
     },

@@ -11,13 +11,15 @@ import { Transaction } from 'sequelize';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
-import * as fs from 'fs';
+import { promises as fs } from 'fs';
 import * as path from 'path';
-import * as os from 'os';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
-import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
+import {
+  GetFileUseCase,
+  TempFile,
+} from '../../../../storage/useCases/getFile.useCase';
 import { SaveFileRecordUseCase } from '../../../../storage/useCases/saveFileRecord.useCase';
 import StorageFile from '../../../../../database/models/storage-file.model';
 import { SignatureRequestDecryptedFile } from '../../../../../database/models/signature-request-decrypted-file.model';
@@ -79,8 +81,7 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
       `Decrypting protected PDF for signature request ${signatureRequestId}`,
     );
 
-    let protectedPdfPath: string | null = null;
-    let decryptedPdfPath: string | null = null;
+    let tempFile: TempFile | null = null;
 
     try {
       // 1. Check if decrypted file already exists for this request
@@ -108,27 +109,21 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
         throw new NotFoundException(`Storage file ${storageFileId} not found`);
       }
 
-      // 3. Download protected PDF to temp directory
-      const tempDir = os.tmpdir();
-      protectedPdfPath = path.join(
-        tempDir,
-        `protected-${signatureRequestId}.pdf`,
-      );
-      decryptedPdfPath = path.join(
-        tempDir,
-        `decrypted-${signatureRequestId}.pdf`,
-      );
-
-      this.logger.debug(`Downloading protected PDF to: ${protectedPdfPath}`);
-      const fileBuffer = await this.getFileUseCase.execute({
-        key: storageFile.key,
+      // 3. Stream protected PDF from storage to a private temp directory
+      // (not held in memory). qpdf writes its output next to it, so the
+      // single cleanup() removes both files.
+      tempFile = await this.getFileUseCase.downloadToTempFile(storageFile.key, {
+        extension: '.pdf',
       });
-      fs.writeFileSync(protectedPdfPath, fileBuffer);
+      const decryptedPdfPath = path.join(
+        path.dirname(tempFile.path),
+        'decrypted.pdf',
+      );
 
-      // 4. Decrypt PDF using qpdf or pdf-lib
+      // 4. Decrypt PDF using qpdf
       this.logger.debug('Attempting to decrypt PDF...');
       const decryptedBuffer = await this.decryptPdf(
-        protectedPdfPath,
+        tempFile.path,
         decryptedPdfPath,
         password,
       );
@@ -201,27 +196,13 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
         'Não foi possível descriptografar o PDF. Verifique se a senha está correta.',
       );
     } finally {
-      // Clean up temp files
-      if (protectedPdfPath && fs.existsSync(protectedPdfPath)) {
-        try {
-          fs.unlinkSync(protectedPdfPath);
-          this.logger.debug(`Cleaned up temp file: ${protectedPdfPath}`);
-        } catch (cleanupError) {
+      // Clean up temp files (protected input and decrypted output)
+      if (tempFile) {
+        await tempFile.cleanup().catch((cleanupError) => {
           this.logger.error(
-            `Failed to clean up temp file: ${cleanupError.message}`,
+            `Failed to clean up temp files: ${cleanupError.message}`,
           );
-        }
-      }
-
-      if (decryptedPdfPath && fs.existsSync(decryptedPdfPath)) {
-        try {
-          fs.unlinkSync(decryptedPdfPath);
-          this.logger.debug(`Cleaned up temp file: ${decryptedPdfPath}`);
-        } catch (cleanupError) {
-          this.logger.error(
-            `Failed to clean up temp file: ${cleanupError.message}`,
-          );
-        }
+        });
       }
     }
   }
@@ -249,7 +230,7 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
     // Try using qpdf to decrypt
     try {
       await this.decryptWithQpdf(inputPath, outputPath, password);
-      const decryptedBuffer = fs.readFileSync(outputPath);
+      const decryptedBuffer = await fs.readFile(outputPath);
       this.logger.debug('Successfully decrypted PDF using qpdf');
       return decryptedBuffer;
     } catch (qpdfError) {

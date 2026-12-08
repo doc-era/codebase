@@ -34,11 +34,6 @@ export interface ProductAttributes {
   underscored: true,
   indexes: [
     {
-      unique: true,
-      fields: ['slug'],
-      name: 'products_slug_idx',
-    },
-    {
       fields: ['is_available'],
       name: 'products_is_available_idx',
     },

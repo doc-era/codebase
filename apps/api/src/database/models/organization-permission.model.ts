@@ -29,11 +29,6 @@ export interface OrganizationPermissionAttributes {
   underscored: true,
   indexes: [
     {
-      unique: true,
-      fields: ['name'],
-      name: 'organization_permissions_name_unique',
-    },
-    {
       fields: ['resource'],
       name: 'organization_permissions_resource_idx',
     },

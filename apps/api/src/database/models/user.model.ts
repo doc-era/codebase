@@ -54,21 +54,6 @@ export interface UserAttributes {
   underscored: true,
   indexes: [
     {
-      unique: true,
-      fields: ['email'],
-      name: 'users_email_unique',
-    },
-    {
-      unique: true,
-      fields: ['phone'],
-      name: 'users_phone_unique',
-    },
-    {
-      unique: true,
-      fields: ['cpf'],
-      name: 'users_cpf_unique',
-    },
-    {
       fields: ['is_active'],
       name: 'users_is_active_idx',
     },
