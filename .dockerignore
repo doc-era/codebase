@@ -56,3 +56,13 @@ terraform/
 docker-compose*.yml
 Dockerfile*
 .dockerignore
+# Secrets and local certificates
+**/*.pem
+apps/api/certificates/
+
+# Caches, docs and runtime-downloaded data
+.turbo/
+**/.turbo/
+documentation/
+docs/
+**/por.traineddata
