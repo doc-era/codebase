@@ -65,7 +65,7 @@ resource "aws_iam_role" "github_actions" {
             "${local.github_oidc_url}:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "${local.github_oidc_url}:sub" = "repo:${var.github_organization}/${var.github_repository}:*"
+            "${local.github_oidc_url}:sub" = coalesce(var.allowed_subjects, ["repo:${var.github_organization}/${var.github_repository}:*"])
           }
         }
       }
