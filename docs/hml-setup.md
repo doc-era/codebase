@@ -12,7 +12,8 @@ Do these in order.
    run `terraform init`, review `terraform plan`, then `terraform apply`.
 3. **API DNS.** CNAME `api.hml.docera` to the `alb_dns_name` output.
 4. **RabbitMQ.** Terraform does not create one. Provide a server reachable from the API.
-5. **API secret.** In Secrets Manager, fill every key below. The API task will not start if one is missing,
+5. **API secret.** In Secrets Manager, fill every key below. The database password Terraform generated is in the
+   `docera-hml-db-password` secret. The API task will not start if one is missing,
    and Terraform's placeholder lacks several. Set `FRONTEND_URL=https://hml.docera.kairala.com.br`.
 
    - `DATABASE_HOST`
