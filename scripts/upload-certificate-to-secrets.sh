@@ -3,7 +3,7 @@
 # Upload Certificate to AWS Secrets Manager
 # This script helps upload a P12/PFX certificate to AWS Secrets Manager for production deployment
 
-set -e
+set -euo pipefail
 
 # Colors for output
 RED='\033[0;31m'
@@ -43,7 +43,7 @@ validate_certificate() {
     fi
     
     # Try to read certificate with openssl
-    if ! openssl pkcs12 -in "$cert_file" -passin "pass:$password" -noout 2>/dev/null; then
+    if ! CERT_PASSIN="$password" openssl pkcs12 -in "$cert_file" -passin env:CERT_PASSIN -noout 2>/dev/null; then
         print_error "Failed to read certificate. Check if password is correct."
         return 1
     fi
@@ -52,7 +52,7 @@ validate_certificate() {
     
     # Display certificate info
     print_info "Certificate information:"
-    openssl pkcs12 -in "$cert_file" -passin "pass:$password" -nokeys -clcerts 2>/dev/null | \
+    CERT_PASSIN="$password" openssl pkcs12 -in "$cert_file" -passin env:CERT_PASSIN -nokeys -clcerts 2>/dev/null | \
         openssl x509 -noout -subject -issuer -dates 2>/dev/null || true
     
     return 0
@@ -102,33 +102,33 @@ PLATFORM_NAME="DocEra"
 PLATFORM_EMAIL="contato@docera.com.br"
 
 while [[ $# -gt 0 ]]; do
-    case $1 in
+    case "$1" in
         -f|--file)
-            CERT_FILE="$2"
+            CERT_FILE="${2:-}"
             shift 2
             ;;
         -p|--password)
-            CERT_PASSWORD="$2"
+            CERT_PASSWORD="${2:-}"
             shift 2
             ;;
         -e|--environment)
-            ENVIRONMENT="$2"
+            ENVIRONMENT="${2:-}"
             shift 2
             ;;
         -r|--region)
-            AWS_REGION="$2"
+            AWS_REGION="${2:-}"
             shift 2
             ;;
         --project)
-            PROJECT_NAME="$2"
+            PROJECT_NAME="${2:-}"
             shift 2
             ;;
         --platform-name)
-            PLATFORM_NAME="$2"
+            PLATFORM_NAME="${2:-}"
             shift 2
             ;;
         --platform-email)
-            PLATFORM_EMAIL="$2"
+            PLATFORM_EMAIL="${2:-}"
             shift 2
             ;;
         -h|--help)
