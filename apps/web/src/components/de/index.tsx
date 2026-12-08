@@ -287,3 +287,5 @@ export function SkeletonLine({ className }: { className?: string }) {
 /* ---------- Panel sections (side panels) ---------- */
 
 export { PanelSection, SectionAction, SectionTitle } from "./section";
+
+export { Callout, type CalloutTone } from "./callout";

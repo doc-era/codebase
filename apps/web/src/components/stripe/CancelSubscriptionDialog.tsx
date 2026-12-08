@@ -12,9 +12,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Button, Callout } from "@/components/de";
+import { dialogClass, dialogTitleClass } from "@/components/customers/ui";
+import { FinePrint } from "./CardField";
 import { useCancelSubscriptionMutation } from "@/hooks/api/stripe/use-cancel-subscription.mutation";
 import { toast } from "sonner";
 
@@ -56,52 +57,34 @@ export function CancelSubscriptionDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="destructive">Cancelar Assinatura</Button>
+        <Button variant="danger">Cancelar assinatura</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className={dialogClass}>
         <DialogHeader>
-          <DialogTitle>Cancelar Assinatura</DialogTitle>
-          <DialogDescription>
-            Tem certeza que deseja cancelar sua assinatura?
-          </DialogDescription>
+          <DialogTitle className={dialogTitleClass}>Cancelar assinatura</DialogTitle>
+          <DialogDescription>Tem certeza que deseja cancelar sua assinatura?</DialogDescription>
         </DialogHeader>
 
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            <strong>Importante:</strong> Você continuará tendo acesso a todos os
-            recursos até o fim do período atual em {formattedEndDate}. Após essa
-            data, sua assinatura será encerrada.
-          </AlertDescription>
-        </Alert>
+        <Callout tone="warning">
+          <strong>Importante:</strong> Você continuará tendo acesso a todos os recursos até o fim do período atual em{" "}
+          {formattedEndDate}. Após essa data, sua assinatura será encerrada.
+        </Callout>
 
-        <div className="space-y-2 text-sm text-muted-foreground">
-          <p>• Você não será cobrado novamente</p>
-          <p>• Seus dados serão mantidos por 30 dias após o cancelamento</p>
-          <p>• Você pode reativar sua assinatura a qualquer momento</p>
-        </div>
+        <FinePrint
+          items={[
+            "Você não será cobrado novamente",
+            "Seus dados serão mantidos por 30 dias após o cancelamento",
+            "Você pode reativar sua assinatura a qualquer momento",
+          ]}
+        />
 
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
-            variant="outline"
-            onClick={() => setOpen(false)}
-            disabled={cancelMutation.isPending}
-          >
+        <DialogFooter>
+          <Button onClick={() => setOpen(false)} disabled={cancelMutation.isPending}>
             Voltar
           </Button>
-          <Button
-            variant="destructive"
-            onClick={handleCancel}
-            disabled={cancelMutation.isPending}
-          >
-            {cancelMutation.isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Cancelando...
-              </>
-            ) : (
-              "Confirmar Cancelamento"
-            )}
+          <Button variant="danger" onClick={handleCancel} disabled={cancelMutation.isPending}>
+            {cancelMutation.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
+            {cancelMutation.isPending ? "Cancelando…" : "Confirmar cancelamento"}
           </Button>
         </DialogFooter>
       </DialogContent>

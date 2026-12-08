@@ -3,34 +3,10 @@
 import { useState } from "react";
 import { useStripe, useElements, CardElement } from "@stripe/react-stripe-js";
 import { useActivateSubscriptionMutation } from "@/hooks/api/stripe/use-activate-subscription.mutation";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, CreditCard, Info, CheckCircle2 } from "lucide-react";
+import { Loader2, CreditCard } from "lucide-react";
+import { Button, Callout, Panel, PanelHeader } from "@/components/de";
+import { CardField, FinePrint } from "./CardField";
 import { toast } from "sonner";
-
-const CARD_ELEMENT_OPTIONS = {
-  style: {
-    base: {
-      fontSize: "16px",
-      color: "#424770",
-      "::placeholder": {
-        color: "#aab7c4",
-      },
-      fontFamily: "system-ui, sans-serif",
-    },
-    invalid: {
-      color: "#9e2146",
-    },
-  },
-  hidePostalCode: false,
-};
 
 type Props = {
   orgId: string;
@@ -116,67 +92,44 @@ export const ActivateSubscriptionCard = ({ orgId }: Props) => {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <CreditCard className="h-5 w-5" />
-          Ativar Assinatura
-        </CardTitle>
-        <CardDescription>
-          Configure seu método de pagamento para ativar os produtos selecionados
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Alert>
-          <Info className="h-4 w-4" />
-          <AlertDescription>
-            Adicione um método de pagamento para ativar sua assinatura. O
-            período de teste será mantido e você só será cobrado após o término
-            do trial.
-          </AlertDescription>
-        </Alert>
+    <Panel aria-labelledby="activate-subscription-title">
+      <PanelHeader
+        titleId="activate-subscription-title"
+        title="Ativar assinatura"
+        description="Configure seu método de pagamento para ativar os produtos selecionados."
+      />
+      <div className="flex flex-col gap-4 px-6 py-5">
+        <Callout tone="info">
+          Adicione um método de pagamento para ativar sua assinatura. O período de teste será mantido e você só será
+          cobrado após o término do trial.
+        </Callout>
 
-        {/* Card Element */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Dados do Cartão</label>
-          <div className="border rounded-md p-3 bg-background">
-            <CardElement
-              options={CARD_ELEMENT_OPTIONS}
-              onChange={(e) => setCardComplete(e.complete)}
-            />
-          </div>
-          {cardComplete && (
-            <div className="flex items-center gap-2 text-sm text-de-success">
-              <CheckCircle2 className="h-4 w-4" />
-              <span>Cartão válido</span>
-            </div>
-          )}
+        <div className="max-w-[480px]">
+          <CardField id="activate-card-element" complete={cardComplete} onChange={(e) => setCardComplete(e.complete)} />
         </div>
 
-        <div className="text-xs text-muted-foreground space-y-1">
-          <p>• Seus dados são criptografados e seguros</p>
-          <p>• Você pode cancelar a qualquer momento</p>
-          <p>• Suporte a 3D Secure para maior segurança</p>
-        </div>
-
+        <FinePrint
+          items={[
+            "Seus dados são criptografados e seguros",
+            "Você pode cancelar a qualquer momento",
+            "Suporte a 3D Secure para maior segurança",
+          ]}
+        />
+      </div>
+      <div className="flex justify-end border-t border-de-border bg-de-surface-sunken px-6 py-3.5">
         <Button
+          variant="primary"
           onClick={handleActivateSubscription}
           disabled={isProcessing || !stripe || !cardComplete}
-          className="w-full"
         >
           {isProcessing ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Processando...
-            </>
+            <Loader2 className="animate-spin" aria-hidden="true" />
           ) : (
-            <>
-              <CreditCard className="mr-2 h-4 w-4" />
-              Ativar Assinatura
-            </>
+            <CreditCard strokeWidth={1.75} aria-hidden="true" />
           )}
+          {isProcessing ? "Processando…" : "Ativar assinatura"}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 };

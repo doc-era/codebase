@@ -1,18 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CreditCard, Plus, Info } from "lucide-react";
-import { PaymentMethodCard } from "./PaymentMethodCard";
+import { CreditCard, Plus } from "lucide-react";
+import { Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
+import { PaymentMethodRow } from "./PaymentMethodRow";
 import { AddPaymentMethodForm } from "./AddPaymentMethodForm";
 import { usePaymentMethodsQuery } from "@/hooks/api/stripe/use-payment-methods.query";
 
@@ -22,106 +13,61 @@ interface Props {
 
 export const PaymentMethodsManager = ({ orgId }: Props) => {
   const [showAddForm, setShowAddForm] = useState(false);
-  const { data, isLoading, error } = usePaymentMethodsQuery(orgId);
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            Métodos de Pagamento
-          </CardTitle>
-          <CardDescription>
-            Gerencie seus cartões de crédito salvos
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            Métodos de Pagamento
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Alert variant="destructive">
-            <AlertDescription>
-              Erro ao carregar métodos de pagamento. Tente novamente.
-            </AlertDescription>
-          </Alert>
-        </CardContent>
-      </Card>
-    );
-  }
+  const { data, isLoading, error, refetch, isRefetching } = usePaymentMethodsQuery(orgId);
 
   const paymentMethods = data?.paymentMethods || [];
   const hasPaymentMethods = paymentMethods.length > 0;
+  const ready = !isLoading && !error;
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5" />
-                Métodos de Pagamento
-              </CardTitle>
-              <CardDescription>
-                Gerencie seus cartões de crédito salvos
-              </CardDescription>
-            </div>
-            {hasPaymentMethods && !showAddForm && (
-              <Button onClick={() => setShowAddForm(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Adicionar Cartão
+    <div className="flex flex-col gap-4">
+      <Panel aria-labelledby="payment-methods-title">
+        <PanelHeader
+          titleId="payment-methods-title"
+          title="Métodos de pagamento"
+          description="Gerencie seus cartões de crédito salvos."
+          actions={
+            ready &&
+            hasPaymentMethods &&
+            !showAddForm && (
+              <Button size="sm" onClick={() => setShowAddForm(true)}>
+                <Plus strokeWidth={1.75} aria-hidden="true" />
+                Adicionar cartão
               </Button>
-            )}
+            )
+          }
+        />
+
+        {isLoading ? (
+          <div className="flex flex-col gap-3 p-5" aria-busy="true" aria-label="Carregando métodos de pagamento">
+            <SkeletonLine className="h-12 w-full" />
+            <SkeletonLine className="h-12 w-full" />
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {!hasPaymentMethods && !showAddForm && (
-            <Alert>
-              <Info className="h-4 w-4" />
-              <AlertDescription>
-                Você ainda não possui nenhum método de pagamento cadastrado.
-                Adicione um cartão para continuar usando nossos serviços.
-              </AlertDescription>
-            </Alert>
-          )}
+        ) : error ? (
+          <PanelError title="Não foi possível carregar os métodos de pagamento" onRetry={refetch} retrying={isRefetching} />
+        ) : hasPaymentMethods ? (
+          <ul className="m-0 list-none p-0">
+            {paymentMethods.map((pm) => (
+              <PaymentMethodRow key={pm.id} paymentMethod={pm} organizationId={orgId} />
+            ))}
+          </ul>
+        ) : (
+          <PanelEmpty icon={<CreditCard strokeWidth={1.75} />} title="Nenhum cartão cadastrado">
+            Adicione um cartão para continuar usando nossos serviços.
+          </PanelEmpty>
+        )}
 
-          {hasPaymentMethods && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {paymentMethods.map((pm) => (
-                <PaymentMethodCard
-                  key={pm.id}
-                  paymentMethod={pm}
-                  organizationId={orgId}
-                />
-              ))}
-            </div>
-          )}
-
-          {!hasPaymentMethods && !showAddForm && (
-            <Button onClick={() => setShowAddForm(true)} className="w-full">
-              <Plus className="h-4 w-4 mr-2" />
-              Adicionar Primeiro Cartão
+        {ready && !hasPaymentMethods && !showAddForm && (
+          <div className="flex justify-center px-6 pb-8">
+            <Button variant="primary" onClick={() => setShowAddForm(true)}>
+              <Plus strokeWidth={1.75} aria-hidden="true" />
+              Adicionar primeiro cartão
             </Button>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </Panel>
 
-      {showAddForm && (
+      {ready && showAddForm && (
         <AddPaymentMethodForm
           organizationId={orgId}
           onSuccess={() => setShowAddForm(false)}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSubscriptionQuery } from "@/hooks/api/organizations/subscriptions/use-subscription.query";
-import { SubscriptionCard } from "@/components/organizations/SubscriptionCard";
+import { SubscriptionCard } from "@/components/subscription/SubscriptionCard";
 import { StripeProductsManager } from "@/components/stripe/StripeProductsManager";
 import { ActivateSubscriptionCard } from "@/components/stripe/ActivateSubscriptionCard";
 import { CancelSubscriptionDialog } from "@/components/stripe/CancelSubscriptionDialog";
@@ -10,25 +10,14 @@ import { ReactivateSubscriptionCard } from "@/components/stripe/ReactivateSubscr
 import { PaymentMethodsManager } from "@/components/stripe/PaymentMethodsManager";
 import { StorageUsageCard } from "@/components/subscription/StorageUsageCard";
 import { PagesProcessedCard } from "@/components/subscription/PagesProcessedCard";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { AlertTriangle } from "lucide-react";
-import { StripeProvider } from "../../../../../components/providers/StripeProvider";
-import { OrganizationPermissionGuard } from "../../../../../components/guards/OrganizationPermissionGuard";
+import { CreditCard } from "lucide-react";
+import { StripeProvider } from "@/components/providers/StripeProvider";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import Link from "next/link";
 import { use, useMemo } from "react";
 import { SettingsHeader } from "@/components/settings/SettingsSection";
-import { Panel, PanelError } from "@/components/de";
+import { buttonClass, Callout, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 
 type Props = {
   params: Promise<{ orgId: string }>;
@@ -83,30 +72,38 @@ export default function SubscriptionSettingsPage({ params }: Props) {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         {headerContent}
-        <Skeleton className="h-[400px] w-full" />
+        <div className="flex flex-col gap-5" aria-busy="true" aria-label="Carregando plano">
+          <SkeletonLine className="h-40 w-full rounded-de-lg" />
+          <div className="grid gap-5 md:grid-cols-2">
+            <SkeletonLine className="h-56 w-full rounded-de-lg" />
+            <SkeletonLine className="h-56 w-full rounded-de-lg" />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (!subscription) {
     return (
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         {headerContent}
-        {isError ? (
-          <Panel>
+        <Panel>
+          {isError ? (
             <PanelError title="Não foi possível carregar o plano" onRetry={refetch} retrying={isRefetching} />
-          </Panel>
-        ) : (
-          <p className="font-de-sans text-de-ink-muted">Nenhum plano encontrado para esta organização.</p>
-        )}
+          ) : (
+            <PanelEmpty icon={<CreditCard strokeWidth={1.75} />} title="Nenhum plano encontrado">
+              Esta organização ainda não tem um plano.
+            </PanelEmpty>
+          )}
+        </Panel>
       </div>
     );
   }
 
   return (
-    <div className="de-legacy-cards space-y-6">
+    <div className="flex flex-col gap-5">
       {headerContent}
 
       {/* Current Subscription Status */}
@@ -124,23 +121,18 @@ export default function SubscriptionSettingsPage({ params }: Props) {
       {/* Activation Card - Show for trial/canceled with products */}
       {shouldShowActivation && hasActiveProducts && (
         <OrganizationPermissionGuard permission="billing.manage">
-          <Separator />
           {!currentOrganization?.document ? (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Documento da Organização Necessário</AlertTitle>
-              <AlertDescription className="space-y-3">
-                <p>
-                  Para ativar sua assinatura, é necessário configurar o CPF/CNPJ
-                  da organização.
-                </p>
-                <Link href={`/dashboard/${orgId}/settings/general`}>
-                  <Button variant="outline" size="sm">
-                    Configurar Documento
-                  </Button>
+            <Callout
+              tone="danger"
+              title="Documento da organização necessário"
+              actions={
+                <Link href={`/dashboard/${orgId}/settings/general`} className={buttonClass({ size: "sm" })}>
+                  Configurar documento
                 </Link>
-              </AlertDescription>
-            </Alert>
+              }
+            >
+              Para ativar sua assinatura, é necessário configurar o CPF/CNPJ da organização.
+            </Callout>
           ) : (
             <StripeProvider>
               <ActivateSubscriptionCard orgId={orgId} />
@@ -149,73 +141,50 @@ export default function SubscriptionSettingsPage({ params }: Props) {
         </OrganizationPermissionGuard>
       )}
 
-      <Separator />
-
-      {/* Usage Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr_1fr] gap-4">
+      {/* Usage */}
+      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
         <StorageUsageCard orgId={orgId} />
         <PagesProcessedCard orgId={orgId} />
       </div>
 
       {/* Cenário B: Assinatura Ativa mas Marcada para Cancelar */}
       {hasCancellationPending && (
-        <>
-          <Separator />
-          <CancellationPendingAlert
-            currentPeriodEnd={
-              subscription.currentPeriodEnd
-                ? new Date(subscription.currentPeriodEnd)
-                : null
-            }
-          />
-        </>
+        <CancellationPendingAlert
+          currentPeriodEnd={subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd) : null}
+        />
       )}
 
       {/* Cenário C: Assinatura Completamente Cancelada */}
       {isCanceled && (
         <OrganizationPermissionGuard permission="billing.manage">
-          <Separator />
           <ReactivateSubscriptionCard />
         </OrganizationPermissionGuard>
       )}
 
-      {/* Products Manager - Sempre mostrar */}
+      {/* Products Manager */}
       {hasStripeSubscription && <StripeProductsManager orgId={orgId} />}
 
       {/* Cenário A: Zona de Perigo - Cancelar Assinatura Ativa */}
       {canCancelSubscription && (
-        <>
-          <Separator />
-          <Card variant="elevated" className="border-destructive">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-destructive">
-                <AlertTriangle className="h-5 w-5" />
-                Zona de Perigo
-              </CardTitle>
-              <CardDescription>
-                Ações irreversíveis relacionadas à sua assinatura
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between rounded-lg border p-4 transition-all duration-200 hover:bg-muted/50">
-                <div className="space-y-1">
-                  <p className="font-medium">Cancelar Assinatura</p>
-                  <p className="text-sm text-muted-foreground">
-                    Você manterá acesso até o fim do período atual
-                  </p>
-                </div>
-                <CancelSubscriptionDialog
-                  organizationId={orgId}
-                  currentPeriodEnd={
-                    subscription.currentPeriodEnd
-                      ? new Date(subscription.currentPeriodEnd)
-                      : null
-                  }
-                />
-              </div>
-            </CardContent>
-          </Card>
-        </>
+        <Panel aria-labelledby="danger-zone-title" className="border-de-danger/40">
+          <PanelHeader
+            titleId="danger-zone-title"
+            title={<span className="text-de-danger">Zona de perigo</span>}
+            description="Ações irreversíveis relacionadas à sua assinatura."
+          />
+          <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
+            <div className="min-w-0">
+              <p className="m-0 font-medium text-de-ink">Cancelar assinatura</p>
+              <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted">
+                Você manterá acesso até o fim do período atual.
+              </p>
+            </div>
+            <CancelSubscriptionDialog
+              organizationId={orgId}
+              currentPeriodEnd={subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd) : null}
+            />
+          </div>
+        </Panel>
       )}
     </div>
   );
