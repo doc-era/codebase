@@ -34,11 +34,6 @@ export interface AdminPermissionSetAttributes {
   underscored: true,
   indexes: [
     {
-      unique: true,
-      fields: ['name'],
-      name: 'admin_permission_sets_name_unique',
-    },
-    {
       fields: ['is_active'],
       name: 'admin_permission_sets_is_active_idx',
     },

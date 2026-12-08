@@ -35,11 +35,6 @@ export interface CustomerDocumentAttributes {
       fields: ['document_id'],
       name: 'customer_documents_document_id_idx',
     },
-    {
-      unique: true,
-      fields: ['customer_id', 'document_id'],
-      name: 'customer_documents_customer_document_unique',
-    },
   ],
 })
 export class CustomerDocument extends Model<CustomerDocumentAttributes> {
@@ -88,4 +83,3 @@ export class CustomerDocument extends Model<CustomerDocumentAttributes> {
 }
 
 export default CustomerDocument;
-

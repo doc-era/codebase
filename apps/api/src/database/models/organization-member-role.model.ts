@@ -30,11 +30,6 @@ export interface OrganizationMemberRoleAttributes {
   underscored: true,
   indexes: [
     {
-      unique: true,
-      fields: ['organization_member_id', 'organization_role_id'],
-      name: 'organization_member_roles_member_role_unique',
-    },
-    {
       fields: ['organization_role_id'],
       name: 'organization_member_roles_role_id_idx',
     },
