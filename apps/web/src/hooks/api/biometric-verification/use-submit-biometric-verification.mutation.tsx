@@ -32,6 +32,8 @@ export const useSubmitBiometricVerificationMutation = () => {
         "/biometric-verification/submit",
         formData,
         {
+          // Uploads can take longer than the default timeout
+          timeout: 0,
           headers: {
             "Content-Type": "multipart/form-data",
           },

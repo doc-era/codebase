@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { getStoredUser, setStoredUser } from "@/lib/session";
 
 type UpdateProfileData = {
   firstName?: string;
@@ -34,19 +35,15 @@ export const useUpdateProfileMutation = () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
 
       // Update localStorage with new user data
-      if (typeof window !== "undefined") {
-        const currentUser = localStorage.getItem("user");
-        if (currentUser) {
-          const userData = JSON.parse(currentUser);
-          const updatedUser = {
-            ...userData,
-            firstName: data.firstName,
-            lastName: data.lastName,
-            phone: data.phone,
-            cpf: data.cpf,
-          };
-          localStorage.setItem("user", JSON.stringify(updatedUser));
-        }
+      const currentUser = getStoredUser();
+      if (currentUser) {
+        setStoredUser({
+          ...currentUser,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          phone: data.phone,
+          cpf: data.cpf,
+        });
       }
 
       toast.success("Perfil atualizado com sucesso");

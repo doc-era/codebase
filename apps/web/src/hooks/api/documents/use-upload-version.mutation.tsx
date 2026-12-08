@@ -44,7 +44,9 @@ export const useUploadVersionMutation = ({
     mutationFn: async (data) => {
       const response = await axios.post<UploadVersionResponse>(
         `/organizations/${organizationId}/documents/${documentId}/versions`,
-        data
+        data,
+        // Creating a version processes the uploaded file: no default timeout
+        { timeout: 0 }
       );
       return response.data;
     },

@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAdminAxios } from "../useAdminAxios";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { adminLogout } from "@/lib/session";
 
 type ChangeAdminPasswordData = {
   currentPassword: string;
@@ -14,7 +14,6 @@ type ChangeAdminPasswordResponse = {
 
 export const useChangeAdminPasswordMutation = () => {
   const axios = useAdminAxios();
-  const router = useRouter();
 
   return useMutation<
     ChangeAdminPasswordResponse,
@@ -31,13 +30,7 @@ export const useChangeAdminPasswordMutation = () => {
       );
 
       // Clear auth data and redirect to login since password change invalidates token
-      setTimeout(() => {
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("adminToken");
-          localStorage.removeItem("admin");
-          router.push("/admin/login");
-        }
-      }, 1500);
+      setTimeout(() => adminLogout(), 1500);
     },
     onError: (error: unknown) => {
       const message =

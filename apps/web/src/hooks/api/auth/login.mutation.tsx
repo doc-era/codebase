@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { usePublicAxios } from "../usePublicAxios";
+import { startSession } from "@/lib/session";
 
 type LoginData = {
   email: string;
@@ -37,9 +38,8 @@ export const useLoginMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      // Store token in localStorage
-      localStorage.setItem("accessToken", data.accessToken);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      // Store the session and drop any data cached for a previous user
+      startSession(data.accessToken, data.user);
       // Organizations will be handled in the component
     },
   });

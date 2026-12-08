@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAdminAxios } from "../useAdminAxios";
+import { adminLogout } from "@/lib/session";
 
 export const useAdminLogoutMutation = () => {
   const axios = useAdminAxios();
@@ -15,11 +16,8 @@ export const useAdminLogoutMutation = () => {
       }
     },
     onSuccess: () => {
-      // Clear admin token and data from localStorage
-      localStorage.removeItem("adminAccessToken");
-      localStorage.removeItem("admin");
-      // Redirect to admin login page
-      window.location.href = "/admin/auth/login";
+      // Clear admin token, admin data and cached queries, then go to login
+      adminLogout();
     },
   });
 };

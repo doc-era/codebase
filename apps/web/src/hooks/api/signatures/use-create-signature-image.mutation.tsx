@@ -33,6 +33,8 @@ export const useCreateSignatureImageMutation = () => {
         `/organizations/${params.orgId}/members/${params.memberId}/signature-images`,
         formData,
         {
+          // Uploads can take longer than the default timeout
+          timeout: 0,
           headers: {
             "Content-Type": "multipart/form-data",
           },
