@@ -12,8 +12,8 @@ import { CustomerBasicInfoSection } from "./CustomerBasicInfoSection";
 import { CustomerMetadataSection } from "./CustomerMetadataSection";
 import { CustomerDocumentsSection } from "./CustomerDocumentsSection";
 import { CustomerServiceFlowsSection } from "./CustomerServiceFlowsSection";
-import { CustomerActivitySection } from "./CustomerActivitySection";
 import { DeleteCustomerDialog } from "../DeleteCustomerDialog";
+import { SkeletonLine } from "@/components/de";
 
 type MetadataValue = string | number | boolean | string[] | null | undefined;
 
@@ -148,8 +148,9 @@ export function CustomerDetailsPanel({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando cliente">
+        <SkeletonLine className="h-16 w-full" />
+        <SkeletonLine className="h-64 w-full" />
       </div>
     );
   }
@@ -163,60 +164,54 @@ export function CustomerDetailsPanel({
   };
 
   return (
-    <div className="space-y-6 p-4 @[600px]:p-6">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Header */}
-        <div>
-          <CustomerHeader
+    <div
+      className="flex flex-col gap-5 font-de-sans text-sm text-de-ink"
+      onKeyDown={(e) => {
+        // Enter in one of the client's own fields saves, as a form would
+        if (isEditing && e.key === "Enter" && (e.target as HTMLElement).matches("input:not([type=checkbox])")) {
+          e.preventDefault();
+          handleSave();
+        }
+      }}
+    >
+      <CustomerHeader
+        customer={customer}
+        orgId={orgId}
+        isEditing={isEditing}
+        onEdit={handleEdit}
+        onSave={handleSave}
+        onCancel={handleCancel}
+        onDelete={() => setDeleteDialogOpen(true)}
+        formData={{ name: formData.name, isActive: formData.isActive }}
+        onFormDataChange={handleFormDataChange}
+        isSaving={updateMutation.isPending}
+      />
+
+      {/* Services and documents on the left; contact and custom fields on the right.
+          Not a <form>: the panels hold their own buttons and dialogs. */}
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+          <CustomerServiceFlowsSection customer={customer} orgId={orgId} />
+          <CustomerDocumentsSection customer={customer} orgId={orgId} />
+        </div>
+        <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 lg:max-w-[360px]">
+          <CustomerBasicInfoSection
             customer={customer}
             orgId={orgId}
             isEditing={isEditing}
-            onEdit={handleEdit}
-            onSave={handleSave}
-            onCancel={handleCancel}
-            onDelete={() => setDeleteDialogOpen(true)}
-            formData={{
-              name: formData.name,
-              isActive: formData.isActive,
-            }}
+            formData={{ email: formData.email, phone: formData.phone, document: formData.document }}
             onFormDataChange={handleFormDataChange}
-            isSaving={updateMutation.isPending}
           />
-        </div>
+          <CustomerMetadataSection
+            customer={customer}
+            orgId={orgId}
+            isEditing={isEditing}
+            formData={(formData.metadata || {}) as Record<string, MetadataValue>}
+            onFormDataChange={handleMetadataChange}
+          />
+        </aside>
+      </div>
 
-        {/* Basic Info */}
-        <CustomerBasicInfoSection
-          customer={customer}
-          orgId={orgId}
-          isEditing={isEditing}
-          formData={{
-            email: formData.email,
-            phone: formData.phone,
-            document: formData.document,
-          }}
-          onFormDataChange={handleFormDataChange}
-        />
-
-        {/* Metadata */}
-        <CustomerMetadataSection
-          customer={customer}
-          orgId={orgId}
-          isEditing={isEditing}
-          formData={(formData.metadata || {}) as Record<string, MetadataValue>}
-          onFormDataChange={handleMetadataChange}
-        />
-
-        {/* Documents */}
-        <CustomerDocumentsSection customer={customer} orgId={orgId} />
-
-        {/* Service Flows */}
-        <CustomerServiceFlowsSection customer={customer} orgId={orgId} />
-
-        {/* Activity */}
-        <CustomerActivitySection customer={customer} orgId={orgId} />
-      </form>
-
-      {/* Delete Dialog */}
       <DeleteCustomerDialog
         open={deleteDialogOpen}
         onClose={() => setDeleteDialogOpen(false)}

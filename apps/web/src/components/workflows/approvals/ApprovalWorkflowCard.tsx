@@ -1,22 +1,13 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, Meter } from "@/components/de";
 import {
   ApprovalWorkflow,
   ApprovalWorkflowStatus,
   ApprovalWorkflowStepStatus,
 } from "@/types/approval-workflows";
 import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
-import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import {
-  User,
-  Calendar,
-  FileText,
-  FileStack,
-  CheckCircle2,
-  XCircle,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { useCancelWorkflowMutation } from "@/hooks/api/workflows/approvals/use-cancel-workflow.mutation";
 import { useState } from "react";
 import {
@@ -73,119 +64,78 @@ export function ApprovalWorkflowCard({
     setShowCancelDialog(false);
   };
 
+  const open =
+    workflow.status === ApprovalWorkflowStatus.PENDING || workflow.status === ApprovalWorkflowStatus.IN_PROGRESS;
+
+  // Shown in the document's narrow side column, so everything stacks or wraps
   return (
     <>
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <FileText size={18} />
-                {workflow.policy.name}
-              </CardTitle>
-              <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                {workflow.version && (
-                  <div className="flex items-center gap-1">
-                    <FileStack size={14} />
-                    Versão {workflow.version.versionNumber}
-                  </div>
-                )}
-                <div className="flex items-center gap-1">
-                  <User size={14} />
-                  {workflow.initiatedBy.name}
-                </div>
-                <div className="flex items-center gap-1">
-                  <Calendar size={14} />
-                  {format(new Date(workflow.createdAt), "dd/MM/yyyy HH:mm", {
-                    locale: ptBR,
-                  })}
-                </div>
-              </div>
-            </div>
-            <ApprovalStatusBadge status={workflow.status} />
+      <div className="flex min-w-0 flex-col gap-3 rounded-de-md border border-de-border bg-de-surface p-3 font-de-sans text-de-ink">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h4 className="m-0 min-w-0 text-sm leading-5 font-semibold break-words">{workflow.policy.name}</h4>
+          <ApprovalStatusBadge status={workflow.status} size="sm" />
+        </div>
+
+        <p className="m-0 text-xs leading-4 text-de-ink-muted">
+          {workflow.version && `Versão ${workflow.version.versionNumber} · `}
+          {format(new Date(workflow.createdAt), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+          <br />
+          Iniciado por {workflow.initiatedBy.name}
+        </p>
+
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap justify-between gap-x-2 text-xs">
+            <span className="text-de-ink-muted">Progresso</span>
+            <span className="font-medium">
+              {completedSteps} de {totalSteps} {totalSteps === 1 ? "etapa" : "etapas"}
+            </span>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Progresso</span>
-              <span className="font-medium">
-                {completedSteps} de {totalSteps} etapas
+          <Meter value={progress} label="Progresso da aprovação" />
+        </div>
+
+        <ol className="m-0 list-none p-0">
+          {workflow.steps.map((step) => (
+            <li
+              key={step.id}
+              className="flex flex-wrap items-center justify-between gap-2 border-t border-de-border py-2 last:pb-0"
+            >
+              <span className="min-w-0 text-[13px] break-words">
+                {step.stepOrder}. {step.stepName}
               </span>
-            </div>
-            <Progress value={progress} className="h-2" />
+              <ApprovalStatusBadge status={step.status} size="sm" />
+            </li>
+          ))}
+        </ol>
+
+        {showApprovalActions && currentPendingStep && open && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="primary"
+              className="flex-1"
+              onClick={() => setApprovalAction({ action: "approve", stepId: currentPendingStep.id })}
+            >
+              <CheckCircle2 aria-hidden="true" />
+              Aprovar
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              className="flex-1"
+              onClick={() => setApprovalAction({ action: "reject", stepId: currentPendingStep.id })}
+            >
+              <XCircle aria-hidden="true" />
+              Rejeitar
+            </Button>
           </div>
+        )}
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Etapas:</p>
-            <div className="space-y-1">
-              {workflow.steps.map((step) => (
-                <div
-                  key={step.id}
-                  className="flex items-center justify-between text-sm"
-                >
-                  <span className="text-muted-foreground">
-                    {step.stepOrder}. {step.stepName}
-                  </span>
-                  <ApprovalStatusBadge status={step.status} size="sm" />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Approval Actions */}
-          {showApprovalActions &&
-            currentPendingStep &&
-            (workflow.status === ApprovalWorkflowStatus.PENDING ||
-              workflow.status === ApprovalWorkflowStatus.IN_PROGRESS) && (
-              <div className="flex gap-2 pt-2">
-                <Button
-                  size="sm"
-                  variant="default"
-                  className="flex-1"
-                  onClick={() =>
-                    setApprovalAction({
-                      action: "approve",
-                      stepId: currentPendingStep.id,
-                    })
-                  }
-                >
-                  <CheckCircle2 className="h-4 w-4 mr-2" />
-                  Aprovar
-                </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  className="flex-1"
-                  onClick={() =>
-                    setApprovalAction({
-                      action: "reject",
-                      stepId: currentPendingStep.id,
-                    })
-                  }
-                >
-                  <XCircle className="h-4 w-4 mr-2" />
-                  Rejeitar
-                </Button>
-              </div>
-            )}
-
-          {/* Cancel Button */}
-          {showCancelButton &&
-            (workflow.status === ApprovalWorkflowStatus.PENDING ||
-              workflow.status === ApprovalWorkflowStatus.IN_PROGRESS) && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowCancelDialog(true)}
-                disabled={cancelMutation.isPending}
-                className="w-full"
-              >
-                Cancelar Workflow
-              </Button>
-            )}
-        </CardContent>
-      </Card>
+        {showCancelButton && open && (
+          <Button size="sm" onClick={() => setShowCancelDialog(true)} disabled={cancelMutation.isPending}>
+            Cancelar aprovação
+          </Button>
+        )}
+      </div>
 
       {/* Cancel Dialog */}
       <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>

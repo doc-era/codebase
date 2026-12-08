@@ -1,21 +1,15 @@
 "use client";
 
-import { Search, X } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
+import { X } from "lucide-react";
+import { iconButtonClass, NativeSelect, SearchField } from "./ui";
+
+type StatusFilter = "all" | "active" | "inactive";
 
 interface CustomerFiltersProps {
   search: string;
   onSearchChange: (value: string) => void;
-  statusFilter: "all" | "active" | "inactive";
-  onStatusFilterChange: (value: "all" | "active" | "inactive") => void;
+  statusFilter: StatusFilter;
+  onStatusFilterChange: (value: StatusFilter) => void;
   onClearFilters: () => void;
 }
 
@@ -29,37 +23,27 @@ export function CustomerFilters({
   const hasFilters = search || statusFilter !== "all";
 
   return (
-    <div className="flex flex-col sm:flex-row gap-4">
-      {/* Search Input */}
-      <div className="relative flex-1">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar por nome, email ou telefone..."
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-10"
-        />
-      </div>
-
-      {/* Status Filter */}
-      <Select value={statusFilter} onValueChange={onStatusFilterChange}>
-        <SelectTrigger className="w-full sm:w-[180px]">
-          <SelectValue placeholder="Status" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Todos</SelectItem>
-          <SelectItem value="active">Ativos</SelectItem>
-          <SelectItem value="inactive">Inativos</SelectItem>
-        </SelectContent>
-      </Select>
-
-      {/* Clear Filters Button */}
+    <>
+      <SearchField
+        value={search}
+        onChange={onSearchChange}
+        label="Buscar clientes"
+        placeholder="Buscar por nome, e-mail ou telefone"
+      />
+      <NativeSelect
+        aria-label="Filtrar por status"
+        value={statusFilter}
+        onChange={(e) => onStatusFilterChange(e.target.value as StatusFilter)}
+      >
+        <option value="all">Status: todos</option>
+        <option value="active">Ativos</option>
+        <option value="inactive">Inativos</option>
+      </NativeSelect>
       {hasFilters && (
-        <Button variant="outline" onClick={onClearFilters} size="icon">
-          <X className="h-4 w-4" />
-        </Button>
+        <button type="button" onClick={onClearFilters} aria-label="Limpar filtros" className={iconButtonClass}>
+          <X />
+        </button>
       )}
-    </div>
+    </>
   );
 }
-

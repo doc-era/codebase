@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { FileText, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/de";
+import { dialogClass, dialogTitleClass, inputClass } from "./ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -191,15 +192,13 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] flex flex-col gap-0 p-0">
+      <DialogContent className={`${dialogClass} sm:max-w-[600px] max-h-[90vh] flex flex-col gap-0 p-0`}>
         <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
-          <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Vincular Documento: {documentName}
+          <DialogTitle className={dialogTitleClass}>Vincular Documento: {documentName}
           </DialogTitle>
           <DialogDescription>
             Vincule um documento existente ou faça upload de um novo documento
-            para este step do serviço
+            para esta etapa do serviço
           </DialogDescription>
         </DialogHeader>
 
@@ -211,8 +210,8 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
           >
             <div className="px-6 pt-4 flex-shrink-0">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="link">Vincular Existente</TabsTrigger>
-                <TabsTrigger value="upload">Upload Novo</TabsTrigger>
+                <TabsTrigger value="link">Vincular existente</TabsTrigger>
+                <TabsTrigger value="upload">Enviar novo</TabsTrigger>
               </TabsList>
             </div>
 
@@ -223,6 +222,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
               <div className="space-y-2 flex-shrink-0">
                 <Label>Buscar documento</Label>
                 <Input
+ className={inputClass}
                   placeholder="Digite o nome do documento..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -260,21 +260,21 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                             key={version.id}
                             className={`p-2 border rounded cursor-pointer transition-colors ${
                               selectedVersionId === version.id
-                                ? "border-primary bg-primary/5"
-                                : "hover:bg-muted"
+                                ? "border-de-brand bg-de-brand-soft"
+                                : "hover:bg-de-surface-hover"
                             }`}
                             onClick={() => setSelectedVersionId(version.id)}
                           >
                             <p className="font-medium text-sm">
                               Versão {version.versionNumber}
                             </p>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-xs text-de-ink-muted">
                               {version.storageFile?.mimeType || "—"}
                             </p>
                           </div>
                         ))
                       ) : (
-                        <p className="text-sm text-muted-foreground text-center py-4">
+                        <p className="text-sm text-de-ink-muted text-center py-4">
                           Nenhuma versão encontrada
                         </p>
                       )}
@@ -293,19 +293,19 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                           key={doc.id}
                           className={`p-3 border rounded-lg cursor-pointer transition-colors ${
                             selectedDocumentId === doc.id
-                              ? "border-primary bg-primary/5"
-                              : "hover:bg-muted"
+                              ? "border-de-brand bg-de-brand-soft"
+                              : "hover:bg-de-surface-hover"
                           }`}
                           onClick={() => setSelectedDocumentId(doc.id)}
                         >
                           <p className="font-medium">{doc.name}</p>
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-sm text-de-ink-muted">
                             {doc.latestVersion?.mimeType || "—"}
                           </p>
                         </div>
                       ))
                     ) : (
-                      <p className="text-sm text-muted-foreground text-center py-4">
+                      <p className="text-sm text-de-ink-muted text-center py-4">
                         {search.length > 0 && search.length < 3
                           ? "Digite pelo menos 3 caracteres para buscar"
                           : search.length >= 3
@@ -324,7 +324,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
             >
               <div className="space-y-2 flex-shrink-0">
                 <Label>
-                  Selecionar pasta <span className="text-destructive">*</span>
+                  Selecionar pasta <span className="text-de-danger">*</span>
                 </Label>
                 <div className="border rounded-md p-2 max-h-[200px] overflow-y-auto">
                   {folderTreeData ? (
@@ -338,7 +338,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                   )}
                 </div>
                 {selectedFolderId && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-de-ink-muted">
                     Pasta selecionada
                   </p>
                 )}
@@ -346,7 +346,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
 
               <div className="space-y-2 flex-shrink-0 mt-4">
                 <Label>
-                  Arquivo <span className="text-destructive">*</span>
+                  Arquivo <span className="text-de-danger">*</span>
                 </Label>
                 <DocumentUploadDropzone
                   file={selectedFile}
@@ -357,9 +357,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
 
               <div className="space-y-2 flex-shrink-0 mt-4">
                 <Label htmlFor="upload-name">
-                  Nome <span className="text-destructive">*</span>
+                  Nome <span className="text-de-danger">*</span>
                 </Label>
                 <Input
+ className={inputClass}
                   id="upload-name"
                   placeholder="Nome do documento"
                   value={documentNameInput}
@@ -386,13 +387,14 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
         <DialogFooter className="px-6 py-4 border-t flex-shrink-0">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             onClick={handleClose}
             disabled={isPending}
           >
             Cancelar
           </Button>
           <Button
+            variant="primary"
             onClick={
               activeTab === "link" ? handleLinkSubmit : handleUploadSubmit
             }
@@ -404,7 +406,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
             }
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {activeTab === "link" ? "Vincular" : "Upload e Vincular"}
+            {activeTab === "link" ? "Vincular" : "Enviar e vincular"}
           </Button>
         </DialogFooter>
       </DialogContent>

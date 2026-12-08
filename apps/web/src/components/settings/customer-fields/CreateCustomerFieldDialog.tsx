@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/de";
+import { dialogClass, dialogTitleClass, inputClass, textareaClass } from "@/components/customers/ui";
 import {
   Dialog,
   DialogContent,
@@ -125,16 +126,16 @@ export function CreateCustomerFieldDialog({
         <DialogTrigger asChild>{trigger}</DialogTrigger>
       ) : (
         <DialogTrigger asChild>
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            Novo Campo
+          <Button size="sm">
+            <Plus aria-hidden="true" />
+            Novo campo
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className={`${dialogClass} max-w-2xl max-h-[90vh] overflow-y-auto`}>
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle>Criar Campo Personalizado</DialogTitle>
+            <DialogTitle className={dialogTitleClass}>Criar campo</DialogTitle>
             <DialogDescription>
               Crie um novo campo personalizado para adicionar informações extras
               aos clientes.
@@ -143,7 +144,7 @@ export function CreateCustomerFieldDialog({
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="name">
-                Nome do Campo <span className="text-destructive">*</span>
+                Nome do Campo <span className="text-de-danger">*</span>
               </Label>
               <Input
                 id="name"
@@ -152,7 +153,7 @@ export function CreateCustomerFieldDialog({
                 className={errors.name ? "border-destructive" : ""}
               />
               {errors.name && (
-                <p className="text-sm text-destructive">
+                <p className="text-sm text-de-danger">
                   {errors.name.message}
                 </p>
               )}
@@ -160,7 +161,7 @@ export function CreateCustomerFieldDialog({
 
             <div className="grid gap-2">
               <Label htmlFor="key">
-                Chave (Key) <span className="text-destructive">*</span>
+                Chave (Key) <span className="text-de-danger">*</span>
               </Label>
               <Input
                 id="key"
@@ -169,9 +170,9 @@ export function CreateCustomerFieldDialog({
                 className={errors.key ? "border-destructive" : ""}
               />
               {errors.key && (
-                <p className="text-sm text-destructive">{errors.key.message}</p>
+                <p className="text-sm text-de-danger">{errors.key.message}</p>
               )}
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-de-ink-muted">
                 Chave única usada internamente. Deve começar com letra minúscula
                 e conter apenas letras minúsculas, números e underscores.
               </p>
@@ -179,7 +180,7 @@ export function CreateCustomerFieldDialog({
 
             <div className="grid gap-2">
               <Label htmlFor="type">
-                Tipo <span className="text-destructive">*</span>
+                Tipo <span className="text-de-danger">*</span>
               </Label>
               <Select
                 value={watch("type")}
@@ -187,7 +188,7 @@ export function CreateCustomerFieldDialog({
                   setValue("type", value as CreateFieldFormData["type"])
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className={inputClass}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -204,16 +205,17 @@ export function CreateCustomerFieldDialog({
             {needsOptions && (
               <div className="grid gap-2">
                 <Label htmlFor="options">
-                  Opções <span className="text-destructive">*</span>
+                  Opções <span className="text-de-danger">*</span>
                 </Label>
                 <Textarea
+                  className={textareaClass}
                   id="options"
                   placeholder="Uma opção por linha&#10;Ex:&#10;Opção 1&#10;Opção 2&#10;Opção 3"
                   value={optionsText}
                   onChange={(e) => setOptionsText(e.target.value)}
                   rows={5}
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-de-ink-muted">
                   Digite uma opção por linha. Essas opções aparecerão no
                   formulário de cliente.
                 </p>
@@ -223,6 +225,7 @@ export function CreateCustomerFieldDialog({
             <div className="grid gap-2">
               <Label htmlFor="defaultValue">Valor Padrão (Opcional)</Label>
               <Input
+                className={inputClass}
                 id="defaultValue"
                 placeholder="Valor padrão para o campo"
                 {...register("defaultValue")}
@@ -254,13 +257,13 @@ export function CreateCustomerFieldDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => handleOpenChange(false)}
               disabled={createMutation.isPending}
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={createMutation.isPending}>
+            <Button variant="primary" type="submit" disabled={createMutation.isPending}>
               {createMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}

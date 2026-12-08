@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, UserPlus } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -12,10 +12,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/de";
+import { FieldError } from "@/components/settings/SettingsSection";
+import { dialogClass, dialogTitleClass, inputClass, labelClass } from "./ui";
 import { useCreateCustomerMutation } from "@/hooks/api/customers/use-create-customer.mutation";
 
 const createCustomerSchema = z.object({
@@ -71,69 +70,55 @@ export function CreateCustomerDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className={`${dialogClass} sm:max-w-[480px]`}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5" />
-            Novo Cliente
-          </DialogTitle>
-          <DialogDescription>
-            Crie um novo cliente. Você poderá adicionar mais informações depois.
-          </DialogDescription>
+          <DialogTitle className={dialogTitleClass}>Novo cliente</DialogTitle>
+          <DialogDescription>Você poderá completar as informações depois.</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           {createMutation.isError && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                Erro ao criar cliente. Tente novamente.
-              </AlertDescription>
-            </Alert>
+            <p role="alert" className="m-0 rounded-de-md bg-de-danger-soft px-3 py-2 text-[13px] text-de-danger">
+              Não foi possível criar o cliente. Tente novamente.
+            </p>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="name">
-              Nome <span className="text-destructive">*</span>
-            </Label>
-            <Input
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="name" className={labelClass}>
+              Nome
+            </label>
+            <input
               id="name"
               placeholder="Nome do cliente"
+              aria-invalid={Boolean(errors.name)}
+              className={inputClass}
               {...register("name")}
-              className={errors.name ? "border-destructive" : ""}
             />
-            {errors.name && (
-              <p className="text-sm text-destructive">{errors.name.message}</p>
-            )}
+            <FieldError id="name-error" message={errors.name?.message} />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="email" className={labelClass}>
+              E-mail <span className="font-normal text-de-ink-subtle">(opcional)</span>
+            </label>
+            <input
               id="email"
               type="email"
               placeholder="email@exemplo.com"
+              aria-invalid={Boolean(errors.email)}
+              className={inputClass}
               {...register("email")}
-              className={errors.email ? "border-destructive" : ""}
             />
-            {errors.email && (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
-            )}
+            <FieldError id="email-error" message={errors.email?.message} />
           </div>
 
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleClose}
-              disabled={createMutation.isPending}
-            >
+            <Button onClick={handleClose} disabled={createMutation.isPending}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              Criar Cliente
+            <Button type="submit" variant="primary" disabled={createMutation.isPending}>
+              {createMutation.isPending && <Loader2 className="animate-spin" />}
+              Criar cliente
             </Button>
           </DialogFooter>
         </form>

@@ -1,11 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { Tag } from "lucide-react";
-import { CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import Link from "next/link";
+import { Panel, PanelHeader } from "@/components/de";
+import { labelClass, linkClass } from "../ui";
 import { BaseSectionProps } from "./types";
-import { CollapsibleCard } from "../../ui/CollapsibleCard";
 import {
   useCustomerFieldsQuery,
   CustomerField,
@@ -40,7 +39,7 @@ export function CustomerMetadataSection({
 
   const renderFieldValue = (field: CustomerField, value: MetadataValue) => {
     if (value === null || value === undefined || value === "") {
-      return <span className="text-muted-foreground/50">—</span>;
+      return <span className="text-de-ink-subtle">—</span>;
     }
 
     switch (field.type) {
@@ -66,62 +65,44 @@ export function CustomerMetadataSection({
   };
 
   return (
-    <CollapsibleCard
-      id="customer-metadata"
-      header={
-        <CardTitle className="text-base flex items-center gap-2">
-          <Tag className="h-4 w-4" />
-          Campos Personalizados
-        </CardTitle>
-      }
-    >
+    <Panel aria-label="Campos personalizados">
+      <PanelHeader
+        title="Campos personalizados"
+        size="sm"
+        actions={
+          <Link href={`/dashboard/${orgId}/settings/catalogs#customer-fields`} className={`${linkClass} text-[13px] text-de-brand-ink`}>
+            Configurar
+          </Link>
+        }
+      />
       {activeFields.length === 0 ? (
-        <div className="py-8 text-center">
-          <p className="text-sm text-muted-foreground">
-            Nenhum campo personalizado configurado.{" "}
-            <a
-              href={`/dashboard/${orgId}/settings/customer-fields`}
-              className="text-primary hover:underline font-medium"
-            >
-              Configure campos personalizados
-            </a>{" "}
-            nas configurações da organização para adicionar informações extras
-            aos clientes.
-          </p>
+        <p className="m-0 px-5 py-4 text-[13px] text-de-ink-muted">
+          Nenhum campo configurado. Crie campos para guardar outras informações sobre seus clientes.
+        </p>
+      ) : isEditing ? (
+        <div className="flex flex-col gap-3 px-5 py-4 [&_[data-slot=input]]:border-de-border-strong [&_[data-slot=select-trigger]]:border-de-border-strong">
+          {activeFields.map((field) => (
+            <div key={field.id} className="flex flex-col gap-1.5">
+              <span className={labelClass}>
+                {field.name}
+                {field.isRequired && <span className="text-de-danger"> *</span>}
+              </span>
+              <FieldInput field={field} value={formData[field.key]} onChange={(val) => onFormDataChange(field.key, val)} />
+            </div>
+          ))}
         </div>
       ) : (
-        <div className="space-y-5">
-          {activeFields.map((field) => {
-            const value: MetadataValue = isEditing
-              ? formData[field.key]
-              : (customer.metadata[field.key] as MetadataValue);
-
-            return (
-              <div key={field.id} className="space-y-2">
-                <Label className="text-sm font-medium">
-                  {field.name}
-                  {field.isRequired && (
-                    <span className="text-destructive ml-1">*</span>
-                  )}
-                </Label>
-                {isEditing ? (
-                  <div className="max-w-md">
-                    <FieldInput
-                      field={field}
-                      value={value}
-                      onChange={(val) => onFormDataChange(field.key, val)}
-                    />
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {renderFieldValue(field, value)}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-2.5 px-5 py-4 text-[13px]">
+          {activeFields.map((field) => (
+            <div key={field.id} className="contents">
+              <dt className="break-words text-de-ink-muted">{field.name}</dt>
+              <dd className="m-0 min-w-0 break-words">
+                {renderFieldValue(field, customer.metadata?.[field.key] as MetadataValue)}
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
-    </CollapsibleCard>
+    </Panel>
   );
 }

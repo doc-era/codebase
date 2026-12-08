@@ -2,6 +2,8 @@
 
 import { use, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { Lock } from "lucide-react";
+import { Notice } from "@/components/customers/ui";
 import { CustomerDetailsPanel } from "@/components/customers/CustomerDetailsPanel";
 import { useOrganizationProduct } from "@/hooks/use-product";
 import { useOrganization } from "@/contexts/OrganizationContext";
@@ -28,25 +30,17 @@ export default function CustomerDetailPage({ params }: Props) {
 
   if (!hasCustomerProduct) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <p className="text-muted-foreground">
-            O produto Gestão de Clientes não está ativo para esta organização.
-          </p>
-        </div>
-      </div>
+      <Notice icon={<Lock strokeWidth={1.75} />} title="Gestão de clientes não está ativa">
+        O produto Gestão de Clientes não está ativo para esta organização.
+      </Notice>
     );
   }
 
   if (!canViewCustomers) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <p className="text-muted-foreground">
-            Você não tem permissão para visualizar clientes.
-          </p>
-        </div>
-      </div>
+      <Notice icon={<Lock strokeWidth={1.75} />} title="Sem permissão">
+        Você não tem permissão para ver clientes.
+      </Notice>
     );
   }
 
@@ -59,12 +53,6 @@ export default function CustomerDetailPage({ params }: Props) {
   };
 
   return (
-    <div className="space-y-6">
-      <CustomerDetailsPanel
-        customerId={customerId}
-        orgId={orgId}
-        onDelete={handleDelete}
-      />
-    </div>
+    <CustomerDetailsPanel customerId={customerId} orgId={orgId} onDelete={handleDelete} />
   );
 }

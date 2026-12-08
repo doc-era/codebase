@@ -1,13 +1,10 @@
 "use client";
 
-import { User, Mail, Phone, FileText, Calendar } from "lucide-react";
-import { CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { Panel, PanelHeader } from "@/components/de";
+import { inputClass } from "../ui";
 import { BaseSectionProps } from "./types";
-import { CollapsibleCard } from "../../ui/CollapsibleCard";
 
 interface CustomerBasicInfoSectionProps extends BaseSectionProps {
   isEditing: boolean;
@@ -25,122 +22,45 @@ interface CustomerBasicInfoSectionProps extends BaseSectionProps {
 
 export function CustomerBasicInfoSection({
   customer,
-  orgId: _orgId,
   isEditing,
   formData,
   onFormDataChange,
 }: CustomerBasicInfoSectionProps) {
+
+  const fields = [
+    { key: "email" as const, label: "E-mail", type: "email", placeholder: "email@exemplo.com" },
+    { key: "phone" as const, label: "Telefone", type: "tel", placeholder: "(00) 00000-0000" },
+    { key: "document" as const, label: "Documento", type: "text", placeholder: "CPF ou CNPJ" },
+  ];
+
   return (
-    <CollapsibleCard
-      id="customer-basic-info"
-      header={
-        <CardTitle className="text-base flex items-center gap-2">
-          <User className="h-4 w-4" />
-          Informações Básicas
-        </CardTitle>
-      }
-    >
-      <div className="space-y-5">
-        {/* Email */}
-        <div className="space-y-2">
-          <Label className="flex items-center gap-2 text-sm font-medium">
-            <Mail className="h-4 w-4 text-muted-foreground" />
-            Email
-          </Label>
-          {isEditing ? (
-            <Input
-              type="email"
-              value={formData.email || ""}
-              onChange={(e) =>
-                onFormDataChange({ email: e.target.value || null })
-              }
-              placeholder="email@exemplo.com"
-              className="max-w-md"
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {customer.email || (
-                <span className="text-muted-foreground/50">—</span>
+    <Panel aria-label="Contato">
+      <PanelHeader title="Contato" size="sm" />
+      <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 px-5 py-4 text-[13px]">
+        {fields.map((field) => (
+          <div key={field.key} className="contents">
+            <dt className="text-de-ink-muted">
+              <label htmlFor={`customer-${field.key}`}>{field.label}</label>
+            </dt>
+            <dd className="m-0 min-w-0 break-words">
+              {isEditing ? (
+                <input
+                  id={`customer-${field.key}`}
+                  type={field.type}
+                  value={formData[field.key] || ""}
+                  onChange={(e) => onFormDataChange({ [field.key]: e.target.value || null })}
+                  placeholder={field.placeholder}
+                  className={`${inputClass} h-8 text-[13px]`}
+                />
+              ) : (
+                customer[field.key] || <span className="text-de-ink-subtle">—</span>
               )}
-            </p>
-          )}
-        </div>
-
-        {/* Phone */}
-        <div className="space-y-2">
-          <Label className="flex items-center gap-2 text-sm font-medium">
-            <Phone className="h-4 w-4 text-muted-foreground" />
-            Telefone
-          </Label>
-          {isEditing ? (
-            <Input
-              type="tel"
-              value={formData.phone || ""}
-              onChange={(e) =>
-                onFormDataChange({ phone: e.target.value || null })
-              }
-              placeholder="(00) 00000-0000"
-              className="max-w-md"
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {customer.phone || (
-                <span className="text-muted-foreground/50">—</span>
-              )}
-            </p>
-          )}
-        </div>
-
-        {/* Document */}
-        <div className="space-y-2">
-          <Label className="flex items-center gap-2 text-sm font-medium">
-            <FileText className="h-4 w-4 text-muted-foreground" />
-            Documento (CPF/CNPJ)
-          </Label>
-          {isEditing ? (
-            <Input
-              value={formData.document || ""}
-              onChange={(e) =>
-                onFormDataChange({ document: e.target.value || null })
-              }
-              placeholder="000.000.000-00"
-              className="max-w-md"
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {customer.document || (
-                <span className="text-muted-foreground/50">—</span>
-              )}
-            </p>
-          )}
-        </div>
-
-        {/* Read-only info */}
-        <div className="pt-5 border-t space-y-4">
-          <div className="space-y-1">
-            <span className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
-              <Calendar className="h-4 w-4" />
-              Criado em
-            </span>
-            <p className="text-sm text-foreground mt-1">
-              {formatDistanceToNow(new Date(customer.createdAt), {
-                addSuffix: true,
-                locale: ptBR,
-              })}
-            </p>
+            </dd>
           </div>
-          <div className="space-y-1">
-            <span className="text-sm font-medium text-muted-foreground">Atualizado em</span>
-            <p className="text-sm text-foreground">
-              {formatDistanceToNow(new Date(customer.updatedAt), {
-                addSuffix: true,
-                locale: ptBR,
-              })}
-            </p>
-          </div>
-        </div>
-      </div>
-    </CollapsibleCard>
+        ))}
+        <dt className="text-de-ink-muted">Atualizado</dt>
+        <dd className="m-0">{formatDistanceToNow(new Date(customer.updatedAt), { addSuffix: true, locale: ptBR })}</dd>
+      </dl>
+    </Panel>
   );
 }
-

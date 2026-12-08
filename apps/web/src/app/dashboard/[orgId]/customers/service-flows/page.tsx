@@ -8,25 +8,20 @@ import {
   useReactTable,
   SortingState,
 } from "@tanstack/react-table";
-import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Briefcase, Lock, Plus, Search, X } from "lucide-react";
+import { Button, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+  ActiveBadge,
+  iconButtonClass,
+  linkClass,
+  NativeSelect,
+  Notice,
+  PageHeader,
+  Pagination,
+  SearchField,
+  tdClass,
+  thClass,
+} from "@/components/customers/ui";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useServiceFlowsListQuery } from "@/hooks/api/service-flows/use-service-flows-list.query";
 import { useOrganization } from "@/contexts/OrganizationContext";
@@ -41,43 +36,27 @@ type Props = {
 const columns = [
   {
     accessorKey: "name",
-    header: "Nome",
-  },
-  {
-    accessorKey: "description",
-    header: "Descrição",
-    cell: ({ row }: { row: Row<ServiceFlow> }) => {
-      const description = row.getValue("description") as string | null;
-      return (
-        <span className="text-muted-foreground">{description || "-"}</span>
-      );
-    },
+    header: "Serviço",
+    cell: ({ row }: { row: Row<ServiceFlow> }) => (
+      <div className="min-w-[240px] py-1">
+        <button type="button" className={`${linkClass} text-left`}>
+          {row.original.name}
+        </button>
+        <p className="m-0 text-xs leading-4 text-de-ink-subtle">{row.original.description || "Sem descrição"}</p>
+      </div>
+    ),
   },
   {
     accessorKey: "isActive",
     header: "Status",
-    cell: ({ row }: { row: Row<ServiceFlow> }) => {
-      const isActive = row.getValue("isActive") as boolean;
-      return (
-        <span
-          className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
-            isActive
-              ? "bg-green-100 text-green-800"
-              : "bg-gray-100 text-gray-800"
-          }`}
-        >
-          {isActive ? "Ativo" : "Inativo"}
-        </span>
-      );
-    },
+    cell: ({ row }: { row: Row<ServiceFlow> }) => <ActiveBadge active={row.original.isActive} />,
   },
   {
     accessorKey: "createdAt",
     header: "Criado em",
-    cell: ({ row }: { row: Row<ServiceFlow> }) => {
-      const date = new Date(row.getValue("createdAt"));
-      return date.toLocaleDateString("pt-BR");
-    },
+    cell: ({ row }: { row: Row<ServiceFlow> }) => (
+      <span className="text-de-ink-muted">{new Date(row.original.createdAt).toLocaleDateString("pt-BR")}</span>
+    ),
   },
 ];
 
@@ -163,229 +142,129 @@ export default function ServiceFlowsPage({ params }: Props) {
 
   if (!hasCustomerProduct) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <p className="text-muted-foreground">
-            O produto Gestão de Clientes não está ativo para esta organização.
-          </p>
-        </div>
-      </div>
+      <Notice icon={<Lock strokeWidth={1.75} />} title="Gestão de clientes não está ativa">
+        O produto Gestão de Clientes não está ativo para esta organização.
+      </Notice>
     );
   }
 
   const pagination = data?.pagination;
-  const totalServiceFlows = pagination?.total || 0;
-  const startItem = totalServiceFlows > 0 ? (page - 1) * pageSize + 1 : 0;
-  const endItem = Math.min(page * pageSize, totalServiceFlows);
+  const total = pagination?.total || 0;
+  const rows = table.getRowModel().rows;
+  const filtering = Boolean(debouncedSearch) || statusFilter !== "all";
+  const create = () => router.push(`/dashboard/${orgId}/customers/service-flows/new`);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Flows</h1>
-          <p className="text-muted-foreground mt-2">
-            Gerencie os fluxos de serviços prestados pela organização
-          </p>
-        </div>
-        {canCreateServiceFlows && (
-          <Button
-            onClick={() =>
-              router.push(`/dashboard/${orgId}/customers/service-flows/new`)
-            }
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <PageHeader
+        title="Serviços"
+        description="Os modelos de etapas que você contrata para cada cliente."
+        actions={
+          canCreateServiceFlows && (
+            <Button variant="primary" onClick={create}>
+              <Plus strokeWidth={1.75} aria-hidden="true" />
+              Novo serviço
+            </Button>
+          )
+        }
+      />
+
+      <Panel aria-label="Lista de serviços">
+        <div className="flex flex-wrap items-center gap-2 border-b border-de-border px-4 py-3">
+          <SearchField
+            value={searchInput}
+            onChange={setSearchInput}
+            label="Buscar serviços"
+            placeholder="Buscar por nome ou descrição"
+          />
+          <NativeSelect
+            aria-label="Filtrar por status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
           >
-            <Plus className="mr-2 h-4 w-4" />
-            Novo Fluxo
-          </Button>
-        )}
-      </div>
-
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
-              <Input
-                placeholder="Buscar por nome ou descrição..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-              />
-            </div>
-            <Select
-              value={statusFilter}
-              onValueChange={(value: "all" | "active" | "inactive") =>
-                setStatusFilter(value)
-              }
-            >
-              <SelectTrigger className="w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos</SelectItem>
-                <SelectItem value="active">Ativos</SelectItem>
-                <SelectItem value="inactive">Inativos</SelectItem>
-              </SelectContent>
-            </Select>
-            {(debouncedSearch || statusFilter !== "all") && (
-              <Button variant="outline" onClick={handleClearFilters}>
-                Limpar Filtros
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Table */}
-      <Card>
-        <CardContent className="p-0">
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableHead key={header.id}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {serviceFlowsLoading ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-24 text-center"
-                    >
-                      <div className="flex items-center justify-center">
-                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : table.getRowModel().rows?.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      data-state={row.getIsSelected() && "selected"}
-                      className="cursor-pointer"
-                      onClick={() =>
-                        router.push(
-                          `/dashboard/${orgId}/customers/service-flows/${row.original.id}`
-                        )
-                      }
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext()
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-24 text-center"
-                    >
-                      {debouncedSearch || statusFilter !== "all" ? (
-                        <div>
-                          <p className="text-muted-foreground">
-                            Nenhum resultado encontrado.
-                          </p>
-                          <p className="text-sm text-muted-foreground mt-1">
-                            Tente ajustar os filtros.
-                          </p>
-                        </div>
-                      ) : (
-                        <div>
-                          <p className="text-muted-foreground">
-                            Nenhum fluxo de serviço cadastrado
-                          </p>
-                          {canCreateServiceFlows && (
-                            <Button
-                              variant="link"
-                              onClick={() =>
-                                router.push(
-                                  `/dashboard/${orgId}/customers/service-flows/new`
-                                )
-                              }
-                              className="mt-2"
-                            >
-                              Criar primeiro fluxo
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Pagination */}
-      {pagination && pagination.total > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="text-sm text-muted-foreground">
-            Mostrando {startItem} a {endItem} de {totalServiceFlows} fluxos
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">
-                Itens por página:
-              </span>
-              <Select
-                value={pageSize.toString()}
-                onValueChange={(value) => setPageSize(Number(value))}
-              >
-                <SelectTrigger className="w-[70px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="10">10</SelectItem>
-                  <SelectItem value="25">25</SelectItem>
-                  <SelectItem value="50">50</SelectItem>
-                  <SelectItem value="100">100</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <div className="text-sm font-medium px-2">
-                Página {page} de {pagination?.totalPages || 1}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setPage((p) => Math.min(pagination?.totalPages || 1, p + 1))
-                }
-                disabled={page === (pagination?.totalPages || 1)}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+            <option value="all">Status: todos</option>
+            <option value="active">Ativos</option>
+            <option value="inactive">Inativos</option>
+          </NativeSelect>
+          {filtering && (
+            <button type="button" onClick={handleClearFilters} aria-label="Limpar filtros" className={iconButtonClass}>
+              <X />
+            </button>
+          )}
+          {!serviceFlowsLoading && (
+            <span className="ml-auto font-de-mono text-xs text-de-ink-muted">
+              {total} {total === 1 ? "serviço" : "serviços"}
+            </span>
+          )}
         </div>
-      )}
+
+        {serviceFlowsLoading ? (
+          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando serviços">
+            {[0, 1, 2].map((i) => (
+              <SkeletonLine key={i} className="h-11 w-full" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          filtering ? (
+            <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Nenhum serviço encontrado">
+              Ajuste a busca ou o filtro de status.
+            </PanelEmpty>
+          ) : (
+            <div className="flex flex-col items-center gap-3 pb-10">
+              <PanelEmpty icon={<Briefcase strokeWidth={1.75} />} title="Nenhum serviço ainda">
+                Monte as etapas de um serviço para contratá-lo para seus clientes.
+              </PanelEmpty>
+              {canCreateServiceFlows && (
+                <Button size="sm" onClick={create}>
+                  <Plus strokeWidth={1.75} aria-hidden="true" />
+                  Criar o primeiro
+                </Button>
+              )}
+            </div>
+          )
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <tr key={headerGroup.id}>
+                    {headerGroup.headers.map((header) => (
+                      <th key={header.id} className={thClass}>
+                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                      </th>
+                    ))}
+                  </tr>
+                ))}
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    className="cursor-pointer hover:bg-de-surface-hover"
+                    onClick={() => router.push(`/dashboard/${orgId}/customers/service-flows/${row.original.id}`)}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <td key={cell.id} className={tdClass}>
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {total > 0 && (
+          <Pagination
+            page={page}
+            totalPages={pagination?.totalPages || 1}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
+        )}
+      </Panel>
     </div>
   );
 }

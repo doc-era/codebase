@@ -3,20 +3,17 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowUpDown, Eye, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Eye, MoreHorizontal, Trash2 } from "lucide-react";
+import { Avatar } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { UserCircle, MoreHorizontal } from "lucide-react";
 import { Customer } from "@/hooks/api/customers/use-customers-list.query";
+import { ActiveBadge, iconButtonClass, initialsOf, linkClass, SortHeader } from "./ui";
 
 type ColumnConfig = {
   onViewDetails: (customer: Customer) => void;
@@ -24,160 +21,88 @@ type ColumnConfig = {
   canDelete: boolean;
 };
 
-export const createCustomerColumns = (
-  config: ColumnConfig
-): ColumnDef<Customer>[] => [
-  {
-    id: "avatar",
-    header: "",
-    cell: () => {
-      return (
-        <Avatar className="h-8 w-8">
-          <AvatarFallback className="bg-primary/10 text-primary">
-            <UserCircle className="h-4 w-4" />
-          </AvatarFallback>
-        </Avatar>
-      );
-    },
-    enableSorting: false,
-  },
+const sortable = (label: string): ColumnDef<Customer>["header"] =>
+  function Header({ column }) {
+    return (
+      <SortHeader
+        label={label}
+        sorted={column.getIsSorted()}
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+      />
+    );
+  };
+
+const dash = <span className="text-de-ink-subtle">—</span>;
+
+export const createCustomerColumns = (config: ColumnConfig): ColumnDef<Customer>[] => [
   {
     accessorKey: "name",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Nome
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return <div className="font-medium">{row.original.name}</div>;
-    },
+    header: sortable("Nome"),
+    cell: ({ row }) => (
+      <div className="flex min-w-[220px] items-center gap-3">
+        <Avatar initials={initialsOf(row.original.name)} />
+        <div className="min-w-0">
+          <button type="button" onClick={() => config.onViewDetails(row.original)} className={`${linkClass} text-left`}>
+            {row.original.name}
+          </button>
+          {row.original.document && (
+            <p className="m-0 text-xs leading-4 text-de-ink-subtle">{row.original.document}</p>
+          )}
+        </div>
+      </div>
+    ),
     sortingFn: "text",
   },
   {
     accessorKey: "email",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Email
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const email = row.original.email;
-      return (
-        <div className="text-muted-foreground">
-          {email || <span className="text-muted-foreground/50">—</span>}
-        </div>
-      );
-    },
+    header: sortable("E-mail"),
+    cell: ({ row }) => <span className="text-de-ink-muted">{row.original.email || dash}</span>,
   },
   {
     accessorKey: "phone",
     header: "Telefone",
-    cell: ({ row }) => {
-      const phone = row.original.phone;
-      return (
-        <div className="text-muted-foreground">
-          {phone || <span className="text-muted-foreground/50">—</span>}
-        </div>
-      );
-    },
+    cell: ({ row }) => (
+      <span className="font-de-mono text-[13px] whitespace-nowrap text-de-ink-muted">{row.original.phone || dash}</span>
+    ),
     enableSorting: false,
   },
   {
     accessorKey: "isActive",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Status
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const isActive = row.original.isActive;
-      return (
-        <Badge
-          variant={isActive ? "default" : "secondary"}
-          className={
-            isActive
-              ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-              : ""
-          }
-        >
-          {isActive ? "Ativo" : "Inativo"}
-        </Badge>
-      );
-    },
+    header: sortable("Status"),
+    cell: ({ row }) => <ActiveBadge active={row.original.isActive} />,
   },
   {
     accessorKey: "createdAt",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="-ml-4"
-        >
-          Criado em
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return (
-        <div className="text-muted-foreground">
-          {format(new Date(row.original.createdAt), "dd/MM/yyyy", {
-            locale: ptBR,
-          })}
-        </div>
-      );
-    },
+    header: sortable("Criado em"),
+    cell: ({ row }) => (
+      <span className="text-de-ink-muted">{format(new Date(row.original.createdAt), "dd/MM/yyyy", { locale: ptBR })}</span>
+    ),
   },
   {
     id: "actions",
-    header: "Ações",
+    header: () => <span className="sr-only">Ações</span>,
     cell: ({ row }) => {
       const customer = row.original;
-
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Abrir menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
+            <button type="button" aria-label={`Ações de ${customer.name}`} className={iconButtonClass}>
+              <MoreHorizontal />
+            </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Ações</DropdownMenuLabel>
+          <DropdownMenuContent align="end" className="w-48 font-de-sans">
             <DropdownMenuItem onClick={() => config.onViewDetails(customer)}>
-              <Eye className="mr-2 h-4 w-4" />
+              <Eye className="mr-2 size-4" />
               Ver detalhes
             </DropdownMenuItem>
             {config.canDelete && config.onDelete && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
+                  className="text-de-danger focus:text-de-danger"
                   onClick={() => config.onDelete?.(customer)}
-                  className="text-destructive"
                 >
-                  <Trash2 className="mr-2 h-4 w-4" />
+                  <Trash2 className="mr-2 size-4" />
                   Excluir
                 </DropdownMenuItem>
               </>
@@ -189,4 +114,3 @@ export const createCustomerColumns = (
     enableSorting: false,
   },
 ];
-

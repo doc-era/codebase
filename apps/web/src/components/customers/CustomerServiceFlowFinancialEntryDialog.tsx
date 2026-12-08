@@ -28,7 +28,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/de";
+import { dialogClass, dialogTitleClass, inputClass } from "./ui";
 import type { CustomerServiceFlowFinancialEntry } from "@/hooks/api/customer-service-flows/use-customer-service-flow-financial-entries.query";
 
 const formSchema = z.object({
@@ -116,9 +117,9 @@ export function CustomerServiceFlowFinancialEntryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={`${dialogClass} sm:max-w-md`}>
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className={dialogTitleClass}>
             {entry ? "Editar lançamento" : "Adicionar lançamento"}
           </DialogTitle>
           <DialogDescription>
@@ -144,7 +145,7 @@ export function CustomerServiceFlowFinancialEntryDialog({
                     value={field.value}
                   >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={inputClass}>
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
@@ -167,6 +168,7 @@ export function CustomerServiceFlowFinancialEntryDialog({
                     <FormLabel>Valor</FormLabel>
                     <FormControl>
                       <Input
+ className={inputClass}
                         type="number"
                         step="0.01"
                         min={0}
@@ -186,6 +188,7 @@ export function CustomerServiceFlowFinancialEntryDialog({
                     <FormLabel>Moeda</FormLabel>
                     <FormControl>
                       <Input
+ className={inputClass}
                         placeholder="BRL"
                         maxLength={3}
                         {...field}
@@ -204,7 +207,7 @@ export function CustomerServiceFlowFinancialEntryDialog({
                 <FormItem>
                   <FormLabel>Data</FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} />
+                    <Input type="date" className={inputClass} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -219,6 +222,7 @@ export function CustomerServiceFlowFinancialEntryDialog({
                   <FormLabel>Descrição (opcional)</FormLabel>
                   <FormControl>
                     <Input
+ className={inputClass}
                       placeholder="Ex: Pagamento parcela 1"
                       {...field}
                     />
@@ -236,6 +240,7 @@ export function CustomerServiceFlowFinancialEntryDialog({
                   <FormLabel>Referência (opcional)</FormLabel>
                   <FormControl>
                     <Input
+ className={inputClass}
                       placeholder="Ex: Fatura, centro de custo"
                       {...field}
                     />
@@ -248,12 +253,12 @@ export function CustomerServiceFlowFinancialEntryDialog({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => onOpenChange(false)}
               >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={isPending}>
+              <Button type="submit" variant="primary" disabled={isPending}>
                 {isPending ? "Salvando..." : entry ? "Salvar" : "Adicionar"}
               </Button>
             </DialogFooter>

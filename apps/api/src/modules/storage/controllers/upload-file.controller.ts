@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { UploadFileUseCase } from '../useCases/uploadFile.useCase';
+import { decodeUploadFilename } from '../../../shared/utils/decode-upload-filename';
 
 @ApiTags('Storage')
 @ApiBearerAuth()
@@ -45,6 +46,10 @@ export class UploadFileController {
     @Query('folder') folder: string = 'uploads',
     @Request() req: any,
   ) {
+    if (file) {
+      file.originalname = decodeUploadFilename(file.originalname);
+    }
+
     return this.uploadFileUseCase.execute({
       file,
       folder,

@@ -1,0 +1,47 @@
+"use client";
+
+import { use } from "react";
+import { SettingsHeader } from "@/components/settings/SettingsSection";
+import { DocumentTypesCard } from "@/components/settings/catalogs/DocumentTypesCard";
+import { CustomerFieldsCard } from "@/components/settings/catalogs/CustomerFieldsCard";
+import { PoliciesManagement } from "@/components/workflows/policies/PoliciesManagement";
+import { RolesManagement } from "@/components/workflows/roles/RolesManagement";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { useOrganizationProduct } from "@/hooks/use-product";
+
+type Props = {
+  params: Promise<{ orgId: string }>;
+};
+
+/** Everything the organization registers for its documents and clients, one card each. */
+export default function CatalogsPage({ params }: Props) {
+  const { orgId } = use(params);
+  const hasProduct = useOrganizationProduct(orgId);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <SettingsHeader
+        title="Cadastros"
+        description="Cargos de aprovação, tipos de documento, fluxos e campos de clientes."
+      />
+      {hasProduct("document-workflows") && (
+        <OrganizationPermissionGuard permission="workflows.read">
+          <RolesManagement orgId={orgId} />
+        </OrganizationPermissionGuard>
+      )}
+      <OrganizationPermissionGuard permission="document-types.read">
+        <DocumentTypesCard orgId={orgId} />
+      </OrganizationPermissionGuard>
+      {hasProduct("document-workflows") && (
+        <OrganizationPermissionGuard permission="workflows.read">
+          <PoliciesManagement orgId={orgId} />
+        </OrganizationPermissionGuard>
+      )}
+      {hasProduct("customer-management") && (
+        <OrganizationPermissionGuard permission="customers.manage_fields">
+          <CustomerFieldsCard orgId={orgId} />
+        </OrganizationPermissionGuard>
+      )}
+    </div>
+  );
+}

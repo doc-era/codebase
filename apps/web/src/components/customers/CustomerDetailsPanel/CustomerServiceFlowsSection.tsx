@@ -1,18 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Briefcase, Plus } from "lucide-react";
-import { CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { BaseSectionProps } from "./types";
-import { CollapsibleCard } from "../../ui/CollapsibleCard";
+import { Briefcase } from "lucide-react";
+import { Button, Meter, Panel, PanelEmpty, PanelHeader, SkeletonLine } from "@/components/de";
 import { useCustomerServiceFlowsListQuery } from "@/hooks/api/customer-service-flows/use-customer-service-flows-list.query";
+import { useCustomerServiceFlowQuery } from "@/hooks/api/customer-service-flows/use-customer-service-flow.query";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
-import { Skeleton } from "@/components/ui/skeleton";
 import { CreateCustomerServiceFlowDialog } from "../CreateCustomerServiceFlowDialog";
 import { CustomerServiceFlowTimeline } from "../CustomerServiceFlowTimeline";
 import { CustomerServiceFlowFinancialEntriesSection } from "../CustomerServiceFlowFinancialEntriesSection";
-import { useCustomerServiceFlowQuery } from "@/hooks/api/customer-service-flows/use-customer-service-flow.query";
+import { BaseSectionProps } from "./types";
 
 interface CustomerServiceFlowsSectionProps extends BaseSectionProps {
   orgId: string;
@@ -35,63 +32,41 @@ export function CustomerServiceFlowsSection({
 
   return (
     <>
-      <CollapsibleCard
-        id="customer-service-flows"
-        header={
-          <div className="flex items-center justify-between w-full">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Briefcase className="h-4 w-4" />
-              Serviços Contratados
-              {flows.length > 0 && (
-                <span className="text-sm font-normal text-muted-foreground">
-                  ({flows.length})
-                </span>
-              )}
-            </CardTitle>
+      <Panel aria-label="Serviços contratados">
+        <PanelHeader
+          title="Serviços contratados"
+          actions={
             <OrganizationPermissionGuard permission="customers.read">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLinkDialogOpen(true);
-                }}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Contratar Serviço
+              <Button size="sm" onClick={() => setLinkDialogOpen(true)}>
+                Contratar serviço
               </Button>
             </OrganizationPermissionGuard>
-          </div>
-        }
-      >
+          }
+        />
         {isLoading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
+          <div className="flex flex-col gap-3 p-4" aria-busy="true">
+            <SkeletonLine className="h-14 w-full" />
+            <SkeletonLine className="h-14 w-full" />
           </div>
-        ) : flows.length > 0 ? (
-          <div className="space-y-6">
+        ) : flows.length === 0 ? (
+          <PanelEmpty icon={<Briefcase strokeWidth={1.75} />} title="Nenhum serviço contratado">
+            Contrate um serviço para acompanhar as etapas e os lançamentos deste cliente.
+          </PanelEmpty>
+        ) : (
+          <ul className="m-0 list-none p-0">
             {flows.map((flow) => (
-              <ServiceFlowCard
+              <ServiceFlowItem
                 key={flow.id}
                 flow={flow}
                 orgId={orgId}
                 customerId={customer.id}
                 isExpanded={expandedFlowId === flow.id}
-                onToggleExpand={() =>
-                  setExpandedFlowId(expandedFlowId === flow.id ? null : flow.id)
-                }
+                onToggleExpand={() => setExpandedFlowId(expandedFlowId === flow.id ? null : flow.id)}
               />
             ))}
-          </div>
-        ) : (
-          <div className="py-8 text-center">
-            <p className="text-sm text-muted-foreground">
-              Nenhum serviço contratado para este cliente
-            </p>
-          </div>
+          </ul>
         )}
-      </CollapsibleCard>
+      </Panel>
 
       <CreateCustomerServiceFlowDialog
         open={linkDialogOpen}
@@ -103,7 +78,7 @@ export function CustomerServiceFlowsSection({
   );
 }
 
-function ServiceFlowCard({
+function ServiceFlowItem({
   flow,
   orgId,
   customerId,
@@ -121,59 +96,45 @@ function ServiceFlowCard({
   isExpanded: boolean;
   onToggleExpand: () => void;
 }) {
-  const { data: flowDetail, isLoading } = useCustomerServiceFlowQuery(
-    orgId,
-    customerId,
-    flow.id
-  );
+  const { data: flowDetail, isLoading } = useCustomerServiceFlowQuery(orgId, customerId, flow.id);
+  const steps = flowDetail?.serviceFlow.steps ?? [];
+  const done = steps.filter((s) => s.status === "completed").length;
 
   return (
-    <div className="border rounded-lg p-4 space-y-4">
-      <div className="flex items-start justify-between">
-        <div className="flex-1">
-          <h4 className="font-semibold text-sm">{flow.name}</h4>
-          <p className="text-xs text-muted-foreground mt-1">
-            {flow.serviceFlow.description || flow.serviceFlow.name}
+    <li className="border-t border-de-border first:border-t-0">
+      <div className="flex flex-wrap items-center gap-3 px-6 py-4">
+        <div className="min-w-0 flex-[1_1_240px]">
+          <h3 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">{flow.name}</h3>
+          <p className="m-0 text-[13px] text-de-ink-muted">
+            {flow.currentStep ? `Etapa atual: ${flow.currentStep.name}` : flow.serviceFlow.description || flow.serviceFlow.name}
           </p>
-          {flow.currentStep && (
-            <p className="text-xs text-muted-foreground mt-1">
-              Etapa atual: {flow.currentStep.name}
-            </p>
-          )}
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={onToggleExpand}
-        >
-          {isExpanded ? "Ocultar" : "Ver Timeline"}
+        {steps.length > 0 && (
+          <Meter value={(done / steps.length) * 100} label={`${done} de ${steps.length} etapas concluídas`} className="w-40" />
+        )}
+        <Button variant="ghost" size="sm" onClick={onToggleExpand} aria-expanded={isExpanded}>
+          {isExpanded ? "Ocultar etapas" : "Ver etapas"}
         </Button>
       </div>
 
-      {isExpanded && (
-        <div className="pt-4 border-t space-y-6">
-          {isLoading ? (
-            <Skeleton className="h-32 w-full" />
-          ) : flowDetail ? (
-            <>
-              <CustomerServiceFlowTimeline
-                steps={flowDetail.serviceFlow.steps}
-                organizationId={orgId}
-                customerId={customerId}
-                customerServiceFlowId={flow.id}
-              />
-              <div className="pt-4 border-t">
-                <CustomerServiceFlowFinancialEntriesSection
-                  organizationId={orgId}
-                  customerId={customerId}
-                  customerServiceFlowId={flow.id}
-                />
-              </div>
-            </>
-          ) : null}
-        </div>
-      )}
-    </div>
+      {isExpanded &&
+        (isLoading ? (
+          <SkeletonLine className="mx-6 mb-4 h-32" />
+        ) : flowDetail ? (
+          <>
+            <CustomerServiceFlowTimeline
+              steps={flowDetail.serviceFlow.steps}
+              organizationId={orgId}
+              customerId={customerId}
+              customerServiceFlowId={flow.id}
+            />
+            <CustomerServiceFlowFinancialEntriesSection
+              organizationId={orgId}
+              customerId={customerId}
+              customerServiceFlowId={flow.id}
+            />
+          </>
+        ) : null)}
+    </li>
   );
 }
-

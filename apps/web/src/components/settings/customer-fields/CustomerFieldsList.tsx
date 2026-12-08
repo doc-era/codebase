@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useCustomerFieldsQuery } from "@/hooks/api/customers/use-customer-fields.query";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonLine } from "@/components/de";
 import { CustomerFieldCard } from "./CustomerFieldCard";
 import { EmptyState } from "./EmptyState";
 
@@ -34,10 +34,10 @@ export function CustomerFieldsList({
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
+      <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando campos">
+        {[0, 1, 2].map((i) => (
+          <SkeletonLine key={i} className="h-12 w-full" />
+        ))}
       </div>
     );
   }
@@ -47,14 +47,10 @@ export function CustomerFieldsList({
   }
 
   return (
-    <div className="space-y-3">
-      {filteredFields?.map((field) => (
-        <CustomerFieldCard
-          key={field.id}
-          field={field}
-          organizationId={organizationId}
-        />
+    <ul className="m-0 list-none p-0">
+      {filteredFields.map((field) => (
+        <CustomerFieldCard key={field.id} field={field} organizationId={organizationId} />
       ))}
-    </div>
+    </ul>
   );
 }
