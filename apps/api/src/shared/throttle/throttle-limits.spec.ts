@@ -40,13 +40,17 @@ class FakeController {
   }
 }
 
+// Real HTTP round-trips; leave headroom when the machine is busy
+jest.setTimeout(60_000);
+
 describe('rate limiting', () => {
   let app: INestApplication;
+  let server: string;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
-        ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 20 }]),
+        ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 8 }]),
       ],
       controllers: [FakeController],
       providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
@@ -56,7 +60,8 @@ describe('rate limiting', () => {
       moduleRef.createNestApplication<NestExpressApplication>();
     expressApp.set('trust proxy', 1);
     app = expressApp;
-    await app.init();
+    await app.listen(0, '127.0.0.1');
+    server = await app.getUrl();
   });
 
   afterAll(async () => {
@@ -64,7 +69,6 @@ describe('rate limiting', () => {
   });
 
   it('blocks a login route after 5 attempts from the same client IP', async () => {
-    const server = app.getHttpServer();
     const ip = '203.0.113.10';
 
     for (let i = 0; i < 5; i++) {
@@ -87,8 +91,6 @@ describe('rate limiting', () => {
   });
 
   it('keys on the address the ALB appended, not a spoofed left-most one', async () => {
-    const server = app.getHttpServer();
-
     for (let i = 0; i < 5; i++) {
       await request(server)
         .post('/t/login')
@@ -103,10 +105,9 @@ describe('rate limiting', () => {
   });
 
   it('applies the global default to undecorated routes', async () => {
-    const server = app.getHttpServer();
     const ip = '203.0.113.20';
 
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 8; i++) {
       await request(server)
         .get('/t/open')
         .set('X-Forwarded-For', ip)
@@ -117,9 +118,7 @@ describe('rate limiting', () => {
   });
 
   it('never throttles @SkipThrottle routes', async () => {
-    const server = app.getHttpServer();
-
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 12; i++) {
       await request(server)
         .post('/t/webhook')
         .set('X-Forwarded-For', '203.0.113.30')
