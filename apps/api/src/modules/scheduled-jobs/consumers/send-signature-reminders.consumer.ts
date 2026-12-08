@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../events/docera-subscribe.decorator';
 import { CRON_EXCHANGE } from '../../events/exchanges';
 import { SendSignatureRemindersTask } from '../../organizations/modules/document-signer/tasks/send-signature-reminders.task';
 
@@ -11,7 +11,7 @@ export class SendSignatureRemindersConsumer {
     private readonly sendSignatureRemindersTask: SendSignatureRemindersTask,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: CRON_EXCHANGE,
     routingKey: 'cron.signature-reminders.trigger',
     queue: 'cron.signature-reminders',

@@ -1,4 +1,5 @@
 import { Controller, Post, UseGuards } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiResponse, ApiHeader } from '@nestjs/swagger';
 import { CronAuthGuard } from './guards/cron-auth.guard';
 import { TriggerReportStoragePublisher } from './publishers/trigger-report-storage.publisher';
@@ -7,6 +8,7 @@ import { TriggerCleanupTrashPublisher } from './publishers/trigger-cleanup-trash
 import { TriggerSendSignatureRemindersPublisher } from './publishers/trigger-send-signature-reminders.publisher';
 
 @ApiTags('Scheduled Jobs')
+@SkipThrottle()
 @Controller('scheduled-jobs')
 @UseGuards(CronAuthGuard)
 @ApiHeader({

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
@@ -27,7 +27,7 @@ export class RecalculateDocumentDepartmentsListener
     private readonly resolveDepartmentIdsUseCase: ResolveDepartmentIdsUseCase,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: DOCUMENT_EXCHANGE,
     routingKey: 'document.departments.recalculate',
     queue: 'document.departments.recalculate',

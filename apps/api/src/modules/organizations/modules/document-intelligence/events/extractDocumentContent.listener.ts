@@ -1,4 +1,5 @@
-import { Nack, RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { Nack } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { DocumentVersionCreatedPublisherParams } from '../../documents/events/documentVersionCreated.publisher';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
@@ -30,7 +31,7 @@ export class ExtractDocumentContentListener
     private readonly processDocumentOcrUseCase: ProcessDocumentOcrUseCase,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: DOCUMENT_EXCHANGE,
     routingKey: 'document.version.created',
     queue: 'document.version.created',

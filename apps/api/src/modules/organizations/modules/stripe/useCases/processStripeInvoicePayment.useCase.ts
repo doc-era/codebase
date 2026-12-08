@@ -1,10 +1,12 @@
 import { Injectable, Logger, Inject, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Stripe from 'stripe';
+import { UniqueConstraintError } from 'sequelize';
 import Payment from '../../../../../database/models/payment.model';
 import Subscription from '../../../../../database/models/subscription.model';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
 import { PaymentStatus } from '../../../../../database/enums/PaymentStatus';
+import { NonRetryableWebhookError } from '../errors/non-retryable-webhook.error';
 
 interface Params {
   invoice: Stripe.Invoice;
@@ -28,17 +30,15 @@ export class ProcessStripeInvoicePaymentUseCase {
     this.logger.log(`Processing invoice payment: ${invoice.id}`);
 
     // Find subscription by Stripe subscription ID
+    const subscriptionRef =
+      invoice.lines?.data?.[0]?.parent?.subscription_item_details?.subscription;
     const subscriptionId =
-      typeof invoice.lines.data[0].parent?.subscription_item_details
-        ?.subscription === 'string'
-        ? invoice.lines.data[0].parent?.subscription_item_details?.subscription
-        : (
-            invoice.lines.data[0].parent?.subscription_item_details
-              ?.subscription as any
-          )?.id;
+      typeof subscriptionRef === 'string'
+        ? subscriptionRef
+        : (subscriptionRef as any)?.id;
 
     if (!subscriptionId) {
-      throw new NotFoundException(
+      throw new NonRetryableWebhookError(
         `No subscription found for invoice ${invoice.id}`,
       );
     }
@@ -68,42 +68,7 @@ export class ProcessStripeInvoicePaymentUseCase {
       this.logger.log(
         `Payment already exists for invoice ${invoice.id}, updating status`,
       );
-
-      // Map invoice status to payment status
-      let paymentStatus: PaymentStatus;
-      switch (invoice.status) {
-        case 'paid':
-          paymentStatus = PaymentStatus.PAID;
-          break;
-        case 'open':
-        case 'draft':
-          paymentStatus = PaymentStatus.PENDING;
-          break;
-        case 'void':
-          paymentStatus = PaymentStatus.CANCELED;
-          break;
-        case 'uncollectible':
-          paymentStatus = PaymentStatus.FAILED;
-          break;
-        default:
-          paymentStatus = PaymentStatus.PENDING;
-      }
-
-      // Update existing payment
-      existingPayment.status = paymentStatus;
-      existingPayment.paidAt = invoice.status_transitions?.paid_at
-        ? new Date(invoice.status_transitions.paid_at * 1000)
-        : null;
-      existingPayment.amount = invoice.amount_paid / 100; // Convert from cents
-      existingPayment.metadata = {
-        invoiceNumber: invoice.number,
-        hostedInvoiceUrl: invoice.hosted_invoice_url,
-        invoicePdf: invoice.invoice_pdf,
-        invoiceStatus: invoice.status,
-      };
-
-      await existingPayment.save();
-      return existingPayment;
+      return this.updateExistingPayment(existingPayment, invoice);
     }
 
     // Get payment method info
@@ -137,48 +102,51 @@ export class ProcessStripeInvoicePaymentUseCase {
       ? new Date(invoice.period_end * 1000)
       : subscription.currentPeriodEnd || new Date();
 
-    // Map invoice status to payment status
-    let paymentStatus: PaymentStatus;
-    switch (invoice.status) {
-      case 'paid':
-        paymentStatus = PaymentStatus.PAID;
-        break;
-      case 'open':
-      case 'draft':
-        paymentStatus = PaymentStatus.PENDING;
-        break;
-      case 'void':
-        paymentStatus = PaymentStatus.CANCELED;
-        break;
-      case 'uncollectible':
-        paymentStatus = PaymentStatus.FAILED;
-        break;
-      default:
-        paymentStatus = PaymentStatus.PENDING;
-    }
+    const paymentStatus = mapInvoiceStatus(invoice.status);
 
-    // Create new payment record
-    const payment = await this.paymentModel.create({
-      subscriptionId: subscription.id,
-      paymentProvider: PaymentProvider.STRIPE,
-      providerPaymentId: invoice.id,
-      amount: invoice.amount_paid / 100, // Convert from cents to dollars
-      currency: invoice.currency.toUpperCase(),
-      status: paymentStatus,
-      paymentMethod,
-      paidAt: invoice.status_transitions?.paid_at
-        ? new Date(invoice.status_transitions.paid_at * 1000)
-        : null,
-      periodStart,
-      periodEnd,
-      metadata: {
-        invoiceNumber: invoice.number,
-        hostedInvoiceUrl: invoice.hosted_invoice_url,
-        invoicePdf: invoice.invoice_pdf,
-        customerId: invoice.customer,
-        invoiceStatus: invoice.status,
-      },
-    });
+    // Create new payment record. Stripe can deliver the same invoice event
+    // twice at the same time; the unique (payment_provider,
+    // provider_payment_id) index lets only one insert win and the other
+    // falls back to updating that row.
+    let payment: Payment;
+    try {
+      payment = await this.paymentModel.create({
+        subscriptionId: subscription.id,
+        paymentProvider: PaymentProvider.STRIPE,
+        providerPaymentId: invoice.id,
+        amount: invoice.amount_paid / 100, // Convert from cents to dollars
+        currency: invoice.currency.toUpperCase(),
+        status: paymentStatus,
+        paymentMethod,
+        paidAt: invoice.status_transitions?.paid_at
+          ? new Date(invoice.status_transitions.paid_at * 1000)
+          : null,
+        periodStart,
+        periodEnd,
+        metadata: {
+          invoiceNumber: invoice.number,
+          hostedInvoiceUrl: invoice.hosted_invoice_url,
+          invoicePdf: invoice.invoice_pdf,
+          customerId: invoice.customer,
+          invoiceStatus: invoice.status,
+        },
+      });
+    } catch (error) {
+      if (!(error instanceof UniqueConstraintError)) throw error;
+
+      const winner = await this.paymentModel.findOne({
+        where: {
+          providerPaymentId: invoice.id,
+          paymentProvider: PaymentProvider.STRIPE,
+        },
+      });
+      if (!winner) throw error;
+
+      this.logger.log(
+        `Payment for invoice ${invoice.id} was created concurrently, updating it`,
+      );
+      return this.updateExistingPayment(winner, invoice);
+    }
 
     this.logger.log(
       `Created payment record ${payment.id} for invoice ${invoice.id}`,
@@ -186,4 +154,40 @@ export class ProcessStripeInvoicePaymentUseCase {
 
     return payment;
   }
+
+  private async updateExistingPayment(
+    existingPayment: Payment,
+    invoice: Stripe.Invoice,
+  ): Promise<Payment> {
+    existingPayment.status = mapInvoiceStatus(invoice.status);
+    existingPayment.paidAt = invoice.status_transitions?.paid_at
+      ? new Date(invoice.status_transitions.paid_at * 1000)
+      : null;
+    existingPayment.amount = invoice.amount_paid / 100; // Convert from cents
+    existingPayment.metadata = {
+      invoiceNumber: invoice.number,
+      hostedInvoiceUrl: invoice.hosted_invoice_url,
+      invoicePdf: invoice.invoice_pdf,
+      invoiceStatus: invoice.status,
+    };
+
+    await existingPayment.save();
+    return existingPayment;
+  }
 }
+
+const mapInvoiceStatus = (status: Stripe.Invoice['status']): PaymentStatus => {
+  switch (status) {
+    case 'paid':
+      return PaymentStatus.PAID;
+    case 'open':
+    case 'draft':
+      return PaymentStatus.PENDING;
+    case 'void':
+      return PaymentStatus.CANCELED;
+    case 'uncollectible':
+      return PaymentStatus.FAILED;
+    default:
+      return PaymentStatus.PENDING;
+  }
+};

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { InjectModel } from '@nestjs/sequelize';
 import { SIGNATURE_EXCHANGE } from '../../../../events/exchanges';
 import { SignatureRequestCreatedPublisherParams } from './signatureRequestCreated.publisher';
@@ -32,7 +32,7 @@ export class SignatureRequestCreatedConsumer {
     private readonly configService: ConfigService,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: SIGNATURE_EXCHANGE,
     routingKey: 'signature-request.created',
     queue: 'signature-request-created',

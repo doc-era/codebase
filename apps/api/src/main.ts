@@ -2,13 +2,21 @@ import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
-import { setupSwagger } from './swagger';
+import helmet from 'helmet';
+import { isSwaggerEnabled, setupSwagger } from './swagger';
+import { buildHelmetOptions } from './shared/http/helmet-options';
 import { getCorsOrigin } from './shared/cors/get-cors-origin';
 import fs from 'node:fs';
 import { HttpsOptions } from '@nestjs/common/interfaces/external/https-options.interface';
 import { Logger } from 'nestjs-pino';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { parseTrustProxy } from './shared/http/trust-proxy';
+import { getJwtSecret } from './shared/auth/jwt-config';
 
 async function bootstrap() {
+  // Fail fast: never boot with a missing JWT signing secret
+  getJwtSecret();
+
   let httpsOptions: HttpsOptions;
 
   if (process.env.ENABLE_HTTPS === 'true') {
@@ -18,11 +26,14 @@ async function bootstrap() {
     };
   }
 
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     httpsOptions,
     bufferLogs: true,
     cors: {
-      origin: getCorsOrigin(process.env.CORS_ALLOWED_ORIGINS),
+      origin: getCorsOrigin(process.env.CORS_ALLOWED_ORIGINS, {
+        nodeEnv: process.env.NODE_ENV,
+        frontendUrl: process.env.FRONTEND_URL,
+      }),
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
       credentials: true,
@@ -31,6 +42,12 @@ async function bootstrap() {
   });
 
   app.useLogger(app.get(Logger));
+
+  // Behind the ALB: take the client IP from the hop it appends to
+  // X-Forwarded-For (used by the rate limiter and req.ip)
+  app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
+  app.disable('x-powered-by');
+  app.use(helmet(buildHelmetOptions({ swaggerEnabled: isSwaggerEnabled() })));
 
   // // Use custom logger
   const logger = app.get(Logger);

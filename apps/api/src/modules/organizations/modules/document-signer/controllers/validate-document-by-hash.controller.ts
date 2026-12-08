@@ -1,6 +1,6 @@
-import { Controller, Post, Body, UseGuards } from '@nestjs/common';
+import { Controller, Post, Body } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { ValidateSignedDocumentUseCase } from '../useCases/validate-signed-document.useCase';
 import { ValidateDocumentByHashDto } from '../dto/validate-document.dto';
 
@@ -12,7 +12,6 @@ export class ValidateDocumentByHashController {
   ) {}
 
   @Post('hash')
-  @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({
     summary: 'Validate a signed document by its visual hash',

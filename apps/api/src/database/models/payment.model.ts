@@ -49,8 +49,11 @@ export interface PaymentAttributes {
       name: 'payments_payment_provider_idx',
     },
     {
-      fields: ['provider_payment_id'],
-      name: 'payments_provider_payment_id_idx',
+      // One payment row per provider charge/invoice: makes webhook
+      // re-deliveries idempotent
+      unique: true,
+      fields: ['payment_provider', 'provider_payment_id'],
+      name: 'payments_provider_payment_id_unique',
     },
   ],
 })

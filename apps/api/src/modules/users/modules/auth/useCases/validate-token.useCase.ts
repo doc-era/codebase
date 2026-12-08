@@ -3,6 +3,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import * as jwt from 'jsonwebtoken';
+import { verifyUserAccessToken } from '../../../../../shared/auth/jwt-config';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { User } from '../../../../../database/models/user.model';
 
@@ -42,10 +43,7 @@ export class ValidateTokenUseCase implements IUseCase<Params, Response> {
 
     try {
       // Verify JWT token
-      const decoded = jwt.verify(
-        token,
-        process.env.JWT_PRIVATE_KEY || 'secret',
-      ) as any;
+      const decoded = verifyUserAccessToken(token);
 
       // Find user by ID from token
       const user = await this.userModel.findByPk(decoded.sub, {

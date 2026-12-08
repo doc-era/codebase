@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
 import { DocumentVersionCreatedPublisherParams } from './documentVersionCreated.publisher';
@@ -27,7 +27,7 @@ export class DocumentVersionCreatedPdfProtectionListener
     private readonly checkPdfProtectionUseCase: CheckPdfProtectionUseCase,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: DOCUMENT_EXCHANGE,
     routingKey: 'document.version.created',
     queue: 'document.version.pdf-protection-check',
