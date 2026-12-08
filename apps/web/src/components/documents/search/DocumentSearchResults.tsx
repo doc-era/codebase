@@ -18,6 +18,7 @@ import {
 } from "@/types/document";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { renderHighlightedSnippet } from "@/lib/safe-text";
 
 interface DocumentSearchResultsProps {
   data?: SearchDocumentsResponse;
@@ -163,10 +164,9 @@ function DocumentResultCard({
 
           {/* Snippet */}
           {document.snippet && (
-            <div
-              className="text-sm p-3 bg-muted/50 rounded-md border snippet-content"
-              dangerouslySetInnerHTML={{ __html: document.snippet }}
-            />
+            <div className="text-sm p-3 bg-muted/50 rounded-md border snippet-content">
+              {renderHighlightedSnippet(document.snippet)}
+            </div>
           )}
 
           {/* Metadata Row */}
