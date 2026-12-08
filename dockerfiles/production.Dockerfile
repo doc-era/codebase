@@ -1,7 +1,7 @@
 # Base stage - clean Node.js image for reuse
 FROM node:22-alpine AS base
 
-# API Base stage - system dependencies for API
+# API Base stage - toolchain and headers to compile native modules (canvas, bcrypt)
 FROM base AS api-base
 
 RUN apk add --no-cache \
@@ -26,6 +26,28 @@ RUN apk add --no-cache \
     ttf-liberation \
     ttf-opensans && \
     fc-cache -f -v
+
+# API Runtime stage - only the shared libraries and tools the API needs at run time
+# (no compiler, python or -dev headers). Keep in sync with what api-base builds against.
+FROM base AS api-runtime
+
+RUN apk add --no-cache \
+    bash \
+    curl \
+    tesseract-ocr \
+    tesseract-ocr-data-por \
+    qpdf \
+    cairo \
+    pango \
+    pixman \
+    giflib \
+    libjpeg-turbo \
+    librsvg \
+    fontconfig \
+    ttf-dejavu \
+    ttf-liberation \
+    ttf-opensans && \
+    fc-cache -f
 
 # Dependencies stage - install all dependencies
 FROM api-base AS api-deps
@@ -54,19 +76,6 @@ COPY . .
 # Build API
 RUN cd apps/api && pnpm build
 
-# Migrations stage - separate stage for running migrations
-FROM api-deps AS api-migrations
-
-WORKDIR /app
-
-# Copy source code and migrations
-COPY apps/api/db ./apps/api/db
-COPY apps/api/config ./apps/api/config
-COPY apps/api/.sequelizerc ./apps/api/.sequelizerc
-
-# This stage can be run with: docker run --rm <image> migrations
-ENTRYPOINT ["sh", "-c", "cd apps/api && pnpm db:migrate"]
-
 # Production dependencies stage - prune devDependencies
 FROM api-deps AS api-prod-deps
 
@@ -75,8 +84,25 @@ WORKDIR /app
 # Remove devDependencies keeping only production dependencies
 RUN pnpm prune --prod
 
+# Migrations stage - runs sequelize-cli (a production dependency) as a non-root user
+FROM api-runtime AS api-migrations
+
+WORKDIR /app
+
+COPY --from=api-prod-deps /app ./
+COPY apps/api/db ./apps/api/db
+COPY apps/api/config ./apps/api/config
+COPY apps/api/.sequelizerc ./apps/api/.sequelizerc
+
+USER node
+
+# Calls the binary directly: pnpm (via corepack) would try to download itself
+# into the non-root user's home at run time.
+# This stage can be run with: docker run --rm <image>
+ENTRYPOINT ["sh", "-c", "cd apps/api && exec ./node_modules/.bin/sequelize-cli db:migrate"]
+
 # Runner stage - production image
-FROM api-base AS api-runner
+FROM api-runtime AS api-runner
 
 WORKDIR /app
 
@@ -105,8 +131,10 @@ EXPOSE 3000
 CMD ["/usr/local/bin/docker-entrypoint.sh"]
 
 # ============================================
-# WEB STAGES
+# WEB STAGES (local development only)
 # ============================================
+# Production web runs on Vercel. These stages back the `web.docera.local`
+# service in docker-compose.yml (target: web-deps), which runs `next dev`.
 
 # Web Base stage - system dependencies for Web (needed for canvas compilation)
 FROM base AS web-base

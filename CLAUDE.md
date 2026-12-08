@@ -1,0 +1,65 @@
+# Doc Era — context for AI assistants
+
+Multi-tenant document management (GED) and digital signature SaaS for Brazilian
+organizations. The product UI and most docs are in Portuguese.
+
+## Stack
+
+- Monorepo: pnpm 9 workspaces + Turborepo, Node 22 (`.nvmrc`).
+- `apps/api`: NestJS 11, Sequelize (sequelize-typescript) on PostgreSQL, RabbitMQ,
+  S3 (MinIO locally), Stripe, PDF signing (PAdES / ICP-Brasil), OCR (tesseract.js).
+- `apps/web`: Next.js (App Router), Shadcn UI + Tailwind, React Query, Axios,
+  React Hook Form + Zod.
+- Deploy: API and migrations as Docker images on AWS ECS (`dockerfiles/production.Dockerfile`,
+  `.github/workflows/docker-build.yml`); web on Vercel. Infra in `terraform/`.
+
+## Layout
+
+- `apps/api/src/modules/<area>/modules/<feature>/` — `controllers/`, `useCases/`,
+  `dto(s)/`, `services/`, `guards/`. Organization-scoped features live under
+  `src/modules/organizations/modules/`.
+- `apps/api/src/database/models/` — Sequelize models; `apps/api/db/migrations/` — migrations (JS).
+- `apps/api/tests/` — Jest setup, factories, helpers and mocks.
+- `apps/web/src/` — `app/` (routes), `components/`, `hooks/api/` (React Query hooks), `contexts/`, `lib/`, `types/`.
+- `documentation/` — product and technical docs; `scripts/` — ops scripts (ECS, migrations, certificates).
+
+## Running
+
+- Everything in Docker: `docker compose up -d --build` (API on https://localhost:3030,
+  web on https://localhost:3000; run `./scripts/setup-local-https.sh` first). See README.
+- Without Docker: `pnpm install`, then `pnpm dev` (turbo runs api + web).
+- Lint/typecheck: `pnpm --filter web lint`, `pnpm --filter api lint:ci` (`lint` applies `--fix`),
+  `pnpm --filter api exec tsc --noEmit`, `pnpm --filter web exec tsc --noEmit`.
+
+## Tests
+
+- API tests are Jest specs next to the code (`*.spec.ts`) and hit a real Postgres
+  test database (env from `apps/api/.env.test`, `.env.ci` in CI).
+- **Never run the full API test suite locally** — it is too memory heavy. Run only the
+  specs you touched, e.g. `cd apps/api && pnpm test src/modules/.../my.useCase.spec.ts`.
+  CI runs the full suite in 4 shards.
+
+## Backend conventions
+
+- Business logic lives in use cases, one action per class (`*.useCase.ts`), called by thin
+  controllers. Read `documentation/api/useCases.md` before adding one (transactions,
+  errors, events, tests).
+- Multi-tenancy: every route under `organizations/:orgId/...` must use
+  `@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, ...)` plus
+  `@RequireOrgPermission('<resource>.<action>')`, and every query must be scoped by
+  `organizationId`. Never trust an id from the body to belong to the org.
+- Schema changes go through a new migration in `apps/api/db/migrations/`
+  (`pnpm --filter api db:migrate`); never edit a migration that has shipped.
+  In deploys, the migrations image runs before the API is released.
+
+## Frontend conventions
+
+- Follow `documentation/frontend/components-and-structure.md` (structure, React Query hooks,
+  Shadcn components, permission guards).
+- All user-facing text is in Portuguese (pt-BR).
+- Runtime config comes from `NEXT_PUBLIC_*` env vars read at runtime via `env()` from `next-runtime-env`.
+
+## Repo hygiene
+
+- Do not commit secrets: `.env*`, `*.pem`, `.cursor/mcp.json` (copy `.cursor/mcp.example.json`).
+- PRs target `dev`; `dev` deploys to hml automatically.

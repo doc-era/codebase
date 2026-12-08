@@ -42,3 +42,6 @@ yarn-error.log*
 pdfs/
 
 terraform/modules/lambda-cron-invoker/lambda_function.zip
+
+# Editor-local MCP config (may hold tokens); copy .cursor/mcp.example.json
+.cursor/mcp.json

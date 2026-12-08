@@ -4,8 +4,8 @@ Sistema multi-tenant completo de gestão empresarial com foco em documentos, col
 
 ## 📚 Documentação
 
-- **[Visão Geral do Sistema](./SYSTEM_OVERVIEW.md)**: Descrição completa de todas as funcionalidades e casos de uso
-- **[Roadmap](./ROADMAP.md)**: Planejamento e status de desenvolvimento das features
+- **[Visão Geral do Sistema](./documentation/SYSTEM_OVERVIEW.md)**: Descrição completa de todas as funcionalidades e casos de uso
+- **[Roadmap](./documentation/ROADMAP.md)**: Planejamento e status de desenvolvimento das features
 - **[Documentação Técnica](./documentation/)**: Guias técnicos e de referência
   - [Use Cases Guide](./documentation/api/useCases.md): Como implementar Use Cases no backend
   - [Frontend Guide](./documentation/frontend/components-and-structure.md): Como desenvolver componentes e estrutura frontend
@@ -16,8 +16,8 @@ Sistema multi-tenant completo de gestão empresarial com foco em documentos, col
 
 ### Pré-requisitos
 
-- Node.js 18+
-- pnpm 8+
+- Node.js 22
+- pnpm 9
 - PostgreSQL 14+
 - RabbitMQ
 - Redis
@@ -177,7 +177,7 @@ pnpm db:migrate:undo
 - ✅ **Pagamentos**: Integração com Stripe
 - ✅ **Armazenamento**: AWS S3 com tracking de uso
 
-Veja mais detalhes no [SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md)
+Veja mais detalhes no [SYSTEM_OVERVIEW.md](./documentation/SYSTEM_OVERVIEW.md)
 
 ## 🔧 Desenvolvimento
 
@@ -204,8 +204,8 @@ Veja o [Use Cases Guide](./documentation/api/useCases.md) para detalhes completo
 
 ## 🤝 Contribuindo
 
-1. Leia o [SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md) para entender o sistema
-2. Consulte o [ROADMAP.md](./ROADMAP.md) para ver features planejadas
+1. Leia o [SYSTEM_OVERVIEW.md](./documentation/SYSTEM_OVERVIEW.md) para entender o sistema
+2. Consulte o [ROADMAP.md](./documentation/ROADMAP.md) para ver features planejadas
 3. Siga os padrões da [documentação técnica](./documentation/)
 4. Crie testes para suas mudanças
 5. Faça PR com descrição clara
