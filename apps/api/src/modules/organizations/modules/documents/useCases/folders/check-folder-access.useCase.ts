@@ -123,7 +123,8 @@ export class CheckFolderAccessUseCase implements IUseCase<Params, Response> {
     organizationId: string,
     transaction?: Transaction,
   ): Promise<{ hasAccess: boolean | null; reason?: string }> {
-    const folder = await this.folderModel.findOne({
+    // Unscoped: a deleted ancestor folder still restricts what sits inside it.
+    const folder = await this.folderModel.unscoped().findOne({
       where: { id: folderId, organizationId },
       include: [
         {
