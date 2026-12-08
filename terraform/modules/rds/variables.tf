@@ -60,6 +60,12 @@ variable "master_password" {
   default     = null
 }
 
+variable "publicly_accessible" {
+  description = "Give the instance a public DNS/IP. Keep false: only ECS tasks inside the VPC connect to it."
+  type        = bool
+  default     = false
+}
+
 variable "backup_retention_period" {
   description = "Backup retention period in days"
   type        = number

@@ -155,6 +155,12 @@ variable "rds_backup_retention_period" {
   default     = 7
 }
 
+variable "rds_publicly_accessible" {
+  description = "Whether the RDS instance gets a public endpoint. Keep false; the instance still sits in public subnets until it moves to private ones."
+  type        = bool
+  default     = false
+}
+
 variable "rds_performance_insights_enabled" {
   description = "Enable Performance Insights"
   type        = bool
@@ -165,29 +171,11 @@ variable "rds_performance_insights_enabled" {
 # SECRETS
 # ============================================================================
 
-variable "jwt_private_key" {
-  description = "JWT private key for authentication"
-  type        = string
-  sensitive   = true
-}
-
-variable "encryption_key" {
-  description = "Encryption key for sensitive data"
-  type        = string
-  sensitive   = true
-}
-
-variable "stripe_secret_key" {
-  description = "Stripe secret key"
-  type        = string
-  sensitive   = true
-}
-
-variable "stripe_webhook_secret" {
-  description = "Stripe webhook secret"
-  type        = string
-  sensitive   = true
-}
+# Application secrets (JWT key, ENCRYPTION_KEY, Stripe keys, ...) are not
+# Terraform variables. They live in the Secrets Manager secret
+# "<project>-<environment>-api-secrets" (modules/secrets), which Terraform
+# creates with empty values and never overwrites (ignore_changes on
+# secret_string). Fill it with `aws secretsmanager put-secret-value`.
 
 # ============================================================================
 # ECS GENERAL
