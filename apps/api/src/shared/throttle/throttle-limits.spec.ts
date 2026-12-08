@@ -52,7 +52,8 @@ describe('rate limiting', () => {
       providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
     }).compile();
 
-    const expressApp = moduleRef.createNestApplication<NestExpressApplication>();
+    const expressApp =
+      moduleRef.createNestApplication<NestExpressApplication>();
     expressApp.set('trust proxy', 1);
     app = expressApp;
     await app.init();
@@ -106,7 +107,10 @@ describe('rate limiting', () => {
     const ip = '203.0.113.20';
 
     for (let i = 0; i < 20; i++) {
-      await request(server).get('/t/open').set('X-Forwarded-For', ip).expect(200);
+      await request(server)
+        .get('/t/open')
+        .set('X-Forwarded-For', ip)
+        .expect(200);
     }
 
     await request(server).get('/t/open').set('X-Forwarded-For', ip).expect(429);

@@ -51,7 +51,9 @@ describe('getCorsOrigin', () => {
 
   it('rejects look-alike origins', () => {
     expect(allows(`${HML}.evil.com`)).toBe(false);
-    expect(allows('https://codebase-a.evil.com-kairala.vercel.app')).toBe(false);
+    expect(allows('https://codebase-a.evil.com-kairala.vercel.app')).toBe(
+      false,
+    );
     expect(allows('https://codebase-abc-kairala.vercel.app.evil.com')).toBe(
       false,
     );
