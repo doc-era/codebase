@@ -69,11 +69,22 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
     const extractedDates: ExtractedDate[] = [];
     const now = new Date();
 
-    // Use chrono-node to parse dates from text
-    const parsedResults = chrono.parse(text, now, { forwardDate: true });
+    // Brazilian Portuguese parser: dd/mm/aaaa (the default English parser
+    // reads 10/01/2027 as October 1st) and month names ("15 de março").
+    const parsedResults = chrono.pt.parse(text, now, { forwardDate: true });
 
-    for (const result of parsedResults) {
-      const parsedDate = result.start.date();
+    // A range ("01/02/2027 - 31/01/2028") is one result; its end is often
+    // the date that matters (end of a vigência), so suggest both ends.
+    const components = parsedResults.flatMap((result) =>
+      [result.start, result.end]
+        .filter((component): component is chrono.ParsedComponents =>
+          Boolean(component),
+        )
+        .map((component) => ({ result, component })),
+    );
+
+    for (const { result, component } of components) {
+      const parsedDate = component.date();
 
       // Only include future dates
       if (parsedDate <= now) {
@@ -99,7 +110,7 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
       }
 
       // Calculate confidence score based on context
-      const confidenceScore = this.calculateConfidence(contextText, result);
+      const confidenceScore = this.calculateConfidence(contextText, component);
 
       // Suggest label based on context
       const labelSuggestion = this.suggestLabel(contextText);
@@ -130,7 +141,7 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
 
   private calculateConfidence(
     contextText: string,
-    result: chrono.ParsedResult,
+    component: chrono.ParsedComponents,
   ): number {
     let score = 0.5; // Base confidence
 
@@ -144,12 +155,12 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
     }
 
     // Increase confidence if date is explicit (has day, month, year)
-    if (result.start.isCertain('day') && result.start.isCertain('month')) {
+    if (component.isCertain('day') && component.isCertain('month')) {
       score += 0.2;
     }
 
     // Increase confidence if year is certain
-    if (result.start.isCertain('year')) {
+    if (component.isCertain('year')) {
       score += 0.1;
     }
 
