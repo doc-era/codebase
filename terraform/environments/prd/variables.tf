@@ -135,6 +135,12 @@ variable "rds_backup_retention_period" {
   default     = 7
 }
 
+variable "rds_publicly_accessible" {
+  description = "Whether the RDS instance gets a public endpoint. Keep false; the instance still sits in public subnets until it moves to private ones."
+  type        = bool
+  default     = false
+}
+
 variable "rds_performance_insights_enabled" {
   description = "Enable Performance Insights"
   type        = bool

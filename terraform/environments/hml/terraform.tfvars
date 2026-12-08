@@ -69,6 +69,8 @@ rds_max_allocated_storage = 100
 # Cost optimization: Reduced from 7 to 3 days for HML environment (~$2-3/month savings)
 rds_backup_retention_period      = 1
 rds_performance_insights_enabled = false
+# Only ECS tasks inside the VPC connect to the database
+rds_publicly_accessible = false
 
 # ============================================================================
 # APPLICATION SECRETS

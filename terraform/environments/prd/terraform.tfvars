@@ -56,8 +56,10 @@ database_username = "docera"
 rds_instance_class               = "db.t4g.micro"
 rds_allocated_storage            = 20
 rds_max_allocated_storage        = 100
-rds_backup_retention_period      = 1
+rds_backup_retention_period      = 7
 rds_performance_insights_enabled = false
+# Only ECS tasks inside the VPC connect to the database
+rds_publicly_accessible = false
 
 # ============================================================================
 # APPLICATION SECRETS
