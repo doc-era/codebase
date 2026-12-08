@@ -14,6 +14,8 @@ import { createDocument } from '../../../../../../../tests/factories/document.fa
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { createOrganizationDepartment } from '../../../../../../../tests/factories/organizationDepartment.factory';
 import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
+import { createDocumentVersion } from '../../../../../../../tests/factories/documentVersion.factory';
+import DocumentVersion from '../../../../../../database/models/document-version.model';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import {
   generateUniqueOrgName,
@@ -51,6 +53,65 @@ describe('DeleteFolderUseCase', () => {
   });
 
   describe('Success Cases', () => {
+    it('moves a folder whose documents have versions to the trash, recording who deleted each version', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const folder = await createDocumentFolder({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      const subfolder = await createDocumentFolder({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: user.id,
+          parentFolderId: folder.id,
+        },
+      });
+      const versions: DocumentVersion[] = [];
+      for (const folderId of [folder.id, subfolder.id]) {
+        const document = await createDocument({
+          data: {
+            organizationId: organization.id,
+            folderId,
+            createdByUserId: user.id,
+          },
+        });
+        const file = await createStorageFile({
+          data: { organizationId: organization.id, uploadedBy: user.id },
+        });
+        versions.push(
+          await createDocumentVersion({
+            data: {
+              documentId: document.id,
+              storageFileId: file.id,
+              uploadedByUserId: user.id,
+            },
+          }),
+        );
+      }
+
+      await deleteFolderUseCase.execute({
+        folderId: folder.id,
+        organizationId: organization.id,
+        userId: user.id,
+      });
+
+      for (const version of versions) {
+        const row = await DocumentVersion.unscoped().findByPk(version.id);
+        expect(row!.deletedAt).toBeInstanceOf(Date);
+        expect(row!.deletedByUserId).toBe(user.id);
+      }
+      expect(
+        (await DocumentFolder.unscoped().findByPk(subfolder.id))!.deletedAt,
+      ).toBeInstanceOf(Date);
+    });
+
     it('should delete empty folder', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
@@ -823,7 +884,7 @@ describe('DeleteFolderUseCase', () => {
         },
       });
 
-      // Create document without versions (to avoid the deletedByUserId issue)
+      // Create document without versions
       const document = await createDocument({
         data: {
           organizationId: organization.id,
