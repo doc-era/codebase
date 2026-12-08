@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/de";
+import { inputClass, labelClass } from "@/components/customers/ui";
 import {
   Select,
   SelectContent,
@@ -13,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { TabsContent } from "@/components/ui/tabs";
-import { AVAILABLE_FONTS } from "./constants";
+import { AVAILABLE_FONTS, signaturePreviewClass } from "./constants";
 
 interface TextSignatureTabProps {
   onCreate: (data: { name: string; font: string }) => Promise<void>;
@@ -62,20 +61,25 @@ export function TextSignatureTab({
   };
 
   return (
-    <TabsContent value="text" className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="text-name">Nome</Label>
-        <Input
+    <TabsContent value="text" className="flex flex-col gap-4 font-de-sans text-de-ink">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="text-name" className={labelClass}>
+          Nome
+        </label>
+        <input
           id="text-name"
+          className={inputClass}
           placeholder="Digite seu nome"
           value={textName}
           onChange={(e) => setTextName(e.target.value)}
         />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="font-select">Fonte</Label>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="font-select" className={labelClass}>
+          Fonte
+        </label>
         <Select value={selectedFont} onValueChange={setSelectedFont}>
-          <SelectTrigger id="font-select">
+          <SelectTrigger id="font-select" className={inputClass}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -88,9 +92,9 @@ export function TextSignatureTab({
         </Select>
       </div>
       {textPreview && (
-        <div className="space-y-2">
-          <Label>Preview</Label>
-          <div className="border rounded-lg p-4 bg-white">
+        <div className="flex flex-col gap-1.5">
+          <span className={labelClass}>Preview</span>
+          <div className={signaturePreviewClass}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={textPreview}
@@ -101,13 +105,14 @@ export function TextSignatureTab({
         </div>
       )}
       <Button
+        variant="primary"
         onClick={handleCreate}
         disabled={!textName.trim() || isCreating}
         className="w-full"
       >
         {isCreating ? (
           <>
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            <Loader2 className="animate-spin" aria-hidden="true" />
             Criando...
           </>
         ) : (

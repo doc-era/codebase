@@ -1,9 +1,16 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Check, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
-import { InlineError } from "@/components/de";
+import { Badge, Button, InlineError } from "@/components/de";
+import { iconButtonClass } from "@/components/customers/ui";
+import { signaturePreviewClass } from "./constants";
+
+const TYPE_LABELS: Record<string, string> = {
+  text: "Texto",
+  upload: "Imagem",
+  draw: "Desenho",
+};
 
 interface SignatureImageItemProps {
   signature: {
@@ -37,44 +44,36 @@ export function SignatureImageItem({
   });
 
   return (
-    <div className="border rounded-lg p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {signature.isActive && <Check className="h-4 w-4 text-de-success" />}
-          <span className="text-sm font-medium capitalize">
-            {signature.type}
-          </span>
+    <li className="flex flex-col gap-3 border-t border-de-border px-5 py-4 first:border-t-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{TYPE_LABELS[signature.type] ?? signature.type}</span>
+            {signature.isActive && <Badge tone="success">Ativa</Badge>}
+          </div>
+          <p className="m-0 text-xs leading-4 text-de-ink-subtle">
+            Criada em {new Date(signature.createdAt).toLocaleDateString("pt-BR")}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          {!signature.isActive && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onSetActive(signature.id)}
-              disabled={isSettingActive}
-            >
-              Ativar
-            </Button>
-          )}
-          <Button
-            aria-label="Excluir assinatura"
-            variant="ghost"
-            size="icon"
-            onClick={() => onDelete(signature.id)}
-            disabled={isDeleting}
-          >
-            <Trash2 className="h-4 w-4" />
+        {!signature.isActive && (
+          <Button size="sm" onClick={() => onSetActive(signature.id)} disabled={isSettingActive}>
+            Ativar
           </Button>
-        </div>
+        )}
+        <button
+          type="button"
+          aria-label="Excluir assinatura"
+          className={iconButtonClass}
+          onClick={() => onDelete(signature.id)}
+          disabled={isDeleting}
+        >
+          <Trash2 />
+        </button>
       </div>
       {signedUrlData?.url && (
-        <div className="border rounded p-2 bg-white">
+        <div className={signaturePreviewClass}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={signedUrlData.url}
-            alt="Assinatura"
-            className="max-w-full h-auto max-h-32"
-          />
+          <img src={signedUrlData.url} alt="Assinatura" className="h-auto max-h-32 max-w-full" />
         </div>
       )}
       {imageFailed && !signedUrlData && (
@@ -82,9 +81,6 @@ export function SignatureImageItem({
           Não foi possível carregar a imagem.
         </InlineError>
       )}
-      <p className="text-xs text-muted-foreground">
-        Criada em {new Date(signature.createdAt).toLocaleDateString("pt-BR")}
-      </p>
-    </div>
+    </li>
   );
 }

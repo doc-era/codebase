@@ -1,13 +1,7 @@
 "use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Loader2 } from "lucide-react";
+import { PenLine } from "lucide-react";
+import { Panel, PanelEmpty, PanelHeader, SkeletonLine } from "@/components/de";
 import { SignatureImageItem } from "./SignatureImageItem";
 
 interface Signature {
@@ -36,35 +30,32 @@ export function SignaturesList({
   isDeleting,
 }: SignaturesListProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Suas Assinaturas</CardTitle>
-        <CardDescription>Gerencie suas assinaturas criadas</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <div className="flex items-center justify-center p-8">
-            <Loader2 className="h-8 w-8 animate-spin" />
-          </div>
-        ) : signatures.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-8">
-            Nenhuma assinatura criada ainda
-          </p>
-        ) : (
-          <div className="space-y-4">
-            {signatures.map((sig) => (
-              <SignatureImageItem
-                key={sig.id}
-                signature={sig}
-                onSetActive={onSetActive}
-                onDelete={onDelete}
-                isSettingActive={isSettingActive}
-                isDeleting={isDeleting}
-              />
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <Panel aria-label="Suas assinaturas" className="self-start">
+      <PanelHeader size="sm" title="Suas assinaturas" description="Gerencie suas assinaturas criadas." />
+      {isLoading ? (
+        <div className="flex flex-col gap-3 p-5" aria-busy="true" aria-label="Carregando assinaturas">
+          {[0, 1].map((i) => (
+            <SkeletonLine key={i} className="h-24 w-full" />
+          ))}
+        </div>
+      ) : signatures.length === 0 ? (
+        <PanelEmpty icon={<PenLine strokeWidth={1.75} />} title="Nenhuma assinatura criada ainda">
+          Crie uma assinatura ao lado para usá-la nos documentos.
+        </PanelEmpty>
+      ) : (
+        <ul className="m-0 list-none p-0">
+          {signatures.map((sig) => (
+            <SignatureImageItem
+              key={sig.id}
+              signature={sig}
+              onSetActive={onSetActive}
+              onDelete={onDelete}
+              isSettingActive={isSettingActive}
+              isDeleting={isDeleting}
+            />
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/de";
+import { inputClass, labelClass } from "@/components/customers/ui";
+import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import { TabsContent } from "@/components/ui/tabs";
+import { signaturePreviewClass } from "./constants";
 
 interface UploadSignatureTabProps {
   onCreate: (file: File) => Promise<void>;
@@ -46,23 +47,29 @@ export function UploadSignatureTab({
   };
 
   return (
-    <TabsContent value="upload" className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="upload-input">Selecionar Imagem PNG</Label>
-        <Input
+    <TabsContent value="upload" className="flex flex-col gap-4 font-de-sans text-de-ink">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="upload-input" className={labelClass}>
+          Selecionar Imagem PNG
+        </label>
+        <input
           id="upload-input"
           type="file"
           accept="image/png"
           onChange={handleFileSelect}
+          className={cn(
+            inputClass,
+            "py-1.5 file:mr-3 file:h-6 file:rounded-de-sm file:border-0 file:bg-de-surface-sunken file:px-2 file:text-[13px] file:font-medium file:text-de-ink"
+          )}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="m-0 text-xs leading-4 text-de-ink-muted">
           Apenas arquivos PNG são aceitos (máx. 2MB)
         </p>
       </div>
       {uploadPreview && (
-        <div className="space-y-2">
-          <Label>Preview</Label>
-          <div className="border rounded-lg p-4 bg-white">
+        <div className="flex flex-col gap-1.5">
+          <span className={labelClass}>Preview</span>
+          <div className={signaturePreviewClass}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={uploadPreview}
@@ -73,13 +80,14 @@ export function UploadSignatureTab({
         </div>
       )}
       <Button
+        variant="primary"
         onClick={handleCreate}
         disabled={!uploadedFile || isCreating}
         className="w-full"
       >
         {isCreating ? (
           <>
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            <Loader2 className="animate-spin" aria-hidden="true" />
             Criando...
           </>
         ) : (
