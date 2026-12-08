@@ -1,15 +1,51 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
-import { createWorker } from 'tesseract.js';
-import * as fs from 'fs';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  OnModuleDestroy,
+} from '@nestjs/common';
+import { createScheduler, createWorker, Scheduler } from 'tesseract.js';
+import { promises as fs } from 'fs';
 import 'pdf-parse/worker';
 import { PDFParse } from 'pdf-parse';
 import * as mammoth from 'mammoth';
-import { PDFDocument } from 'pdf-lib';
+import { checkPdfProtection } from '../../../../../shared/utils/pdf-protection';
 import { IOcrService, OcrResult } from './ocr-service.interface';
 
 @Injectable()
-export class TesseractOcrService implements IOcrService {
+export class TesseractOcrService implements IOcrService, OnModuleDestroy {
   private readonly logger = new Logger(TesseractOcrService.name);
+
+  /**
+   * One Tesseract worker (loading the language data is the slow part) for the
+   * service's lifetime, started on first use. The scheduler queues concurrent
+   * images on it.
+   */
+  private scheduler: Promise<Scheduler> | null = null;
+
+  private getScheduler(): Promise<Scheduler> {
+    if (!this.scheduler) {
+      this.scheduler = (async () => {
+        const worker = await createWorker('por', 1, {
+          logger: (m) => this.logger.debug(JSON.stringify(m)),
+        });
+        const scheduler = createScheduler();
+        scheduler.addWorker(worker);
+        return scheduler;
+      })();
+      // A failed start is retried on the next image
+      this.scheduler.catch(() => (this.scheduler = null));
+    }
+    return this.scheduler;
+  }
+
+  async onModuleDestroy() {
+    const scheduler = this.scheduler;
+    this.scheduler = null;
+    if (scheduler) {
+      await scheduler.then((s) => s.terminate()).catch(() => undefined);
+    }
+  }
 
   async processDocument(
     filePath: string,
@@ -48,83 +84,54 @@ export class TesseractOcrService implements IOcrService {
     const startTime = Date.now();
     this.logger.log(`Processing image: ${imagePath}`);
 
-    const worker = await createWorker('por', 1, {
-      logger: (m) => this.logger.debug(JSON.stringify(m)),
-    });
+    const scheduler = await this.getScheduler();
+    const {
+      data: { text, confidence },
+    } = await scheduler.addJob('recognize', imagePath);
 
-    try {
-      const {
-        data: { text, confidence },
-      } = await worker.recognize(imagePath);
+    const processingTimeMs = Date.now() - startTime;
+    this.logger.debug(
+      `Image processed successfully in ${processingTimeMs}ms, confidence: ${confidence}`,
+    );
 
-      await worker.terminate();
-
-      const processingTimeMs = Date.now() - startTime;
-      this.logger.debug(
-        `Image processed successfully in ${processingTimeMs}ms, confidence: ${confidence}`,
-      );
-
-      return {
-        text: text.trim(),
-        confidence,
-        pageCount: 1,
-        language: 'pt-BR',
-        processingTimeMs,
-      };
-    } catch (error) {
-      await worker.terminate();
-      throw error;
-    }
+    return {
+      text: text.trim(),
+      confidence,
+      pageCount: 1,
+      language: 'pt-BR',
+      processingTimeMs,
+    };
   }
 
-  private async checkPdfProtection(
-    pdfPath: string,
+  /**
+   * pdf-lib cannot open encrypted PDFs, so a protected file cannot be
+   * processed. `password` is kept for a future library that can decrypt.
+   */
+  private async pdfProtection(
+    dataBuffer: Buffer,
     password?: string,
   ): Promise<{ isProtected: boolean; canProcess: boolean }> {
-    try {
-      const dataBuffer = fs.readFileSync(pdfPath);
+    const { isProtected, loadError } = await checkPdfProtection(dataBuffer);
 
-      // Try to load PDF with pdf-lib to detect encryption
-      // Note: pdf-lib does not support password-protected PDFs directly
-      // The password parameter is kept for future implementation with other libraries
-      try {
-        await PDFDocument.load(dataBuffer, { ignoreEncryption: false });
-        this.logger.debug('PDF is not protected');
-        return { isProtected: false, canProcess: true };
-      } catch (loadError) {
-        // Check if error is related to encryption
-        const errorMessage = loadError.message?.toLowerCase() || '';
-
-        if (
-          errorMessage.includes('encrypt') ||
-          errorMessage.includes('password') ||
-          errorMessage.includes('protected')
-        ) {
-          this.logger.warn(`PDF is encrypted: ${loadError.message}`);
-
-          // PDF is encrypted - pdf-lib cannot process encrypted PDFs
-          // Future: implement password-based decryption with another library
-          if (password) {
-            this.logger.debug(
-              'Password provided but pdf-lib does not support password-protected PDFs. Consider using pdf-parse or qpdf for decryption.',
-            );
-          }
-
-          return { isProtected: true, canProcess: false };
-        }
-
-        // Some other error - try to process anyway
-        this.logger.warn(
-          `PDF load warning (will try to process): ${loadError.message}`,
+    if (isProtected) {
+      this.logger.warn(`PDF is encrypted: ${loadError?.message}`);
+      if (password) {
+        this.logger.debug(
+          'Password provided but pdf-lib does not support password-protected PDFs. Consider using pdf-parse or qpdf for decryption.',
         );
-        return { isProtected: false, canProcess: true };
       }
-    } catch (error) {
-      // File read error or other critical error
-      this.logger.error(`Error checking PDF protection: ${error.message}`);
-      // Default to trying to process
-      return { isProtected: false, canProcess: true };
+      return { isProtected: true, canProcess: false };
     }
+
+    if (loadError) {
+      // Some other error - try to process anyway
+      this.logger.warn(
+        `PDF load warning (will try to process): ${loadError.message}`,
+      );
+    } else {
+      this.logger.debug('PDF is not protected');
+    }
+    return { isProtected: false, canProcess: true };
   }
 
   async processPdf(pdfPath: string, password?: string): Promise<OcrResult> {
@@ -132,8 +139,11 @@ export class TesseractOcrService implements IOcrService {
     this.logger.log(`Processing PDF: ${pdfPath}`);
 
     try {
+      // Read once: both the protection check and the text extraction need it
+      const dataBuffer = await fs.readFile(pdfPath);
+
       // Check if PDF is protected before processing
-      const protectionCheck = await this.checkPdfProtection(pdfPath, password);
+      const protectionCheck = await this.pdfProtection(dataBuffer, password);
 
       if (protectionCheck.isProtected && !protectionCheck.canProcess) {
         this.logger.warn(
@@ -152,7 +162,6 @@ export class TesseractOcrService implements IOcrService {
       }
 
       // First, try to extract text directly from PDF
-      const dataBuffer = fs.readFileSync(pdfPath);
       const pdfData = new PDFParse({
         data: dataBuffer,
       });
@@ -287,7 +296,7 @@ export class TesseractOcrService implements IOcrService {
     this.logger.log(`Processing text file: ${textPath}`);
 
     try {
-      const text = fs.readFileSync(textPath, 'utf-8');
+      const text = await fs.readFile(textPath, 'utf-8');
       const processingTimeMs = Date.now() - startTime;
 
       this.logger.debug(

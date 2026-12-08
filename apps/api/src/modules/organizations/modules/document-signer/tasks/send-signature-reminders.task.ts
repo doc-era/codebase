@@ -90,6 +90,25 @@ export class SendSignatureRemindersTask {
 
       this.logger.debug(`Found ${pendingSigners.length} pending signers`);
 
+      // Signers already reminded today, in one query
+      const remindedToday = pendingSigners.length
+        ? await this.signatureReminderSentModel.findAll({
+            where: {
+              signatureRequestSignerId: {
+                [Op.in]: pendingSigners.map((s) => s.id),
+              },
+              sentAt: {
+                [Op.gte]: today,
+                [Op.lte]: endOfToday,
+              },
+            },
+            attributes: ['signatureRequestSignerId'],
+          })
+        : [];
+      const alreadyReminded = new Set(
+        remindedToday.map((r) => r.signatureRequestSignerId),
+      );
+
       let totalSent = 0;
       let totalSkipped = 0;
       let totalFailed = 0;
@@ -106,18 +125,7 @@ export class SendSignatureRemindersTask {
             continue;
           }
 
-          // Check if reminder was already sent today
-          const alreadySent = await this.signatureReminderSentModel.findOne({
-            where: {
-              signatureRequestSignerId: signer.id,
-              sentAt: {
-                [Op.gte]: today,
-                [Op.lte]: endOfToday,
-              },
-            },
-          });
-
-          if (alreadySent) {
+          if (alreadyReminded.has(signer.id)) {
             totalSkipped++;
             this.logger.debug(
               `Skipped reminder for signer ${signer.id} (already sent today)`,

@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import { S3Client } from '@aws-sdk/client-s3';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { MulterModule } from '@nestjs/platform-express';
-import { ScheduleModule } from '@nestjs/schedule';
 import * as multer from 'multer';
 import { UploadFileUseCase } from './useCases/uploadFile.useCase';
 import { SaveFileRecordUseCase } from './useCases/saveFileRecord.useCase';
@@ -79,7 +78,6 @@ function createS3Client(
     MulterModule.register({
       storage: multer.memoryStorage(),
     }),
-    ScheduleModule.forRoot(),
     forwardRef(() => StripeModule),
   ],
   controllers: [

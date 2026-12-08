@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Op, WhereOptions } from 'sequelize';
+import { Op, WhereOptions, literal } from 'sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import AuditLog from '../../../database/models/audit-log.model';
 import SecurityAlert from '../../../database/models/security-alert.model';
@@ -38,6 +38,24 @@ type Response = {
   }[];
 };
 
+/** Log counts for the period, computed by the database. */
+type LogCounts = {
+  total: number;
+  critical: number;
+  views: number;
+  downloads: number;
+  edits: number;
+  deletions: number;
+  privilegeChanges: number;
+  /** view/download/edit/delete */
+  accessOperations: number;
+  /** Distinct user ids among views and downloads (no user counts as one) */
+  accessUsers: number;
+};
+
+const ACCESS_ACTIONS = ['view', 'download', 'edit', 'delete'];
+const AUTHENTICATION_ACTIONS = ['view', 'download'];
+
 @Injectable()
 export class GenerateComplianceReportUseCase
   implements IUseCase<Params, Response>
@@ -52,7 +70,7 @@ export class GenerateComplianceReportUseCase
   public async execute(params: Params): Promise<Response> {
     const { organizationId, standard, dateFrom, dateTo, targetUserId } = params;
 
-    // Get audit logs for the period
+    // Audit logs for the period
     const where: WhereOptions<AuditLog> = {
       organizationId,
       createdAt: {
@@ -64,38 +82,22 @@ export class GenerateComplianceReportUseCase
       where.userId = targetUserId;
     }
 
-    const logs = await this.auditLogModel.findAll({
-      where,
-      include: [
-        {
-          model: OrganizationMember,
-          as: 'member',
-          required: false,
-          include: [
-            {
-              model: User,
-              as: 'user',
-              attributes: ['id', 'firstName', 'lastName', 'email'],
-            },
-          ],
+    const [counts, alerts] = await Promise.all([
+      this.countLogs(where),
+      // Get security alerts for the period
+      this.securityAlertModel.findAll({
+        where: {
+          organizationId,
+          createdAt: {
+            [Op.between]: [dateFrom, dateTo],
+          },
         },
-      ],
-      order: [['createdAt', 'DESC']],
-    });
-
-    // Get security alerts for the period
-    const alerts = await this.securityAlertModel.findAll({
-      where: {
-        organizationId,
-        createdAt: {
-          [Op.between]: [dateFrom, dateTo],
-        },
-      },
-    });
+      }),
+    ]);
 
     const summary = {
-      totalActions: logs.length,
-      criticalActions: logs.filter((log) => log.severity === 'critical').length,
+      totalActions: counts.total,
+      criticalActions: counts.critical,
       securityAlerts: alerts.length,
       unresolvedAlerts: alerts.filter((alert) => !alert.resolvedAt).length,
     };
@@ -104,13 +106,24 @@ export class GenerateComplianceReportUseCase
 
     switch (standard) {
       case 'lgpd':
-        sections = this.generateLGPDReport(logs, alerts, targetUserId);
+        sections = this.generateLGPDReport(
+          counts,
+          await this.logsWithMember(where, ACCESS_ACTIONS),
+          alerts,
+          targetUserId,
+        );
         break;
       case 'iso27001':
-        sections = this.generateISO27001Report(logs, alerts, summary);
+        sections = this.generateISO27001Report(
+          counts,
+          await this.accessByHour(where),
+          await this.logsWithMember(where, ['update_permissions']),
+          alerts,
+          summary,
+        );
         break;
       case 'soc2':
-        sections = this.generateSOC2Report(logs, alerts, summary);
+        sections = this.generateSOC2Report(counts, alerts, summary);
         break;
       default:
         throw new Error(`Unknown compliance standard: ${standard}`);
@@ -129,29 +142,121 @@ export class GenerateComplianceReportUseCase
     };
   }
 
+  /** Every count the reports need, in one aggregate query. */
+  private async countLogs(where: WhereOptions<AuditLog>): Promise<LogCounts> {
+    const actionIn = (actions: string[]) =>
+      actions.map((a) => this.auditLogModel.sequelize!.escape(a)).join(', ');
+    const countWhere = (condition: string) =>
+      literal(`count(*) FILTER (WHERE ${condition})`);
+    const access = `"AuditLog"."action" IN (${actionIn(AUTHENTICATION_ACTIONS)})`;
+
+    const [row] = (await this.auditLogModel.findAll({
+      where,
+      attributes: [
+        [literal('count(*)'), 'total'],
+        [countWhere(`"AuditLog"."severity" = 'critical'`), 'critical'],
+        [countWhere(`"AuditLog"."action" = 'view'`), 'views'],
+        [countWhere(`"AuditLog"."action" = 'download'`), 'downloads'],
+        [countWhere(`"AuditLog"."action" = 'edit'`), 'edits'],
+        [countWhere(`"AuditLog"."action" = 'delete'`), 'deletions'],
+        [
+          countWhere(`"AuditLog"."action" = 'update_permissions'`),
+          'privilegeChanges',
+        ],
+        [
+          countWhere(`"AuditLog"."action" IN (${actionIn(ACCESS_ACTIONS)})`),
+          'accessOperations',
+        ],
+        // count(DISTINCT) skips NULL; the old Set-based count included it
+        [
+          literal(
+            `count(DISTINCT "AuditLog"."user_id") FILTER (WHERE ${access}) + ` +
+              `CASE WHEN bool_or("AuditLog"."user_id" IS NULL) FILTER (WHERE ${access}) THEN 1 ELSE 0 END`,
+          ),
+          'accessUsers',
+        ],
+      ],
+      raw: true,
+    })) as unknown as Record<keyof LogCounts, string | number>[];
+
+    return Object.fromEntries(
+      Object.entries(row).map(([key, value]) => [key, Number(value)]),
+    ) as LogCounts;
+  }
+
+  /** Views and downloads per hour of the day, in the server's time zone. */
+  private async accessByHour(
+    where: WhereOptions<AuditLog>,
+  ): Promise<Record<number, number>> {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const hour = `EXTRACT(HOUR FROM "AuditLog"."created_at" AT TIME ZONE ${this.auditLogModel.sequelize!.escape(timeZone)})::int`;
+
+    const rows = (await this.auditLogModel.findAll({
+      where: { ...where, action: { [Op.in]: AUTHENTICATION_ACTIONS } } as any,
+      attributes: [
+        [literal(hour), 'hour'],
+        [literal('count(*)'), 'count'],
+      ],
+      group: [literal(hour) as any],
+      raw: true,
+    })) as unknown as { hour: number | string; count: number | string }[];
+
+    const byHour: Record<number, number> = {};
+    for (let i = 0; i < 24; i++) {
+      byHour[i] = 0;
+    }
+    for (const row of rows) {
+      byHour[Number(row.hour)] = Number(row.count);
+    }
+    return byHour;
+  }
+
+  /** Logs with these actions, newest first, with who performed them. */
+  private logsWithMember(
+    where: WhereOptions<AuditLog>,
+    actions: string[],
+  ): Promise<AuditLog[]> {
+    return this.auditLogModel.findAll({
+      where: { ...where, action: { [Op.in]: actions } } as any,
+      include: [
+        {
+          model: OrganizationMember,
+          as: 'member',
+          required: false,
+          attributes: ['id'],
+          include: [
+            {
+              model: User,
+              as: 'user',
+              attributes: ['id', 'firstName', 'lastName', 'email'],
+            },
+          ],
+        },
+      ],
+      order: [['createdAt', 'DESC']],
+    });
+  }
+
   /**
    * Generate LGPD compliance report
    * Focuses on data access, user rights, and consent tracking
    */
   private generateLGPDReport(
-    logs: AuditLog[],
+    counts: LogCounts,
+    accessLogs: AuditLog[],
     alerts: SecurityAlert[],
     targetUserId?: string,
   ): any[] {
-    const accessLogs = logs.filter((log) =>
-      ['view', 'download', 'edit', 'delete'].includes(log.action),
-    );
-
     return [
       {
         title: 'Registro de Operações com Dados Pessoais (Art. 37 LGPD)',
         content:
           'Este relatório documenta todas as operações realizadas com dados pessoais durante o período especificado.',
         data: {
-          totalOperations: logs.length,
-          accessOperations: accessLogs.length,
-          dataModifications: logs.filter((log) => log.action === 'edit').length,
-          dataDeletions: logs.filter((log) => log.action === 'delete').length,
+          totalOperations: counts.total,
+          accessOperations: counts.accessOperations,
+          dataModifications: counts.edits,
+          dataDeletions: counts.deletions,
         },
       },
       {
@@ -195,11 +300,9 @@ export class GenerateComplianceReportUseCase
         content:
           'Análise de solicitações de acesso, correção e exclusão de dados',
         data: {
-          accessRequests: logs.filter((log) => log.action === 'view').length,
-          modificationRequests: logs.filter((log) => log.action === 'edit')
-            .length,
-          deletionRequests: logs.filter((log) => log.action === 'delete')
-            .length,
+          accessRequests: counts.views,
+          modificationRequests: counts.edits,
+          deletionRequests: counts.deletions,
         },
       },
     ];
@@ -210,28 +313,21 @@ export class GenerateComplianceReportUseCase
    * Focuses on information security controls and access management
    */
   private generateISO27001Report(
-    logs: AuditLog[],
+    counts: LogCounts,
+    accessByHour: Record<number, number>,
+    privilegeChanges: AuditLog[],
     alerts: SecurityAlert[],
     summary: any,
   ): any[] {
-    const authenticationLogs = logs.filter((log) =>
-      ['view', 'download'].includes(log.action),
-    );
-
-    const privilegeChanges = logs.filter(
-      (log) => log.action === 'update_permissions',
-    );
-
     return [
       {
         title: 'A.9.4 - Controle de Acesso ao Sistema e Aplicações',
         content:
           'Registros de autenticação e controle de acesso durante o período',
         data: {
-          totalAccessAttempts: authenticationLogs.length,
-          uniqueUsers: new Set(authenticationLogs.map((log) => log.userId))
-            .size,
-          accessByHour: this.groupLogsByHour(authenticationLogs),
+          totalAccessAttempts: counts.views + counts.downloads,
+          uniqueUsers: counts.accessUsers,
+          accessByHour,
         },
       },
       {
@@ -239,7 +335,7 @@ export class GenerateComplianceReportUseCase
         content:
           'Evidências de registro de eventos e monitoramento de segurança',
         data: {
-          totalEventsLogged: logs.length,
+          totalEventsLogged: counts.total,
           criticalEvents: summary.criticalActions,
           monitoringCoverage: '100%', // All actions are logged
         },
@@ -258,7 +354,7 @@ export class GenerateComplianceReportUseCase
         title: 'A.9.2 - Gerenciamento de Acesso de Usuário',
         content: 'Mudanças em privilégios e permissões de usuários',
         data: {
-          privilegeChanges: privilegeChanges.length,
+          privilegeChanges: counts.privilegeChanges,
           changes: privilegeChanges.map((log) => ({
             timestamp: log.createdAt,
             performedBy:
@@ -279,7 +375,7 @@ export class GenerateComplianceReportUseCase
    * Focuses on security, availability, and confidentiality controls
    */
   private generateSOC2Report(
-    logs: AuditLog[],
+    counts: LogCounts,
     alerts: SecurityAlert[],
     summary: any,
   ): any[] {
@@ -288,7 +384,7 @@ export class GenerateComplianceReportUseCase
         title: 'CC6.1 - Logical and Physical Access Controls',
         content: 'Evidence of access controls and authorization mechanisms',
         data: {
-          totalAccessEvents: logs.length,
+          totalAccessEvents: counts.total,
           unauthorizedAccessAttempts: alerts.filter(
             (a) => a.alertType === 'failed_attempts',
           ).length,
@@ -299,7 +395,7 @@ export class GenerateComplianceReportUseCase
         title: 'CC7.2 - System Monitoring',
         content: 'Continuous monitoring of system activities',
         data: {
-          monitoredActions: logs.length,
+          monitoredActions: counts.total,
           criticalActionsMonitored: summary.criticalActions,
           alertsGenerated: summary.securityAlerts,
           monitoringCoverage: '100%',
@@ -326,20 +422,6 @@ export class GenerateComplianceReportUseCase
         },
       },
     ];
-  }
-
-  private groupLogsByHour(logs: AuditLog[]): Record<number, number> {
-    const byHour: Record<number, number> = {};
-    for (let i = 0; i < 24; i++) {
-      byHour[i] = 0;
-    }
-
-    logs.forEach((log) => {
-      const hour = new Date(log.createdAt).getHours();
-      byHour[hour]++;
-    });
-
-    return byHour;
   }
 
   private calculateAverageResolutionTime(alerts: SecurityAlert[]): string {

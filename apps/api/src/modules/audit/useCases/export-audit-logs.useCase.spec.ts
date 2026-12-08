@@ -11,6 +11,8 @@ import { subDays, addDays } from 'date-fns';
 import * as crypto from 'node:crypto';
 import { AuditAction } from '../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../database/enums/audit-resource-type.enum';
+import { PassThrough } from 'node:stream';
+import { ExportAuditLogsController } from '../controllers/export-audit-logs.controller';
 
 describe('ExportAuditLogsUseCase', () => {
   let module: TestingModule;
@@ -18,6 +20,7 @@ describe('ExportAuditLogsUseCase', () => {
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
+      controllers: [ExportAuditLogsController],
       providers: [ExportAuditLogsUseCase],
     }).compile();
 
@@ -481,6 +484,175 @@ describe('ExportAuditLogsUseCase', () => {
       const parsedData = JSON.parse(result.data);
       expect(parsedData.logs).toHaveLength(1);
       expect(parsedData.logs[0].metadata).toBeDefined();
+    });
+  });
+
+  describe('Streaming', () => {
+    const originalBatchSize = ExportAuditLogsUseCase.BATCH_SIZE;
+
+    afterEach(() => {
+      (ExportAuditLogsUseCase as any).BATCH_SIZE = originalBatchSize;
+    });
+
+    const orgWithLogs = async (count: number, createdAt?: Date) => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: {
+          email: generateUniqueEmail('user'),
+          firstName: 'Bia',
+          lastName: 'Lima',
+        },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      for (let i = 0; i < count; i++) {
+        await createAuditLog({
+          data: {
+            organizationId: organization.id,
+            userId: user.id,
+            memberId: member.id,
+            action: AuditAction.EDIT,
+            resourceType: AuditResourceType.DOCUMENT,
+            metadata: {
+              reason: `say "hi", ${i}\nline`,
+              details: { list: [1, { a: [] }] },
+            },
+            createdAt,
+          },
+        });
+      }
+      return organization.id;
+    };
+
+    const readBody = async (body: AsyncIterable<string>) => {
+      let text = '';
+      for await (const piece of body) text += piece;
+      return text;
+    };
+
+    it('writes JSON exactly as JSON.stringify(document, null, 2) would', async () => {
+      (ExportAuditLogsUseCase as any).BATCH_SIZE = 2;
+      const organizationId = await orgWithLogs(5);
+
+      const result = await exportAuditLogsUseCase.execute({
+        organizationId,
+        format: 'json',
+        severity: 'info',
+      });
+
+      const parsed = JSON.parse(result.data);
+      expect(result.data).toBe(JSON.stringify(parsed, null, 2));
+      expect(parsed.recordCount).toBe(5);
+      expect(parsed.filters).toEqual({ severity: 'info' });
+      expect(result.recordCount).toBe(5);
+    });
+
+    it('writes an empty JSON log list like JSON.stringify does', async () => {
+      const organizationId = await orgWithLogs(0);
+
+      const result = await exportAuditLogsUseCase.execute({
+        organizationId,
+        format: 'json',
+      });
+
+      expect(result.data).toBe(
+        JSON.stringify(JSON.parse(result.data), null, 2),
+      );
+      expect(result.recordCount).toBe(0);
+    });
+
+    it('pages through logs sharing a timestamp without losing or repeating any', async () => {
+      (ExportAuditLogsUseCase as any).BATCH_SIZE = 3;
+      const organizationId = await orgWithLogs(7, new Date());
+
+      const result = await exportAuditLogsUseCase.execute({
+        organizationId,
+        format: 'csv',
+      });
+
+      const ids = result.data
+        .split('\n')
+        .slice(1)
+        .map((line) => line.split(',')[0]);
+      expect(ids).toHaveLength(7);
+      expect(new Set(ids).size).toBe(7);
+      expect(result.recordCount).toBe(7);
+    });
+
+    it('streams the same response body that execute returns', async () => {
+      (ExportAuditLogsUseCase as any).BATCH_SIZE = 2;
+      const organizationId = await orgWithLogs(5);
+
+      const expected = await exportAuditLogsUseCase.execute({
+        organizationId,
+        format: 'csv',
+      });
+      const auditExport = await exportAuditLogsUseCase.open({
+        organizationId,
+        format: 'csv',
+      });
+      const body = JSON.parse(await readBody(auditExport.body()));
+
+      expect(Object.keys(body)).toEqual([
+        'data',
+        'hash',
+        'format',
+        'generatedAt',
+        'recordCount',
+      ]);
+      expect(body).toMatchObject({
+        data: expected.data,
+        hash: expected.hash,
+        format: 'csv',
+        recordCount: 5,
+      });
+      expect(new Date(body.generatedAt).toISOString()).toBe(body.generatedAt);
+    });
+
+    it('controller streams the export as JSON', async () => {
+      const organizationId = await orgWithLogs(3);
+      const controller = module.get(ExportAuditLogsController);
+      const res = Object.assign(new PassThrough(), {
+        status: jest.fn(),
+        setHeader: jest.fn(),
+      });
+      const received = readBody(res.setEncoding('utf8'));
+
+      await controller.handle(organizationId, { format: 'json' }, res as any);
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Content-Type',
+        'application/json; charset=utf-8',
+      );
+      const body = JSON.parse(await received);
+      expect(body.hash).toBe(
+        crypto.createHash('sha256').update(body.data).digest('hex'),
+      );
+      expect(JSON.parse(body.data).logs).toHaveLength(3);
+      expect(body.recordCount).toBe(3);
+    });
+
+    it('releases the snapshot when the client goes away mid-export', async () => {
+      (ExportAuditLogsUseCase as any).BATCH_SIZE = 1;
+      const organizationId = await orgWithLogs(3);
+
+      const auditExport = await exportAuditLogsUseCase.open({
+        organizationId,
+        format: 'csv',
+      });
+      const body = auditExport.body();
+      await body.next();
+      await body.return(undefined);
+      await auditExport.close();
+
+      // The connection is back in the pool: further queries still work
+      await expect(
+        exportAuditLogsUseCase.execute({ organizationId, format: 'csv' }),
+      ).resolves.toMatchObject({ recordCount: 3 });
     });
   });
 });
