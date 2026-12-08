@@ -11,14 +11,14 @@ import { useDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-
 import { DocumentTypesBadges } from "../document-types/DocumentTypesBadges";
 import { AssignDocumentTypesDialog } from "../document-types/AssignDocumentTypesDialog";
 import { DocumentSectionProps } from "./types";
-import { useOrganizationProduct } from "../../../hooks/use-product";
+import { useOrganizationProducts } from "../../../hooks/use-product";
 import { CollapsibleCard } from "../../ui/CollapsibleCard";
 
 export function DocumentTypesSection({
   selectedNode,
   orgId,
 }: DocumentSectionProps) {
-  const hasProduct = useOrganizationProduct(orgId);
+  const { hasProduct } = useOrganizationProducts(orgId);
 
   const [assignTypesOpen, setAssignTypesOpen] = useState(false);
 

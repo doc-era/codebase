@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, use } from "react";
+import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import {
   flexRender,
@@ -8,16 +8,16 @@ import {
   useReactTable,
   SortingState,
 } from "@tanstack/react-table";
-import { Plus, Search, UserRound, Lock } from "lucide-react";
+import { Plus, Search, UserRound } from "lucide-react";
 import { Button, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
-import { Notice, PageHeader, Pagination, tdClass, thClass } from "@/components/customers/ui";
+import { CustomerProductFallback, PageHeader, Pagination, tdClass, thClass } from "@/components/customers/ui";
 import { useDebounce } from "@/hooks/use-debounce";
 import { createCustomerColumns } from "@/components/customers/customer-columns";
 import { CustomerFilters } from "@/components/customers/customer-filters";
 import { useCustomersListQuery } from "@/hooks/api/customers/use-customers-list.query";
 import { useDeleteCustomerMutation } from "@/hooks/api/customers/use-delete-customer.mutation";
 import { useOrganization } from "@/contexts/OrganizationContext";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { useOrganizationProducts } from "@/hooks/use-product";
 import { DeleteCustomerDialog } from "@/components/customers/DeleteCustomerDialog";
 import { CreateCustomerDialog } from "@/components/customers/CreateCustomerDialog";
 import { Customer } from "@/hooks/api/customers/use-customers-list.query";
@@ -30,12 +30,12 @@ export default function CustomersPage({ params }: Props) {
   const { orgId } = use(params);
   const router = useRouter();
   const { hasPermission } = useOrganization();
-  const hasProduct = useOrganizationProduct(orgId);
-
-  const hasCustomerProduct = useMemo(
-    () => hasProduct("customer-management"),
-    [hasProduct]
-  );
+  const {
+    productStatus,
+    refetch: retryProducts,
+    isRefetching: isRetryingProducts,
+  } = useOrganizationProducts(orgId);
+  const customerProduct = productStatus("customer-management");
 
   // Pagination & Filtering State
   const [page, setPage] = useState(1);
@@ -136,11 +136,9 @@ export default function CustomersPage({ params }: Props) {
     }
   };
 
-  if (!hasCustomerProduct) {
+  if (customerProduct !== "active") {
     return (
-      <Notice icon={<Lock strokeWidth={1.75} />} title="Gestão de clientes não está ativa">
-        O produto Gestão de Clientes não está ativo para esta organização.
-      </Notice>
+      <CustomerProductFallback status={customerProduct} onRetry={() => retryProducts()} retrying={isRetryingProducts} />
     );
   }
 

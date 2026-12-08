@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { useOrganizationProducts } from "@/hooks/use-product";
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { useDownloadFileMutation } from "@/hooks/api/storage/use-download-file.mutation";
 import type { TreeNode } from "@/types/document";
@@ -70,7 +70,7 @@ export function DocumentPanel({
   // A new document starts on its details.
   useEffect(() => setTab("details"), [node.id]);
 
-  const hasProduct = useOrganizationProduct(orgId);
+  const { hasProduct } = useOrganizationProducts(orgId);
   const hasWorkflows = useMemo(() => hasProduct("document-workflows"), [hasProduct]);
   const hasSigner = useMemo(() => hasProduct("document-signer"), [hasProduct]);
 

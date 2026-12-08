@@ -8,7 +8,7 @@ import { Building2, CreditCard, KeyRound, Layers, PenLine, ShieldCheck, Users } 
 import { cn } from "@/lib/utils";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useOrganization } from "@/contexts/OrganizationContext";
-import { OrganizationProductSlugs, useOrganizationProduct } from "../../../../hooks/use-product";
+import { OrganizationProductSlugs, useOrganizationProducts } from "../../../../hooks/use-product";
 
 type Section = {
   id: string;
@@ -61,7 +61,12 @@ type Props = {
 export default function SettingsLayout({ children, params }: Props) {
   const { orgId } = use(params);
   const pathname = usePathname();
-  const hasProduct = useOrganizationProduct(orgId);
+  const { productStatus } = useOrganizationProducts(orgId);
+  // If the plan failed to load, keep the section reachable: its page shows the error and a retry.
+  const hasProduct = (slug: OrganizationProductSlugs) => {
+    const status = productStatus(slug);
+    return status === "active" || status === "error";
+  };
   const { currentOrganization, hasPermission } = useOrganization();
   const role = currentOrganization?.permissionSets?.[0]?.name;
 

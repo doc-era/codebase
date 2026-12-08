@@ -47,7 +47,7 @@ import { ViewSignaturesDialog } from "./ViewSignaturesDialog";
 import { VersionApprovalSheet } from "./VersionApprovalSheet";
 import { formatBytes } from "@/lib/baseUtils";
 import { DocumentSectionProps, PreviewVersion } from "./types";
-import { useOrganizationProduct } from "@/hooks/use-product";
+import { useOrganizationProducts } from "@/hooks/use-product";
 
 interface VersionHistorySectionProps extends DocumentSectionProps {
   currentUserId: string;
@@ -79,7 +79,7 @@ export function VersionHistorySection({
     new Set()
   );
 
-  const hasProduct = useOrganizationProduct(orgId);
+  const { hasProduct } = useOrganizationProducts(orgId);
   const hasWorkflowsProduct = useMemo(
     () => hasProduct("document-workflows"),
     [hasProduct]
