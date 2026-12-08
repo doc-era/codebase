@@ -20,6 +20,7 @@ import { CommentsSidebar } from "../comments/CommentsSidebar";
 import { PdfViewer } from "./PdfViewer";
 import { useListCommentsQuery } from "@/hooks/api/documents/comments";
 import { PdfAnnotation } from "@/types/comment";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 interface DocumentPreviewDialogProps {
   open: boolean;
@@ -47,7 +48,7 @@ export function DocumentPreviewDialog({
   documentId,
   documentName,
 }: DocumentPreviewDialogProps) {
-  const [currentUserId, setCurrentUserId] = useState<string>("");
+  const currentUserId = useCurrentUser()?.id ?? "";
   const [currentMemberId, setCurrentMemberId] = useState<string>("");
   const [focusedCommentId, setFocusedCommentId] = useState<string | null>(null);
   const [pendingAnnotation, setPendingAnnotation] = useState<Omit<
@@ -88,19 +89,6 @@ export function DocumentPreviewDialog({
     limit: 100,
     enabled: hasCommentsFeature && open,
   });
-
-  // Get current user ID from localStorage
-  useEffect(() => {
-    const userStr = localStorage.getItem("user");
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        setCurrentUserId(user.id);
-      } catch (error) {
-        console.error("Error parsing user from localStorage", error);
-      }
-    }
-  }, []);
 
   // Find current member ID from members list
   useEffect(() => {

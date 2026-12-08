@@ -15,6 +15,7 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { createOrganization } from '../../../../tests/factories/organization.factory';
@@ -52,6 +53,13 @@ describe('AcceptInvitationUseCase', () => {
     await module.close();
   });
 
+  // Invitations can only be accepted by the invited email, so each test's
+  // invitee user and invitation share this address.
+  let inviteeEmail: string;
+  beforeEach(() => {
+    inviteeEmail = generateUniqueEmail('invitee');
+  });
+
   describe('Success Cases', () => {
     it('should accept pending invitation and create member', async () => {
       const organization = await createOrganization({
@@ -83,7 +91,7 @@ describe('AcceptInvitationUseCase', () => {
 
       const invitation = await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.PENDING,
           invitedBy: inviter.id,
@@ -92,7 +100,7 @@ describe('AcceptInvitationUseCase', () => {
       });
 
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       const params = {
@@ -191,7 +199,7 @@ describe('AcceptInvitationUseCase', () => {
 
       const invitation = await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.PENDING,
           invitedBy: inviter.id,
@@ -200,7 +208,7 @@ describe('AcceptInvitationUseCase', () => {
       });
 
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       const params = {
@@ -238,7 +246,7 @@ describe('AcceptInvitationUseCase', () => {
 
       const invitation = await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.PENDING,
           invitedBy: inviter.id,
@@ -247,7 +255,7 @@ describe('AcceptInvitationUseCase', () => {
       });
 
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       const params = {
@@ -276,7 +284,7 @@ describe('AcceptInvitationUseCase', () => {
 
       const invitation = await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.PENDING,
           invitedBy: inviter.id,
@@ -285,7 +293,7 @@ describe('AcceptInvitationUseCase', () => {
       });
 
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       const beforeAccept = new Date();
@@ -317,7 +325,7 @@ describe('AcceptInvitationUseCase', () => {
       });
 
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       // User is already member of organization1
@@ -335,7 +343,7 @@ describe('AcceptInvitationUseCase', () => {
 
       const invitation = await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.PENDING,
           invitedBy: inviter.id,
@@ -363,7 +371,7 @@ describe('AcceptInvitationUseCase', () => {
   describe('Failure Cases', () => {
     it('should throw error when invitation token not found', async () => {
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       const params = {
@@ -392,7 +400,7 @@ describe('AcceptInvitationUseCase', () => {
 
       const invitation = await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.ACCEPTED,
           invitedBy: inviter.id,
@@ -401,7 +409,7 @@ describe('AcceptInvitationUseCase', () => {
       });
 
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       const params = {
@@ -430,7 +438,7 @@ describe('AcceptInvitationUseCase', () => {
 
       const invitation = await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.CANCELLED,
           invitedBy: inviter.id,
@@ -439,7 +447,7 @@ describe('AcceptInvitationUseCase', () => {
       });
 
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       const params = {
@@ -462,7 +470,7 @@ describe('AcceptInvitationUseCase', () => {
       });
 
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       // Make user a member first
@@ -480,7 +488,7 @@ describe('AcceptInvitationUseCase', () => {
 
       const invitation = await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.PENDING,
           invitedBy: inviter.id,
@@ -498,7 +506,7 @@ describe('AcceptInvitationUseCase', () => {
       );
     });
 
-    it('should throw error when invitation belongs to different user', async () => {
+    it('should reject a user whose email is not the invited email', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
       });
@@ -514,7 +522,7 @@ describe('AcceptInvitationUseCase', () => {
 
       const invitation = await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.PENDING,
           invitedBy: inviter.id,
@@ -531,9 +539,82 @@ describe('AcceptInvitationUseCase', () => {
         userId: differentUser.id,
       };
 
-      // This should still work - invitations are not user-specific
-      const result = await acceptInvitationUseCase.execute(params);
+      await expect(acceptInvitationUseCase.execute(params)).rejects.toThrow(
+        ForbiddenException,
+      );
+
+      const member = await memberModel.findOne({
+        where: { organizationId: organization.id, userId: differentUser.id },
+      });
+      expect(member).toBeNull();
+      const unchanged = await invitationModel.findByPk(invitation.id);
+      expect(unchanged?.status).toBe(InvitationStatus.PENDING);
+    });
+
+    it('should match the invited email case-insensitively', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const inviter = await createUser({
+        data: { email: generateUniqueEmail('inviter') },
+      });
+      const permissionSet = await createOrganizationPermissionSet({
+        organization,
+        data: { name: 'Member' },
+      });
+      const invitation = await createOrganizationInvitation({
+        data: {
+          email: inviteeEmail.toLowerCase(),
+          permissionSetId: permissionSet.id,
+          status: InvitationStatus.PENDING,
+          invitedBy: inviter.id,
+        },
+        organization,
+      });
+      const user = await createUser({
+        data: { email: inviteeEmail.toUpperCase() },
+      });
+
+      const result = await acceptInvitationUseCase.execute({
+        token: invitation.token,
+        userId: user.id,
+      });
       expect(result.organization.id).toBe(organization.id);
+    });
+
+    it('should throw error when invitation is expired', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const inviter = await createUser({
+        data: { email: generateUniqueEmail('inviter') },
+      });
+      const permissionSet = await createOrganizationPermissionSet({
+        organization,
+        data: { name: 'Member' },
+      });
+      const invitation = await createOrganizationInvitation({
+        data: {
+          email: inviteeEmail,
+          permissionSetId: permissionSet.id,
+          status: InvitationStatus.PENDING,
+          invitedBy: inviter.id,
+          expiresAt: new Date(Date.now() - 1000),
+        },
+        organization,
+      });
+      const user = await createUser({ data: { email: inviteeEmail } });
+
+      await expect(
+        acceptInvitationUseCase.execute({
+          token: invitation.token,
+          userId: user.id,
+        }),
+      ).rejects.toThrow(
+        new BadRequestException(
+          'Este convite expirou. Peça um novo convite a quem te convidou.',
+        ),
+      );
     });
   });
 
@@ -556,7 +637,7 @@ describe('AcceptInvitationUseCase', () => {
       const specialToken = `token-${randomUUID()}-with-special-chars_123`;
       await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.PENDING,
           invitedBy: inviter.id,
@@ -566,7 +647,7 @@ describe('AcceptInvitationUseCase', () => {
       });
 
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       const params = {
@@ -596,7 +677,7 @@ describe('AcceptInvitationUseCase', () => {
       const originalToken = randomUUID();
       await createOrganizationInvitation({
         data: {
-          email: generateUniqueEmail('invitee'),
+          email: inviteeEmail,
           permissionSetId: permissionSet.id,
           status: InvitationStatus.PENDING,
           invitedBy: inviter.id,
@@ -606,7 +687,7 @@ describe('AcceptInvitationUseCase', () => {
       });
 
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       // Try with different case
@@ -622,7 +703,7 @@ describe('AcceptInvitationUseCase', () => {
 
     it('should handle empty token', async () => {
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       const params = {
@@ -637,7 +718,7 @@ describe('AcceptInvitationUseCase', () => {
 
     it('should handle whitespace in token', async () => {
       const user = await createUser({
-        data: { email: generateUniqueEmail('user') },
+        data: { email: inviteeEmail },
       });
 
       const params = {

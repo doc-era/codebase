@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   UseGuards,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,10 +18,13 @@ import {
 import { UpdateMemberBiometricVerificationUseCase } from '../useCases/update-member-biometric-verification.useCase';
 import { UpdateMemberBiometricVerificationDto } from '../dto/update-member-biometric-verification.dto';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
+import { OrganizationPermissionsGuard } from '../guards/organization-permissions.guard';
+import { CurrentMember } from '../decorators/current-member.decorator';
+import OrganizationMember from '../../../database/models/organization-member.model';
 
 @ApiTags('Organizations')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 @Controller('organizations/:orgId/members/:memberId/biometric-verification')
 export class UpdateMemberBiometricVerificationController {
   constructor(
@@ -56,6 +60,10 @@ export class UpdateMemberBiometricVerificationController {
       'Invalid verification ID or verification not completed/not matched',
   })
   @ApiResponse({
+    status: 403,
+    description: 'Member can only update their own verification',
+  })
+  @ApiResponse({
     status: 404,
     description: 'Member or verification not found',
   })
@@ -63,7 +71,14 @@ export class UpdateMemberBiometricVerificationController {
     @Param('orgId') organizationId: string,
     @Param('memberId') memberId: string,
     @Body() body: UpdateMemberBiometricVerificationDto,
+    @CurrentMember() currentMember: OrganizationMember,
   ) {
+    if (currentMember.id !== memberId) {
+      throw new ForbiddenException(
+        'Você só pode atualizar a sua própria verificação biométrica',
+      );
+    }
+
     return this.updateMemberBiometricVerificationUseCase.execute({
       organizationId,
       memberId,

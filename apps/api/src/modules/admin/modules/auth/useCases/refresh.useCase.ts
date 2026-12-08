@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import * as jwt from 'jsonwebtoken';
+import { signAdminAccessToken } from '../../../../../shared/auth/jwt-config';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 
 type Params = {
@@ -24,13 +24,7 @@ export class RefreshUseCase implements IUseCase<Params, Response> {
       iat: Math.floor(Date.now() / 1000),
     };
 
-    const accessToken = jwt.sign(
-      payload,
-      process.env.JWT_PRIVATE_KEY || 'secret',
-      {
-        expiresIn: '24h',
-      },
-    );
+    const accessToken = signAdminAccessToken(payload);
 
     return {
       accessToken,

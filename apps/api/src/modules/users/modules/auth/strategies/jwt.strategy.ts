@@ -2,6 +2,11 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
 import { User } from '../../../../../database/models/user.model';
+import {
+  getJwtSecret,
+  JWT_ALGORITHM,
+  USER_TOKEN_AUDIENCE,
+} from '../../../../../shared/auth/jwt-config';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -9,7 +14,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: process.env.JWT_PRIVATE_KEY || 'secret',
+      secretOrKey: getJwtSecret(),
+      algorithms: [JWT_ALGORITHM],
+      // Admin tokens carry aud=admin and are rejected here
+      audience: USER_TOKEN_AUDIENCE,
     });
   }
 

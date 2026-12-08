@@ -2,12 +2,23 @@
 # GENERAL CONFIGURATION
 # ============================================================================
 
+# Same as hml: only used when Terraform registers a new task definition
+# revision (images are released out of band). Keep it on the tag prd runs.
 image_tag = "v1.13.2"
 
 aws_region   = "us-east-1"
 project_name = "docera"
 environment  = "prd"
 
+# ============================================================================
+# GITHUB OIDC
+# ============================================================================
+
+github_organization = "doc-era"
+github_repository   = "codebase"
+
+# The OIDC provider is account-wide and already created by hml
+create_oidc_provider = false
 
 # ============================================================================
 # NETWORKING
@@ -56,18 +67,18 @@ database_username = "docera"
 rds_instance_class               = "db.t4g.micro"
 rds_allocated_storage            = 20
 rds_max_allocated_storage        = 100
-rds_backup_retention_period      = 1
+rds_backup_retention_period      = 7
 rds_performance_insights_enabled = false
+# Only ECS tasks inside the VPC connect to the database
+rds_publicly_accessible = false
 
 # ============================================================================
 # APPLICATION SECRETS
 # ============================================================================
 
-# IMPORTANT: Store these securely - consider using environment variables or AWS Systems Manager Parameter Store
-jwt_private_key       = "REPLACE_WITH_YOUR_JWT_PRIVATE_KEY"
-encryption_key        = "REPLACE_WITH_YOUR_ENCRYPTION_KEY"
-stripe_secret_key     = "REPLACE_WITH_YOUR_STRIPE_SECRET_KEY"
-stripe_webhook_secret = "REPLACE_WITH_YOUR_STRIPE_WEBHOOK_SECRET"
+# Not set here: the API reads its secrets (JWT_PRIVATE_KEY, ENCRYPTION_KEY,
+# STRIPE_*, ...) from the Secrets Manager secret docera-prd-api-secrets.
+# See "Secrets" in terraform/README.md.
 
 # ============================================================================
 # ECS GENERAL
@@ -83,7 +94,6 @@ enable_ecs_exec               = true # Set to false in production
 # IMPORTANT: Replace with your actual ECR image URLs after pushing images
 # Format: <account-id>.dkr.ecr.us-east-1.amazonaws.com/<repo-name>:<tag>
 api_image        = "590184035915.dkr.ecr.us-east-1.amazonaws.com/docera-api"
-web_image        = "590184035915.dkr.ecr.us-east-1.amazonaws.com/docera-web"
 migrations_image = "590184035915.dkr.ecr.us-east-1.amazonaws.com/docera-api-migrations"
 
 # ============================================================================
@@ -97,21 +107,11 @@ api_autoscaling_min = 1
 api_autoscaling_max = 1
 
 # ============================================================================
-# WEB CONFIGURATION
-# ============================================================================
-
-web_task_cpu        = "256"
-web_task_memory     = "512"
-web_desired_count   = 1
-web_autoscaling_min = 1
-web_autoscaling_max = 1
-
-# ============================================================================
 # TAGS
 # ============================================================================
 
 tags = {
-  Environment = "hml"
+  Environment = "prd"
   Project     = "Docera"
   Team        = "DevOps"
   CostCenter  = "Engineering"

@@ -100,6 +100,7 @@ describe('LoginUseCase', () => {
       expect(decoded.sub).toBe(user.id);
       expect(decoded.email).toBe(user.email);
       expect(decoded.iat).toBeDefined();
+      expect(decoded.aud).toBe('user');
     });
 
     it('should return user organizations with permission sets', async () => {

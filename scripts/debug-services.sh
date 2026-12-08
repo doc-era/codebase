@@ -4,7 +4,7 @@
 # Script para debugar e listar serviços ECS
 ################################################################################
 
-set -e
+set -euo pipefail
 
 # Cores
 BLUE='\033[0;34m'
@@ -144,7 +144,7 @@ NON_MIGRATION_SERVICES=0
 
 for service in $SERVICE_NAMES; do
     if [[ ! "$service" =~ migrations ]]; then
-        ((NON_MIGRATION_SERVICES++))
+        NON_MIGRATION_SERVICES=$((NON_MIGRATION_SERVICES + 1))
     fi
 done
 
@@ -157,7 +157,7 @@ echo ""
 echo "Verificação de serviços esperados:"
 for expected in "api" "web" "api-migrations"; do
     full_name="docera-${ENVIRONMENT}-${expected}"
-    if echo "$SERVICE_NAMES" | grep -q "$full_name"; then
+    if echo "$SERVICE_NAMES" | grep -F "$full_name" >/dev/null; then
         echo -e "   ${GREEN}✅ $expected${NC}"
     else
         echo -e "   ${YELLOW}❌ $expected${NC} (não encontrado)"

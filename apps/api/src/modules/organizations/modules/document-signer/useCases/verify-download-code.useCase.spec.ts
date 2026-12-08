@@ -23,6 +23,11 @@ import {
 } from '../../../../../database/models/signature-access-code.model';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import * as crypto from 'crypto';
+import {
+  createExternalSigner,
+  createSignatureRequestScenario,
+} from '../../../../../../tests/helpers/signature-request';
+import { MAX_ACCESS_CODE_ATTEMPTS } from '../services/access-code-attempts';
 
 describe('VerifyDownloadCodeUseCase', () => {
   let app: TestingModule;
@@ -299,6 +304,45 @@ describe('VerifyDownloadCodeUseCase', () => {
           code: '123456',
         }),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+  describe('Attempt limit', () => {
+    it('should invalidate the download code after the maximum number of wrong guesses', async () => {
+      const request = await createSignatureRequestScenario({
+        request: { status: SignatureRequestStatus.COMPLETED },
+      });
+      const signer = await createExternalSigner(request, {
+        status: SignerStatus.SIGNED,
+        signedAt: new Date(),
+      });
+      const accessCode = await accessCodeModel.create({
+        signerId: signer.id,
+        accessCode: '123456',
+        codeType: AccessCodeType.DOWNLOAD,
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        usedAt: null,
+      });
+
+      for (let i = 0; i < MAX_ACCESS_CODE_ATTEMPTS; i++) {
+        await expect(
+          verifyDownloadCodeUseCase.execute({
+            token: signer.accessToken!,
+            code: '000000',
+          }),
+        ).rejects.toThrow(BadRequestException);
+      }
+
+      // The counter survived the transaction rollbacks and burned the code
+      await accessCode.reload();
+      expect(accessCode.failedAttempts).toBe(MAX_ACCESS_CODE_ATTEMPTS);
+      expect(accessCode.usedAt).not.toBeNull();
+
+      await expect(
+        verifyDownloadCodeUseCase.execute({
+          token: signer.accessToken!,
+          code: '123456',
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

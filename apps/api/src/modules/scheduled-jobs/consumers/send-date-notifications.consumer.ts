@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../events/docera-subscribe.decorator';
 import { CRON_EXCHANGE } from '../../events/exchanges';
 import { SendDateNotificationsTask } from '../../organizations/modules/documents/tasks/send-date-notifications.task';
 
@@ -11,7 +11,7 @@ export class SendDateNotificationsConsumer {
     private readonly sendDateNotificationsTask: SendDateNotificationsTask,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: CRON_EXCHANGE,
     routingKey: 'cron.date-notifications.trigger',
     queue: 'cron.date-notifications',

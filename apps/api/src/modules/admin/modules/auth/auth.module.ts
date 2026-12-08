@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
+import {
+  ACCESS_TOKEN_TTL,
+  getJwtSecret,
+} from '../../../../shared/auth/jwt-config';
 import { SequelizeModule } from '@nestjs/sequelize';
 import Admin from '../../../../database/models/admin.model';
 
@@ -24,9 +28,11 @@ import { AdminJwtStrategy } from './strategies/admin-jwt.strategy';
 @Module({
   imports: [
     PassportModule,
-    JwtModule.register({
-      secret: process.env.JWT_PRIVATE_KEY || 'secret',
-      signOptions: { expiresIn: '24h' },
+    JwtModule.registerAsync({
+      useFactory: () => ({
+        secret: getJwtSecret(),
+        signOptions: { expiresIn: ACCESS_TOKEN_TTL },
+      }),
     }),
     SequelizeModule.forFeature([Admin]),
   ],

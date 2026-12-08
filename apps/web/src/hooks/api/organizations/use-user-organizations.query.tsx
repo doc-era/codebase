@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export type UserOrganization = {
   id: string;
@@ -18,9 +19,13 @@ export type UserOrganization = {
 
 export function useUserOrganizationsQuery() {
   const axios = useAxios();
+  const userId = useCurrentUser()?.id;
 
   return useQuery({
-    queryKey: ["user", "organizations"],
+    // Scoped by user so one account never sees another's cached orgs. The
+    // ["user", "organizations"] prefix still matches for invalidation.
+    queryKey: ["user", "organizations", userId],
+    enabled: !!userId,
     queryFn: async () => {
       const { data } = await axios.get<UserOrganization[]>(
         "/users/me/organizations"

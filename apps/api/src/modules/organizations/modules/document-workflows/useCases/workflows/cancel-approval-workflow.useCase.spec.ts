@@ -17,6 +17,7 @@ import { createApprovalWorkflow } from '../../../../../../../tests/factories/app
 import { ApprovalWorkflowStatus } from '../../../../../../database/models/approval-workflow.model';
 import { ApprovalWorkflowCompletedPublisher } from '../../events/approvalWorkflowCompleted.publisher';
 import { randomUUID } from 'node:crypto';
+import { Sequelize } from 'sequelize-typescript';
 
 describe('CancelApprovalWorkflowUseCase', () => {
   let module: TestingModule;
@@ -527,5 +528,121 @@ describe('CancelApprovalWorkflowUseCase', () => {
         ),
       );
     });
+
+    it('should throw NotFoundException when the workflow belongs to another organization', async () => {
+      const { workflow } = await createInProgressWorkflow();
+
+      const attackerOrg = await createOrganization();
+      const attacker = await createUser();
+      const attackerMember = await createOrganizationMember({
+        data: { organizationId: attackerOrg.id, userId: attacker.id },
+      });
+
+      await expect(
+        useCase.execute({
+          workflowId: workflow.id,
+          organizationId: attackerOrg.id,
+          memberId: attackerMember.id,
+          hasWorkflowsManagePermission: true,
+        }),
+      ).rejects.toThrow(
+        new NotFoundException('Workflow de aprovação não encontrado'),
+      );
+
+      await workflow.reload();
+      expect(workflow.status).toBe(ApprovalWorkflowStatus.IN_PROGRESS);
+      expect(workflowCompletedPublisher.execute).not.toHaveBeenCalled();
+    });
   });
+
+  describe('Event publishing', () => {
+    it('should not publish the completed event if the transaction rolls back', async () => {
+      const { workflow, organization, member } =
+        await createInProgressWorkflow();
+      const sequelize = module.get(Sequelize);
+
+      await expect(
+        sequelize.transaction(async (transaction) => {
+          await useCase.execute(
+            {
+              workflowId: workflow.id,
+              organizationId: organization.id,
+              memberId: member.id,
+            },
+            transaction,
+          );
+          throw new Error('rollback');
+        }),
+      ).rejects.toThrow('rollback');
+
+      expect(workflowCompletedPublisher.execute).not.toHaveBeenCalled();
+      await workflow.reload();
+      expect(workflow.status).toBe(ApprovalWorkflowStatus.IN_PROGRESS);
+    });
+
+    it('should publish the completed event after the transaction commits', async () => {
+      const { workflow, organization, member } =
+        await createInProgressWorkflow();
+      const sequelize = module.get(Sequelize);
+
+      await sequelize.transaction(async (transaction) => {
+        await useCase.execute(
+          {
+            workflowId: workflow.id,
+            organizationId: organization.id,
+            memberId: member.id,
+          },
+          transaction,
+        );
+        expect(workflowCompletedPublisher.execute).not.toHaveBeenCalled();
+      });
+
+      expect(workflowCompletedPublisher.execute).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  const createInProgressWorkflow = async () => {
+    const organization = await createOrganization();
+    const user = await createUser();
+    const member = await createOrganizationMember({
+      data: { organizationId: organization.id, userId: user.id },
+    });
+    const policy = await createApprovalPolicy({
+      data: {
+        organizationId: organization.id,
+        name: 'Test Policy',
+        createdByMemberId: member.id,
+      },
+    });
+    const document = await createDocument({
+      data: {
+        organizationId: organization.id,
+        name: 'Test Document',
+        createdByUserId: user.id,
+      },
+    });
+    const storageFile = await createStorageFile({
+      data: { organizationId: organization.id, uploadedBy: user.id },
+    });
+    const documentVersion = await createDocumentVersion({
+      data: {
+        documentId: document.id,
+        storageFileId: storageFile.id,
+        uploadedByUserId: user.id,
+        versionNumber: 1,
+      },
+    });
+    const workflow = await createApprovalWorkflow({
+      data: {
+        documentId: document.id,
+        documentVersionId: documentVersion.id,
+        approvalPolicyId: policy.id,
+        status: ApprovalWorkflowStatus.IN_PROGRESS,
+        currentStepOrder: 1,
+        initiatedByMemberId: member.id,
+      },
+    });
+
+    return { organization, member, workflow };
+  };
 });

@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import * as jwt from 'jsonwebtoken';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateValidToken } from '../../../../../../tests/helpers/token';
+import { signAdminAccessToken } from '../../../../../shared/auth/jwt-config';
 
 describe('ValidateTokenUseCase', () => {
   let module: TestingModule;
@@ -232,6 +233,35 @@ describe('ValidateTokenUseCase', () => {
       await expect(validateTokenUseCase.execute(params)).rejects.toThrow();
     });
 
+    it('should reject a token without the user audience', async () => {
+      const email = generateUniqueEmail('no-audience');
+
+      const user = await createUser({ data: { email, isActive: true } });
+
+      // Tokens issued before audiences were introduced must log in again
+      const legacyToken = jwt.sign(
+        { sub: user.id, email },
+        process.env.JWT_PRIVATE_KEY || 'secret',
+        { expiresIn: '24h' },
+      );
+
+      await expect(
+        validateTokenUseCase.execute({ token: legacyToken }),
+      ).rejects.toThrow('Token inválido');
+    });
+
+    it('should reject an admin token', async () => {
+      const email = generateUniqueEmail('admin-audience');
+
+      const user = await createUser({ data: { email, isActive: true } });
+
+      const adminToken = signAdminAccessToken({ sub: user.id, email });
+
+      await expect(
+        validateTokenUseCase.execute({ token: adminToken }),
+      ).rejects.toThrow('Token inválido');
+    });
+
     it('should handle token with wrong signature', async () => {
       const email = generateUniqueEmail('wrong-signature');
 
@@ -293,7 +323,7 @@ describe('ValidateTokenUseCase', () => {
       const longToken = jwt.sign(
         longPayload,
         process.env.JWT_PRIVATE_KEY || 'secret',
-        { expiresIn: '24h' },
+        { expiresIn: '24h', audience: 'user' },
       );
 
       const params = { token: longToken };

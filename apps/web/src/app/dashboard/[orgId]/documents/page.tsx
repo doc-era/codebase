@@ -12,7 +12,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { ChevronRight, FileSignature, FileText, Folder, FolderPlus, MoreHorizontal, Pencil, Trash2, Upload } from "lucide-react";
-import { Button } from "@/components/de";
+import { Button, Panel, PanelError } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,7 +56,8 @@ export default function DocumentsPage({ params }: Props) {
   const inlineDetails = useMediaQuery("(min-width: 1280px)");
   const compactList = !useMediaQuery("(min-width: 768px)");
 
-  const { data: tree, isLoading } = useFolderTreeQuery({ organizationId: orgId });
+  const { data: tree, isLoading, isError, refetch, isRefetching } = useFolderTreeQuery({ organizationId: orgId });
+  const loadFailed = isError && !tree;
   const index = useMemo(() => buildTreeIndex(tree), [tree]);
 
   const hasProduct = useOrganizationProduct(orgId);
@@ -209,7 +210,7 @@ export default function DocumentsPage({ params }: Props) {
               </span>
             ))}
           </div>
-          {!isLoading && (
+          {!isLoading && !loadFailed && (
             <p className="m-0 text-de-ink-muted">
               {summary}
               {dueSoon > 0 && ` · ${plural(dueSoon, "prazo vencido ou nos próximos 30 dias", "prazos vencidos ou nos próximos 30 dias")}`}
@@ -281,6 +282,10 @@ export default function DocumentsPage({ params }: Props) {
           )}
           {isLoading ? (
             <div className="flex-1 animate-pulse rounded-de-lg border border-de-border bg-de-surface" aria-busy="true" aria-label="Carregando documentos" />
+          ) : loadFailed ? (
+            <Panel className="flex-1 self-start">
+              <PanelError title="Não foi possível carregar os documentos" onRetry={refetch} retrying={isRefetching} />
+            </Panel>
           ) : (
             <FolderContents
               key={currentFolderId ?? "root"}

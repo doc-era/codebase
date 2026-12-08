@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useCustomerFieldsQuery } from "@/hooks/api/customers/use-customer-fields.query";
-import { SkeletonLine } from "@/components/de";
+import { PanelError, SkeletonLine } from "@/components/de";
 import { CustomerFieldCard } from "./CustomerFieldCard";
 import { EmptyState } from "./EmptyState";
 
@@ -15,7 +15,7 @@ export function CustomerFieldsList({
   organizationId,
   search,
 }: CustomerFieldsListProps) {
-  const { data, isLoading } = useCustomerFieldsQuery(organizationId);
+  const { data, isLoading, isError, refetch, isRefetching } = useCustomerFieldsQuery(organizationId);
 
   const filteredFields = useMemo(() => {
     if (!data?.data) return [];
@@ -40,6 +40,10 @@ export function CustomerFieldsList({
         ))}
       </div>
     );
+  }
+
+  if (isError && !data) {
+    return <PanelError title="Não foi possível carregar os campos" onRetry={refetch} retrying={isRefetching} />;
   }
 
   if (filteredFields.length === 0) {

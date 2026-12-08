@@ -2,16 +2,13 @@
   "mcpServers": {
     "shadcn": {
       "command": "npx",
-      "args": [
-        "shadcn@latest",
-        "mcp"
-      ]
+      "args": ["shadcn@latest", "mcp"]
     },
     "github_doc_era": {
       "type": "http",
       "url": "https://api.githubcopilot.com/mcp/",
       "headers": {
-        "Authorization": "Bearer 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"
+        "Authorization": "Bearer ${env:GITHUB_PERSONAL_ACCESS_TOKEN}"
       }
     },
     "postgres": {

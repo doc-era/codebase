@@ -17,6 +17,7 @@ type Response = {
     id: string;
     email: string;
     status: InvitationStatus;
+    expiresAt: Date;
     invitedBy: {
       id: string;
       firstName: string;
@@ -85,6 +86,7 @@ export class ListInvitationsUseCase implements IUseCase<Params, Response> {
         id: inv.id,
         email: inv.email,
         status: inv.status,
+        expiresAt: inv.expiresAt,
         invitedBy: {
           id: inv.inviter.id,
           firstName: inv.inviter.firstName,

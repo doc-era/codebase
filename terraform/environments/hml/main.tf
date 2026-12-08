@@ -87,6 +87,7 @@ module "rds" {
   allocated_storage            = var.rds_allocated_storage
   max_allocated_storage        = var.rds_max_allocated_storage
   backup_retention_period      = var.rds_backup_retention_period
+  publicly_accessible          = var.rds_publicly_accessible
   performance_insights_enabled = var.rds_performance_insights_enabled
   log_retention_days           = var.cloudwatch_log_retention_days
   monitoring_role_arn          = null # Will be created if needed

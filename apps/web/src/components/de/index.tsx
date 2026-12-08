@@ -4,6 +4,7 @@
  * Meter and EmptyState. Colours come from the `de-*` tokens in globals.css.
  */
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ---------- Button ---------- */
@@ -199,6 +200,41 @@ export function PanelEmpty({
       </span>
       <p className="m-0 font-de-display text-[15px] leading-[22px] font-semibold text-de-ink">{title}</p>
       {children && <p className="m-0 max-w-[38ch] text-[13px] leading-[18px] text-de-ink-muted">{children}</p>}
+    </div>
+  );
+}
+
+/* ---------- Error state (inside a panel) ---------- */
+
+/**
+ * Shown in place of a panel's content when its query failed, so a failure
+ * never looks like an empty list. `onRetry` is usually the query's `refetch`.
+ */
+export function PanelError({
+  title = "Não foi possível carregar",
+  children = "Verifique sua conexão e tente novamente.",
+  onRetry,
+  retrying = false,
+  className,
+}: {
+  title?: string;
+  children?: ReactNode;
+  onRetry?: () => void;
+  retrying?: boolean;
+  className?: string;
+}) {
+  return (
+    <div role="alert" className={cn("flex flex-col items-center gap-2 px-6 py-10 text-center font-de-sans", className)}>
+      <span className="grid size-10 place-items-center rounded-de-lg bg-de-danger-soft text-de-danger [&_svg]:size-5">
+        <CircleAlert strokeWidth={1.75} aria-hidden="true" />
+      </span>
+      <p className="m-0 font-de-display text-[15px] leading-[22px] font-semibold text-de-ink">{title}</p>
+      {children && <p className="m-0 max-w-[38ch] text-[13px] leading-[18px] text-de-ink-muted">{children}</p>}
+      {onRetry && (
+        <Button size="sm" className="mt-2" onClick={() => onRetry()} disabled={retrying}>
+          {retrying ? "Tentando…" : "Tentar novamente"}
+        </Button>
+      )}
     </div>
   );
 }

@@ -85,6 +85,8 @@ describe('GetInvitationByTokenUseCase', () => {
           lastName: inviter.lastName,
         },
         createdAt: invitation.createdAt,
+        expiresAt: invitation.expiresAt,
+        isExpired: false,
       });
     });
 

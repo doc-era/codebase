@@ -100,13 +100,15 @@ export class ExecuteExternalSignatureUseCase
       );
     }
 
-    // Find access code with session token
+    // Find access code with session token. Locked so the same session token
+    // cannot be spent by two concurrent requests.
     const accessCodeRecord = await this.accessCodeModel.findOne({
       where: {
         signerId: signer.id,
         sessionToken,
         codeType: AccessCodeType.SIGNING,
       },
+      lock: transaction.LOCK.UPDATE,
       transaction,
     });
 
@@ -132,22 +134,17 @@ export class ExecuteExternalSignatureUseCase
       throw new BadRequestException('CPF inválido');
     }
 
-    // Validate signatureImageId if provided
+    // Validate signatureImageId if provided: it must be an image this signer
+    // created (create-external-signature-image records the owner)
     if (signatureImageId) {
       const signatureImage = await this.signatureImageModel.findByPk(
         signatureImageId,
         { transaction },
       );
 
-      if (!signatureImage) {
+      if (!signatureImage || signatureImage.signerId !== signer.id) {
         throw new NotFoundException('Imagem de assinatura não encontrada');
       }
-
-      // Verify that the signature image belongs to this signer
-      // (We check by verifying the signer was used when creating the image)
-      // Since we store signatureImageId directly in the signer, we can validate it here
-      // For now, we'll just check if the image exists and trust that it was created for this signer
-      // In a production system, you might want to add additional validation
     }
 
     // Check if already signed
@@ -210,6 +207,20 @@ export class ExecuteExternalSignatureUseCase
       `Signature created for signer ${signer.id} on request ${signer.signatureRequest.id}`,
     );
 
+    // Lock the signature request row before recounting. Without it, two
+    // signers finishing at the same time each see the other as still pending
+    // and the request never leaves IN_PROGRESS. With the lock, the second
+    // transaction waits for the first to commit and then (READ COMMITTED)
+    // sees both signatures.
+    // NO KEY UPDATE rather than UPDATE: the signature insert above already
+    // holds a KEY SHARE lock on this row (FK), and FOR UPDATE conflicts with
+    // KEY SHARE, so two concurrent signers could deadlock. NO KEY UPDATE only
+    // conflicts with itself (and stronger locks), which is what we need.
+    const lockedRequest = await this.signatureRequestModel.findByPk(
+      signer.signatureRequest.id,
+      { lock: transaction.LOCK.NO_KEY_UPDATE, transaction },
+    );
+
     // Check if all signers have signed
     const allSigners = await this.signerModel.findAll({
       where: {
@@ -254,7 +265,7 @@ export class ExecuteExternalSignatureUseCase
       });
     } else {
       // Update to in_progress if not all signed yet
-      if (signer.signatureRequest.status === SignatureRequestStatus.PENDING) {
+      if (lockedRequest?.status === SignatureRequestStatus.PENDING) {
         await this.signatureRequestModel.update(
           {
             status: SignatureRequestStatus.IN_PROGRESS,

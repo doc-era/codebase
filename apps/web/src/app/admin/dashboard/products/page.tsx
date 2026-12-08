@@ -28,6 +28,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { PanelError } from "@/components/de";
 
 export default function ProductsPage() {
   const [page, setPage] = useState(1);
@@ -35,7 +36,7 @@ export default function ProductsPage() {
   const [isAvailable, setIsAvailable] = useState<string>("all");
   const [searchInput, setSearchInput] = useState("");
 
-  const { data, isLoading } = useListProductsQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useListProductsQuery({
     page,
     limit: 10,
     search,
@@ -123,6 +124,8 @@ export default function ProductsPage() {
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
             </div>
+          ) : isError && !data ? (
+            <PanelError title="Não foi possível carregar os produtos" onRetry={refetch} retrying={isRefetching} />
           ) : (
             <>
               <ProductsTable

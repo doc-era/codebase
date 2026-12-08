@@ -7,10 +7,11 @@ import {
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { ConfigService } from '@nestjs/config';
-import { Transaction } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import OrganizationInvitation, {
   InvitationStatus,
+  invitationExpiryFromNow,
 } from '../../../database/models/organization-invitation.model';
 import OrganizationMember from '../../../database/models/organization-member.model';
 import OrganizationPermissionSet from '../../../database/models/organization-permission-set.model';
@@ -110,12 +111,14 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
       }
     }
 
-    // Check if there's already a pending invitation
+    // Check if there's already a pending invitation that has not expired
+    // (an expired one should not stop the user from being invited again)
     const existingInvitation = await this.invitationModel.findOne({
       where: {
         organizationId,
         email: email.toLowerCase(),
         status: InvitationStatus.PENDING,
+        expiresAt: { [Op.gt]: new Date() },
       },
       transaction,
     });
@@ -141,6 +144,7 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
         acceptedAt: null,
         cancelledAt: null,
         cancelledBy: null,
+        expiresAt: invitationExpiryFromNow(),
       },
       { transaction },
     );

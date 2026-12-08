@@ -5,14 +5,14 @@ import { CreateRoleDialog } from "./CreateRoleDialog";
 import { RoleCard } from "./RoleCard";
 import { RolesEmptyState } from "./RolesEmptyState";
 import { Plus } from "lucide-react";
-import { Button, Panel, PanelHeader, SkeletonLine } from "@/components/de";
+import { Button, Panel, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 
 interface RolesManagementProps {
   orgId: string;
 }
 
 export function RolesManagement({ orgId }: RolesManagementProps) {
-  const { data, isLoading } = useListRolesQuery({ orgId });
+  const { data, isLoading, isError, refetch, isRefetching } = useListRolesQuery({ orgId });
 
   const roles = data?.roles || [];
 
@@ -38,6 +38,8 @@ export function RolesManagement({ orgId }: RolesManagementProps) {
           <SkeletonLine className="h-16 w-full" />
           <SkeletonLine className="h-16 w-full" />
         </div>
+      ) : isError && !data ? (
+        <PanelError title="Não foi possível carregar os cargos" onRetry={refetch} retrying={isRefetching} />
       ) : roles.length > 0 ? (
         // .de-legacy-cards restyles the item cards until they are rebuilt
         <div className="de-legacy-cards @container p-4">

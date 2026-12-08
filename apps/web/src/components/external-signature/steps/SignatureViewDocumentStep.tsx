@@ -23,7 +23,6 @@ interface SignatureViewDocumentStepProps {
 export function SignatureViewDocumentStep({
   documentUrl,
   token,
-  organizationId,
   cpf,
   setCpf,
   onExecuteSignature,
@@ -117,7 +116,7 @@ export function SignatureViewDocumentStep({
         open={showBiometricModal}
         onOpenChange={setShowBiometricModal}
         onSuccess={handleBiometricSuccess}
-        organizationId={organizationId}
+        signerToken={token}
       />
     </>
   );

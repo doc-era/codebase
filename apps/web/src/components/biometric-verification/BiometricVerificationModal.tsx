@@ -22,7 +22,10 @@ interface BiometricVerificationModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: (verificationId: string) => void;
+  /** Bind the verification to this organization's member (the signed-in user). */
   organizationId?: string;
+  /** Bind the verification to the external signer with this signing token. */
+  signerToken?: string;
 }
 
 export function BiometricVerificationModal({
@@ -30,6 +33,7 @@ export function BiometricVerificationModal({
   onOpenChange,
   onSuccess,
   organizationId,
+  signerToken,
 }: BiometricVerificationModalProps) {
   const [token, setToken] = useState<string | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
@@ -82,10 +86,14 @@ export function BiometricVerificationModal({
 
   const handleGenerateToken = async () => {
     try {
-      const data = await generateTokenMutation.mutateAsync({
-        organizationId,
-        context: "member-verification",
-      });
+      if (!signerToken && !organizationId) {
+        throw new Error("signerToken or organizationId is required");
+      }
+      const data = await generateTokenMutation.mutateAsync(
+        signerToken
+          ? { signerToken, context: "signer-verification" }
+          : { organizationId: organizationId!, context: "member-verification" }
+      );
 
       setToken(data.token);
       setQrCodeDataUrl(data.qrCodeDataUrl);

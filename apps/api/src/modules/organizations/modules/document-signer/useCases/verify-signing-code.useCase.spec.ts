@@ -19,6 +19,11 @@ import { createSignatureAccessCode } from '../../../../../../tests/factories/sig
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { S3Client } from '@aws-sdk/client-s3';
 import { randomUUID } from 'node:crypto';
+import {
+  createExternalSigner,
+  createSignatureRequestScenario,
+} from '../../../../../../tests/helpers/signature-request';
+import { MAX_ACCESS_CODE_ATTEMPTS } from '../services/access-code-attempts';
 
 describe('VerifySigningCodeUseCase', () => {
   let useCase: VerifySigningCodeUseCase;
@@ -313,7 +318,7 @@ describe('VerifySigningCodeUseCase', () => {
           code: accessCode.accessCode,
           ipAddress: '127.0.0.1',
         }),
-      ).rejects.toThrow('Código já foi utilizado');
+      ).rejects.toThrow('já utilizado');
     });
 
     it('should throw BadRequestException if code is expired', async () => {
@@ -515,6 +520,96 @@ describe('VerifySigningCodeUseCase', () => {
           ipAddress: '127.0.0.1',
         }),
       ).rejects.toThrow('Assinatura foi recusada');
+    });
+  });
+  describe('Attempt limit', () => {
+    const setup = async () => {
+      const signer = await createExternalSigner(
+        await createSignatureRequestScenario(),
+      );
+      const accessCode = await createSignatureAccessCode({
+        data: {
+          signerId: signer.id,
+          codeType: AccessCodeType.SIGNING,
+          accessCode: '123456',
+          expiresAt: new Date(Date.now() + 1000 * 60 * 10),
+        },
+      });
+      return { signer, accessCode };
+    };
+
+    const wrongGuess = (token: string) =>
+      useCase.execute({ token, code: '000000', ipAddress: '127.0.0.1' });
+
+    it('should count wrong guesses and report the remaining attempts', async () => {
+      const { signer, accessCode } = await setup();
+
+      await expect(wrongGuess(signer.accessToken!)).rejects.toThrow(
+        `${MAX_ACCESS_CODE_ATTEMPTS - 1} tentativas restantes`,
+      );
+
+      await accessCode.reload();
+      expect(accessCode.failedAttempts).toBe(1);
+      expect(accessCode.usedAt).toBeNull();
+    });
+
+    it('should invalidate the code after the maximum number of wrong guesses', async () => {
+      const { signer, accessCode } = await setup();
+
+      for (let i = 0; i < MAX_ACCESS_CODE_ATTEMPTS; i++) {
+        await expect(wrongGuess(signer.accessToken!)).rejects.toThrow(
+          BadRequestException,
+        );
+      }
+
+      await accessCode.reload();
+      expect(accessCode.failedAttempts).toBe(MAX_ACCESS_CODE_ATTEMPTS);
+      expect(accessCode.usedAt).not.toBeNull();
+
+      // Even the right code is refused now: a new one must be requested
+      await expect(
+        useCase.execute({
+          token: signer.accessToken!,
+          code: '123456',
+          ipAddress: '127.0.0.1',
+        }),
+      ).rejects.toThrow('Solicite um novo código');
+    });
+
+    it('should not let parallel guesses exceed the limit', async () => {
+      const { signer, accessCode } = await setup();
+
+      const results = await Promise.allSettled(
+        Array.from({ length: MAX_ACCESS_CODE_ATTEMPTS * 3 }, () =>
+          wrongGuess(signer.accessToken!),
+        ),
+      );
+
+      expect(results.every((r) => r.status === 'rejected')).toBe(true);
+      const reloaded = await SignatureAccessCode.findByPk(accessCode.id);
+      expect(reloaded?.failedAttempts).toBe(MAX_ACCESS_CODE_ATTEMPTS);
+      expect(reloaded?.usedAt).not.toBeNull();
+    });
+
+    it('should accept the right code after a few wrong guesses', async () => {
+      const { signer, accessCode } = await setup();
+
+      for (let i = 0; i < MAX_ACCESS_CODE_ATTEMPTS - 1; i++) {
+        await expect(wrongGuess(signer.accessToken!)).rejects.toThrow(
+          BadRequestException,
+        );
+      }
+
+      const result = await useCase.execute({
+        token: signer.accessToken!,
+        code: '123456',
+        ipAddress: '127.0.0.1',
+      });
+
+      expect(result.sessionToken).toBeDefined();
+      await accessCode.reload();
+      expect(accessCode.usedAt).not.toBeNull();
+      expect(accessCode.failedAttempts).toBe(MAX_ACCESS_CODE_ATTEMPTS - 1);
     });
   });
 });

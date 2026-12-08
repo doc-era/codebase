@@ -9,7 +9,7 @@ import {
   SortingState,
 } from "@tanstack/react-table";
 import { Briefcase, Lock, Plus, Search, X } from "lucide-react";
-import { Button, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
+import { Button, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
 import {
   ActiveBadge,
   iconButtonClass,
@@ -109,7 +109,7 @@ export default function ServiceFlowsPage({ params }: Props) {
           : undefined,
   };
 
-  const { data, isLoading: serviceFlowsLoading } = useServiceFlowsListQuery(
+  const { data, isLoading: serviceFlowsLoading, isError, refetch, isRefetching } = useServiceFlowsListQuery(
     orgId,
     queryParams
   );
@@ -191,7 +191,7 @@ export default function ServiceFlowsPage({ params }: Props) {
               <X />
             </button>
           )}
-          {!serviceFlowsLoading && (
+          {!serviceFlowsLoading && !(isError && !data) && (
             <span className="ml-auto font-de-mono text-xs text-de-ink-muted">
               {total} {total === 1 ? "serviço" : "serviços"}
             </span>
@@ -204,6 +204,8 @@ export default function ServiceFlowsPage({ params }: Props) {
               <SkeletonLine key={i} className="h-11 w-full" />
             ))}
           </div>
+        ) : isError && !data ? (
+          <PanelError title="Não foi possível carregar os serviços" onRetry={refetch} retrying={isRefetching} />
         ) : rows.length === 0 ? (
           filtering ? (
             <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Nenhum serviço encontrado">

@@ -1,4 +1,6 @@
 import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { FORGOT_PASSWORD_THROTTLE } from '../../../../../shared/throttle/throttle-limits';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ForgotPasswordUseCase } from '../useCases/forgot-password.useCase';
 import { ForgotPasswordDto } from '../dtos/forgot-password.dto';
@@ -9,6 +11,7 @@ export class ForgotPasswordController {
   constructor(private readonly forgotPasswordUseCase: ForgotPasswordUseCase) {}
 
   @Post()
+  @Throttle(FORGOT_PASSWORD_THROTTLE)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Solicitar redefinição de senha' })
   @ApiResponse({

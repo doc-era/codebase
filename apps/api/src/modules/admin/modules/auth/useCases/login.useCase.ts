@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import * as bcrypt from 'bcrypt';
-import * as jwt from 'jsonwebtoken';
+import { signAdminAccessToken } from '../../../../../shared/auth/jwt-config';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { Admin } from '../../../../../database/models/admin.model';
 import { InjectModel } from '@nestjs/sequelize';
@@ -78,13 +78,7 @@ export class LoginUseCase implements IUseCase<Params, Response> {
       iat: Math.floor(Date.now() / 1000),
     };
 
-    const accessToken = jwt.sign(
-      payload,
-      process.env.JWT_PRIVATE_KEY || 'secret',
-      {
-        expiresIn: '24h',
-      },
-    );
+    const accessToken = signAdminAccessToken(payload);
 
     return {
       admin: {

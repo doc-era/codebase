@@ -6,14 +6,12 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
-  Request,
-  NotFoundException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { InjectModel } from '@nestjs/sequelize';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
 import { WorkflowsProductGuard } from '../../../../guards/workflows-product.guard';
+import { CurrentMember } from '../../../../decorators/current-member.decorator';
 import { RejectStepDto } from '../../dto/workflows/reject-step.dto';
 import { RejectStepUseCase } from '../../useCases/actions/reject-step.useCase';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
@@ -23,11 +21,7 @@ import OrganizationMember from '../../../../../../database/models/organization-m
 @Controller('organizations/:orgId/approval-workflows')
 @UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, WorkflowsProductGuard)
 export class RejectStepController {
-  constructor(
-    private readonly rejectStepUseCase: RejectStepUseCase,
-    @InjectModel(OrganizationMember)
-    private readonly organizationMemberModel: typeof OrganizationMember,
-  ) {}
+  constructor(private readonly rejectStepUseCase: RejectStepUseCase) {}
 
   @Post(':workflowId/steps/:stepId/reject')
   @HttpCode(HttpStatus.OK)
@@ -41,19 +35,8 @@ export class RejectStepController {
     @Param('workflowId') workflowId: string,
     @Param('stepId') stepId: string,
     @Body() body: RejectStepDto,
-    @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
-    const member = await this.organizationMemberModel.findOne({
-      where: {
-        userId: req.user.id,
-        organizationId,
-      },
-    });
-
-    if (!member) {
-      throw new NotFoundException('Membro da organização não encontrado');
-    }
-
     return this.rejectStepUseCase.execute({
       workflowId,
       stepId,

@@ -1,12 +1,13 @@
 import { Controller, Get, Param, UseGuards, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
+import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
 import { GetDashboardChartsUseCase } from '../../useCases/dashboard/get-dashboard-charts.useCase';
 
 @ApiTags('Organizations - Documents - Dashboard')
 @ApiBearerAuth()
 @Controller('organizations/:orgId/documents/dashboard')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
 export class GetDashboardChartsController {
   constructor(
     private readonly getDashboardChartsUseCase: GetDashboardChartsUseCase,

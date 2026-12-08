@@ -1,6 +1,7 @@
 "use client";
 
 import { useOcrUsageQuery } from "@/hooks/api/organizations/ocr/use-ocr-usage.query";
+import { PanelError } from "@/components/de";
 import {
   Card,
   CardContent,
@@ -29,7 +30,7 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
     );
   }, [products]);
 
-  const { data: ocrData, isLoading } = useOcrUsageQuery(orgId);
+  const { data: ocrData, isLoading, isError, refetch, isRefetching } = useOcrUsageQuery(orgId);
   const hasProduct = useOrganizationProduct(orgId);
   const hasDocumentIntelligenceProduct = hasProduct("document-intelligence");
 
@@ -135,22 +136,6 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
     return null;
   }
 
-  if (!ocrData) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Páginas Processadas
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">Nenhum dado disponível</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
   if (isLoading) {
     return (
       <Card>
@@ -165,6 +150,26 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
         </CardHeader>
         <CardContent>
           <Skeleton className="h-20 w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!ocrData) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5" />
+            Páginas Processadas
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isError ? (
+            <PanelError title="Não foi possível carregar as páginas processadas" onRetry={refetch} retrying={isRefetching} className="py-4" />
+          ) : (
+            <p className="text-muted-foreground">Nenhum dado disponível</p>
+          )}
         </CardContent>
       </Card>
     );

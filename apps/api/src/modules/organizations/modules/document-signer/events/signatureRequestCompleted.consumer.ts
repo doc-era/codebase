@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { GenerateSignedDocumentUseCase } from '../useCases/generate-signed-document.useCase';
 import { SIGNATURE_EXCHANGE } from '../../../../events/exchanges';
 
@@ -23,7 +23,7 @@ export class SignatureRequestCompletedConsumer {
     private readonly generateSignedDocumentUseCase: GenerateSignedDocumentUseCase,
   ) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: SIGNATURE_EXCHANGE,
     routingKey: 'signature-request.completed',
     queue: 'signature-request-completed',

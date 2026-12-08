@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PaymentStatus } from "@/types/subscription";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { PanelError } from "@/components/de";
 
 const statusColors: Record<PaymentStatus, string> = {
   pending: "bg-yellow-100 text-yellow-800",
@@ -45,7 +46,7 @@ export default function AdminPaymentsPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string>("all");
 
-  const { data, isLoading } = useListPaymentsQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useListPaymentsQuery({
     page,
     limit: 10,
     status: status === "all" ? undefined : (status as PaymentStatus),
@@ -89,6 +90,8 @@ export default function AdminPaymentsPage() {
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
             </div>
+          ) : isError && !data ? (
+            <PanelError title="Não foi possível carregar os pagamentos" onRetry={refetch} retrying={isRefetching} />
           ) : (
             <>
               <Table>

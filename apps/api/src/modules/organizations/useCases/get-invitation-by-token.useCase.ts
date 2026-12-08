@@ -30,6 +30,8 @@ type Response = {
     lastName: string;
   };
   createdAt: Date;
+  expiresAt: Date;
+  isExpired: boolean;
 };
 
 @Injectable()
@@ -87,6 +89,8 @@ export class GetInvitationByTokenUseCase implements IUseCase<Params, Response> {
         lastName: invitation.inviter.lastName,
       },
       createdAt: invitation.createdAt,
+      expiresAt: invitation.expiresAt,
+      isExpired: invitation.expiresAt <= new Date(),
     };
   }
 }

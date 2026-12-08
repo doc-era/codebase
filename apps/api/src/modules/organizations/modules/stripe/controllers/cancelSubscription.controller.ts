@@ -13,6 +13,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { CancelStripeSubscriptionUseCase } from '../useCases/cancelStripeSubscription.useCase';
 
 @ApiTags('Organizations - Subscription')
@@ -24,7 +26,8 @@ export class CancelSubscriptionController {
 
   @Post('cancel')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
+  @RequireOrgPermission('billing.manage')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Cancelar assinatura no Stripe',

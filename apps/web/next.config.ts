@@ -26,12 +26,22 @@ const nextConfig: NextConfig = {
       }
     }
 
-    // Add rule for pdf worker files
-    config.module.rules.push({
-      test: /\.mjs$/,
-      include: /node_modules/,
-      type: "javascript/auto",
-    });
+    // The PDF.js worker (lib/pdf-worker.ts) must be emitted as a standalone
+    // file served from our origin, not bundled as a module.
+    const pdfWorker = /pdfjs-dist[\\/]build[\\/]pdf\.worker(\.min)?\.mjs$/;
+    config.module.rules.push(
+      {
+        test: /\.mjs$/,
+        include: /node_modules/,
+        exclude: pdfWorker,
+        type: "javascript/auto",
+      },
+      {
+        test: pdfWorker,
+        type: "asset/resource",
+        generator: { filename: "static/media/[name].[contenthash][ext]" },
+      }
+    );
 
     return config;
   },

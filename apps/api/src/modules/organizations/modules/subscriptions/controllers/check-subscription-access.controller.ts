@@ -13,6 +13,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { CheckSubscriptionAccessUseCase } from '../useCases/check-subscription-access.useCase';
 
 @ApiTags('Organizations - Subscription Access')
@@ -24,7 +25,7 @@ export class CheckSubscriptionAccessController {
 
   @Get('access')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Verificar acesso da assinatura',

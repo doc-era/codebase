@@ -12,6 +12,7 @@ import { ApprovalsPanel } from "@/components/dashboard/home/ApprovalsPanel";
 import { ActivityPanel } from "@/components/dashboard/home/ActivityPanel";
 import { InsightsRow } from "@/components/dashboard/home/InsightsRow";
 import { OnboardingPanel } from "@/components/dashboard/home/OnboardingPanel";
+import { Panel, PanelError } from "@/components/de";
 
 type Props = {
   params: Promise<{ orgId: string }>;
@@ -22,11 +23,22 @@ export default function DashboardPage({ params }: Props) {
   const { currentOrganization } = useOrganization();
   const orgName = currentOrganization?.name;
 
-  const { data: stats, isLoading: statsLoading } = useDashboardStatsQuery({
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    isError: statsError,
+    refetch: refetchStats,
+    isRefetching: statsRefetching,
+  } = useDashboardStatsQuery({
     organizationId: orgId,
   });
 
-  const { data: overdueData, isLoading: overdueLoading } = useImportantDatesQuery({
+  const {
+    data: overdueData,
+    isLoading: overdueLoading,
+    isError: overdueError,
+    refetch: refetchOverdue,
+  } = useImportantDatesQuery({
     organizationId: orgId,
     type: "overdue",
     limit: 100,
@@ -43,13 +55,21 @@ export default function DashboardPage({ params }: Props) {
         <OnboardingPanel orgId={orgId} orgName={orgName} />
       ) : (
         <>
-          <SummaryStrip stats={stats} overdue={overdue} loading={statsLoading} />
+          {statsError && !stats ? (
+            <Panel aria-label="Resumo">
+              <PanelError title="Não foi possível carregar o resumo" onRetry={refetchStats} retrying={statsRefetching} />
+            </Panel>
+          ) : (
+            <SummaryStrip stats={stats} overdue={overdue} loading={statsLoading} />
+          )}
 
           <div className="flex flex-wrap items-start gap-6">
             <DeadlinesPanel
               orgId={orgId}
               overdue={overdue}
               overdueLoading={overdueLoading}
+              overdueError={overdueError && !overdueData}
+              onRetryOverdue={refetchOverdue}
               documentsWithoutDates={stats?.documentsWithoutDates}
             />
             <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-6">
@@ -60,7 +80,13 @@ export default function DashboardPage({ params }: Props) {
             </div>
           </div>
 
-          <InsightsRow orgId={orgId} stats={stats} statsLoading={statsLoading} />
+          <InsightsRow
+            orgId={orgId}
+            stats={stats}
+            statsLoading={statsLoading}
+            statsError={statsError && !stats}
+            onRetryStats={refetchStats}
+          />
         </>
       )}
     </div>

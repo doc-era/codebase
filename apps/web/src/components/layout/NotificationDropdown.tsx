@@ -19,6 +19,7 @@ import { useMarkAsReadMutation } from "@/hooks/api/notifications/use-mark-as-rea
 import { useMarkAllAsReadMutation } from "@/hooks/api/notifications/use-mark-all-as-read.mutation";
 import { NotificationItem } from "@/components/notifications/NotificationItem";
 import { getNotificationLink } from "@/lib/notifications";
+import { PanelError } from "@/components/de";
 
 export function NotificationDropdown() {
   const router = useRouter();
@@ -26,7 +27,13 @@ export function NotificationDropdown() {
   const [open, setOpen] = useState(false);
 
   // Queries
-  const { data: notificationsData, isLoading: isLoadingNotifications } =
+  const {
+    data: notificationsData,
+    isLoading: isLoadingNotifications,
+    isError,
+    refetch,
+    isRefetching,
+  } =
     useNotificationsQuery({
       organizationId: currentOrganization?.id || "",
       page: 1,
@@ -138,6 +145,8 @@ export function NotificationDropdown() {
                 </div>
               ))}
             </div>
+          ) : isError && !notificationsData ? (
+            <PanelError title="Não foi possível carregar as notificações" onRetry={refetch} retrying={isRefetching} className="py-6" />
           ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-8 text-center">
               <Bell className="mb-2 h-8 w-8 text-muted-foreground" />

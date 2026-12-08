@@ -34,6 +34,13 @@ import {
   BiometricVerification,
   BiometricVerificationStatus,
 } from '../../../../../database/models/biometric-verification.model';
+import SignatureImage, {
+  SignatureImageType,
+} from '../../../../../database/models/signature-image.model';
+import {
+  createExternalSigner,
+  createSignatureRequestScenario,
+} from '../../../../../../tests/helpers/signature-request';
 
 describe('ExecuteExternalSignatureUseCase', () => {
   let module: TestingModule;
@@ -436,6 +443,123 @@ describe('ExecuteExternalSignatureUseCase', () => {
         expect((error as BadRequestException).message).toBe(
           'Validação biométrica obrigatória. Por favor, valide sua identidade antes de assinar.',
         );
+      }
+    });
+  });
+  describe('Signature image ownership and completion', () => {
+    const VALID_CPF = '11144477735';
+
+    /** External signer that passed biometrics and verified their code. */
+    const readySigner = async (signatureRequest: SignatureRequest) => {
+      const biometric = await biometricVerificationModel.create({
+        token: crypto.randomBytes(32).toString('hex'),
+        verificationStatus: BiometricVerificationStatus.COMPLETED,
+        isMatch: true,
+        expiresAt: new Date(Date.now() + 3600000),
+        usedAt: new Date(),
+        notificationSent: false,
+      });
+      const signer = await createExternalSigner(signatureRequest, {
+        biometricVerificationId: biometric.id,
+      });
+      const sessionToken = crypto.randomBytes(32).toString('hex');
+      await accessCodeModel.create({
+        signerId: signer.id,
+        accessCode: '123456',
+        codeType: AccessCodeType.SIGNING,
+        expiresAt: new Date(Date.now() + 3600000),
+        usedAt: new Date(),
+        sessionToken,
+        sessionExpiresAt: new Date(Date.now() + 900000),
+        sessionUsedAt: null,
+      });
+      return { signer, sessionToken };
+    };
+
+    const imageFor = async (signerId: string | null) => {
+      const storageFile = await createStorageFile({
+        data: { originalFilename: 'signature.png' },
+      });
+      return SignatureImage.create({
+        storageFileId: storageFile.id,
+        type: SignatureImageType.DRAW,
+        metadata: {},
+        signerId,
+      });
+    };
+
+    it("should reject a signature image created by another signer", async () => {
+      const request = await createSignatureRequestScenario();
+      const { signer, sessionToken } = await readySigner(request);
+      const other = await createExternalSigner(request);
+      const othersImage = await imageFor(other.id);
+
+      await expect(
+        executeExternalSignatureUseCase.execute({
+          token: signer.accessToken!,
+          sessionToken,
+          cpf: VALID_CPF,
+          signatureImageId: othersImage.id,
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      const reloaded = await signerModel.findByPk(signer.id);
+      expect(reloaded?.status).toBe(SignerStatus.PENDING);
+      expect(reloaded?.signatureImageId).toBeNull();
+    });
+
+    it('should reject a signature image without an owner', async () => {
+      const request = await createSignatureRequestScenario();
+      const { signer, sessionToken } = await readySigner(request);
+      const unownedImage = await imageFor(null);
+
+      await expect(
+        executeExternalSignatureUseCase.execute({
+          token: signer.accessToken!,
+          sessionToken,
+          cpf: VALID_CPF,
+          signatureImageId: unownedImage.id,
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it("should sign with the signer's own signature image", async () => {
+      const request = await createSignatureRequestScenario();
+      const { signer, sessionToken } = await readySigner(request);
+      const ownImage = await imageFor(signer.id);
+
+      await executeExternalSignatureUseCase.execute({
+        token: signer.accessToken!,
+        sessionToken,
+        cpf: VALID_CPF,
+        signatureImageId: ownImage.id,
+      });
+
+      const reloaded = await signerModel.findByPk(signer.id);
+      expect(reloaded?.status).toBe(SignerStatus.SIGNED);
+      expect(reloaded?.signatureImageId).toBe(ownImage.id);
+    });
+
+    it('should complete the request when the last two signers sign concurrently', async () => {
+      for (let round = 0; round < 3; round++) {
+        const request = await createSignatureRequestScenario();
+        const first = await readySigner(request);
+        const second = await readySigner(request);
+
+        const results = await Promise.all(
+          [first, second].map(({ signer, sessionToken }) =>
+            executeExternalSignatureUseCase.execute({
+              token: signer.accessToken!,
+              sessionToken,
+              cpf: VALID_CPF,
+            }),
+          ),
+        );
+
+        expect(results.every((r) => r.success)).toBe(true);
+        const reloaded = await signatureRequestModel.findByPk(request.id);
+        expect(reloaded?.status).toBe(SignatureRequestStatus.COMPLETED);
+        expect(reloaded?.completedAt).not.toBeNull();
       }
     });
   });

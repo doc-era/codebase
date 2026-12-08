@@ -3,7 +3,7 @@
 # Script para importar log groups do RDS existentes para o Terraform
 # Uso: ./import-rds-log-groups.sh [hml|prd]
 
-set -e
+set -euo pipefail
 
 ENVIRONMENT=${1:-hml}
 
@@ -37,14 +37,14 @@ UPGRADE_LOG_GROUP="/aws/rds/instance/$RDS_IDENTIFIER/upgrade"
 
 # Verificar se os log groups existem
 echo "🔍 Verificando se os log groups existem..."
-if aws logs describe-log-groups --region us-east-1 --log-group-name-prefix "$POSTGRESQL_LOG_GROUP" --query 'logGroups[0].logGroupName' --output text | grep -q "$POSTGRESQL_LOG_GROUP"; then
+if aws logs describe-log-groups --region us-east-1 --log-group-name-prefix "$POSTGRESQL_LOG_GROUP" --query 'logGroups[0].logGroupName' --output text | grep -F "$POSTGRESQL_LOG_GROUP" >/dev/null; then
   echo "✅ Log group PostgreSQL encontrado: $POSTGRESQL_LOG_GROUP"
 else
   echo "⚠️  Log group PostgreSQL não encontrado: $POSTGRESQL_LOG_GROUP"
   echo "   (Pode ser criado automaticamente quando o RDS exportar logs)"
 fi
 
-if aws logs describe-log-groups --region us-east-1 --log-group-name-prefix "$UPGRADE_LOG_GROUP" --query 'logGroups[0].logGroupName' --output text | grep -q "$UPGRADE_LOG_GROUP"; then
+if aws logs describe-log-groups --region us-east-1 --log-group-name-prefix "$UPGRADE_LOG_GROUP" --query 'logGroups[0].logGroupName' --output text | grep -F "$UPGRADE_LOG_GROUP" >/dev/null; then
   echo "✅ Log group Upgrade encontrado: $UPGRADE_LOG_GROUP"
 else
   echo "⚠️  Log group Upgrade não encontrado: $UPGRADE_LOG_GROUP"
@@ -56,7 +56,7 @@ echo "📥 Importando log groups para o Terraform..."
 echo ""
 
 # Importar log group PostgreSQL
-if aws logs describe-log-groups --region us-east-1 --log-group-name-prefix "$POSTGRESQL_LOG_GROUP" --query 'logGroups[0].logGroupName' --output text | grep -q "$POSTGRESQL_LOG_GROUP"; then
+if aws logs describe-log-groups --region us-east-1 --log-group-name-prefix "$POSTGRESQL_LOG_GROUP" --query 'logGroups[0].logGroupName' --output text | grep -F "$POSTGRESQL_LOG_GROUP" >/dev/null; then
   echo "Importando: module.rds.aws_cloudwatch_log_group.postgresql"
   terraform import "module.rds.aws_cloudwatch_log_group.postgresql" "$POSTGRESQL_LOG_GROUP" || {
     echo "⚠️  Erro ao importar PostgreSQL log group (pode já estar importado)"
@@ -66,7 +66,7 @@ else
 fi
 
 # Importar log group Upgrade
-if aws logs describe-log-groups --region us-east-1 --log-group-name-prefix "$UPGRADE_LOG_GROUP" --query 'logGroups[0].logGroupName' --output text | grep -q "$UPGRADE_LOG_GROUP"; then
+if aws logs describe-log-groups --region us-east-1 --log-group-name-prefix "$UPGRADE_LOG_GROUP" --query 'logGroups[0].logGroupName' --output text | grep -F "$UPGRADE_LOG_GROUP" >/dev/null; then
   echo "Importando: module.rds.aws_cloudwatch_log_group.upgrade"
   terraform import "module.rds.aws_cloudwatch_log_group.upgrade" "$UPGRADE_LOG_GROUP" || {
     echo "⚠️  Erro ao importar Upgrade log group (pode já estar importado)"

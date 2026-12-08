@@ -13,6 +13,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { CalculateOcrUsageUseCase } from '../useCases/calculate-ocr-usage.useCase';
 
 @ApiTags('Organizations - OCR')
@@ -24,7 +25,7 @@ export class GetOcrUsageController {
 
   @Get('usage')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Obter uso de OCR da organização',

@@ -1,4 +1,6 @@
 import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { BIOMETRIC_GENERATE_THROTTLE } from '../../../shared/throttle/throttle-limits';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { GenerateVerificationTokenUseCase } from '../useCases/generate-verification-token.useCase';
 import { GenerateVerificationTokenDto } from '../dto/generate-verification-token.dto';
@@ -11,11 +13,12 @@ export class GenerateQRCodeController {
   ) {}
 
   @Post()
+  @Throttle(BIOMETRIC_GENERATE_THROTTLE)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Generate biometric verification QR code',
     description:
-      'Generates a unique token and QR code for biometric verification. The token is valid for 24 hours and can only be used once.',
+      'Generates a unique token and QR code for biometric verification of an external signer. The verification is bound to the signer that owns signerToken and can only be attached to that signer, once. The token is valid for 24 hours.',
   })
   @ApiResponse({
     status: 200,
@@ -38,7 +41,9 @@ export class GenerateQRCodeController {
     description: 'Invalid request',
   })
   async handle(@Body() body: GenerateVerificationTokenDto) {
-    return this.generateVerificationTokenUseCase.execute(body);
+    return this.generateVerificationTokenUseCase.execute({
+      signerToken: body.signerToken,
+    });
   }
 }
 

@@ -342,14 +342,13 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     severity: 'warning',
     failure: denied,
   },
-  'POST /signature-requests/:requestId/signers/:signerId/decline': {
+  'POST /public/sign/:token/decline': {
     action: A.DECLINE,
     resource: R.SIGNATURE_REQUEST,
-    id: 'requestId',
-    org: 'signatureRequest',
+    org: 'signerToken',
     actor: 'external',
     severity: 'warning',
-    details: (c) => ({ signerId: c.params.signerId, reason: c.body?.reason }),
+    details: (c) => ({ signerId: c.result?.signerId, reason: c.body?.reason }),
   },
   'GET /external-signatures/:token/status': skip('Polled by the signing page while it waits.'),
   'PATCH /external-signatures/:token/biometric-verification': {
@@ -388,6 +387,14 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
 
   // ─── Identity verification ──────────────────────────────────────
   'POST /biometric-verification/generate': {
+    action: A.CREATE,
+    resource: R.BIOMETRIC_VERIFICATION,
+    org: 'none',
+    actor: 'external',
+    id: (c) => c.result?.id ?? c.result?.verificationId,
+    details: (c) => ({ context: c.body?.context }),
+  },
+  'POST /biometric-verification/generate/member': {
     action: A.CREATE,
     resource: R.BIOMETRIC_VERIFICATION,
     org: 'body',

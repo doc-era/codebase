@@ -14,6 +14,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { ListProductsUseCase } from '../useCases/list-products.useCase';
 import { ListProductsQueryDto } from '../dto/list-products-query.dto';
 
@@ -24,7 +25,7 @@ export class ListProductsController {
 
   @Get()
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Listar produtos disponíveis',

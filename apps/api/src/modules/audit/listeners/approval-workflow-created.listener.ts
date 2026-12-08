@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { DoceraSubscribe } from '../../events/docera-subscribe.decorator';
 import { APPROVAL_EXCHANGE } from '../../events/exchanges';
 import { AuditService } from '../audit.service';
 import { AuditAction } from '../../../database/enums/audit-action.enum';
@@ -19,7 +19,7 @@ export type ApprovalWorkflowCreatedEvent = {
 export class ApprovalWorkflowCreatedAuditListener {
   constructor(private readonly auditService: AuditService) {}
 
-  @RabbitSubscribe({
+  @DoceraSubscribe({
     exchange: APPROVAL_EXCHANGE,
     routingKey: 'approval.workflow.created',
     queue: 'approval.workflow.created.audit',

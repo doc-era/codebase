@@ -3,12 +3,11 @@ import {
   Post,
   UploadedFile,
   UseInterceptors,
-  UseGuards,
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiConsumes, ApiResponse, ApiBody } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { ValidateSignedDocumentUseCase } from '../useCases/validate-signed-document.useCase';
 
 @ApiTags('Public - Document Validation')
@@ -19,7 +18,6 @@ export class ValidateDocumentByFileController {
   ) {}
 
   @Post('file')
-  @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @UseInterceptors(
     FileInterceptor('file', {

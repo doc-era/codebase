@@ -15,13 +15,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SubscriptionStatus } from "@/types/subscription";
+import { PanelError } from "@/components/de";
 
 export default function AdminSubscriptionsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>("all");
 
-  const { data, isLoading } = useListSubscriptionsQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useListSubscriptionsQuery({
     page,
     limit: 10,
     search: search || undefined,
@@ -72,6 +73,8 @@ export default function AdminSubscriptionsPage() {
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
             </div>
+          ) : isError && !data ? (
+            <PanelError title="Não foi possível carregar as assinaturas" onRetry={refetch} retrying={isRefetching} />
           ) : (
             <>
               <SubscriptionsTable subscriptions={data?.data || []} />
