@@ -18,6 +18,7 @@ import ApprovalAction, {
   ApprovalActionType,
 } from '../../../../../../database/models/approval-action.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
+import Document from '../../../../../../database/models/document.model';
 import { ApprovalStepCompletedPublisher } from '../../events/approvalStepCompleted.publisher';
 import { ApprovalWorkflowCompletedPublisher } from '../../events/approvalWorkflowCompleted.publisher';
 
@@ -78,6 +79,14 @@ export class ApproveStepUseCase implements IUseCase<Params, Response> {
         {
           model: ApprovalWorkflowStep,
           as: 'steps',
+        },
+        // Scope to the organization through the workflow's document
+        {
+          model: Document,
+          as: 'document',
+          where: { organizationId },
+          required: true,
+          attributes: ['id', 'organizationId'],
         },
       ],
       transaction,

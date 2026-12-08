@@ -11,6 +11,8 @@ import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.
 import { CreateCommentDto } from '../../dto/comments/create-comment.dto';
 import { CreateCommentUseCase } from '../../useCases/comments/create-comment.useCase';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { CurrentMember } from '../../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents - Comments')
@@ -32,6 +34,7 @@ export class CreateCommentController {
     @Param('documentId') documentId: string,
     @Body() body: CreateCommentDto,
     @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
     return this.createCommentUseCase.execute({
       organizationId,
@@ -41,6 +44,7 @@ export class CreateCommentController {
       parentCommentId: body.parentCommentId,
       annotation: body.annotation,
       userId: req.user.id,
+      memberId: member.id,
     });
   }
 }

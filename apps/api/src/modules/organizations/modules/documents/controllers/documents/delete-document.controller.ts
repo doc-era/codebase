@@ -11,6 +11,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { DeleteDocumentUseCase } from '../../useCases/documents/delete-document.useCase';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { CurrentMember } from '../../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents')
@@ -32,11 +34,13 @@ export class DeleteDocumentController {
     @Param('orgId') organizationId: string,
     @Param('documentId') documentId: string,
     @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
     await this.deleteDocumentUseCase.execute({
       documentId,
       organizationId,
       userId: req.user.id,
+      memberId: member.id,
     });
   }
 }

@@ -19,6 +19,7 @@ import {
 import { SubmitBiometricVerificationUseCase } from '../useCases/submit-biometric-verification.useCase';
 import { SubmitBiometricVerificationDto } from '../dto/submit-biometric-verification.dto';
 import { Request } from 'express';
+import { getClientIp } from '../../../shared/utils/get-client-ip';
 
 @ApiTags('Biometric Verification')
 @Controller('biometric-verification/submit')
@@ -88,11 +89,7 @@ export class SubmitBiometricVerificationController {
     }
 
     // Extract IP and user agent
-    const ipAddress =
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-      (req.headers['x-real-ip'] as string) ||
-      req.socket.remoteAddress ||
-      undefined;
+    const ipAddress = getClientIp(req);
 
     const userAgent = req.headers['user-agent'] || undefined;
 

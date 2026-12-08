@@ -1,24 +1,18 @@
 import { Request } from 'express';
 
 /**
- * Extracts the real client IP address from the request.
+ * The client IP address of a request, as recorded in audit logs and
+ * signature evidence.
  *
- * When behind a load balancer (like AWS ALB), the client IP is in the X-Forwarded-For header.
- * This function handles that case and falls back to request.ip for local development.
+ * Uses `request.ip`, which Express derives from X-Forwarded-For according to
+ * the app's `trust proxy` setting (see main.ts / shared/http/trust-proxy.ts):
+ * behind the ALB it is the address the ALB appended, not whatever the client
+ * put at the start of the header. Never read X-Forwarded-For directly — its
+ * left-most entries are client-controlled.
  *
  * @param request - Express request object
  * @returns The client IP address or undefined
  */
 export function getClientIp(request: Request): string | undefined {
-  const xForwardedFor = request.headers['x-forwarded-for'];
-
-  if (xForwardedFor) {
-    // X-Forwarded-For can be a comma-separated list: "client, proxy1, proxy2"
-    // The first IP is the original client
-    const ips = Array.isArray(xForwardedFor) ? xForwardedFor[0] : xForwardedFor;
-    return ips.split(',')[0].trim();
-  }
-
-  // Fallback to request.ip for local development
-  return request.ip;
+  return request.ip || request.socket?.remoteAddress || undefined;
 }

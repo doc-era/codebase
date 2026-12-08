@@ -1,4 +1,4 @@
-import { Controller, Get, Param, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -8,7 +8,8 @@ import {
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { GetNotificationUseCase } from '../useCases/get-notification.useCase';
-import { GetCurrentMemberUseCase } from '../useCases/get-current-member.useCase';
+import { CurrentMember } from '../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../database/models/organization-member.model';
 
 @ApiTags('Organizations - Notifications')
 @ApiBearerAuth()
@@ -17,7 +18,6 @@ import { GetCurrentMemberUseCase } from '../useCases/get-current-member.useCase'
 export class GetNotificationController {
   constructor(
     private readonly getNotificationUseCase: GetNotificationUseCase,
-    private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
   ) {}
 
   @Get(':id')
@@ -44,12 +44,9 @@ export class GetNotificationController {
   async handle(
     @Param('orgId') organizationId: string,
     @Param('id') notificationId: string,
-    @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
-    const currentMemberId = await this.getCurrentMemberUseCase.execute({
-      userId: req.user.id,
-      organizationId,
-    });
+    const currentMemberId = member.id;
 
     return this.getNotificationUseCase.execute({
       notificationId,

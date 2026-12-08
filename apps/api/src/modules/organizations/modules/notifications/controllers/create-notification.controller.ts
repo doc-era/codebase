@@ -4,7 +4,6 @@ import {
   Body,
   Param,
   UseGuards,
-  Request,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -19,7 +18,8 @@ import { OrganizationPermissionsGuard } from '../../../guards/organization-permi
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { CreateNotificationDto } from '../dto/create-notification.dto';
 import { CreateNotificationUseCase } from '../useCases/create-notification.useCase';
-import { GetCurrentMemberUseCase } from '../useCases/get-current-member.useCase';
+import { CurrentMember } from '../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../database/models/organization-member.model';
 
 @ApiTags('Organizations - Notifications')
 @ApiBearerAuth()
@@ -28,7 +28,6 @@ import { GetCurrentMemberUseCase } from '../useCases/get-current-member.useCase'
 export class CreateNotificationController {
   constructor(
     private readonly createNotificationUseCase: CreateNotificationUseCase,
-    private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
   ) {}
 
   @Post()
@@ -62,12 +61,9 @@ export class CreateNotificationController {
   async handle(
     @Param('orgId') organizationId: string,
     @Body() body: CreateNotificationDto,
-    @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
-    const sentByMemberId = await this.getCurrentMemberUseCase.execute({
-      userId: req.user.id,
-      organizationId,
-    });
+    const sentByMemberId = member.id;
 
     return this.createNotificationUseCase.execute({
       organizationId,

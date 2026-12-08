@@ -11,6 +11,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { DeleteFolderUseCase } from '../../useCases/folders/delete-folder.useCase';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { CurrentMember } from '../../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents - Folders')
@@ -32,11 +34,13 @@ export class DeleteFolderController {
     @Param('orgId') organizationId: string,
     @Param('folderId') folderId: string,
     @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
     await this.deleteFolderUseCase.execute({
       folderId,
       organizationId,
       userId: req.user.id,
+      memberId: member.id,
     });
   }
 }

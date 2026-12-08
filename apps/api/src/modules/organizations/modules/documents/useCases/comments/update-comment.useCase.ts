@@ -16,6 +16,8 @@ type Params = {
   commentId: string;
   content: string;
   userId: string;
+  /** Caller's membership id, already loaded by OrganizationPermissionsGuard; looked up when absent. */
+  memberId?: string;
 };
 
 type Response = {
@@ -58,10 +60,12 @@ export class UpdateCommentUseCase implements IUseCase<Params, Response> {
     const { organizationId, commentId, content, userId } = params;
 
     // Get organization member
-    const member = await this.organizationMemberModel.findOne({
-      where: { organizationId, userId },
-      transaction,
-    });
+    const member = params.memberId
+      ? { id: params.memberId }
+      : await this.organizationMemberModel.findOne({
+          where: { organizationId, userId },
+          transaction,
+        });
 
     if (!member) {
       throw new NotFoundException('Membro não encontrado na organização');

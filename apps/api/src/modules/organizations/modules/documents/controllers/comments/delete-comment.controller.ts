@@ -11,6 +11,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { DeleteCommentUseCase } from '../../useCases/comments/delete-comment.useCase';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { CurrentMember } from '../../../../decorators/current-member.decorator';
+import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 
 @ApiTags('Organizations - Documents - Comments')
@@ -32,11 +34,13 @@ export class DeleteCommentController {
     @Param('orgId') organizationId: string,
     @Param('commentId') commentId: string,
     @Request() req: any,
+    @CurrentMember() member: OrganizationMember,
   ) {
     await this.deleteCommentUseCase.execute({
       organizationId,
       commentId,
       userId: req.user.id,
+      memberId: member.id,
     });
   }
 }

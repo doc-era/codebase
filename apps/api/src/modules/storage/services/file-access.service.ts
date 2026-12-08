@@ -119,9 +119,9 @@ export class FileAccessService {
         where: { organizationId: document.organizationId, userId },
         include: [departmentsInclude()],
       }),
-      this.folderModel.findAll({
+      // Unscoped: deleted ancestor folders still restrict what sat inside them.
+      this.folderModel.unscoped().findAll({
         where: { organizationId: document.organizationId },
-        paranoid: false,
         attributes: ['id', 'parentFolderId'],
         include: [departmentsInclude()],
       }),

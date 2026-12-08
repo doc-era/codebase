@@ -43,9 +43,11 @@ export class TrashAccessService {
         include: [departmentsInclude()],
         transaction,
       }),
-      this.folderModel.findAll({
+      // Deleted folders still decide what sat inside them. The default scope
+      // filters `deletedAt IS NULL` (the model is not paranoid, so
+      // `paranoid: false` alone would not include them): drop it.
+      this.folderModel.unscoped().findAll({
         where: { organizationId },
-        paranoid: false, // deleted folders still decide what sat inside them
         attributes: ['id', 'parentFolderId'],
         include: [departmentsInclude()],
         transaction,

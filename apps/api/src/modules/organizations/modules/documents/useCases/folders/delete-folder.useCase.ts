@@ -20,6 +20,8 @@ type Params = {
   folderId: string;
   organizationId: string;
   userId: string;
+  /** Caller's membership id, already loaded by OrganizationPermissionsGuard; looked up when absent. */
+  memberId?: string;
 };
 
 type Response = void;
@@ -87,10 +89,12 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
     }
 
     // Get member ID for soft delete tracking
-    const member = await this.memberModel.findOne({
-      where: { userId, organizationId },
-      transaction,
-    });
+    const member = params.memberId
+      ? { id: params.memberId }
+      : await this.memberModel.findOne({
+          where: { userId, organizationId },
+          transaction,
+        });
 
     if (!member) {
       throw new ForbiddenException('Membro da organização não encontrado');
