@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Card,
@@ -10,31 +10,17 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Users, ShoppingCart, ChefHat, Package } from "lucide-react";
-
-type Admin = {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  isActive: boolean;
-};
+import { useCurrentAdmin } from "@/hooks/use-current-admin";
+import { ADMIN_LOGIN_PATH, hasAdminSession } from "@/lib/session";
 
 export default function AdminDashboardPage() {
-  const [admin, setAdmin] = useState<Admin | null>(null);
+  const admin = useCurrentAdmin();
   const router = useRouter();
 
   useEffect(() => {
-    // Check if admin is logged in
-    const token = localStorage.getItem("adminAccessToken");
-    const adminData = localStorage.getItem("admin");
-
-    if (!token || !adminData) {
-      router.push("/admin/auth/login");
-      return;
-    }
-
-    setAdmin(JSON.parse(adminData));
-  }, [router]);
+    // Missing token or a missing/corrupted admin entry: back to login.
+    if (!hasAdminSession()) router.replace(ADMIN_LOGIN_PATH);
+  }, [router, admin]);
 
   if (!admin) {
     return (

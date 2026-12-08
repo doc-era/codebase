@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAdminLogoutMutation } from "@/hooks/api/admin/logout.mutation";
+import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { AdminProfileModal } from "./AdminProfileModal";
 
 interface AdminDashboardHeaderProps {
@@ -22,13 +23,7 @@ interface AdminDashboardHeaderProps {
 export function AdminDashboardHeader({
   onMenuClick,
 }: AdminDashboardHeaderProps) {
-  const [admin] = useState(() => {
-    if (typeof window !== "undefined") {
-      const adminData = localStorage.getItem("admin");
-      return adminData ? JSON.parse(adminData) : null;
-    }
-    return null;
-  });
+  const admin = useCurrentAdmin();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   const logoutMutation = useAdminLogoutMutation();
