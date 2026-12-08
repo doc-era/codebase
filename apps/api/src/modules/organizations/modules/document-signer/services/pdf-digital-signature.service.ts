@@ -13,6 +13,7 @@ import {
   determineSignaturePolicy,
   getSignaturePolicyInfo,
 } from '../types/signature-policy.types';
+import { getConfigFlag } from '../../../../../shared/utils/config-flag';
 
 /**
  * Service for digitally signing PDF documents with a certificate
@@ -184,7 +185,8 @@ export class PdfDigitalSignatureService {
     );
 
     // Determine signature policy based on enabled features
-    const enablePadesLtv = this.configService.get<boolean>(
+    const enablePadesLtv = getConfigFlag(
+      this.configService,
       'ENABLE_PADES_LTV',
       false,
     );

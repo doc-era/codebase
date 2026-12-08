@@ -4,6 +4,7 @@ import { HttpService } from '@nestjs/axios';
 import * as forge from 'node-forge';
 import { firstValueFrom } from 'rxjs';
 import { CertificateChain } from '../types/revocation.types';
+import { getConfigFlag } from '../../../../../shared/utils/config-flag';
 
 /**
  * Service for extracting certificate chains from P12 files
@@ -79,7 +80,8 @@ export class CertificateChainExtractorService {
 
       // Attempt to download root certificate if enabled
       let rootCert: Buffer | undefined;
-      const downloadRootCerts = this.configService.get<boolean>(
+      const downloadRootCerts = getConfigFlag(
+        this.configService,
         'DOWNLOAD_ROOT_CERTIFICATES',
         true,
       );

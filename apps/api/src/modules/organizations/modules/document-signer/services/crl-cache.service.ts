@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CrlCacheEntry } from '../types/revocation.types';
+import { getConfigFlag } from '../../../../../shared/utils/config-flag';
 
 /**
  * Service for caching CRLs to improve performance
@@ -21,7 +22,8 @@ export class CrlCacheService {
    * @returns Cached CRL or null if not found/expired
    */
   public async getCachedCrl(url: string): Promise<CrlCacheEntry | null> {
-    const cacheEnabled = this.configService.get<boolean>(
+    const cacheEnabled = getConfigFlag(
+      this.configService,
       'CRL_CACHE_ENABLED',
       true,
     );
@@ -63,7 +65,8 @@ export class CrlCacheService {
     thisUpdate: Date,
     nextUpdate: Date,
   ): Promise<void> {
-    const cacheEnabled = this.configService.get<boolean>(
+    const cacheEnabled = getConfigFlag(
+      this.configService,
       'CRL_CACHE_ENABLED',
       true,
     );
