@@ -17,6 +17,8 @@ import {
 import { SigningAccessCodeEmailUseCase } from '../../../../email/emails/signingAccessCode.useCase';
 import { Op } from 'sequelize';
 
+const SIGNING_CODE_TTL_MS = 15 * 60 * 1000;
+
 type Params = {
   token: string;
   email: string;
@@ -130,10 +132,10 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
     );
 
     // Generate 6-digit code
-    const accessCode = crypto.randomInt(100000, 999999).toString();
+    const accessCode = crypto.randomInt(100000, 1000000).toString();
 
-    // Calculate expiration (1 hour)
-    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    // Calculate expiration (15 minutes)
+    const expiresAt = new Date(Date.now() + SIGNING_CODE_TTL_MS);
 
     // Save access code
     await this.accessCodeModel.create({
@@ -156,7 +158,7 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
         signerName: signer.name,
         documentName: signer.signatureRequest.document.name,
         accessCode,
-        expiresIn: '1 hora',
+        expiresIn: '15 minutos',
       },
     });
 
@@ -166,7 +168,7 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
 
     return {
       message: 'Código de acesso enviado para seu email',
-      expiresIn: 3600, // 1 hour in seconds
+      expiresIn: SIGNING_CODE_TTL_MS / 1000,
     };
   }
 }

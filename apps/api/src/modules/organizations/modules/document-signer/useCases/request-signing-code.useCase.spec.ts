@@ -135,7 +135,7 @@ describe('RequestSigningCodeUseCase', () => {
 
       // Assert
       expect(result.message).toBe('Código de acesso enviado para seu email');
-      expect(result.expiresIn).toBe(3600);
+      expect(result.expiresIn).toBe(900);
 
       // Verify access code was created
       const accessCode = await accessCodeModel.findOne({
@@ -154,7 +154,7 @@ describe('RequestSigningCodeUseCase', () => {
           signerName: 'External Signer',
           documentName: document.name,
           accessCode: accessCode?.accessCode,
-          expiresIn: '1 hora',
+          expiresIn: '15 minutos',
         },
       });
     });

@@ -175,6 +175,8 @@ export class CreateSignatureImageUseCase
         storageFileId: uploadedFile.id,
         type,
         metadata,
+        // Owner for external signers; checked when the image is used to sign
+        signerId: signerId ?? null,
       },
       { transaction },
     );
@@ -194,8 +196,8 @@ export class CreateSignatureImageUseCase
         `Created signature image ${signatureImage.id} for member ${memberId}`,
       );
     } else if (signerId) {
-      // For external signers, we don't create organization member association
-      // The signatureImageId will be stored directly in the signer record
+      // For external signers, ownership is recorded on the image (signerId)
+      // and the signatureImageId is stored on the signer when they sign
       this.logger.debug(
         `Created signature image ${signatureImage.id} for external signer ${signerId}`,
       );

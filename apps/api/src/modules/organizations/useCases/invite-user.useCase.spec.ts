@@ -82,6 +82,12 @@ describe('InviteUserUseCase', () => {
       expect(invitation?.invitedBy).toBe(inviter.id);
       expect(invitation?.status).toBe(InvitationStatus.PENDING);
       expect(invitation?.token).toBeDefined();
+
+      // Expires in 7 days
+      const sevenDays = 7 * 24 * 60 * 60 * 1000;
+      expect(
+        Math.abs(invitation!.expiresAt.getTime() - (Date.now() + sevenDays)),
+      ).toBeLessThan(60 * 1000);
     });
 
     it('should create invitation for existing user not in organization', async () => {
@@ -363,6 +369,41 @@ describe('InviteUserUseCase', () => {
       await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
         new ConflictException('Já existe um convite pendente para este email'),
       );
+    });
+
+    it('should allow a new invitation when the pending one has expired', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const inviter = await createUser({
+        data: { email: generateUniqueEmail('inviter') },
+      });
+      const permissionSet = await createOrganizationPermissionSet({
+        organization,
+        data: { name: 'Member' },
+      });
+      const email = generateUniqueEmail('invitee');
+
+      const expiredInvitation = await createOrganizationInvitation({
+        data: {
+          email,
+          permissionSetId: permissionSet.id,
+          status: InvitationStatus.PENDING,
+          invitedBy: inviter.id,
+          expiresAt: new Date(Date.now() - 1000),
+        },
+        organization,
+      });
+
+      const result = await inviteUserUseCase.execute({
+        organizationId: organization.id,
+        email,
+        invitedBy: inviter.id,
+        permissionSetId: permissionSet.id,
+      });
+
+      expect(result.id).not.toBe(expiredInvitation.id);
+      expect(result.status).toBe(InvitationStatus.PENDING);
     });
 
     it('should allow invitation when previous invitation was cancelled', async () => {

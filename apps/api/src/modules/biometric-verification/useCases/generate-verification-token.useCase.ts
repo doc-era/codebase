@@ -1,4 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -7,12 +12,22 @@ import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import BiometricVerification, {
   BiometricVerificationStatus,
 } from '../../../database/models/biometric-verification.model';
+import {
+  SignatureRequestSigner,
+  SignerStatus,
+} from '../../../database/models/signature-request-signer.model';
+import OrganizationMember from '../../../database/models/organization-member.model';
 import { QRCodeGeneratorService } from '../services/qr-code-generator.service';
 
-type Params = {
-  organizationId?: string;
-  context?: string; // Optional context for future use (e.g., "member_verification", "signer_verification")
-};
+/**
+ * Every verification is bound to the subject it is generated for, either an
+ * external signer (identified by their signing access token) or the
+ * authenticated user's membership in an organization. Only that subject can
+ * later attach the verification.
+ */
+type Params =
+  | { signerToken: string }
+  | { organizationId: string; userId: string };
 
 type Response = {
   id: string;
@@ -33,6 +48,10 @@ export class GenerateVerificationTokenUseCase
   constructor(
     @InjectModel(BiometricVerification)
     private readonly biometricVerificationModel: typeof BiometricVerification,
+    @InjectModel(SignatureRequestSigner)
+    private readonly signerModel: typeof SignatureRequestSigner,
+    @InjectModel(OrganizationMember)
+    private readonly memberModel: typeof OrganizationMember,
     private readonly qrCodeGeneratorService: QRCodeGeneratorService,
     private readonly sequelize: Sequelize,
   ) {}
@@ -48,10 +67,10 @@ export class GenerateVerificationTokenUseCase
       });
     }
 
-    const { organizationId, context } = params;
+    const subject = await this.resolveSubject(params, transaction);
 
     this.logger.log(
-      `Generating biometric verification token for organization: ${organizationId || 'none'}, context: ${context || 'none'}`,
+      `Generating biometric verification token for ${subject.signatureRequestSignerId ? `signer ${subject.signatureRequestSignerId}` : `member ${subject.organizationMemberId}`}`,
     );
 
     // Generate a secure random token (64 characters hex)
@@ -77,6 +96,9 @@ export class GenerateVerificationTokenUseCase
         ipAddress: null,
         userAgent: null,
         notificationSent: false,
+        signatureRequestSignerId: subject.signatureRequestSignerId,
+        organizationMemberId: subject.organizationMemberId,
+        consumedAt: null,
       },
       { transaction },
     );
@@ -104,5 +126,57 @@ export class GenerateVerificationTokenUseCase
       status: verification.verificationStatus,
       createdAt: verification.createdAt.toISOString(),
     };
+  }
+
+  private async resolveSubject(
+    params: Params,
+    transaction: Transaction,
+  ): Promise<{
+    signatureRequestSignerId: string | null;
+    organizationMemberId: string | null;
+  }> {
+    if ('signerToken' in params && params.signerToken) {
+      const signer = await this.signerModel.findOne({
+        where: { accessToken: params.signerToken },
+        transaction,
+      });
+
+      if (!signer) {
+        throw new NotFoundException('Assinante não encontrado para este token');
+      }
+
+      if (signer.tokenExpiresAt && new Date() > signer.tokenExpiresAt) {
+        throw new BadRequestException('Token de assinatura expirado');
+      }
+
+      if (signer.status !== SignerStatus.PENDING) {
+        throw new BadRequestException(
+          'Este assinante não pode mais realizar a verificação biométrica',
+        );
+      }
+
+      return { signatureRequestSignerId: signer.id, organizationMemberId: null };
+    }
+
+    if ('organizationId' in params && params.organizationId && params.userId) {
+      const member = await this.memberModel.findOne({
+        where: {
+          organizationId: params.organizationId,
+          userId: params.userId,
+          isActive: true,
+        },
+        transaction,
+      });
+
+      if (!member) {
+        throw new NotFoundException('Membro da organização não encontrado');
+      }
+
+      return { signatureRequestSignerId: null, organizationMemberId: member.id };
+    }
+
+    throw new BadRequestException(
+      'A verificação biométrica precisa estar vinculada a um assinante ou membro',
+    );
   }
 }

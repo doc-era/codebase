@@ -16,7 +16,7 @@ export class RequestSigningCodeController {
   @ApiOperation({
     summary: 'Solicitar código de acesso para assinatura (público)',
     description:
-      'Endpoint público que gera e envia um código de 6 dígitos por email para permitir acesso ao documento para assinatura. Código válido por 1 hora.',
+      'Endpoint público que gera e envia um código de 6 dígitos por email para permitir acesso ao documento para assinatura. Código válido por 15 minutos e invalidado após 5 tentativas incorretas.',
   })
   async handle(
     @Param('token') token: string,

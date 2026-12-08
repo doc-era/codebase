@@ -38,6 +38,9 @@ export interface BiometricVerificationAttributes {
   ipAddress: string | null;
   userAgent: string | null;
   notificationSent: boolean;
+  signatureRequestSignerId: string | null;
+  organizationMemberId: string | null;
+  consumedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -174,6 +177,34 @@ export class BiometricVerification extends Model<BiometricVerificationAttributes
     field: 'notification_sent',
   })
   notificationSent!: boolean;
+
+  // Subject the verification was generated for. Exactly one is set for new
+  // verifications. Plain columns (no @ForeignKey) on purpose: signers and
+  // members already reference this table, and declaring the reverse FK here
+  // would make a cycle for sequelize.sync. The FK constraints live in the
+  // migration.
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'signature_request_signer_id',
+  })
+  signatureRequestSignerId!: string | null;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'organization_member_id',
+  })
+  organizationMemberId!: string | null;
+
+  // Set when the verification is attached to its subject; a consumed
+  // verification cannot be attached again.
+  @AllowNull(true)
+  @Column({
+    type: DataType.DATE,
+    field: 'consumed_at',
+  })
+  consumedAt!: Date | null;
 
   @CreatedAt
   @Column({

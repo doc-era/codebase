@@ -389,6 +389,14 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
   'POST /biometric-verification/generate': {
     action: A.CREATE,
     resource: R.BIOMETRIC_VERIFICATION,
+    org: 'none',
+    actor: 'external',
+    id: (c) => c.result?.id ?? c.result?.verificationId,
+    details: (c) => ({ context: c.body?.context }),
+  },
+  'POST /biometric-verification/generate/member': {
+    action: A.CREATE,
+    resource: R.BIOMETRIC_VERIFICATION,
     org: 'body',
     id: (c) => c.result?.id ?? c.result?.verificationId,
     details: (c) => ({ context: c.body?.context }),

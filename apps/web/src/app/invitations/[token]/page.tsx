@@ -68,6 +68,15 @@ export default function InvitationPage({ params }: Props) {
         >
           {loginLink}
         </PublicCard>
+      ) : invitation.isExpired ? (
+        <PublicCard
+          icon={<XCircle strokeWidth={1.75} />}
+          tone="neutral"
+          title="Este convite expirou"
+          description="Convites valem por 7 dias. Peça um novo convite a quem te convidou."
+        >
+          {loginLink}
+        </PublicCard>
       ) : (
         <PublicCard
           icon={<Building2 strokeWidth={1.75} />}
@@ -109,6 +118,12 @@ export default function InvitationPage({ params }: Props) {
                 Já tenho uma conta
               </Link>
             </div>
+          )}
+
+          {isAuthenticated && (
+            <p className="m-0 text-xs text-de-ink-subtle">
+              Só a conta de <span className="break-all">{invitation.email}</span> pode aceitar este convite.
+            </p>
           )}
 
           <p className="m-0 text-xs text-de-ink-subtle">Não esperava este convite? Pode ignorar esta página.</p>

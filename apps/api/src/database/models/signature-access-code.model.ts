@@ -29,6 +29,7 @@ export interface SignatureAccessCodeAttributes {
   sessionExpiresAt: Date | null;
   sessionUsedAt: Date | null;
   ipAddress: string | null;
+  failedAttempts: number;
   createdAt: Date;
 }
 
@@ -124,6 +125,14 @@ export class SignatureAccessCode extends Model<SignatureAccessCodeAttributes> {
     field: 'ip_address',
   })
   ipAddress!: string | null;
+
+  @AllowNull(false)
+  @Default(0)
+  @Column({
+    type: DataType.INTEGER,
+    field: 'failed_attempts',
+  })
+  failedAttempts!: number;
 
   @CreatedAt
   @Column({

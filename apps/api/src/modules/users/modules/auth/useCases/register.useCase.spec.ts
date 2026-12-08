@@ -376,7 +376,7 @@ describe('RegisterUseCase', () => {
 
         const invitation = await createOrganizationInvitation({
           data: {
-            email: generateUniqueEmail('member'),
+            email,
             permissionSetId: memberPermissionSet.id,
             status: InvitationStatus.PENDING,
             invitedBy: newUser.id,
