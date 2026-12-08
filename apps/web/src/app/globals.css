@@ -339,69 +339,6 @@
 }
 
 /*
- * Legacy shadcn sections hosted inside a new-UI panel (e.g. the document
- * details tabs): flatten their cards into ruled sections until they are
- * rebuilt with the Doc Era components.
- */
-.de-legacy {
-  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
-}
-.de-legacy [data-slot="card"] {
-  border-width: 1px 0 0 0;
-  border-color: var(--de-border);
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  gap: 0.75rem;
-  padding-block: 1rem;
-  /* The card's own inline padding stacked on the header/content padding and
-     pushed everything (incl. the collapse chevron) inward; the sections own it. */
-  padding-inline: 0;
-}
-.de-legacy > :first-child[data-slot="card"],
-.de-legacy > :first-child [data-slot="card"]:first-child {
-  border-top-width: 0;
-}
-.de-legacy [data-slot="card-header"],
-.de-legacy [data-slot="card-content"] {
-  padding-inline: 1.25rem;
-}
-.de-legacy [data-slot="card-title"] {
-  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--de-ink-muted);
-}
-.de-legacy [data-slot="card-title"] svg {
-  display: none;
-}
-
-/*
- * Legacy shadcn cards shown as separate Doc Era panels (settings pages whose
- * content is still the old components): same tokens, kept as boxes.
- */
-.de-legacy-cards {
-  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
-}
-.de-legacy-cards [data-slot="card"] {
-  border: 1px solid var(--de-border);
-  border-radius: 10px; /* --radius-de-lg (theme values are not runtime vars) */
-  box-shadow: none;
-  background: var(--de-surface);
-}
-.de-legacy-cards [data-slot="card-title"] {
-  font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
-  font-weight: 600;
-  color: var(--de-ink);
-}
-.de-legacy-cards [data-slot="card-description"] {
-  color: var(--de-ink-muted);
-}
-
-/*
  * Native <select> in the Doc Era style: drop the browser arrow (it sat flush
  * against the border) and draw our own chevron with room around it.
  * Unlayered on purpose, so it wins over the px-* utilities on the element.

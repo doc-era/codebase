@@ -70,10 +70,10 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-/** Panel hosting a legacy (shadcn) component until it is rebuilt. */
-export function LegacyPanel({ children, className }: { children: ReactNode; className?: string }) {
+/** Bordered settings panel hosting a table or list (e.g. members, invitations). */
+export function SettingsPanel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("de-legacy min-w-0 overflow-hidden rounded-de-lg border border-de-border bg-de-surface", className)}>
+    <div className={cn("min-w-0 font-de-sans overflow-hidden rounded-de-lg border border-de-border bg-de-surface", className)}>
       {children}
     </div>
   );

@@ -6,7 +6,7 @@ import { Button, InlineError, PanelHeader } from "@/components/de";
 import { InviteMemberDialog } from "./members/InviteMemberDialog";
 import { PendingInvitations } from "./members/PendingInvitations";
 import { MembersTable } from "./members/MembersTable";
-import { LegacyPanel, SettingsHeader } from "./SettingsSection";
+import { SettingsPanel, SettingsHeader } from "./SettingsSection";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useOrganizationPermissionsQuery } from "@/hooks/api/organizations/use-organization-permissions.query";
 
@@ -45,21 +45,19 @@ export function MembersSettings() {
         </InlineError>
       )}
 
-      {/* MembersTable and PendingInvitations keep their logic (pagination, sorting,
-          permission sheets); the .de-legacy panel restyles their chrome. */}
-      <LegacyPanel>
+      <SettingsPanel>
         <PanelHeader size="sm" title="Membros ativos" className="bg-de-surface" />
         <div className="p-4">
           <MembersTable orgId={currentOrganization.id} />
         </div>
-      </LegacyPanel>
+      </SettingsPanel>
 
-      <LegacyPanel>
+      <SettingsPanel>
         <PanelHeader size="sm" title="Convites pendentes" description="Enviados e ainda não aceitos." className="bg-de-surface" />
         <div className="p-4">
           <PendingInvitations orgId={currentOrganization.id} />
         </div>
-      </LegacyPanel>
+      </SettingsPanel>
 
       <InviteMemberDialog open={inviteOpen} onOpenChange={setInviteOpen} orgId={currentOrganization.id} />
     </div>
