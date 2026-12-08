@@ -20,7 +20,7 @@ export class GetSignedUrlUseCase implements IUseCase<Params, Response> {
   constructor(
     @InjectModel(StorageFile)
     private readonly storageFileModel: typeof StorageFile,
-    @Inject('S3_CLIENT')
+    @Inject('S3_PRESIGN_CLIENT')
     private readonly s3Client: S3Client,
     private readonly configService: ConfigService,
   ) {}

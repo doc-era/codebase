@@ -7,9 +7,16 @@ import Document from '../../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import { PermanentDeleteUseCase } from './permanent-delete.useCase';
+import {
+  TrashAccessService,
+  departmentIdsOf,
+  departmentsInclude,
+} from './trash-access.service';
 
 interface Params {
   organizationId: string;
+  /** Only what this member can see in the trash is deleted. */
+  userId: string;
 }
 
 type Response = void;
@@ -26,6 +33,7 @@ export class EmptyTrashUseCase implements IUseCase<Params, Response> {
     @InjectModel(DocumentVersion)
     private readonly versionModel: typeof DocumentVersion,
     private readonly permanentDeleteUseCase: PermanentDeleteUseCase,
+    private readonly trashAccess: TrashAccessService,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -39,37 +47,56 @@ export class EmptyTrashUseCase implements IUseCase<Params, Response> {
       });
     }
 
-    const { organizationId } = params;
+    const { organizationId, userId } = params;
+    const visibility = await this.trashAccess.forMember(
+      organizationId,
+      userId,
+      transaction,
+    );
 
     this.logger.debug(`Emptying trash for organization ${organizationId}`);
 
     // Find all deleted documents, folders, and versions
-    const deletedDocuments = await this.documentModel
-      .scope('onlyDeleted')
-      .findAll({
+    const deletedDocuments = (
+      await this.documentModel.scope('onlyDeleted').findAll({
+        where: { organizationId },
+        include: [departmentsInclude()],
+        transaction,
+      })
+    ).filter((doc) =>
+      visibility.canSeeDocument({
+        folderId: doc.folderId,
+        departmentIds: departmentIdsOf(doc),
+      }),
+    );
+
+    const deletedFolders = (
+      await this.folderModel.scope('onlyDeleted').findAll({
         where: { organizationId },
         transaction,
-      });
-
-    const deletedFolders = await this.folderModel.scope('onlyDeleted').findAll({
-      where: { organizationId },
-      transaction,
-    });
+      })
+    ).filter((folder) => visibility.canSeeFolder(folder.id));
 
     // Only delete versions whose parent document is also deleted or if the version itself is deleted and its document is active
-    const deletedVersions = await this.versionModel
-      .scope('onlyDeleted')
-      .findAll({
+    const deletedVersions = (
+      await this.versionModel.scope('onlyDeleted').findAll({
         include: [
           {
             model: Document,
             as: 'document',
             where: { organizationId },
             required: true,
+            include: [departmentsInclude()],
           },
         ],
         transaction,
-      });
+      })
+    ).filter((version) =>
+      visibility.canSeeDocument({
+        folderId: version.document.folderId,
+        departmentIds: departmentIdsOf(version.document),
+      }),
+    );
 
     this.logger.debug(
       `Found ${deletedDocuments.length} documents, ${deletedFolders.length} folders, and ${deletedVersions.length} versions to permanently delete.`,

@@ -1,36 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Termos de Uso - Doc Era",
   description:
     "Termos de uso da plataforma Doc Era - Gestão documental empresarial",
 };
+import { TextPage } from "@/components/public/TextPage";
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto max-w-4xl px-4 py-12">
-        {/* Header */}
-        <div className="mb-8">
-          <Button variant="ghost" asChild className="mb-6">
-            <Link href="/" className="flex items-center gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              Voltar ao início
-            </Link>
-          </Button>
-          <h1 className="text-4xl font-bold mb-4">Termos de Uso</h1>
-          <p className="text-muted-foreground">
-            Última atualização: {new Date().toLocaleDateString("pt-BR")}
-          </p>
-        </div>
+    <TextPage title="Termos de Uso" meta="Última atualização: 12 de dezembro de 2025">
 
-        {/* Content */}
-        <div className="prose prose-lg max-w-none space-y-6 text-muted-foreground leading-relaxed">
           <div>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               TERMOS DE USO – DOCERA
             </h2>
             <p>
@@ -47,10 +29,10 @@ export default function TermsPage() {
           </div>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               1. CONDIÇÕES GERAIS
             </h2>
-            <div className="space-y-3">
+            <div>
               <p>
                 <strong>1.1. Capacidade.</strong> O CLIENTE declara que é maior
                 de idade, capaz e legítimo para concordar com estes termos em
@@ -87,14 +69,14 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               2. SERVIÇOS PRESTADOS
             </h2>
-            <p className="mb-3">
+            <p>
               A PLATAFORMA disponibiliza os seguintes serviços, conforme o plano
               contratado pelo CLIENTE:
             </p>
-            <ul className="list-disc pl-6 space-y-2">
+            <ul>
               <li>
                 <strong>I - Plano Base:</strong> Gestão de documentos e datas.
               </li>
@@ -123,10 +105,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               3. PAGAMENTO, PLANOS E RENOVAÇÃO
             </h2>
-            <div className="space-y-3">
+            <div>
               <p>
                 <strong>3.1. Faturamento.</strong> O pagamento pelo uso da
                 PLATAFORMA poderá ser realizado via cartão de crédito, Pix ou
@@ -151,10 +133,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               4. TESTE GRATUITO (TRIAL)
             </h2>
-            <div className="space-y-3">
+            <div>
               <p>
                 <strong>4.1. Período de Teste.</strong> A PLATAFORMA poderá
                 oferecer um período de teste gratuito de 7 (sete) dias para
@@ -187,10 +169,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               5. PROPRIEDADE INTELECTUAL E RECURSOS BETA
             </h2>
-            <div className="space-y-3">
+            <div>
               <p>
                 <strong>5.1. Titularidade.</strong> O CLIENTE reconhece que a
                 PLATAFORMA contém materiais proprietários protegidos por leis
@@ -215,10 +197,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               6. PROTEÇÃO DE DADOS E PRIVACIDADE (LGPD)
             </h2>
-            <div className="space-y-3">
+            <div>
               <p>
                 <strong>6.1. Conformidade.</strong> As partes comprometem-se a
                 cumprir a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).
@@ -247,10 +229,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               7. RESPONSABILIDADES E RESTRIÇÕES
             </h2>
-            <div className="space-y-3">
+            <div>
               <p>
                 <strong>7.1. Uso Aceitável.</strong> O CLIENTE concorda em não
                 utilizar a PLATAFORMA para: (a) armazenar ou transmitir material
@@ -291,10 +273,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               8. CONFIDENCIALIDADE
             </h2>
-            <div className="space-y-3">
+            <div>
               <p>
                 <strong>8.1. Definição.</strong> Informações Confidenciais
                 englobam quaisquer dados não públicos, documentos, estratégias
@@ -313,7 +295,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               9. INDENIZAÇÃO
             </h2>
             <p>
@@ -329,10 +311,10 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
+            <h2>
               10. DISPOSIÇÕES FINAIS
             </h2>
-            <div className="space-y-3">
+            <div>
               <p>
                 <strong>10.1. Independência.</strong> A nulidade ou
                 inexequibilidade de qualquer disposição destes Termos não
@@ -346,8 +328,6 @@ export default function TermsPage() {
               </p>
             </div>
           </section>
-        </div>
-      </div>
-    </div>
+    </TextPage>
   );
 }

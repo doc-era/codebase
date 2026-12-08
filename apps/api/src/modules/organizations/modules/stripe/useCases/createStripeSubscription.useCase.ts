@@ -147,9 +147,12 @@ export class CreateStripeSubscriptionUseCase
       this.logger.log(`Setting trial period: ${remainingDays} days remaining`);
     }
 
-    // Prepare subscription items from local products
+    // Prepare subscription items from local products: each product's flat
+    // monthly price, plus its usage-based (metered) price if it has one
+    // (storage for document management, OCR pages for document intelligence…).
+    // Products may share a metered price; each one is added only once.
     const subscriptionItems: Stripe.SubscriptionCreateParams.Item[] = [];
-    let storageMeteredPriceId: string | null = null;
+    const meteredPriceIds = new Set<string>();
 
     for (const product of localSubscription.products) {
       if (!product.stripePriceId) {
@@ -158,31 +161,22 @@ export class CreateStripeSubscriptionUseCase
         );
       }
 
-      // Add the product's flat rate price
       subscriptionItems.push({
         price: product.stripePriceId,
         quantity: 1,
       });
 
-      // Capture storage metered price ID (same for all products)
-      if (product.storageMeteredPriceId && !storageMeteredPriceId) {
-        storageMeteredPriceId = product.storageMeteredPriceId;
+      if (product.storageMeteredPriceId) {
+        meteredPriceIds.add(product.storageMeteredPriceId);
       }
     }
 
-    // Add storage metered price if available
-    if (storageMeteredPriceId) {
-      subscriptionItems.push({
-        price: storageMeteredPriceId,
-      });
-      this.logger.log(
-        `Added storage metered price to subscription: ${storageMeteredPriceId}`,
-      );
-    } else {
-      this.logger.warn(
-        'No storage metered price found for subscription. Storage billing will not be applied.',
-      );
+    for (const meteredPriceId of meteredPriceIds) {
+      subscriptionItems.push({ price: meteredPriceId });
     }
+    this.logger.log(
+      `Metered prices on subscription: ${[...meteredPriceIds].join(', ') || 'none'}`,
+    );
 
     // Create Stripe subscription
     const stripeSubscription: StripeSubscription =

@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.gua
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { GetSignatureBatchUseCase } from '../useCases/get-signature-batch.useCase';
+import { GetUser } from '../../../../users/modules/auth/decorators/get-user.decorator';
 
 @ApiTags('Organizations - Document Signer')
 @ApiBearerAuth()
@@ -24,11 +25,12 @@ export class GetSignatureBatchController {
   async handle(
     @Param('orgId') organizationId: string,
     @Param('batchId') batchId: string,
+    @GetUser('id') userId: string,
   ) {
     return this.getSignatureBatchUseCase.execute({
       batchId,
       organizationId,
+      userId,
     });
   }
 }
-

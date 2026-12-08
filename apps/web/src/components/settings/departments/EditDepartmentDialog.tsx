@@ -84,9 +84,9 @@ export function EditDepartmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="font-de-sans">
         <DialogHeader>
-          <DialogTitle>Editar Departamento</DialogTitle>
+          <DialogTitle className="font-de-display">Editar departamento</DialogTitle>
           <DialogDescription>
             Atualize as informações do departamento.
           </DialogDescription>

@@ -1,16 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { formatDistanceToNow, format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { FileText, Folder, History, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Badge, Button, Panel, PanelEmpty, SkeletonLine, type BadgeTone } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,433 +22,310 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { useTrashQuery } from "@/hooks/api/documents/trash";
-import {
-  useRestoreItemMutation,
-  usePermanentDeleteMutation,
-} from "@/hooks/api/documents/trash";
-import {
-  MoreHorizontal,
-  RotateCcw,
-  Trash2,
-  Search,
-  FileText,
-  Folder,
-  History,
-} from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useDebounce } from "@/hooks/use-debounce";
-import { formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { useElementWidth } from "@/hooks/use-element-width";
+import { usePermanentDeleteMutation, useRestoreItemMutation, useTrashQuery } from "@/hooks/api/documents/trash";
+import { EmptyTrashDialog } from "./EmptyTrashDialog";
 
-interface TrashListProps {
-  organizationId: string;
+type ItemType = "document" | "folder" | "version";
+type Filter = "all" | ItemType;
+
+type TrashItem = NonNullable<ReturnType<typeof useTrashQuery>["data"]>["items"][number];
+
+/** Matches the API's cleanup job (cleanup-trash.task.ts). */
+const RETENTION_DAYS = 30;
+const PAGE_SIZE = 20;
+/** Below this width the table becomes a stacked list. */
+const LIST_BELOW = 640;
+
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "Tudo" },
+  { id: "document", label: "Documentos" },
+  { id: "folder", label: "Pastas" },
+  { id: "version", label: "Versões" },
+];
+
+const TYPE_NOUN: Record<ItemType, string> = { document: "documento", folder: "pasta", version: "versão" };
+
+function TypeIcon({ type }: { type: ItemType }) {
+  const Icon = type === "folder" ? Folder : type === "version" ? History : FileText;
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "grid size-8 shrink-0 place-items-center rounded-de-sm [&_svg]:size-4",
+        type === "folder" ? "bg-de-brand-soft text-de-brand-ink" : "bg-de-surface-sunken text-de-ink-muted"
+      )}
+    >
+      <Icon strokeWidth={1.75} />
+    </span>
+  );
 }
 
-export function TrashList({ organizationId }: TrashListProps) {
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [type, setType] = useState<"all" | "document" | "folder" | "version">(
-    "all"
-  );
-  const _debouncedSearch = useDebounce(search, 500);
-  // Note: debouncedSearch is kept for future search functionality
-  const [_restoreItem, setRestoreItem] = useState<{
-    id: string;
-    type: "document" | "folder" | "version";
-  } | null>(null);
-  const [deleteItem, setDeleteItem] = useState<{
-    id: string;
-    type: "document" | "folder" | "version";
-  } | null>(null);
+/** Where the item came from, in words. */
+function origin(item: TrashItem) {
+  if (item.type === "version") {
+    const version = item.versionNumber ? `Versão ${item.versionNumber}` : "Versão";
+    return `${version} de ${item.documentName ?? "um documento"}`;
+  }
+  if (item.type === "document") return item.path ? `Estava em ${item.path}` : "Estava em Todos os documentos";
+  return "Pasta";
+}
 
-  const { data, isLoading } = useTrashQuery({
-    organizationId,
-    page,
-    limit: 20,
-    type,
-  });
+function Expiry({ days }: { days: number }) {
+  const tone: BadgeTone = days <= 3 ? "danger" : days <= 7 ? "warning" : "neutral";
+  const label = days <= 0 ? "Hoje" : days === 1 ? "Amanhã" : `Em ${days} dias`;
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
+function deletedLabel(item: TrashItem) {
+  return formatDistanceToNow(new Date(item.deletedAt), { addSuffix: true, locale: ptBR });
+}
+
+function ItemActions({
+  item,
+  onRestore,
+  onDelete,
+  restoring,
+}: {
+  item: TrashItem;
+  onRestore: (item: TrashItem) => void;
+  onDelete: (item: TrashItem) => void;
+  restoring: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-1">
+      <OrganizationPermissionGuard permission="documents.edit">
+        <Button variant="ghost" size="sm" onClick={() => onRestore(item)} disabled={restoring}>
+          <RotateCcw strokeWidth={1.75} aria-hidden="true" />
+          Restaurar
+        </Button>
+      </OrganizationPermissionGuard>
+      <OrganizationPermissionGuard permission="documents.delete">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Mais ações de ${item.name}`}
+              className="grid size-8 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
+            >
+              <MoreHorizontal className="size-4" strokeWidth={1.75} />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48 font-de-sans">
+            <DropdownMenuItem className="text-de-danger focus:text-de-danger" onClick={() => onDelete(item)}>
+              <Trash2 className="mr-2 size-4" />
+              Apagar agora
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </OrganizationPermissionGuard>
+    </div>
+  );
+}
+
+export function TrashList({ organizationId }: { organizationId: string }) {
+  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [deleteItem, setDeleteItem] = useState<TrashItem | null>(null);
+  const [measureRef, width] = useElementWidth<HTMLDivElement>();
+  const asList = width > 0 && width < LIST_BELOW;
+
+  const { data, isLoading } = useTrashQuery({ organizationId, page, limit: PAGE_SIZE, type: filter });
+  // Whole-trash count for the header and "Esvaziar"; same request when no filter is on.
+  const { data: allData } = useTrashQuery({ organizationId, page: 1, limit: PAGE_SIZE, type: "all" });
+  const total = allData?.total ?? 0;
 
   const restoreMutation = useRestoreItemMutation({ organizationId });
   const deleteMutation = usePermanentDeleteMutation({ organizationId });
 
-  const handleRestore = (
-    itemId: string,
-    itemType: "document" | "folder" | "version"
-  ) => {
-    restoreMutation.mutate({ itemId, itemType });
-    setRestoreItem(null);
-  };
+  const restore = (item: TrashItem) => restoreMutation.mutate({ itemId: item.id, itemType: item.type });
+  const items = data?.items ?? [];
+  const totalPages = data?.totalPages ?? 1;
 
-  const handlePermanentDelete = (
-    itemId: string,
-    itemType: "document" | "folder" | "version"
-  ) => {
-    deleteMutation.mutate({ itemId, itemType });
-    setDeleteItem(null);
-  };
-
-  const getItemTypeLabelForDialog = (
-    itemType: "document" | "folder" | "version"
-  ) => {
-    switch (itemType) {
-      case "document":
-        return "documento";
-      case "folder":
-        return "pasta";
-      case "version":
-        return "versão";
-    }
-  };
-
-  const getItemIcon = (itemType: "document" | "folder" | "version") => {
-    switch (itemType) {
-      case "document":
-        return <FileText className="h-4 w-4" />;
-      case "folder":
-        return <Folder className="h-4 w-4" />;
-      case "version":
-        return <History className="h-4 w-4" />;
-    }
-  };
-
-  const getItemTypeLabel = (itemType: "document" | "folder" | "version") => {
-    switch (itemType) {
-      case "document":
-        return "Documento";
-      case "folder":
-        return "Pasta";
-      case "version":
-        return "Versão";
-    }
-  };
-
-  const getUrgencyColor = (days: number) => {
-    if (days <= 3) return "destructive";
-    if (days <= 7) return "secondary";
-    return "default";
+  const changeFilter = (f: Filter) => {
+    setFilter(f);
+    setPage(1);
   };
 
   return (
-    <>
-      <div className="space-y-4">
-        <div className="flex flex-col @[600px]:flex-row gap-3 sm:gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Buscar itens na lixeira..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 shadow-sm transition-all duration-200 hover:shadow-md"
-            />
-          </div>
-          <Select
-            value={type}
-            onValueChange={(value: "all" | "document" | "folder" | "version") =>
-              setType(value)
-            }
-          >
-            <SelectTrigger className="w-full @[600px]:w-[200px] shadow-sm transition-all duration-200 hover:shadow-md">
-              <SelectValue placeholder="Filtrar por tipo" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos</SelectItem>
-              <SelectItem value="document">Documentos</SelectItem>
-              <SelectItem value="folder">Pastas</SelectItem>
-              <SelectItem value="version">Versões</SelectItem>
-            </SelectContent>
-          </Select>
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">Lixeira</h1>
+          <p className="m-0 max-w-[62ch] text-de-ink-muted">
+            O que é excluído fica aqui por {RETENTION_DAYS} dias e pode ser restaurado. Depois disso, é apagado de vez.
+          </p>
         </div>
-
-        {isLoading ? (
-          <div className="space-y-3">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="rounded-md border p-4">
-                <div className="flex items-center gap-4">
-                  <Skeleton variant="circular" className="h-8 w-8 flex-shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton variant="text" className="h-4 w-3/4" />
-                    <Skeleton variant="text" className="h-3 w-1/2" />
-                  </div>
-                  <Skeleton variant="rectangular" className="h-5 w-20 rounded-full" />
-                  <Skeleton variant="rectangular" className="h-5 w-24 rounded-full" />
-                  <Skeleton variant="rectangular" className="h-8 w-8 rounded-md" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : data?.items && data.items.length > 0 ? (
-          <>
-            {/* Desktop Table View */}
-            <div className="hidden @[768px]:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Item</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead>Excluído por</TableHead>
-                    <TableHead>Excluído em</TableHead>
-                    <TableHead>Expira em</TableHead>
-                    <TableHead className="w-[70px]"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2">
-                          {getItemIcon(item.type)}
-                          <div>
-                            <div className="font-medium">{item.name}</div>
-                            {item.path && (
-                              <div className="text-sm text-muted-foreground">
-                                {item.path}
-                              </div>
-                            )}
-                            {item.documentName && (
-                              <div className="text-sm text-muted-foreground">
-                                {item.documentName}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="shadow-sm">
-                          {getItemTypeLabel(item.type)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {item.deletedBy.name}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {formatDistanceToNow(new Date(item.deletedAt), {
-                          addSuffix: true,
-                          locale: ptBR,
-                        })}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={getUrgencyColor(
-                            item.daysUntilPermanentDelete
-                          )}
-                          className="shadow-sm"
-                        >
-                          {item.daysUntilPermanentDelete} dias
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="shadow-sm transition-all duration-200 hover:shadow-md">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="shadow-lg">
-                            <DropdownMenuItem
-                              onClick={() => handleRestore(item.id, item.type)}
-                              className="transition-colors duration-200"
-                            >
-                              <RotateCcw className="mr-2 h-4 w-4" />
-                              Restaurar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() =>
-                                setDeleteItem({ id: item.id, type: item.type })
-                              }
-                              className="text-destructive transition-colors duration-200"
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Excluir Permanentemente
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Mobile Card View */}
-            <div className="@[768px]:hidden space-y-3">
-              {data.items.map((item) => (
-                <div key={item.id} className="group border rounded-lg p-4 sm:p-5 space-y-3 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 bg-card">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-2">
-                        <div className="text-muted-foreground group-hover:text-foreground transition-colors duration-200">
-                          {getItemIcon(item.type)}
-                        </div>
-                        <Badge variant="outline" className="text-xs shadow-sm">
-                          {getItemTypeLabel(item.type)}
-                        </Badge>
-                      </div>
-                      <h3 className="font-medium truncate text-sm sm:text-base">{item.name}</h3>
-                      {item.path && (
-                        <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                          {item.path}
-                        </p>
-                      )}
-                      {item.documentName && (
-                        <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                          {item.documentName}
-                        </p>
-                      )}
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="shadow-sm transition-all duration-200 hover:shadow-md flex-shrink-0">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="shadow-lg">
-                        <DropdownMenuItem
-                          onClick={() => handleRestore(item.id, item.type)}
-                          className="transition-colors duration-200"
-                        >
-                          <RotateCcw className="mr-2 h-4 w-4" />
-                          Restaurar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setDeleteItem({ id: item.id, type: item.type })
-                          }
-                          className="text-destructive transition-colors duration-200"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Excluir Permanentemente
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-
-                  <div className="space-y-2 pt-2 border-t">
-                    <div className="flex justify-between text-xs sm:text-sm">
-                      <span className="text-muted-foreground">
-                        Excluído por:
-                      </span>
-                      <span className="font-medium">{item.deletedBy.name}</span>
-                    </div>
-                    <div className="flex justify-between text-xs sm:text-sm">
-                      <span className="text-muted-foreground">
-                        Excluído em:
-                      </span>
-                      <span>
-                        {formatDistanceToNow(new Date(item.deletedAt), {
-                          addSuffix: true,
-                          locale: ptBR,
-                        })}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs sm:text-sm">
-                      <span className="text-muted-foreground">Expira em:</span>
-                      <Badge
-                        variant={getUrgencyColor(item.daysUntilPermanentDelete)}
-                        className="shadow-sm"
-                      >
-                        {item.daysUntilPermanentDelete} dias
-                      </Badge>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {data.totalPages > 1 && (
-              <div className="flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-3 sm:gap-4">
-                <div className="text-xs sm:text-sm text-muted-foreground hidden @[600px]:block">
-                  Página {page} de {data.totalPages} ({data.total} total)
-                </div>
-                <div className="flex gap-2 justify-center @[600px]:justify-end">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={page === 1}
-                    className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Anterior
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setPage((p) => Math.min(data.totalPages, p + 1))
-                    }
-                    disabled={page === data.totalPages}
-                    className="shadow-sm transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Próxima
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="py-8 sm:py-12">
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Trash2 className="h-8 w-8 sm:h-10 sm:w-10" />
-                </EmptyMedia>
-                <EmptyTitle>
-                  {search || type !== "all"
-                    ? "Nenhum item encontrado"
-                    : "Lixeira vazia"}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {search || type !== "all"
-                    ? "Nenhum item encontrado na lixeira com os filtros aplicados"
-                    : "A lixeira está vazia. Itens excluídos aparecerão aqui."}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </div>
-        )}
+        <OrganizationPermissionGuard permission="documents.delete">
+          <EmptyTrashDialog organizationId={organizationId} total={total} />
+        </OrganizationPermissionGuard>
       </div>
 
-      {/* Permanent Delete Confirmation Dialog */}
-      <AlertDialog
-        open={!!deleteItem}
-        onOpenChange={(open) => !open && setDeleteItem(null)}
-      >
-        <AlertDialogContent>
+      <div ref={measureRef} className="min-w-0">
+      <Panel aria-label="Itens na lixeira">
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-de-border px-4 py-3">
+          <div role="group" aria-label="Filtrar por tipo" className="flex flex-wrap gap-1.5">
+            {FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={filter === f.id}
+                onClick={() => changeFilter(f.id)}
+                className={cn(
+                  "inline-flex h-7 items-center rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring",
+                  filter === f.id
+                    ? "border-de-brand bg-de-brand-soft text-de-brand-ink"
+                    : "border-de-border text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink"
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          {!isLoading && data && (
+            <p className="m-0 font-de-mono text-xs text-de-ink-muted">
+              {data.total} {data.total === 1 ? "item" : "itens"}
+            </p>
+          )}
+        </div>
+
+        {/* Body */}
+        {isLoading ? (
+          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando lixeira">
+            {[0, 1, 2, 3].map((i) => (
+              <SkeletonLine key={i} className="h-10 w-full" />
+            ))}
+          </div>
+        ) : items.length === 0 ? (
+          <PanelEmpty icon={<Trash2 strokeWidth={1.75} />} title={filter === "all" ? "A lixeira está vazia" : "Nada deste tipo na lixeira"}>
+            {filter === "all"
+              ? `Documentos, pastas e versões excluídos aparecem aqui por ${RETENTION_DAYS} dias.`
+              : "Escolha “Tudo” para ver os outros itens."}
+          </PanelEmpty>
+        ) : asList ? (
+          <ul className="m-0 list-none p-0">
+            {items.map((item) => (
+              <li key={`${item.type}-${item.id}`} className="flex flex-col gap-2 border-t border-de-border px-4 py-3 first:border-t-0">
+                <div className="flex items-start gap-3">
+                  <TypeIcon type={item.type} />
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 truncate font-medium">{item.name}</p>
+                    <p className="m-0 truncate text-xs leading-4 text-de-ink-subtle">{origin(item)}</p>
+                  </div>
+                  <Expiry days={item.daysUntilPermanentDelete} />
+                </div>
+                <div className="flex items-center justify-between gap-2 pl-11">
+                  <span className="truncate text-xs text-de-ink-muted">
+                    Excluído {deletedLabel(item)} por {item.deletedBy.name}
+                  </span>
+                  <ItemActions item={item} onRestore={restore} onDelete={setDeleteItem} restoring={restoreMutation.isPending} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <table className="w-full table-fixed border-collapse text-sm">
+            <thead className="bg-de-surface-sunken">
+              <tr className="text-left text-[11px] leading-4 font-semibold tracking-[0.06em] whitespace-nowrap text-de-ink-muted uppercase">
+                <th className="px-4 py-2.5">Item</th>
+                <th className="w-[200px] px-4 py-2.5">Excluído</th>
+                <th className="w-[130px] px-4 py-2.5">Apagado de vez</th>
+                <th className="w-[164px] px-4 py-2.5">
+                  <span className="sr-only">Ações</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={`${item.type}-${item.id}`} className="border-t border-de-border hover:bg-de-surface-hover">
+                  <td className="h-14 px-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <TypeIcon type={item.type} />
+                      <div className="min-w-0">
+                        <p className="m-0 truncate font-medium" title={item.name}>
+                          {item.name}
+                        </p>
+                        <p className="m-0 truncate text-xs leading-4 text-de-ink-subtle">{origin(item)}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4">
+                    <p className="m-0 truncate text-[13px]" title={format(new Date(item.deletedAt), "dd/MM/yyyy 'às' HH:mm")}>
+                      {deletedLabel(item)}
+                    </p>
+                    <p className="m-0 truncate text-xs leading-4 text-de-ink-subtle">por {item.deletedBy.name}</p>
+                  </td>
+                  <td className="px-4">
+                    <Expiry days={item.daysUntilPermanentDelete} />
+                  </td>
+                  <td className="pr-3">
+                    <ItemActions item={item} onRestore={restore} onDelete={setDeleteItem} restoring={restoreMutation.isPending} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between gap-3 border-t border-de-border px-4 py-3">
+            <span className="text-xs text-de-ink-muted tabular-nums">
+              Página {page} de {totalPages}
+            </span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="secondary" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
+                Anterior
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+              >
+                Próxima
+              </Button>
+            </div>
+          </div>
+        )}
+      </Panel>
+      </div>
+
+      <p className="m-0 text-xs text-de-ink-subtle">
+        Ao restaurar, o item volta para a pasta de origem. Se ela também tiver sido excluída, ele volta para Todos os
+        documentos.
+      </p>
+
+      <AlertDialog open={!!deleteItem} onOpenChange={(open) => !open && setDeleteItem(null)}>
+        <AlertDialogContent className="font-de-sans">
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir Permanentemente</AlertDialogTitle>
+            <AlertDialogTitle>Apagar {deleteItem ? `“${deleteItem.name}”` : "este item"} de vez?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir permanentemente este{" "}
-              {deleteItem ? getItemTypeLabelForDialog(deleteItem.type) : "item"}
-              ? Esta ação não pode ser desfeita e o item será removido
-              definitivamente.
+              {deleteItem?.type === "folder"
+                ? "A pasta e tudo o que havia dentro dela serão apagados agora, sem esperar os 30 dias."
+                : deleteItem?.type === "version"
+                  ? "Esta versão será apagada agora, sem esperar os 30 dias. As outras versões do documento continuam."
+                  : "O documento e todas as suas versões serão apagados agora, sem esperar os 30 dias."}{" "}
+              Não dá para desfazer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() =>
-                deleteItem &&
-                handlePermanentDelete(deleteItem.id, deleteItem.type)
-              }
+              onClick={() => {
+                if (deleteItem) deleteMutation.mutate({ itemId: deleteItem.id, itemType: deleteItem.type });
+                setDeleteItem(null);
+              }}
               className="bg-destructive hover:bg-destructive/90"
               disabled={deleteMutation.isPending}
             >
-              {deleteMutation.isPending
-                ? "Excluindo..."
-                : "Excluir Permanentemente"}
+              Apagar {deleteItem ? TYPE_NOUN[deleteItem.type] : "item"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }

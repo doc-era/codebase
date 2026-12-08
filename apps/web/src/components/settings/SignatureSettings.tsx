@@ -10,6 +10,7 @@ import { Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CreateSignatureCard } from "./signatures/CreateSignatureCard";
 import { SignaturesList } from "./signatures/SignaturesList";
+import { SettingsHeader } from "./SettingsSection";
 
 export function SignatureSettings() {
   const { currentOrganization } = useOrganization();
@@ -101,24 +102,13 @@ export function SignatureSettings() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
-        <div className="relative space-y-1 sm:space-y-2">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">
-            <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
-              Assinaturas Personalizadas
-            </span>
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Configure sua assinatura personalizada usando texto, upload de
-            imagem ou desenho
-          </p>
-        </div>
-      </div>
+    <div className="de-legacy-cards flex flex-col gap-5">
+      <SettingsHeader
+        title="Minha assinatura"
+        description="Aparece nos documentos que você assina pelo Doc Era. Desenhe, digite seu nome ou envie uma imagem. Só você vê e usa estas assinaturas."
+      />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-2">
         <CreateSignatureCard
           onCreateText={handleCreateTextSignature}
           onCreateUpload={handleCreateUploadSignature}

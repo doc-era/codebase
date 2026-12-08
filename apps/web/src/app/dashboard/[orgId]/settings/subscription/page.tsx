@@ -27,6 +27,7 @@ import { OrganizationPermissionGuard } from "../../../../../components/guards/Or
 import { useOrganization } from "@/contexts/OrganizationContext";
 import Link from "next/link";
 import { use, useMemo } from "react";
+import { SettingsHeader } from "@/components/settings/SettingsSection";
 
 type Props = {
   params: Promise<{ orgId: string }>;
@@ -73,21 +74,10 @@ export default function SubscriptionSettingsPage({ params }: Props) {
   );
 
   const headerContent = (
-    <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
-      {/* Gradiente sutil de fundo */}
-      <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
-      
-      <div className="relative space-y-1 sm:space-y-2">
-        <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
-          <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
-            Assinatura
-          </span>
-        </h2>
-        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-          Gerencie sua assinatura e produtos
-        </p>
-      </div>
-    </div>
+    <SettingsHeader
+      title="Plano e cobrança"
+      description="Os módulos ativos, a forma de pagamento e o uso da organização."
+    />
   );
 
   if (isLoading) {
@@ -103,13 +93,13 @@ export default function SubscriptionSettingsPage({ params }: Props) {
     return (
       <div className="space-y-6">
         {headerContent}
-        <p className="text-muted-foreground">Nenhuma assinatura encontrada</p>
+        <p className="font-de-sans text-de-ink-muted">Nenhum plano encontrado para esta organização.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="de-legacy-cards space-y-6">
       {headerContent}
 
       {/* Current Subscription Status */}

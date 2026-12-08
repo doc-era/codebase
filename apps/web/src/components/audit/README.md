@@ -6,66 +6,54 @@ Este diretório contém os componentes React para o sistema de auditoria complet
 
 ### Componentes Principais
 
-#### `AuditLogsTable.tsx`
+#### `ActivityLog.tsx`
 
-Tabela principal de logs de auditoria com:
+Registro de atividades (aba "Atividades"):
 
-- **Filtros avançados**: Ação, tipo de recurso, severidade, período (data inicial/final)
-- **Paginação**: Navegação entre páginas de resultados
-- **Exportação**: CSV e JSON com hash SHA-256
-- **Detalhes**: Modal com informações completas de cada log
+- **Filtros**: período (7/30/90 dias, tudo ou datas escolhidas), pessoa, ação e tipo de item
+- **Lista por dia**: cada linha é uma frase ("Ana aprovou uma etapa de aprovação") com hora, local e IP
+- **Exportação**: CSV e JSON com os filtros atuais (permissão `audit.export`)
+- **Detalhes**: painel lateral (`AuditLogDetailsDialog`)
 
 #### `AuditLogDetailsDialog.tsx`
 
-Modal de detalhes do log de auditoria exibindo:
+Painel lateral com tudo o que foi gravado para um registro: quem, ação, item, gravidade, IP, local, navegador e metadados (antes/depois, motivo, detalhes).
 
-- Informações básicas (data, usuário, ação, recurso)
-- Dados de rede (IP, geolocalização, user-agent)
-- Metadados (before/after, motivo, detalhes)
+#### `SecurityOverview.tsx`
 
-#### `SecurityAlertsTable.tsx`
+Aba "Segurança":
 
-Tabela de alertas de segurança com:
-
-- **Filtros**: Tipo de alerta, severidade, status (pendente/resolvido)
-- **Resolução**: Modal para marcar alertas como resolvidos com notas
-- **Badges visuais**: Cores diferentes por severidade
-
-#### `SecurityDashboard.tsx`
-
-Dashboard principal de segurança contendo:
-
-- **Métricas-chave**: Total de alertas, pendentes, alta severidade, atividades
-- **Distribuição de alertas**: Breakdown por tipo de alerta
-- **Relatórios de compliance**: Geração de LGPD, ISO 27001, SOC 2
+- **Totais**: alertas pendentes, pendentes de gravidade alta e resolvidos
+- **Alertas**: filtro Pendentes/Resolvidos/Todos; "Resolver" exige `audit.security_alerts.resolve`
+- **Relatórios de conformidade**: LGPD, ISO 27001 e SOC 2 (JSON) para 30/90/365 dias
 
 #### `ResolveAlertDialog.tsx`
 
-Modal para resolução de alertas de segurança com campo para notas de resolução.
+Modal para resolver um alerta com uma nota (mínimo de 10 caracteres).
+
+#### `labels.ts`
+
+Rótulos em português de ações, itens, gravidades e tipos de alerta, e a frase de cada registro (`describeAction`).
 
 ## 🛣️ Páginas
 
 ### `/dashboard/[orgId]/audit`
 
-Página principal que redireciona para `/audit/logs`
+Redireciona para `/audit/info`.
 
-### `/dashboard/[orgId]/audit/logs`
+### `/dashboard/[orgId]/audit/info`
 
-- Exibe o componente `AuditLogsTable`
-- Listagem completa de todos os logs de auditoria
-- Filtros, paginação e exportação
+Exibe `ActivityLog`.
 
 ### `/dashboard/[orgId]/audit/security`
 
-- Exibe o `SecurityDashboard` com métricas
-- Exibe o `SecurityAlertsTable` com alertas detectados
-- Geração de relatórios de compliance
+Exibe `SecurityOverview`.
 
 ## 🎨 Layout
 
 O layout (`/audit/layout.tsx`) fornece:
 
-- Navegação por tabs (Logs / Segurança)
+- Título "Auditoria" e abas Atividades / Segurança (cada aba só aparece com a permissão correspondente)
 - Estrutura consistente para todas as páginas de auditoria
 
 ## 📊 Tipos TypeScript

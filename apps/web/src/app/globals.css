@@ -3,6 +3,73 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Doc Era design system tokens (new UI).
+ * Source of truth: the "Doc Era" design system artifact (tokens.json).
+ * Prefixed with --de- so they live alongside the legacy shadcn tokens
+ * while screens migrate one by one. Use them through the `de-*` Tailwind
+ * utilities declared in @theme below (bg-de-surface, text-de-ink, ...).
+ */
+:root {
+  --de-canvas: #f4f6fa;
+  --de-surface: #ffffff;
+  --de-surface-sunken: #eceff6;
+  --de-surface-hover: #f0f3fa;
+  --de-border: #dde2ec;
+  --de-border-strong: #7f88a3;
+  --de-ink: #0d1430;
+  --de-ink-muted: #47506e;
+  --de-ink-subtle: #5f6886;
+  --de-brand: #001871;
+  --de-brand-hover: #0b2a9c;
+  --de-on-brand: #ffffff;
+  --de-brand-soft: #e6ebfa;
+  --de-brand-ink: #1a3bb3;
+  --de-focus-ring: #2d5bff;
+  --de-success: #17663f;
+  --de-success-soft: #e2f2e9;
+  --de-warning: #8a4b00;
+  --de-warning-soft: #fbefd9;
+  --de-danger: #b0261b;
+  --de-danger-soft: #fce8e6;
+  --de-on-danger: #ffffff;
+  --de-scrim: rgba(8, 14, 36, 0.48);
+
+  --de-shadow-sm: 0 1px 2px rgba(13, 20, 48, 0.06);
+  --de-shadow-md: 0 4px 16px rgba(13, 20, 48, 0.1), 0 1px 3px rgba(13, 20, 48, 0.08);
+  --de-shadow-lg: 0 16px 48px rgba(13, 20, 48, 0.18), 0 2px 6px rgba(13, 20, 48, 0.08);
+}
+
+.dark {
+  --de-canvas: #0a0f1e;
+  --de-surface: #11172b;
+  --de-surface-sunken: #0d1324;
+  --de-surface-hover: #182040;
+  --de-border: #262f4f;
+  --de-border-strong: #5d6890;
+  --de-ink: #e8ecf7;
+  --de-ink-muted: #a8b0cb;
+  --de-ink-subtle: #8d96b4;
+  --de-brand: #8ea6ff;
+  --de-brand-hover: #a9bcff;
+  --de-on-brand: #06103a;
+  --de-brand-soft: #1a2552;
+  --de-brand-ink: #9db2ff;
+  --de-focus-ring: #8ea6ff;
+  --de-success: #5ccf96;
+  --de-success-soft: #0f2b1e;
+  --de-warning: #f0b048;
+  --de-warning-soft: #32230a;
+  --de-danger: #ff8a7e;
+  --de-danger-soft: #3a1513;
+  --de-on-danger: #2a0603;
+  --de-scrim: rgba(0, 0, 0, 0.6);
+
+  --de-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --de-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --de-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
 :root {
   --background: oklch(0.98 0 0);
   --foreground: oklch(0.21 0.03 263.61);
@@ -167,6 +234,44 @@
   --chart-3: var(--chart-3);
   --chart-4: var(--chart-4);
   --chart-5: var(--chart-5);
+
+  /* Doc Era design system */
+  --color-de-canvas: var(--de-canvas);
+  --color-de-surface: var(--de-surface);
+  --color-de-surface-sunken: var(--de-surface-sunken);
+  --color-de-surface-hover: var(--de-surface-hover);
+  --color-de-border: var(--de-border);
+  --color-de-border-strong: var(--de-border-strong);
+  --color-de-ink: var(--de-ink);
+  --color-de-ink-muted: var(--de-ink-muted);
+  --color-de-ink-subtle: var(--de-ink-subtle);
+  --color-de-brand: var(--de-brand);
+  --color-de-brand-hover: var(--de-brand-hover);
+  --color-de-on-brand: var(--de-on-brand);
+  --color-de-brand-soft: var(--de-brand-soft);
+  --color-de-brand-ink: var(--de-brand-ink);
+  --color-de-focus-ring: var(--de-focus-ring);
+  --color-de-success: var(--de-success);
+  --color-de-success-soft: var(--de-success-soft);
+  --color-de-warning: var(--de-warning);
+  --color-de-warning-soft: var(--de-warning-soft);
+  --color-de-danger: var(--de-danger);
+  --color-de-danger-soft: var(--de-danger-soft);
+  --color-de-on-danger: var(--de-on-danger);
+  --color-de-scrim: var(--de-scrim);
+
+  --font-de-display: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --font-de-sans: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+  --font-de-mono: var(--font-plex-mono), ui-monospace, Menlo, Consolas, monospace;
+
+  --radius-de-xs: 3px;
+  --radius-de-sm: 4px;
+  --radius-de-md: 6px;
+  --radius-de-lg: 10px;
+
+  --shadow-de-sm: var(--de-shadow-sm);
+  --shadow-de-md: var(--de-shadow-md);
+  --shadow-de-lg: var(--de-shadow-lg);
 }
 
 @layer base {
@@ -218,7 +323,206 @@
   }
 }
 
+/*
+ * App shell (new UI): points the shadcn sidebar at the Doc Era tokens.
+ * Applied on the organization layout wrapper.
+ */
+.de-shell {
+  --sidebar: var(--de-surface);
+  --sidebar-foreground: var(--de-ink-muted);
+  --sidebar-accent: var(--de-surface-hover);
+  --sidebar-accent-foreground: var(--de-ink);
+  --sidebar-border: var(--de-border);
+  --sidebar-ring: var(--de-focus-ring);
+  --sidebar-primary: var(--de-brand);
+  --sidebar-primary-foreground: var(--de-on-brand);
+}
+
+/*
+ * Legacy shadcn sections hosted inside a new-UI panel (e.g. the document
+ * details tabs): flatten their cards into ruled sections until they are
+ * rebuilt with the Doc Era components.
+ */
+.de-legacy {
+  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+}
+.de-legacy [data-slot="card"] {
+  border-width: 1px 0 0 0;
+  border-color: var(--de-border);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  gap: 0.75rem;
+  padding-block: 1rem;
+  /* The card's own inline padding stacked on the header/content padding and
+     pushed everything (incl. the collapse chevron) inward; the sections own it. */
+  padding-inline: 0;
+}
+.de-legacy > :first-child[data-slot="card"],
+.de-legacy > :first-child [data-slot="card"]:first-child {
+  border-top-width: 0;
+}
+.de-legacy [data-slot="card-header"],
+.de-legacy [data-slot="card-content"] {
+  padding-inline: 1.25rem;
+}
+.de-legacy [data-slot="card-title"] {
+  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--de-ink-muted);
+}
+.de-legacy [data-slot="card-title"] svg {
+  display: none;
+}
+
+/*
+ * Legacy shadcn cards shown as separate Doc Era panels (settings pages whose
+ * content is still the old components): same tokens, kept as boxes.
+ */
+.de-legacy-cards {
+  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+}
+.de-legacy-cards [data-slot="card"] {
+  border: 1px solid var(--de-border);
+  border-radius: 10px; /* --radius-de-lg (theme values are not runtime vars) */
+  box-shadow: none;
+  background: var(--de-surface);
+}
+.de-legacy-cards [data-slot="card-title"] {
+  font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  font-weight: 600;
+  color: var(--de-ink);
+}
+.de-legacy-cards [data-slot="card-description"] {
+  color: var(--de-ink-muted);
+}
+
 /* Snippet highlighting styles */
 .snippet-content mark {
   @apply bg-yellow-200 dark:bg-yellow-900/50 text-foreground font-medium px-0.5 rounded;
+}
+
+/*
+ * Native <select> in the Doc Era style: drop the browser arrow (it sat flush
+ * against the border) and draw our own chevron with room around it.
+ * Unlayered on purpose, so it wins over the px-* utilities on the element.
+ */
+.de-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2347506e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 14px 14px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.de-select:hover {
+  background-color: var(--de-surface-hover);
+}
+.dark .de-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a8b0cb' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/*
+ * shadcn/ui variables pointed at the Doc Era tokens. Every dialog, menu,
+ * field and button built on components/ui (and any legacy screen still using
+ * them) now uses the Doc Era colors, radius and type. Declared for :root and
+ * .dark because var() references resolve where the variable is declared.
+ */
+:root,
+.dark {
+  --background: var(--de-surface);
+  --foreground: var(--de-ink);
+  --card: var(--de-surface);
+  --card-foreground: var(--de-ink);
+  --popover: var(--de-surface);
+  --popover-foreground: var(--de-ink);
+  --primary: var(--de-brand);
+  --primary-foreground: var(--de-on-brand);
+  --secondary: var(--de-surface-sunken);
+  --secondary-foreground: var(--de-ink);
+  --muted: var(--de-surface-sunken);
+  --muted-foreground: var(--de-ink-muted);
+  --accent: var(--de-surface-hover);
+  --accent-foreground: var(--de-ink);
+  --destructive: var(--de-danger);
+  --destructive-foreground: var(--de-on-danger);
+  --border: var(--de-border);
+  --input: var(--de-border-strong);
+  --ring: var(--de-focus-ring);
+  --font-sans: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, Consolas, monospace;
+  --radius: 6px;
+}
+
+/* Long-form text (terms, privacy, blog) in the Doc Era style. */
+.de-prose {
+  font-family: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 28px;
+  color: var(--de-ink-muted);
+}
+.de-prose > * + * {
+  margin-top: 1.25rem;
+}
+.de-prose section + section {
+  margin-top: 2.5rem;
+}
+.de-prose section > * + * {
+  margin-top: 1rem;
+}
+.de-prose h2 {
+  font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--de-ink);
+  scroll-margin-top: 1.5rem;
+}
+.de-prose h3 {
+  font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--de-ink);
+}
+.de-prose strong {
+  color: var(--de-ink);
+  font-weight: 600;
+}
+.de-prose a {
+  color: var(--de-brand-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.de-prose ul,
+.de-prose ol {
+  padding-left: 1.25rem;
+}
+.de-prose ul {
+  list-style: disc;
+}
+.de-prose ol {
+  list-style: decimal;
+}
+.de-prose li + li {
+  margin-top: 0.375rem;
+}
+.de-prose li::marker {
+  color: var(--de-ink-subtle);
+}
+.de-prose section > div + div,
+.de-prose section > ul + div,
+.de-prose section > p + div {
+  margin-top: 1.75rem;
+}
+.de-prose div > * + * {
+  margin-top: 0.625rem;
 }

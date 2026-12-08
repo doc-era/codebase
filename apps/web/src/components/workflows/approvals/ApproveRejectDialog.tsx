@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/de";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useApproveStepMutation } from "@/hooks/api/workflows/approvals/use-approve-step.mutation";
@@ -89,24 +89,24 @@ export function ApproveRejectDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent>
+      <DialogContent className="font-de-sans">
         <DialogHeader>
-          <DialogTitle>
-            {isApprove ? "Aprovar Etapa" : "Rejeitar Etapa"}
+          <DialogTitle className="font-de-display">
+            {isApprove ? "Aprovar esta etapa?" : "Rejeitar esta etapa?"}
           </DialogTitle>
           <DialogDescription>
             {isApprove
-              ? "Você está prestes a aprovar esta etapa do workflow."
+              ? "Sua aprovação fica registrada nesta etapa do fluxo, com o comentário, se houver."
               : step.isRequired
-                ? "Atenção: Esta etapa é obrigatória. Rejeitá-la cancelará todo o workflow de aprovação."
-                : "Você está prestes a rejeitar esta etapa do workflow."}
+                ? "Esta etapa é obrigatória: rejeitá-la encerra o fluxo e o documento fica rejeitado."
+                : "A rejeição fica registrada com o seu comentário."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <div className="text-sm">
-              <p className="font-medium">Etapa:</p>
+              <p className="font-medium">Etapa</p>
               <p className="text-muted-foreground">
                 {step.stepOrder}. {step.stepName}
               </p>
@@ -116,16 +116,14 @@ export function ApproveRejectDialog({
           <div className="space-y-2">
             <Label htmlFor="comment">
               Comentário
-              {isCommentRequired && (
-                <span className="text-red-500 ml-1">*</span>
-              )}
+              {isCommentRequired ? " (obrigatório)" : " (opcional)"}
             </Label>
             <Textarea
               id="comment"
               placeholder={
                 isApprove
-                  ? "Adicione um comentário opcional..."
-                  : "Explique o motivo da rejeição (obrigatório)"
+                  ? "Algo que quem enviou deva saber"
+                  : "Explique o que precisa mudar"
               }
               value={comment}
               onChange={(e) => setComment(e.target.value)}
@@ -133,16 +131,14 @@ export function ApproveRejectDialog({
               className="resize-none"
             />
             {isCommentRequired && (
-              <p className="text-xs text-muted-foreground">
-                Um comentário é obrigatório para rejeições
-              </p>
+              <p className="text-xs text-de-ink-subtle">O comentário fica registrado no histórico da aprovação.</p>
             )}
           </div>
         </div>
 
         <DialogFooter>
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => setOpen(false)}
             disabled={mutation.isPending}
           >
@@ -151,13 +147,9 @@ export function ApproveRejectDialog({
           <Button
             onClick={handleSubmit}
             disabled={!canSubmit || mutation.isPending}
-            variant={isApprove ? "default" : "destructive"}
+            variant={isApprove ? "primary" : "danger"}
           >
-            {mutation.isPending
-              ? "Processando..."
-              : isApprove
-                ? "Confirmar Aprovação"
-                : "Confirmar Rejeição"}
+            {mutation.isPending ? "Enviando…" : isApprove ? "Aprovar" : "Rejeitar"}
           </Button>
         </DialogFooter>
       </DialogContent>

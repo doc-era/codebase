@@ -2,69 +2,56 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
-import { FileText, Shield } from "lucide-react";
 import { use } from "react";
-
-const auditTabs = [
-  {
-    title: "Logs",
-    href: (orgId: string) => `/dashboard/${orgId}/audit/info`,
-    icon: FileText,
-  },
-  {
-    title: "Segurança",
-    href: (orgId: string) => `/dashboard/${orgId}/audit/security`,
-    icon: Shield,
-  },
-];
+import { cn } from "@/lib/utils";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 
 type Props = {
   children: React.ReactNode;
   params: Promise<{ orgId: string }>;
 };
+
+const TABS = [
+  { id: "info", label: "Atividades", permission: "audit.view" },
+  { id: "security", label: "Segurança", permission: "audit.security_alerts.view" },
+] as const;
+
 export default function AuditLayout({ children, params }: Props) {
   const { orgId } = use(params);
   const pathname = usePathname();
 
   return (
-    <div className="flex-1 overflow-hidden">
-      {/* Tabs Navigation */}
-      <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-sm">
-        <div className="flex h-14 items-center px-4 @[600px]:px-6">
-          <nav className="flex gap-4 sm:gap-6 overflow-x-auto">
-            {auditTabs.map((tab) => {
-              const href = tab.href(orgId);
-              const isActive = pathname === href;
-
-              return (
-                <Link
-                  key={tab.title}
-                  href={href}
-                  className={cn(
-                    "group relative flex items-center gap-2 whitespace-nowrap border-b-2 px-2 sm:px-3 pb-3 pt-2 text-sm font-medium transition-all duration-200",
-                    isActive
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted"
-                  )}
-                >
-                  <tab.icon className={cn(
-                    "h-4 w-4 transition-colors duration-200",
-                    isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
-                  )} />
-                  {tab.title}
-                  {isActive && (
-                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-t-full" />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+    <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+      <div className="flex flex-col gap-1.5">
+        <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">Auditoria</h1>
+        <p className="m-0 max-w-[68ch] text-de-ink-muted">
+          O registro do que foi feito na organização, por quem, quando e de onde.
+        </p>
       </div>
 
-      {/* Page Content */}
-      <div className="flex-1 overflow-y-auto">{children}</div>
+      <nav aria-label="Seções da auditoria" className="flex gap-6 border-b border-de-border">
+        {TABS.map((tab) => {
+          const href = `/dashboard/${orgId}/audit/${tab.id}`;
+          const active = pathname === href;
+          return (
+            <OrganizationPermissionGuard key={tab.id} permission={tab.permission}>
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative pt-1 pb-3 text-sm font-medium text-de-ink-muted hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring",
+                  active &&
+                    "text-de-ink after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-t-sm after:bg-de-brand"
+                )}
+              >
+                {tab.label}
+              </Link>
+            </OrganizationPermissionGuard>
+          );
+        })}
+      </nav>
+
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

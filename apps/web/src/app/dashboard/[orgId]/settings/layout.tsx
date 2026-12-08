@@ -1,83 +1,57 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
-import {
-  Settings,
-  Users,
-  Shield,
-  CreditCard,
-  GitBranch,
-  Tag,
-  FileKey,
-  PenTool,
-  ListChecks,
-} from "lucide-react";
-import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  OrganizationProductSlugs,
-  useOrganizationProduct,
-} from "../../../../hooks/use-product";
 import { use } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
+import { Building2, CreditCard, GitBranch, KeyRound, ListChecks, PenLine, ShieldCheck, Tag, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { useOrganization } from "@/contexts/OrganizationContext";
+import { OrganizationProductSlugs, useOrganizationProduct } from "../../../../hooks/use-product";
 
-const settingsSections = [
+type Section = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  permission: string | null;
+  productSlug?: OrganizationProductSlugs;
+};
+
+const GROUPS: { label: string; sections: Section[] }[] = [
   {
-    id: "general",
-    label: "Geral",
-    icon: Settings,
-    permission: null,
+    label: "Organização",
+    sections: [
+      { id: "general", label: "Geral", icon: Building2, permission: null },
+      { id: "members", label: "Membros", icon: Users, permission: "members.view" },
+      { id: "permissions", label: "Permissões", icon: ShieldCheck, permission: "permissions.manage" },
+      { id: "document-types", label: "Tipos de documento", icon: Tag, permission: "document-types.read" },
+      {
+        id: "customer-fields",
+        label: "Campos de clientes",
+        icon: ListChecks,
+        permission: "customers.manage_fields",
+        productSlug: "customer-management",
+      },
+      {
+        id: "workflows",
+        label: "Fluxos de aprovação",
+        icon: GitBranch,
+        permission: "workflows.read",
+        productSlug: "document-workflows" as OrganizationProductSlugs,
+      },
+    ],
   },
   {
-    id: "certificates",
-    label: "Certificados",
-    icon: FileKey,
-    permission: null,
+    label: "Sua conta",
+    sections: [
+      { id: "signatures", label: "Minha assinatura", icon: PenLine, permission: null },
+      { id: "certificates", label: "Certificados digitais", icon: KeyRound, permission: null },
+    ],
   },
   {
-    id: "signatures",
-    label: "Assinaturas",
-    icon: PenTool,
-    permission: null,
-  },
-  {
-    id: "permissions",
-    label: "Permissões",
-    icon: Shield,
-    permission: "permissions.manage",
-  },
-  {
-    id: "members",
-    label: "Membros",
-    icon: Users,
-    permission: "members.view",
-  },
-  {
-    id: "workflows",
-    label: "Workflows",
-    icon: GitBranch,
-    permission: "workflows.read",
-    productSlug: "document-workflows",
-  },
-  {
-    id: "document-types",
-    label: "Tipos de Documento",
-    icon: Tag,
-    permission: "document-types.read",
-  },
-  {
-    id: "customer-fields",
-    label: "Campos de Clientes",
-    icon: ListChecks,
-    permission: "customers.manage_fields",
-    productSlug: "customer-management",
-  },
-  {
-    id: "subscription",
-    label: "Assinatura",
-    icon: CreditCard,
-    permission: "billing.view",
+    label: "Cobrança",
+    sections: [{ id: "subscription", label: "Plano e cobrança", icon: CreditCard, permission: "billing.view" }],
   },
 ];
 
@@ -85,149 +59,94 @@ type Props = {
   children: React.ReactNode;
   params: Promise<{ orgId: string }>;
 };
+
 export default function SettingsLayout({ children, params }: Props) {
   const { orgId } = use(params);
   const pathname = usePathname();
-  const router = useRouter();
-
   const hasProduct = useOrganizationProduct(orgId);
+  const { currentOrganization } = useOrganization();
+  const role = currentOrganization?.permissionSets?.[0]?.name;
 
-  const isActive = (sectionId: string) => {
-    const sectionPath = `/dashboard/${orgId}/settings/${sectionId}`;
-    return (
-      pathname === sectionPath ||
-      (sectionId === "general" && pathname === `/dashboard/${orgId}/settings`)
-    );
+  const visible = (s: Section) => !s.productSlug || hasProduct(s.productSlug);
+  const isActive = (id: string) => {
+    const base = `/dashboard/${orgId}/settings`;
+    return pathname === `${base}/${id}` || pathname.startsWith(`${base}/${id}/`) || (id === "general" && pathname === base);
   };
 
-  // Determinar seção atual baseado na URL
-  const currentSection = pathname.split("/").pop() || "general";
+  const guard = (s: Section, node: React.ReactNode) =>
+    s.permission ? (
+      <OrganizationPermissionGuard key={s.id} permission={s.permission}>
+        {node}
+      </OrganizationPermissionGuard>
+    ) : (
+      node
+    );
 
   return (
-    <div className="space-y-6 @container overflow-x-hidden">
-      {/* Header */}
-      <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
-        {/* Gradiente sutil de fundo */}
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
-
-        <div className="relative space-y-1 sm:space-y-2">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">
-            <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
-              Configurações
-            </span>
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Gerencie as configurações e preferências da sua organização
+    <div className="flex flex-col gap-6 font-de-sans text-sm text-de-ink">
+      <div className="flex flex-col gap-1">
+        <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">Configurações</h1>
+        {currentOrganization && (
+          <p className="m-0 text-de-ink-muted">
+            {currentOrganization.name}
+            {role && ` · você é ${role}`}
           </p>
-        </div>
+        )}
       </div>
 
-      {/* Mobile: Tabs para navegação */}
-      <div className="@[900px]:hidden">
-        <Tabs value={currentSection} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 @[600px]:grid-cols-4 h-auto p-1.5 bg-muted/30 rounded-lg shadow-sm">
-            {settingsSections
-              .filter(
-                (section) =>
-                  !section.productSlug ||
-                  hasProduct(section.productSlug as OrganizationProductSlugs)
-              )
-              .map((section) => {
-              const NavItem = (
-                <TabsTrigger
-                  key={section.id}
-                  value={section.id}
-                  onClick={() =>
-                    router.push(`/dashboard/${orgId}/settings/${section.id}`)
-                  }
-                  className="flex flex-col items-center gap-1.5 py-3 px-2 h-auto min-h-[60px] @[600px]:flex-row @[600px]:gap-2 @[600px]:py-2.5 @[600px]:min-h-auto transition-all duration-200 data-[state=active]:shadow-sm"
-                >
-                  <section.icon className="h-5 w-5 @[600px]:h-4 @[600px]:w-4 transition-colors duration-200" />
-                  <span className="text-xs font-medium @[600px]:text-sm @[700px]:text-base transition-colors duration-200">
-                    {section.label}
-                  </span>
-                </TabsTrigger>
-              );
+      {/* Below lg: horizontal chips */}
+      <nav aria-label="Seções de configuração" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:hidden">
+        {GROUPS.flatMap((g) => g.sections)
+          .filter(visible)
+          .map((s) =>
+            guard(
+              s,
+              <Link
+                key={s.id}
+                href={`/dashboard/${orgId}/settings/${s.id}`}
+                aria-current={isActive(s.id) ? "page" : undefined}
+                className="shrink-0 rounded-full border border-de-border bg-de-surface px-3 py-1.5 text-[13px] leading-[18px] font-medium whitespace-nowrap text-de-ink-muted hover:text-de-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring aria-[current=page]:border-de-ink aria-[current=page]:bg-de-ink aria-[current=page]:text-de-surface"
+              >
+                {s.label}
+              </Link>
+            )
+          )}
+      </nav>
 
-              if (section.permission) {
-                return (
-                  <OrganizationPermissionGuard
-                    key={section.id}
-                    permission={section.permission}
-                  >
-                    {NavItem}
-                  </OrganizationPermissionGuard>
-                );
-              }
-
-              return NavItem;
-            })}
-          </TabsList>
-        </Tabs>
-
-        <div className="mt-6 min-w-0">{children}</div>
-      </div>
-
-      {/* Desktop: Sidebar + Content */}
-      <div className="hidden @[900px]:flex gap-6">
-        {/* Sidebar de navegação */}
-        <nav className="w-56 flex-shrink-0">
-          <div className="space-y-1.5 p-1">
-            {settingsSections
-              .filter(
-                (section) =>
-                  !section.productSlug ||
-                  hasProduct(section.productSlug as OrganizationProductSlugs)
-              )
-              .map((section) => {
-                const href = `/dashboard/${orgId}/settings/${section.id}`;
-                const active = isActive(section.id);
-
-                const NavItem = (
-                  <Link
-                    key={section.id}
-                    href={href}
-                    className={cn(
-                      "group relative w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm sm:text-base font-medium transition-all duration-200",
-                      active
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                    )}
-                  >
-                    {/* Indicador visual refinado para item ativo */}
-                    {active && (
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary-foreground rounded-r-full" />
-                    )}
-                    <section.icon
+      <div className="flex items-start gap-8">
+        <nav aria-label="Seções de configuração" className="-mt-3.5 hidden w-[232px] shrink-0 lg:block">
+          {GROUPS.map((group) => {
+            const sections = group.sections.filter(visible);
+            if (sections.length === 0) return null;
+            return (
+              <div key={group.label} className="flex flex-col gap-0.5">
+                <div className="px-2.5 pt-3.5 pb-1.5 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-subtle uppercase">
+                  {group.label}
+                </div>
+                {sections.map((s) => {
+                  const active = isActive(s.id);
+                  return guard(
+                    s,
+                    <Link
+                      key={s.id}
+                      href={`/dashboard/${orgId}/settings/${s.id}`}
+                      aria-current={active ? "page" : undefined}
                       className={cn(
-                        "!size-5 transition-colors duration-200",
-                        active
-                          ? "text-primary-foreground"
-                          : "text-muted-foreground group-hover:text-foreground"
+                        "flex h-[34px] items-center gap-2.5 rounded-de-md px-2.5 text-[13px] leading-[18px] font-medium text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring",
+                        active && "bg-de-surface text-de-ink shadow-[0_0_0_1px_var(--de-border),var(--de-shadow-sm)] hover:bg-de-surface"
                       )}
-                    />
-                    <span className="flex-1">{section.label}</span>
-                  </Link>
-                );
-
-                if (section.permission) {
-                  return (
-                    <OrganizationPermissionGuard
-                      key={section.id}
-                      permission={section.permission}
                     >
-                      {NavItem}
-                    </OrganizationPermissionGuard>
+                      <s.icon className={cn("size-4 shrink-0", active && "text-de-brand-ink")} strokeWidth={1.75} aria-hidden="true" />
+                      {s.label}
+                    </Link>
                   );
-                }
-
-                return NavItem;
-              })}
-          </div>
+                })}
+              </div>
+            );
+          })}
         </nav>
 
-        {/* Conteúdo */}
-        <div className="flex-1 min-w-0">{children}</div>
+        <div className="min-w-0 max-w-[900px] flex-1">{children}</div>
       </div>
     </div>
   );

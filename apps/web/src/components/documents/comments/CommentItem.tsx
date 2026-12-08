@@ -287,7 +287,7 @@ export function CommentItem({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 text-xs text-green-600 hover:text-green-700"
+                  className="h-7 text-xs text-de-success hover:text-de-success"
                   onClick={onResolve}
                   disabled={isResolving}
                 >

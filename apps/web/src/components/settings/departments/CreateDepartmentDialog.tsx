@@ -36,12 +36,20 @@ type CreateDepartmentFormData = z.infer<typeof createDepartmentSchema>;
 
 interface CreateDepartmentDialogProps {
   organizationId: string;
+  /** Controlled mode (no trigger button): the page opens it from its own buttons. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function CreateDepartmentDialog({
   organizationId,
+  open: controlledOpen,
+  onOpenChange,
 }: CreateDepartmentDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = controlledOpen !== undefined;
+  const open = controlled ? controlledOpen : ownOpen;
+  const setOpen = (value: boolean) => (controlled ? onOpenChange?.(value) : setOwnOpen(value));
   const createMutation = useCreateDepartmentMutation({ organizationId });
 
   const form = useForm<CreateDepartmentFormData>({
@@ -63,16 +71,17 @@ export function CreateDepartmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="w-full @[600px]:w-auto shadow-sm transition-all duration-200 hover:shadow-md">
-          <Plus className="mr-2 h-4 w-4" />
-          <span className="hidden @[600px]:inline">Novo Departamento</span>
-          <span className="@[600px]:hidden">Novo</span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
+      {!controlled && (
+        <DialogTrigger asChild>
+          <Button>
+            <Plus className="mr-2 h-4 w-4" />
+            Novo departamento
+          </Button>
+        </DialogTrigger>
+      )}
+      <DialogContent className="font-de-sans">
         <DialogHeader>
-          <DialogTitle>Criar Departamento</DialogTitle>
+          <DialogTitle className="font-de-display">Novo departamento</DialogTitle>
           <DialogDescription>
             Crie um novo departamento para organizar os membros da sua
             organização.

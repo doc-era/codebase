@@ -248,6 +248,8 @@ export interface PendingApprovalWorkflow {
     id: string;
     stepOrder: number;
     stepName: string;
+    /** Rejecting a required step ends the whole flow. */
+    isRequired: boolean;
     dueAt: string | null;
   };
   initiatedBy: {

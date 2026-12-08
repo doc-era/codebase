@@ -87,6 +87,7 @@ import { ListTrashUseCase } from './useCases/trash/list-trash.useCase';
 import { RestoreItemUseCase } from './useCases/trash/restore-item.useCase';
 import { PermanentDeleteUseCase } from './useCases/trash/permanent-delete.useCase';
 import { EmptyTrashUseCase } from './useCases/trash/empty-trash.useCase';
+import { TrashAccessService } from './useCases/trash/trash-access.service';
 
 // Use Cases - Comments
 import { CreateCommentUseCase } from './useCases/comments/create-comment.useCase';
@@ -359,6 +360,7 @@ import User from '../../../../database/models/user.model';
     RestoreItemUseCase,
     PermanentDeleteUseCase,
     EmptyTrashUseCase,
+    TrashAccessService,
 
     // Comment use cases
     CreateCommentUseCase,

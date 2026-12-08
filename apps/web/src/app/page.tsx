@@ -1,1256 +1,367 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
-import Image from "next/image";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { useMemo } from "react";
+import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
-  Sparkles,
-  FileText,
-  Search,
-  Calendar,
-  Shield,
-  ShieldCheck,
-  Building2,
-  Users,
-  HardDrive,
   Bell,
-  CreditCard,
-  Clock,
-  UserCog,
-  CheckCircle2,
-  Play,
-  Quote,
+  Building2,
+  CalendarClock,
+  Check,
+  FileText,
+  FolderTree,
   GitBranch,
-  PenTool,
+  History,
+  PenLine,
+  ScrollText,
+  ShieldCheck,
 } from "lucide-react";
-import { useState, useMemo } from "react";
-import React from "react";
-import { usePublicProductsQuery } from "@/hooks/api/public/use-public-products.query";
+import { buttonClass } from "@/components/de";
+import { DocEraLogo } from "@/components/auth/DocEraLogo";
+import { ContactForm } from "@/components/landing/contact-form";
 import {
   StructuredData,
-  organizationSchema,
-  websiteSchema,
-  softwareApplicationSchema,
   breadcrumbSchema,
+  organizationSchema,
+  softwareApplicationSchema,
+  websiteSchema,
 } from "@/components/seo/structured-data";
+import { usePublicProductsQuery, type PublicProduct } from "@/hooks/api/public/use-public-products.query";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
-import { ContactForm } from "@/components/landing/contact-form";
 import { useCTAButtonClick } from "../hooks/use-cta-button-click";
 
+const BASE_PRODUCT_SLUG = "gestao-de-documentos";
+const TRIAL_DAYS = 30; // apps/api …/subscriptions/useCases/create-subscription.useCase.ts
+
+/** What the product does today (each item maps to a shipped feature). */
+const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
+  {
+    icon: History,
+    title: "Versões e histórico",
+    text: "Cada envio vira uma nova versão. Você vê quem enviou, quando, e abre qualquer versão anterior.",
+  },
+  {
+    icon: FolderTree,
+    title: "Pastas e departamentos",
+    text: "Organize em pastas e restrinja documentos a departamentos: cada pessoa vê só o que precisa ver.",
+  },
+  {
+    icon: PenLine,
+    title: "Assinatura eletrônica",
+    text: "Peça assinaturas a pessoas de dentro e de fora da empresa, em ordem ou em paralelo, com código por e-mail e verificação de identidade.",
+  },
+  {
+    icon: GitBranch,
+    title: "Fluxos de aprovação",
+    text: "Defina quem precisa aprovar cada tipo de documento, em etapas, e acompanhe onde cada um está parado.",
+  },
+  {
+    icon: CalendarClock,
+    title: "Prazos e lembretes",
+    text: "Registre vencimentos e renovações nos documentos e receba lembretes antes de o prazo chegar.",
+  },
+  {
+    icon: ScrollText,
+    title: "Auditoria completa",
+    text: "Tudo o que acontece fica registrado: quem abriu, baixou, alterou, assinou ou excluiu, de onde e quando.",
+  },
+];
+
+const formatBRL = (value: number) =>
+  new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+
+function priceLabel(p: PublicProduct) {
+  return p.price > 0 ? `${formatBRL(p.price)}/mês` : "Sob consulta";
+}
+
+/** Storage tiers as "Até 10 GB incluídos · Acima: R$ 2,00/GB". */
+function storageLines(p: PublicProduct | undefined) {
+  const tiers = p?.storageMeteredPrice?.tiers ?? [];
+  return tiers.map((t, i) => {
+    const from = i === 0 ? 0 : (tiers[i - 1].up_to ?? 0);
+    const range = t.up_to === null ? `Acima de ${from} GB` : i === 0 ? `Até ${t.up_to} GB` : `De ${from} a ${t.up_to} GB`;
+    return { range, price: t.value === 0 ? "Incluído" : `${formatBRL(t.value / 100)} por GB` };
+  });
+}
+
+function ProductPreview() {
+  // Illustration of the documents screen (sample content, not real data).
+  const rows = [
+    { name: "Contrato de fornecimento 2027.pdf", meta: "v3 · Jurídico", badge: "Assinado", tone: "success" },
+    { name: "Política de férias.docx", meta: "v1 · RH", badge: "Em aprovação", tone: "info" },
+    { name: "Alvará de funcionamento.pdf", meta: "v2 · Administrativo", badge: "Vence em 12 dias", tone: "warning" },
+  ] as const;
+  const tones = {
+    success: "bg-de-success-soft text-de-success",
+    info: "bg-de-brand-soft text-de-brand-ink",
+    warning: "bg-de-warning-soft text-de-warning",
+  };
+  return (
+    <div aria-hidden="true" className="overflow-hidden rounded-de-lg border border-de-border bg-de-surface shadow-de-lg">
+      <div className="flex items-center gap-2 border-b border-de-border px-4 py-3">
+        <span className="size-2.5 rounded-full bg-de-border-strong" />
+        <span className="size-2.5 rounded-full bg-de-border-strong" />
+        <span className="size-2.5 rounded-full bg-de-border-strong" />
+        <span className="ml-3 text-xs font-medium text-de-ink-muted">Documentos › Contratos</span>
+      </div>
+      <ul className="m-0 list-none p-0">
+        {rows.map((r) => (
+          <li key={r.name} className="flex items-center gap-3 border-t border-de-border px-4 py-3 first:border-t-0">
+            <span className="grid size-8 shrink-0 place-items-center rounded-de-sm bg-de-surface-sunken text-de-ink-muted">
+              <FileText className="size-4" strokeWidth={1.75} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-medium text-de-ink">{r.name}</span>
+              <span className="block text-xs text-de-ink-subtle">{r.meta}</span>
+            </span>
+            <span className={`shrink-0 rounded-de-sm px-2 py-0.5 text-xs font-medium ${tones[r.tone]}`}>{r.badge}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function Home() {
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState(0);
-  const { data: products, isLoading: productsLoading } =
-    usePublicProductsQuery();
-  const {
-    trackCTAClick,
-    trackDemoClick,
-    trackTrialStart,
-    trackFeatureTabClick,
-    trackPricingView,
-    trackFooterLinkClick,
-  } = useGoogleAnalytics();
-
-  // Extract base product and storage tiers from API data
-  const pricingData = useMemo(() => {
-    const baseProduct = products?.find(
-      (p) => p.slug === "gestao-de-documentos"
-    );
-
-    // Format storage tiers from API
-    let storageTiers: {
-      range: string;
-      upTo: string | number;
-      price: string;
-      highlight: boolean;
-    }[] = [];
-
-    if (baseProduct?.storageMeteredPrice?.tiers) {
-      storageTiers = baseProduct.storageMeteredPrice.tiers.map((tier, idx) => {
-        const upTo = tier.up_to === null ? "∞" : tier.up_to;
-        const prevTier =
-          idx > 0
-            ? baseProduct.storageMeteredPrice!.tiers[idx - 1].up_to + 1
-            : 0;
-
-        return {
-          range: `${prevTier}-${upTo} GB`,
-          upTo,
-          price:
-            tier.value === 0
-              ? "Incluso"
-              : `R$ ${(tier.value / 100).toFixed(2)}/GB`,
-          highlight: idx === 0,
-        };
-      });
-    }
-
-    return {
-      baseProduct,
-      storageTiers,
-      basePrice: baseProduct?.price
-        ? `R$ ${baseProduct.price.toFixed(2)}`
-        : null,
-      firstTierPrice: storageTiers[0],
-    };
-  }, [products]);
-
+  const { data: products } = usePublicProductsQuery();
+  const { trackCTAClick, trackTrialStart, trackPricingView, trackFooterLinkClick } = useGoogleAnalytics();
   const { handleCTAButtonClick } = useCTAButtonClick(() => {
-    trackCTAClick("Começar Trial Grátis", "hero_section");
+    trackCTAClick("Começar teste grátis", "hero_section");
     trackTrialStart();
   });
 
-  const handleAccessApp = () => {
-    handleCTAButtonClick();
-  };
+  const { base, modules } = useMemo(() => {
+    const available = (products ?? []).filter((p) => p.isAvailable);
+    return {
+      base: available.find((p) => p.slug === BASE_PRODUCT_SLUG),
+      modules: available.filter((p) => p.slug !== BASE_PRODUCT_SLUG),
+    };
+  }, [products]);
+  const storage = storageLines(base);
 
-  const features = [
-    {
-      icon: Search,
-      title: "Busca Inteligente (Opcional)",
-      description:
-        "Adicione o módulo de Document Intelligence para digitalizar documentos e encontrar qualquer informação em segundos. OCR automático extrai texto de PDFs escaneados, imagens e documentos.",
-      badge: "Adicional",
-      details: [
-        "OCR automático em todos os formatos (produto adicional)",
-        "Busca por conteúdo extraído com snippets destacados",
-        "Suporte a PDFs, imagens, Word e mais",
-        "Full-text search em português",
-        "Cobrança por página processada",
-      ],
-    },
-    {
-      icon: Calendar,
-      title: "Extração de Datas (Opcional)",
-      description:
-        "Incluído no módulo Document Intelligence: IA identifica automaticamente datas importantes em documentos escaneados e sugere lembretes contextualizados para você nunca perder um prazo.",
-      badge: "Novo",
-      details: [
-        "Detecção automática de datas futuras",
-        "Sugestão de rótulos contextuais (Vencimento, Prazo, etc.)",
-        "Score de confiança para cada sugestão",
-        "Aceite ou rejeite com 1 clique",
-        "Incluído no módulo de Document Intelligence",
-      ],
-    },
-    {
-      icon: FileText,
-      title: "Gestão de Documentos",
-      description:
-        "Versionamento automático, organização em pastas hierárquicas e histórico completo de alterações para auditoria e compliance empresarial.",
-      details: [
-        "Versionamento automático de alterações",
-        "Organização em pastas e subpastas",
-        "Histórico completo de quem fez o quê",
-        "Restauração de versões anteriores",
-      ],
-    },
-    {
-      icon: GitBranch,
-      title: "Workflows e Aprovações",
-      description:
-        "Sistema completo de aprovações com workflows configuráveis. Defina políticas, múltiplos níveis de aprovação e acompanhe o status em tempo real.",
-      badge: "Novo",
-      details: [
-        "Políticas de aprovação customizáveis",
-        "Múltiplos níveis (Revisor, Aprovador, Responsável)",
-        "Triggers automáticos por pasta ou tipo",
-        "Histórico completo de aprovações",
-        "Notificações automáticas",
-      ],
-    },
-    {
-      icon: PenTool,
-      title: "Assinaturas Digitais",
-      description:
-        "Assine documentos digitalmente com validade jurídica plena. Certificados ICP-Brasil, múltiplos signatários, rastreabilidade completa e conformidade com Lei 14.063/2020.",
-      badge: "Novo",
-      details: [
-        "Certificados digitais ICP-Brasil (e-CPF, e-CNPJ)",
-        "Múltiplos signatários com ordem definida",
-        "Posicionamento visual customizado",
-        "Autenticação por email/senha ou certificado",
-        "Rastreabilidade completa (IP, localização, timestamp)",
-      ],
-    },
-    {
-      icon: Shield,
-      title: "Sistema de Permissões",
-      description:
-        "Controle granular de acesso. Defina exatamente quem pode visualizar, editar ou excluir cada documento por usuário ou departamento.",
-      details: [
-        "Permission sets personalizáveis",
-        "Controle por módulo e ação específica",
-        "Múltiplos níveis de acesso",
-        "Auditoria de todas as permissões",
-      ],
-    },
-    {
-      icon: Building2,
-      title: "Múltiplas Organizações",
-      description:
-        "Isolamento completo entre empresas. Cada organização opera de forma independente com dados completamente separados e seguros.",
-      details: [
-        "Dados isolados por organização",
-        "Usuários podem fazer parte de várias empresas",
-        "Configurações independentes",
-        "Billing separado por organização",
-      ],
-    },
-    {
-      icon: Users,
-      title: "Gestão de Departamentos",
-      description:
-        "Estruture sua organização por áreas e controle o acesso a documentos e funcionalidades por departamento com hierarquia clara.",
-      details: [
-        "Organize por áreas da empresa",
-        "Controle de acesso por departamento",
-        "Hierarquia organizacional visual",
-        "Compartilhamento entre áreas",
-      ],
-    },
-    {
-      icon: HardDrive,
-      title: "Armazenamento Escalável",
-      description: `Comece com ${pricingData.firstTierPrice?.upTo} GB incluídos e pague apenas pelo que exceder. Modelo pay-as-you-grow transparente e econômico.`,
-      details: [
-        `${pricingData.firstTierPrice?.upTo} GB incluídos no plano base`,
-        "Pricing em tiers (quanto mais usa, mais barato)",
-        "Armazenamento seguro na nuvem",
-        "Backup automático de todos os arquivos",
-      ],
-    },
-    {
-      icon: Bell,
-      title: "Sistema de Notificações",
-      description:
-        "Lembretes automáticos de datas importantes, atualizações de documentos e notificações personalizáveis por email e no sistema.",
-      details: [
-        "Notificações de datas importantes",
-        "Alertas de atualizações em documentos",
-        "Email e notificações in-app",
-        "Configurações personalizáveis",
-      ],
-    },
-    {
-      icon: CreditCard,
-      title: "Pagamentos Inteligentes",
-      description:
-        "Integração com Stripe para cobranças recorrentes automáticas. Modelo de precificação flexível baseado em uso real.",
-      details: [
-        "Integração nativa com Stripe",
-        "Cobranças recorrentes automáticas",
-        "Múltiplos métodos de pagamento",
-        "Histórico completo de transações",
-      ],
-    },
-    {
-      icon: Clock,
-      title: "Tarefas Agendadas",
-      description:
-        "Automação de processos internos com monitoramento em tempo real, logs detalhados e retry automático em caso de falhas.",
-      details: [
-        "Agendamento de tarefas automáticas",
-        "Monitoramento em tempo real",
-        "Retry automático em falhas",
-        "Logs detalhados de execução",
-      ],
-    },
-    {
-      icon: UserCog,
-      title: "Gestão de Usuários",
-      description:
-        "Autenticação segura, verificação de email automática, recuperação de senha e perfis personalizáveis para cada usuário.",
-      details: [
-        "Autenticação segura com JWT",
-        "Verificação automática de email",
-        "Recuperação de senha self-service",
-        "Perfis personalizáveis",
-      ],
-    },
-  ];
-
-  const testimonials = [
-    {
-      name: "Carlos Mendes",
-      role: "Sócio, Mendes & Associados Advocacia",
-      content:
-        "O Doc Era transformou a forma como gerenciamos nossos processos. O controle de acesso e o versionamento de documentos trouxeram segurança e organização que não tínhamos antes.",
-    },
-    {
-      name: "Ana Paula Silva",
-      role: "Diretora de RH, TechConsulting",
-      content:
-        "Finalmente conseguimos centralizar todos os documentos dos colaboradores com a segurança e controle que a LGPD exige. O sistema de permissões é excepcional.",
-    },
-    {
-      name: "Roberto Oliveira",
-      role: "CEO, Innovate Solutions",
-      content:
-        "A flexibilidade do modelo de assinatura foi decisiva. Começamos pequenos e escalamos conforme a empresa cresceu, sem surpresas no faturamento.",
-    },
-  ];
+  const cta = (label: string, variant: "primary" | "secondary" = "primary") => (
+    <button type="button" onClick={handleCTAButtonClick} className={buttonClass({ variant, size: "lg" })}>
+      {label}
+      {variant === "primary" && <ArrowRight strokeWidth={1.75} aria-hidden="true" />}
+    </button>
+  );
 
   return (
     <>
-      {/* Structured Data for SEO */}
       <StructuredData data={organizationSchema} />
       <StructuredData data={websiteSchema} />
       <StructuredData data={softwareApplicationSchema} />
       <StructuredData data={breadcrumbSchema} />
 
-      <div className="min-h-screen bg-background">
-        {/* Animated Background Gradient */}
-        <div className="fixed inset-0 -z-10 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-primary/10" />
-          <motion.div
-            className="absolute top-0 -left-1/4 w-1/2 h-1/2 bg-primary/20 rounded-full blur-3xl"
-            animate={{
-              x: [0, 100, 0],
-              y: [0, 50, 0],
-            }}
-            transition={{
-              duration: 20,
-              repeat: Infinity,
-              ease: "linear",
-            }}
-          />
-          <motion.div
-            className="absolute bottom-0 -right-1/4 w-1/2 h-1/2 bg-primary/10 rounded-full blur-3xl"
-            animate={{
-              x: [0, -100, 0],
-              y: [0, -50, 0],
-            }}
-            transition={{
-              duration: 25,
-              repeat: Infinity,
-              ease: "linear",
-            }}
-          />
-        </div>
-
-        {/* Hero Section */}
-        <section className="relative min-h-screen flex items-center justify-center px-4 py-20">
-          <div className="container mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8 }}
-              className="max-w-5xl mx-auto text-center space-y-12"
-            >
-              {/* Main Heading */}
-              <header className="space-y-6">
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  className="flex justify-center mb-6"
-                >
-                  <Image
-                    className="w-full max-w-6xl h-auto object-contain"
-                    src="/logo/base/full/base_logo_transparent_background_1200.png"
-                    alt="Doc Era - Sistema de gestão documental para pequenas e médias empresas"
-                    width={1200}
-                    height={480}
-                    sizes="(max-width: 1280px) 100vw, 1152px"
-                    priority
-                  />
-                </motion.div>
-                <h1 className="sr-only">
-                  Doc Era - Gestão Documental Inteligente para PMEs
-                </h1>
-              </header>
-
-              {/* CTA Buttons */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6 }}
-                className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-8"
-              >
-                <Button
-                  size="lg"
-                  className="text-lg px-10 h-14 group"
-                  onClick={handleAccessApp}
-                >
-                  Accesse o App
-                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </motion.div>
-
-              {/* Description */}
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-                className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed"
-              >
-                Organize, compartilhe e gerencie documentos com segurança
-                máxima. Controle de acesso granular, versionamento automático e
-                recursos inteligentes opcionais para otimizar seu fluxo de
-                trabalho.
-              </motion.p>
-
-              {/* CTA Buttons */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6 }}
-                className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-8"
-              >
-                <Button
-                  size="lg"
-                  className="text-lg px-10 h-14 group"
-                  onClick={handleAccessApp}
-                >
-                  Começar Trial Grátis
-                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="text-lg px-10 h-14"
-                  onClick={() => {
-                    trackDemoClick();
-                    const element = document.getElementById("features");
-                    element?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                >
-                  <Play className="mr-2 h-5 w-5" />
-                  Ver Demonstração
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="text-lg px-10 h-14"
-                  onClick={() => {
-                    trackCTAClick(
-                      "Verificar Assinatura Digital",
-                      "hero_section"
-                    );
-                    router.push("/validate");
-                  }}
-                >
-                  <ShieldCheck className="mr-2 h-5 w-5" />
-                  Verificar Assinatura Digital
-                </Button>
-              </motion.div>
-
-              {/* Trust Badge */}
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.7 }}
-                className="text-sm text-muted-foreground pt-8"
-              >
-                Sem cartão de crédito • Cancele quando quiser • LGPD Compliant
-              </motion.p>
-            </motion.div>
+      <div className="min-h-dvh bg-de-canvas font-de-sans text-sm text-de-ink">
+        {/* Top bar */}
+        <header className="sticky top-0 z-30 border-b border-de-border bg-de-surface/95 backdrop-blur">
+          <div className="mx-auto flex max-w-[1180px] items-center gap-6 px-5 py-3 sm:px-8">
+            <DocEraLogo />
+            <nav aria-label="Seções" className="ml-4 hidden gap-6 text-[13px] font-medium text-de-ink-muted md:flex">
+              <a href="#recursos" className="hover:text-de-ink">
+                Recursos
+              </a>
+              <a href="#planos" className="hover:text-de-ink" onClick={() => trackPricingView()}>
+                Planos
+              </a>
+              <a href="#contato" className="hover:text-de-ink">
+                Contato
+              </a>
+            </nav>
+            <div className="ml-auto flex items-center gap-2">
+              <Link href="/auth/login" className={buttonClass({ variant: "ghost" })}>
+                Entrar
+              </Link>
+              <button type="button" onClick={handleCTAButtonClick} className={buttonClass({ variant: "primary", className: "max-sm:hidden" })}>
+                Testar grátis
+              </button>
+            </div>
           </div>
+        </header>
 
-          {/* Scroll Indicator */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, y: [0, 10, 0] }}
-            transition={{
-              opacity: { delay: 1 },
-              y: { duration: 2, repeat: Infinity },
-            }}
-            className="absolute bottom-10 left-1/2 transform -translate-x-1/2"
-          >
-            <div className="w-6 h-10 border-2 border-muted-foreground/30 rounded-full flex items-start justify-center p-2">
-              <motion.div
-                animate={{ y: [0, 12, 0] }}
-                transition={{ duration: 1.5, repeat: Infinity }}
-                className="w-1.5 h-1.5 bg-muted-foreground/50 rounded-full"
-              />
-            </div>
-          </motion.div>
-        </section>
-
-        {/* Features Section with Interactive Tabs */}
-        <section id="features" className="py-32 px-4">
-          <div className="container mx-auto max-w-7xl">
-            <motion.header
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="text-center space-y-6 mb-20"
-            >
-              <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
-                Tudo que sua empresa precisa
-              </h2>
-              <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                11 funcionalidades integradas para transformar sua gestão
-                documental
+        <main>
+          {/* Hero */}
+          <section className="mx-auto grid max-w-[1180px] items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:py-24">
+            <div className="flex flex-col gap-6">
+              <span className="inline-flex h-6 w-fit items-center rounded-de-sm bg-de-brand-soft px-2.5 text-[11px] font-semibold tracking-[0.06em] text-de-brand-ink uppercase">
+                Gestão documental para empresas
+              </span>
+              <h1 className="m-0 font-de-display text-[40px] leading-[48px] font-semibold tracking-[-0.015em] text-balance sm:text-[48px] sm:leading-[56px]">
+                Os documentos da sua empresa, organizados, versionados e assinados.
+              </h1>
+              <p className="m-0 max-w-[56ch] text-base leading-7 text-de-ink-muted">
+                Um lugar só para guardar contratos, políticas e registros, controlar quem vê cada um, pedir aprovações e
+                assinaturas, e não perder nenhum prazo.
               </p>
-            </motion.header>
-
-            {/* Tab Navigation */}
-            <div className="flex flex-wrap gap-3 justify-center mb-16">
-              {features.map((feature, index) => (
-                <motion.button
-                  key={index}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.05 }}
-                  onClick={() => {
-                    setActiveTab(index);
-                    trackFeatureTabClick(feature.title);
-                  }}
-                  className={`relative px-6 py-3 rounded-full transition-all ${
-                    activeTab === index
-                      ? "bg-primary text-primary-foreground shadow-lg"
-                      : "bg-muted hover:bg-muted/80 text-muted-foreground"
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <feature.icon className="h-4 w-4" />
-                    <span className="font-medium">{feature.title}</span>
-                    {feature.badge && (
-                      <Badge variant="secondary" className="ml-1 text-xs">
-                        {feature.badge}
-                      </Badge>
-                    )}
-                  </span>
-                </motion.button>
-              ))}
+              <div className="flex flex-wrap gap-3">
+                {cta("Começar teste grátis")}
+                <a href="#contato" className={buttonClass({ variant: "secondary", size: "lg" })}>
+                  Falar com a gente
+                </a>
+              </div>
+              <p className="m-0 text-[13px] text-de-ink-subtle">{TRIAL_DAYS} dias grátis. Sem cartão de crédito para começar.</p>
             </div>
+            <ProductPreview />
+          </section>
 
-            {/* Tab Content */}
-            <motion.article
-              key={activeTab}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="bg-muted/30 backdrop-blur-sm rounded-3xl p-12 md:p-16 border"
-            >
-              <div className="grid md:grid-cols-2 gap-12 items-center max-w-6xl mx-auto">
-                <div className="space-y-6">
-                  <div
-                    className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-primary/10"
-                    aria-hidden="true"
-                  >
-                    {React.createElement(features[activeTab].icon, {
-                      className: "h-10 w-10 text-primary",
-                    })}
-                  </div>
-                  <h3 className="text-4xl font-bold">
-                    {features[activeTab].title}
-                  </h3>
-                  <p className="text-xl text-muted-foreground leading-relaxed">
-                    {features[activeTab].description}
+          {/* Features */}
+          <section id="recursos" className="border-t border-de-border bg-de-surface">
+            <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 lg:py-20">
+              <div className="mb-10 flex max-w-[640px] flex-col gap-3">
+                <h2 className="m-0 font-de-display text-[32px] leading-10 font-semibold tracking-[-0.01em]">
+                  O que você faz com o Doc Era
+                </h2>
+                <p className="m-0 text-base leading-7 text-de-ink-muted">
+                  Feito para a rotina de escritórios, RH, jurídico e administrativo: menos e-mail com anexo, menos
+                  planilha de controle.
+                </p>
+              </div>
+              <ul className="m-0 grid list-none gap-px overflow-hidden rounded-de-lg border border-de-border bg-de-border p-0 sm:grid-cols-2 lg:grid-cols-3">
+                {FEATURES.map(({ icon: Icon, title, text }) => (
+                  <li key={title} className="flex flex-col gap-3 bg-de-surface p-6">
+                    <span className="grid size-10 place-items-center rounded-de-md bg-de-brand-soft text-de-brand-ink">
+                      <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                    <h3 className="m-0 font-de-display text-lg leading-[26px] font-semibold">{title}</h3>
+                    <p className="m-0 leading-6 text-de-ink-muted">{text}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                {[
+                  { icon: Building2, text: "Várias empresas na mesma conta, com dados separados." },
+                  { icon: ShieldCheck, text: "Permissões por pessoa e por cargo, ajustáveis por organização." },
+                  { icon: Bell, text: "Notificações de prazos, aprovações e assinaturas pendentes." },
+                ].map(({ icon: Icon, text }) => (
+                  <p key={text} className="m-0 flex items-start gap-2.5 text-de-ink-muted">
+                    <Icon className="mt-0.5 size-4 shrink-0 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
+                    {text}
                   </p>
-                  {features[activeTab].details && (
-                    <ul className="space-y-3 pt-4">
-                      {features[activeTab].details.map((detail, idx) => (
-                        <li key={idx} className="flex items-start gap-3">
-                          <CheckCircle2
-                            className="h-5 w-5 text-primary flex-shrink-0 mt-0.5"
-                            aria-hidden="true"
-                          />
-                          <span className="text-muted-foreground">
-                            {detail}
-                          </span>
-                        </li>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Pricing */}
+          <section id="planos" className="border-t border-de-border">
+            <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 lg:py-20">
+              <div className="mb-10 flex max-w-[640px] flex-col gap-3">
+                <h2 className="m-0 font-de-display text-[32px] leading-10 font-semibold tracking-[-0.01em]">Planos</h2>
+                <p className="m-0 text-base leading-7 text-de-ink-muted">
+                  Comece com {TRIAL_DAYS} dias grátis. Depois, você paga a gestão de documentos e só os módulos que usar.
+                </p>
+              </div>
+
+              <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+                <article className="flex flex-col gap-5 rounded-de-lg border-2 border-de-brand bg-de-surface p-6">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] font-semibold tracking-[0.06em] text-de-brand-ink uppercase">Plano base</span>
+                    <h3 className="m-0 font-de-display text-xl leading-7 font-semibold">{base?.name ?? "Gestão de Documentos"}</h3>
+                    {base && <p className="m-0 font-de-display text-[28px] leading-9 font-semibold">{priceLabel(base)}</p>}
+                  </div>
+                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                    {[
+                      "Documentos, pastas, versões e lixeira",
+                      "Departamentos e permissões",
+                      "Prazos, lembretes e notificações",
+                      "Auditoria de tudo o que acontece",
+                      "Pessoas ilimitadas na organização",
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <Check className="mt-0.5 size-4 shrink-0 text-de-success" aria-hidden="true" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  {storage.length > 0 && (
+                    <div className="flex flex-col gap-1.5 rounded-de-md bg-de-surface-sunken px-4 py-3">
+                      <span className="text-[13px] font-medium">Armazenamento</span>
+                      {storage.map((s) => (
+                        <span key={s.range} className="flex justify-between gap-4 text-[13px] text-de-ink-muted">
+                          <span>{s.range}</span>
+                          <span className="font-medium text-de-ink">{s.price}</span>
+                        </span>
                       ))}
-                    </ul>
+                    </div>
+                  )}
+                  <div className="mt-auto">{cta("Começar teste grátis")}</div>
+                </article>
+
+                <div className="flex flex-col gap-3">
+                  <span className="text-[11px] font-semibold tracking-[0.06em] text-de-ink-muted uppercase">Módulos opcionais</span>
+                  {modules.length === 0 ? (
+                    <p className="m-0 text-de-ink-muted">Carregando os módulos…</p>
+                  ) : (
+                    modules.map((m) => (
+                      <article key={m.id} className="flex flex-col gap-1.5 rounded-de-lg border border-de-border bg-de-surface p-5">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <h3 className="m-0 font-de-display text-base leading-6 font-semibold">{m.name}</h3>
+                          <span className="shrink-0 text-[13px] font-medium text-de-ink-muted">{priceLabel(m)}</span>
+                        </div>
+                        <p className="m-0 text-[13px] leading-5 text-de-ink-muted">{m.description}</p>
+                      </article>
+                    ))
                   )}
                 </div>
-                <div className="relative aspect-square" aria-hidden="true">
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 rounded-2xl" />
-                  <div className="relative h-full flex items-center justify-center">
-                    {React.createElement(features[activeTab].icon, {
-                      className: "h-48 w-48 text-primary/30",
-                    })}
-                  </div>
-                </div>
               </div>
-            </motion.article>
-          </div>
-        </section>
-
-        {/* Date Extraction Highlight */}
-        <section className="py-32 px-4 bg-gradient-to-b from-primary/5 to-background">
-          <div className="container mx-auto max-w-7xl">
-            <div className="grid lg:grid-cols-2 gap-16 items-center">
-              <motion.div
-                initial={{ opacity: 0, x: -50 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-                className="space-y-8"
-              >
-                <div className="inline-flex gap-2">
-                  <Badge variant="secondary" className="text-sm px-4 py-1.5">
-                    <Sparkles className="h-3 w-3 mr-1" />
-                    Lançamento Recente
-                  </Badge>
-                  <Badge variant="outline" className="text-sm px-4 py-1.5">
-                    Módulo Adicional
-                  </Badge>
-                </div>
-                <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
-                  Nunca mais perca
-                  <br />
-                  um prazo importante
-                </h2>
-                <p className="text-xl text-muted-foreground leading-relaxed">
-                  Com o módulo Document Intelligence, o sistema identifica
-                  automaticamente datas em seus documentos escaneados e sugere
-                  lembretes contextualizados. IA analisa o texto ao redor e
-                  propõe rótulos inteligentes.
-                </p>
-
-                <div className="space-y-6 pt-4">
-                  {[
-                    {
-                      step: "1",
-                      title: "Detecção Automática",
-                      desc: "IA identifica datas em vários formatos no texto extraído por OCR",
-                    },
-                    {
-                      step: "2",
-                      title: "Sugestão Inteligente",
-                      desc: "Sistema analisa contexto e sugere rótulos (Vencimento, Prazo, Validade)",
-                    },
-                    {
-                      step: "3",
-                      title: "Aceite com 1 Clique",
-                      desc: "Revise sugestões com score de confiança e aceite direto no painel",
-                    },
-                  ].map((item, idx) => (
-                    <motion.div
-                      key={idx}
-                      initial={{ opacity: 0, x: -20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: idx * 0.1, duration: 0.5 }}
-                      className="flex gap-4"
-                    >
-                      <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                        <span className="text-xl font-bold text-primary">
-                          {item.step}
-                        </span>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="font-semibold text-lg">{item.title}</p>
-                        <p className="text-muted-foreground">{item.desc}</p>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-
-                <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6">
-                  <p className="text-sm leading-relaxed">
-                    <span className="font-semibold">Exemplo prático:</span> Ao
-                    escanear uma conta de luz, o sistema encontra
-                    &quot;15/12/2024&quot; no texto, identifica palavras como
-                    &quot;vencimento&quot; ao redor, e sugere automaticamente
-                    &quot;Vencimento - 15/12/2024&quot; com 92% de confiança.
-                  </p>
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, x: 50 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-                className="relative"
-              >
-                <div className="relative aspect-square rounded-3xl overflow-hidden bg-gradient-to-br from-primary/20 to-primary/5 border-2 border-primary/10">
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <Calendar className="h-64 w-64 text-primary/30" />
-                  </div>
-                  <div className="absolute top-8 right-8">
-                    <div className="bg-background/95 backdrop-blur-sm rounded-xl p-4 shadow-2xl border">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center">
-                          <CheckCircle2 className="h-5 w-5 text-green-600" />
-                        </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">
-                            Data sugerida
-                          </p>
-                          <p className="font-semibold">15/12/2024</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Stats Section */}
-        <section className="py-32 px-4">
-          <div className="container mx-auto max-w-6xl">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="grid md:grid-cols-3 gap-12 text-center"
-            >
-              {[
-                {
-                  number: "100%",
-                  label: "Seguro e Organizado",
-                  desc: "Controle total sobre seus documentos",
-                },
-                {
-                  number: "30 dias",
-                  label: "Trial Grátis",
-                  desc: "Sem cartão de crédito",
-                },
-                {
-                  number: pricingData.firstTierPrice?.upTo,
-                  label: "Storage Incluído",
-                  desc: "Escale conforme usa",
-                },
-              ].map((stat, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1 }}
-                  className="space-y-2"
-                >
-                  <p className="text-6xl md:text-7xl font-bold">
-                    {stat.number}
-                  </p>
-                  <p className="text-xl font-semibold">{stat.label}</p>
-                  <p className="text-muted-foreground">{stat.desc}</p>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-        </section>
-
-        {/* Pricing Section - Minimalist */}
-        <section id="pricing" className="py-32 px-4 bg-muted/30">
-          <div className="container mx-auto max-w-5xl">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              onViewportEnter={() => trackPricingView()}
-              className="text-center space-y-6 mb-20"
-            >
-              <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
-                Precificação transparente
-              </h2>
-              <p className="text-xl text-muted-foreground">
-                Pague apenas pelo que usar. Sem taxas ocultas ou contratos
-                longos.
-              </p>
-              {productsLoading && (
-                <p className="text-sm text-muted-foreground flex items-center justify-center gap-2">
-                  <span className="inline-block w-4 h-4 border-2 border-muted-foreground/30 border-t-primary rounded-full animate-spin" />
-                  Carregando preços atualizados...
+          {/* Contact */}
+          <section id="contato" className="border-t border-de-border bg-de-surface">
+            <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:py-20">
+              <div className="flex flex-col gap-3">
+                <h2 className="m-0 font-de-display text-[32px] leading-10 font-semibold tracking-[-0.01em]">Fale com a gente</h2>
+                <p className="m-0 max-w-[48ch] text-base leading-7 text-de-ink-muted">
+                  Quer ver o Doc Era com os documentos da sua empresa, tirar dúvidas sobre planos ou migrar o que já existe?
+                  Mande uma mensagem.
                 </p>
-              )}
-            </motion.div>
-
-            <div className="space-y-8">
-              {/* Pricing Cards - Trial + Paid */}
-              <div className="grid md:grid-cols-2 gap-8">
-                {/* Trial Card */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-3xl p-10 border-2 border-primary/20"
-                >
-                  <div className="space-y-6">
-                    <div className="space-y-2">
-                      <Badge
-                        variant="secondary"
-                        className="text-xs px-3 py-1 w-fit"
-                      >
-                        Trial Gratuito
-                      </Badge>
-                      <h3 className="text-3xl font-bold">30 Dias Grátis</h3>
-                      <p className="text-muted-foreground">
-                        Experimente todas as funcionalidades
-                      </p>
-                    </div>
-                    <div className="space-y-3 pt-4">
-                      {[
-                        "Acesso completo ao sistema",
-                        "Sem cartão de crédito",
-                        "Cancele quando quiser",
-                        "Suporte prioritário",
-                      ].map((feature, idx) => (
-                        <div key={idx} className="flex items-center gap-3">
-                          <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0" />
-                          <span className="text-sm">{feature}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <Button
-                      size="lg"
-                      className="w-full mt-6"
-                      onClick={() => {
-                        trackCTAClick("Começar Trial", "pricing_trial_card");
-                        handleAccessApp();
-                      }}
-                    >
-                      Começar Trial
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </div>
-                </motion.div>
-
-                {/* Paid Plan Card */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.1 }}
-                  className="bg-primary text-primary-foreground rounded-3xl p-10 border-2 border-primary relative overflow-hidden"
-                >
-                  <div className="absolute top-4 right-4">
-                    <Badge variant="secondary" className="text-xs px-3 py-1">
-                      Popular
-                    </Badge>
-                  </div>
-                  <div className="space-y-6">
-                    <div className="space-y-2">
-                      <h3 className="text-3xl font-bold">Plano Mensal</h3>
-                      <div className="flex items-baseline gap-2">
-                        {pricingData.basePrice ? (
-                          <>
-                            <span className="text-5xl font-bold">
-                              {pricingData.basePrice.split("/")[0]}
-                            </span>
-                            <span className="text-2xl">/mês</span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="text-5xl font-bold">R$ --</span>
-                            <span className="text-2xl">/mês</span>
-                          </>
-                        )}
-                      </div>
-                      <p className="text-primary-foreground/80 text-sm">
-                        Preço base + uso adicional de armazenamento
-                      </p>
-                    </div>
-                    <div className="space-y-3 pt-4">
-                      {[
-                        "Tudo do trial incluído",
-                        `${pricingData.firstTierPrice?.upTo} GB de armazenamento`,
-                        "Usuários ilimitados",
-                        "Suporte prioritário",
-                      ].map((feature, idx) => (
-                        <div key={idx} className="flex items-center gap-3">
-                          <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
-                          <span className="text-sm">{feature}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <Button
-                      size="lg"
-                      variant="secondary"
-                      className="w-full mt-6"
-                      onClick={() => {
-                        trackCTAClick("Começar Agora", "pricing_paid_card");
-                        handleAccessApp();
-                      }}
-                    >
-                      Começar Agora
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </div>
-                </motion.div>
               </div>
-
-              {/* Features Grid */}
-              <div className="grid md:grid-cols-2 gap-8">
-                {/* Base Features */}
-                <motion.div
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  className="bg-background rounded-3xl p-10 border-2 space-y-6"
-                >
-                  <h3 className="text-2xl font-bold">Incluído no plano</h3>
-                  <ul className="space-y-4">
-                    {[
-                      `${pricingData.firstTierPrice?.upTo} GB de armazenamento`,
-                      "Usuários e departamentos ilimitados",
-                      "Versionamento automático de documentos",
-                      "Sistema de permissões granular",
-                      "Notificações e lembretes",
-                      "Gestão completa de documentos e pastas",
-                    ].map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </motion.div>
-
-                {/* Storage Tiers */}
-                <motion.div
-                  initial={{ opacity: 0, x: 20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  className="bg-background rounded-3xl p-10 border-2 space-y-6"
-                >
-                  <div className="space-y-2">
-                    <h3 className="text-2xl font-bold">
-                      Armazenamento adicional
-                    </h3>
-                    <p className="text-muted-foreground">
-                      Pague apenas pelo que exceder{" "}
-                      {pricingData.firstTierPrice?.upTo} GB
-                    </p>
-                  </div>
-                  <div className="space-y-4 pt-4">
-                    {pricingData.storageTiers.map((tier, idx) => (
-                      <div
-                        key={idx}
-                        className={`flex justify-between items-center py-3 border-b last:border-0 ${
-                          tier.highlight ? "text-primary font-semibold" : ""
-                        }`}
-                      >
-                        <span>{tier.range}</span>
-                        <span
-                          className={
-                            tier.highlight ? "" : "text-muted-foreground"
-                          }
-                        >
-                          {tier.price}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-              </div>
-
-              {/* Optional Modules */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                className="mt-12 bg-gradient-to-br from-primary/5 to-primary/10 rounded-3xl p-10 border-2 border-primary/20"
-              >
-                <div className="text-center mb-8">
-                  <h3 className="text-2xl font-bold mb-2">
-                    Módulos Adicionais
-                  </h3>
-                  <p className="text-muted-foreground">
-                    Expanda as funcionalidades conforme sua necessidade
-                  </p>
-                </div>
-                <div className="grid md:grid-cols-3 gap-6">
-                  <div className="bg-background/80 backdrop-blur-sm rounded-2xl p-6 space-y-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                        <Search className="h-6 w-6 text-primary" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold">Document Intelligence</h4>
-                        <Badge variant="secondary" className="text-xs">
-                          Sob consulta
-                        </Badge>
-                      </div>
-                    </div>
-                    <ul className="space-y-2 text-sm">
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          OCR automático para documentos escaneados
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Busca por conteúdo extraído
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Extração inteligente de datas
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Cobrança por página processada
-                        </span>
-                      </li>
-                    </ul>
-                  </div>
-                  <div className="bg-background/80 backdrop-blur-sm rounded-2xl p-6 space-y-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                        <GitBranch className="h-6 w-6 text-primary" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold">Workflows e Aprovações</h4>
-                        <Badge variant="secondary" className="text-xs">
-                          Sob consulta
-                        </Badge>
-                      </div>
-                    </div>
-                    <ul className="space-y-2 text-sm">
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Políticas de aprovação customizáveis
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Múltiplos níveis de aprovação
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Triggers automáticos por contexto
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Histórico completo de aprovações
-                        </span>
-                      </li>
-                    </ul>
-                  </div>
-                  <div className="bg-background/80 backdrop-blur-sm rounded-2xl p-6 space-y-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                        <PenTool className="h-6 w-6 text-primary" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold">Assinaturas Digitais</h4>
-                        <Badge variant="secondary" className="text-xs">
-                          Sob consulta
-                        </Badge>
-                      </div>
-                    </div>
-                    <ul className="space-y-2 text-sm">
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Certificados digitais ICP-Brasil
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Múltiplos signatários sequenciais
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Validade jurídica (Lei 14.063/2020)
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">
-                          Rastreabilidade completa
-                        </span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-
-        {/* Testimonials Section */}
-        <section id="testimonials" className="py-32 px-4">
-          <div className="container mx-auto max-w-6xl">
-            <motion.header
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center space-y-6 mb-20"
-            >
-              <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
-                Quem confia no Doc Era
-              </h2>
-              <p className="text-xl text-muted-foreground">
-                Empresas de diversos segmentos transformando sua gestão
-                documental
-              </p>
-            </motion.header>
-            <div className="grid md:grid-cols-3 gap-8">
-              {testimonials.map((testimonial, index) => (
-                <motion.article
-                  key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  <Card className="border-border h-full">
-                    <CardContent className="pt-6 space-y-4">
-                      <Quote
-                        className="h-8 w-8 text-primary/20"
-                        aria-hidden="true"
-                      />
-                      <blockquote className="text-muted-foreground italic">
-                        {testimonial.content}
-                      </blockquote>
-                      <footer className="pt-4 border-t">
-                        <p className="font-semibold">{testimonial.name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {testimonial.role}
-                        </p>
-                      </footer>
-                    </CardContent>
-                  </Card>
-                </motion.article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Contact Section */}
-        <section id="contact" className="py-32 px-4 bg-muted/30">
-          <div className="container mx-auto max-w-4xl">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="space-y-12"
-            >
-              <header className="text-center space-y-6">
-                <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
-                  Fale Conosco
-                </h2>
-                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                  Tem dúvidas sobre o Doc Era? Envie uma mensagem e nossa equipe
-                  entrará em contato com você em breve.
-                </p>
-              </header>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.2 }}
-                className="bg-background rounded-3xl p-8 md:p-12 border-2 shadow-lg"
-              >
+              <div className="rounded-de-lg border border-de-border bg-de-surface p-6">
                 <ContactForm />
-              </motion.div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* Final CTA */}
-        <section className="py-32 px-4 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-primary/5" />
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="container mx-auto max-w-4xl text-center space-y-12 relative z-10"
-          >
-            <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
-              Pronto para transformar sua
-              <br />
-              gestão documental?
-            </h2>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Experimente gratuitamente por 30 dias. Sem cartão de crédito, sem
-              compromisso.
-            </p>
-            <Button
-              size="lg"
-              className="text-lg px-10 h-14 group"
-              onClick={() => {
-                trackCTAClick("Começar Agora", "final_cta");
-                handleAccessApp();
-              }}
-            >
-              Começar Agora
-              <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-            </Button>
-            <p className="text-sm text-muted-foreground">
-              Implemente em minutos • Suporte em português • LGPD compliant
-            </p>
-          </motion.div>
-        </section>
-
-        {/* Footer - Minimalist */}
-        <footer className="border-t py-16 px-4">
-          <div className="container mx-auto max-w-6xl">
-            <div className="grid md:grid-cols-4 gap-12 mb-12">
-              <div className="space-y-4">
-                <h3 className="text-3xl font-bold">Doc Era</h3>
-                <p className="text-sm text-muted-foreground max-w-xs">
-                  Gestão documental inteligente para empresas modernas
-                </p>
               </div>
+            </div>
+          </section>
+
+          {/* Final CTA */}
+          <section className="bg-de-brand text-de-on-brand">
+            <div className="mx-auto flex max-w-[1180px] flex-col items-start gap-5 px-5 py-14 sm:px-8 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-col gap-2">
+                <h2 className="m-0 font-de-display text-[28px] leading-9 font-semibold">Comece hoje, sem cartão.</h2>
+                <p className="m-0 text-white/80">{TRIAL_DAYS} dias para testar com a sua equipe.</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCTAButtonClick}
+                className="inline-flex h-11 items-center gap-2 rounded-de-md bg-white px-[18px] text-[15px] font-medium text-de-brand hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                Começar teste grátis
+                <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        </main>
+
+        <footer className="border-t border-de-border bg-de-surface">
+          <div className="mx-auto flex max-w-[1180px] flex-col gap-6 px-5 py-10 sm:px-8 md:flex-row md:items-center md:justify-between">
+            <DocEraLogo />
+            <nav aria-label="Rodapé" className="flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-de-ink-muted">
               {[
-                {
-                  title: "Produto",
-                  links: ["Funcionalidades", "Preços", "Demo", "Changelog"],
-                },
-                {
-                  title: "Empresa",
-                  links: ["Sobre", "Blog", "Carreiras", "Contato"],
-                },
-                {
-                  title: "Legal",
-                  links: [
-                    { name: "Termos", href: "/terms" },
-                    { name: "Privacidade", href: "/privacy" },
-                    { name: "LGPD", href: "/privacy#lgpd" },
-                    { name: "Segurança", href: "/privacy#seguranca" },
-                  ],
-                },
-              ].map((column, idx) => (
-                <nav key={idx} className="space-y-4">
-                  <h4 className="font-semibold">{column.title}</h4>
-                  <ul className="space-y-2">
-                    {column.links.map((link, linkIdx) => (
-                      <li key={linkIdx}>
-                        <a
-                          href={typeof link === "string" ? "#" : link.href}
-                          className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                          onClick={() => {
-                            const linkName =
-                              typeof link === "string" ? link : link.name;
-                            trackFooterLinkClick(linkName);
-                          }}
-                        >
-                          {typeof link === "string" ? link : link.name}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
+                { name: "Recursos", href: "#recursos" },
+                { name: "Planos", href: "#planos" },
+                { name: "Blog", href: "/blog/assinatura-digital" },
+                { name: "Validar documento", href: "/validate" },
+                { name: "Termos de uso", href: "/terms" },
+                { name: "Privacidade", href: "/privacy" },
+              ].map((l) => (
+                <Link key={l.name} href={l.href} className="hover:text-de-ink hover:underline" onClick={() => trackFooterLinkClick(l.name)}>
+                  {l.name}
+                </Link>
               ))}
-            </div>
-            <div className="pt-8 border-t text-center text-sm text-muted-foreground">
-              <p>
-                © {new Date().getFullYear()} Doc Era. Todos os direitos
-                reservados.
-              </p>
-            </div>
+            </nav>
+            <span className="text-xs text-de-ink-subtle">© {new Date().getFullYear()} Doc Era</span>
           </div>
         </footer>
       </div>

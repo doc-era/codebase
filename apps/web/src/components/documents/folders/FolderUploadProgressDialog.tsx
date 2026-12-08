@@ -63,11 +63,11 @@ export function FolderUploadProgressDialog({
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "success":
-        return <CheckCircle2 className="h-4 w-4 text-green-500" />;
+        return <CheckCircle2 className="h-4 w-4 text-de-success" />;
       case "error":
-        return <XCircle className="h-4 w-4 text-red-500" />;
+        return <XCircle className="h-4 w-4 text-de-danger" />;
       case "uploading":
-        return <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />;
+        return <Loader2 className="h-4 w-4 text-de-brand-ink animate-spin" />;
       default:
         return <div className="h-4 w-4 rounded-full border-2 border-muted" />;
     }
@@ -160,9 +160,9 @@ export function FolderUploadProgressDialog({
                         className={cn(
                           "flex items-center gap-2 p-2 rounded-md text-sm",
                           folder.status === "success" &&
-                            "bg-green-50 dark:bg-green-950/20",
+                            "bg-de-success-soft dark:bg-green-950/20",
                           folder.status === "error" &&
-                            "bg-red-50 dark:bg-red-950/20"
+                            "bg-de-danger-soft dark:bg-red-950/20"
                         )}
                       >
                         {getStatusIcon(folder.status)}
@@ -170,7 +170,7 @@ export function FolderUploadProgressDialog({
                           {folder.name}
                         </span>
                         {folder.error && (
-                          <AlertCircle className="h-4 w-4 text-red-500" />
+                          <AlertCircle className="h-4 w-4 text-de-danger" />
                         )}
                       </div>
                     ))}
@@ -193,7 +193,7 @@ export function FolderUploadProgressDialog({
                 Arquivos ({progress.completedFiles}/{files.length})
               </span>
               {progress.failedFiles > 0 && (
-                <span className="text-red-500 text-xs">
+                <span className="text-de-danger text-xs">
                   ({progress.failedFiles} falhas)
                 </span>
               )}
@@ -207,11 +207,11 @@ export function FolderUploadProgressDialog({
                       className={cn(
                         "flex items-center gap-2 p-2 rounded-md text-sm",
                         file.status === "success" &&
-                          "bg-green-50 dark:bg-green-950/20",
+                          "bg-de-success-soft dark:bg-green-950/20",
                         file.status === "error" &&
-                          "bg-red-50 dark:bg-red-950/20",
+                          "bg-de-danger-soft dark:bg-red-950/20",
                         file.status === "uploading" &&
-                          "bg-blue-50 dark:bg-blue-950/20"
+                          "bg-de-brand-soft dark:bg-blue-950/20"
                       )}
                     >
                       {getStatusIcon(file.status)}
@@ -220,7 +220,7 @@ export function FolderUploadProgressDialog({
                           {file.name}
                         </div>
                         {file.error && (
-                          <div className="text-xs text-red-600 dark:text-red-400 truncate">
+                          <div className="text-xs text-de-danger dark:text-red-400 truncate">
                             {file.error}
                           </div>
                         )}
@@ -262,7 +262,7 @@ export function FolderUploadProgressDialog({
                 </div>
                 {result.failedFiles > 0 && (
                   <div className="col-span-2">
-                    <span className="text-red-600 dark:text-red-400">
+                    <span className="text-de-danger dark:text-red-400">
                       Falhas: {result.failedFiles}
                     </span>
                   </div>
@@ -278,7 +278,7 @@ export function FolderUploadProgressDialog({
                       {result.errors.map((err, idx) => (
                         <div
                           key={idx}
-                          className="text-red-600 dark:text-red-400"
+                          className="text-de-danger dark:text-red-400"
                         >
                           <span className="font-medium">{err.item}:</span>{" "}
                           {err.error}

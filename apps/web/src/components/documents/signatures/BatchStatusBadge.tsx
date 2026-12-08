@@ -21,26 +21,26 @@ const statusConfig: Record<
     label: "Pendente",
     variant: "secondary",
     icon: Clock,
-    className: "bg-gray-100 text-gray-700 hover:bg-gray-100",
+    className: "bg-de-surface-sunken text-de-ink hover:bg-de-surface-sunken",
   },
   in_progress: {
     label: "Em Progresso",
     variant: "default",
     icon: Loader2,
-    className: "bg-blue-100 text-blue-700 hover:bg-blue-100",
+    className: "bg-de-brand-soft text-de-brand-ink hover:bg-de-brand-soft",
   },
   completed: {
     label: "Concluído",
     variant: "outline",
     icon: CheckCircle2,
     className:
-      "bg-green-100 text-green-700 hover:bg-green-100 border-green-200",
+      "bg-de-success-soft text-de-success hover:bg-de-success-soft border-de-border",
   },
   cancelled: {
     label: "Cancelado",
     variant: "destructive",
     icon: XCircle,
-    className: "bg-red-100 text-red-700 hover:bg-red-100",
+    className: "bg-de-danger-soft text-de-danger hover:bg-de-danger-soft",
   },
 };
 

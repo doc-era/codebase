@@ -22,10 +22,60 @@ import Organization from '../../database/models/organization.model';
 import Subscription from '../../database/models/subscription.model';
 import { StripeModule } from '../organizations/modules/stripe/stripe.module';
 import { GetFileUseCase } from './useCases/getFile.useCase';
+import { FileAccessService } from './services/file-access.service';
+import Document from '../../database/models/document.model';
+import DocumentFolder from '../../database/models/document-folder.model';
+import DocumentVersion from '../../database/models/document-version.model';
+import OrganizationMember from '../../database/models/organization-member.model';
+import OrganizationMemberSignatureImage from '../../database/models/organization-member-signature-image.model';
+import SignatureImage from '../../database/models/signature-image.model';
+import SignatureRequest from '../../database/models/signature-request.model';
+import SignatureRequestDecryptedFile from '../../database/models/signature-request-decrypted-file.model';
+import SignatureRequestSigner from '../../database/models/signature-request-signer.model';
+import SignedDocumentVersion from '../../database/models/signed-document-version.model';
+
+const LOCAL_S3_ENDPOINT = 'http://127.0.0.1:9000';
+
+function createS3Client(
+  configService: ConfigService,
+  endpoint?: string,
+): S3Client {
+  const env = configService.get<string>('NODE_ENV');
+  if (env === 'development' || env === 'test') {
+    return new S3Client({
+      region: 'us-east-1',
+      endpoint: endpoint ?? LOCAL_S3_ENDPOINT,
+      // MinIO serves buckets by path, not as subdomains
+      forcePathStyle: true,
+      credentials: {
+        accessKeyId: 'admin',
+        secretAccessKey: 'admin123',
+      },
+    });
+  }
+  return new S3Client({
+    region: configService.get<string>('AWS_REGION') || 'us-east-1',
+  });
+}
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([StorageFile, Organization, Subscription]),
+    SequelizeModule.forFeature([
+      StorageFile,
+      Organization,
+      Subscription,
+      // File links check what a file belongs to (FileAccessService)
+      Document,
+      DocumentFolder,
+      DocumentVersion,
+      OrganizationMember,
+      OrganizationMemberSignatureImage,
+      SignatureImage,
+      SignatureRequest,
+      SignatureRequestDecryptedFile,
+      SignatureRequestSigner,
+      SignedDocumentVersion,
+    ]),
     MulterModule.register({
       storage: multer.memoryStorage(),
     }),
@@ -39,25 +89,23 @@ import { GetFileUseCase } from './useCases/getFile.useCase';
   ],
   providers: [
     {
+      // Used for server-side S3 operations (upload, download, delete)
       provide: 'S3_CLIENT',
-      useFactory: (configService: ConfigService) => {
-        if (
-          configService.get<string>('NODE_ENV') === 'development' ||
-          configService.get<string>('NODE_ENV') === 'test'
-        ) {
-          return new S3Client({
-            region: 'us-east-1',
-            endpoint: 'http://127.0.0.1:9000',
-            credentials: {
-              accessKeyId: 'admin',
-              secretAccessKey: 'admin123',
-            },
-          });
-        }
-        return new S3Client({
-          region: configService.get<string>('AWS_REGION') || 'us-east-1',
-        });
-      },
+      useFactory: (configService: ConfigService) =>
+        createS3Client(configService, configService.get<string>('S3_ENDPOINT')),
+      inject: [ConfigService],
+    },
+    {
+      // Used only to sign URLs that the browser opens. The signature covers the
+      // host, so locally it must use the host reachable from the browser
+      // (localhost:9000), not the docker service name the API connects to.
+      provide: 'S3_PRESIGN_CLIENT',
+      useFactory: (configService: ConfigService) =>
+        createS3Client(
+          configService,
+          configService.get<string>('S3_PUBLIC_ENDPOINT') ??
+            configService.get<string>('S3_ENDPOINT'),
+        ),
       inject: [ConfigService],
     },
     DeleteFileUseCase,
@@ -66,6 +114,7 @@ import { GetFileUseCase } from './useCases/getFile.useCase';
     ExtractKeyFromUrlUseCase,
     GetFileFolderUseCase,
     GetSignedUrlUseCase,
+    FileAccessService,
     CalculateStorageUseCase,
     ReportAllStorageUseCase,
     ReportStorageJob,
@@ -73,6 +122,7 @@ import { GetFileUseCase } from './useCases/getFile.useCase';
   ],
   exports: [
     'S3_CLIENT',
+    'S3_PRESIGN_CLIENT',
     DeleteFileUseCase,
     UploadFileUseCase,
     SaveFileRecordUseCase,

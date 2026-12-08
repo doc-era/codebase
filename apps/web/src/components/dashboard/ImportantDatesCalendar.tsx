@@ -103,10 +103,10 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
 
   // Get urgency colors
   const urgencyColors: Record<UrgencyType, string> = {
-    overdue: "bg-red-500",
-    urgent: "bg-yellow-500",
-    soon: "bg-blue-400",
-    future: "bg-blue-500",
+    overdue: "bg-de-danger",
+    urgent: "bg-de-warning",
+    soon: "bg-de-brand",
+    future: "bg-de-brand",
   };
 
   const urgencyLabels: Record<UrgencyType, string> = {
@@ -257,7 +257,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                                     {date.label}
                                   </p>
                                   {date.daysUntil < 0 ? (
-                                    <p className="text-red-500 flex items-center gap-1 mt-1">
+                                    <p className="text-de-danger flex items-center gap-1 mt-1">
                                       <AlertCircle className="h-3 w-3" />
                                       Vencida há {Math.abs(date.daysUntil)}{" "}
                                       {Math.abs(date.daysUntil) === 1
@@ -265,7 +265,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                                         : "dias"}
                                     </p>
                                   ) : date.daysUntil === 0 ? (
-                                    <p className="text-yellow-600 font-medium">
+                                    <p className="text-de-warning font-medium">
                                       Vence hoje
                                     </p>
                                   ) : (
@@ -298,8 +298,8 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                     key={date.id}
                     className={cn(
                       "transition-colors",
-                      isOverdue && "border-red-200 bg-red-50/50",
-                      isToday && "border-yellow-200 bg-yellow-50/50",
+                      isOverdue && "border-de-border bg-de-danger-soft/50",
+                      isToday && "border-de-border bg-de-warning-soft/50",
                       "p-4"
                     )}
                   >
@@ -323,7 +323,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                           <span
                             className={cn(
                               "flex items-center gap-1 text-xs font-medium px-2 rounded-full",
-                              "bg-red-100 text-red-700"
+                              "bg-de-danger-soft text-de-danger"
                             )}
                           >
                             <AlertCircle className="h-3 w-3" />
@@ -333,7 +333,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                           <span
                             className={cn(
                               "flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full",
-                              "bg-yellow-100 text-yellow-700"
+                              "bg-de-warning-soft text-de-warning"
                             )}
                           >
                             Hoje
@@ -342,7 +342,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                           <span
                             className={cn(
                               "flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full",
-                              "bg-blue-100 text-blue-700"
+                              "bg-de-brand-soft text-de-brand-ink"
                             )}
                           >
                             {date.daysUntil}{" "}
@@ -354,13 +354,13 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                       <div className="flex flex-col @[500px]:flex-row @[500px]:items-end gap-2 @[500px]:justify-between">
                         <div className="flex-1">
                           {isOverdue ? (
-                            <p className="text-xs text-red-600 flex items-center gap-1.5">
+                            <p className="text-xs text-de-danger flex items-center gap-1.5">
                               <AlertCircle className="h-3.5 w-3.5" />
                               Vencida há {Math.abs(date.daysUntil)}{" "}
                               {Math.abs(date.daysUntil) === 1 ? "dia" : "dias"}
                             </p>
                           ) : isToday ? (
-                            <p className="text-xs text-yellow-700 font-medium flex items-center gap-1.5">
+                            <p className="text-xs text-de-warning font-medium flex items-center gap-1.5">
                               <AlertCircle className="h-3.5 w-3.5" />
                               Esta data vence hoje
                             </p>

@@ -134,6 +134,7 @@ describe('GetSignatureBatchUseCase', () => {
       const result = await getSignatureBatchUseCase.execute({
         batchId: batchResult.batch.id,
         organizationId: organization.id,
+        userId: requester.id,
       });
 
       expect(result.id).toBe(batchResult.batch.id);
@@ -246,6 +247,7 @@ describe('GetSignatureBatchUseCase', () => {
       const result = await getSignatureBatchUseCase.execute({
         batchId: batchResult.batch.id,
         organizationId: organization.id,
+        userId: requester.id,
       });
 
       expect(result.status).toBe('in_progress');
@@ -333,6 +335,7 @@ describe('GetSignatureBatchUseCase', () => {
       const result = await getSignatureBatchUseCase.execute({
         batchId: batchResult.batch.id,
         organizationId: organization.id,
+        userId: requester.id,
       });
 
       expect(result.status).toBe('completed');
@@ -414,6 +417,7 @@ describe('GetSignatureBatchUseCase', () => {
       const result = await getSignatureBatchUseCase.execute({
         batchId: batchResult.batch.id,
         organizationId: organization.id,
+        userId: requester.id,
       });
 
       expect(result.status).toBe('cancelled');
@@ -516,6 +520,7 @@ describe('GetSignatureBatchUseCase', () => {
       const result = await getSignatureBatchUseCase.execute({
         batchId: batchResult.batch.id,
         organizationId: organization.id,
+        userId: requester.id,
       });
 
       expect(result.signatureRequests[0].signersCount).toBe(2);
@@ -594,6 +599,7 @@ describe('GetSignatureBatchUseCase', () => {
       const result = await getSignatureBatchUseCase.execute({
         batchId: batchResult.batch.id,
         organizationId: organization.id,
+        userId: requester.id,
       });
 
       // Verify order (should be ascending by creation date)
@@ -615,6 +621,7 @@ describe('GetSignatureBatchUseCase', () => {
         getSignatureBatchUseCase.execute({
           batchId: '00000000-0000-0000-0000-000000000000',
           organizationId: organization.id,
+          userId: '00000000-0000-0000-0000-000000000000',
         }),
       ).rejects.toThrow(NotFoundException);
 
@@ -622,6 +629,7 @@ describe('GetSignatureBatchUseCase', () => {
         getSignatureBatchUseCase.execute({
           batchId: '00000000-0000-0000-0000-000000000000',
           organizationId: organization.id,
+          userId: '00000000-0000-0000-0000-000000000000',
         }),
       ).rejects.toThrow('Lote de assinaturas não encontrado');
     });
@@ -699,6 +707,7 @@ describe('GetSignatureBatchUseCase', () => {
         getSignatureBatchUseCase.execute({
           batchId: batchResult.batch.id,
           organizationId: organization2.id,
+          userId: requester.id,
         }),
       ).rejects.toThrow(NotFoundException);
     });
@@ -798,6 +807,7 @@ describe('GetSignatureBatchUseCase', () => {
       const result = await getSignatureBatchUseCase.execute({
         batchId: batchResult.batch.id,
         organizationId: organization.id,
+        userId: requester.id,
       });
 
       // Should be in_progress because at least one is completed or in_progress
@@ -810,4 +820,3 @@ describe('GetSignatureBatchUseCase', () => {
     });
   });
 });
-

@@ -1,5 +1,7 @@
 require('dotenv').config();
 
+console.log(process.env);
+
 module.exports = {
   development: {
     dialect: 'postgres',
@@ -7,7 +9,7 @@ module.exports = {
     port: parseInt(process.env.DATABASE_PORT) || 5432,
     username: process.env.DATABASE_USERNAME || 'admin',
     password: process.env.DATABASE_PASSWORD || 'admin',
-    database: process.env.DATABASE_NAME || 'shope_development',
+    database: process.env.DATABASE_NAME || 'docera_development',
     logging: process.env.DATABASE_LOGGING === 'true' ? console.log : false,
   },
   test: {
@@ -16,7 +18,7 @@ module.exports = {
     port: parseInt(process.env.DATABASE_PORT) || 5432,
     username: process.env.DATABASE_USERNAME || 'admin',
     password: process.env.DATABASE_PASSWORD || 'admin',
-    database: process.env.DATABASE_NAME_TEST || 'shope_test',
+    database: process.env.DATABASE_NAME_TEST || 'docera_test',
     logging: false,
   },
   production: {

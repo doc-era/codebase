@@ -19,10 +19,10 @@ export function CancellationPendingAlert({
     : "data não disponível";
 
   return (
-    <Alert variant="default" className="border-orange-500 bg-orange-50">
-      <AlertCircle className="h-4 w-4 text-orange-600" />
-      <AlertTitle className="text-orange-900">Cancelamento Agendado</AlertTitle>
-      <AlertDescription className="text-orange-800">
+    <Alert variant="default" className="border-de-warning bg-de-warning-soft">
+      <AlertCircle className="h-4 w-4 text-de-warning" />
+      <AlertTitle className="text-de-warning">Cancelamento Agendado</AlertTitle>
+      <AlertDescription className="text-de-warning">
         <div className="space-y-2">
           <p>
             <strong>

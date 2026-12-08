@@ -97,7 +97,7 @@ export function DeleteFolderDialog({
           <div className="rounded-lg border p-4 bg-muted/50">
             <p className="font-medium mb-2">Pasta a ser excluída:</p>
             <p className="text-sm flex items-center gap-2">
-              <Folder className="h-4 w-4 text-blue-500" />
+              <Folder className="h-4 w-4 text-de-brand-ink" />
               {folder.name}
             </p>
           </div>
@@ -117,14 +117,14 @@ export function DeleteFolderDialog({
                 </p>
                 <ul className="space-y-1 ml-4">
                   <li className="flex items-center gap-2">
-                    <Folder className="h-4 w-4 text-blue-500" />
+                    <Folder className="h-4 w-4 text-de-brand-ink" />
                     <span>
                       <strong>{stats.foldersCount}</strong>{" "}
                       {stats.foldersCount === 1 ? "pasta" : "pastas"}
                     </span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <File className="h-4 w-4 text-green-500" />
+                    <File className="h-4 w-4 text-de-success" />
                     <span>
                       <strong>{stats.documentsCount}</strong>{" "}
                       {stats.documentsCount === 1 ? "documento" : "documentos"}

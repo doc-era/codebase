@@ -32,9 +32,9 @@ export function RolesManagement({ orgId }: RolesManagementProps) {
   const roles = data?.roles || [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
+    <div className="space-y-6 @container">
+      <div className="flex flex-col gap-3 @[600px]:flex-row @[600px]:items-center @[600px]:justify-between">
+        <div className="min-w-0">
           <h3 className="text-lg font-semibold">Cargos Organizacionais</h3>
           <p className="text-sm text-muted-foreground">
             Gerencie os cargos da sua organização

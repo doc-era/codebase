@@ -9,6 +9,11 @@ on:
     tags:
       - "*"
 
+# A new push to a pull request replaces its running checks; tag builds are never cancelled
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   AWS_REGION: us-east-1
   DOCKERFILE_PATH: dockerfiles/production.Dockerfile
@@ -45,9 +50,13 @@ jobs:
           fi
 
   test-api:
-    name: Run Api Tests
+    name: Run Api Tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     needs: setup
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
     services:
       postgres:
@@ -84,7 +93,7 @@ jobs:
 
       - name: Run tests
         working-directory: apps/api
-        run: pnpm test:ci
+        run: pnpm run test:ci --shard=${{ matrix.shard }}/4
         env:
           IS_CI: "true"
 

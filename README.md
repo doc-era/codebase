@@ -9,6 +9,7 @@ Sistema multi-tenant completo de gestão empresarial com foco em documentos, col
 - **[Documentação Técnica](./documentation/)**: Guias técnicos e de referência
   - [Use Cases Guide](./documentation/api/useCases.md): Como implementar Use Cases no backend
   - [Frontend Guide](./documentation/frontend/components-and-structure.md): Como desenvolver componentes e estrutura frontend
+  - [Stripe Setup](./documentation/STRIPE_SETUP.md): Como configurar Stripe (produtos, preços, meters, webhooks) local e em produção
 - **[Claude Context](./CLAUDE.md)**: Regras e contexto para assistentes de IA
 
 ## 🚀 Início Rápido
@@ -36,6 +37,39 @@ pnpm db:migrate
 # Iniciar em desenvolvimento
 pnpm dev
 ```
+
+### HTTPS local
+
+O frontend e a API rodam em HTTPS localmente, usando certificados confiáveis gerados com [mkcert](https://github.com/FiloSottile/mkcert). Rode uma vez por máquina:
+
+```bash
+pnpm setup:https
+# ou: ./scripts/setup-local-https.sh  (use --force para regenerar)
+```
+
+O script instala o mkcert (via Homebrew, no macOS) se necessário, adiciona a CA local ao trust store do sistema e gera `apps/api/certificates/private-key.pem` e `public-certificate.pem`. Esses arquivos são locais e **não** vão para o git (`*.pem` no `.gitignore`).
+
+**Com Docker** (`docker compose up -d --build`):
+
+- Frontend: https://localhost:3000 (servido pelo proxy Caddy `https-proxy.docera.local`, configurado em `dockerfiles/Caddyfile.local`)
+- API: https://localhost:3030 (HTTPS nativo do NestJS com `ENABLE_HTTPS=true`)
+
+**Sem Docker** (`pnpm dev`):
+
+- API: em `apps/api/.env`, defina `ENABLE_HTTPS=true` e `FRONTEND_URL=https://localhost:3000`. Inicie a API a partir de `apps/api`, pois o caminho dos certificados é relativo (`./certificates`).
+- Frontend: use `pnpm dev:https` em `apps/web` e defina `NEXT_PUBLIC_API_URL=https://localhost:3030`.
+
+**Acesso pelo celular** (ex.: validação de identidade, que usa a câmera):
+
+O script também inclui no certificado o IP da máquina na rede (ex.: `192.168.0.10`) e grava `DEV_HOST` no `.env` (veja `.env.example`). Com isso, a URL da API, os QR codes e os links de email usam esse endereço. Depois de rodar o script, aplique com `docker compose up -d` e:
+
+1. Conecte o celular no mesmo Wi-Fi.
+2. Instale e confie na CA do mkcert no celular, uma vez por aparelho. O script mostra o caminho do `rootCA.pem` e os passos para iPhone e Android.
+3. Abra `https://<DEV_HOST>:3000` no celular, ou escaneie o QR code da validação.
+
+Se o roteador trocar o IP da máquina, rode o script de novo e depois `docker compose up -d`. Reservar um IP fixo para a máquina no roteador evita isso. Nomes `.local` (`--host meu-mac.local`) só funcionam em redes que permitem mDNS. Muitas redes mesh bloqueiam.
+
+Para usar só nesta máquina, rode `./scripts/setup-local-https.sh --localhost`. Para testar a comparação facial (AWS Rekognition) localmente, coloque chaves AWS reais em `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` no `.env`.
 
 ## 🏗️ Estrutura do Projeto
 

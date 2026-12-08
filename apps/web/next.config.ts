@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 import path from "path";
 
 const nextConfig: NextConfig = {
+  // Dev server: allow loading the app from the Mac's LAN name (phones on the same
+  // Wi-Fi, for identity validation). Next blocks cross-origin dev requests otherwise.
+  // (lowercased: Next compares hostnames in lowercase)
+  allowedDevOrigins: process.env.DEV_HOST
+    ? [process.env.DEV_HOST.toLowerCase()]
+    : [],
   turbopack: {
     root: path.join(__dirname, "."),
   },
@@ -74,6 +80,17 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Identity validation takes photos with the camera. Must come after the
+        // catch-all rule above: for the same header key, the last match wins.
+        source: "/biometric-verification/:path*",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), geolocation=()",
+          },
+        ],
+      },
+      {
         source: "/static/(.*)",
         headers: [
           {
@@ -82,15 +99,22 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      {
-        source: "/_next/static/(.*)",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
+      // Production only: there the chunk names carry a content hash. In dev they
+      // don't (e.g. .../page.js), so "immutable" made browsers keep running stale
+      // code after edits (seen on phones testing identity validation).
+      ...(process.env.NODE_ENV === "production"
+        ? [
+            {
+              source: "/_next/static/(.*)",
+              headers: [
+                {
+                  key: "Cache-Control",
+                  value: "public, max-age=31536000, immutable",
+                },
+              ],
+            },
+          ]
+        : []),
       {
         source: "/favicon.ico",
         headers: [

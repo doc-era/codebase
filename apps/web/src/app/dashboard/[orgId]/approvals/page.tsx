@@ -1,319 +1,173 @@
 "use client";
 
 import { use, useState } from "react";
-import { useRouter } from "next/navigation";
-import {
-  CheckCircle2,
-  XCircle,
-  Clock,
-  AlertCircle,
-  FileText,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { differenceInCalendarDays, formatDistanceToNow } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Check, CheckCheck, FileText, X } from "lucide-react";
+import { Badge, Button, Panel, PanelEmpty, SkeletonLine, type BadgeTone } from "@/components/de";
 import { usePendingApprovalsQuery } from "@/hooks/api/workflows/approvals/use-pending-approvals.query";
-import { ApprovalStatusBadge } from "@/components/workflows/approvals/ApprovalStatusBadge";
 import { ApproveRejectDialog } from "@/components/workflows/approvals/ApproveRejectDialog";
 import { WorkflowsFeatureGate } from "@/components/workflows/WorkflowsFeatureGate";
-import { formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import {
-  ApprovalWorkflowStepStatus,
-  type PendingApprovalWorkflow,
-} from "@/types/approval-workflows";
+import { ApprovalWorkflowStepStatus, type PendingApprovalWorkflow } from "@/types/approval-workflows";
 
 type Props = {
   params: Promise<{ orgId: string }>;
 };
+
+const PAGE_SIZE = 20;
+
+function dueBadge(dueAt: string | null): { tone: BadgeTone; label: string } | null {
+  if (!dueAt) return null;
+  const days = differenceInCalendarDays(new Date(dueAt), new Date());
+  if (days < 0) return { tone: "danger", label: days === -1 ? "Venceu ontem" : `Venceu há ${-days} dias` };
+  if (days === 0) return { tone: "danger", label: "Vence hoje" };
+  if (days === 1) return { tone: "warning", label: "Vence amanhã" };
+  return { tone: days <= 3 ? "warning" : "neutral", label: `Vence em ${days} dias` };
+}
+
+/**
+ * "Aguardando você": approval steps assigned to a role the member has, in
+ * flows still in progress, that the member has not acted on yet (that is all
+ * the API's pending list returns).
+ */
 export default function ApprovalsPage({ params }: Props) {
   const { orgId } = use(params);
-  const router = useRouter();
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [selectedWorkflow, setSelectedWorkflow] = useState<{
-    workflow: PendingApprovalWorkflow;
-    action: "approve" | "reject";
-  } | null>(null);
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<{ workflow: PendingApprovalWorkflow; action: "approve" | "reject" } | null>(
+    null
+  );
 
-  const { data, isLoading } = usePendingApprovalsQuery({
-    orgId: orgId as string,
-  });
-
-  const filteredWorkflows = data?.workflows?.filter((workflow) => {
-    if (statusFilter === "all") return true;
-    return workflow.status === statusFilter;
-  });
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "approved":
-        return CheckCircle2;
-      case "rejected":
-        return XCircle;
-      case "pending":
-      case "in_progress":
-        return Clock;
-      default:
-        return AlertCircle;
-    }
-  };
+  const { data, isLoading, isError } = usePendingApprovalsQuery({ orgId, page, limit: PAGE_SIZE });
+  const workflows = data?.workflows ?? [];
+  const total = data?.pagination.total ?? 0;
+  const totalPages = data?.pagination.totalPages ?? 1;
+  const overdue = workflows.filter((w) => w.currentStep?.dueAt && new Date(w.currentStep.dueAt) < new Date()).length;
 
   return (
-    <WorkflowsFeatureGate orgId={orgId as string}>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="relative overflow-hidden rounded-lg border bg-gradient-to-br from-card via-card to-muted/20 p-4 sm:p-6 shadow-sm">
-          {/* Gradiente sutil de fundo */}
-          <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-primary/5 opacity-50" />
-          
-          <div className="relative flex flex-col @[600px]:flex-row @[600px]:items-center @[600px]:justify-between gap-4 sm:gap-6">
-            <div className="flex-1 min-w-0 space-y-1 sm:space-y-2">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">
-                <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
-                  Aprovações
-                </span>
-              </h1>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Gerencie as aprovações de documentos
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full @[600px]:w-[180px] shadow-sm transition-all duration-200 hover:shadow-md">
-                  <SelectValue placeholder="Filtrar por status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos</SelectItem>
-                  <SelectItem value="pending">Pendente</SelectItem>
-                  <SelectItem value="in_progress">Em andamento</SelectItem>
-                  <SelectItem value="approved">Aprovado</SelectItem>
-                  <SelectItem value="rejected">Rejeitado</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+    <WorkflowsFeatureGate orgId={orgId}>
+      <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">Aprovações</h1>
+          <p className="m-0 max-w-[68ch] text-de-ink-muted">
+            Documentos esperando a sua aprovação. Aparecem aqui as etapas atribuídas a um cargo que você tem.
+          </p>
         </div>
 
-        {/* Loading State */}
-        {isLoading && (
-          <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <Card key={i} variant="elevated" className="p-4 sm:p-6">
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3 sm:gap-4">
-                    <Skeleton variant="circular" className="h-10 w-10 sm:h-12 sm:w-12 flex-shrink-0" />
-                    <div className="flex-1 space-y-2 sm:space-y-3">
-                      <Skeleton variant="text" className="h-5 sm:h-6 w-3/4" />
-                      <div className="flex gap-2">
-                        <Skeleton variant="rectangular" className="h-5 w-20 rounded-full" />
-                        <Skeleton variant="rectangular" className="h-5 w-24 rounded-full" />
-                      </div>
-                    </div>
-                    <Skeleton variant="rectangular" className="h-9 w-28 sm:w-32 rounded-md" />
-                  </div>
-                  <div className="ml-[52px] sm:ml-[64px] space-y-2">
-                    <Skeleton variant="text" className="h-4 w-full" />
-                    <Skeleton variant="text" className="h-4 w-2/3" />
-                  </div>
-                  <div className="ml-[52px] sm:ml-[64px] flex gap-2">
-                    <Skeleton variant="rectangular" className="h-9 flex-1 rounded-md" />
-                    <Skeleton variant="rectangular" className="h-9 flex-1 rounded-md" />
-                  </div>
-                </div>
-              </Card>
-            ))}
+        <Panel aria-label="Aprovações aguardando você">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-de-border px-4 py-3">
+            <h2 className="m-0 font-de-display text-base leading-6 font-semibold">Aguardando você</h2>
+            {!isLoading && !isError && (
+              <span className="font-de-mono text-xs text-de-ink-muted">
+                {total} {total === 1 ? "documento" : "documentos"}
+                {overdue > 0 && <span className="text-de-danger"> · {overdue} com prazo vencido nesta página</span>}
+              </span>
+            )}
           </div>
-        )}
 
-        {/* Empty State */}
-        {!isLoading && filteredWorkflows?.length === 0 && (
-          <div className="py-8 sm:py-12">
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <FileText className="h-8 w-8 sm:h-10 sm:w-10" />
-                </EmptyMedia>
-                <EmptyTitle>Nenhuma aprovação encontrada</EmptyTitle>
-                <EmptyDescription>
-                  {statusFilter === "all"
-                    ? "Não há aprovações pendentes no momento"
-                    : `Não há aprovações com status "${statusFilter}"`}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </div>
-        )}
-
-        {/* Approvals List */}
-        {!isLoading && filteredWorkflows && filteredWorkflows.length > 0 && (
-          <div className="space-y-4">
-            {filteredWorkflows.map((workflow) => {
-              const currentStep = workflow.currentStep;
-              const isOverdue =
-                currentStep?.dueAt && new Date(currentStep.dueAt) < new Date();
-              const StatusIcon = getStatusIcon(workflow.status);
-
-              return (
-                <Card
-                  key={workflow.id}
-                  variant="elevated"
-                  className="group relative overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5"
-                >
-                  {/* Gradiente sutil de fundo no hover */}
-                  <div className="absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity duration-300 group-hover:opacity-100 from-primary/5 via-transparent to-primary/5" />
-                  
-                  <CardHeader className="relative">
-                    <div className="flex flex-col @[600px]:flex-row @[600px]:items-start @[600px]:justify-between gap-3 sm:gap-4">
-                      <div className="flex items-start gap-3 sm:gap-4 flex-1 min-w-0">
-                        <div className="p-2 sm:p-2.5 rounded-lg bg-muted/50 group-hover:bg-muted transition-colors duration-200 flex-shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6 text-green-500 transition-colors duration-200 group-hover:text-green-600" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <CardTitle className="text-base sm:text-lg md:text-xl truncate mb-2 sm:mb-3">
-                            {workflow.document.name}
-                          </CardTitle>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <ApprovalStatusBadge
-                              status={
-                                workflow.status as
-                                  | "pending"
-                                  | "approved"
-                                  | "rejected"
-                                  | "in_progress"
-                                  | "cancelled"
-                              }
-                              size="sm"
-                            />
-                            {workflow.policy && (
-                              <Badge variant="outline" className="shadow-sm">
-                                {workflow.policy.name}
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          router.push(
-                            `/dashboard/${orgId}/documents?itemId=${workflow.document.id}&itemType=document`
-                          )
-                        }
-                        className="w-full @[600px]:w-auto shadow-sm transition-all duration-200 hover:shadow-md"
+          {isError ? (
+            <p role="alert" className="m-0 px-6 py-10 text-center text-de-danger">
+              Não foi possível carregar as aprovações. Tente novamente em instantes.
+            </p>
+          ) : isLoading ? (
+            <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando aprovações">
+              {[0, 1, 2].map((i) => (
+                <SkeletonLine key={i} className="h-14 w-full" />
+              ))}
+            </div>
+          ) : workflows.length === 0 ? (
+            <PanelEmpty icon={<CheckCheck strokeWidth={1.75} />} title="Nada esperando você">
+              Quando um documento chegar a uma etapa de um cargo seu, ele aparece aqui.
+            </PanelEmpty>
+          ) : (
+            <ul className="m-0 list-none p-0">
+              {workflows.map((workflow) => {
+                const step = workflow.currentStep;
+                const due = dueBadge(step?.dueAt ?? null);
+                return (
+                  <li
+                    key={workflow.id}
+                    className="flex flex-col gap-3 border-t border-de-border px-4 py-3.5 first:border-t-0 md:flex-row md:items-center md:gap-4"
+                  >
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-de-sm bg-de-surface-sunken text-de-ink-muted"
                       >
-                        Ver documento
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="relative">
-                    <div className="space-y-4">
-                      {/* Current Step Info */}
-                      {currentStep && (
-                        <div className="flex items-start gap-3 p-3 sm:p-3.5 border rounded-lg bg-muted/30 group-hover:bg-muted/50 transition-all duration-200">
-                          <StatusIcon className="h-5 w-5 mt-0.5 text-muted-foreground group-hover:text-foreground transition-colors duration-200 flex-shrink-0" />
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm sm:text-base">
-                              Etapa {currentStep.stepOrder}:{" "}
-                              {currentStep.stepName}
-                            </p>
-                            {currentStep.dueAt && (
-                              <div
-                                className={`flex items-center gap-1.5 mt-1.5 text-xs sm:text-sm ${
-                                  isOverdue
-                                    ? "text-destructive font-medium"
-                                    : "text-muted-foreground"
-                                }`}
-                              >
-                                {isOverdue ? (
-                                  <AlertCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                                ) : (
-                                  <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                                )}
-                                <span>
-                                  {isOverdue ? "Vencido " : "Vence "}
-                                  {formatDistanceToNow(
-                                    new Date(currentStep.dueAt),
-                                    {
-                                      addSuffix: true,
-                                      locale: ptBR,
-                                    }
-                                  )}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Actions */}
-                      {workflow.status === "pending" ||
-                      workflow.status === "in_progress" ? (
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-2">
-                          <Button
-                            size="sm"
-                            variant="default"
-                            className="flex-1 shadow-sm transition-all duration-200 hover:shadow-md"
-                            onClick={() =>
-                              setSelectedWorkflow({
-                                workflow,
-                                action: "approve",
-                              })
-                            }
+                        <FileText className="size-4" strokeWidth={1.75} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <Link
+                            href={`/dashboard/${orgId}/documents?itemId=${workflow.document.id}&itemType=document`}
+                            className="truncate rounded-de-xs font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring"
                           >
-                            <CheckCircle2 className="h-4 w-4 mr-2" />
-                            Aprovar
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            className="flex-1 shadow-sm transition-all duration-200 hover:shadow-md"
-                            onClick={() =>
-                              setSelectedWorkflow({
-                                workflow,
-                                action: "reject",
-                              })
-                            }
-                          >
-                            <XCircle className="h-4 w-4 mr-2" />
-                            Rejeitar
-                          </Button>
+                            {workflow.document.name}
+                          </Link>
+                          {due && <Badge tone={due.tone}>{due.label}</Badge>}
                         </div>
-                      ) : null}
+                        <p className="m-0 truncate text-xs leading-5 text-de-ink-subtle">
+                          {step ? `Etapa ${step.stepOrder}: ${step.stepName}` : "Etapa atual"}
+                          {workflow.policy ? ` · ${workflow.policy.name}` : ""}
+                          {" · enviado por "}
+                          {workflow.initiatedBy?.name ?? "alguém"}{" "}
+                          {formatDistanceToNow(new Date(workflow.createdAt), { addSuffix: true, locale: ptBR })}
+                        </p>
+                      </div>
                     </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
+                    {step && (
+                      <div className="flex shrink-0 gap-2 pl-11 md:pl-0">
+                        <Button size="sm" variant="secondary" onClick={() => setSelected({ workflow, action: "reject" })}>
+                          <X strokeWidth={1.75} aria-hidden="true" />
+                          Rejeitar
+                        </Button>
+                        <Button size="sm" variant="primary" onClick={() => setSelected({ workflow, action: "approve" })}>
+                          <Check strokeWidth={1.75} aria-hidden="true" />
+                          Aprovar
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
-        {/* Approve/Reject Dialog */}
-        {selectedWorkflow && selectedWorkflow.workflow.currentStep && (
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between gap-3 border-t border-de-border px-4 py-3">
+              <span className="text-xs text-de-ink-muted tabular-nums">
+                Página {page} de {totalPages}
+              </span>
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" onClick={() => setPage((p) => p - 1)} disabled={page === 1}>
+                  Anterior
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages}>
+                  Próxima
+                </Button>
+              </div>
+            </div>
+          )}
+        </Panel>
+
+        {selected?.workflow.currentStep && (
           <ApproveRejectDialog
-            orgId={orgId as string}
-            workflowId={selectedWorkflow.workflow.id}
+            key={`${selected.workflow.id}-${selected.action}`}
+            orgId={orgId}
+            workflowId={selected.workflow.id}
             step={{
-              id: selectedWorkflow.workflow.currentStep.id,
-              stepOrder: selectedWorkflow.workflow.currentStep.stepOrder,
-              stepName: selectedWorkflow.workflow.currentStep.stepName,
+              id: selected.workflow.currentStep.id,
+              stepOrder: selected.workflow.currentStep.stepOrder,
+              stepName: selected.workflow.currentStep.stepName,
               status: ApprovalWorkflowStepStatus.PENDING,
-              isRequired: true,
-              dueAt: selectedWorkflow.workflow.currentStep.dueAt,
+              isRequired: selected.workflow.currentStep.isRequired ?? true,
+              dueAt: selected.workflow.currentStep.dueAt,
               completedAt: null,
               actions: [],
             }}
-            action={selectedWorkflow.action}
+            action={selected.action}
+            open
+            onOpenChange={(open) => !open && setSelected(null)}
           />
         )}
       </div>

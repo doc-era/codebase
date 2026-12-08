@@ -16,7 +16,7 @@ export function HighlightedText({
           <span
             key={index}
             className={cn(
-              "bg-yellow-200 dark:bg-yellow-900 px-0.5 text-foreground rounded font-semibold"
+              "bg-de-warning-soft dark:bg-yellow-900 px-0.5 text-foreground rounded font-semibold"
             )}
           >
             {part.text}

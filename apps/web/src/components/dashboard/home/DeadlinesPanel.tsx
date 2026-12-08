@@ -1,0 +1,201 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { CalendarCheck, CalendarDays, Check, List, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { getDocumentUrl, parseDate } from "@/lib/baseUtils";
+import { Badge, Button, Panel, PanelEmpty, PanelHeader, SkeletonLine } from "@/components/de";
+import type { BadgeTone } from "@/components/de";
+import { ImportantDatesCalendar } from "@/components/dashboard/ImportantDatesCalendar";
+import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
+import { useResolveDocumentDateMutation } from "@/hooks/api/documents/dates/use-resolve-document-date.mutation";
+import type { ImportantDate } from "@/types/dashboard";
+import { describeDaysUntil, formatCount } from "./format";
+
+const VISIBLE_ROWS = 5;
+
+function toneFor(daysUntil: number): BadgeTone {
+  if (daysUntil < 0) return "danger";
+  if (daysUntil <= 7) return "warning";
+  return "neutral";
+}
+
+function DeadlineRow({ orgId, item }: { orgId: string; item: ImportantDate }) {
+  const queryClient = useQueryClient();
+  const resolve = useResolveDocumentDateMutation({
+    organizationId: orgId,
+    documentId: item.documentId,
+    dateId: item.id,
+  });
+  const date = parseDate(item.date);
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-de-border px-6 py-3 hover:bg-de-surface-hover">
+      <div
+        aria-hidden="true"
+        className="flex w-11 shrink-0 flex-col items-center rounded-de-md border border-de-border bg-de-surface py-1"
+      >
+        <span className="text-[10px] leading-[14px] font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
+          {format(date, "MMM", { locale: ptBR }).replace(".", "")}
+        </span>
+        <span className="font-de-mono text-lg leading-[22px] font-semibold text-de-ink">{format(date, "dd")}</span>
+      </div>
+      <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-0.5">
+        <span className="font-medium text-de-ink">
+          {item.label}
+          <span className="sr-only">, {format(date, "d 'de' MMMM", { locale: ptBR })}</span>
+        </span>
+        <span className="truncate text-[13px] leading-[18px] text-de-ink-muted">
+          <Link
+            href={getDocumentUrl(orgId, item.documentId, "document")}
+            className="text-de-ink-muted underline-offset-2 hover:text-de-brand-ink hover:underline"
+          >
+            {item.documentName}
+          </Link>
+          {item.departments.length > 0 && ` · ${item.departments.join(", ")}`}
+        </span>
+      </div>
+      <Badge tone={toneFor(item.daysUntil)}>{describeDaysUntil(item.daysUntil)}</Badge>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={resolve.isPending}
+        aria-label={`Marcar “${item.label}” como resolvido`}
+        onClick={() =>
+          resolve.mutate(
+            { resolved: true },
+            { onSuccess: () => queryClient.invalidateQueries({ queryKey: ["dashboard"] }) }
+          )
+        }
+      >
+        {resolve.isPending ? (
+          <Loader2 className="animate-spin" aria-hidden="true" />
+        ) : (
+          <Check strokeWidth={2} aria-hidden="true" />
+        )}
+        Resolver
+      </Button>
+    </li>
+  );
+}
+
+function Section({
+  title,
+  items,
+  orgId,
+  danger,
+}: {
+  title: string;
+  items: ImportantDate[];
+  orgId: string;
+  danger?: boolean;
+}) {
+  if (items.length === 0) return null;
+  const shown = items.slice(0, VISIBLE_ROWS);
+  return (
+    <div>
+      <h3
+        className={cn(
+          "m-0 border-t border-de-border bg-de-surface-sunken px-6 py-2.5 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase first:border-t-0",
+          danger && "bg-de-danger-soft text-de-danger"
+        )}
+      >
+        {title} · {formatCount(items.length)}
+        {items.length > shown.length && (
+          <span className="font-normal tracking-normal normal-case"> (mostrando {shown.length})</span>
+        )}
+      </h3>
+      <ul className="m-0 list-none p-0">
+        {shown.map((item) => (
+          <DeadlineRow key={item.id} orgId={orgId} item={item} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function DeadlinesPanel({
+  orgId,
+  overdue,
+  overdueLoading,
+  documentsWithoutDates,
+}: {
+  orgId: string;
+  overdue?: ImportantDate[];
+  overdueLoading: boolean;
+  documentsWithoutDates?: number;
+}) {
+  const [view, setView] = useState<"list" | "calendar">("list");
+  const { data: upcomingData, isLoading: upcomingLoading } = useImportantDatesQuery({
+    organizationId: orgId,
+    type: "upcoming",
+    limit: 100,
+  });
+  const upcoming = upcomingData?.dates ?? [];
+  const loading = overdueLoading || upcomingLoading;
+  const isEmpty = !loading && (overdue?.length ?? 0) === 0 && upcoming.length === 0;
+
+  return (
+    <Panel aria-labelledby="home-prazos" className="flex-[2_1_560px]">
+      <PanelHeader
+        titleId="home-prazos"
+        title="Prazos de documentos"
+        description="Vencimentos, renovações e revisões que você acompanha"
+        actions={
+          <div role="group" aria-label="Visualização" className="inline-flex rounded-de-md border border-de-border bg-de-surface-sunken p-0.5">
+            {(
+              [
+                { id: "list", label: "Lista", icon: List },
+                { id: "calendar", label: "Calendário", icon: CalendarDays },
+              ] as const
+            ).map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={view === id}
+                onClick={() => setView(id)}
+                className="inline-flex items-center gap-1.5 rounded-de-sm px-3 py-[5px] text-[13px] leading-[18px] font-medium text-de-ink-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring aria-pressed:bg-de-surface aria-pressed:text-de-ink aria-pressed:shadow-de-sm"
+              >
+                <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+        }
+      />
+
+      {view === "calendar" ? (
+        <div className="p-4 [&>[data-slot=card]]:border-0 [&>[data-slot=card]]:bg-transparent [&>[data-slot=card]]:shadow-none">
+          <ImportantDatesCalendar orgId={orgId} />
+        </div>
+      ) : loading ? (
+        <div className="flex flex-col gap-3 px-6 py-5" aria-busy="true" aria-label="Carregando prazos">
+          {[0, 1, 2, 3].map((i) => (
+            <SkeletonLine key={i} className="h-11 w-full" />
+          ))}
+        </div>
+      ) : isEmpty ? (
+        <PanelEmpty icon={<CalendarCheck strokeWidth={1.75} />} title="Nenhum prazo nos próximos 30 dias">
+          Quando um documento tiver vencimento, renovação ou revisão, o prazo aparece aqui.
+        </PanelEmpty>
+      ) : (
+        <>
+          <Section title="Vencidos" items={overdue ?? []} orgId={orgId} danger />
+          <Section title="Próximos 30 dias" items={upcoming} orgId={orgId} />
+        </>
+      )}
+
+      {view === "list" && !!documentsWithoutDates && (
+        <p className="m-0 border-t border-de-border px-6 py-3 text-[13px] leading-[18px] text-de-ink-muted">
+          {documentsWithoutDates === 1
+            ? "1 documento ainda não tem prazo definido."
+            : `${formatCount(documentsWithoutDates)} documentos ainda não têm prazo definido.`}
+        </p>
+      )}
+    </Panel>
+  );
+}

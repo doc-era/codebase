@@ -194,7 +194,7 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
           <Progress
             value={Math.min(percentageUsed, 100)}
             className={
-              isOverLimit ? "bg-red-100" : isNearLimit ? "bg-orange-100" : ""
+              isOverLimit ? "bg-de-danger-soft" : isNearLimit ? "bg-de-warning-soft" : ""
             }
           />
         </div>
@@ -208,9 +208,9 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
 
         {/* Near Limit Warning */}
         {isNearLimit && (
-          <Alert className="border-orange-500 bg-orange-50">
-            <AlertCircle className="h-4 w-4 text-orange-600" />
-            <AlertDescription className="text-orange-800">
+          <Alert className="border-de-warning bg-de-warning-soft">
+            <AlertCircle className="h-4 w-4 text-de-warning" />
+            <AlertDescription className="text-de-warning">
               Você está próximo do limite de páginas incluídas. Considere
               revisar seu uso ou esteja ciente de que cobranças adicionais podem
               ser aplicadas.
