@@ -6,6 +6,7 @@ interface UseSignedDocumentVersionsQueryProps {
   organizationId: string;
   documentId: string;
   enabled?: boolean;
+  refetchInterval?: number | false;
 }
 
 interface SignedDocumentVersionsResponse {
@@ -16,6 +17,7 @@ export const useSignedDocumentVersionsQuery = ({
   organizationId,
   documentId,
   enabled = true,
+  refetchInterval = false,
 }: UseSignedDocumentVersionsQueryProps) => {
   const axios = useAxios();
 
@@ -28,6 +30,7 @@ export const useSignedDocumentVersionsQuery = ({
       return response.data;
     },
     enabled: enabled && !!organizationId && !!documentId,
+    refetchInterval,
   });
 };
 

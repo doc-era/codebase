@@ -16,6 +16,7 @@ interface UseSignatureRequestsQueryProps {
   page?: number;
   limit?: number;
   enabled?: boolean;
+  refetchInterval?: number | false;
 }
 
 export const useSignatureRequestsQuery = ({
@@ -25,6 +26,7 @@ export const useSignatureRequestsQuery = ({
   page = 1,
   limit = 20,
   enabled = true,
+  refetchInterval = false,
 }: UseSignatureRequestsQueryProps) => {
   const axios = useAxios();
 
@@ -45,6 +47,7 @@ export const useSignatureRequestsQuery = ({
       return response.data;
     },
     enabled: enabled && !!organizationId,
+    refetchInterval,
   });
 };
 
