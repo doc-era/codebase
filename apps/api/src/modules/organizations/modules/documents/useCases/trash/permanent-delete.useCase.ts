@@ -88,20 +88,7 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
     // Delete all versions and their files from storage
     for (const version of document.versions) {
       if (version.storageFile) {
-        // Delete file from S3/MinIO
-        try {
-          await this.deleteFileUseCase.execute({
-            key: version.storageFile.key,
-          });
-          this.logger.debug(
-            `Deleted file ${version.storageFile.key} from storage`,
-          );
-        } catch (error) {
-          this.logger.error(
-            `Failed to delete file ${version.storageFile.key} from storage: ${error.message}`,
-          );
-          // Continue with deletion even if S3 delete fails
-        }
+        this.deleteFromStorageAfterCommit(version.storageFile.key, transaction);
       }
 
       // Delete version first (dates and notifications will be cascade deleted)
@@ -172,20 +159,10 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
     for (const document of documents) {
       for (const version of document.versions) {
         if (version.storageFile) {
-          // Delete file from S3/MinIO
-          try {
-            await this.deleteFileUseCase.execute({
-              key: version.storageFile.key,
-            });
-            this.logger.debug(
-              `Deleted file ${version.storageFile.key} from storage`,
-            );
-          } catch (error) {
-            this.logger.error(
-              `Failed to delete file ${version.storageFile.key} from storage: ${error.message}`,
-            );
-            // Continue with deletion even if S3 delete fails
-          }
+          this.deleteFromStorageAfterCommit(
+            version.storageFile.key,
+            transaction,
+          );
         }
 
         // Delete version first (dates and notifications will be cascade deleted)
@@ -252,21 +229,8 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
 
     this.logger.debug(`Permanently deleting version ${versionId}`);
 
-    // Delete file from S3/MinIO
     if (version.storageFile) {
-      try {
-        await this.deleteFileUseCase.execute({
-          key: version.storageFile.key,
-        });
-        this.logger.debug(
-          `Deleted file ${version.storageFile.key} from storage`,
-        );
-      } catch (error) {
-        this.logger.error(
-          `Failed to delete file ${version.storageFile.key} from storage: ${error.message}`,
-        );
-        // Continue with deletion even if S3 delete fails
-      }
+      this.deleteFromStorageAfterCommit(version.storageFile.key, transaction);
     }
 
     // Delete version from database (CASCADE will handle relations)
@@ -281,6 +245,28 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
     }
 
     this.logger.debug(`Successfully permanently deleted version ${versionId}`);
+  }
+
+  /**
+   * Remove the object from S3/MinIO only once the rows are gone for good. If
+   * the transaction rolls back (e.g. a signature request still references the
+   * version), the item stays in the trash with its file intact. A failed S3
+   * delete only leaves an orphaned object; it never undoes the purge.
+   */
+  private deleteFromStorageAfterCommit(
+    key: string,
+    transaction: Transaction,
+  ): void {
+    transaction.afterCommit(async () => {
+      try {
+        await this.deleteFileUseCase.execute({ key });
+        this.logger.debug(`Deleted file ${key} from storage`);
+      } catch (error) {
+        this.logger.error(
+          `Failed to delete file ${key} from storage: ${error.message}`,
+        );
+      }
+    });
   }
 
   /**
