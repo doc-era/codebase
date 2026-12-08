@@ -19,6 +19,8 @@ type InvitationResponse = {
     lastName: string;
   };
   createdAt: string;
+  expiresAt: string;
+  isExpired: boolean;
 };
 
 export const useInvitationQuery = (token: string, enabled = true) => {
