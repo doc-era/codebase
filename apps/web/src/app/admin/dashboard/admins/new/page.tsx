@@ -30,6 +30,7 @@ import { useAdminPermissions } from "@/contexts/AdminPermissionsContext";
 import { useCreateAdminMutation } from "@/hooks/api/admin/admins/create-admin.mutation";
 import { usePermissionSetsListQuery } from "@/hooks/api/admin/permissions/use-permission-sets-list.query";
 import { PermissionSetSelector } from "@/components/admin/PermissionSetSelector";
+import { InlineError } from "@/components/de";
 
 const formSchema = z.object({
   email: z.email("Email inválido"),
@@ -61,8 +62,13 @@ export default function NewAdminPage() {
   >([]);
 
   const createMutation = useCreateAdminMutation();
-  const { data: permissionSetsData, isLoading: isLoadingPermissionSets } =
-    usePermissionSetsListQuery();
+  const {
+    data: permissionSetsData,
+    isLoading: isLoadingPermissionSets,
+    isError: permissionSetsFailed,
+    refetch: retryPermissionSets,
+    isRefetching: isRetryingPermissionSets,
+  } = usePermissionSetsListQuery();
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -249,11 +255,17 @@ export default function NewAdminPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <PermissionSetSelector
-                permissionSets={permissionSets}
-                selectedSetIds={selectedPermissionSetIds}
-                onChange={setSelectedPermissionSetIds}
-              />
+              {permissionSetsFailed ? (
+                <InlineError onRetry={retryPermissionSets} retrying={isRetryingPermissionSets}>
+                  Não foi possível carregar os conjuntos de permissões.
+                </InlineError>
+              ) : (
+                <PermissionSetSelector
+                  permissionSets={permissionSets}
+                  selectedSetIds={selectedPermissionSetIds}
+                  onChange={setSelectedPermissionSetIds}
+                />
+              )}
             </CardContent>
           </Card>
 

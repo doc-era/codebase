@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useGetProductQuery } from "@/hooks/api/admin/products/use-get-product.query";
 import { useUpdateProductMutation } from "@/hooks/api/admin/products/use-update-product.mutation";
 import { ProductForm } from "@/components/admin/products/ProductForm";
+import { PanelError } from "@/components/de";
 import { use } from "react";
 
 export default function EditProductPage({
@@ -18,7 +19,7 @@ export default function EditProductPage({
 }) {
   const router = useRouter();
   const { id } = use(params);
-  const { data, isLoading } = useGetProductQuery(id);
+  const { data, isLoading, isError, refetch, isRefetching } = useGetProductQuery(id);
   const updateMutation = useUpdateProductMutation();
 
   const handleSubmit = (formData: {
@@ -72,14 +73,19 @@ export default function EditProductPage({
       <div className="space-y-6">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild>
-            <Link href="/admin/dashboard/products">
+            <Link href="/admin/dashboard/products" aria-label="Voltar">
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
-          <div>
-            <h1 className="text-3xl font-bold">Produto não encontrado</h1>
-          </div>
+          {!isError && (
+            <div>
+              <h1 className="text-3xl font-bold">Produto não encontrado</h1>
+            </div>
+          )}
         </div>
+        {isError && (
+          <PanelError title="Não foi possível carregar o produto" onRetry={refetch} retrying={isRefetching} />
+        )}
       </div>
     );
   }

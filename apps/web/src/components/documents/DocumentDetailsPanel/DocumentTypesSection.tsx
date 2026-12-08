@@ -5,6 +5,7 @@ import { Tag } from "lucide-react";
 import { CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { InlineError } from "@/components/de";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-document-types.query";
 import { DocumentTypesBadges } from "../document-types/DocumentTypesBadges";
@@ -26,8 +27,13 @@ export function DocumentTypesSection({
     [hasProduct]
   );
 
-  const { data: documentTypesData, isLoading: isLoadingDocumentTypes } =
-    useDocumentTypesQuery({
+  const {
+    data: documentTypesData,
+    isLoading: isLoadingDocumentTypes,
+    isError: typesFailed,
+    refetch: retryTypes,
+    isRefetching: isRetryingTypes,
+  } = useDocumentTypesQuery({
       organizationId: orgId,
       documentId: selectedNode.id,
       enabled: selectedNode.type === "document" && hasDocumentWorkflowsProduct,
@@ -64,6 +70,10 @@ export function DocumentTypesSection({
       >
         {isLoadingDocumentTypes ? (
           <Skeleton className="h-6 w-full" />
+        ) : typesFailed ? (
+          <InlineError onRetry={retryTypes} retrying={isRetryingTypes}>
+            Não foi possível carregar os tipos.
+          </InlineError>
         ) : documentTypesData && documentTypesData.documentTypes.length > 0 ? (
           <DocumentTypesBadges
             documentTypes={documentTypesData.documentTypes}

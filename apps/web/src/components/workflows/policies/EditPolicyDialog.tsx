@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { InlineError } from "@/components/de";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUpdateApprovalPolicyMutation } from "@/hooks/api/workflows/policies/use-update-approval-policy.mutation";
@@ -96,7 +97,12 @@ export function EditPolicyDialog({
     policyId: policy.id,
   });
 
-  const { data: documentTypesData } = useListDocumentTypesQuery({
+  const {
+    data: documentTypesData,
+    isError: documentTypesFailed,
+    refetch: retryDocumentTypes,
+    isRefetching: isRetryingDocumentTypes,
+  } = useListDocumentTypesQuery({
     organizationId: orgId,
     page: 1,
     limit: 100,
@@ -405,6 +411,11 @@ export function EditPolicyDialog({
                             );
                           })}
                         </div>
+                      )}
+                      {documentTypesFailed && (
+                        <InlineError onRetry={retryDocumentTypes} retrying={isRetryingDocumentTypes}>
+                          Não foi possível carregar os tipos de documento.
+                        </InlineError>
                       )}
                       <FormDescription>
                         Limite a política a tipos específicos de documentos

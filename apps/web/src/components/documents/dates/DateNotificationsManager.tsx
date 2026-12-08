@@ -5,6 +5,7 @@ import { Bell, Plus, X, Edit2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { InlineError } from "@/components/de";
 import {
   Select,
   SelectContent,
@@ -41,7 +42,7 @@ export const DateNotificationsManager = ({
     "hours" | "days" | "months"
   >("days");
 
-  const { data, isLoading } = useListDateNotificationsQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useListDateNotificationsQuery({
     organizationId,
     documentId,
     dateId,
@@ -157,6 +158,14 @@ export const DateNotificationsManager = ({
       <div className="text-sm text-muted-foreground">
         Carregando notificações...
       </div>
+    );
+  }
+
+  if (isError && !data) {
+    return (
+      <InlineError onRetry={refetch} retrying={isRefetching}>
+        Não foi possível carregar as notificações.
+      </InlineError>
     );
   }
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
-import { Button, PanelHeader } from "@/components/de";
+import { Button, InlineError, PanelHeader } from "@/components/de";
 import { InviteMemberDialog } from "./members/InviteMemberDialog";
 import { PendingInvitations } from "./members/PendingInvitations";
 import { MembersTable } from "./members/MembersTable";
@@ -14,7 +14,12 @@ export function MembersSettings() {
   const { currentOrganization } = useOrganization();
   const [inviteOpen, setInviteOpen] = useState(false);
 
-  const { data: permissionsData } = useOrganizationPermissionsQuery(currentOrganization?.id || "", !!currentOrganization);
+  const {
+    data: permissionsData,
+    isError: permissionsFailed,
+    refetch: retryPermissions,
+    isRefetching: isRetryingPermissions,
+  } = useOrganizationPermissionsQuery(currentOrganization?.id || "", !!currentOrganization);
   const canInvite = permissionsData?.some((p) => p.name === "members.invite");
 
   if (!currentOrganization) return null;
@@ -33,6 +38,12 @@ export function MembersSettings() {
           )
         }
       />
+
+      {permissionsFailed && (
+        <InlineError onRetry={retryPermissions} retrying={isRetryingPermissions}>
+          Não foi possível carregar suas permissões. Algumas ações podem não aparecer.
+        </InlineError>
+      )}
 
       {/* MembersTable and PendingInvitations keep their logic (pagination, sorting,
           permission sheets); the .de-legacy panel restyles their chrome. */}

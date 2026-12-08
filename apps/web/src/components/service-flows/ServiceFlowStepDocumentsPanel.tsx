@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-import { Badge, Button, SkeletonLine } from "@/components/de";
+import { Badge, Button, InlineError, SkeletonLine } from "@/components/de";
 import {
   dialogClass,
   dialogTitleClass,
@@ -49,7 +49,7 @@ export function ServiceFlowStepDocumentsPanel({
   const [documentName, setDocumentName] = useState("");
   const [isRequired, setIsRequired] = useState(false);
 
-  const { data: documentsData, isLoading } =
+  const { data: documentsData, isLoading, isError, refetch, isRefetching } =
     useListServiceFlowStepDocumentsQuery({
       organizationId,
       serviceFlowId,
@@ -200,6 +200,10 @@ export function ServiceFlowStepDocumentsPanel({
         </div>
         {isLoading ? (
           <SkeletonLine className="h-9 w-full" />
+        ) : isError ? (
+          <InlineError onRetry={refetch} retrying={isRefetching}>
+            Não foi possível carregar os documentos da etapa.
+          </InlineError>
         ) : documents.length === 0 ? (
           <p className="m-0 border-t border-de-border pt-3 text-[13px] text-de-ink-muted">Nenhum documento exigido.</p>
         ) : (

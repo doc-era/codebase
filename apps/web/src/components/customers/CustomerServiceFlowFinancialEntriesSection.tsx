@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-import { Button, buttonClass, SkeletonLine } from "@/components/de";
+import { Button, buttonClass, InlineError, SkeletonLine } from "@/components/de";
 import { dialogClass, dialogTitleClass, iconButtonClass, tdClass, thClass } from "./ui";
 import {
   AlertDialog,
@@ -48,7 +48,7 @@ export function CustomerServiceFlowFinancialEntriesSection({
   const [deleteEntry, setDeleteEntry] =
     useState<CustomerServiceFlowFinancialEntry | null>(null);
 
-  const { data: entries = [], isLoading } =
+  const { data: entries = [], isLoading, isError, refetch, isRefetching } =
     useCustomerServiceFlowFinancialEntriesQuery(
       organizationId,
       customerId,
@@ -150,6 +150,10 @@ export function CustomerServiceFlowFinancialEntriesSection({
 
       {isLoading ? (
         <SkeletonLine className="mx-6 my-4 h-24" />
+      ) : isError ? (
+        <InlineError onRetry={refetch} retrying={isRefetching} className="mx-6 my-4">
+          Não foi possível carregar os lançamentos.
+        </InlineError>
       ) : entries.length === 0 ? (
         <p className="m-0 px-6 py-4 text-[13px] text-de-ink-muted">
           Nenhum lançamento. Adicione receitas ou custos desta contratação.

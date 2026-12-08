@@ -2,6 +2,7 @@
 
 import { createContext, useContext, ReactNode } from "react";
 import { useAdminPermissionsQuery } from "@/hooks/api/admin/permissions/use-admin-permissions.query";
+import { PanelError } from "@/components/de";
 
 interface AdminPermissionsContextType {
   permissions: string[];
@@ -22,7 +23,27 @@ interface AdminPermissionsProviderProps {
 export function AdminPermissionsProvider({
   children,
 }: AdminPermissionsProviderProps) {
-  const { data: permissions = [], isLoading } = useAdminPermissionsQuery();
+  const {
+    data: permissions = [],
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+  } = useAdminPermissionsQuery();
+
+  // Without permissions every page would redirect away or hide its content,
+  // so a failed load (401s already log out) shows a retry instead.
+  if (isError && permissions.length === 0) {
+    return (
+      <div className="grid min-h-screen place-items-center p-6">
+        <PanelError
+          title="Não foi possível carregar suas permissões"
+          onRetry={() => refetch()}
+          retrying={isRefetching}
+        />
+      </div>
+    );
+  }
 
   const hasPermission = (permission: string): boolean => {
     return permissions.includes(permission);

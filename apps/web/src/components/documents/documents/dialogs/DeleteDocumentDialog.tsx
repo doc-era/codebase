@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InlineError } from "@/components/de";
 import { useDocumentStatsQuery } from "@/hooks/api/documents/use-document-stats.query";
 import { useDeleteDocumentMutation } from "@/hooks/api/documents/use-delete-document.mutation";
 
@@ -39,7 +40,13 @@ export function DeleteDocumentDialog({
 }: DeleteDocumentDialogProps) {
   const [confirmationText, setConfirmationText] = useState("");
 
-  const { data: stats, isLoading: isLoadingStats } = useDocumentStatsQuery({
+  const {
+    data: stats,
+    isLoading: isLoadingStats,
+    isError: statsFailed,
+    refetch: refetchStats,
+    isRefetching: isRefetchingStats,
+  } = useDocumentStatsQuery({
     organizationId,
     documentId: document.id,
     enabled: open,
@@ -146,6 +153,11 @@ export function DeleteDocumentDialog({
                 </p>
               </AlertDescription>
             </Alert>
+          ) : statsFailed ? (
+            <InlineError onRetry={refetchStats} retrying={isRefetchingStats}>
+              Não foi possível carregar o que será excluído. Todas as versões
+              e arquivos deste documento serão removidos.
+            </InlineError>
           ) : null}
 
           {/* Confirmation Input */}

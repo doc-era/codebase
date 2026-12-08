@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { InlineError } from "@/components/de";
 import { useListMemberRolesQuery } from "@/hooks/api/workflows/roles/use-list-member-roles.query";
 import { RoleBadge } from "../../workflows/shared/RoleBadge";
 import { useOrganizationProduct } from "../../../hooks/use-product";
@@ -13,7 +14,7 @@ interface MemberRolesCellProps {
 export function MemberRolesCell({ orgId, memberId }: MemberRolesCellProps) {
   const hasProduct = useOrganizationProduct(orgId);
 
-  const { data, isLoading } = useListMemberRolesQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useListMemberRolesQuery({
     orgId,
     memberId,
     enabled: Boolean(hasProduct("document-workflows")),
@@ -21,6 +22,14 @@ export function MemberRolesCell({ orgId, memberId }: MemberRolesCellProps) {
 
   if (isLoading) {
     return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
+  }
+
+  if (isError) {
+    return (
+      <InlineError onRetry={refetch} retrying={isRefetching} className="px-2 py-1 text-xs">
+        Erro ao carregar
+      </InlineError>
+    );
   }
 
   const roles = data?.roles || [];

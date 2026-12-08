@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FileSignature, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { signatureRefetchInterval, signedFileState } from "@/lib/signature-polling";
-import { Button, SkeletonLine } from "@/components/de";
+import { Button, InlineError, SkeletonLine } from "@/components/de";
 import { SignatureRequestCard } from "./SignatureRequestCard";
 import { CreateSignatureRequestDialog } from "./CreateSignatureRequestDialog";
 import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
@@ -62,7 +62,7 @@ export function SignatureRequestsSection({
 
   const [refetchInterval, setRefetchInterval] = useState<number | false>(false);
 
-  const { data, isLoading, isError, dataUpdatedAt } = useSignatureRequestsQuery({
+  const { data, isLoading, isError, refetch, isRefetching, dataUpdatedAt } = useSignatureRequestsQuery({
     organizationId,
     documentId,
     refetchInterval,
@@ -70,6 +70,9 @@ export function SignatureRequestsSection({
   const {
     data: signedVersionsData,
     isLoading: isLoadingSignedVersions,
+    isError: signedVersionsFailed,
+    refetch: refetchSignedVersions,
+    isRefetching: isRefetchingSignedVersions,
     dataUpdatedAt: signedVersionsUpdatedAt,
   } = useSignedDocumentVersionsQuery({ organizationId, documentId, refetchInterval });
 
@@ -119,10 +122,10 @@ export function SignatureRequestsSection({
           <SkeletonLine className="h-24 w-full" />
           <SkeletonLine className="h-24 w-full" />
         </div>
-      ) : isError ? (
-        <p role="alert" className="m-0 rounded-de-md bg-de-danger-soft px-3 py-2.5 text-de-danger">
-          Não foi possível carregar as solicitações de assinatura. Tente novamente.
-        </p>
+      ) : isError && !data ? (
+        <InlineError onRetry={refetch} retrying={isRefetching}>
+          Não foi possível carregar as solicitações de assinatura.
+        </InlineError>
       ) : requests.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-de-md border border-dashed border-de-border-strong px-4 py-8 text-center">
           <FileSignature className="size-5 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
@@ -138,6 +141,12 @@ export function SignatureRequestsSection({
         </div>
       ) : (
         <>
+          {signedVersionsFailed && !signedVersionsData && (
+            <InlineError onRetry={refetchSignedVersions} retrying={isRefetchingSignedVersions}>
+              Não foi possível carregar os arquivos assinados.
+            </InlineError>
+          )}
+
           {/* Filters only earn their space once there is more than one request. */}
           {requests.length > 1 && (
             <div role="group" aria-label="Filtrar solicitações" className="flex flex-wrap gap-1.5">

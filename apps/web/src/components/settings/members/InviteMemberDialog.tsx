@@ -26,6 +26,7 @@ import { Loader2 } from "lucide-react";
 import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
 import { useInviteUserMutation } from "@/hooks/api/organizations/use-invite-user.mutation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InlineError } from "@/components/de";
 
 const schema = z.object({
   email: z.string().email("Email inválido"),
@@ -56,8 +57,13 @@ export function InviteMemberDialog({
   orgId,
   onSuccess,
 }: InviteMemberDialogProps) {
-  const { data: permissionSets, isLoading: isLoadingPermissionSets } =
-    useOrganizationPermissionSetsQuery(orgId, open);
+  const {
+    data: permissionSets,
+    isLoading: isLoadingPermissionSets,
+    isError: permissionSetsFailed,
+    refetch: refetchPermissionSets,
+    isRefetching: isRefetchingPermissionSets,
+  } = useOrganizationPermissionSetsQuery(orgId, open);
 
   const inviteMutation = useInviteUserMutation(orgId);
 
@@ -135,6 +141,10 @@ export function InviteMemberDialog({
               <div className="flex items-center justify-center py-2">
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
               </div>
+            ) : permissionSetsFailed && !permissionSets ? (
+              <InlineError onRetry={() => refetchPermissionSets()} retrying={isRefetchingPermissionSets}>
+                Não foi possível carregar os conjuntos de permissões.
+              </InlineError>
             ) : (
               <Select
                 value={selectedPermissionSetId}

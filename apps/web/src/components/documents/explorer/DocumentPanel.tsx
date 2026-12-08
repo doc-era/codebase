@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { CheckCircle2, Download, Eye, FileSignature, Loader2, MoreHorizontal, Pencil, Trash2, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/de";
+import { Button, InlineError } from "@/components/de";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -74,7 +74,12 @@ export function DocumentPanel({
   const hasWorkflows = useMemo(() => hasProduct("document-workflows"), [hasProduct]);
   const hasSigner = useMemo(() => hasProduct("document-signer"), [hasProduct]);
 
-  const { data: versionsData } = useDocumentVersionsQuery({ organizationId: orgId, documentId: node.id, enabled: true });
+  const {
+    data: versionsData,
+    isError: versionsFailed,
+    refetch: retryVersions,
+    isRefetching: isRetryingVersions,
+  } = useDocumentVersionsQuery({ organizationId: orgId, documentId: node.id, enabled: true });
   const versions = useMemo(() => versionsData?.versions ?? [], [versionsData]);
   const hasPdf = versions.some((v) => v.storageFile?.mimeType?.includes("pdf"));
   const showSignaturesTab = hasSigner && hasPdf;
@@ -203,6 +208,13 @@ export function DocumentPanel({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+
+        {/* Preview and the signatures tab depend on the version list. */}
+        {versionsFailed && !versionsData && (
+          <InlineError onRetry={retryVersions} retrying={isRetryingVersions}>
+            Não foi possível carregar as versões do documento.
+          </InlineError>
+        )}
       </div>
 
       <div role="tablist" aria-label="Informações do documento" className="flex gap-5 border-b border-de-border px-5">

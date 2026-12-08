@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { Panel, PanelHeader } from "@/components/de";
+import { InlineError, Panel, PanelHeader } from "@/components/de";
 import { labelClass, linkClass } from "../ui";
 import { BaseSectionProps } from "./types";
 import {
@@ -28,7 +28,7 @@ export function CustomerMetadataSection({
   formData,
   onFormDataChange,
 }: CustomerMetadataSectionProps) {
-  const { data: fieldsData } = useCustomerFieldsQuery(orgId);
+  const { data: fieldsData, isError, refetch, isRefetching } = useCustomerFieldsQuery(orgId);
 
   const activeFields = useMemo(() => {
     if (!fieldsData?.data) return [];
@@ -75,7 +75,13 @@ export function CustomerMetadataSection({
           </Link>
         }
       />
-      {activeFields.length === 0 ? (
+      {isError ? (
+        <div className="px-5 py-4">
+          <InlineError onRetry={refetch} retrying={isRefetching}>
+            Não foi possível carregar os campos personalizados.
+          </InlineError>
+        </div>
+      ) : activeFields.length === 0 ? (
         <p className="m-0 px-5 py-4 text-[13px] text-de-ink-muted">
           Nenhum campo configurado. Crie campos para guardar outras informações sobre seus clientes.
         </p>

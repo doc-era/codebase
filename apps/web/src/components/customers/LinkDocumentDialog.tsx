@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/de";
+import { Button, InlineError } from "@/components/de";
 import { dialogClass, dialogTitleClass, inputClass } from "./ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,7 +34,7 @@ export function LinkDocumentDialog({
   const [search, setSearch] = useState("");
   const [selectedDocumentId, setSelectedDocumentId] = useState<string>("");
 
-  const { data: documentsData, isLoading } = useSearchDocumentsQuery({
+  const { data: documentsData, isLoading, isError, refetch, isRefetching } = useSearchDocumentsQuery({
     organizationId,
     query: search,
     limit: 20,
@@ -99,6 +99,10 @@ export function LinkDocumentDialog({
                 <Skeleton className="h-12 w-full" />
                 <Skeleton className="h-12 w-full" />
               </div>
+            ) : search.length >= 3 && isError ? (
+              <InlineError onRetry={refetch} retrying={isRefetching}>
+                Não foi possível buscar os documentos.
+              </InlineError>
             ) : search.length >= 3 && documents.length > 0 ? (
               documents.map((doc) => (
                 <button

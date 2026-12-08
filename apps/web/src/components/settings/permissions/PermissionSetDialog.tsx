@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2 } from "lucide-react";
+import { InlineError } from "@/components/de";
 import { useOrganizationPermissionsQuery } from "@/hooks/api/organizations/use-organization-permissions.query";
 
 const DEFAULT_SETS = ["Owner", "Admin", "Member"];
@@ -91,8 +92,13 @@ export function PermissionSetDialog({
     permissionSet && DEFAULT_SETS.includes(permissionSet.name);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 
-  const { data: permissions, isLoading: isLoadingPermissions } =
-    useOrganizationPermissionsQuery(orgId, open);
+  const {
+    data: permissions,
+    isLoading: isLoadingPermissions,
+    isError: isPermissionsError,
+    refetch: refetchPermissions,
+    isRefetching: isRefetchingPermissions,
+  } = useOrganizationPermissionsQuery(orgId, open);
 
   const {
     register,
@@ -210,6 +216,10 @@ export function PermissionSetDialog({
                 <div className="flex items-center justify-center h-full">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
+              ) : isPermissionsError ? (
+                <InlineError onRetry={refetchPermissions} retrying={isRefetchingPermissions}>
+                  Não foi possível carregar as permissões.
+                </InlineError>
               ) : (
                 <div className="space-y-4">
                   {Object.entries(groupedPermissions).map(
@@ -264,7 +274,7 @@ export function PermissionSetDialog({
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={isLoadingPermissions}>
+            <Button type="submit" disabled={isLoadingPermissions || isPermissionsError}>
               {isEditing ? "Salvar Alterações" : "Criar"}
             </Button>
           </DialogFooter>

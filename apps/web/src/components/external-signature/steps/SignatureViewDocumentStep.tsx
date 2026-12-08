@@ -4,7 +4,7 @@ import { SignatureConfirmForm } from "../document/SignatureConfirmForm";
 import { BiometricVerificationModal } from "@/components/biometric-verification";
 import { useSignerStatusQuery } from "@/hooks/api/signatures/external/use-signer-status.query";
 import { useUpdateSignerBiometricVerificationMutation } from "@/hooks/api/signatures/external/use-update-signer-biometric-verification.mutation";
-import { Button } from "@/components/de";
+import { Button, InlineError } from "@/components/de";
 import { Check, Pencil, ScanFace } from "lucide-react";
 import { toast } from "sonner";
 
@@ -32,8 +32,13 @@ export function SignatureViewDocumentStep({
 }: SignatureViewDocumentStepProps) {
   const [showBiometricModal, setShowBiometricModal] = useState(false);
 
-  const { data: signerStatus, isLoading: isLoadingSigner } =
-    useSignerStatusQuery({
+  const {
+    data: signerStatus,
+    isLoading: isLoadingSigner,
+    isError: signerStatusFailed,
+    refetch: retrySignerStatus,
+    isRefetching: isRetryingSigner,
+  } = useSignerStatusQuery({
       token,
       enabled: !!token,
     });
@@ -72,7 +77,12 @@ export function SignatureViewDocumentStep({
     <>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <DocumentViewer documentUrl={documentUrl} />
-        {needsBiometricVerification ? (
+        {signerStatusFailed && !signerStatus ? (
+          // Without the status we can't tell whether identity check is needed.
+          <InlineError className="lg:self-start" onRetry={retrySignerStatus} retrying={isRetryingSigner}>
+            Não foi possível carregar os dados da assinatura.
+          </InlineError>
+        ) : needsBiometricVerification ? (
           <section className="flex flex-col gap-4 rounded-de-lg border border-de-border bg-de-surface p-5 lg:self-start">
             <div className="flex items-start gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-de-md bg-de-brand-soft text-de-brand-ink" aria-hidden="true">

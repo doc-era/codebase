@@ -28,6 +28,7 @@ import { useOrganization } from "@/contexts/OrganizationContext";
 import Link from "next/link";
 import { use, useMemo } from "react";
 import { SettingsHeader } from "@/components/settings/SettingsSection";
+import { Panel, PanelError } from "@/components/de";
 
 type Props = {
   params: Promise<{ orgId: string }>;
@@ -36,7 +37,7 @@ export default function SubscriptionSettingsPage({ params }: Props) {
   const { orgId } = use(params);
   const { currentOrganization } = useOrganization();
 
-  const { data: subscription, isLoading } = useSubscriptionQuery(orgId);
+  const { data: subscription, isLoading, isError, refetch, isRefetching } = useSubscriptionQuery(orgId);
   // Determine subscription states
   const isActive = useMemo(
     () => subscription?.status === "active",
@@ -93,7 +94,13 @@ export default function SubscriptionSettingsPage({ params }: Props) {
     return (
       <div className="space-y-6">
         {headerContent}
-        <p className="font-de-sans text-de-ink-muted">Nenhum plano encontrado para esta organização.</p>
+        {isError ? (
+          <Panel>
+            <PanelError title="Não foi possível carregar o plano" onRetry={refetch} retrying={isRefetching} />
+          </Panel>
+        ) : (
+          <p className="font-de-sans text-de-ink-muted">Nenhum plano encontrado para esta organização.</p>
+        )}
       </div>
     );
   }

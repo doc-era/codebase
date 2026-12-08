@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BiometricVerificationFlow } from "./BiometricVerificationFlow";
+import { InlineError } from "@/components/de";
 
 interface BiometricVerificationModalProps {
   open: boolean;
@@ -126,6 +127,15 @@ export function BiometricVerificationModal({
         />
       );
     }
+    // QR code generation failed: offer a retry instead of an endless spinner
+    if (generateTokenMutation.isError && !qrCodeDataUrl && !generateTokenMutation.isPending) {
+      return (
+        <div className="py-4">
+          <InlineError onRetry={handleTryAgain}>Não foi possível gerar o QR Code.</InlineError>
+        </div>
+      );
+    }
+
     // Loading state - generating QR code
     if (generateTokenMutation.isPending || (!qrCodeDataUrl && !hasCompleted)) {
       return (
@@ -201,6 +211,15 @@ export function BiometricVerificationModal({
               Você será redirecionado para capturar suas fotos
             </p>
           </div>
+          {statusQuery.isError && (
+            <InlineError
+              className="w-full"
+              onRetry={() => statusQuery.refetch()}
+              retrying={statusQuery.isRefetching}
+            >
+              Não foi possível consultar o status da verificação.
+            </InlineError>
+          )}
         </div>
       );
     }

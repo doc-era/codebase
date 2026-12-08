@@ -19,6 +19,7 @@ import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-date
 import { ImportantDate } from "@/types/dashboard";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
+import { InlineError } from "@/components/de";
 
 type UrgencyType = "overdue" | "urgent" | "soon" | "future";
 
@@ -41,7 +42,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
   const endDate = format(endOfMonth(currentMonth), "yyyy-MM-dd");
 
   // Fetch dates for current month
-  const { data, isLoading } = useImportantDatesQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useImportantDatesQuery({
     organizationId: orgId as string,
     startDate,
     endDate,
@@ -179,6 +180,11 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
             </div>
           ))}
         </div>
+        {isError && (
+          <InlineError onRetry={refetch} retrying={isRefetching} className="mt-3">
+            Não foi possível carregar as datas deste mês.
+          </InlineError>
+        )}
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 @[900px]:grid-cols-[300px_1fr] gap-4 @[900px]:gap-2">

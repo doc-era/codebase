@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InlineError } from "@/components/de";
 import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
 import { useUpdateMemberPermissionSetsMutation } from "@/hooks/api/organizations/use-update-member-permission-sets.mutation";
 
@@ -57,8 +58,13 @@ export function ManagePermissionsSheet({
     string[]
   >([]);
 
-  const { data: permissionSets, isLoading: isLoadingPermissionSets } =
-    useOrganizationPermissionSetsQuery(orgId, open);
+  const {
+    data: permissionSets,
+    isLoading: isLoadingPermissionSets,
+    isError: permissionSetsFailed,
+    refetch: refetchPermissionSets,
+    isRefetching: isRefetchingPermissionSets,
+  } = useOrganizationPermissionSetsQuery(orgId, open);
 
   const updateMutation = useUpdateMemberPermissionSetsMutation(
     orgId,
@@ -138,6 +144,10 @@ export function ManagePermissionsSheet({
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
+            ) : permissionSetsFailed && !permissionSets ? (
+              <InlineError onRetry={() => refetchPermissionSets()} retrying={isRefetchingPermissionSets}>
+                Não foi possível carregar os conjuntos de permissões.
+              </InlineError>
             ) : (
               <div className="space-y-3 max-h-[400px] overflow-y-auto">
                 {permissionSets?.map((permissionSet) => (

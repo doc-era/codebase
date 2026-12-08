@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InlineError } from "@/components/de";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCurrentMemberDepartmentsQuery } from "@/hooks/api/organizations/departments/use-current-member-departments.query";
 import { useCreateFolderMutation } from "@/hooks/api/documents/use-create-folder.mutation";
@@ -65,11 +66,17 @@ export function CreateFolderDialog({
     resolver: zodResolver(createFolderSchema),
   });
 
-  const { data: departmentsData, isLoading: isLoadingDepartments } =
-    useCurrentMemberDepartmentsQuery({
-      organizationId,
-      enabled: open,
-    });
+  const {
+    data: departmentsData,
+    isLoading: isLoadingDepartments,
+    isError: departmentsFailed,
+    refetch: refetchDepartments,
+    isRefetching: isRefetchingDepartments,
+  } = useCurrentMemberDepartmentsQuery({
+    organizationId,
+    enabled: open,
+  });
+  const departmentsLoadFailed = departmentsFailed && !departmentsData;
 
   const createMutation = useCreateFolderMutation({ organizationId });
   const folderUpload = useFolderUpload({
@@ -212,6 +219,7 @@ export function CreateFolderDialog({
                 </div>
 
                 {(isLoadingDepartments ||
+                  departmentsLoadFailed ||
                   (departmentsData?.departments &&
                     departmentsData.departments.length > 0)) && (
                   <div className="space-y-3">
@@ -225,6 +233,10 @@ export function CreateFolderDialog({
                       <div className="flex items-center justify-center py-4">
                         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                       </div>
+                    ) : departmentsLoadFailed ? (
+                      <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
+                        Não foi possível carregar os departamentos.
+                      </InlineError>
                     ) : (
                       <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
                         {departmentsData?.departments.map((department) => (
@@ -291,6 +303,7 @@ export function CreateFolderDialog({
                 />
 
                 {(isLoadingDepartments ||
+                  departmentsLoadFailed ||
                   (departmentsData?.departments &&
                     departmentsData.departments.length > 0)) && (
                   <div className="space-y-3">
@@ -305,6 +318,10 @@ export function CreateFolderDialog({
                       <div className="flex items-center justify-center py-4">
                         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                       </div>
+                    ) : departmentsLoadFailed ? (
+                      <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
+                        Não foi possível carregar os departamentos.
+                      </InlineError>
                     ) : (
                       <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
                         {departmentsData?.departments.map((department) => (

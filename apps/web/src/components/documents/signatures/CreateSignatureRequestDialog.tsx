@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InlineError } from "@/components/de";
 import { SignersManager, SignerInput } from "./SignersManager";
 import {
   SignaturePositionSelector,
@@ -92,7 +93,13 @@ export function CreateSignatureRequestDialog({
 
   const createMutation = useCreateSignatureRequestMutation({ organizationId });
 
-  const { data: membersData, isLoading: isLoadingMembers } = useMembersQuery({
+  const {
+    data: membersData,
+    isLoading: isLoadingMembers,
+    isError: membersFailed,
+    refetch: refetchMembers,
+    isRefetching: isRefetchingMembers,
+  } = useMembersQuery({
     orgId: organizationId,
     limit: 100,
     isActive: true,
@@ -345,12 +352,19 @@ export function CreateSignatureRequestDialog({
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : (
-              <SignersManager
-                signers={signers}
-                onChange={(newSigners) => setValue("signers", newSigners)}
-                flowType={flowType}
-                members={members}
-              />
+              <>
+                {membersFailed && !membersData && (
+                  <InlineError onRetry={refetchMembers} retrying={isRefetchingMembers}>
+                    Não foi possível carregar os membros da organização.
+                  </InlineError>
+                )}
+                <SignersManager
+                  signers={signers}
+                  onChange={(newSigners) => setValue("signers", newSigners)}
+                  flowType={flowType}
+                  members={members}
+                />
+              </>
             )}
             {errors.signers && (
               <p className="text-sm text-destructive">

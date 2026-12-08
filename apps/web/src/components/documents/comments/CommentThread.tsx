@@ -5,6 +5,7 @@ import { DocumentComment } from "@/types/comment";
 import { CommentItem } from "./CommentItem";
 import { CommentEditor } from "./CommentEditor";
 import { Loader2 } from "lucide-react";
+import { InlineError } from "@/components/de";
 import {
   useCreateCommentMutation,
   useUpdateCommentMutation,
@@ -43,8 +44,13 @@ export function CommentThread({
   const [replyContent, setReplyContent] = useState("");
 
   // Queries and mutations
-  const { data: repliesData, isLoading: loadingReplies } =
-    useCommentRepliesQuery({
+  const {
+    data: repliesData,
+    isLoading: loadingReplies,
+    isError: repliesFailed,
+    refetch: retryReplies,
+    isRefetching: isRetryingReplies,
+  } = useCommentRepliesQuery({
       organizationId,
       commentId: comment.id,
       enabled: showReplies,
@@ -144,6 +150,10 @@ export function CommentThread({
                 <div className="flex items-center justify-center py-4">
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>
+              ) : repliesFailed ? (
+                <InlineError onRetry={retryReplies} retrying={isRetryingReplies}>
+                  Não foi possível carregar as respostas.
+                </InlineError>
               ) : replies.length > 0 ? (
                 <div className="space-y-4">
                   {replies.map((reply) => (

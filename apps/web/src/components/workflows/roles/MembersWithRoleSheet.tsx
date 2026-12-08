@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Loader2, UserMinus, Users, UserPlus, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { InlineError, PanelError } from "@/components/de";
 import { OrganizationRole } from "@/types/approval-workflows";
 import {
   useListMembersByRoleQuery,
@@ -50,7 +51,7 @@ export function MembersWithRoleSheet({
   const axios = useAxios();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useListMembersByRoleQuery({
+  const { data, isLoading, isError, refetch, isRefetching } = useListMembersByRoleQuery({
     orgId,
     roleId: role.id,
     enabled: open,
@@ -62,8 +63,13 @@ export function MembersWithRoleSheet({
   const [searchQuery, setSearchQuery] = useState("");
 
   // Fetch all organization members
-  const { data: allMembersData, isLoading: isLoadingAllMembers } =
-    useMembersQuery({
+  const {
+    data: allMembersData,
+    isLoading: isLoadingAllMembers,
+    isError: allMembersFailed,
+    refetch: refetchAllMembers,
+    isRefetching: isRefetchingAllMembers,
+  } = useMembersQuery({
       orgId,
       page: 1,
       limit: 100,
@@ -210,6 +216,13 @@ export function MembersWithRoleSheet({
                       <div className="flex items-center justify-center py-4">
                         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                       </div>
+                    ) : (allMembersFailed && !allMembersData) || (isError && !data) ? (
+                      <InlineError
+                        onRetry={() => (allMembersFailed ? refetchAllMembers() : refetch())}
+                        retrying={isRefetchingAllMembers || isRefetching}
+                      >
+                        Não foi possível carregar os membros.
+                      </InlineError>
                     ) : filteredAvailableMembers.length > 0 ? (
                       filteredAvailableMembers.map((member) => (
                         <div
@@ -273,6 +286,13 @@ export function MembersWithRoleSheet({
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                 </div>
+              ) : isError && !data ? (
+                <PanelError
+                  title="Não foi possível carregar os membros deste cargo"
+                  onRetry={refetch}
+                  retrying={isRefetching}
+                  className="py-6"
+                />
               ) : data?.members && data.members.length > 0 ? (
                 <div className="space-y-2">
                   {data.members.map((member: MemberWithRole) => (

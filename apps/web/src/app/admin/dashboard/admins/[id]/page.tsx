@@ -39,6 +39,7 @@ import { usePermissionSetsListQuery } from "@/hooks/api/admin/permissions/use-pe
 import { PermissionSetSelector } from "@/components/admin/PermissionSetSelector";
 import { ChangePasswordDialog } from "@/components/admin/ChangePasswordDialog";
 import { DeleteConfirmationDialog } from "@/components/admin/DeleteConfirmationDialog";
+import { PanelError } from "@/components/de";
 
 const formSchema = z.object({
   email: z
@@ -77,9 +78,12 @@ export default function AdminDetailPage({
   const [changePasswordDialogOpen, setChangePasswordDialogOpen] =
     useState(false);
 
-  const { data: admin, isLoading: isLoadingAdmin } = useAdminQuery(id);
+  const adminQuery = useAdminQuery(id);
+  const permissionSetsQuery = usePermissionSetsListQuery();
+  const { data: admin, isLoading: isLoadingAdmin } = adminQuery;
   const { data: permissionSetsData, isLoading: isLoadingPermissionSets } =
-    usePermissionSetsListQuery();
+    permissionSetsQuery;
+  const loadFailed = adminQuery.isError || permissionSetsQuery.isError;
 
   const updateBasicMutation = useUpdateAdminMutation();
   const deleteMutation = useDeleteAdminMutation();
@@ -135,6 +139,19 @@ export default function AdminDetailPage({
   const handleDelete = () => {
     deleteMutation.mutate(id);
   };
+
+  if (!permissionsLoading && loadFailed) {
+    return (
+      <PanelError
+        title="Não foi possível carregar o administrador"
+        onRetry={() => {
+          if (adminQuery.isError) adminQuery.refetch();
+          if (permissionSetsQuery.isError) permissionSetsQuery.refetch();
+        }}
+        retrying={adminQuery.isRefetching || permissionSetsQuery.isRefetching}
+      />
+    );
+  }
 
   if (
     permissionsLoading ||

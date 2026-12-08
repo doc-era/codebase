@@ -31,7 +31,7 @@ import { AlertCircle, Check, Clock, Download, Eye, FileCheck, MoreHorizontal, Pe
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import { Badge, Button, type BadgeTone } from "@/components/de";
+import { Badge, Button, InlineError, type BadgeTone } from "@/components/de";
 import { canCancelRequest, canSignRequest, formatSignatureHash, getSignatureStatusLabel } from "@/lib/signatureUtils";
 import type { SignedFileState } from "@/lib/signature-polling";
 import { useCancelSignatureRequestMutation } from "@/hooks/api/signatures/use-cancel-signature-request.mutation";
@@ -100,8 +100,13 @@ export function SignatureRequestCard({
   const downloadMutation = useDownloadFileMutation();
 
   // Fetch current member to check biometric verification status
-  const { data: currentMember, isLoading: isLoadingMember } =
-    useCurrentMemberQuery({
+  const {
+    data: currentMember,
+    isLoading: isLoadingMember,
+    isError: memberFailed,
+    refetch: retryMember,
+    isRefetching: isRetryingMember,
+  } = useCurrentMemberQuery({
       orgId: organizationId,
       enabled: !!organizationId,
     });
@@ -114,9 +119,20 @@ export function SignatureRequestCard({
   const signCheck = canSignRequest(request, currentUserId);
 
   // Fetch user profile to check CPF
-  const { data: userProfile, isLoading: isLoadingProfile } = useProfileQuery(
-    signCheck.canSign && !!organizationId
-  );
+  const {
+    data: userProfile,
+    isLoading: isLoadingProfile,
+    isError: profileFailed,
+    refetch: retryProfile,
+    isRefetching: isRetryingProfile,
+  } = useProfileQuery(signCheck.canSign && !!organizationId);
+
+  // Without the profile or member we can't tell which step the signer is on.
+  const signingInfoFailed = signCheck.canSign && (profileFailed || memberFailed);
+  const retrySigningInfo = () => {
+    if (profileFailed) retryProfile();
+    if (memberFailed) retryMember();
+  };
 
   // Signing requires a CPF on the profile before anything else
   const needsCPF = signCheck.canSign && !isLoadingProfile && userProfile && !userProfile.cpf;
@@ -375,6 +391,11 @@ export function SignatureRequestCard({
         )}
 
         {/* The one thing the viewer may need to do */}
+        {signingInfoFailed && (
+          <InlineError onRetry={retrySigningInfo} retrying={isRetryingProfile || isRetryingMember}>
+            Sua assinatura é solicitada, mas não foi possível verificar seus dados.
+          </InlineError>
+        )}
         {needsCPF && (
           <div className="flex flex-col gap-2 rounded-de-sm bg-de-brand-soft px-3 py-2.5">
             <p className="m-0 text-[13px] text-de-brand-ink">

@@ -16,6 +16,7 @@ import { useAdminProfileQuery } from "@/hooks/api/admin/profile.query";
 import { useUpdateAdminProfileMutation } from "@/hooks/api/admin/update-profile.mutation";
 import { useChangeAdminPasswordMutation } from "@/hooks/api/admin/change-password.mutation";
 import { Loader2 } from "lucide-react";
+import { InlineError } from "@/components/de";
 
 interface AdminProfileModalProps {
   open: boolean;
@@ -39,8 +40,13 @@ export function AdminProfileModal({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
-  const { data: profile, isLoading: isLoadingProfile } =
-    useAdminProfileQuery(open);
+  const {
+    data: profile,
+    isLoading: isLoadingProfile,
+    isError: isProfileError,
+    refetch: refetchProfile,
+    isRefetching: isRefetchingProfile,
+  } = useAdminProfileQuery(open);
   const updateProfileMutation = useUpdateAdminProfileMutation();
   const changePasswordMutation = useChangeAdminPasswordMutation();
 
@@ -137,6 +143,10 @@ export function AdminProfileModal({
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
+            ) : isProfileError ? (
+              <InlineError onRetry={refetchProfile} retrying={isRefetchingProfile}>
+                Não foi possível carregar seu perfil.
+              </InlineError>
             ) : (
               <form onSubmit={handleUpdateProfile} className="space-y-4">
                 <div className="space-y-2">
