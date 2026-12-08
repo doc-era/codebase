@@ -1,4 +1,15 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  Req,
+  Res,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { setAuthCookies } from '../../../../../shared/auth/auth-cookies';
+import { SkipCsrf } from '../../../../../shared/csrf/csrf.guard';
 import { Throttle } from '@nestjs/throttler';
 import { LOGIN_THROTTLE } from '../../../../../shared/throttle/throttle-limits';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
@@ -11,6 +22,7 @@ export class LoginController {
   constructor(private readonly loginUseCase: LoginUseCase) {}
 
   @Post()
+  @SkipCsrf()
   @Throttle(LOGIN_THROTTLE)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Fazer login com email e senha' })
@@ -47,7 +59,14 @@ export class LoginController {
     status: 423,
     description: 'Bloqueado - conta temporariamente bloqueada',
   })
-  async login(@Body() body: LoginDto) {
-    return this.loginUseCase.execute(body);
+  async login(
+    @Body() body: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.loginUseCase.execute(body);
+    setAuthCookies(req, res, 'user', result.accessToken);
+    // accessToken stays in the body until every web deploy reads the cookie
+    return result;
   }
 }

@@ -58,6 +58,10 @@ organizations. The product UI and most docs are in Portuguese.
   `@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, ...)` plus
   `@RequireOrgPermission('<resource>.<action>')`, and every query must be scoped by
   `organizationId`. Never trust an id from the body to belong to the org.
+- Auth: login sets httpOnly cookies (`de_at` user, `de_admin_at` admin; `COOKIE_DOMAIN` must
+  cover web + API hosts) plus a readable `de_csrf`; the web never sees tokens (axios
+  `withCredentials`, sends `X-CSRF-Token`). The global `CsrfGuard` checks cookie-authenticated
+  writes (`@SkipCsrf()` to opt out); `Authorization: Bearer` still works and skips CSRF.
 - Schema changes go through a new migration in `apps/api/db/migrations/`
   (`pnpm --filter api db:migrate`); never edit a migration that has shipped.
   In deploys, the migrations image runs before the API is released.

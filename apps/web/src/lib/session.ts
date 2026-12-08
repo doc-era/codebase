@@ -1,13 +1,19 @@
+import axios from "axios";
+import { getApiUrl, getCsrfToken, CSRF_HEADER } from "./api-client";
 import { getQueryClient } from "./query-client";
 
-/** localStorage keys holding session data (tokens stay in localStorage for now). */
+/**
+ * localStorage keys holding non-sensitive session data. The access tokens are
+ * httpOnly cookies set by the API and are never readable here.
+ */
 export const SESSION_KEYS = {
-  accessToken: "accessToken",
   user: "user",
   currentOrgId: "currentOrgId",
-  adminAccessToken: "adminAccessToken",
   admin: "admin",
 } as const;
+
+/** Keys where tokens were stored before the move to httpOnly cookies. */
+const LEGACY_TOKEN_KEYS = ["accessToken", "adminAccessToken"];
 
 export const LOGIN_PATH = "/auth/login";
 export const ADMIN_LOGIN_PATH = "/admin/auth/login";
@@ -52,8 +58,21 @@ function safeRemove(keys: string[]) {
   }
 }
 
-export function getAccessToken(): string | null {
-  return safeGet(SESSION_KEYS.accessToken);
+/**
+ * One-time cleanup: drops tokens left in localStorage by older versions of
+ * the app. Safe to call on every load.
+ */
+export function clearLegacyTokens() {
+  if (typeof window === "undefined") return;
+  safeRemove(LEGACY_TOKEN_KEYS);
+}
+
+/**
+ * True when a user is signed in on this browser, as far as the client knows
+ * (the session cookie itself is httpOnly; an expired one surfaces as a 401).
+ */
+export function hasUserSession(): boolean {
+  return !!getStoredUser();
 }
 
 export function getStoredUserRaw(): string | null {
@@ -108,10 +127,6 @@ export type StoredAdmin = {
   [key: string]: unknown;
 };
 
-export function getAdminAccessToken(): string | null {
-  return safeGet(SESSION_KEYS.adminAccessToken);
-}
-
 export function getStoredAdminRaw(): string | null {
   return safeGet(SESSION_KEYS.admin);
 }
@@ -134,9 +149,9 @@ export function getStoredAdmin(): StoredAdmin | null {
   return parseStoredAdmin(getStoredAdminRaw());
 }
 
-/** True when both the admin token and a valid stored admin are present. */
+/** True when an admin is signed in on this browser, as far as the client knows. */
 export function hasAdminSession(): boolean {
-  return !!getAdminAccessToken() && !!getStoredAdmin();
+  return !!getStoredAdmin();
 }
 
 export function setStoredAdmin(admin: StoredAdmin) {
@@ -144,21 +159,23 @@ export function setStoredAdmin(admin: StoredAdmin) {
   window.dispatchEvent(new Event(ADMIN_CHANGED_EVENT));
 }
 
-/** Saves a fresh admin login and drops any cached data from a previous session. */
-export function startAdminSession(accessToken: string, admin: StoredAdmin) {
+/**
+ * Saves a fresh admin login (the API already set the session cookie) and
+ * drops any cached data from a previous session.
+ */
+export function startAdminSession(admin: StoredAdmin) {
   getQueryClient().clear();
-  safeSet(SESSION_KEYS.adminAccessToken, accessToken);
+  clearLegacyTokens();
   setStoredAdmin(admin);
 }
 
-/** Saves a fresh login and drops any cached data from a previous session. */
-export function startSession(accessToken: string, user: StoredUser) {
+/**
+ * Saves a fresh login (the API already set the session cookie) and drops any
+ * cached data from a previous session.
+ */
+export function startSession(user: StoredUser) {
   getQueryClient().clear();
-  try {
-    localStorage.setItem(SESSION_KEYS.accessToken, accessToken);
-  } catch {
-    // Without storage the next request gets a 401 and returns to login.
-  }
+  clearLegacyTokens();
   setStoredUser(user);
 }
 
@@ -182,27 +199,53 @@ type LogoutOptions = {
 
 let loggingOut = false;
 
+const LOGOUT_TIMEOUT_MS = 5_000;
+
 /**
- * Ends the user session: clears stored credentials and every cached query,
- * then does a full navigation to login so no in-memory state survives.
+ * Asks the API to clear the httpOnly session cookie. Best effort: the local
+ * state is cleared even when the call fails (the cookie then just expires).
+ */
+async function clearServerSession(path: string) {
+  try {
+    const csrf = getCsrfToken();
+    await axios.post(path, undefined, {
+      baseURL: getApiUrl(),
+      withCredentials: true,
+      timeout: LOGOUT_TIMEOUT_MS,
+      headers: csrf ? { [CSRF_HEADER]: csrf } : undefined,
+    });
+  } catch {
+    // Offline or API down: carry on with the local cleanup.
+  }
+}
+
+/**
+ * Ends the user session: clears the session cookie (via the API), stored
+ * user data and every cached query, then does a full navigation to login so
+ * no in-memory state survives.
  */
 export function logout({ returnHere = false }: LogoutOptions = {}) {
   if (typeof window === "undefined" || loggingOut) return;
   loggingOut = true;
-  safeRemove([
-    SESSION_KEYS.accessToken,
-    SESSION_KEYS.user,
-    SESSION_KEYS.currentOrgId,
-  ]);
-  getQueryClient().clear();
-  window.location.assign(returnHere ? withRedirect(LOGIN_PATH) : LOGIN_PATH);
+  const target = returnHere ? withRedirect(LOGIN_PATH) : LOGIN_PATH;
+  void clearServerSession("/auth/logout").finally(() => {
+    safeRemove([
+      ...LEGACY_TOKEN_KEYS,
+      SESSION_KEYS.user,
+      SESSION_KEYS.currentOrgId,
+    ]);
+    getQueryClient().clear();
+    window.location.assign(target);
+  });
 }
 
 /** Same as logout() for the back-office (admin) session. */
 export function adminLogout() {
   if (typeof window === "undefined" || loggingOut) return;
   loggingOut = true;
-  safeRemove([SESSION_KEYS.adminAccessToken, SESSION_KEYS.admin]);
-  getQueryClient().clear();
-  window.location.assign(ADMIN_LOGIN_PATH);
+  void clearServerSession("/admin/auth/logout").finally(() => {
+    safeRemove([...LEGACY_TOKEN_KEYS, SESSION_KEYS.admin]);
+    getQueryClient().clear();
+    window.location.assign(ADMIN_LOGIN_PATH);
+  });
 }

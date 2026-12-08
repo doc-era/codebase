@@ -7,12 +7,18 @@ import {
   JWT_ALGORITHM,
   USER_TOKEN_AUDIENCE,
 } from '../../../../../shared/auth/jwt-config';
+import { fromAuthCookie } from '../../../../../shared/auth/auth-cookies';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor() {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      // Bearer header first (scripts, external callers; kept during the
+      // cookie migration), then the httpOnly session cookie set at login
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+        fromAuthCookie('user'),
+      ]),
       ignoreExpiration: false,
       secretOrKey: getJwtSecret(),
       algorithms: [JWT_ALGORITHM],

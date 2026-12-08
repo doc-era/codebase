@@ -31,6 +31,7 @@ import { ChangePasswordUseCase } from './useCases/change-password.useCase';
 // Controllers
 import { RegisterController } from './controllers/register.controller';
 import { LoginController } from './controllers/login.controller';
+import { LogoutController } from './controllers/logout.controller';
 import { ValidateTokenController } from './controllers/validate-token.controller';
 import { ForgotPasswordController } from './controllers/forgot-password.controller';
 import { ResetPasswordController } from './controllers/reset-password.controller';
@@ -66,6 +67,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
   controllers: [
     RegisterController,
     LoginController,
+    LogoutController,
     ValidateTokenController,
     ForgotPasswordController,
     ResetPasswordController,
