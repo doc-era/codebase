@@ -24,6 +24,7 @@ export interface SignatureImageAttributes {
   storageFileId: string;
   type: SignatureImageType;
   metadata: Record<string, any>;
+  signerId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -73,6 +74,17 @@ export class SignatureImage extends Model<SignatureImageAttributes> {
   @Default({})
   @Column(DataType.JSONB)
   metadata!: Record<string, any>;
+
+  // External signer that created this image (null for member images). Plain
+  // column on purpose: signers already reference signature_images, so a
+  // @ForeignKey here would make a cycle for sequelize.sync. The FK constraint
+  // lives in the migration.
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'signer_id',
+  })
+  signerId!: string | null;
 
   @CreatedAt
   @Column(DataType.DATE)
