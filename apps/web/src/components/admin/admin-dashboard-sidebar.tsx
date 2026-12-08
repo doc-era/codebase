@@ -107,7 +107,7 @@ export function AdminDashboardSidebar({
           {/* Mobile header */}
           <div className="flex h-16 items-center justify-between px-4 border-b">
             <h2 className="text-lg font-semibold">Painel Admin</h2>
-            <Button variant="ghost" size="icon" onClick={onClose}>
+            <Button aria-label="Fechar menu" variant="ghost" size="icon" onClick={onClose}>
               <X className="h-5 w-5" />
             </Button>
           </div>

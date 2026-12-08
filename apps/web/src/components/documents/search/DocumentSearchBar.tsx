@@ -51,6 +51,7 @@ export function DocumentSearchBar({
           )}
           {searchInput && (
             <Button
+              aria-label="Limpar busca"
               type="button"
               variant="ghost"
               size="icon"
