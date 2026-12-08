@@ -7,7 +7,7 @@ import {
   IsArray,
   IsUUID,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 export class SearchDocumentsQueryDto {
   @IsString({ message: 'Query deve ser uma string' })
@@ -18,6 +18,10 @@ export class SearchDocumentsQueryDto {
   folderId?: string;
 
   @IsOptional()
+  // ?departmentIds=a arrives as a string, ?departmentIds=a&departmentIds=b as an array
+  @Transform(({ value }: { value: unknown }) =>
+    value === undefined || Array.isArray(value) ? value : [value],
+  )
   @IsArray({ message: 'DepartmentIds deve ser um array' })
   @IsUUID('4', {
     each: true,

@@ -86,6 +86,7 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
       userId,
       query,
       folderId,
+      departmentIds,
       page = 1,
       limit = 10,
     } = params;
@@ -115,8 +116,11 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
 
     const userDepartmentIds = member?.departments?.map((dept) => dept.id) || [];
 
-    // Prepare search query for PostgreSQL
-    const searchQuery = query.trim().replace(/'/g, "''");
+    // Search text as a safely quoted SQL literal (never interpolate raw input)
+    const searchQuery = query.trim();
+    const tsQuery = `plainto_tsquery('portuguese', ${this.sequelize.escape(searchQuery)})`;
+    const sqlTextArray = (ids: string[]) =>
+      `ARRAY[${ids.map((id) => this.sequelize.escape(id)).join(',')}]::text[]`;
 
     // Build WHERE conditions
     const whereConditions: any = {
@@ -130,11 +134,9 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
 
     // Build full-text search condition using proper aliases
     const searchConditions = [
+      literal(`to_tsvector('portuguese', "Document"."name") @@ ${tsQuery}`),
       literal(
-        `to_tsvector('portuguese', "Document"."name") @@ plainto_tsquery('portuguese', '${searchQuery}')`,
-      ),
-      literal(
-        `to_tsvector('portuguese', COALESCE("Document"."description", '')) @@ plainto_tsquery('portuguese', '${searchQuery}')`,
+        `to_tsvector('portuguese', COALESCE("Document"."description", '')) @@ ${tsQuery}`,
       ),
     ];
 
@@ -146,7 +148,7 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
             SELECT 1 FROM "document_versions" AS "dv"
             INNER JOIN "document_contents" AS "dc" ON "dc"."document_version_id" = "dv"."id"
             WHERE "dv"."document_id" = "Document"."id"
-            AND to_tsvector('portuguese', COALESCE("dc"."extracted_text", '')) @@ plainto_tsquery('portuguese', '${searchQuery}')
+            AND to_tsvector('portuguese', COALESCE("dc"."extracted_text", '')) @@ ${tsQuery}
           )`,
         ),
       );
@@ -167,18 +169,26 @@ export class SearchDocumentsUseCase implements IUseCase<Params, Response> {
     if (userDepartmentIds.length > 0) {
       // Use JSONB ?| operator to check if any department ID exists in the array
       // ?| checks if any of the provided keys exist in the JSONB array
-      const departmentIdsArray = userDepartmentIds
-        .map((id) => `'${id}'`)
-        .join(',');
       whereConditions[Op.and].push(
         literal(
-          `("Document"."resolved_department_ids" = '[]'::jsonb OR "Document"."resolved_department_ids" ?| ARRAY[${departmentIdsArray}])`,
+          `("Document"."resolved_department_ids" = '[]'::jsonb OR "Document"."resolved_department_ids" ?| ${sqlTextArray(userDepartmentIds)})`,
         ),
       );
     } else {
       // User has no departments, can only see documents without departments (empty array)
       whereConditions[Op.and].push(
         literal(`"Document"."resolved_department_ids" = '[]'::jsonb`),
+      );
+    }
+
+    // Optional department filter chosen by the user: only documents restricted
+    // to at least one of the selected departments. It narrows the access rule
+    // above (never widens it); org-wide documents (no departments) are left out.
+    if (departmentIds && departmentIds.length > 0) {
+      whereConditions[Op.and].push(
+        literal(
+          `"Document"."resolved_department_ids" ?| ${sqlTextArray(departmentIds)}`,
+        ),
       );
     }
 
