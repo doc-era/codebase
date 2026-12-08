@@ -58,7 +58,7 @@ resource "aws_ecr_lifecycle_policy" "policy" {
         description  = "Keep last 10 images"
         selection = {
           tagStatus     = "tagged"
-          tagPrefixList = ["hml-", "prd-", "v"]
+          tagPrefixList = ["hml-"]
           countType     = "imageCountMoreThan"
           countNumber   = 10
         }

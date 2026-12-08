@@ -28,6 +28,13 @@ module "github_oidc" {
   create_oidc_provider = var.create_oidc_provider
   tags                 = var.tags
   depends_on           = [module.ecr]
+
+  deploy = {
+    cluster_name      = "${var.project_name}-${var.environment}-cluster"
+    service_name      = "${var.project_name}-${var.environment}-api"
+    migrations_family = "${var.project_name}-${var.environment}-migrations"
+    pass_role_arns    = [module.iam_ecs.task_execution_role_arn, module.iam_ecs.api_task_role_arn]
+  }
 }
 
 # VPC
@@ -357,6 +364,7 @@ module "api_service" {
   container_name         = "api"
   container_port         = 3000
   enable_execute_command = var.enable_ecs_exec
+  enable_rollback        = true
   tags                   = var.tags
 
   depends_on = [module.api_task_definition, module.alb]
