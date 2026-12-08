@@ -1,15 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Pencil, Trash2, GripVertical } from "lucide-react";
+import { Badge } from "@/components/de";
+import { iconButtonClass } from "@/components/customers/ui";
+import { Pencil, Trash2 } from "lucide-react";
 import { CustomerField } from "@/hooks/api/customers/use-customer-fields.query";
 import { EditCustomerFieldDialog } from "./EditCustomerFieldDialog";
 import { DeleteCustomerFieldDialog } from "./DeleteCustomerFieldDialog";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 
 interface CustomerFieldCardProps {
@@ -22,8 +19,8 @@ const typeLabels: Record<string, string> = {
   number: "Número",
   date: "Data",
   boolean: "Sim/Não",
-  select: "Seleção Única",
-  multi_select: "Seleção Múltipla",
+  select: "Seleção única",
+  multi_select: "Seleção múltipla",
 };
 
 export function CustomerFieldCard({
@@ -37,61 +34,31 @@ export function CustomerFieldCard({
 
   return (
     <>
-      <Card className="hover:shadow-md transition-shadow">
-        <CardContent className="p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-2">
-                <GripVertical className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                <h4 className="font-medium truncate">{field.name}</h4>
-                {!field.isActive && <Badge variant="secondary">Inativo</Badge>}
-                {field.isRequired && (
-                  <Badge variant="outline">Obrigatório</Badge>
-                )}
-              </div>
-              <div className="space-y-1 text-sm text-muted-foreground">
-                <p>
-                  <span className="font-medium">Chave:</span> {field.key}
-                </p>
-                <p>
-                  <span className="font-medium">Tipo:</span>{" "}
-                  {typeLabels[field.type] || field.type}
-                </p>
-                {field.options && field.options.length > 0 && (
-                  <p>
-                    <span className="font-medium">Opções:</span>{" "}
-                    {field.options.join(", ")}
-                  </p>
-                )}
-                <p className="text-xs">
-                  Criado em{" "}
-                  {format(new Date(field.createdAt), "dd MMM yyyy", {
-                    locale: ptBR,
-                  })}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <OrganizationPermissionGuard permission="customers.manage_fields">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setEditingField(field)}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setDeletingField(field)}
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </OrganizationPermissionGuard>
-            </div>
+      <li className="flex flex-wrap items-center gap-3 border-t border-de-border px-4 py-3 first:border-t-0">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium break-words">{field.name}</span>
+            {field.isRequired && (
+              <Badge tone="info" dot={false}>
+                Obrigatório
+              </Badge>
+            )}
+            {!field.isActive && <Badge>Inativo</Badge>}
           </div>
-        </CardContent>
-      </Card>
+          <p className="m-0 text-xs leading-4 text-de-ink-subtle">
+            {typeLabels[field.type] || field.type} · <span className="font-de-mono">{field.key}</span>
+            {field.options && field.options.length > 0 && ` · ${field.options.join(", ")}`}
+          </p>
+        </div>
+        <OrganizationPermissionGuard permission="customers.manage_fields">
+          <button type="button" aria-label={`Editar ${field.name}`} className={iconButtonClass} onClick={() => setEditingField(field)}>
+            <Pencil />
+          </button>
+          <button type="button" aria-label={`Excluir ${field.name}`} className={iconButtonClass} onClick={() => setDeletingField(field)}>
+            <Trash2 />
+          </button>
+        </OrganizationPermissionGuard>
+      </li>
 
       {editingField && (
         <EditCustomerFieldDialog

@@ -1,18 +1,17 @@
 "use client";
 
-import { UserCircle, MoreVertical, Edit2, Trash2, Save, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
+import { Button, buttonClass } from "@/components/de";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { ActiveBadge, inputClass, PageHeader } from "../ui";
 import { BaseSectionProps } from "./types";
 
 interface CustomerHeaderProps extends BaseSectionProps {
@@ -31,7 +30,7 @@ interface CustomerHeaderProps extends BaseSectionProps {
 
 export function CustomerHeader({
   customer,
-  orgId: _orgId,
+  orgId,
   isEditing,
   onEdit,
   onSave,
@@ -41,100 +40,77 @@ export function CustomerHeader({
   onFormDataChange,
   isSaving = false,
 }: CustomerHeaderProps) {
+
+  const since = format(new Date(customer.createdAt), "dd/MM/yyyy", { locale: ptBR });
+
   return (
-    <div className="flex flex-col @[600px]:flex-row @[600px]:items-start gap-4 @[600px]:gap-6">
-      <div className="flex items-start gap-4 flex-1">
-        <div className="p-3 rounded-lg bg-muted flex-shrink-0">
-          <UserCircle className="h-8 w-8 text-primary" />
-        </div>
-        <div className="flex-1 min-w-0 space-y-3">
-          {isEditing ? (
-            <>
-              <Input
-                value={formData.name}
-                onChange={(e) => onFormDataChange({ name: e.target.value })}
-                className="text-xl @[600px]:text-2xl font-bold"
-                placeholder="Nome do cliente"
-              />
-              <div className="flex items-center gap-2 pt-1">
-                <Switch
-                  id="isActive"
-                  checked={formData.isActive}
-                  onCheckedChange={(checked) =>
-                    onFormDataChange({ isActive: checked })
-                  }
-                />
-                <Label htmlFor="isActive" className="text-sm font-medium">
-                  {formData.isActive ? "Ativo" : "Inativo"}
-                </Label>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2 className="text-xl @[600px]:text-2xl font-bold truncate">
-                {customer.name}
-              </h2>
-              <Badge
-                variant={customer.isActive ? "default" : "secondary"}
-                className={
-                  customer.isActive
-                    ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                    : ""
-                }
-              >
-                {customer.isActive ? "Ativo" : "Inativo"}
-              </Badge>
-            </>
-          )}
-        </div>
-      </div>
-      <div className="flex gap-2 items-start @[600px]:items-center">
-        {isEditing ? (
+    <PageHeader
+      crumbs={[{ label: "Clientes", href: `/dashboard/${orgId}/customers` }, { label: customer.name }]}
+      title={
+        isEditing ? (
+          <input
+            aria-label="Nome do cliente"
+            value={formData.name}
+            onChange={(e) => onFormDataChange({ name: e.target.value })}
+            placeholder="Nome do cliente"
+            className={`${inputClass} h-10 w-[min(420px,80vw)] text-lg`}
+          />
+        ) : (
+          customer.name
+        )
+      }
+      badge={
+        isEditing ? (
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--de-brand)]"
+              checked={formData.isActive}
+              onChange={(e) => onFormDataChange({ isActive: e.target.checked })}
+            />
+            Cliente ativo
+          </label>
+        ) : (
+          <ActiveBadge active={customer.isActive} />
+        )
+      }
+      description={[customer.document, `cliente desde ${since}`].filter(Boolean).join(" · ")}
+      actions={
+        isEditing ? (
           <>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={onCancel}
-              disabled={isSaving}
-            >
-              <X className="h-4 w-4 mr-2" />
+            <Button onClick={onCancel} disabled={isSaving}>
               Cancelar
             </Button>
-            <Button size="sm" onClick={onSave} disabled={isSaving}>
-              <Save className="h-4 w-4 mr-2" />
-              {isSaving ? "Salvando..." : "Salvar"}
+            <Button variant="primary" onClick={onSave} disabled={isSaving}>
+              {isSaving ? "Salvando..." : "Salvar cliente"}
             </Button>
           </>
         ) : (
           <>
             <OrganizationPermissionGuard permission="customers.update">
-              <Button size="sm" variant="outline" onClick={onEdit}>
-                <Edit2 className="h-4 w-4 mr-2" />
-                Editar
+              <Button onClick={onEdit}>
+                <Pencil aria-hidden="true" />
+                Editar cliente
               </Button>
             </OrganizationPermissionGuard>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline">
-                  <MoreVertical className="h-4 w-4" />
-                  <span className="sr-only">Mais opções</span>
-                </Button>
+                <button type="button" aria-label="Mais ações" className={buttonClass({ className: "w-9 px-0" })}>
+                  <MoreHorizontal />
+                </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuContent align="end" className="w-48 font-de-sans">
                 <OrganizationPermissionGuard permission="customers.delete">
-                  <DropdownMenuItem
-                    onClick={onDelete}
-                    className="text-destructive focus:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
+                  <DropdownMenuItem onClick={onDelete} className="text-de-danger focus:text-de-danger">
+                    <Trash2 className="mr-2 size-4" />
                     Excluir
                   </DropdownMenuItem>
                 </OrganizationPermissionGuard>
               </DropdownMenuContent>
             </DropdownMenu>
           </>
-        )}
-      </div>
-    </div>
+        )
+      }
+    />
   );
 }

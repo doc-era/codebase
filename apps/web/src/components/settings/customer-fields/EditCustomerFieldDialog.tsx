@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/de";
+import { dialogClass, dialogTitleClass, inputClass, textareaClass } from "@/components/customers/ui";
 import {
   Dialog,
   DialogContent,
@@ -131,10 +132,10 @@ export function EditCustomerFieldDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className={`${dialogClass} max-w-2xl max-h-[90vh] overflow-y-auto`}>
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle>Editar Campo Personalizado</DialogTitle>
+            <DialogTitle className={dialogTitleClass}>Editar campo</DialogTitle>
             <DialogDescription>
               Edite as informações do campo personalizado.
             </DialogDescription>
@@ -149,7 +150,7 @@ export function EditCustomerFieldDialog({
                 className={errors.name ? "border-destructive" : ""}
               />
               {errors.name && (
-                <p className="text-sm text-destructive">{errors.name.message}</p>
+                <p className="text-sm text-de-danger">{errors.name.message}</p>
               )}
             </div>
 
@@ -162,7 +163,7 @@ export function EditCustomerFieldDialog({
                 className={errors.key ? "border-destructive" : ""}
               />
               {errors.key && (
-                <p className="text-sm text-destructive">{errors.key.message}</p>
+                <p className="text-sm text-de-danger">{errors.key.message}</p>
               )}
             </div>
 
@@ -172,7 +173,7 @@ export function EditCustomerFieldDialog({
                 value={watch("type")}
                 onValueChange={(value) => setValue("type", value as UpdateFieldFormData["type"])}
               >
-                <SelectTrigger>
+                <SelectTrigger className={inputClass}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -190,6 +191,7 @@ export function EditCustomerFieldDialog({
               <div className="grid gap-2">
                 <Label htmlFor="options">Opções</Label>
                 <Textarea
+                  className={textareaClass}
                   id="options"
                   placeholder="Uma opção por linha"
                   value={optionsText}
@@ -202,6 +204,7 @@ export function EditCustomerFieldDialog({
             <div className="grid gap-2">
               <Label htmlFor="defaultValue">Valor Padrão (Opcional)</Label>
               <Input
+                className={inputClass}
                 id="defaultValue"
                 placeholder="Valor padrão para o campo"
                 {...register("defaultValue")}
@@ -233,13 +236,13 @@ export function EditCustomerFieldDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => onOpenChange(false)}
               disabled={updateMutation.isPending}
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={updateMutation.isPending}>
+            <Button variant="primary" type="submit" disabled={updateMutation.isPending}>
               {updateMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}

@@ -10,6 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { buttonClass } from "@/components/de";
+import { dialogClass, dialogTitleClass } from "./ui";
 
 interface DeleteCustomerDialogProps {
   open: boolean;
@@ -28,9 +30,9 @@ export function DeleteCustomerDialog({
 }: DeleteCustomerDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onClose}>
-      <AlertDialogContent>
+      <AlertDialogContent className={dialogClass}>
         <AlertDialogHeader>
-          <AlertDialogTitle>Excluir Cliente</AlertDialogTitle>
+          <AlertDialogTitle className={dialogTitleClass}>Excluir cliente</AlertDialogTitle>
           <AlertDialogDescription>
             Tem certeza que deseja excluir o cliente &quot;{customerName}&quot;? Esta
             ação não pode ser desfeita.
@@ -41,9 +43,9 @@ export function DeleteCustomerDialog({
           <AlertDialogAction
             onClick={onConfirm}
             disabled={isLoading}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className={buttonClass({ variant: "danger" })}
           >
-            {isLoading ? "Excluindo..." : "Excluir"}
+            {isLoading ? "Excluindo..." : "Excluir cliente"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

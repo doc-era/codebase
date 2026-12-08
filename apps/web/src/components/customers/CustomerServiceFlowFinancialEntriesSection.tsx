@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { DollarSign, Plus, Pencil, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Pencil, Trash2 } from "lucide-react";
+import { Button, buttonClass, SkeletonLine } from "@/components/de";
+import { dialogClass, dialogTitleClass, iconButtonClass, tdClass, thClass } from "./ui";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +21,6 @@ import { useDeleteCustomerServiceFlowFinancialEntryMutation } from "@/hooks/api/
 import { CustomerServiceFlowFinancialEntryDialog } from "./CustomerServiceFlowFinancialEntryDialog";
 import type { CustomerServiceFlowFinancialEntry } from "@/hooks/api/customer-service-flows/use-customer-service-flow-financial-entries.query";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
-import { cn } from "@/lib/utils";
 
 interface CustomerServiceFlowFinancialEntriesSectionProps {
   organizationId: string;
@@ -123,120 +122,104 @@ export function CustomerServiceFlowFinancialEntriesSection({
     .filter((e) => e.type === "cost")
     .reduce((acc, e) => acc + Number(e.amount), 0);
 
+  const currency = entries[0]?.currency || "BRL";
+  const totals = [
+    { label: "Receita", value: totalRevenue },
+    { label: "Custo", value: totalCost },
+    { label: "Saldo", value: totalRevenue - totalCost },
+  ];
+
   return (
     <>
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h5 className="text-sm font-medium flex items-center gap-2">
-            <DollarSign className="h-4 w-4" />
-            Lançamentos financeiros
-            {entries.length > 0 && (
-              <span className="text-muted-foreground font-normal">
-                ({entries.length})
-              </span>
-            )}
-          </h5>
-          <OrganizationPermissionGuard permission="customers.read">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setEditingEntry(null);
-                setDialogOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Adicionar
-            </Button>
-          </OrganizationPermissionGuard>
-        </div>
-
-        {isLoading ? (
-          <Skeleton className="h-24 w-full" />
-        ) : entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-4">
-            Nenhum lançamento. Adicione receitas ou custos desta contratação.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            <div className="rounded-md border overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/50">
-                    <th className="text-left p-2 font-medium">Tipo</th>
-                    <th className="text-right p-2 font-medium">Valor</th>
-                    <th className="text-left p-2 font-medium">Data</th>
-                    <th className="text-left p-2 font-medium hidden sm:table-cell">Descrição</th>
-                    <th className="w-20 p-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {entries.map((entry) => (
-                    <tr key={entry.id} className="border-b last:border-0">
-                      <td className="p-2">
-                        <span
-                          className={cn(
-                            "font-medium",
-                            entry.type === "revenue"
-                              ? "text-green-600"
-                              : "text-amber-600"
-                          )}
-                        >
-                          {entry.type === "revenue" ? "Receita" : "Custo"}
-                        </span>
-                      </td>
-                      <td className="p-2 text-right font-mono">
-                        {formatMoney(entry.amount, entry.currency)}
-                      </td>
-                      <td className="p-2">{entry.entryDate}</td>
-                      <td className="p-2 hidden sm:table-cell text-muted-foreground truncate max-w-[120px]">
-                        {entry.description || entry.reference || "—"}
-                      </td>
-                      <td className="p-2">
-                        <OrganizationPermissionGuard permission="customers.read">
-                          <div className="flex items-center gap-1">
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8"
-                              onClick={() => {
-                                setEditingEntry(entry);
-                                setDialogOpen(true);
-                              }}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 text-destructive hover:text-destructive"
-                              onClick={() => setDeleteEntry(entry)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </OrganizationPermissionGuard>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex gap-4 text-sm pt-2">
-              <span className="text-green-600 font-medium">
-                Total receita: {formatMoney(String(totalRevenue), entries[0]?.currency || "BRL")}
-              </span>
-              <span className="text-amber-600 font-medium">
-                Total custo: {formatMoney(String(totalCost), entries[0]?.currency || "BRL")}
-              </span>
-              <span className="text-muted-foreground">
-                Saldo: {formatMoney(String(totalRevenue - totalCost), entries[0]?.currency || "BRL")}
-              </span>
-            </div>
-          </div>
-        )}
+      <div className="flex items-center justify-between gap-3 border-t border-de-border bg-de-surface-sunken px-6 py-2.5">
+        <h4 className="m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
+          Lançamentos financeiros
+        </h4>
+        <OrganizationPermissionGuard permission="customers.read">
+          <Button
+            size="sm"
+            onClick={() => {
+              setEditingEntry(null);
+              setDialogOpen(true);
+            }}
+          >
+            Adicionar lançamento
+          </Button>
+        </OrganizationPermissionGuard>
       </div>
+
+      {isLoading ? (
+        <SkeletonLine className="mx-6 my-4 h-24" />
+      ) : entries.length === 0 ? (
+        <p className="m-0 px-6 py-4 text-[13px] text-de-ink-muted">
+          Nenhum lançamento. Adicione receitas ou custos desta contratação.
+        </p>
+      ) : (
+        <>
+          <div className="overflow-x-auto border-t border-de-border">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  <th className={thClass}>Tipo</th>
+                  <th className={`${thClass} text-right`}>Valor</th>
+                  <th className={thClass}>Data</th>
+                  <th className={thClass}>Descrição</th>
+                  <th className={thClass}>
+                    <span className="sr-only">Ações</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((entry) => (
+                  <tr key={entry.id} className="hover:bg-de-surface-hover">
+                    <td className={tdClass}>{entry.type === "revenue" ? "Receita" : "Custo"}</td>
+                    <td className={`${tdClass} text-right font-de-mono text-[13px] whitespace-nowrap tabular-nums`}>
+                      {formatMoney(entry.amount, entry.currency)}
+                    </td>
+                    <td className={`${tdClass} whitespace-nowrap text-de-ink-muted`}>
+                      {entry.entryDate.slice(0, 10).split("-").reverse().join("/")}
+                    </td>
+                    <td className={`${tdClass} max-w-[240px] truncate text-de-ink-muted`}>
+                      {entry.description || entry.reference || "—"}
+                    </td>
+                    <td className={`${tdClass} text-right whitespace-nowrap`}>
+                      <OrganizationPermissionGuard permission="customers.read">
+                        <button
+                          type="button"
+                          aria-label="Editar lançamento"
+                          className={iconButtonClass}
+                          onClick={() => {
+                            setEditingEntry(entry);
+                            setDialogOpen(true);
+                          }}
+                        >
+                          <Pencil />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Excluir lançamento"
+                          className={iconButtonClass}
+                          onClick={() => setDeleteEntry(entry)}
+                        >
+                          <Trash2 />
+                        </button>
+                      </OrganizationPermissionGuard>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <dl className="m-0 flex flex-wrap justify-end gap-8 border-t border-de-border px-6 py-3.5">
+            {totals.map((total) => (
+              <div key={total.label}>
+                <dt className="text-xs text-de-ink-muted">{total.label}</dt>
+                <dd className="m-0 font-de-mono text-[13px] tabular-nums">{formatMoney(String(total.value), currency)}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
 
       <CustomerServiceFlowFinancialEntryDialog
         open={dialogOpen}
@@ -256,9 +239,9 @@ export function CustomerServiceFlowFinancialEntriesSection({
         open={!!deleteEntry}
         onOpenChange={(open) => !open && setDeleteEntry(null)}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className={dialogClass}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir lançamento</AlertDialogTitle>
+            <AlertDialogTitle className={dialogTitleClass}>Excluir lançamento</AlertDialogTitle>
             <AlertDialogDescription>
               Tem certeza que deseja excluir este lançamento? Esta ação não pode
               ser desfeita.
@@ -271,7 +254,7 @@ export function CustomerServiceFlowFinancialEntriesSection({
             <AlertDialogAction
               onClick={handleConfirmDelete}
               disabled={deleteMutation.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className={buttonClass({ variant: "danger" })}
             >
               {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
             </AlertDialogAction>

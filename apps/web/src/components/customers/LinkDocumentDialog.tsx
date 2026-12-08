@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/de";
+import { dialogClass, dialogTitleClass, inputClass } from "./ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLinkDocumentMutation } from "@/hooks/api/customers/use-link-document.mutation";
@@ -72,11 +73,9 @@ export function LinkDocumentDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className={`${dialogClass} sm:max-w-[500px]`}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Vincular Documento
+          <DialogTitle className={dialogTitleClass}>Vincular documento
           </DialogTitle>
           <DialogDescription>
             Selecione um documento para vincular a este cliente
@@ -87,6 +86,7 @@ export function LinkDocumentDialog({
           <div className="space-y-2">
             <Label>Buscar documento</Label>
             <Input
+ className={inputClass}
               placeholder="Digite o nome do documento..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -101,23 +101,21 @@ export function LinkDocumentDialog({
               </div>
             ) : search.length >= 3 && documents.length > 0 ? (
               documents.map((doc) => (
-                <div
+                <button
+                  type="button"
                   key={doc.id}
-                  className={`p-3 border rounded-lg cursor-pointer transition-colors ${
-                    selectedDocumentId === doc.id
-                      ? "border-primary bg-primary/5"
-                      : "hover:bg-muted"
-                  }`}
+                  aria-pressed={selectedDocumentId === doc.id}
+                  className="block w-full rounded-de-md border border-de-border p-3 text-left hover:bg-de-surface-hover aria-pressed:border-de-brand aria-pressed:bg-de-brand-soft"
                   onClick={() => setSelectedDocumentId(doc.id)}
                 >
                   <p className="font-medium">{doc.name}</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-de-ink-muted">
                     {doc.latestVersion?.mimeType || "—"}
                   </p>
-                </div>
+                </button>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-4">
+              <p className="text-sm text-de-ink-muted text-center py-4">
                 {search.length > 0 && search.length < 3
                   ? "Digite pelo menos 3 caracteres para buscar"
                   : search.length >= 3
@@ -131,13 +129,14 @@ export function LinkDocumentDialog({
         <DialogFooter>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             onClick={handleClose}
             disabled={linkMutation.isPending}
           >
             Cancelar
           </Button>
           <Button
+            variant="primary"
             onClick={handleSubmit}
             disabled={!selectedDocumentId || linkMutation.isPending}
           >

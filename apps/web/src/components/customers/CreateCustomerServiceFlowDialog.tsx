@@ -28,7 +28,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/de";
+import { dialogClass, dialogTitleClass, inputClass } from "./ui";
 import { useServiceFlowsListQuery } from "@/hooks/api/service-flows/use-service-flows-list.query";
 import { useCreateCustomerServiceFlowMutation } from "@/hooks/api/customer-service-flows/use-create-customer-service-flow.mutation";
 import { useCustomerQuery } from "@/hooks/api/customers/use-customer.query";
@@ -107,9 +108,9 @@ export function CreateCustomerServiceFlowDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className={dialogClass}>
         <DialogHeader>
-          <DialogTitle>Contratar Serviço</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>Contratar serviço</DialogTitle>
           <DialogDescription>
             Selecione um serviço para contratar para este cliente
           </DialogDescription>
@@ -128,7 +129,7 @@ export function CreateCustomerServiceFlowDialog({
                     value={field.value}
                   >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={inputClass}>
                         <SelectValue placeholder="Selecione um serviço" />
                       </SelectTrigger>
                     </FormControl>
@@ -150,9 +151,10 @@ export function CreateCustomerServiceFlowDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome da Contratação</FormLabel>
+                  <FormLabel>Nome da contratação</FormLabel>
                   <FormControl>
                     <Input
+ className={inputClass}
                       {...field}
                       placeholder="Nome personalizado (opcional)"
                     />
@@ -165,7 +167,7 @@ export function CreateCustomerServiceFlowDialog({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => {
                   form.reset();
                   onOpenChange(false);
@@ -175,6 +177,7 @@ export function CreateCustomerServiceFlowDialog({
               </Button>
               <Button
                 type="submit"
+                variant="primary"
                 disabled={createMutation.isPending || !selectedServiceFlowId}
               >
                 {createMutation.isPending ? "Contratando..." : "Contratar"}

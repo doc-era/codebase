@@ -5,7 +5,6 @@ import {
   ReactFlow,
   Background,
   Controls,
-  MiniMap,
   Node,
   Edge,
   addEdge,
@@ -17,7 +16,10 @@ import {
 import "@xyflow/react/dist/style.css";
 import { ServiceFlowStep } from "@/hooks/api/service-flows/use-service-flow.query";
 import { ServiceFlowStepNode } from "./ServiceFlowStepNode";
-import { ServiceFlowStepDocumentsSheet } from "./ServiceFlowStepDocumentsSheet";
+import { ServiceFlowStepDocumentsPanel } from "./ServiceFlowStepDocumentsPanel";
+import { buttonClass, Panel, PanelEmpty } from "@/components/de";
+import { dialogClass, dialogTitleClass } from "@/components/customers/ui";
+import { MousePointerClick } from "lucide-react";
 import { useCreateServiceFlowStepDependencyGenericMutation } from "@/hooks/api/service-flows/use-create-service-flow-step-dependency-generic.mutation";
 import { useDeleteServiceFlowStepDependencyGenericMutation } from "@/hooks/api/service-flows/use-delete-service-flow-step-dependency-generic.mutation";
 import { useDeleteServiceFlowStepMutation } from "@/hooks/api/service-flows/use-delete-service-flow-step.mutation";
@@ -48,7 +50,6 @@ type StepNodeData = {
     isRequired: boolean;
   }>;
   onConfigure?: (stepId: string) => void;
-  onDelete?: (stepId: string) => void;
 };
 
 const nodeTypes = {
@@ -61,7 +62,6 @@ export function ServiceFlowVisualEditor({
   initialSteps,
 }: Props) {
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
-  const [isDocumentsSheetOpen, setIsDocumentsSheetOpen] = useState(false);
   const [stepToDelete, setStepToDelete] = useState<{
     id: string;
     name: string;
@@ -86,7 +86,6 @@ export function ServiceFlowVisualEditor({
 
   const handleConfigureStep = useCallback((stepId: string) => {
     setSelectedStepId(stepId);
-    setIsDocumentsSheetOpen(true);
   }, []);
 
   const handleDeleteStep = useCallback(
@@ -121,10 +120,9 @@ export function ServiceFlowVisualEditor({
         stepId: step.id,
         documents: step.documents,
         onConfigure: handleConfigureStep,
-        onDelete: handleDeleteStep,
       },
     }));
-  }, [initialSteps, handleConfigureStep, handleDeleteStep]);
+  }, [initialSteps, handleConfigureStep]);
 
   // Convert dependencies to edges
   const initialEdges: Edge<{ dependencyId: string; stepId: string }>[] =
@@ -232,58 +230,62 @@ export function ServiceFlowVisualEditor({
 
   return (
     <>
-      <div className="h-[600px] w-full border rounded-lg">
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          onEdgesDelete={onEdgesDelete}
-          nodeTypes={nodeTypes}
-          fitView
-        >
-          <Background />
-          <Controls />
-          <MiniMap />
-        </ReactFlow>
+      <div className="flex flex-wrap items-stretch gap-4">
+        <Panel aria-label="Etapas e dependências" className="h-[600px] min-w-0 flex-[999_1_560px]">
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            onEdgesDelete={onEdgesDelete}
+            onNodeClick={(_, node) => setSelectedStepId(node.id)}
+            nodeTypes={nodeTypes}
+            fitView
+            fitViewOptions={{ maxZoom: 1 }}
+          >
+            <Background />
+            <Controls />
+          </ReactFlow>
+        </Panel>
+
+        <Panel aria-label="Etapa selecionada" className="flex min-w-0 flex-[1_1_340px] flex-col lg:max-w-[400px]">
+          {selectedStep ? (
+            <ServiceFlowStepDocumentsPanel
+              key={selectedStep.id}
+              organizationId={organizationId}
+              serviceFlowId={serviceFlowId}
+              stepId={selectedStep.id}
+              stepName={selectedStep.name}
+              stepDescription={selectedStep.description}
+              onDeleteStep={() => handleDeleteStep(selectedStep.id)}
+            />
+          ) : (
+            <PanelEmpty icon={<MousePointerClick strokeWidth={1.75} />} title="Selecione uma etapa">
+              Os documentos exigidos por ela aparecem aqui.
+            </PanelEmpty>
+          )}
+        </Panel>
       </div>
 
-      {selectedStep && (
-        <ServiceFlowStepDocumentsSheet
-          open={isDocumentsSheetOpen}
-          onOpenChange={setIsDocumentsSheetOpen}
-          organizationId={organizationId}
-          serviceFlowId={serviceFlowId}
-          stepId={selectedStep.id}
-          stepName={selectedStep.name}
-        />
-      )}
-
       {/* Delete Step Confirmation Dialog */}
-      <AlertDialog
-        open={!!stepToDelete}
-        onOpenChange={(open) => !open && setStepToDelete(null)}
-      >
-        <AlertDialogContent>
+      <AlertDialog open={!!stepToDelete} onOpenChange={(open) => !open && setStepToDelete(null)}>
+        <AlertDialogContent className={dialogClass}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir passo?</AlertDialogTitle>
+            <AlertDialogTitle className={dialogTitleClass}>Excluir etapa?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir o passo &quot;{stepToDelete?.name}
-              &quot;? Esta ação não pode ser desfeita e todas as dependências
-              relacionadas serão removidas.
+              A etapa &quot;{stepToDelete?.name}&quot; e as dependências ligadas a ela serão removidas. Não é
+              possível desfazer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteStepMutation.isPending}>
-              Cancelar
-            </AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteStepMutation.isPending}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDeleteStep}
               disabled={deleteStepMutation.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className={buttonClass({ variant: "danger" })}
             >
-              {deleteStepMutation.isPending ? "Excluindo..." : "Excluir"}
+              {deleteStepMutation.isPending ? "Excluindo..." : "Excluir etapa"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
