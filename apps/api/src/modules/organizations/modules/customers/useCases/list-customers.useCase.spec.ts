@@ -16,12 +16,10 @@ describe('ListCustomersUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [ListCustomersUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
-    listCustomersUseCase = module.get<ListCustomersUseCase>(
-      ListCustomersUseCase,
-    );
+    listCustomersUseCase =
+      module.get<ListCustomersUseCase>(ListCustomersUseCase);
   });
 
   afterAll(async () => {
@@ -382,4 +380,3 @@ describe('ListCustomersUseCase', () => {
     });
   });
 });
-

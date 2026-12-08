@@ -17,8 +17,7 @@ describe('ListCustomerFieldsUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [ListCustomerFieldsUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     listCustomerFieldsUseCase = module.get<ListCustomerFieldsUseCase>(
       ListCustomerFieldsUseCase,
@@ -209,4 +208,3 @@ describe('ListCustomerFieldsUseCase', () => {
     });
   });
 });
-

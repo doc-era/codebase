@@ -8,7 +8,11 @@ export interface OcrResult {
 }
 
 export interface IOcrService {
-  processDocument(filePath: string, mimeType: string, password?: string): Promise<OcrResult>;
+  processDocument(
+    filePath: string,
+    mimeType: string,
+    password?: string,
+  ): Promise<OcrResult>;
   processImage(imagePath: string): Promise<OcrResult>;
   processPdf(pdfPath: string, password?: string): Promise<OcrResult>;
   processDocx(docxPath: string): Promise<OcrResult>;

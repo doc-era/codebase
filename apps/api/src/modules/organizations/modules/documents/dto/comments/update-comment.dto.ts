@@ -10,4 +10,3 @@ export class UpdateCommentDto {
   @IsNotEmpty({ message: 'O conteúdo do comentário é obrigatório' })
   content!: string;
 }
-

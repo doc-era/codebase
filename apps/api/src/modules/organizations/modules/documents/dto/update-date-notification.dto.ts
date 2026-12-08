@@ -17,6 +17,8 @@ export class UpdateDateNotificationDto {
     description: 'Unidade de tempo da notificação',
   })
   @IsOptional()
-  @IsEnum(['hours', 'days', 'months'], { message: 'Unidade de notificação deve ser "hours", "days" ou "months"' })
+  @IsEnum(['hours', 'days', 'months'], {
+    message: 'Unidade de notificação deve ser "hours", "days" ou "months"',
+  })
   notificationUnit?: 'hours' | 'days' | 'months';
 }

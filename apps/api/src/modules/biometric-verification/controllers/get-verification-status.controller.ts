@@ -28,7 +28,10 @@ export class GetVerificationStatusController {
       type: 'object',
       properties: {
         id: { type: 'string', format: 'uuid' },
-        status: { type: 'string', enum: ['pending', 'completed', 'expired', 'failed'] },
+        status: {
+          type: 'string',
+          enum: ['pending', 'completed', 'expired', 'failed'],
+        },
         isMatch: { type: 'boolean', nullable: true },
         similarityScore: { type: 'number', nullable: true },
         confidenceScore: { type: 'number', nullable: true },
@@ -47,4 +50,3 @@ export class GetVerificationStatusController {
     return this.checkVerificationStatusUseCase.execute({ token });
   }
 }
-

@@ -42,8 +42,7 @@ describe('ListSignatureBatchesUseCase', () => {
         GetFileUseCase,
         SaveFileRecordUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
     listSignatureBatchesUseCase = module.get<ListSignatureBatchesUseCase>(
       ListSignatureBatchesUseCase,
@@ -924,4 +923,3 @@ describe('ListSignatureBatchesUseCase', () => {
     });
   });
 });
-

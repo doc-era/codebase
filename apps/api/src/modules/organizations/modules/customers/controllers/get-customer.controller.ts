@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  UseGuards,
-  Request,
-} from '@nestjs/common';
+import { Controller, Get, Param, UseGuards, Request } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
@@ -17,9 +11,7 @@ import { GetCustomerUseCase } from '../useCases/get-customer.useCase';
 @Controller('organizations/:orgId/customers')
 @UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, CustomerProductGuard)
 export class GetCustomerController {
-  constructor(
-    private readonly getCustomerUseCase: GetCustomerUseCase,
-  ) {}
+  constructor(private readonly getCustomerUseCase: GetCustomerUseCase) {}
 
   @Get(':customerId')
   @RequireOrgPermission('customers.read')
@@ -36,4 +28,3 @@ export class GetCustomerController {
     });
   }
 }
-

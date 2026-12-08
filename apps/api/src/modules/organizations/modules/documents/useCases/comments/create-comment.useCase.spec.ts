@@ -31,8 +31,7 @@ describe('CreateCommentUseCase', () => {
         CheckDocumentAccessUseCase,
         CommentCreatedPublisher,
       ],
-    })
-      .compile();
+    }).compile();
 
     createCommentUseCase =
       module.get<CreateCommentUseCase>(CreateCommentUseCase);

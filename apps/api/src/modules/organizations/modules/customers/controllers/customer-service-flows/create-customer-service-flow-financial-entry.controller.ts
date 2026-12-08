@@ -14,7 +14,9 @@ import { CustomerProductGuard } from '../../guards/customer-product.guard';
 import { CreateCustomerServiceFlowFinancialEntryDto } from '../../dto/customer-service-flows/create-customer-service-flow-financial-entry.dto';
 import { CreateCustomerServiceFlowFinancialEntryUseCase } from '../../useCases/customer-service-flows/create-customer-service-flow-financial-entry.useCase';
 
-@ApiTags('Organizations - Customers - Customer Service Flows - Financial Entries')
+@ApiTags(
+  'Organizations - Customers - Customer Service Flows - Financial Entries',
+)
 @ApiBearerAuth()
 @Controller(
   'organizations/:orgId/customers/:customerId/service-flows/:customerServiceFlowId/financial-entries',

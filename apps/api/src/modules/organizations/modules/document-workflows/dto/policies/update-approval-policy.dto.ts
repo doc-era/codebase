@@ -18,7 +18,9 @@ export class UpdateApprovalPolicyDto {
   })
   @IsString({ message: 'Nome da política deve ser uma string' })
   @IsOptional()
-  @MaxLength(255, { message: 'Nome da política deve ter no máximo 255 caracteres' })
+  @MaxLength(255, {
+    message: 'Nome da política deve ter no máximo 255 caracteres',
+  })
   name?: string;
 
   @ApiProperty({
@@ -45,7 +47,9 @@ export class UpdateApprovalPolicyDto {
     example: ApprovalPolicyTriggerType.MANUAL,
     required: false,
   })
-  @IsEnum(ApprovalPolicyTriggerType, { message: 'Tipo de gatilho deve ser um valor válido' })
+  @IsEnum(ApprovalPolicyTriggerType, {
+    message: 'Tipo de gatilho deve ser um valor válido',
+  })
   @IsOptional()
   triggerType?: ApprovalPolicyTriggerType;
 

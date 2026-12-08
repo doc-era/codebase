@@ -1,5 +1,10 @@
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags, ApiQuery } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
@@ -43,7 +48,8 @@ export class ListSignatureBatchesController {
     @Param('orgId') organizationId: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
-    @Query('status') status?: 'pending' | 'in_progress' | 'completed' | 'cancelled',
+    @Query('status')
+    status?: 'pending' | 'in_progress' | 'completed' | 'cancelled',
   ) {
     return this.listSignatureBatchesUseCase.execute({
       organizationId,
@@ -53,4 +59,3 @@ export class ListSignatureBatchesController {
     });
   }
 }
-

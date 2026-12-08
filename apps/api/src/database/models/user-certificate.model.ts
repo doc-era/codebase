@@ -175,4 +175,3 @@ export class UserCertificate extends Model<UserCertificateAttributes> {
 }
 
 export default UserCertificate;
-

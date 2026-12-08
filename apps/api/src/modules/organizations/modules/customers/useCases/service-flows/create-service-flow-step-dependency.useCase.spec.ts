@@ -26,8 +26,7 @@ describe('CreateServiceFlowStepDependencyUseCase', () => {
         CreateServiceFlowStepDependencyUseCase,
         GetCurrentMemberUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
     createServiceFlowStepDependencyUseCase =
       module.get<CreateServiceFlowStepDependencyUseCase>(

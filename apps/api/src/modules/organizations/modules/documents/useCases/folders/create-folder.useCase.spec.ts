@@ -27,8 +27,7 @@ describe('CreateFolderUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [CreateFolderUseCase, RecalculateFolderDepartmentsPublisher],
-    })
-      .compile();
+    }).compile();
 
     createFolderUseCase = module.get<CreateFolderUseCase>(CreateFolderUseCase);
     sequelize = module.get<Sequelize>(Sequelize);

@@ -38,8 +38,7 @@ describe('DeleteSignatureImageUseCase', () => {
         SetActiveSignatureImageUseCase,
         SignatureImageGeneratorService,
       ],
-    })
-      .compile();
+    }).compile();
 
     deleteSignatureImageUseCase = module.get<DeleteSignatureImageUseCase>(
       DeleteSignatureImageUseCase,

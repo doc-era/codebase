@@ -19,9 +19,7 @@ import { ListCustomersUseCase } from '../useCases/list-customers.useCase';
 @Controller('organizations/:orgId/customers')
 @UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, CustomerProductGuard)
 export class ListCustomersController {
-  constructor(
-    private readonly listCustomersUseCase: ListCustomersUseCase,
-  ) {}
+  constructor(private readonly listCustomersUseCase: ListCustomersUseCase) {}
 
   @Get()
   @RequireOrgPermission('customers.read')
@@ -43,4 +41,3 @@ export class ListCustomersController {
     });
   }
 }
-

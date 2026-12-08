@@ -5,7 +5,9 @@ export class InviteUserDto {
   @IsNotEmpty({ message: 'E-mail é obrigatório' })
   email!: string;
 
-  @IsUUID('4', { message: 'ID do conjunto de permissões deve ser um UUID válido' })
+  @IsUUID('4', {
+    message: 'ID do conjunto de permissões deve ser um UUID válido',
+  })
   @IsNotEmpty({ message: 'ID do conjunto de permissões é obrigatório' })
   permissionSetId!: string;
 }

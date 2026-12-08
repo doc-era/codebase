@@ -26,8 +26,7 @@ describe('CancelSignatureRequestUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [CancelSignatureRequestUseCase],
-    })
-      .compile();
+    }).compile();
 
     cancelSignatureRequestUseCase = module.get<CancelSignatureRequestUseCase>(
       CancelSignatureRequestUseCase,

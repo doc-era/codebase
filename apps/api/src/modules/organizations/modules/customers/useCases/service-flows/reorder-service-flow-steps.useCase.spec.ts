@@ -11,10 +11,7 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import {
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -32,14 +29,14 @@ describe('ReorderServiceFlowStepsUseCase', () => {
         GetCurrentMemberUseCase,
         LexorankService,
       ],
-    })
-      .compile();
+    }).compile();
 
     reorderServiceFlowStepsUseCase = module.get<ReorderServiceFlowStepsUseCase>(
       ReorderServiceFlowStepsUseCase,
     );
     sequelize = module.get<Sequelize>(Sequelize);
-    serviceFlowStepModel = sequelize.models.ServiceFlowStep as typeof ServiceFlowStep;
+    serviceFlowStepModel = sequelize.models
+      .ServiceFlowStep as typeof ServiceFlowStep;
   });
 
   afterAll(async () => {
@@ -267,4 +264,3 @@ describe('ReorderServiceFlowStepsUseCase', () => {
     });
   });
 });
-

@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  UseGuards,
-  Request,
-} from '@nestjs/common';
+import { Controller, Get, Param, UseGuards, Request } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
@@ -23,7 +17,9 @@ export class GetCustomerServiceFlowController {
 
   @Get(':customerServiceFlowId')
   @RequireOrgPermission('customers.read')
-  @ApiOperation({ summary: 'Obter detalhes de uma contratação de serviço com timeline' })
+  @ApiOperation({
+    summary: 'Obter detalhes de uma contratação de serviço com timeline',
+  })
   async handle(
     @Param('orgId') organizationId: string,
     @Param('customerId') customerId: string,
@@ -38,4 +34,3 @@ export class GetCustomerServiceFlowController {
     });
   }
 }
-

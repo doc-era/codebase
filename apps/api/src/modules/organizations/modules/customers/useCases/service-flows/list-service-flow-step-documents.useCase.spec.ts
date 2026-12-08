@@ -20,12 +20,12 @@ describe('ListServiceFlowStepDocumentsUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [ListServiceFlowStepDocumentsUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
-    listServiceFlowStepDocumentsUseCase = module.get<
-      ListServiceFlowStepDocumentsUseCase
-    >(ListServiceFlowStepDocumentsUseCase);
+    listServiceFlowStepDocumentsUseCase =
+      module.get<ListServiceFlowStepDocumentsUseCase>(
+        ListServiceFlowStepDocumentsUseCase,
+      );
   });
 
   afterAll(async () => {
@@ -184,4 +184,3 @@ describe('ListServiceFlowStepDocumentsUseCase', () => {
     });
   });
 });
-

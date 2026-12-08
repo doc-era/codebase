@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import ServiceFlow from '../../../../../../database/models/service-flow.model';
@@ -124,4 +120,3 @@ export class GetServiceFlowUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-

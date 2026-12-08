@@ -38,4 +38,3 @@ export class ReorderCustomerFieldsDto {
   @Type(() => FieldOrderDto)
   fieldOrders!: FieldOrderDto[];
 }
-

@@ -29,8 +29,13 @@ export class DeleteCustomerServiceFlowFinancialEntryUseCase
   ) {}
 
   public async execute(params: Params): Promise<void> {
-    const { organizationId, customerId, customerServiceFlowId, entryId, userId } =
-      params;
+    const {
+      organizationId,
+      customerId,
+      customerServiceFlowId,
+      entryId,
+      userId,
+    } = params;
 
     await this.getCurrentMemberUseCase.execute({
       userId,

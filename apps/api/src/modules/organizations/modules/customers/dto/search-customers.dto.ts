@@ -24,4 +24,3 @@ export class SearchCustomersDto {
   @Max(50, { message: 'Limit deve ser no máximo 50' })
   limit?: number;
 }
-

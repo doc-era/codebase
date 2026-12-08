@@ -26,7 +26,9 @@ type Response = Array<{
 }>;
 
 @Injectable()
-export class ListUserOrganizationsUseCase implements IUseCase<Params, Response> {
+export class ListUserOrganizationsUseCase
+  implements IUseCase<Params, Response>
+{
   constructor(
     @InjectModel(OrganizationMember)
     private readonly organizationMemberModel: typeof OrganizationMember,
@@ -89,4 +91,3 @@ export class ListUserOrganizationsUseCase implements IUseCase<Params, Response> 
     return organizations;
   }
 }
-

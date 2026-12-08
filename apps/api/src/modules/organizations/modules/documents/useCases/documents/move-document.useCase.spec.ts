@@ -30,8 +30,7 @@ describe('MoveDocumentUseCase', () => {
         CheckFolderAccessUseCase,
         RecalculateDocumentDepartmentsPublisher,
       ],
-    })
-      .compile();
+    }).compile();
 
     moveDocumentUseCase = module.get<MoveDocumentUseCase>(MoveDocumentUseCase);
     sequelize = module.get<Sequelize>(Sequelize);

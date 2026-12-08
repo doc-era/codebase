@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import CustomerField from '../../../../../database/models/customer-field.model';
@@ -78,4 +74,3 @@ export class GetCustomerFieldUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-

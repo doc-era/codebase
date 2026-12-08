@@ -202,4 +202,3 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-

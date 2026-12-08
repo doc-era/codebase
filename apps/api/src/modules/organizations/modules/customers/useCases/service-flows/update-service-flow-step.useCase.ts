@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -32,7 +28,9 @@ type Response = {
 };
 
 @Injectable()
-export class UpdateServiceFlowStepUseCase implements IUseCase<Params, Response> {
+export class UpdateServiceFlowStepUseCase
+  implements IUseCase<Params, Response>
+{
   private readonly logger = new Logger(UpdateServiceFlowStepUseCase.name);
 
   constructor(
@@ -117,4 +115,3 @@ export class UpdateServiceFlowStepUseCase implements IUseCase<Params, Response> 
     };
   }
 }
-

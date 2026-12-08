@@ -22,7 +22,9 @@ export class PolicyStepDto {
   })
   @IsString({ message: 'Nome da etapa deve ser uma string' })
   @IsNotEmpty({ message: 'Nome da etapa é obrigatório' })
-  @MaxLength(255, { message: 'Nome da etapa deve ter no máximo 255 caracteres' })
+  @MaxLength(255, {
+    message: 'Nome da etapa deve ter no máximo 255 caracteres',
+  })
   stepName!: string;
 
   @ApiProperty({
@@ -62,7 +64,9 @@ export class CreateApprovalPolicyDto {
   })
   @IsString({ message: 'Nome da política deve ser uma string' })
   @IsNotEmpty({ message: 'Nome da política é obrigatório' })
-  @MaxLength(255, { message: 'Nome da política deve ter no máximo 255 caracteres' })
+  @MaxLength(255, {
+    message: 'Nome da política deve ter no máximo 255 caracteres',
+  })
   name!: string;
 
   @ApiProperty({
@@ -81,7 +85,9 @@ export class CreateApprovalPolicyDto {
     required: false,
     default: ApprovalPolicyTriggerType.MANUAL,
   })
-  @IsEnum(ApprovalPolicyTriggerType, { message: 'Tipo de gatilho deve ser um valor válido' })
+  @IsEnum(ApprovalPolicyTriggerType, {
+    message: 'Tipo de gatilho deve ser um valor válido',
+  })
   @IsOptional()
   triggerType?: ApprovalPolicyTriggerType;
 

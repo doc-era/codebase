@@ -29,8 +29,7 @@ describe('CreateSignatureImageUseCase', () => {
     module = await createTestModuleBuilder({
       imports: [MockStorageModule],
       providers: [CreateSignatureImageUseCase, SignatureImageGeneratorService],
-    })
-      .compile();
+    }).compile();
 
     createSignatureImageUseCase = module.get<CreateSignatureImageUseCase>(
       CreateSignatureImageUseCase,

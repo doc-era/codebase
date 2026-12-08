@@ -88,4 +88,3 @@ export class CustomerDocument extends Model<CustomerDocumentAttributes> {
 }
 
 export default CustomerDocument;
-

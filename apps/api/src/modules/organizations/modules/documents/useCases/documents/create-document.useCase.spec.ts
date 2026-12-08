@@ -39,8 +39,7 @@ describe('CreateDocumentUseCase', () => {
         DocumentCreatedPublisher,
         RecalculateDocumentDepartmentsPublisher,
       ],
-    })
-      .compile();
+    }).compile();
 
     createDocumentUseCase = module.get<CreateDocumentUseCase>(
       CreateDocumentUseCase,

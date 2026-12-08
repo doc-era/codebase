@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -76,7 +81,9 @@ export class CreateSignatureImageUseCase
       throw new BadRequestException('memberId ou signerId deve ser fornecido');
     }
     if (memberId && signerId) {
-      throw new BadRequestException('Apenas memberId ou signerId deve ser fornecido, não ambos');
+      throw new BadRequestException(
+        'Apenas memberId ou signerId deve ser fornecido, não ambos',
+      );
     }
 
     let finalOrganizationId: string | undefined;
@@ -85,10 +92,14 @@ export class CreateSignatureImageUseCase
     // Handle organization member case
     if (memberId) {
       if (!organizationId) {
-        throw new BadRequestException('organizationId é obrigatório quando memberId é fornecido');
+        throw new BadRequestException(
+          'organizationId é obrigatório quando memberId é fornecido',
+        );
       }
       if (!userId) {
-        throw new BadRequestException('userId é obrigatório quando memberId é fornecido');
+        throw new BadRequestException(
+          'userId é obrigatório quando memberId é fornecido',
+        );
       }
 
       // Verify member exists and belongs to organization

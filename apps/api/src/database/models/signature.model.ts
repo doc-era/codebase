@@ -156,4 +156,3 @@ export class Signature extends Model<SignatureAttributes> {
 }
 
 export default Signature;
-

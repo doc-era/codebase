@@ -84,4 +84,3 @@ export class NotifyCommentMentionUseCase implements IUseCase<Params, Response> {
     };
   }
 }
-

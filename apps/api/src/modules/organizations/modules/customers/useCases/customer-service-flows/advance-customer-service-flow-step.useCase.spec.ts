@@ -37,18 +37,17 @@ describe('AdvanceCustomerServiceFlowStepUseCase', () => {
         AdvanceCustomerServiceFlowStepUseCase,
         GetCurrentMemberUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
     advanceCustomerServiceFlowStepUseCase =
       module.get<AdvanceCustomerServiceFlowStepUseCase>(
         AdvanceCustomerServiceFlowStepUseCase,
       );
     sequelize = module.get<Sequelize>(Sequelize);
-    customerServiceFlowModel =
-      sequelize.models.CustomerServiceFlow as typeof CustomerServiceFlow;
-    customerServiceFlowStepModel =
-      sequelize.models.CustomerServiceFlowStep as typeof CustomerServiceFlowStep;
+    customerServiceFlowModel = sequelize.models
+      .CustomerServiceFlow as typeof CustomerServiceFlow;
+    customerServiceFlowStepModel = sequelize.models
+      .CustomerServiceFlowStep as typeof CustomerServiceFlowStep;
   });
 
   afterAll(async () => {
@@ -393,4 +392,3 @@ describe('AdvanceCustomerServiceFlowStepUseCase', () => {
     });
   });
 });
-

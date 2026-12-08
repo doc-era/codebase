@@ -92,4 +92,3 @@ export class OrganizationMemberSignatureImage extends Model<OrganizationMemberSi
 }
 
 export default OrganizationMemberSignatureImage;
-

@@ -23,12 +23,12 @@ describe('GetServiceFlowStepDependenciesUseCase', () => {
         GetServiceFlowStepDependenciesUseCase,
         GetCurrentMemberUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
-    getServiceFlowStepDependenciesUseCase = module.get<
-      GetServiceFlowStepDependenciesUseCase
-    >(GetServiceFlowStepDependenciesUseCase);
+    getServiceFlowStepDependenciesUseCase =
+      module.get<GetServiceFlowStepDependenciesUseCase>(
+        GetServiceFlowStepDependenciesUseCase,
+      );
   });
 
   afterAll(async () => {
@@ -201,4 +201,3 @@ describe('GetServiceFlowStepDependenciesUseCase', () => {
     });
   });
 });
-

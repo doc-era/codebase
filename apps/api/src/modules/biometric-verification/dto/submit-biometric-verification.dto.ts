@@ -24,4 +24,3 @@ export class SubmitBiometricVerificationDto {
   })
   selfiePhoto!: Express.Multer.File;
 }
-

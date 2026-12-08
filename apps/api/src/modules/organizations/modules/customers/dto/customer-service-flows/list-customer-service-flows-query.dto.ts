@@ -29,4 +29,3 @@ export class ListCustomerServiceFlowsQueryDto {
   @Max(100)
   limit?: number;
 }
-

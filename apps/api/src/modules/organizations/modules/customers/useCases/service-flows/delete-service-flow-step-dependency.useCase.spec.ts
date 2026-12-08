@@ -27,15 +27,15 @@ describe('DeleteServiceFlowStepDependencyUseCase', () => {
         DeleteServiceFlowStepDependencyUseCase,
         GetCurrentMemberUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
-    deleteServiceFlowStepDependencyUseCase = module.get<
-      DeleteServiceFlowStepDependencyUseCase
-    >(DeleteServiceFlowStepDependencyUseCase);
+    deleteServiceFlowStepDependencyUseCase =
+      module.get<DeleteServiceFlowStepDependencyUseCase>(
+        DeleteServiceFlowStepDependencyUseCase,
+      );
     sequelize = module.get<Sequelize>(Sequelize);
-    serviceFlowStepDependencyModel =
-      sequelize.models.ServiceFlowStepDependency as typeof ServiceFlowStepDependency;
+    serviceFlowStepDependencyModel = sequelize.models
+      .ServiceFlowStepDependency as typeof ServiceFlowStepDependency;
   });
 
   afterAll(async () => {
@@ -162,4 +162,3 @@ describe('DeleteServiceFlowStepDependencyUseCase', () => {
     });
   });
 });
-

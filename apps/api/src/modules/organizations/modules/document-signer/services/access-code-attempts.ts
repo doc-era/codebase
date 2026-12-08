@@ -56,7 +56,8 @@ export async function checkAccessCodeAttempt(
     attributes: ['failedAttempts'],
   });
   const remaining =
-    MAX_ACCESS_CODE_ATTEMPTS - (fresh?.failedAttempts ?? MAX_ACCESS_CODE_ATTEMPTS);
+    MAX_ACCESS_CODE_ATTEMPTS -
+    (fresh?.failedAttempts ?? MAX_ACCESS_CODE_ATTEMPTS);
 
   if (remaining <= 0) {
     await invalidate(accessCodeModel, record.id);

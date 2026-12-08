@@ -28,12 +28,12 @@ describe('UpdateCustomerServiceFlowFinancialEntryUseCase', () => {
         UpdateCustomerServiceFlowFinancialEntryUseCase,
         GetCurrentMemberUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
-    updateFinancialEntryUseCase = module.get<UpdateCustomerServiceFlowFinancialEntryUseCase>(
-      UpdateCustomerServiceFlowFinancialEntryUseCase,
-    );
+    updateFinancialEntryUseCase =
+      module.get<UpdateCustomerServiceFlowFinancialEntryUseCase>(
+        UpdateCustomerServiceFlowFinancialEntryUseCase,
+      );
     sequelize = module.get<Sequelize>(Sequelize);
     financialEntryModel = sequelize.models
       .CustomerServiceFlowFinancialEntry as typeof CustomerServiceFlowFinancialEntry;
@@ -601,9 +601,7 @@ describe('UpdateCustomerServiceFlowFinancialEntryUseCase', () => {
           userId: user.id,
           entryDate: '11/02/2026',
         }),
-      ).rejects.toThrow(
-        'Data do lançamento deve estar no formato YYYY-MM-DD',
-      );
+      ).rejects.toThrow('Data do lançamento deve estar no formato YYYY-MM-DD');
     });
   });
 });

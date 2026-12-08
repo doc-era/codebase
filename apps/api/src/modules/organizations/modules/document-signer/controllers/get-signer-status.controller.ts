@@ -1,10 +1,5 @@
 import { Controller, Get, Param, HttpCode, HttpStatus } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { GetSignerStatusByTokenUseCase } from '../useCases/get-signer-status-by-token.useCase';
 
 @ApiTags('Public - External Signatures')
@@ -66,4 +61,3 @@ export class GetSignerStatusController {
     return this.getSignerStatusByTokenUseCase.execute({ token });
   }
 }
-

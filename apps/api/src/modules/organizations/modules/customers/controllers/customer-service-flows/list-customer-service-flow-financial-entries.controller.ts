@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  UseGuards,
-  Request,
-} from '@nestjs/common';
+import { Controller, Get, Param, UseGuards, Request } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
@@ -12,7 +6,9 @@ import { RequireOrgPermission } from '../../../../decorators/require-org-permiss
 import { CustomerProductGuard } from '../../guards/customer-product.guard';
 import { ListCustomerServiceFlowFinancialEntriesUseCase } from '../../useCases/customer-service-flows/list-customer-service-flow-financial-entries.useCase';
 
-@ApiTags('Organizations - Customers - Customer Service Flows - Financial Entries')
+@ApiTags(
+  'Organizations - Customers - Customer Service Flows - Financial Entries',
+)
 @ApiBearerAuth()
 @Controller(
   'organizations/:orgId/customers/:customerId/service-flows/:customerServiceFlowId/financial-entries',

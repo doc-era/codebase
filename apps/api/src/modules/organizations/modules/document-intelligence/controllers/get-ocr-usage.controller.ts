@@ -48,4 +48,3 @@ export class GetOcrUsageController {
     return this.calculateOcrUsageUseCase.execute({ organizationId });
   }
 }
-

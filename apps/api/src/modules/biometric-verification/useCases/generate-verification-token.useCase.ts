@@ -155,7 +155,10 @@ export class GenerateVerificationTokenUseCase
         );
       }
 
-      return { signatureRequestSignerId: signer.id, organizationMemberId: null };
+      return {
+        signatureRequestSignerId: signer.id,
+        organizationMemberId: null,
+      };
     }
 
     if ('organizationId' in params && params.organizationId && params.userId) {
@@ -172,7 +175,10 @@ export class GenerateVerificationTokenUseCase
         throw new NotFoundException('Membro da organização não encontrado');
       }
 
-      return { signatureRequestSignerId: null, organizationMemberId: member.id };
+      return {
+        signatureRequestSignerId: null,
+        organizationMemberId: member.id,
+      };
     }
 
     throw new BadRequestException(

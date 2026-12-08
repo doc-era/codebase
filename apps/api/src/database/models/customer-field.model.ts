@@ -186,4 +186,3 @@ export class CustomerField extends Model<CustomerFieldAttributes> {
 }
 
 export default CustomerField;
-

@@ -88,4 +88,3 @@ export class SignatureRequestDecryptedFile extends Model<SignatureRequestDecrypt
 }
 
 export default SignatureRequestDecryptedFile;
-

@@ -1,4 +1,11 @@
-import { IsOptional, IsString, IsBoolean, IsInt, Min, Max } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  IsBoolean,
+  IsInt,
+  Min,
+  Max,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -66,4 +73,3 @@ export class ListServiceFlowsQueryDto {
   @IsString()
   sortOrder?: 'ASC' | 'DESC';
 }
-

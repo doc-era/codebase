@@ -27,8 +27,7 @@ describe('CreateCustomerServiceFlowUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [CreateCustomerServiceFlowUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     createCustomerServiceFlowUseCase =
       module.get<CreateCustomerServiceFlowUseCase>(

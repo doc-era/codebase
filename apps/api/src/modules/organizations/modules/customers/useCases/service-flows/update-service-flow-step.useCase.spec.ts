@@ -23,14 +23,14 @@ describe('UpdateServiceFlowStepUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [UpdateServiceFlowStepUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     updateServiceFlowStepUseCase = module.get<UpdateServiceFlowStepUseCase>(
       UpdateServiceFlowStepUseCase,
     );
     sequelize = module.get<Sequelize>(Sequelize);
-    serviceFlowStepModel = sequelize.models.ServiceFlowStep as typeof ServiceFlowStep;
+    serviceFlowStepModel = sequelize.models
+      .ServiceFlowStep as typeof ServiceFlowStep;
   });
 
   afterAll(async () => {
@@ -215,4 +215,3 @@ describe('UpdateServiceFlowStepUseCase', () => {
     });
   });
 });
-

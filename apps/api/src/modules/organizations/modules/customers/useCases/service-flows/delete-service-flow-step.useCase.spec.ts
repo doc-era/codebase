@@ -23,14 +23,14 @@ describe('DeleteServiceFlowStepUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [DeleteServiceFlowStepUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
     deleteServiceFlowStepUseCase = module.get<DeleteServiceFlowStepUseCase>(
       DeleteServiceFlowStepUseCase,
     );
     sequelize = module.get<Sequelize>(Sequelize);
-    serviceFlowStepModel = sequelize.models.ServiceFlowStep as typeof ServiceFlowStep;
+    serviceFlowStepModel = sequelize.models
+      .ServiceFlowStep as typeof ServiceFlowStep;
   });
 
   afterAll(async () => {
@@ -78,9 +78,9 @@ describe('DeleteServiceFlowStepUseCase', () => {
         deletedByUserId: user.id,
       });
 
-      const deletedStep = await serviceFlowStepModel.scope('withDeleted').findByPk(
-        step.id,
-      );
+      const deletedStep = await serviceFlowStepModel
+        .scope('withDeleted')
+        .findByPk(step.id);
       expect(deletedStep?.deletedAt).not.toBeNull();
 
       const stepResult = await serviceFlowStepModel.findByPk(step.id);
@@ -132,4 +132,3 @@ describe('DeleteServiceFlowStepUseCase', () => {
     });
   });
 });
-

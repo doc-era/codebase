@@ -28,4 +28,3 @@ export class CreateServiceFlowDto {
   @IsBoolean()
   isActive?: boolean;
 }
-

@@ -34,8 +34,7 @@ describe('UpdateCustomerFieldUseCase', () => {
         GetCurrentMemberUseCase,
         SecurityAlertService,
       ],
-    })
-      .compile();
+    }).compile();
 
     updateCustomerFieldUseCase = module.get<UpdateCustomerFieldUseCase>(
       UpdateCustomerFieldUseCase,
@@ -316,4 +315,3 @@ describe('UpdateCustomerFieldUseCase', () => {
     });
   });
 });
-

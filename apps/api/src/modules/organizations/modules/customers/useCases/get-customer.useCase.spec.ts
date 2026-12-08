@@ -29,8 +29,7 @@ describe('GetCustomerUseCase', () => {
         GetCurrentMemberUseCase,
         SecurityAlertService,
       ],
-    })
-      .compile();
+    }).compile();
 
     getCustomerUseCase = module.get<GetCustomerUseCase>(GetCustomerUseCase);
     sequelize = module.get<Sequelize>(Sequelize);
@@ -217,4 +216,3 @@ describe('GetCustomerUseCase', () => {
     });
   });
 });
-

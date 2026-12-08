@@ -30,8 +30,7 @@ describe('CancelApprovalWorkflowUseCase', () => {
         CancelApprovalWorkflowUseCase,
         ApprovalWorkflowCompletedPublisher,
       ],
-    })
-      .compile();
+    }).compile();
 
     useCase = module.get<CancelApprovalWorkflowUseCase>(
       CancelApprovalWorkflowUseCase,

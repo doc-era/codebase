@@ -30,8 +30,7 @@ describe('DeleteCustomerFieldUseCase', () => {
         GetCurrentMemberUseCase,
         SecurityAlertService,
       ],
-    })
-      .compile();
+    }).compile();
 
     deleteCustomerFieldUseCase = module.get<DeleteCustomerFieldUseCase>(
       DeleteCustomerFieldUseCase,
@@ -78,7 +77,9 @@ describe('DeleteCustomerFieldUseCase', () => {
       });
 
       // Verify soft delete (deletedAt is set)
-      const deletedField = await customerFieldModel.unscoped().findByPk(field.id);
+      const deletedField = await customerFieldModel
+        .unscoped()
+        .findByPk(field.id);
       expect(deletedField?.deletedAt).not.toBeNull();
       expect(deletedField?.deletedAt).toBeInstanceOf(Date);
     });
@@ -111,4 +112,3 @@ describe('DeleteCustomerFieldUseCase', () => {
     });
   });
 });
-

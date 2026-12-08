@@ -7,7 +7,10 @@ import {
   SignatureRequestStatus,
   SignatureFlowType,
 } from '../../../../../database/models/signature-request.model';
-import { SignatureRequestSigner, SignerStatus } from '../../../../../database/models/signature-request-signer.model';
+import {
+  SignatureRequestSigner,
+  SignerStatus,
+} from '../../../../../database/models/signature-request-signer.model';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
@@ -30,8 +33,7 @@ describe('ListSignatureRequestsUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [ListSignatureRequestsUseCase],
-    })
-      .compile();
+    }).compile();
 
     listSignatureRequestsUseCase = module.get<ListSignatureRequestsUseCase>(
       ListSignatureRequestsUseCase,
@@ -378,24 +380,47 @@ describe('ListSignatureRequestsUseCase', () => {
 
   describe('Visibility', () => {
     it('hides requests for documents the user cannot see, unless they sent or sign them', async () => {
-      const organization = await createOrganization({ data: { name: generateUniqueOrgName() } });
-      const requester = await createUser({ data: { email: generateUniqueEmail('requester') } });
-      const signer = await createUser({ data: { email: generateUniqueEmail('signer') } });
-      const outsider = await createUser({ data: { email: generateUniqueEmail('outsider') } });
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const requester = await createUser({
+        data: { email: generateUniqueEmail('requester') },
+      });
+      const signer = await createUser({
+        data: { email: generateUniqueEmail('signer') },
+      });
+      const outsider = await createUser({
+        data: { email: generateUniqueEmail('outsider') },
+      });
       for (const u of [requester, signer, outsider]) {
-        await createOrganizationMember({ data: { organizationId: organization.id, userId: u.id } });
+        await createOrganizationMember({
+          data: { organizationId: organization.id, userId: u.id },
+        });
       }
       const finance = await createOrganizationDepartment({
         organization,
         data: { name: generateUniqueDepartmentName() },
       });
-      const storageFile = await createStorageFile({ data: { originalFilename: 'folha.pdf' } });
-      const document = await createDocument({
-        data: { organizationId: organization.id, name: 'Folha', createdByUserId: requester.id },
+      const storageFile = await createStorageFile({
+        data: { originalFilename: 'folha.pdf' },
       });
-      await createDocumentDepartment({ data: { documentId: document.id, departmentId: finance.id } });
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Folha',
+          createdByUserId: requester.id,
+        },
+      });
+      await createDocumentDepartment({
+        data: { documentId: document.id, departmentId: finance.id },
+      });
       const version = await createDocumentVersion({
-        data: { documentId: document.id, versionNumber: 1, storageFileId: storageFile.id, uploadedByUserId: requester.id },
+        data: {
+          documentId: document.id,
+          versionNumber: 1,
+          storageFileId: storageFile.id,
+          uploadedByUserId: requester.id,
+        },
       });
       const request = await signatureRequestModel.create({
         organizationId: organization.id,
@@ -418,12 +443,16 @@ describe('ListSignatureRequestsUseCase', () => {
       });
 
       const as = (userId: string) =>
-        listSignatureRequestsUseCase.execute({ organizationId: organization.id, userId });
+        listSignatureRequestsUseCase.execute({
+          organizationId: organization.id,
+          userId,
+        });
 
       expect((await as(outsider.id)).total).toBe(0);
-      expect((await as(requester.id)).data.map((r) => r.id)).toEqual([request.id]);
+      expect((await as(requester.id)).data.map((r) => r.id)).toEqual([
+        request.id,
+      ]);
       expect((await as(signer.id)).data.map((r) => r.id)).toEqual([request.id]);
     });
   });
 });
-

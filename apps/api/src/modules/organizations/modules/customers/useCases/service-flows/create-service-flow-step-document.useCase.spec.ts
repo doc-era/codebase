@@ -26,15 +26,15 @@ describe('CreateServiceFlowStepDocumentUseCase', () => {
         CreateServiceFlowStepDocumentUseCase,
         GetCurrentMemberUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
-    createServiceFlowStepDocumentUseCase = module.get<
-      CreateServiceFlowStepDocumentUseCase
-    >(CreateServiceFlowStepDocumentUseCase);
+    createServiceFlowStepDocumentUseCase =
+      module.get<CreateServiceFlowStepDocumentUseCase>(
+        CreateServiceFlowStepDocumentUseCase,
+      );
     sequelize = module.get<Sequelize>(Sequelize);
-    serviceFlowStepDocumentModel =
-      sequelize.models.ServiceFlowStepDocument as typeof ServiceFlowStepDocument;
+    serviceFlowStepDocumentModel = sequelize.models
+      .ServiceFlowStepDocument as typeof ServiceFlowStepDocument;
   });
 
   afterAll(async () => {
@@ -262,4 +262,3 @@ describe('CreateServiceFlowStepDocumentUseCase', () => {
     });
   });
 });
-

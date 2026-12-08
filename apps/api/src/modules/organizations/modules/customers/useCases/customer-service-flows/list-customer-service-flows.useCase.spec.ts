@@ -25,15 +25,15 @@ describe('ListCustomerServiceFlowsUseCase', () => {
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [ListCustomerServiceFlowsUseCase, GetCurrentMemberUseCase],
-    })
-      .compile();
+    }).compile();
 
-    listCustomerServiceFlowsUseCase = module.get<ListCustomerServiceFlowsUseCase>(
-      ListCustomerServiceFlowsUseCase,
-    );
+    listCustomerServiceFlowsUseCase =
+      module.get<ListCustomerServiceFlowsUseCase>(
+        ListCustomerServiceFlowsUseCase,
+      );
     sequelize = module.get<Sequelize>(Sequelize);
-    customerServiceFlowModel =
-      sequelize.models.CustomerServiceFlow as typeof CustomerServiceFlow;
+    customerServiceFlowModel = sequelize.models
+      .CustomerServiceFlow as typeof CustomerServiceFlow;
   });
 
   afterAll(async () => {
@@ -270,4 +270,3 @@ describe('ListCustomerServiceFlowsUseCase', () => {
     });
   });
 });
-

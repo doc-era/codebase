@@ -58,8 +58,7 @@ describe('ExecuteExternalSignatureUseCase', () => {
         ExecuteExternalSignatureUseCase,
         SignatureRequestCompletedPublisher,
       ],
-    })
-      .compile();
+    }).compile();
 
     executeExternalSignatureUseCase =
       module.get<ExecuteExternalSignatureUseCase>(
@@ -488,7 +487,7 @@ describe('ExecuteExternalSignatureUseCase', () => {
       });
     };
 
-    it("should reject a signature image created by another signer", async () => {
+    it('should reject a signature image created by another signer', async () => {
       const request = await createSignatureRequestScenario();
       const { signer, sessionToken } = await readySigner(request);
       const other = await createExternalSigner(request);

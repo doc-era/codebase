@@ -11,7 +11,8 @@ export class GetSignatureInfoController {
 
   @Get(':token/info')
   @ApiOperation({
-    summary: 'Obter informações básicas sobre uma solicitação de assinatura (público)',
+    summary:
+      'Obter informações básicas sobre uma solicitação de assinatura (público)',
     description:
       'Endpoint público que retorna informações básicas sobre uma solicitação de assinatura usando o token de acesso. Não retorna URL do documento.',
   })
@@ -19,4 +20,3 @@ export class GetSignatureInfoController {
     return this.getSignatureInfoByTokenUseCase.execute({ token });
   }
 }
-

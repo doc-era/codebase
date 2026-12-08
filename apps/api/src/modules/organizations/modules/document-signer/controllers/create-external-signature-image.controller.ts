@@ -8,18 +8,16 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import {
-  ApiConsumes,
-  ApiOperation,
-  ApiTags,
-  ApiParam,
-} from '@nestjs/swagger';
+import { ApiConsumes, ApiOperation, ApiTags, ApiParam } from '@nestjs/swagger';
 import { CreateSignatureImageUseCase } from '../useCases/signature-images/create-signature-image.useCase';
 import { CreateSignatureImageDto } from '../dto/create-signature-image.dto';
 import { SignatureImageType } from '../../../../../database/models/signature-image.model';
 import { InjectModel } from '@nestjs/sequelize';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
-import { SignatureAccessCode, AccessCodeType } from '../../../../../database/models/signature-access-code.model';
+import {
+  SignatureAccessCode,
+  AccessCodeType,
+} from '../../../../../database/models/signature-access-code.model';
 import { NotFoundException } from '@nestjs/common';
 
 @ApiTags('Public - Document Signer')
@@ -127,4 +125,3 @@ export class CreateExternalSignatureImageController {
     });
   }
 }
-

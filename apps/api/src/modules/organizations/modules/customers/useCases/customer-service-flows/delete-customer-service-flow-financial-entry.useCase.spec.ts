@@ -28,12 +28,12 @@ describe('DeleteCustomerServiceFlowFinancialEntryUseCase', () => {
         DeleteCustomerServiceFlowFinancialEntryUseCase,
         GetCurrentMemberUseCase,
       ],
-    })
-      .compile();
+    }).compile();
 
-    deleteFinancialEntryUseCase = module.get<DeleteCustomerServiceFlowFinancialEntryUseCase>(
-      DeleteCustomerServiceFlowFinancialEntryUseCase,
-    );
+    deleteFinancialEntryUseCase =
+      module.get<DeleteCustomerServiceFlowFinancialEntryUseCase>(
+        DeleteCustomerServiceFlowFinancialEntryUseCase,
+      );
     sequelize = module.get<Sequelize>(Sequelize);
     financialEntryModel = sequelize.models
       .CustomerServiceFlowFinancialEntry as typeof CustomerServiceFlowFinancialEntry;

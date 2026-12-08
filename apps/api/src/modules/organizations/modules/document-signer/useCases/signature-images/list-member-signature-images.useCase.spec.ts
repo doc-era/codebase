@@ -31,8 +31,7 @@ describe('ListMemberSignatureImagesUseCase', () => {
         SetActiveSignatureImageUseCase,
         SignatureImageGeneratorService,
       ],
-    })
-      .compile();
+    }).compile();
 
     listMemberSignatureImagesUseCase =
       module.get<ListMemberSignatureImagesUseCase>(

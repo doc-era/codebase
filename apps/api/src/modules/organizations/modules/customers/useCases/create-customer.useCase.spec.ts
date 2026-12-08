@@ -33,8 +33,7 @@ describe('CreateCustomerUseCase', () => {
         CustomerCreatedPublisher,
         SecurityAlertService,
       ],
-    })
-      .compile();
+    }).compile();
 
     createCustomerUseCase = module.get<CreateCustomerUseCase>(
       CreateCustomerUseCase,

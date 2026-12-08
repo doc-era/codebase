@@ -20,4 +20,3 @@ export class UpdateServiceFlowStepDocumentDto {
   @IsBoolean()
   isRequired?: boolean;
 }
-

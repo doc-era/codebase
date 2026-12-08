@@ -175,4 +175,3 @@ export class SecurityAlert extends Model<SecurityAlertAttributes> {
 }
 
 export default SecurityAlert;
-

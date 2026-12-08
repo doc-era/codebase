@@ -68,4 +68,3 @@ export class UpdateCustomerDto {
   @IsObject({ message: 'Metadata deve ser um objeto' })
   metadata?: Record<string, any>;
 }
-

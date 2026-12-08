@@ -9,4 +9,3 @@ export class CreateServiceFlowStepDependencyDto {
   @IsUUID('4')
   dependsOnStepId!: string;
 }
-

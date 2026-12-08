@@ -23,7 +23,9 @@ type Params = {
 type Response = void;
 
 @Injectable()
-export class ReorderServiceFlowStepsUseCase implements IUseCase<Params, Response> {
+export class ReorderServiceFlowStepsUseCase
+  implements IUseCase<Params, Response>
+{
   private readonly logger = new Logger(ReorderServiceFlowStepsUseCase.name);
 
   constructor(
@@ -46,12 +48,7 @@ export class ReorderServiceFlowStepsUseCase implements IUseCase<Params, Response
       });
     }
 
-    const {
-      organizationId,
-      serviceFlowId,
-      stepIds,
-      updatedByUserId,
-    } = params;
+    const { organizationId, serviceFlowId, stepIds, updatedByUserId } = params;
 
     // Verify member exists
     await this.getCurrentMemberUseCase.execute({
@@ -127,4 +124,3 @@ export class ReorderServiceFlowStepsUseCase implements IUseCase<Params, Response
     }
   }
 }
-

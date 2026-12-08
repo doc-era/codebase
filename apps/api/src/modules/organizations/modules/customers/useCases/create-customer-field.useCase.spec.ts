@@ -37,8 +37,7 @@ describe('CreateCustomerFieldUseCase', () => {
         CustomerFieldCreatedPublisher,
         SecurityAlertService,
       ],
-    })
-      .compile();
+    }).compile();
 
     createCustomerFieldUseCase = module.get<CreateCustomerFieldUseCase>(
       CreateCustomerFieldUseCase,
@@ -160,7 +159,6 @@ describe('CreateCustomerFieldUseCase', () => {
         max: '2010-12-31',
       });
     });
-
   });
 
   describe('Error Cases', () => {
@@ -337,4 +335,3 @@ describe('CreateCustomerFieldUseCase', () => {
     });
   });
 });
-

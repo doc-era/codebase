@@ -31,8 +31,7 @@ describe('DeleteCustomerUseCase', () => {
         CustomerDeletedPublisher,
         SecurityAlertService,
       ],
-    })
-      .compile();
+    }).compile();
 
     deleteCustomerUseCase = module.get<DeleteCustomerUseCase>(
       DeleteCustomerUseCase,
@@ -77,7 +76,9 @@ describe('DeleteCustomerUseCase', () => {
       });
 
       // Verify soft delete (deletedAt is set)
-      const deletedCustomer = await customerModel.unscoped().findByPk(customer.id);
+      const deletedCustomer = await customerModel
+        .unscoped()
+        .findByPk(customer.id);
       expect(deletedCustomer?.deletedAt).not.toBeNull();
       expect(deletedCustomer?.deletedAt).toBeInstanceOf(Date);
     });
@@ -116,7 +117,9 @@ describe('DeleteCustomerUseCase', () => {
         deletedByUserId: user.id,
       });
 
-      const deletedCustomer = await customerModel.unscoped().findByPk(customer.id);
+      const deletedCustomer = await customerModel
+        .unscoped()
+        .findByPk(customer.id);
       expect(deletedCustomer?.deletedAt).not.toBeNull();
       // Verify data is preserved
       expect(deletedCustomer?.name).toBe('Complete Customer');
@@ -214,4 +217,3 @@ describe('DeleteCustomerUseCase', () => {
     });
   });
 });
-
