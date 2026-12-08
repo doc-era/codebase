@@ -69,6 +69,10 @@ export class OrganizationPermissionsGuard implements CanActivate {
       );
     }
 
+    // Expose the loaded membership to handlers (see @CurrentMember()) so
+    // controllers don't have to query it again.
+    request.member = member;
+
     if (!requiredPermissions || requiredPermissions.length === 0) {
       return true;
     }
