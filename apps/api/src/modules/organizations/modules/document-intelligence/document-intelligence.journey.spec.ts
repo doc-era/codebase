@@ -247,6 +247,48 @@ describe('Document intelligence journey', () => {
     ).toEqual([]);
   });
 
+  it('a failed extraction is recorded as FAILED, and the retried message completes it once', async () => {
+    const scenario = await createOcrScenario();
+    // First delivery: the file is not in storage (yet)
+    await expect(deliverUpload(scenario)).rejects.toThrow(
+      'The specified key does not exist.',
+    );
+
+    expect(
+      await DocumentContent.findOne({
+        where: { documentVersionId: scenario.version.id },
+      }),
+    ).toMatchObject({
+      ocrStatus: OcrStatus.FAILED,
+      errorMessage: 'The specified key does not exist.',
+    });
+    expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
+
+    // The retry (same message) processes the FAILED row again
+    s3.put(
+      scenario.storageFile.key,
+      await buildTextPdf([['Vencimento: 10/02/2099 '.repeat(10)]]),
+    );
+    expect(await deliverUpload(scenario)).toBeUndefined();
+
+    const rows = await DocumentContent.findAll({
+      where: { documentVersionId: scenario.version.id },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      ocrStatus: OcrStatus.COMPLETED,
+      errorMessage: null,
+    });
+    expect(stripe.billing.meterEvents.create).toHaveBeenCalledTimes(1);
+    expect(
+      published('document.content.extracted', scenario.version.id),
+    ).toHaveLength(1);
+
+    // A later redelivery leaves the completed version alone
+    expect(await deliverUpload(scenario)).toBeUndefined();
+    expect(stripe.billing.meterEvents.create).toHaveBeenCalledTimes(1);
+  });
+
   it('does nothing for an organization without document intelligence', async () => {
     const scenario = await createOcrScenario({ intelligence: false });
     s3.put(

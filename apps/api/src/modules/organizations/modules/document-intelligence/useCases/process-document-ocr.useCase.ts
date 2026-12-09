@@ -1,7 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
-import { Transaction } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 import * as path from 'path';
 import DocumentContent from '../../../../../database/models/document-content.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
@@ -48,9 +48,17 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
     transaction?: Transaction,
   ): Promise<Response> {
     if (!transaction) {
-      return this.sequelize.transaction(async (transaction) => {
-        return this.execute(params, transaction);
-      });
+      try {
+        return await this.sequelize.transaction(async (transaction) => {
+          return this.execute(params, transaction);
+        });
+      } catch (error) {
+        // Written after the rollback, or it would be rolled back with it. A
+        // caller passing its own transaction records the failure itself
+        // (see ExtractDocumentContentListener).
+        await this.recordFailure(params.documentVersionId, error);
+        throw error;
+      }
     }
 
     const { documentVersionId, storageFileId, organizationId, mimeType } =
@@ -164,24 +172,6 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
         error.stack,
       );
 
-      // Mark as failed in database
-      try {
-        await this.documentContentModel.update(
-          {
-            ocrStatus: OcrStatus.FAILED,
-            errorMessage: error.message,
-          },
-          {
-            where: { documentVersionId },
-            transaction,
-          },
-        );
-      } catch (updateError) {
-        this.logger.error(
-          `Failed to update error status: ${updateError.message}`,
-        );
-      }
-
       throw error;
     } finally {
       await tempFile
@@ -191,6 +181,25 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
             `Failed to clean up temp file: ${cleanupError.message}`,
           ),
         );
+    }
+  }
+
+  private async recordFailure(documentVersionId: string, error: unknown) {
+    try {
+      await this.documentContentModel.update(
+        {
+          ocrStatus: OcrStatus.FAILED,
+          errorMessage: error instanceof Error ? error.message : String(error),
+        },
+        {
+          where: {
+            documentVersionId,
+            ocrStatus: { [Op.ne]: OcrStatus.COMPLETED },
+          },
+        },
+      );
+    } catch (updateError) {
+      this.logger.error(`Failed to update error status: ${updateError}`);
     }
   }
 }

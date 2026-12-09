@@ -281,12 +281,18 @@ describe('ProcessDocumentOcrUseCase', () => {
 
       const content = await contentOf(scenario.version.id);
       expect(content!.extractedText).toBeNull();
-      expect(content!.ocrStatus).not.toBe(OcrStatus.COMPLETED);
+      // The failure itself is kept (written after the rollback)
+      expect(content!.ocrStatus).toBe(OcrStatus.FAILED);
+      expect(content!.errorMessage).toBeTruthy();
       expect(await usageOf(scenario.version.id)).toHaveLength(0);
       expect(contentExtractedPublishes(scenario.version.id)).toHaveLength(0);
 
       // The retry then succeeds and bills once
       await run(scenario);
+      expect(await contentOf(scenario.version.id)).toMatchObject({
+        ocrStatus: OcrStatus.COMPLETED,
+        errorMessage: null,
+      });
       expect(await usageOf(scenario.version.id)).toHaveLength(1);
       expect(contentExtractedPublishes(scenario.version.id)).toHaveLength(1);
     });
@@ -389,6 +395,10 @@ describe('ProcessDocumentOcrUseCase', () => {
         'The specified key does not exist.',
       );
 
+      expect(await contentOf(scenario.version.id)).toMatchObject({
+        ocrStatus: OcrStatus.FAILED,
+        errorMessage: 'The specified key does not exist.',
+      });
       expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
       expect(await usageOf(scenario.version.id)).toHaveLength(0);
     });
