@@ -18,6 +18,7 @@ import OrganizationDepartment from '../../../../../database/models/organization-
 import OrganizationMemberPermissionSet from '../../../../../database/models/organization-member-permission-set.model';
 import Subscription from '../../../../../database/models/subscription.model';
 import { InvitationStatus } from '../../../../../database/models/organization-invitation.model';
+import { isValidSlug } from '../../../../../shared/utils/slug';
 import * as bcrypt from 'bcrypt';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
@@ -139,6 +140,27 @@ describe('RegisterUseCase', () => {
         expect(organization?.isActive).toBe(true);
         expect(organization?.metadata).toEqual({});
         expect(organization?.storageBytes).toBe('0');
+      });
+
+      it('should give each default organization a valid, unique slug', async () => {
+        for (const label of ['slug-a', 'slug-b']) {
+          await registerUseCase.execute({
+            email: generateUniqueEmail(label),
+            password: 'password123',
+            firstName: 'John',
+            lastName: 'Doe',
+          });
+        }
+
+        const organizations = await organizationModel.findAll({
+          where: { name: 'Workspace' },
+        });
+        expect(organizations.length).toBeGreaterThanOrEqual(2);
+        const slugs = organizations.map((o) => o.slug);
+        for (const slug of slugs) {
+          expect(isValidSlug(slug)).toBe(true);
+        }
+        expect(new Set(slugs).size).toBe(slugs.length);
       });
 
       it('should initialize permission sets (Owner, Admin, Member)', async () => {

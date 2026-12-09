@@ -28,6 +28,7 @@ import { GetInvitationByTokenUseCase } from './useCases/get-invitation-by-token.
 import { ListMembersUseCase } from './useCases/list-members.useCase';
 import { UpdateMemberPermissionSetsUseCase } from './useCases/update-member-permission-sets.useCase';
 import { UpdateOrganizationUseCase } from './useCases/update-organization.useCase';
+import { UpdateOrganizationSlugUseCase } from './useCases/update-organization-slug.useCase';
 import { UpdateMemberBiometricVerificationUseCase } from './useCases/update-member-biometric-verification.useCase';
 import { GetCurrentMemberUseCase } from './useCases/get-current-member.useCase';
 
@@ -46,6 +47,7 @@ import { GetInvitationController } from './controllers/get-invitation.controller
 import { ListMembersController } from './controllers/list-members.controller';
 import { UpdateMemberPermissionSetsController } from './controllers/update-member-permission-sets.controller';
 import { UpdateOrganizationController } from './controllers/update-organization.controller';
+import { UpdateOrganizationSlugController } from './controllers/update-organization-slug.controller';
 import { UpdateMemberBiometricVerificationController } from './controllers/update-member-biometric-verification.controller';
 import { GetCurrentMemberController } from './controllers/get-current-member.controller';
 
@@ -111,6 +113,7 @@ import { CustomersModule } from './modules/customers/customers.module';
     ListMembersController,
     UpdateMemberPermissionSetsController,
     UpdateOrganizationController,
+    UpdateOrganizationSlugController,
     UpdateMemberBiometricVerificationController,
     GetCurrentMemberController,
   ],
@@ -130,6 +133,7 @@ import { CustomersModule } from './modules/customers/customers.module';
     ListMembersUseCase,
     UpdateMemberPermissionSetsUseCase,
     UpdateOrganizationUseCase,
+    UpdateOrganizationSlugUseCase,
     UpdateMemberBiometricVerificationUseCase,
     GetCurrentMemberUseCase,
     OrganizationPermissionsGuard,

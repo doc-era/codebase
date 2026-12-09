@@ -191,6 +191,12 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     id: 'orgId',
     name: nameFromResult,
   },
+  'PUT /organizations/:orgId/slug': {
+    action: A.EDIT,
+    resource: R.ORGANIZATION,
+    id: 'orgId',
+    name: (c) => c.result?.slug ?? c.body?.slug,
+  },
 
   // ─── Documents ──────────────────────────────────────────────────
   'POST /organizations/:orgId/documents': {

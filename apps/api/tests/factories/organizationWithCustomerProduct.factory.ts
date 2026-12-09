@@ -2,6 +2,7 @@ import Organization, {
   OrganizationAttributes,
 } from '../../src/database/models/organization.model';
 import Product from '../../src/database/models/product.model';
+import { uniqueTestSlug } from './organization.factory';
 import { createSubscription } from './subscription.factory';
 import { createSubscriptionProduct } from './subscriptionProduct.factory';
 import { SubscriptionStatus } from '../../src/database/enums/SubscriptionStatus';
@@ -13,6 +14,7 @@ export const buildOrganizationWithCustomerProduct = ({
 } = {}) => {
   return Organization.build({
     name: 'Test Organization',
+    slug: uniqueTestSlug(),
     isActive: true,
     metadata: {},
     storageBytes: 0,
