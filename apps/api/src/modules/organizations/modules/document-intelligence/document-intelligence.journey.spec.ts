@@ -152,14 +152,8 @@ describe('Document intelligence journey', () => {
     expect(content!.pageCount).toBe(2);
     expect(content!.extractedText).toContain('CONTRATO DE LOCAÇÃO COMERCIAL');
 
-    // Two pages billed, once
-    const meterEvents = stripe.billing.meterEvents.create.mock.calls
-      .map(([params]) => params as any)
-      .filter(
-        (p) => p.payload.stripe_customer_id === scenario.stripeCustomerId,
-      );
-    expect(meterEvents).toHaveLength(1);
-    expect(meterEvents[0].payload.value).toBe('2');
+    // Read from the PDF's text layer, no OCR: nothing billed
+    expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
 
     // Suggested dates, as the document page lists them
     const suggestions = await listSuggestedDates.execute({
@@ -279,14 +273,15 @@ describe('Document intelligence journey', () => {
       ocrStatus: OcrStatus.COMPLETED,
       errorMessage: null,
     });
-    expect(stripe.billing.meterEvents.create).toHaveBeenCalledTimes(1);
     expect(
       published('document.content.extracted', scenario.version.id),
     ).toHaveLength(1);
 
     // A later redelivery leaves the completed version alone
     expect(await deliverUpload(scenario)).toBeUndefined();
-    expect(stripe.billing.meterEvents.create).toHaveBeenCalledTimes(1);
+    expect(
+      published('document.content.extracted', scenario.version.id),
+    ).toHaveLength(1);
   });
 
   it('free trial over (read-only org): the upload is acknowledged, nothing is extracted or billed', async () => {

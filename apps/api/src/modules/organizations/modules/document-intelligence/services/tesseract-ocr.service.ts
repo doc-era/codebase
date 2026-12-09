@@ -100,7 +100,7 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
       pageCount: 1,
       language: 'pt-BR',
       processingTimeMs,
-      extracted: true,
+      ocrPages: 1,
     };
   }
 
@@ -158,7 +158,7 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
           pageCount: 0,
           language: 'pt-BR',
           processingTimeMs,
-          extracted: false,
+          ocrPages: 0,
           isProtected: true,
         };
       }
@@ -185,7 +185,7 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
           pageCount: text.pages.length,
           language: 'pt-BR',
           processingTimeMs,
-          extracted: true,
+          ocrPages: 0,
           isProtected: protectionCheck.isProtected,
         };
       }
@@ -214,7 +214,7 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
           pageCount: 0,
           language: 'pt-BR',
           processingTimeMs,
-          extracted: false,
+          ocrPages: 0,
           isProtected: true,
         };
       }
@@ -234,7 +234,7 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
           pageCount: 0,
           language: 'pt-BR',
           processingTimeMs,
-          extracted: false,
+          ocrPages: 0,
           isProtected: false,
         };
       }
@@ -270,7 +270,7 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
       pageCount,
       language: 'pt-BR',
       processingTimeMs,
-      extracted: false,
+      ocrPages: 0,
     };
   }
 
@@ -292,7 +292,7 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
         pageCount: 1, // DOCX doesn't have a clear page count concept
         language: 'pt-BR',
         processingTimeMs,
-        extracted: true,
+        ocrPages: 0,
       };
     } catch (error) {
       this.logger.error(`Error processing DOCX: ${error.message}`);
@@ -318,7 +318,7 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
         pageCount: 1,
         language: 'pt-BR',
         processingTimeMs,
-        extracted: true,
+        ocrPages: 0,
       };
     } catch (error) {
       this.logger.error(`Error processing text file: ${error.message}`);

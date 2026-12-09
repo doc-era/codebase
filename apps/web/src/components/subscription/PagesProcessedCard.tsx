@@ -179,7 +179,7 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
   }
 
   return (
-    <UsagePanel {...panel} description="Acompanhe o uso de processamento OCR da sua organização.">
+    <UsagePanel {...panel} description="Páginas lidas por OCR (imagens digitalizadas). Arquivos com texto (PDF com texto, DOCX, TXT) não contam.">
       <UsageMeter
         label="Páginas processadas"
         summary={`${usedPages.toLocaleString()} de ${pagesIncluded.toLocaleString()} páginas inclusas`}

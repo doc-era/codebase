@@ -140,6 +140,7 @@ describe('TesseractOcrService', () => {
           pageCount: 2,
           language: 'pt-BR',
           isProtected: false,
+          ocrPages: 0, // text layer, no OCR: nothing to bill
         });
         expect(createWorker).not.toHaveBeenCalled();
       });
@@ -283,6 +284,7 @@ describe('TesseractOcrService', () => {
         text: 'texto',
         confidence: 91,
         pageCount: 1,
+        ocrPages: 1, // went through OCR: billed
       });
     });
 

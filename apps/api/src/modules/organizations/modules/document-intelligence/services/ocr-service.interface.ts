@@ -6,11 +6,12 @@ export interface OcrResult {
   processingTimeMs: number;
   isProtected?: boolean; // Indicates if PDF was password-protected
   /**
-   * Whether `text` is the document's text. False for the placeholders of
-   * scanned (OCR not implemented), protected and corrupted PDFs: nothing was
-   * processed, so nothing is billed.
+   * Pages that went through the OCR engine (Tesseract), i.e. what is billed.
+   * 0 when the text was read directly (PDF text layer, DOCX, plain text) and
+   * for placeholders (scanned PDF while OCR of PDFs is not implemented,
+   * protected or corrupted file).
    */
-  extracted: boolean;
+  ocrPages: number;
 }
 
 export interface IOcrService {

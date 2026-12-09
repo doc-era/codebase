@@ -124,15 +124,16 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
         { transaction },
       );
 
-      // 6. Track usage for billing. Only pages that were actually processed:
-      // a placeholder (scanned PDF while OCR of PDFs is not implemented,
-      // protected or corrupted file) bills nothing.
-      if (ocrResult.extracted && ocrResult.pageCount > 0) {
+      // 6. Track usage for billing: only pages that went through OCR. Text
+      // read directly (PDF text layer, DOCX, plain text) and placeholders
+      // (scanned PDF while OCR of PDFs is not implemented, protected or
+      // corrupted file) are neither billed nor recorded as OCR usage.
+      if (ocrResult.ocrPages > 0) {
         await this.trackUsageUseCase.execute(
           {
             organizationId,
             documentVersionId,
-            pageCount: ocrResult.pageCount,
+            pageCount: ocrResult.ocrPages,
           },
           transaction,
         );
