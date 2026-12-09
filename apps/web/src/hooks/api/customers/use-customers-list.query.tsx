@@ -18,6 +18,7 @@ export type Customer = {
   document: string | null;
   isActive: boolean;
   metadata: Record<string, unknown>;
+  folderId?: string | null;
   createdAt: string;
   updatedAt: string;
 };

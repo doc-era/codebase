@@ -37,11 +37,20 @@ import { UpdateCustomerFieldUseCase } from './useCases/update-customer-field.use
 import { DeleteCustomerFieldUseCase } from './useCases/delete-customer-field.useCase';
 import { ReorderCustomerFieldsUseCase } from './useCases/reorder-customer-fields.useCase';
 import { LinkDocumentToCustomerUseCase } from './useCases/link-document-to-customer.useCase';
+import { CreateCustomerDocumentLinkUseCase } from './useCases/create-customer-document-link.useCase';
+import { UploadCustomerDocumentUseCase } from './useCases/upload-customer-document.useCase';
 import { UnlinkDocumentFromCustomerUseCase } from './useCases/unlink-document-from-customer.useCase';
 import { ListCustomerDocumentsUseCase } from './useCases/list-customer-documents.useCase';
 import { ListDocumentCustomersUseCase } from './useCases/list-document-customers.useCase';
 import { GetCustomerStatsUseCase } from './useCases/get-customer-stats.useCase';
 import { GetCustomerDocumentStatsUseCase } from './useCases/get-customer-document-stats.useCase';
+// Settings Use Cases
+import { GetCustomerSettingsUseCase } from './useCases/settings/get-customer-settings.useCase';
+import { UpdateCustomerSettingsUseCase } from './useCases/settings/update-customer-settings.useCase';
+import { RequestCustomerFoldersBackfillUseCase } from './useCases/settings/request-customer-folders-backfill.useCase';
+// Client Folders Use Cases
+import { EnsureCustomerFolderUseCase } from './useCases/folders/ensure-customer-folder.useCase';
+import { EnsureServiceFlowFolderUseCase } from './useCases/folders/ensure-service-flow-folder.useCase';
 // Service Flows Use Cases
 import { CreateServiceFlowUseCase } from './useCases/service-flows/create-service-flow.useCase';
 import { ListServiceFlowsUseCase } from './useCases/service-flows/list-service-flows.useCase';
@@ -85,11 +94,14 @@ import { UpdateCustomerFieldController } from './controllers/update-customer-fie
 import { DeleteCustomerFieldController } from './controllers/delete-customer-field.controller';
 import { ReorderCustomerFieldsController } from './controllers/reorder-customer-fields.controller';
 import { LinkDocumentToCustomerController } from './controllers/link-document-to-customer.controller';
+import { UploadCustomerDocumentController } from './controllers/upload-customer-document.controller';
 import { UnlinkDocumentFromCustomerController } from './controllers/unlink-document-from-customer.controller';
 import { ListCustomerDocumentsController } from './controllers/list-customer-documents.controller';
 import { ListDocumentCustomersController } from './controllers/list-document-customers.controller';
 import { GetCustomerStatsController } from './controllers/get-customer-stats.controller';
 import { GetCustomerDocumentStatsController } from './controllers/get-customer-document-stats.controller';
+// Settings Controllers
+import { CustomerSettingsController } from './controllers/customer-settings.controller';
 // Service Flows Controllers
 import { CreateServiceFlowController } from './controllers/service-flows/create-service-flow.controller';
 import { ListServiceFlowsController } from './controllers/service-flows/list-service-flows.controller';
@@ -120,17 +132,22 @@ import { DeleteCustomerServiceFlowFinancialEntryController } from './controllers
 // Services
 import { CustomerFieldValidationService } from './services/customer-field-validation.service';
 import { LexorankService } from './services/lexorank.service';
+import { UniqueFolderCreatorService } from './services/unique-folder-creator.service';
 
 // Events
 import { CustomerCreatedPublisher } from './events/customer-created.publisher';
 import { CustomerUpdatedPublisher } from './events/customer-updated.publisher';
 import { CustomerDeletedPublisher } from './events/customer-deleted.publisher';
+import { CustomerFoldersBackfillRequestedPublisher } from './events/customer-folders-backfill-requested.publisher';
+import { CustomerFoldersBackfillListener } from './events/customer-folders-backfill.listener';
 import { CustomerFieldCreatedPublisher } from './events/customer-field-created.publisher';
 import { CustomerDocumentLinkedPublisher } from './events/customer-document-linked.publisher';
 import { CustomerDocumentUnlinkedPublisher } from './events/customer-document-unlinked.publisher';
 
 // Guards
 import { CustomerProductGuard } from './guards/customer-product.guard';
+import CustomerSettings from '../../../../database/models/customer-settings.model';
+import DocumentFolder from '../../../../database/models/document-folder.model';
 import Subscription from '../../../../database/models/subscription.model';
 
 @Module({
@@ -153,6 +170,8 @@ import Subscription from '../../../../database/models/subscription.model';
       OrganizationMember,
       Document,
       Subscription,
+      CustomerSettings,
+      DocumentFolder,
     ]),
     SharedModule,
     AuditModule,
@@ -160,6 +179,8 @@ import Subscription from '../../../../database/models/subscription.model';
     DocumentsModule,
   ],
   controllers: [
+    // Settings controller lives on its own path (customer-settings)
+    CustomerSettingsController,
     // Customer Fields controllers must be registered BEFORE customer controllers
     // to avoid route conflicts (e.g., /fields vs /:customerId)
     CreateCustomerFieldController,
@@ -205,6 +226,7 @@ import Subscription from '../../../../database/models/subscription.model';
     DeleteCustomerController,
     // Customer document controllers
     LinkDocumentToCustomerController,
+    UploadCustomerDocumentController,
     UnlinkDocumentFromCustomerController,
     ListCustomerDocumentsController,
     ListDocumentCustomersController,
@@ -228,6 +250,8 @@ import Subscription from '../../../../database/models/subscription.model';
     DeleteCustomerFieldUseCase,
     ReorderCustomerFieldsUseCase,
     LinkDocumentToCustomerUseCase,
+    CreateCustomerDocumentLinkUseCase,
+    UploadCustomerDocumentUseCase,
     UnlinkDocumentFromCustomerUseCase,
     ListCustomerDocumentsUseCase,
     ListDocumentCustomersUseCase,
@@ -264,6 +288,14 @@ import Subscription from '../../../../database/models/subscription.model';
     // Services
     CustomerFieldValidationService,
     LexorankService,
+    GetCustomerSettingsUseCase,
+    UpdateCustomerSettingsUseCase,
+    RequestCustomerFoldersBackfillUseCase,
+    EnsureCustomerFolderUseCase,
+    EnsureServiceFlowFolderUseCase,
+    UniqueFolderCreatorService,
+    CustomerFoldersBackfillRequestedPublisher,
+    CustomerFoldersBackfillListener,
     CustomerCreatedPublisher,
     CustomerUpdatedPublisher,
     CustomerDeletedPublisher,

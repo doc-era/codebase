@@ -3,6 +3,7 @@ import {
   NotFoundException,
   Logger,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
@@ -12,9 +13,11 @@ import DocumentFolder from '../../../../../../database/models/document-folder.mo
 import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
+import CustomerSettings from '../../../../../../database/models/customer-settings.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { CheckFolderAccessUseCase } from './check-folder-access.useCase';
+import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
 
 type Params = {
   folderId: string;
@@ -41,8 +44,11 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
     private readonly storageFileModel: typeof StorageFile,
     @InjectModel(OrganizationMember)
     private readonly memberModel: typeof OrganizationMember,
+    @InjectModel(CustomerSettings)
+    private readonly customerSettingsModel: typeof CustomerSettings,
     private readonly deleteFileUseCase: DeleteFileUseCase,
     private readonly checkFolderAccessUseCase: CheckFolderAccessUseCase,
+    private readonly checkProductActiveUseCase: CheckProductActiveUseCase,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -71,6 +77,12 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
     if (folder.deletedAt) {
       throw new NotFoundException('Pasta já está na lixeira');
     }
+
+    await this.assertNotClientFoldersParent(
+      folderId,
+      organizationId,
+      transaction,
+    );
 
     // Check if user has access to this folder
     const accessCheck = await this.checkFolderAccessUseCase.execute(
@@ -115,6 +127,53 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
     this.logger.debug(
       `Successfully moved folder ${folderId} to trash with all subfolders and documents`,
     );
+  }
+
+  /**
+   * The client-folders parent (and its ancestors) can't be trashed while the
+   * option is enabled, since client folders are created inside it. Not
+   * enforced when the Clientes product is off: the setting can't be changed
+   * then, so the folder would be stuck.
+   */
+  private async assertNotClientFoldersParent(
+    folderId: string,
+    organizationId: string,
+    transaction: Transaction,
+  ): Promise<void> {
+    // Share lock: an enable in flight (which updates this row) waits for this
+    // trash, or this trash waits for it and sees the option on.
+    const settings = await this.customerSettingsModel.findOne({
+      where: { organizationId },
+      lock: transaction.LOCK.SHARE,
+      transaction,
+    });
+    const parentId = settings?.clientFoldersParentFolderId;
+    if (!settings?.clientFoldersEnabled || !parentId) return;
+
+    const customerProductActive = await this.checkProductActiveUseCase.execute(
+      { organizationId, productSlug: 'customer-management' },
+      transaction,
+    );
+    if (!customerProductActive) return;
+
+    const visited = new Set<string>();
+    let currentId: string | null = parentId;
+    while (currentId && !visited.has(currentId)) {
+      if (currentId === folderId) {
+        throw new ConflictException(
+          'Esta pasta é usada como pasta de clientes. Desative a opção em Configurações > Cadastros para excluí-la.',
+        );
+      }
+      visited.add(currentId);
+      const current: DocumentFolder | null = await this.folderModel
+        .scope('withDeleted')
+        .findOne({
+          where: { id: currentId, organizationId },
+          attributes: ['id', 'parentFolderId'],
+          transaction,
+        });
+      currentId = current?.parentFolderId ?? null;
+    }
   }
 
   /**

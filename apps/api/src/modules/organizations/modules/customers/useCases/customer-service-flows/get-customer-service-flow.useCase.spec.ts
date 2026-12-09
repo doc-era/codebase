@@ -122,6 +122,7 @@ describe('GetCustomerServiceFlowUseCase', () => {
       const result = await getCustomerServiceFlowUseCase.execute(params);
 
       expect(result.id).toBe(customerServiceFlow.id);
+      expect(result.folderId).toBeNull();
       expect(result.serviceFlow.steps).toHaveLength(2);
       expect(result.serviceFlow.steps[0].status).toBe('completed');
       expect(result.serviceFlow.steps[1].status).toBe('current');

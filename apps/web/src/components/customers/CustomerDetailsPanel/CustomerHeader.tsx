@@ -2,7 +2,8 @@
 
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { FolderOpen, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -87,6 +88,17 @@ export function CustomerHeader({
           </>
         ) : (
           <>
+            {customer.folderId && (
+              <OrganizationPermissionGuard permission="documents.view">
+                <Link
+                  href={`/dashboard/${orgId}/documents?itemId=${customer.folderId}&itemType=folder`}
+                  className={buttonClass()}
+                >
+                  <FolderOpen aria-hidden="true" />
+                  Abrir pasta
+                </Link>
+              </OrganizationPermissionGuard>
+            )}
             <OrganizationPermissionGuard permission="customers.update">
               <Button onClick={onEdit}>
                 <Pencil aria-hidden="true" />

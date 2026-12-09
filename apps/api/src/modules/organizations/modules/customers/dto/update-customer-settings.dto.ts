@@ -1,0 +1,22 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
+
+export class UpdateCustomerSettingsDto {
+  @ApiProperty({
+    description: 'Criar uma pasta para cada cliente e serviço',
+    example: true,
+  })
+  @IsBoolean({ message: 'clientFoldersEnabled deve ser verdadeiro ou falso' })
+  clientFoldersEnabled!: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Pasta onde as pastas de clientes serão criadas',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID('4', {
+    message: 'clientFoldersParentFolderId deve ser um UUID válido',
+  })
+  clientFoldersParentFolderId?: string | null;
+}

@@ -22,7 +22,14 @@ import {
   generateUniqueDepartmentName,
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ForbiddenException,
+  ConflictException,
+} from '@nestjs/common';
+import CustomerSettings from '../../../../../../database/models/customer-settings.model';
+import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
+import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 
 describe('DeleteFolderUseCase', () => {
   let module: TestingModule;
@@ -38,6 +45,7 @@ describe('DeleteFolderUseCase', () => {
         DeleteFolderUseCase,
         DeleteFileUseCase,
         CheckFolderAccessUseCase,
+        CheckProductActiveUseCase,
       ],
     }).compile();
 
@@ -695,6 +703,130 @@ describe('DeleteFolderUseCase', () => {
       await expect(deleteFolderUseCase.execute(params)).rejects.toThrow(
         ForbiddenException,
       );
+    });
+  });
+
+  describe('Client folders parent protection', () => {
+    const MESSAGE =
+      'Esta pasta é usada como pasta de clientes. Desative a opção em Configurações > Cadastros para excluí-la.';
+
+    const setup = async (
+      enabled: boolean,
+      { customerProduct = true }: { customerProduct?: boolean } = {},
+    ) => {
+      const createOrg = customerProduct
+        ? createOrganizationWithCustomerProduct
+        : createOrganization;
+      const organization = await createOrg({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const grandparent = await createDocumentFolder({
+        data: {
+          organizationId: organization.id,
+          name: 'Grandparent',
+          createdByUserId: user.id,
+        },
+      });
+      const parent = await createDocumentFolder({
+        data: {
+          organizationId: organization.id,
+          name: 'Clientes',
+          parentFolderId: grandparent.id,
+          createdByUserId: user.id,
+        },
+      });
+      const clientFolder = await createDocumentFolder({
+        data: {
+          organizationId: organization.id,
+          name: 'Cliente A',
+          parentFolderId: parent.id,
+          createdByUserId: user.id,
+        },
+      });
+      await CustomerSettings.create({
+        organizationId: organization.id,
+        clientFoldersEnabled: enabled,
+        clientFoldersParentFolderId: parent.id,
+      });
+      return { organization, user, grandparent, parent, clientFolder };
+    };
+
+    it('rejects trashing the configured parent while enabled', async () => {
+      const { organization, user, parent } = await setup(true);
+
+      await expect(
+        deleteFolderUseCase.execute({
+          folderId: parent.id,
+          organizationId: organization.id,
+          userId: user.id,
+        }),
+      ).rejects.toThrow(new ConflictException(MESSAGE));
+      expect(
+        (await folderModel.scope('withDeleted').findByPk(parent.id))!.deletedAt,
+      ).toBeNull();
+    });
+
+    it('rejects trashing an ancestor of the parent', async () => {
+      const { organization, user, grandparent } = await setup(true);
+
+      await expect(
+        deleteFolderUseCase.execute({
+          folderId: grandparent.id,
+          organizationId: organization.id,
+          userId: user.id,
+        }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('allows trashing a client folder inside the parent', async () => {
+      const { organization, user, clientFolder } = await setup(true);
+
+      await deleteFolderUseCase.execute({
+        folderId: clientFolder.id,
+        organizationId: organization.id,
+        userId: user.id,
+      });
+
+      expect(
+        (await folderModel.scope('withDeleted').findByPk(clientFolder.id))!
+          .deletedAt,
+      ).toBeInstanceOf(Date);
+    });
+
+    it('allows trashing the parent when the option is off', async () => {
+      const { organization, user, parent } = await setup(false);
+
+      await deleteFolderUseCase.execute({
+        folderId: parent.id,
+        organizationId: organization.id,
+        userId: user.id,
+      });
+
+      expect(
+        (await folderModel.scope('withDeleted').findByPk(parent.id))!.deletedAt,
+      ).toBeInstanceOf(Date);
+    });
+
+    it('allows trashing the parent when the Clientes product is not active', async () => {
+      const { organization, user, parent } = await setup(true, {
+        customerProduct: false,
+      });
+
+      await deleteFolderUseCase.execute({
+        folderId: parent.id,
+        organizationId: organization.id,
+        userId: user.id,
+      });
+
+      expect(
+        (await folderModel.scope('withDeleted').findByPk(parent.id))!.deletedAt,
+      ).toBeInstanceOf(Date);
     });
   });
 

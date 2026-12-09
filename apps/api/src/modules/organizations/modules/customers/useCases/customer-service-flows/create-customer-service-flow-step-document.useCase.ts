@@ -8,6 +8,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
+import Customer from '../../../../../../database/models/customer.model';
 import CustomerServiceFlow from '../../../../../../database/models/customer-service-flow.model';
 import CustomerServiceFlowStep from '../../../../../../database/models/customer-service-flow-step.model';
 import CustomerServiceFlowStepDocument from '../../../../../../database/models/customer-service-flow-step-document.model';
@@ -89,18 +90,29 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
     } = params;
 
     // Verify member exists
-    await this.getCurrentMemberUseCase.execute({
-      userId,
-      organizationId,
-    });
+    await this.getCurrentMemberUseCase.execute(
+      {
+        userId,
+        organizationId,
+      },
+      transaction,
+    );
 
-    // Verify customer service flow exists and belongs to customer
+    // Verify customer service flow exists and belongs to a customer of this org
     const customerServiceFlow = await this.customerServiceFlowModel.findOne({
       where: {
         id: customerServiceFlowId,
         customerId,
         deletedAt: null,
       },
+      include: [
+        {
+          model: Customer,
+          where: { organizationId },
+          attributes: [],
+          required: true,
+        },
+      ],
       transaction,
     });
 
@@ -221,6 +233,10 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
       },
       { transaction },
     );
+
+    // No client link here: linking needs customers.link_documents, and this
+    // route only needs customers.read. Uploads from the step are linked by
+    // the upload endpoint when the member may link.
 
     return {
       id: link.id,

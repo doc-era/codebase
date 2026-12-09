@@ -22,6 +22,7 @@ import OrganizationMember from './organization-member.model';
 import CustomerDocument from './customer-document.model';
 import Document from './document.model';
 import CustomerServiceFlow from './customer-service-flow.model';
+import DocumentFolder from './document-folder.model';
 
 export interface CustomerAttributes {
   id: string;
@@ -33,6 +34,7 @@ export interface CustomerAttributes {
   isActive: boolean;
   createdByMemberId: string;
   metadata: Record<string, any>;
+  folderId?: string | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -74,6 +76,10 @@ export interface CustomerAttributes {
     {
       fields: ['created_by_member_id'],
       name: 'customers_created_by_member_id_idx',
+    },
+    {
+      fields: ['folder_id'],
+      name: 'customers_folder_id_idx',
     },
   ],
 })
@@ -137,6 +143,11 @@ export class Customer extends Model<CustomerAttributes> {
   @Column({ type: DataType.JSONB })
   metadata!: Record<string, any>;
 
+  @ForeignKey(() => DocumentFolder)
+  @AllowNull(true)
+  @Column({ type: DataType.UUID, field: 'folder_id' })
+  folderId!: string | null;
+
   @CreatedAt
   @Column({ type: DataType.DATE })
   createdAt!: Date;
@@ -155,6 +166,9 @@ export class Customer extends Model<CustomerAttributes> {
 
   @BelongsTo(() => OrganizationMember, 'createdByMemberId')
   createdByMember!: OrganizationMember;
+
+  @BelongsTo(() => DocumentFolder, 'folderId')
+  folder!: DocumentFolder | null;
 
   @BelongsToMany(() => Document, () => CustomerDocument)
   documents!: Document[];

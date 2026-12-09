@@ -103,7 +103,7 @@ export function SearchField({
 }
 
 export function NativeSelect({ className, ...props }: ComponentPropsWithoutRef<"select">) {
-  return <select className={cn(inputClass, "h-8 w-auto rounded-de-sm pr-7 pl-2.5 text-[13px]", className)} {...props} />;
+  return <select className={cn(inputClass, "de-select h-8 w-auto rounded-de-sm pl-2.5 text-[13px]", className)} {...props} />;
 }
 
 export function SortHeader({

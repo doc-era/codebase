@@ -62,6 +62,7 @@ import OutboxEvent from './models/outbox-event.model';
 import SignatureImage from './models/signature-image.model';
 import OrganizationMemberSignatureImage from './models/organization-member-signature-image.model';
 import Customer from './models/customer.model';
+import CustomerSettings from './models/customer-settings.model';
 import CustomerField from './models/customer-field.model';
 import CustomerDocument from './models/customer-document.model';
 import ServiceFlowStepDependency from './models/service-flow-step-dependency.model';
@@ -143,6 +144,7 @@ export const databaseModels: ModelCtor[] = [
   SignatureImage,
   OrganizationMemberSignatureImage,
   Customer,
+  CustomerSettings,
   CustomerField,
   CustomerDocument,
   ServiceFlowStepDependency,

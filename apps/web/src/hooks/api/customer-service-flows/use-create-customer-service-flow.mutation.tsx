@@ -19,6 +19,7 @@ export type CustomerServiceFlow = {
   serviceFlowId: string;
   name: string;
   currentStepId: string | null;
+  folderId?: string | null;
   createdAt: string;
   updatedAt: string;
 };

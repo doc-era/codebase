@@ -22,6 +22,7 @@ type Response = {
   document: string | null;
   isActive: boolean;
   metadata: Record<string, any>;
+  folderId: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -77,6 +78,7 @@ export class GetCustomerUseCase implements IUseCase<Params, Response> {
       document: customer.document,
       isActive: customer.isActive,
       metadata: customer.metadata,
+      folderId: customer.folderId,
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
     };

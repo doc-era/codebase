@@ -9,7 +9,7 @@ import { Sequelize } from 'sequelize-typescript';
 
 type Params = {
   organizationId: string;
-  productSlug: 'document-intelligence';
+  productSlug: 'document-intelligence' | 'customer-management';
 };
 
 type Response = boolean;

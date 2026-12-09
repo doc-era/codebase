@@ -151,6 +151,7 @@ function ServiceFlowItem({
               organizationId={orgId}
               customerId={customerId}
               customerServiceFlowId={flow.id}
+              folderId={flowDetail.folderId ?? null}
             />
             <CustomerServiceFlowFinancialEntriesSection
               organizationId={orgId}

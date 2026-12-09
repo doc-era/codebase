@@ -21,6 +21,22 @@ export const REQUIRED_ORG_PERMISSIONS_KEY = 'requiredOrgPermissions';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+/**
+ * Permission names granted by the member's active permission sets. Works on
+ * the member this guard loads (and exposes through @CurrentMember()).
+ */
+export function getMemberPermissionNames(
+  member: OrganizationMember,
+): Set<string> {
+  const names = new Set<string>();
+  member.permissionSets?.forEach((permissionSet) => {
+    permissionSet.permissions?.forEach((permission) => {
+      names.add(permission.name);
+    });
+  });
+  return names;
+}
+
 @Injectable()
 export class OrganizationPermissionsGuard implements CanActivate {
   constructor(
@@ -87,17 +103,7 @@ export class OrganizationPermissionsGuard implements CanActivate {
       return true;
     }
 
-    // Extract all permission names
-    const userPermissions = new Set<string>();
-    if (member.permissionSets) {
-      member.permissionSets.forEach((permissionSet) => {
-        if (permissionSet.permissions) {
-          permissionSet.permissions.forEach((permission) => {
-            userPermissions.add(permission.name);
-          });
-        }
-      });
-    }
+    const userPermissions = getMemberPermissionNames(member);
 
     // Check if user has all required permissions
     const hasAllPermissions = requiredPermissions.every((permission) =>
