@@ -15,7 +15,9 @@ export interface SubscriptionAccessResponse {
     status: string;
     canceledAt: string | null;
     currentPeriodEnd: string | null;
+    trialEndsAt: string | null;
   };
+  /** "expired": the free trial is over; the organization is read-only. */
   reason: SubscriptionAccessReason;
 }
 

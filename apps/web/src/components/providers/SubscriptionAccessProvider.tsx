@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSubscriptionAccessQuery } from "@/hooks/api/organizations/subscriptions/use-subscription-access.query";
 import { usePermissions } from "@/hooks/use-permissions";
 import { SubscriptionBlockedModal } from "@/components/subscription/SubscriptionBlockedModal";
+import { TrialExpiredBanner } from "@/components/subscription/TrialExpiredBanner";
 
 interface SubscriptionAccessProviderProps {
   children: ReactNode;
@@ -28,6 +29,17 @@ export const SubscriptionAccessProvider = ({
   // If has access, render normally
   if (accessData.hasAccess) {
     return <>{children}</>;
+  }
+
+  // Free trial over: the organization stays usable read-only (write actions
+  // are hidden through hasPermission, the API refuses writes), with a banner
+  if (accessData.reason === "expired") {
+    return (
+      <>
+        <TrialExpiredBanner orgId={orgId} canActivate={hasBillingManage} />
+        {children}
+      </>
+    );
   }
 
   // No access - check if user is on subscription page

@@ -9,6 +9,7 @@ import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.gua
 import { SetActiveSignatureImageUseCase } from '../useCases/signature-images/set-active-signature-image.useCase';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { OwnMemberGuard } from '../../../guards/own-member.guard';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 @ApiTags('Signature Images')
 @ApiBearerAuth()
@@ -19,6 +20,9 @@ export class SetActiveSignatureImageController {
     private readonly setActiveSignatureImageUseCase: SetActiveSignatureImageUseCase,
   ) {}
 
+  @AllowWhenReadOnly(
+    'member: own signature images (needed to sign requests already sent)',
+  )
   @Patch(':orgId/members/:memberId/signature-images/:id/set-active')
   @ApiOperation({
     summary: 'Ativar uma assinatura para um membro',

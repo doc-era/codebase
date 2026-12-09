@@ -36,6 +36,9 @@ import { TrackOcrUsageUseCase } from './track-ocr-usage.useCase';
  * network edges (S3 serves the bytes, Stripe records meter events, RabbitMQ
  * records publishes).
  */
+/** As a DATEONLY column reads back (the DB stores timestamps in UTC). */
+const dateOnly = (date: Date) => date.toISOString().slice(0, 10);
+
 describe('ProcessDocumentOcrUseCase', () => {
   const DOCX =
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -324,8 +327,9 @@ describe('ProcessDocumentOcrUseCase', () => {
       organizationId: scenario.organization.id,
       pageCount: 2,
       syncedToStripe: false,
-      billingPeriodStart: '2026-12-01',
-      billingPeriodEnd: '2027-01-01',
+      // the trial is the billing period
+      billingPeriodStart: dateOnly(scenario.trialStartsAt),
+      billingPeriodEnd: dateOnly(scenario.trialEndsAt),
     });
     expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
     expect(contentExtractedPublishes(scenario.version.id)).toHaveLength(1);

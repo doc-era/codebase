@@ -56,9 +56,12 @@ type OcrScenarioOptions = {
   /**
    * Subscription billed through Stripe (with a customer id). Default true.
    * false: the free trial every registration starts with (status trial, no
-   * payment provider, trial dates as the billing period).
+   * payment provider, trial dates as the billing period: started yesterday,
+   * 30 days long).
    */
   stripe?: boolean;
+  /** With `stripe: false`: the trial ended yesterday (read-only org). */
+  trialExpired?: boolean;
   /** No subscription at all. */
   noSubscription?: boolean;
   mimeType?: string;
@@ -75,6 +78,7 @@ export const createOcrScenario = async (options: OcrScenarioOptions = {}) => {
     intelligence = true,
     stripe = true,
     noSubscription = false,
+    trialExpired = false,
     mimeType = 'application/pdf',
     originalFilename = 'contrato.pdf',
   } = options;
@@ -87,6 +91,16 @@ export const createOcrScenario = async (options: OcrScenarioOptions = {}) => {
   const periodStart = new Date('2026-12-01T00:00:00Z');
   const periodEnd = new Date('2027-01-01T00:00:00Z');
   const stripeCustomerId = `cus_${randomUUID().slice(0, 8)}`;
+  const DAY = 24 * 3600 * 1000;
+  // At noon UTC, so the trial dates read back as the same calendar day in
+  // any timezone the DATEONLY billing-period columns are written in
+  const noonToday = new Date(
+    new Date().toISOString().slice(0, 10) + 'T12:00:00Z',
+  );
+  const trialStartsAt = new Date(
+    noonToday.getTime() - (trialExpired ? 31 : 1) * DAY,
+  );
+  const trialEndsAt = new Date(trialStartsAt.getTime() + 30 * DAY);
 
   const subscription = noSubscription
     ? null
@@ -105,8 +119,8 @@ export const createOcrScenario = async (options: OcrScenarioOptions = {}) => {
                 status: SubscriptionStatus.TRIAL,
                 paymentProvider: null,
                 stripeCustomerId: null,
-                trialStartsAt: periodStart,
-                trialEndsAt: periodEnd,
+                trialStartsAt: trialStartsAt,
+                trialEndsAt: trialEndsAt,
               }),
         },
       });
@@ -147,6 +161,8 @@ export const createOcrScenario = async (options: OcrScenarioOptions = {}) => {
     stripeCustomerId,
     periodStart,
     periodEnd,
+    trialStartsAt,
+    trialEndsAt,
     document,
     storageFile,
     version,

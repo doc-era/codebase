@@ -289,6 +289,47 @@ describe('Document intelligence journey', () => {
     expect(stripe.billing.meterEvents.create).toHaveBeenCalledTimes(1);
   });
 
+  it('free trial over (read-only org): the upload is acknowledged, nothing is extracted or billed', async () => {
+    const scenario = await createOcrScenario({
+      stripe: false,
+      trialExpired: true,
+    });
+    s3.put(
+      scenario.storageFile.key,
+      await buildTextPdf([['Vencimento: 10/02/2099 '.repeat(10)]]),
+    );
+
+    expect(await deliverUpload(scenario)).toBeUndefined();
+
+    expect(s3.client.send).not.toHaveBeenCalled();
+    expect(
+      await DocumentContent.findOne({
+        where: { documentVersionId: scenario.version.id },
+      }),
+    ).toBeNull();
+    expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
+    expect(
+      published('document.content.extracted', scenario.version.id),
+    ).toEqual([]);
+  });
+
+  it('free trial still running: extracted (and recorded locally, not billed in Stripe)', async () => {
+    const scenario = await createOcrScenario({ stripe: false });
+    s3.put(
+      scenario.storageFile.key,
+      await buildTextPdf([['Vencimento: 10/02/2099 '.repeat(10)]]),
+    );
+
+    expect(await deliverUpload(scenario)).toBeUndefined();
+
+    expect(
+      await DocumentContent.findOne({
+        where: { documentVersionId: scenario.version.id },
+      }),
+    ).toMatchObject({ ocrStatus: OcrStatus.COMPLETED });
+    expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
+  });
+
   it('does nothing for an organization without document intelligence', async () => {
     const scenario = await createOcrScenario({ intelligence: false });
     s3.put(

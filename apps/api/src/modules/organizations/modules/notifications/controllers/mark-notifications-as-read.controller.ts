@@ -19,6 +19,7 @@ import { MarkAsReadDto } from '../dto/mark-as-read.dto';
 import { MarkNotificationsAsReadUseCase } from '../useCases/mark-notifications-as-read.useCase';
 import { CurrentMember } from '../../../decorators/current-member.decorator';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 @ApiTags('Organizations - Notifications')
 @ApiBearerAuth()
@@ -29,6 +30,7 @@ export class MarkNotificationsAsReadController {
     private readonly markNotificationsAsReadUseCase: MarkNotificationsAsReadUseCase,
   ) {}
 
+  @AllowWhenReadOnly('member: reading own notifications')
   @Patch('mark-read')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

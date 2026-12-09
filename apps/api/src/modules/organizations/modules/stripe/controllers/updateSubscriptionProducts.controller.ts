@@ -18,6 +18,7 @@ import { OrganizationPermissionsGuard } from '../../../guards/organization-permi
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { IsArray, IsOptional, IsString } from 'class-validator';
 import { UpdateStripeSubscriptionUseCase } from '../useCases/updateStripeSubscription.useCase';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 export class UpdateSubscriptionProductsDto {
   @IsArray()
@@ -38,6 +39,7 @@ export class UpdateSubscriptionProductsController {
     private readonly updateStripeSubscriptionUseCase: UpdateStripeSubscriptionUseCase,
   ) {}
 
+  @AllowWhenReadOnly('billing: choosing the products to subscribe to')
   @Patch('products')
   @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)

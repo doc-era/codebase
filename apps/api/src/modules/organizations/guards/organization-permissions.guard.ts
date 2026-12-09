@@ -10,8 +10,16 @@ import { InjectModel } from '@nestjs/sequelize';
 import OrganizationMember from '../../../database/models/organization-member.model';
 import OrganizationPermissionSet from '../../../database/models/organization-permission-set.model';
 import OrganizationPermission from '../../../database/models/organization-permission.model';
+import Subscription from '../../../database/models/subscription.model';
+import { ALLOW_WHEN_READ_ONLY_KEY } from '../decorators/allow-when-read-only.decorator';
+import {
+  evaluateSubscriptionAccess,
+  readOnlyMessage,
+} from '../modules/subscriptions/subscription-access';
 
 export const REQUIRED_ORG_PERMISSIONS_KEY = 'requiredOrgPermissions';
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 @Injectable()
 export class OrganizationPermissionsGuard implements CanActivate {
@@ -73,6 +81,8 @@ export class OrganizationPermissionsGuard implements CanActivate {
     // controllers don't have to query it again.
     request.member = member;
 
+    await this.assertWritable(context, request.method, orgId);
+
     if (!requiredPermissions || requiredPermissions.length === 0) {
       return true;
     }
@@ -99,5 +109,40 @@ export class OrganizationPermissionsGuard implements CanActivate {
     }
 
     return true;
+  }
+
+  /**
+   * Read-only organizations (trial over, subscription canceled, past due or
+   * paused): every org route goes through this guard, so every write is
+   * refused here, before permissions, unless the route is marked
+   * @AllowWhenReadOnly(). Reads (GET) are never blocked.
+   *
+   * Uses the Subscription model directly: this guard is instantiated in
+   * every feature module, which don't all register Subscription.
+   */
+  private async assertWritable(
+    context: ExecutionContext,
+    method: string | undefined,
+    orgId: string,
+  ): Promise<void> {
+    if (SAFE_METHODS.has((method ?? 'GET').toUpperCase())) return;
+
+    const allowed = this.reflector.getAllAndOverride<string | undefined>(
+      ALLOW_WHEN_READ_ONLY_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (allowed) return;
+
+    const subscription = await Subscription.findOne({
+      attributes: ['status', 'trialEndsAt', 'paymentProvider'],
+      where: { organizationId: orgId },
+    });
+    // No subscription row: nothing to enforce (every registration creates one)
+    if (!subscription) return;
+
+    const access = evaluateSubscriptionAccess(subscription);
+    if (!access.hasAccess) {
+      throw new ForbiddenException(readOnlyMessage(access.reason));
+    }
   }
 }

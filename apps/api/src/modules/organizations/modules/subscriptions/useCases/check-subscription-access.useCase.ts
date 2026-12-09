@@ -2,6 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Subscription from '../../../../../database/models/subscription.model';
 import { SubscriptionStatus } from '../../../../../database/enums/SubscriptionStatus';
+import {
+  evaluateSubscriptionAccess,
+  SubscriptionAccessReason,
+} from '../subscription-access';
 
 interface Params {
   organizationId: string;
@@ -13,8 +17,13 @@ export interface CheckSubscriptionAccessResponse {
     status: SubscriptionStatus;
     canceledAt: Date | null;
     currentPeriodEnd: Date | null;
+    trialEndsAt: Date | null;
   };
-  reason: 'trial' | 'active' | 'expired' | 'canceled' | 'past_due' | 'paused';
+  /**
+   * `expired`: the free trial is over (status is still `trial`). Without
+   * access the organization is read-only (see OrganizationPermissionsGuard).
+   */
+  reason: SubscriptionAccessReason;
 }
 
 @Injectable()
@@ -36,32 +45,7 @@ export class CheckSubscriptionAccessUseCase {
       throw new NotFoundException('Assinatura não encontrada');
     }
 
-    // Determine if subscription has access
-    const hasAccess =
-      subscription.status === SubscriptionStatus.TRIAL ||
-      subscription.status === SubscriptionStatus.ACTIVE;
-
-    // Determine reason
-    let reason: CheckSubscriptionAccessResponse['reason'];
-    switch (subscription.status) {
-      case SubscriptionStatus.TRIAL:
-        reason = 'trial';
-        break;
-      case SubscriptionStatus.ACTIVE:
-        reason = 'active';
-        break;
-      case SubscriptionStatus.CANCELED:
-        reason = 'canceled';
-        break;
-      case SubscriptionStatus.PAST_DUE:
-        reason = 'past_due';
-        break;
-      case SubscriptionStatus.PAUSED:
-        reason = 'paused';
-        break;
-      default:
-        reason = 'expired';
-    }
+    const { hasAccess, reason } = evaluateSubscriptionAccess(subscription);
 
     return {
       hasAccess,
@@ -69,6 +53,7 @@ export class CheckSubscriptionAccessUseCase {
         status: subscription.status,
         canceledAt: subscription.canceledAt,
         currentPeriodEnd: subscription.currentPeriodEnd,
+        trialEndsAt: subscription.trialEndsAt,
       },
       reason,
     };

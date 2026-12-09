@@ -19,6 +19,7 @@ import { UpdateMemberBiometricVerificationDto } from '../dto/update-member-biome
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../guards/organization-permissions.guard';
 import { OwnMemberGuard } from '../guards/own-member.guard';
+import { AllowWhenReadOnly } from '../decorators/allow-when-read-only.decorator';
 
 @ApiTags('Organizations')
 @ApiBearerAuth()
@@ -29,6 +30,9 @@ export class UpdateMemberBiometricVerificationController {
     private readonly updateMemberBiometricVerificationUseCase: UpdateMemberBiometricVerificationUseCase,
   ) {}
 
+  @AllowWhenReadOnly(
+    'member: own biometric verification (needed to sign requests already sent)',
+  )
   @Patch()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

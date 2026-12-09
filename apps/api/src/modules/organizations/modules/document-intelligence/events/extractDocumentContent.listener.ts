@@ -13,6 +13,8 @@ import { OcrStatus } from '../../../../../shared/enums/ocr-status.enum';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { ProcessDocumentOcrUseCase } from '../useCases/process-document-ocr.useCase';
+import Subscription from '../../../../../database/models/subscription.model';
+import { evaluateSubscriptionAccess } from '../../subscriptions/subscription-access';
 
 type Response = Nack | undefined | void;
 
@@ -29,6 +31,8 @@ export class ExtractDocumentContentListener
     private readonly checkProductActiveUseCase: CheckProductActiveUseCase,
     private readonly sequelize: Sequelize,
     private readonly processDocumentOcrUseCase: ProcessDocumentOcrUseCase,
+    @InjectModel(Subscription)
+    private readonly subscriptionModel: typeof Subscription,
   ) {}
 
   @DoceraSubscribe({
@@ -114,6 +118,20 @@ export class ExtractDocumentContentListener
         `Organização ${version.document.organizationId} não tem produto de inteligência ativo`,
       );
       return new Nack();
+    }
+
+    // A read-only organization (free trial over) gets no new billable work.
+    // Acknowledged, not retried: the version stays without extracted text.
+    const subscription = await this.subscriptionModel.findOne({
+      attributes: ['status', 'trialEndsAt', 'paymentProvider'],
+      where: { organizationId: version.document.organizationId },
+      transaction,
+    });
+    if (subscription && !evaluateSubscriptionAccess(subscription).hasAccess) {
+      this.logger.debug(
+        `Organização ${version.document.organizationId} somente leitura; extração ignorada`,
+      );
+      return;
     }
 
     // At-least-once delivery: a row committed by a previous delivery means

@@ -17,6 +17,7 @@ import { OrganizationPermissionsGuard } from '../../../guards/organization-permi
 import { MarkAllAsReadUseCase } from '../useCases/mark-all-as-read.useCase';
 import { CurrentMember } from '../../../decorators/current-member.decorator';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 @ApiTags('Organizations - Notifications')
 @ApiBearerAuth()
@@ -25,6 +26,7 @@ import OrganizationMember from '../../../../../database/models/organization-memb
 export class MarkAllAsReadController {
   constructor(private readonly markAllAsReadUseCase: MarkAllAsReadUseCase) {}
 
+  @AllowWhenReadOnly('member: reading own notifications')
   @Patch('mark-all-read')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
