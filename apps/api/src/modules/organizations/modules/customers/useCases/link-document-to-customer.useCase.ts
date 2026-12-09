@@ -9,14 +9,10 @@ import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../database/models/customer.model';
-import Document from '../../../../../database/models/document.model';
 import CustomerDocument from '../../../../../database/models/customer-document.model';
-import { AuditService } from '../../../../audit/audit.service';
-import { AuditAction } from '../../../../../database/enums/audit-action.enum';
-import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { CheckDocumentAccessUseCase } from '../../documents/useCases/check-document-access.useCase';
-import { CustomerDocumentLinkedPublisher } from '../events/customer-document-linked.publisher';
+import { CreateCustomerDocumentLinkUseCase } from './create-customer-document-link.useCase';
 
 type Params = {
   organizationId: string;
@@ -41,15 +37,12 @@ export class LinkDocumentToCustomerUseCase
   constructor(
     @InjectModel(Customer)
     private readonly customerModel: typeof Customer,
-    @InjectModel(Document)
-    private readonly documentModel: typeof Document,
     @InjectModel(CustomerDocument)
     private readonly customerDocumentModel: typeof CustomerDocument,
     private readonly sequelize: Sequelize,
-    private readonly auditService: AuditService,
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
     private readonly checkDocumentAccessUseCase: CheckDocumentAccessUseCase,
-    private readonly customerDocumentLinkedPublisher: CustomerDocumentLinkedPublisher,
+    private readonly createCustomerDocumentLinkUseCase: CreateCustomerDocumentLinkUseCase,
   ) {}
 
   public async execute(
@@ -110,45 +103,13 @@ export class LinkDocumentToCustomerUseCase
       throw new ConflictException('Documento já está vinculado a este cliente');
     }
 
-    // Create link
-    const link = await this.customerDocumentModel.create(
-      {
-        customerId,
-        documentId,
-        linkedByMemberId,
-      },
-      { transaction },
-    );
-
-    // Audit log
-    await this.auditService.log(
+    const link = await this.createCustomerDocumentLinkUseCase.execute(
       {
         organizationId,
+        customerId,
+        documentId,
         userId: linkedByUserId,
         memberId: linkedByMemberId,
-        action: AuditAction.LINK,
-        resourceType: AuditResourceType.CUSTOMER,
-        resourceId: customerId,
-        metadata: {
-          details: {
-            documentId,
-            documentName: (
-              await this.documentModel.findByPk(documentId, { transaction })
-            )?.name,
-          },
-        },
-      },
-      transaction,
-    );
-
-    // Publish event
-    await this.customerDocumentLinkedPublisher.execute(
-      {
-        customerId,
-        documentId,
-        organizationId,
-        linkedByUserId,
-        linkedByMemberId,
       },
       transaction,
     );

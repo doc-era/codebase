@@ -8,6 +8,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
+import Customer from '../../../../../../database/models/customer.model';
 import CustomerServiceFlow from '../../../../../../database/models/customer-service-flow.model';
 import CustomerServiceFlowStep from '../../../../../../database/models/customer-service-flow-step.model';
 import CustomerServiceFlowStepDocument from '../../../../../../database/models/customer-service-flow-step-document.model';
@@ -17,6 +18,7 @@ import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { CheckDocumentAccessUseCase } from '../../../documents/useCases/check-document-access.useCase';
+import { CreateCustomerDocumentLinkUseCase } from '../create-customer-document-link.useCase';
 
 type Params = {
   organizationId: string;
@@ -65,6 +67,7 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
     private readonly sequelize: Sequelize,
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
     private readonly checkDocumentAccessUseCase: CheckDocumentAccessUseCase,
+    private readonly createCustomerDocumentLinkUseCase: CreateCustomerDocumentLinkUseCase,
   ) {}
 
   public async execute(
@@ -89,18 +92,29 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
     } = params;
 
     // Verify member exists
-    await this.getCurrentMemberUseCase.execute({
-      userId,
-      organizationId,
-    });
+    const memberId = await this.getCurrentMemberUseCase.execute(
+      {
+        userId,
+        organizationId,
+      },
+      transaction,
+    );
 
-    // Verify customer service flow exists and belongs to customer
+    // Verify customer service flow exists and belongs to a customer of this org
     const customerServiceFlow = await this.customerServiceFlowModel.findOne({
       where: {
         id: customerServiceFlowId,
         customerId,
         deletedAt: null,
       },
+      include: [
+        {
+          model: Customer,
+          where: { organizationId },
+          attributes: [],
+          required: true,
+        },
+      ],
       transaction,
     });
 
@@ -220,6 +234,18 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
         versionId,
       },
       { transaction },
+    );
+
+    // Step documents also show up in the client's document list
+    await this.createCustomerDocumentLinkUseCase.execute(
+      {
+        organizationId,
+        customerId,
+        documentId,
+        userId,
+        memberId,
+      },
+      transaction,
     );
 
     return {

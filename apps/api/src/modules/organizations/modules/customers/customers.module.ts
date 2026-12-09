@@ -37,6 +37,8 @@ import { UpdateCustomerFieldUseCase } from './useCases/update-customer-field.use
 import { DeleteCustomerFieldUseCase } from './useCases/delete-customer-field.useCase';
 import { ReorderCustomerFieldsUseCase } from './useCases/reorder-customer-fields.useCase';
 import { LinkDocumentToCustomerUseCase } from './useCases/link-document-to-customer.useCase';
+import { CreateCustomerDocumentLinkUseCase } from './useCases/create-customer-document-link.useCase';
+import { UploadCustomerDocumentUseCase } from './useCases/upload-customer-document.useCase';
 import { UnlinkDocumentFromCustomerUseCase } from './useCases/unlink-document-from-customer.useCase';
 import { ListCustomerDocumentsUseCase } from './useCases/list-customer-documents.useCase';
 import { ListDocumentCustomersUseCase } from './useCases/list-document-customers.useCase';
@@ -92,6 +94,7 @@ import { UpdateCustomerFieldController } from './controllers/update-customer-fie
 import { DeleteCustomerFieldController } from './controllers/delete-customer-field.controller';
 import { ReorderCustomerFieldsController } from './controllers/reorder-customer-fields.controller';
 import { LinkDocumentToCustomerController } from './controllers/link-document-to-customer.controller';
+import { UploadCustomerDocumentController } from './controllers/upload-customer-document.controller';
 import { UnlinkDocumentFromCustomerController } from './controllers/unlink-document-from-customer.controller';
 import { ListCustomerDocumentsController } from './controllers/list-customer-documents.controller';
 import { ListDocumentCustomersController } from './controllers/list-document-customers.controller';
@@ -223,6 +226,7 @@ import Subscription from '../../../../database/models/subscription.model';
     DeleteCustomerController,
     // Customer document controllers
     LinkDocumentToCustomerController,
+    UploadCustomerDocumentController,
     UnlinkDocumentFromCustomerController,
     ListCustomerDocumentsController,
     ListDocumentCustomersController,
@@ -246,6 +250,8 @@ import Subscription from '../../../../database/models/subscription.model';
     DeleteCustomerFieldUseCase,
     ReorderCustomerFieldsUseCase,
     LinkDocumentToCustomerUseCase,
+    CreateCustomerDocumentLinkUseCase,
+    UploadCustomerDocumentUseCase,
     UnlinkDocumentFromCustomerUseCase,
     ListCustomerDocumentsUseCase,
     ListDocumentCustomersUseCase,
