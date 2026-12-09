@@ -9,6 +9,7 @@ import {
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { RecalculateFolderDepartmentsPublisher } from '../../events/recalculate-folder-departments.publisher';
+import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
 import { RestoreItemUseCase } from '../trash/restore-item.useCase';
 import { CheckFolderAccessUseCase } from './check-folder-access.useCase';
 import { CreateFolderUseCase } from './create-folder.useCase';
@@ -31,6 +32,7 @@ describe('Folder names in a parent folder', () => {
         UpdateFolderUseCase,
         MoveFolderUseCase,
         DeleteFolderUseCase,
+        CheckProductActiveUseCase,
         RestoreItemUseCase,
         CheckFolderAccessUseCase,
         DeleteFileUseCase,
