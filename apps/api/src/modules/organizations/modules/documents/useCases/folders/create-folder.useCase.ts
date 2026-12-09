@@ -1,3 +1,4 @@
+import { withFolderNameConflict } from './folder-name-conflict';
 import {
   Injectable,
   BadRequestException,
@@ -91,15 +92,17 @@ export class CreateFolderUseCase implements IUseCase<Params, Response> {
     }
 
     // Create folder
-    const folder = await this.folderModel.create(
-      {
-        organizationId,
-        parentFolderId: parentFolderId || null,
-        name,
-        description: description || null,
-        createdByUserId,
-      },
-      { transaction },
+    const folder = await withFolderNameConflict(() =>
+      this.folderModel.create(
+        {
+          organizationId,
+          parentFolderId: parentFolderId || null,
+          name,
+          description: description || null,
+          createdByUserId,
+        },
+        { transaction },
+      ),
     );
 
     // Associate departments if provided

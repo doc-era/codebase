@@ -366,7 +366,9 @@ describe('RequestSigningCodeUseCase', () => {
           accessCode: Math.random().toString().slice(2, 8),
           codeType: AccessCodeType.SIGNING,
           expiresAt: new Date(Date.now() + 3600000),
-          usedAt: null,
+          // Only one unused code per signer/type (unique partial index):
+          // each request invalidates the previous one.
+          usedAt: i < 2 ? now : null,
           createdAt: now,
         });
       }

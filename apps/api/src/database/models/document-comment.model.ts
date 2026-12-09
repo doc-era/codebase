@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import {
   Table,
   Column,
@@ -61,6 +62,12 @@ export interface DocumentCommentAttributes {
     {
       fields: ['document_id', 'is_resolved'],
       name: 'document_comments_document_id_is_resolved_idx',
+    },
+    {
+      unique: true,
+      fields: ['document_id', 'comment_number'],
+      name: 'document_comments_document_id_comment_number_unique',
+      where: { comment_number: { [Op.ne]: null } },
     },
   ],
 })
@@ -170,10 +177,17 @@ export class DocumentComment extends Model<DocumentCommentAttributes> {
   @BelongsTo(() => OrganizationMember, 'resolvedByMemberId')
   resolvedBy!: OrganizationMember;
 
-  @HasMany(() => DocumentComment, 'parentCommentId')
+  // Deleting a comment deletes its replies (migration: ON DELETE CASCADE).
+  @HasMany(() => DocumentComment, {
+    foreignKey: 'parentCommentId',
+    onDelete: 'CASCADE',
+  })
   replies!: DocumentComment[];
 
-  @BelongsTo(() => DocumentComment, 'parentCommentId')
+  @BelongsTo(() => DocumentComment, {
+    foreignKey: 'parentCommentId',
+    onDelete: 'CASCADE',
+  })
   parentComment!: DocumentComment;
 }
 

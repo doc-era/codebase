@@ -327,6 +327,9 @@ describe('RequestDownloadCodeUseCase', () => {
             accessCode: `12345${i}`,
             expiresAt: new Date(Date.now() + 1000 * 60 * 10),
             createdAt: now,
+            // Only one unused code per signer/type (unique partial index):
+            // each request invalidates the previous one.
+            usedAt: i < 2 ? now : null,
           },
         });
       }
@@ -410,6 +413,9 @@ describe('RequestDownloadCodeUseCase', () => {
             accessCode: `12345${i}`,
             expiresAt: new Date(Date.now() + 1000 * 60 * 10),
             createdAt: now,
+            // Only one unused code per signer/type (unique partial index):
+            // each request invalidates the previous one.
+            usedAt: i < 2 ? now : null,
           },
         });
       }

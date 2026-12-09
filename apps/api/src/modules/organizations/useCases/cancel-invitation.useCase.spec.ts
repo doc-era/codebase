@@ -125,8 +125,8 @@ describe('CancelInvitationUseCase', () => {
       const result = await cancelInvitationUseCase.execute(params);
       const afterCancel = new Date();
 
-      expect(result.cancelledAt).toBeAfter(beforeCancel);
-      expect(result.cancelledAt).toBeBefore(afterCancel);
+      expect(result.cancelledAt).toBeAfterOrEqualTo(beforeCancel);
+      expect(result.cancelledAt).toBeBeforeOrEqualTo(afterCancel);
     });
 
     it('should handle cancellation by different user', async () => {

@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import { Sequelize } from 'sequelize-typescript';
 import { seedDefaultProducts } from '../factories/product.factory';
+import { migrateTestDatabase } from '../utils/migrateTestDatabase';
 import { loadAllModels } from '../utils/models';
 import { testDatabaseOptions } from '../utils/testDatabase';
 
@@ -21,16 +22,24 @@ export default async () => {
 
   if (process.env.SKIP_DB_SEED === 'true') return;
 
-  // A plain Sequelize connection is enough to (re)create the schema; booting
-  // the whole AppModule here loaded every native/PDF/AWS dependency and left
-  // its connection pool open for the lifetime of the jest parent process.
+  // The schema comes from db/migrations (what production runs), never from
+  // model sync, so FKs, ON DELETE rules, indexes and defaults match prod.
+  // Models are registered only so the seed below can use them. A plain
+  // Sequelize connection is enough: booting the AppModule here loaded every
+  // native/PDF/AWS dependency and kept its pool open in the jest parent.
   const sequelize = new Sequelize({
     ...testDatabaseOptions(),
     models: loadAllModels(),
   });
 
   try {
-    await sequelize.sync({ force: true });
+    const started = Date.now();
+    const migrations = await migrateTestDatabase(sequelize);
+    if (process.env.DATABASE_LOGGING === 'true') {
+      console.log(
+        `\nTest DB: ${migrations.length} migrations in ${Date.now() - started} ms`,
+      );
+    }
     await seedDefaultProducts();
   } finally {
     await sequelize.close();

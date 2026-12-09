@@ -55,9 +55,11 @@ export interface DocumentFolderAttributes {
       name: 'document_folders_name_idx',
     },
     {
+      // Only live folders hold a name (see folder-name-conflict.ts).
       unique: true,
       fields: ['organization_id', 'parent_folder_id', 'name'],
-      name: 'document_folders_org_parent_name_unique',
+      name: 'document_folders_org_parent_name_live_unique',
+      where: { deleted_at: null },
     },
     {
       fields: ['deleted_at'],
@@ -151,10 +153,17 @@ export class DocumentFolder extends Model<DocumentFolderAttributes> {
   @BelongsTo(() => OrganizationMember, 'deletedByMemberId')
   deletedBy!: OrganizationMember;
 
-  @BelongsTo(() => DocumentFolder, 'parentFolderId')
+  // Purging a folder removes its whole subtree (migration: ON DELETE CASCADE).
+  @BelongsTo(() => DocumentFolder, {
+    foreignKey: 'parentFolderId',
+    onDelete: 'CASCADE',
+  })
   parentFolder!: DocumentFolder;
 
-  @HasMany(() => DocumentFolder, 'parentFolderId')
+  @HasMany(() => DocumentFolder, {
+    foreignKey: 'parentFolderId',
+    onDelete: 'CASCADE',
+  })
   subFolders!: DocumentFolder[];
 
   @HasMany(() => Document, 'folderId')

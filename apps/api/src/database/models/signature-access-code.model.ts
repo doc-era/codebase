@@ -54,6 +54,14 @@ export interface SignatureAccessCodeAttributes {
       fields: ['session_token'],
       name: 'signature_access_codes_session_token_idx',
     },
+    {
+      // One unused code per signer and type: requesting a new code marks
+      // the previous one used first.
+      unique: true,
+      fields: ['signer_id', 'code_type'],
+      name: 'signature_access_codes_active_unique_idx',
+      where: { used_at: null },
+    },
   ],
 })
 export class SignatureAccessCode extends Model<SignatureAccessCodeAttributes> {

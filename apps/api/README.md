@@ -57,6 +57,10 @@ $ pnpm run test:e2e
 $ pnpm run test:cov
 ```
 
+Specs run against a real Postgres test database (`.env.test`). Jest's globalSetup drops it
+and runs every migration in `db/migrations` once per run, so the schema matches production;
+`src/database/schema-drift.spec.ts` checks that the models agree with the migrations.
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

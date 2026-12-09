@@ -73,7 +73,7 @@ export class OrganizationPermissionSet extends Model<OrganizationPermissionSetAt
   })
   name!: string;
 
-  @AllowNull(true)
+  @AllowNull(false)
   @Column({
     type: DataType.STRING(255),
     validate: {

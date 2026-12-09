@@ -29,6 +29,13 @@ export interface DocumentTypeAttributes {
   tableName: 'document_types',
   timestamps: true,
   underscored: true,
+  indexes: [
+    {
+      unique: true,
+      fields: ['organization_id', 'name'],
+      name: 'document_types_organization_name_unique',
+    },
+  ],
 })
 export class DocumentType extends Model<DocumentTypeAttributes> {
   @PrimaryKey

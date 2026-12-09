@@ -34,7 +34,10 @@ organizations. The product UI and most docs are in Portuguese.
 ## Tests
 
 - API tests are Jest specs next to the code (`*.spec.ts`) and hit a real Postgres
-  test database (env from `apps/api/.env.test`, `.env.ci` in CI).
+  test database (env from `apps/api/.env.test`, `.env.ci` in CI). Jest's globalSetup rebuilds
+  it from `db/migrations` once per run (never `sequelize.sync()`), so the test schema is
+  production's. `src/database/schema-drift.spec.ts` fails when a model and the migrations
+  disagree: fix the model, add a new migration, or allow-list it there with a reason.
 - Prefer running only the specs you touched, e.g.
   `cd apps/api && pnpm test src/modules/.../my.useCase.spec.ts`. CI runs the full suite
   in 4 shards. A full local run is fine when useful: `pnpm test -- --max-workers=2`
