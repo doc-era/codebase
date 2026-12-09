@@ -42,6 +42,10 @@ import { ListCustomerDocumentsUseCase } from './useCases/list-customer-documents
 import { ListDocumentCustomersUseCase } from './useCases/list-document-customers.useCase';
 import { GetCustomerStatsUseCase } from './useCases/get-customer-stats.useCase';
 import { GetCustomerDocumentStatsUseCase } from './useCases/get-customer-document-stats.useCase';
+// Settings Use Cases
+import { GetCustomerSettingsUseCase } from './useCases/settings/get-customer-settings.useCase';
+import { UpdateCustomerSettingsUseCase } from './useCases/settings/update-customer-settings.useCase';
+import { RequestCustomerFoldersBackfillUseCase } from './useCases/settings/request-customer-folders-backfill.useCase';
 // Service Flows Use Cases
 import { CreateServiceFlowUseCase } from './useCases/service-flows/create-service-flow.useCase';
 import { ListServiceFlowsUseCase } from './useCases/service-flows/list-service-flows.useCase';
@@ -90,6 +94,8 @@ import { ListCustomerDocumentsController } from './controllers/list-customer-doc
 import { ListDocumentCustomersController } from './controllers/list-document-customers.controller';
 import { GetCustomerStatsController } from './controllers/get-customer-stats.controller';
 import { GetCustomerDocumentStatsController } from './controllers/get-customer-document-stats.controller';
+// Settings Controllers
+import { CustomerSettingsController } from './controllers/customer-settings.controller';
 // Service Flows Controllers
 import { CreateServiceFlowController } from './controllers/service-flows/create-service-flow.controller';
 import { ListServiceFlowsController } from './controllers/service-flows/list-service-flows.controller';
@@ -125,12 +131,15 @@ import { LexorankService } from './services/lexorank.service';
 import { CustomerCreatedPublisher } from './events/customer-created.publisher';
 import { CustomerUpdatedPublisher } from './events/customer-updated.publisher';
 import { CustomerDeletedPublisher } from './events/customer-deleted.publisher';
+import { CustomerFoldersBackfillRequestedPublisher } from './events/customer-folders-backfill-requested.publisher';
 import { CustomerFieldCreatedPublisher } from './events/customer-field-created.publisher';
 import { CustomerDocumentLinkedPublisher } from './events/customer-document-linked.publisher';
 import { CustomerDocumentUnlinkedPublisher } from './events/customer-document-unlinked.publisher';
 
 // Guards
 import { CustomerProductGuard } from './guards/customer-product.guard';
+import CustomerSettings from '../../../../database/models/customer-settings.model';
+import DocumentFolder from '../../../../database/models/document-folder.model';
 import Subscription from '../../../../database/models/subscription.model';
 
 @Module({
@@ -153,6 +162,8 @@ import Subscription from '../../../../database/models/subscription.model';
       OrganizationMember,
       Document,
       Subscription,
+      CustomerSettings,
+      DocumentFolder,
     ]),
     SharedModule,
     AuditModule,
@@ -160,6 +171,8 @@ import Subscription from '../../../../database/models/subscription.model';
     DocumentsModule,
   ],
   controllers: [
+    // Settings controller lives on its own path (customer-settings)
+    CustomerSettingsController,
     // Customer Fields controllers must be registered BEFORE customer controllers
     // to avoid route conflicts (e.g., /fields vs /:customerId)
     CreateCustomerFieldController,
@@ -264,6 +277,10 @@ import Subscription from '../../../../database/models/subscription.model';
     // Services
     CustomerFieldValidationService,
     LexorankService,
+    GetCustomerSettingsUseCase,
+    UpdateCustomerSettingsUseCase,
+    RequestCustomerFoldersBackfillUseCase,
+    CustomerFoldersBackfillRequestedPublisher,
     CustomerCreatedPublisher,
     CustomerUpdatedPublisher,
     CustomerDeletedPublisher,

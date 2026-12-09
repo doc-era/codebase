@@ -1,0 +1,123 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
+import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
+import CustomerSettings from '../../../../../../database/models/customer-settings.model';
+import DocumentFolder from '../../../../../../database/models/document-folder.model';
+import { AuditService } from '../../../../../audit/audit.service';
+import { AuditAction } from '../../../../../../database/enums/audit-action.enum';
+import { AuditResourceType } from '../../../../../../database/enums/audit-resource-type.enum';
+import { CustomerFoldersBackfillRequestedPublisher } from '../../events/customer-folders-backfill-requested.publisher';
+import {
+  CustomerSettingsResponse,
+  GetCustomerSettingsUseCase,
+} from './get-customer-settings.useCase';
+
+type Params = {
+  organizationId: string;
+  userId: string;
+  clientFoldersEnabled: boolean;
+  clientFoldersParentFolderId: string | null;
+};
+
+@Injectable()
+export class UpdateCustomerSettingsUseCase
+  implements IUseCase<Params, CustomerSettingsResponse>
+{
+  constructor(
+    @InjectModel(CustomerSettings)
+    private readonly settingsModel: typeof CustomerSettings,
+    @InjectModel(DocumentFolder)
+    private readonly folderModel: typeof DocumentFolder,
+    private readonly sequelize: Sequelize,
+    private readonly auditService: AuditService,
+    private readonly getCustomerSettingsUseCase: GetCustomerSettingsUseCase,
+    private readonly backfillRequestedPublisher: CustomerFoldersBackfillRequestedPublisher,
+  ) {}
+
+  public async execute(
+    params: Params,
+    transaction?: Transaction,
+  ): Promise<CustomerSettingsResponse> {
+    if (!transaction) {
+      return this.sequelize.transaction(async (transaction) => {
+        return this.execute(params, transaction);
+      });
+    }
+
+    const {
+      organizationId,
+      userId,
+      clientFoldersEnabled,
+      clientFoldersParentFolderId,
+    } = params;
+
+    if (clientFoldersEnabled && !clientFoldersParentFolderId) {
+      throw new BadRequestException(
+        'Selecione a pasta onde as pastas de clientes serão criadas',
+      );
+    }
+
+    if (clientFoldersParentFolderId) {
+      // Default scope excludes trashed folders; always scoped to the org.
+      const parent = await this.folderModel.findOne({
+        where: { id: clientFoldersParentFolderId, organizationId },
+        attributes: ['id'],
+        transaction,
+      });
+      if (!parent) {
+        throw new NotFoundException('Pasta não encontrada');
+      }
+    }
+
+    // Lock the row so two concurrent enables publish only one backfill.
+    const existing = await this.settingsModel.findByPk(organizationId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    const wasEnabled = existing?.clientFoldersEnabled ?? false;
+
+    if (existing) {
+      await existing.update(
+        { clientFoldersEnabled, clientFoldersParentFolderId },
+        { transaction },
+      );
+    } else {
+      await this.settingsModel.create(
+        { organizationId, clientFoldersEnabled, clientFoldersParentFolderId },
+        { transaction },
+      );
+    }
+
+    await this.auditService.log(
+      {
+        organizationId,
+        userId,
+        action: AuditAction.EDIT,
+        resourceType: AuditResourceType.CUSTOMER,
+        resourceId: organizationId,
+        metadata: {
+          details: { clientFoldersEnabled, clientFoldersParentFolderId },
+        },
+      },
+      transaction,
+    );
+
+    if (clientFoldersEnabled && !wasEnabled) {
+      await this.backfillRequestedPublisher.execute(
+        { organizationId, requestedByUserId: userId },
+        transaction,
+      );
+    }
+
+    return this.getCustomerSettingsUseCase.execute(
+      { organizationId },
+      transaction,
+    );
+  }
+}
