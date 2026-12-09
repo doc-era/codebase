@@ -1,4 +1,5 @@
 import { TestingModule } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../tests/factories/user.factory';
@@ -122,6 +123,39 @@ describe('Notification listeners', () => {
       expect(notifications.map((n) => n.targetMemberId)).toEqual([
         colleague.member.id,
       ]);
+    });
+  });
+
+  describe('document.created for a document that is gone', () => {
+    it('acks without notifying when the document was trashed or deleted before consumption', async () => {
+      const { organization, members } = await createOrgWithMembers(2);
+      const [uploader] = members;
+      const trashed = await createDocument({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: uploader.userId,
+          deletedAt: new Date(),
+        },
+      });
+      const listener = module.get(DocumentCreatedListener);
+
+      // Before: NotFoundException → retried, then dead-lettered
+      for (const documentId of [trashed.id, randomUUID()]) {
+        await expect(
+          listener.execute({
+            documentId,
+            organizationId: organization.id,
+            createdByUserId: uploader.userId,
+          }),
+        ).resolves.toBeUndefined();
+      }
+
+      expect(
+        await notificationsFor(
+          organization.id,
+          NotificationType.DOCUMENT_UPLOADED,
+        ),
+      ).toEqual([]);
     });
   });
 

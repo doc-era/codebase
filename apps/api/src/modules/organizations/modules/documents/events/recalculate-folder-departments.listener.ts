@@ -60,6 +60,18 @@ export class RecalculateFolderDepartmentsListener
       `Recalculating resolved department IDs for folder ${folderId} in organization ${organizationId}. Propagate: ${propagateToChildren}`,
     );
 
+    // Permanently deleted before the message was consumed: nothing to
+    // recalculate. Ack instead of retrying into the DLQ.
+    const exists = await this.folderModel.count({
+      where: { id: folderId, organizationId },
+    });
+    if (!exists) {
+      this.logger.warn(
+        `Folder ${folderId} no longer exists; skipping department recalculation`,
+      );
+      return;
+    }
+
     try {
       // Step 1: Recalculate the folder itself within transaction
       await this.sequelize.transaction(async (transaction) => {

@@ -5,6 +5,8 @@ import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
 import { RecalculateDocumentDepartmentsParams } from './recalculate-document-departments.publisher';
 import { ResolveDepartmentIdsUseCase } from '../useCases/resolve-department-ids.useCase';
+import { InjectModel } from '@nestjs/sequelize';
+import { Document } from '../../../../../database/models/document.model';
 
 type Response = void;
 
@@ -25,6 +27,8 @@ export class RecalculateDocumentDepartmentsListener
   constructor(
     private readonly sequelize: Sequelize,
     private readonly resolveDepartmentIdsUseCase: ResolveDepartmentIdsUseCase,
+    @InjectModel(Document)
+    private readonly documentModel: typeof Document,
   ) {}
 
   @DoceraSubscribe({
@@ -40,6 +44,18 @@ export class RecalculateDocumentDepartmentsListener
     this.logger.debug(
       `Recalculating resolved department IDs for document ${documentId} in organization ${organizationId}`,
     );
+
+    // Permanently deleted before the message was consumed: nothing to
+    // recalculate. Ack instead of retrying into the DLQ.
+    const exists = await this.documentModel.count({
+      where: { id: documentId, organizationId },
+    });
+    if (!exists) {
+      this.logger.warn(
+        `Document ${documentId} no longer exists; skipping department recalculation`,
+      );
+      return;
+    }
 
     try {
       await this.sequelize.transaction(async (transaction) => {

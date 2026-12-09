@@ -1,4 +1,5 @@
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { randomUUID } from 'node:crypto';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { InMemoryBus } from '../../../../../../tests/helpers/in-memory-bus';
@@ -222,5 +223,25 @@ describe('Department recalculation listeners', () => {
 
     expect(await resolvedOf('folder', folder.id)).toEqual([finance.id]);
     expect(await resolvedOf('document', document.id)).toEqual([finance.id]);
+  });
+
+  it('acks (does not throw into the DLQ) a recalculation for a document or folder deleted before consumption', async () => {
+    const organization = await createOrganization({
+      data: { name: generateUniqueOrgName() },
+    });
+
+    await expect(
+      module.get(RecalculateDocumentDepartmentsListener).execute({
+        documentId: randomUUID(),
+        organizationId: organization.id,
+      }),
+    ).resolves.toBeUndefined();
+    await expect(
+      module.get(RecalculateFolderDepartmentsListener).execute({
+        folderId: randomUUID(),
+        organizationId: organization.id,
+        propagateToChildren: true,
+      }),
+    ).resolves.toBeUndefined();
   });
 });
