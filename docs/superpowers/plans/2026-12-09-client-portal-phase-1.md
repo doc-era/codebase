@@ -10,6 +10,16 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-09-client-portal-design.md` (Phase 1 + "Tenant resolution", "Enabling the portal", "Client accounts and auth", "API layout", "Infra", "Testing").
 
+## Status (keep current — next session starts here)
+
+Branch: `feat/client-portal` (from `dev`). Execution: subagent-driven, one task at a time.
+Update this block and the task checkboxes in the same commit as each task's work.
+
+- Done: design (spec), this plan.
+- Next: Task 1 (Organization slug).
+- Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
+- Notes for next session: —
+
 ## Global Constraints
 
 - All user-facing text pt-BR.
