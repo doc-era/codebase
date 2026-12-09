@@ -1,0 +1,36 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAxios } from "../useAxios";
+import { toast } from "sonner";
+import { AxiosError } from "axios";
+import {
+  buildCustomerSettingsQueryKey,
+  CustomerSettings,
+} from "./use-customer-settings.query";
+
+export type UpdateCustomerSettingsData = {
+  clientFoldersEnabled: boolean;
+  clientFoldersParentFolderId?: string | null;
+};
+
+export const useUpdateCustomerSettingsMutation = (organizationId: string) => {
+  const queryClient = useQueryClient();
+  const axios = useAxios();
+
+  return useMutation<CustomerSettings, Error, UpdateCustomerSettingsData>({
+    mutationFn: async (data) => {
+      const response = await axios.put<CustomerSettings>(
+        `/organizations/${organizationId}/customer-settings`,
+        data
+      );
+      return response.data;
+    },
+    onSuccess: (settings) => {
+      queryClient.setQueryData(buildCustomerSettingsQueryKey(organizationId), settings);
+      toast.success("Configuração salva");
+    },
+    onError: (error: unknown) => {
+      const axiosError = error as AxiosError<{ message?: string }>;
+      toast.error(axiosError.response?.data?.message || "Erro ao salvar a configuração");
+    },
+  });
+};

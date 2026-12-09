@@ -4,6 +4,7 @@ import { use } from "react";
 import { SettingsHeader } from "@/components/settings/SettingsSection";
 import { DocumentTypesCard } from "@/components/settings/catalogs/DocumentTypesCard";
 import { CustomerFieldsCard } from "@/components/settings/catalogs/CustomerFieldsCard";
+import { CustomerFoldersCard } from "@/components/settings/catalogs/CustomerFoldersCard";
 import { PoliciesManagement } from "@/components/workflows/policies/PoliciesManagement";
 import { RolesManagement } from "@/components/workflows/roles/RolesManagement";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
@@ -48,6 +49,11 @@ export default function CatalogsPage({ params }: Props) {
       {hasProduct("customer-management") && (
         <OrganizationPermissionGuard permission="customers.manage_fields">
           <CustomerFieldsCard orgId={orgId} />
+        </OrganizationPermissionGuard>
+      )}
+      {hasProduct("customer-management") && (
+        <OrganizationPermissionGuard permission="customers.read">
+          <CustomerFoldersCard orgId={orgId} />
         </OrganizationPermissionGuard>
       )}
     </div>
