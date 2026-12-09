@@ -136,6 +136,7 @@ import { CustomerCreatedPublisher } from './events/customer-created.publisher';
 import { CustomerUpdatedPublisher } from './events/customer-updated.publisher';
 import { CustomerDeletedPublisher } from './events/customer-deleted.publisher';
 import { CustomerFoldersBackfillRequestedPublisher } from './events/customer-folders-backfill-requested.publisher';
+import { CustomerFoldersBackfillListener } from './events/customer-folders-backfill.listener';
 import { CustomerFieldCreatedPublisher } from './events/customer-field-created.publisher';
 import { CustomerDocumentLinkedPublisher } from './events/customer-document-linked.publisher';
 import { CustomerDocumentUnlinkedPublisher } from './events/customer-document-unlinked.publisher';
@@ -288,6 +289,7 @@ import Subscription from '../../../../database/models/subscription.model';
     EnsureServiceFlowFolderUseCase,
     UniqueFolderCreatorService,
     CustomerFoldersBackfillRequestedPublisher,
+    CustomerFoldersBackfillListener,
     CustomerCreatedPublisher,
     CustomerUpdatedPublisher,
     CustomerDeletedPublisher,
