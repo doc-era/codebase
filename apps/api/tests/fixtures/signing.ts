@@ -248,13 +248,43 @@ const sha256WithRsa = () =>
     asn1.create(asn1.Class.UNIVERSAL, asn1.Type.NULL, false, ''),
   ]);
 
-/** X.509 v2 CRL (DER) signed by `ca`. */
+/** Extension (OID, critical flag, DER value) for CRLs and entries. */
+const extension = (oid: string, value: forge.asn1.Asn1, critical = false) =>
+  asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
+    asn1.create(
+      asn1.Class.UNIVERSAL,
+      asn1.Type.OID,
+      false,
+      asn1.oidToDer(oid).getBytes(),
+    ),
+    ...(critical
+      ? [asn1.create(asn1.Class.UNIVERSAL, asn1.Type.BOOLEAN, false, '\xff')]
+      : []),
+    asn1.create(
+      asn1.Class.UNIVERSAL,
+      asn1.Type.OCTETSTRING,
+      false,
+      asn1.toDer(value).getBytes(),
+    ),
+  ]);
+
+/** X.509 v2 CRL (DER) for the CA `ca`, signed by `ca` unless `signer` is set. */
 export const buildCrl = (
   ca: IssuedCert,
   options: {
-    revoked?: Array<{ serial: string; date?: Date }>;
+    revoked?: Array<{ serial: string; date?: Date; reason?: number }>;
     thisUpdate?: Date;
     nextUpdate?: Date | null;
+    /** Signs with this key instead of the CA's (keeps the CA's name). */
+    signer?: IssuedCert;
+    /** Uses this certificate's subject as the CRL issuer name. */
+    issuerName?: IssuedCert;
+    /** IssuingDistributionPoint fullName URIs. */
+    distributionPointUrls?: string[];
+    /** IssuingDistributionPoint onlyContainsCACerts. */
+    onlyContainsCaCerts?: boolean;
+    /** Adds a deltaCRLIndicator (critical). */
+    delta?: boolean;
   } = {},
 ): Buffer => {
   const thisUpdate = options.thisUpdate ?? new Date(Date.now() - 60 * 1000);
@@ -263,21 +293,59 @@ export const buildCrl = (
       ? null
       : (options.nextUpdate ?? new Date(Date.now() + DAY));
   const revoked = options.revoked ?? [];
+  const seq = (value: forge.asn1.Asn1[]) =>
+    asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, value);
 
-  const tbs = asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
+  const crlExtensions: forge.asn1.Asn1[] = [];
+  if (options.distributionPointUrls || options.onlyContainsCaCerts) {
+    crlExtensions.push(
+      extension(
+        '2.5.29.28',
+        seq([
+          ...(options.distributionPointUrls
+            ? [
+                // distributionPoint [0] { fullName [0] GeneralNames }
+                asn1.create(asn1.Class.CONTEXT_SPECIFIC, 0, true, [
+                  asn1.create(
+                    asn1.Class.CONTEXT_SPECIFIC,
+                    0,
+                    true,
+                    options.distributionPointUrls.map((url) =>
+                      asn1.create(asn1.Class.CONTEXT_SPECIFIC, 6, false, url),
+                    ),
+                  ),
+                ]),
+              ]
+            : []),
+          ...(options.onlyContainsCaCerts
+            ? [asn1.create(asn1.Class.CONTEXT_SPECIFIC, 2, false, '\xff')]
+            : []),
+        ]),
+        true,
+      ),
+    );
+  }
+  if (options.delta) {
+    crlExtensions.push(
+      extension(
+        '2.5.29.27',
+        asn1.create(asn1.Class.UNIVERSAL, asn1.Type.INTEGER, false, '\x01'),
+        true,
+      ),
+    );
+  }
+
+  const tbs = seq([
     asn1.create(asn1.Class.UNIVERSAL, asn1.Type.INTEGER, false, '\x01'), // v2
     sha256WithRsa(),
-    forge.pki.distinguishedNameToAsn1(ca.cert.subject),
+    forge.pki.distinguishedNameToAsn1((options.issuerName ?? ca).cert.subject),
     utcTime(thisUpdate),
     ...(nextUpdate ? [utcTime(nextUpdate)] : []),
     ...(revoked.length > 0
       ? [
-          asn1.create(
-            asn1.Class.UNIVERSAL,
-            asn1.Type.SEQUENCE,
-            true,
+          seq(
             revoked.map((r) =>
-              asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
+              seq([
                 asn1.create(
                   asn1.Class.UNIVERSAL,
                   asn1.Type.INTEGER,
@@ -285,18 +353,40 @@ export const buildCrl = (
                   forge.util.hexToBytes(r.serial),
                 ),
                 utcTime(r.date ?? new Date(Date.now() - DAY)),
+                ...(r.reason !== undefined
+                  ? [
+                      seq([
+                        extension(
+                          '2.5.29.21',
+                          asn1.create(
+                            asn1.Class.UNIVERSAL,
+                            asn1.Type.ENUMERATED,
+                            false,
+                            String.fromCharCode(r.reason),
+                          ),
+                        ),
+                      ]),
+                    ]
+                  : []),
               ]),
             ),
           ),
+        ]
+      : []),
+    ...(crlExtensions.length > 0
+      ? [
+          asn1.create(asn1.Class.CONTEXT_SPECIFIC, 0, true, [
+            seq(crlExtensions),
+          ]),
         ]
       : []),
   ]);
 
   const md = forge.md.sha256.create();
   md.update(asn1.toDer(tbs).getBytes());
-  const signature = ca.keys.privateKey.sign(md);
+  const signature = (options.signer ?? ca).keys.privateKey.sign(md);
 
-  const crl = asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
+  const crl = seq([
     tbs,
     sha256WithRsa(),
     asn1.create(

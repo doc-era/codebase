@@ -1,5 +1,7 @@
+import { Logger } from '@nestjs/common';
 import {
   buildCrl,
+  createCa,
   createSigner,
   issueCertificate,
   buildP12,
@@ -8,6 +10,7 @@ import {
   stubHttp,
   toPem,
 } from '../../../../../../tests/fixtures/signing';
+import { RevocationReason } from '../types/revocation.types';
 import { CrlCacheService } from './crl-cache.service';
 import { CrlValidatorService } from './crl-validator.service';
 
@@ -16,7 +19,9 @@ import { CrlValidatorService } from './crl-validator.service';
  */
 describe('CrlValidatorService', () => {
   const CRL_URL = 'http://crl.ac-teste.example/lcr-ac.crl';
-  const signer = createSigner({ crlUrl: CRL_URL });
+  const CA_URL = 'http://ac-teste.example/ac.crt';
+  const DAY = 24 * 60 * 60 * 1000;
+  const signer = createSigner({ crlUrl: CRL_URL, caIssuersUrl: CA_URL });
   const serial = signer.leaf.cert.serialNumber;
 
   const build = (
@@ -180,6 +185,200 @@ describe('CrlValidatorService', () => {
     expect(http.get).not.toHaveBeenCalled();
   });
 
+  it('reads the revocation reason from the CRL entry', async () => {
+    const { service } = build(() =>
+      buildCrl(signer.ca, { revoked: [{ serial, reason: 1 }] }),
+    );
+
+    const result = await service.validateCertificate(
+      signer.p12,
+      signer.password,
+    );
+
+    expect(result.revocationReason).toBe(RevocationReason.KEY_COMPROMISE);
+  });
+
+  it('keeps the CRL as DER for LTV even when it was published as PEM', async () => {
+    const der = buildCrl(signer.ca);
+    const { service } = build(() => toPem(der, 'X509 CRL'));
+
+    const result = await service.validateCertificate(
+      signer.p12,
+      signer.password,
+    );
+
+    expect(result.rawData).toEqual(der);
+  });
+
+  it('accepts a CRL whose issuing distribution point is the one in the certificate', async () => {
+    const { service } = build(() =>
+      buildCrl(signer.ca, { distributionPointUrls: [CRL_URL] }),
+    );
+
+    const result = await service.validateCertificate(
+      signer.p12,
+      signer.password,
+    );
+
+    expect(result.isRevoked).toBe(false);
+  });
+
+  it('downloads the issuer from the AIA to verify the CRL when the P12 has no chain', async () => {
+    const { service, http } = build((url) =>
+      url === CA_URL
+        ? signer.ca.der
+        : buildCrl(signer.ca, { revoked: [{ serial }] }),
+    );
+
+    const result = await service.validateCertificate(
+      buildP12(signer.leaf, 'x'),
+      'x',
+    );
+
+    expect(http.get).toHaveBeenCalledWith(CA_URL, expect.anything());
+    expect(result.isRevoked).toBe(true);
+  });
+
+  /**
+   * CRLs that must not be trusted. None lists the certificate, so the old
+   * code reported it as "not revoked" from each of them.
+   */
+  describe('CRLs that cannot be trusted never mean "not revoked"', () => {
+    const otherCa = createCa('AC Intrusa');
+    let warn: jest.SpyInstance;
+
+    beforeEach(() => {
+      warn = jest.spyOn(Logger.prototype, 'warn');
+    });
+    afterEach(() => warn.mockRestore());
+
+    it.each<[string, () => Buffer, RegExp]>([
+      [
+        'signed by another CA under our CA name',
+        () => buildCrl(signer.ca, { signer: otherCa }),
+        /signature does not verify/,
+      ],
+      ['issued and signed by another CA', () => buildCrl(otherCa), /signature/],
+      [
+        "signed by our CA's key under another issuer name",
+        () => buildCrl(signer.ca, { issuerName: otherCa }),
+        /issuer does not match/,
+      ],
+      [
+        'expired (nextUpdate in the past)',
+        () =>
+          buildCrl(signer.ca, {
+            thisUpdate: new Date(Date.now() - 10 * DAY),
+            nextUpdate: new Date(Date.now() - DAY),
+          }),
+        /expired/,
+      ],
+      [
+        'old and without nextUpdate',
+        () =>
+          buildCrl(signer.ca, {
+            thisUpdate: new Date(Date.now() - 3 * DAY),
+            nextUpdate: null,
+          }),
+        /expired/,
+      ],
+      [
+        'issued in the future',
+        () => buildCrl(signer.ca, { thisUpdate: new Date(Date.now() + DAY) }),
+        /future/,
+      ],
+      [
+        'published for another distribution point',
+        () =>
+          buildCrl(signer.ca, {
+            distributionPointUrls: ['http://crl.ac-teste.example/outra.crl'],
+          }),
+        /distribution point/,
+      ],
+      [
+        'only for CA certificates',
+        () => buildCrl(signer.ca, { onlyContainsCaCerts: true }),
+        /end-entity/,
+      ],
+      ['a delta CRL', () => buildCrl(signer.ca, { delta: true }), /Delta/],
+      [
+        'tampered with after signing',
+        () => {
+          const crl = buildCrl(signer.ca, {
+            revoked: [{ serial: '0abcdef0123456' }],
+          });
+          // Flip a bit of the listed serial number, inside tbsCertList.
+          crl[crl.indexOf(Buffer.from('0abcdef0123456', 'hex'))] ^= 0x01;
+          return crl;
+        },
+        /signature does not verify/,
+      ],
+    ])('rejects a CRL %s', async (_, crl, reason) => {
+      const { service } = build(crl);
+
+      await expect(
+        service.validateCertificate(signer.p12, signer.password),
+      ).rejects.toThrow('All CRL validations failed');
+      expect(
+        warn.mock.calls.some(([message]) => reason.test(String(message))),
+      ).toBe(true);
+    });
+
+    it('fails instead of trusting a CRL when the issuer certificate is not available', async () => {
+      const { service, http } = build((url) =>
+        url === CA_URL ? networkError(url) : buildCrl(signer.ca),
+      );
+
+      await expect(
+        service.validateCertificate(buildP12(signer.leaf, 'x'), 'x'),
+      ).rejects.toThrow('Issuer certificate not found');
+      expect(http.get).not.toHaveBeenCalledWith(CRL_URL, expect.anything());
+    });
+
+    it('does not accept a downloaded "issuer" that did not sign the certificate', async () => {
+      const impostor = createCa('AC Teste Doc Era'); // same name, other key
+      const { service } = build((url) =>
+        url === CA_URL ? impostor.der : buildCrl(impostor),
+      );
+
+      await expect(
+        service.validateCertificate(buildP12(signer.leaf, 'x'), 'x'),
+      ).rejects.toThrow('Issuer certificate not found');
+    });
+
+    it('moves on to the next distribution point when the first CRL is not trusted', async () => {
+      const backupUrl = 'http://crl2.ac-teste.example/lcr-ac.crl';
+      const leaf = issueCertificate({
+        commonName: 'DOIS CDPS',
+        issuer: signer.ca,
+      });
+      leaf.cert.setExtensions([
+        {
+          name: 'cRLDistributionPoints',
+          altNames: [
+            { type: 6, value: CRL_URL },
+            { type: 6, value: backupUrl },
+          ],
+        },
+      ]);
+      leaf.cert.sign(signer.ca.keys.privateKey);
+      const { service } = build((url) =>
+        url === CRL_URL
+          ? buildCrl(signer.ca, { signer: otherCa })
+          : buildCrl(signer.ca, {
+              revoked: [{ serial: leaf.cert.serialNumber }],
+            }),
+      );
+
+      const result = await service.validateCertificate(
+        buildP12(leaf, 'x', [signer.ca]),
+        'x',
+      );
+
+      expect(result).toMatchObject({ isRevoked: true, crlUrl: backupUrl });
+    });
+  });
+
   describe('cache', () => {
     it('downloads a CRL once while it is still current', async () => {
       const { service, http } = build(() => buildCrl(signer.ca), {
@@ -197,25 +396,64 @@ describe('CrlValidatorService', () => {
     });
 
     it('downloads again once the cached CRL is past nextUpdate', async () => {
+      jest.useFakeTimers({
+        now: Date.now(),
+        doNotFake: [
+          'nextTick',
+          'queueMicrotask',
+          'setImmediate',
+          'setTimeout',
+          'setInterval',
+        ],
+      });
+      try {
+        let downloads = 0;
+        const { service, http } = build(
+          () =>
+            ++downloads === 1
+              ? buildCrl(signer.ca, {
+                  nextUpdate: new Date(Date.now() + 60 * 60 * 1000),
+                })
+              : buildCrl(signer.ca, { revoked: [{ serial }] }),
+          { CRL_CACHE_ENABLED: 'true' },
+        );
+
+        const first = await service.validateCertificate(
+          signer.p12,
+          signer.password,
+        );
+        jest.setSystemTime(Date.now() + 2 * 60 * 60 * 1000);
+        const second = await service.validateCertificate(
+          signer.p12,
+          signer.password,
+        );
+
+        expect(http.get).toHaveBeenCalledTimes(2);
+        expect(first.isRevoked).toBe(false);
+        expect(second.isRevoked).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('does not cache a CRL it could not verify', async () => {
       const responses = [
-        buildCrl(signer.ca, { nextUpdate: new Date(Date.now() - 1000) }),
+        buildCrl(signer.ca, { signer: createCa() }),
         buildCrl(signer.ca, { revoked: [{ serial }] }),
       ];
       const { service, http } = build(() => responses.shift()!, {
         CRL_CACHE_ENABLED: 'true',
       });
 
-      const first = await service.validateCertificate(
-        signer.p12,
-        signer.password,
-      );
+      await expect(
+        service.validateCertificate(signer.p12, signer.password),
+      ).rejects.toThrow();
       const second = await service.validateCertificate(
         signer.p12,
         signer.password,
       );
 
       expect(http.get).toHaveBeenCalledTimes(2);
-      expect(first.isRevoked).toBe(false);
       expect(second.isRevoked).toBe(true);
     });
 
