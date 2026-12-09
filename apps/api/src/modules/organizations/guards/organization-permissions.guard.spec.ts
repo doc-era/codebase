@@ -23,7 +23,10 @@ import Organization from '../../../database/models/organization.model';
 import OrganizationMember from '../../../database/models/organization-member.model';
 import User from '../../../database/models/user.model';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
-import { OrganizationPermissionsGuard } from './organization-permissions.guard';
+import {
+  OrganizationPermissionsGuard,
+  REQUIRED_ORG_PERMISSIONS_KEY,
+} from './organization-permissions.guard';
 import { WorkflowsProductGuard } from './workflows-product.guard';
 import { CancelStripeSubscriptionUseCase } from '../modules/stripe/useCases/cancelStripeSubscription.useCase';
 import { ListPaymentMethodsUseCase } from '../modules/stripe/useCases/listPaymentMethods.useCase';
@@ -37,6 +40,9 @@ import { ListDateNotificationsUseCase } from '../modules/documents/useCases/date
 import { UpdateDateNotificationUseCase } from '../modules/documents/useCases/date-notifications/update-date-notification.useCase';
 import { DeleteDateNotificationUseCase } from '../modules/documents/useCases/date-notifications/delete-date-notification.useCase';
 import { GetDashboardStatsUseCase } from '../modules/documents/useCases/dashboard/get-dashboard-stats.useCase';
+import { GetDashboardChartsUseCase } from '../modules/documents/useCases/dashboard/get-dashboard-charts.useCase';
+import { GetImportantDatesUseCase } from '../modules/documents/useCases/dashboard/get-important-dates.useCase';
+import { GetRecentActivitiesUseCase } from '../modules/documents/useCases/dashboard/get-recent-activities.useCase';
 import { CalculateOcrUsageUseCase } from '../modules/document-intelligence/useCases/calculate-ocr-usage.useCase';
 import { CheckSubscriptionAccessUseCase } from '../modules/subscriptions/useCases/check-subscription-access.useCase';
 import { CalculateStorageUseCase } from '../../storage/useCases/calculate-storage.useCase';
@@ -55,6 +61,65 @@ const ORG_ROUTES_WITHOUT_ORG_GUARD: Record<string, string> = {
   // The use case already scopes the lookup to (userId, orgId) and must also
   // answer for inactive members, which the guard rejects.
   'GET organizations/:orgId/members/me': 'membership checked by use case',
+};
+
+/**
+ * Routes under `:orgId` (behind OrganizationPermissionsGuard) that any active
+ * member may call, without @RequireOrgPermission. Each entry must say why;
+ * a route that returns organization data belongs here only if the use case
+ * scopes it to the member.
+ */
+const ORG_ROUTES_WITHOUT_PERMISSION: Record<string, string> = {
+  // The caller's own data, scoped to the member by the use case
+  'GET organizations/:orgId/members/me/departments': 'own membership',
+  'PATCH organizations/:orgId/members/:memberId/biometric-verification':
+    'own member only (checked by the controller)',
+  'GET organizations/:orgId/notifications': 'own notifications',
+  'GET organizations/:orgId/notifications/unread-count': 'own notifications',
+  'GET organizations/:orgId/notifications/:id': 'own notifications',
+  'PATCH organizations/:orgId/notifications/:id/read': 'own notifications',
+  'PATCH organizations/:orgId/notifications/mark-read': 'own notifications',
+  'PATCH organizations/:orgId/notifications/mark-all-read': 'own notifications',
+  'POST organizations/:orgId/approval-workflows/:workflowId/steps/:stepId/approve':
+    "use case checks the member holds the step's approver role",
+  'POST organizations/:orgId/approval-workflows/:workflowId/steps/:stepId/reject':
+    "use case checks the member holds the step's approver role",
+  'POST organizations/:orgId/approval-workflows/:workflowId/cancel':
+    'use case checks the member started the workflow (or may manage it)',
+
+  // Needed by every member to render the app (plan gating, permission UI)
+  'GET organizations/:orgId/subscription/access': 'plan gating for the UI',
+  'GET organizations/:orgId/products': 'plan gating for the UI',
+  'GET organizations/:orgId/stripe/products': 'product catalog',
+  'GET organizations/:orgId/permissions': 'static permission catalog',
+  'GET organizations/:orgId/permission-sets': 'permission set names for the UI',
+  'GET organizations/:orgId/storage/usage': 'usage totals, no documents',
+  'GET organizations/:orgId/ocr/usage': 'usage totals, no documents',
+  'POST storage/:orgId/upload': 'generic upload used by several flows',
+
+  // Known gaps, to be fixed separately: listed so they stay visible.
+  // :memberId is not checked against the caller, so any member can manage
+  // another member's signature images.
+  'POST organizations/:orgId/members/:memberId/signature-images':
+    'KNOWN GAP: :memberId not checked against the caller',
+  'GET organizations/:orgId/members/:memberId/signature-images':
+    'KNOWN GAP: :memberId not checked against the caller',
+  'GET organizations/:orgId/members/:memberId/signature-images/active':
+    'KNOWN GAP: :memberId not checked against the caller',
+  'PATCH organizations/:orgId/members/:memberId/signature-images/:id/set-active':
+    'KNOWN GAP: :memberId not checked against the caller',
+  'DELETE organizations/:orgId/members/:memberId/signature-images/:id':
+    'KNOWN GAP: :memberId not checked against the caller',
+  // Should require dates.view / dates.create / dates.edit; the web panel
+  // that calls them is not permission-gated yet.
+  'GET organizations/:orgId/documents/:docId/suggested-dates':
+    'KNOWN GAP: should require dates.view',
+  'GET organizations/:orgId/documents/:docId/suggested-dates/pending-count':
+    'KNOWN GAP: should require dates.view',
+  'PATCH organizations/:orgId/suggested-dates/:id/accept':
+    'KNOWN GAP: should require dates.create',
+  'PATCH organizations/:orgId/suggested-dates/:id/reject':
+    'KNOWN GAP: should require dates.edit',
 };
 
 // Fake auth: the test authenticates by sending the user id in a header, so
@@ -137,57 +202,105 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
     return { user, member };
   };
 
-  describe('route coverage', () => {
-    it('protects every route under :orgId with OrganizationPermissionsGuard', () => {
-      const discovery = module.get(DiscoveryService);
-      const unprotected: string[] = [];
+  type OrgRoute = {
+    key: string;
+    controller: string;
+    guarded: boolean;
+    permissions: string[];
+  };
 
-      for (const wrapper of discovery.getControllers()) {
-        const controller = wrapper.metatype as any;
-        if (!controller?.prototype) continue;
+  /** Every route whose path contains `:orgId`. */
+  const orgRoutes = (): OrgRoute[] => {
+    const discovery = module.get(DiscoveryService);
+    const routes: OrgRoute[] = [];
 
-        const classPaths: string[] = [].concat(
-          Reflect.getMetadata(PATH_METADATA, controller) ?? '',
+    for (const wrapper of discovery.getControllers()) {
+      const controller = wrapper.metatype as any;
+      if (!controller?.prototype) continue;
+
+      const classPaths: string[] = [].concat(
+        Reflect.getMetadata(PATH_METADATA, controller) ?? '',
+      );
+      const classGuards: unknown[] =
+        Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+      const classPermissions: string[] | undefined = Reflect.getMetadata(
+        REQUIRED_ORG_PERMISSIONS_KEY,
+        controller,
+      );
+
+      for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+        const handler = controller.prototype[name];
+        if (name === 'constructor' || typeof handler !== 'function') continue;
+        const methodPath = Reflect.getMetadata(PATH_METADATA, handler);
+        if (methodPath === undefined) continue;
+
+        const methodGuards: unknown[] =
+          Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+        const guarded = [...classGuards, ...methodGuards].includes(
+          OrganizationPermissionsGuard,
         );
-        const classGuards: unknown[] =
-          Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+        // Same precedence as the guard (getAllAndOverride: handler, class)
+        const permissions: string[] =
+          Reflect.getMetadata(REQUIRED_ORG_PERMISSIONS_KEY, handler) ??
+          classPermissions ??
+          [];
+        const requestMethod = [
+          'GET',
+          'POST',
+          'PUT',
+          'DELETE',
+          'PATCH',
+          'ALL',
+          'OPTIONS',
+          'HEAD',
+        ][Reflect.getMetadata('method', handler) ?? 0];
 
-        for (const name of Object.getOwnPropertyNames(controller.prototype)) {
-          const handler = controller.prototype[name];
-          if (name === 'constructor' || typeof handler !== 'function') continue;
-          const methodPath = Reflect.getMetadata(PATH_METADATA, handler);
-          if (methodPath === undefined) continue;
-
-          const methodGuards: unknown[] =
-            Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
-          const guarded = [...classGuards, ...methodGuards].includes(
-            OrganizationPermissionsGuard,
-          );
-          const requestMethod = [
-            'GET',
-            'POST',
-            'PUT',
-            'DELETE',
-            'PATCH',
-            'ALL',
-            'OPTIONS',
-            'HEAD',
-          ][Reflect.getMetadata('method', handler) ?? 0];
-
-          for (const classPath of classPaths) {
-            const fullPath = [classPath, ...[].concat(methodPath)]
-              .filter((p) => p && p !== '/')
-              .join('/');
-            if (!fullPath.includes(':orgId') || guarded) continue;
-            const key = `${requestMethod} ${fullPath}`;
-            if (!ORG_ROUTES_WITHOUT_ORG_GUARD[key]) {
-              unprotected.push(`${key} (${controller.name})`);
-            }
-          }
+        for (const classPath of classPaths) {
+          const fullPath = [classPath, ...[].concat(methodPath)]
+            .filter((p) => p && p !== '/')
+            .join('/');
+          if (!fullPath.includes(':orgId')) continue;
+          routes.push({
+            key: `${requestMethod} ${fullPath}`,
+            controller: controller.name,
+            guarded,
+            permissions,
+          });
         }
       }
+    }
+
+    return routes;
+  };
+
+  describe('route coverage', () => {
+    it('protects every route under :orgId with OrganizationPermissionsGuard', () => {
+      const unprotected = orgRoutes()
+        .filter((r) => !r.guarded && !ORG_ROUTES_WITHOUT_ORG_GUARD[r.key])
+        .map((r) => `${r.key} (${r.controller})`);
 
       expect(unprotected).toEqual([]);
+    });
+
+    it('requires an org permission on every guarded route under :orgId, unless listed with a reason', () => {
+      const routes = orgRoutes().filter((r) => r.guarded);
+      const missing = routes
+        .filter(
+          (r) =>
+            r.permissions.length === 0 && !ORG_ROUTES_WITHOUT_PERMISSION[r.key],
+        )
+        .map((r) => `${r.key} (${r.controller})`);
+      // Keep the list honest: entries for routes that now have a permission
+      // (or no longer exist) must be removed.
+      const keys = new Set(
+        routes.filter((r) => r.permissions.length === 0).map((r) => r.key),
+      );
+      const stale = Object.keys(ORG_ROUTES_WITHOUT_PERMISSION).filter(
+        (key) => !keys.has(key),
+      );
+
+      expect(missing).toEqual([]);
+      expect(stale).toEqual([]);
     });
   });
 
@@ -313,7 +426,29 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
         name: 'dashboard stats',
         method: 'get',
         path: (o) => `/organizations/${o}/documents/dashboard/stats`,
+        permission: 'documents.view',
         useCase: GetDashboardStatsUseCase,
+      },
+      {
+        name: 'dashboard charts',
+        method: 'get',
+        path: (o) => `/organizations/${o}/documents/dashboard/charts`,
+        permission: 'documents.view',
+        useCase: GetDashboardChartsUseCase,
+      },
+      {
+        name: 'dashboard recent activities',
+        method: 'get',
+        path: (o) => `/organizations/${o}/documents/dashboard/activities`,
+        permission: 'documents.view',
+        useCase: GetRecentActivitiesUseCase,
+      },
+      {
+        name: 'dashboard important dates',
+        method: 'get',
+        path: (o) => `/organizations/${o}/documents/dashboard/dates`,
+        permission: 'dates.view',
+        useCase: GetImportantDatesUseCase,
       },
     ];
 

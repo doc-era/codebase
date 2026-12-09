@@ -8,12 +8,15 @@ export function useImportantDatesQuery({
   limit = 10,
   startDate,
   endDate,
+  enabled = true,
 }: {
   organizationId: string;
   type?: "upcoming" | "overdue" | "all";
   limit?: number;
   startDate?: string;
   endDate?: string;
+  /** False when the member lacks dates.view, so the query never fires. */
+  enabled?: boolean;
 }) {
   const axios = useAxios();
 
@@ -41,5 +44,6 @@ export function useImportantDatesQuery({
       );
       return data;
     },
+    enabled,
   });
 }
