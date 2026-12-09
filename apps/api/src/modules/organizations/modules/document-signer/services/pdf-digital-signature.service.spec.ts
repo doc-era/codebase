@@ -9,6 +9,7 @@ import {
   createSigner,
   indexOfText,
   networkError,
+  signatureContentsOf,
   stubConfig,
   stubHttp,
   verifyPdfSignatures,
@@ -162,7 +163,14 @@ describe('PdfDigitalSignatureService', () => {
       password: signer.password,
       signerName: 'Fulano de Tal',
     });
-    const { signedPdf } = await service.signPdf(userSigned.signedPdf);
+    const platformSigned = await service.signPdf(userSigned.signedPdf);
+    const { signedPdf } = platformSigned;
+
+    // Each pass returns the /Contents of the signature it added (VRI key).
+    expect(signatureContentsOf(signedPdf)).toEqual([
+      userSigned.signatureContents,
+      platformSigned.signatureContents,
+    ]);
 
     const signatures = verifyPdfSignatures(signedPdf);
     expect(signatures).toHaveLength(2);

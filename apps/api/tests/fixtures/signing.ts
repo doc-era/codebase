@@ -786,6 +786,20 @@ export const verifyPdfSignatures = (pdf: Buffer): VerifiedSignature[] => {
   return results;
 };
 
+/**
+ * Decoded /Contents (CMS plus zero padding) of every signature, in file
+ * order. The PAdES VRI key is the uppercase hex SHA-1 of these bytes.
+ */
+export const signatureContentsOf = (pdf: Buffer): Buffer[] => {
+  const raw = pdf.toString('latin1');
+  return Array.from(
+    raw.matchAll(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g),
+  ).map((match) => {
+    const [a, b, c] = match.slice(1, 4).map(Number);
+    return Buffer.from(raw.slice(a + b + 1, c - 1), 'hex');
+  });
+};
+
 /** Byte offset of the first occurrence of `needle` (latin1) in the PDF. */
 export const indexOfText = (pdf: Buffer, needle: string): number =>
   pdf.indexOf(Buffer.from(needle, 'latin1'));

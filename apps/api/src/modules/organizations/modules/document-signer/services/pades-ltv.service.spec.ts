@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import {
   PDFArray,
   PDFDict,
   PDFDocument,
   PDFName,
   PDFRawStream,
+  PDFRef,
   PDFString,
 } from 'pdf-lib';
 import {
@@ -11,6 +13,7 @@ import {
   createCa,
   createPdf,
   createSigner,
+  signatureContentsOf,
   stubConfig,
   stubHttp,
   verifyPdfSignatures,
@@ -82,6 +85,7 @@ describe('PadesLtvService', () => {
       certificateChain: r.certificateChain,
       revocationStatus: r.revocationStatus,
       signatureFieldName: r.signatureFieldName,
+      signatureContents: r.signatureContents,
     }));
   });
 
@@ -124,17 +128,77 @@ describe('PadesLtvService', () => {
     expect(streams('CRLs')).toEqual([crl]);
   });
 
-  it('adds a VRI entry with the validation time for each signature', async () => {
+  it('keys each VRI entry by the SHA-1 of the signature /Contents (ETSI EN 319 142-1)', async () => {
     const { dss } = await readDss(await ltv.addLtvToPdf(signedPdf, ltvData));
     const vri = dss.lookup(PDFName.of('VRI'), PDFDict);
 
-    const entries = vri.values().map((value) => value as PDFDict);
-    expect(entries).toHaveLength(ltvData.length);
-    for (const entry of entries) {
+    const expectedKeys = signatureContentsOf(signedPdf).map((contents) =>
+      createHash('sha1').update(contents).digest('hex').toUpperCase(),
+    );
+    expect(expectedKeys).toHaveLength(2);
+    expect(
+      vri
+        .keys()
+        .map((key) => key.decodeText())
+        .sort(),
+    ).toEqual([...expectedKeys].sort());
+  });
+
+  it('points each VRI entry at the DSS streams of its own certificates and CRL', async () => {
+    const { doc, dss } = await readDss(
+      await ltv.addLtvToPdf(signedPdf, ltvData),
+    );
+    const vri = dss.lookup(PDFName.of('VRI'), PDFDict);
+    const dssRefs = (key: string) =>
+      dss.lookup(PDFName.of(key), PDFArray).asArray() as PDFRef[];
+    const bytes = (ref: PDFRef) =>
+      Buffer.from((doc.context.lookup(ref) as PDFRawStream).contents);
+
+    const [userContents, platformContents] = signatureContentsOf(signedPdf);
+    const entryFor = (contents: Buffer) =>
+      vri.lookup(
+        PDFName.of(
+          createHash('sha1').update(contents).digest('hex').toUpperCase(),
+        ),
+        PDFDict,
+      );
+
+    for (const [contents, leaf] of [
+      [userContents, user.leaf],
+      [platformContents, platform.leaf],
+    ] as const) {
+      const entry = entryFor(contents);
+      const certRefs = entry.lookup(PDFName.of('Cert'), PDFArray).asArray();
+      // References (not indices) to the very objects in DSS /Certs.
+      expect(certRefs.every((ref) => ref instanceof PDFRef)).toBe(true);
+      expect(
+        certRefs.every((ref) => dssRefs('Certs').includes(ref as PDFRef)),
+      ).toBe(true);
+      expect(certRefs.map((ref) => bytes(ref as PDFRef))).toEqual([
+        leaf.der,
+        ca.der,
+      ]);
+
+      const crlRefs = entry.lookup(PDFName.of('CRL'), PDFArray).asArray();
+      expect(crlRefs).toEqual(dssRefs('CRLs'));
+      expect(bytes(crlRefs[0] as PDFRef)).toEqual(crl);
+
       expect(entry.lookup(PDFName.of('TU'), PDFString).asString()).toMatch(
         /^D:\d{14}Z$/,
       );
     }
+  });
+
+  it('skips the VRI entry of a signature without /Contents but keeps the DSS', async () => {
+    const { dss, streams } = await readDss(
+      await ltv.addLtvToPdf(signedPdf, [
+        { ...ltvData[0], signatureContents: undefined },
+        ltvData[1],
+      ]),
+    );
+
+    expect(dss.lookup(PDFName.of('VRI'), PDFDict).keys()).toHaveLength(1);
+    expect(streams('Certs')).toHaveLength(3);
   });
 
   it('keeps the signature fields readable after the update', async () => {

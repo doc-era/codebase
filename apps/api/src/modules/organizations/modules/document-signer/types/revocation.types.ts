@@ -125,4 +125,9 @@ export interface LTVData {
   certificateChain: CertificateChain;
   revocationStatus: RevocationStatus;
   signatureFieldName: string;
+  /**
+   * Decoded /Contents of the signature (the CMS, with its zero padding).
+   * The VRI key is the uppercase hex SHA-1 of these bytes.
+   */
+  signatureContents?: Buffer;
 }
