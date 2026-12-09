@@ -14,6 +14,7 @@ interface CustomerServiceFlowTimelineProps {
   organizationId: string;
   customerId: string;
   customerServiceFlowId: string;
+  folderId?: string | null;
 }
 
 export function CustomerServiceFlowTimeline({
@@ -21,6 +22,7 @@ export function CustomerServiceFlowTimeline({
   organizationId,
   customerId,
   customerServiceFlowId,
+  folderId,
 }: CustomerServiceFlowTimelineProps) {
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<{
@@ -179,6 +181,7 @@ export function CustomerServiceFlowTimeline({
           organizationId={organizationId}
           customerId={customerId}
           customerServiceFlowId={customerServiceFlowId}
+          folderId={folderId}
           stepId={selectedDocument.stepId}
           serviceFlowStepDocumentId={selectedDocument.serviceFlowStepDocumentId}
           documentName={selectedDocument.documentName}

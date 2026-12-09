@@ -8,7 +8,9 @@ import { Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from
 import { useCustomerDocumentsQuery } from "@/hooks/api/customers/use-customer-documents.query";
 import { useUnlinkDocumentMutation } from "@/hooks/api/customers/use-unlink-document.mutation";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { useOrganization } from "@/contexts/OrganizationContext";
 import { LinkDocumentDialog } from "../LinkDocumentDialog";
+import { UploadCustomerDocumentDialog } from "../UploadCustomerDocumentDialog";
 import { buildDocumentUrl } from "../../../utils/buildDocumentUrl";
 import { iconButtonClass, tdClass, thClass } from "../ui";
 import { BaseSectionProps } from "./types";
@@ -22,6 +24,9 @@ export function CustomerDocumentsSection({
   orgId,
 }: CustomerDocumentsSectionProps) {
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+  const { hasPermission } = useOrganization();
+  const canUpload = hasPermission("customers.link_documents") && hasPermission("documents.create");
 
   const { data: documentsData, isLoading, isError, refetch, isRefetching } = useCustomerDocumentsQuery(
     orgId,
@@ -48,11 +53,18 @@ export function CustomerDocumentsSection({
         <PanelHeader
           title="Documentos vinculados"
           actions={
-            <OrganizationPermissionGuard permission="customers.link_documents">
-              <Button size="sm" onClick={() => setLinkDialogOpen(true)}>
-                Vincular documento
-              </Button>
-            </OrganizationPermissionGuard>
+            <>
+              {canUpload && (
+                <Button size="sm" onClick={() => setUploadDialogOpen(true)}>
+                  Enviar documento
+                </Button>
+              )}
+              <OrganizationPermissionGuard permission="customers.link_documents">
+                <Button size="sm" onClick={() => setLinkDialogOpen(true)}>
+                  Vincular documento
+                </Button>
+              </OrganizationPermissionGuard>
+            </>
           }
         />
         {isLoading ? (
@@ -118,6 +130,16 @@ export function CustomerDocumentsSection({
           </div>
         )}
       </Panel>
+
+      {canUpload && (
+        <UploadCustomerDocumentDialog
+          open={uploadDialogOpen}
+          onOpenChange={setUploadDialogOpen}
+          organizationId={orgId}
+          customerId={customer.id}
+          customerFolderId={customer.folderId}
+        />
+      )}
 
       <LinkDocumentDialog
         open={linkDialogOpen}

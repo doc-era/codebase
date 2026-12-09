@@ -21,7 +21,11 @@ import { useCreateCustomerServiceFlowStepDocumentMutation } from "@/hooks/api/cu
 import { useSearchDocumentsQuery } from "@/hooks/api/documents/use-search-documents.query";
 import { useListDocumentVersionsQuery } from "@/hooks/api/documents/use-list-document-versions.query";
 import { useUploadFileMutation } from "@/hooks/api/storage/use-upload-file.mutation";
-import { useCreateDocumentMutation } from "@/hooks/api/documents/use-create-document.mutation";
+import {
+  isNeedsFolderError,
+  useUploadCustomerDocumentMutation,
+} from "@/hooks/api/customers/use-upload-customer-document.mutation";
+import { useCustomerQuery } from "@/hooks/api/customers/use-customer.query";
 import { DocumentUploadDropzone } from "@/components/documents/documents/DocumentUploadDropzone";
 import { FolderPicker } from "./FolderPicker";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
@@ -32,6 +36,7 @@ interface UploadCustomerServiceFlowStepDocumentDialogProps {
   organizationId: string;
   customerId: string;
   customerServiceFlowId: string;
+  folderId?: string | null;
   stepId: string;
   serviceFlowStepDocumentId: string;
   documentName: string;
@@ -43,6 +48,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
   organizationId,
   customerId,
   customerServiceFlowId,
+  folderId,
   stepId,
   serviceFlowStepDocumentId,
   documentName,
@@ -83,6 +89,12 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
       enabled: open && activeTab === "link" && !!selectedDocumentId,
     });
 
+  // Server picks the service folder, then the client folder; ask only when neither exists
+  // (or when the server says the folder it knew is gone).
+  const { data: customer } = useCustomerQuery(organizationId, customerId, open);
+  const [needsFolder, setNeedsFolder] = useState(false);
+  const showFolderPicker = needsFolder || (!folderId && !customer?.folderId);
+
   const {
     data: folderTreeData,
     isError: foldersFailed,
@@ -90,7 +102,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
     isRefetching: isRetryingFolders,
   } = useFolderTreeQuery({
     organizationId,
-    enabled: open && activeTab === "upload",
+    enabled: open && activeTab === "upload" && showFolderPicker,
   });
 
   const linkMutation = useCreateCustomerServiceFlowStepDocumentMutation({
@@ -105,8 +117,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
     folder: "documents",
   });
 
-  const createDocumentMutation = useCreateDocumentMutation({
+  const uploadDocumentMutation = useUploadCustomerDocumentMutation({
     organizationId,
+    customerId,
+    silent: true,
   });
 
   const documents = documentsData?.documents || [];
@@ -123,6 +137,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
       setDocumentNameInput("");
       setDocumentDescription("");
       setSelectedFolderId(undefined);
+      setNeedsFolder(false);
     }
   }, [open]);
 
@@ -152,7 +167,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
   };
 
   const handleUploadSubmit = async () => {
-    if (!selectedFile || !documentNameInput || !selectedFolderId) {
+    if (!selectedFile || !documentNameInput || (showFolderPicker && !selectedFolderId)) {
       return;
     }
 
@@ -160,17 +175,14 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
       // Step 1: Upload file
       const uploadResult = await uploadFileMutation.mutateAsync(selectedFile);
 
-      // Step 2: Create document (returns versionId if storageFileId was provided)
-      const document = await createDocumentMutation.mutateAsync({
+      // Step 2: Create the document in the service/client folder and link it to the client
+      const document = await uploadDocumentMutation.mutateAsync({
         name: documentNameInput,
         description: documentDescription || undefined,
-        folderId: selectedFolderId,
         storageFileId: uploadResult.id,
+        customerServiceFlowId,
+        folderId: showFolderPicker ? selectedFolderId : undefined,
       });
-
-      if (!document.versionId) {
-        throw new Error("Versão não encontrada após criação do documento");
-      }
 
       // Step 3: Link document to step
       linkMutation.mutate(
@@ -185,8 +197,9 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
           },
         }
       );
-    } catch {
-      // Error is handled by mutations
+    } catch (error) {
+      if (isNeedsFolderError(error)) setNeedsFolder(true);
+      // Other errors are handled by mutations
     }
   };
 
@@ -194,7 +207,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
     if (
       !linkMutation.isPending &&
       !uploadFileMutation.isPending &&
-      !createDocumentMutation.isPending
+      !uploadDocumentMutation.isPending
     ) {
       onOpenChange(false);
     }
@@ -203,7 +216,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
   const isPending =
     linkMutation.isPending ||
     uploadFileMutation.isPending ||
-    createDocumentMutation.isPending;
+    uploadDocumentMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -345,33 +358,35 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
               value="upload"
               className="flex-1 flex flex-col overflow-hidden mt-4 px-6 pb-4"
             >
-              <div className="space-y-2 flex-shrink-0">
-                <Label>
-                  Selecionar pasta <span className="text-de-danger">*</span>
-                </Label>
-                <div className="border rounded-md p-2 max-h-[200px] overflow-y-auto">
-                  {folderTreeData ? (
-                    <FolderPicker
-                      nodes={folderTreeData}
-                      selectedId={selectedFolderId}
-                      onSelect={setSelectedFolderId}
-                    />
-                  ) : foldersFailed ? (
-                    <InlineError onRetry={retryFolders} retrying={isRetryingFolders}>
-                      Não foi possível carregar as pastas.
-                    </InlineError>
-                  ) : (
-                    <Skeleton className="h-32 w-full" />
+              {showFolderPicker && (
+                <div className="space-y-2 flex-shrink-0">
+                  <Label>
+                    Selecionar pasta <span className="text-de-danger">*</span>
+                  </Label>
+                  <div className="border rounded-md p-2 max-h-[200px] overflow-y-auto">
+                    {folderTreeData ? (
+                      <FolderPicker
+                        nodes={folderTreeData}
+                        selectedId={selectedFolderId}
+                        onSelect={setSelectedFolderId}
+                      />
+                    ) : foldersFailed ? (
+                      <InlineError onRetry={retryFolders} retrying={isRetryingFolders}>
+                        Não foi possível carregar as pastas.
+                      </InlineError>
+                    ) : (
+                      <Skeleton className="h-32 w-full" />
+                    )}
+                  </div>
+                  {selectedFolderId && (
+                    <p className="text-xs text-de-ink-muted">
+                      Pasta selecionada
+                    </p>
                   )}
                 </div>
-                {selectedFolderId && (
-                  <p className="text-xs text-de-ink-muted">
-                    Pasta selecionada
-                  </p>
-                )}
-              </div>
+              )}
 
-              <div className="space-y-2 flex-shrink-0 mt-4">
+              <div className={`space-y-2 flex-shrink-0 ${showFolderPicker ? "mt-4" : ""}`}>
                 <Label>
                   Arquivo <span className="text-de-danger">*</span>
                 </Label>
@@ -429,7 +444,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
               isPending ||
               (activeTab === "link"
                 ? !selectedDocumentId || !selectedVersionId
-                : !selectedFile || !documentNameInput || !selectedFolderId)
+                : !selectedFile || !documentNameInput || (showFolderPicker && !selectedFolderId))
             }
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

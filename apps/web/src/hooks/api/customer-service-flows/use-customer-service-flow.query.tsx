@@ -30,6 +30,7 @@ export type CustomerServiceFlowDetail = {
   serviceFlowId: string;
   name: string;
   currentStepId: string | null;
+  folderId?: string | null;
   serviceFlow: {
     id: string;
     name: string;
