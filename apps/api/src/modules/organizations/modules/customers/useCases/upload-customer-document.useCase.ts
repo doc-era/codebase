@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -26,6 +27,8 @@ type Params = {
   folderId?: string;
   /** Caller's membership id, already loaded by OrganizationPermissionsGuard; looked up when absent. */
   memberId?: string;
+  /** Whether the caller has `customers.link_documents`. */
+  canLinkToCustomer: boolean;
 };
 
 type Response = {
@@ -39,6 +42,10 @@ type Response = {
  * transaction. Target folder, in order: the service's folder (when
  * `customerServiceFlowId` is given), the client's folder, the `folderId`
  * from the request. Trashed folders are skipped.
+ *
+ * Linking needs `customers.link_documents`. Without it, a client-page upload
+ * is refused; a service-step upload still creates the document (the step
+ * attaches it afterwards) but leaves the client link out.
  */
 @Injectable()
 export class UploadCustomerDocumentUseCase
@@ -74,7 +81,15 @@ export class UploadCustomerDocumentUseCase
       name,
       description,
       storageFileId,
+      customerServiceFlowId,
+      canLinkToCustomer,
     } = params;
+
+    if (!customerServiceFlowId && !canLinkToCustomer) {
+      throw new ForbiddenException(
+        'Você não tem permissão para vincular documentos a clientes',
+      );
+    }
 
     const memberId =
       params.memberId ??
@@ -107,16 +122,18 @@ export class UploadCustomerDocumentUseCase
       transaction,
     );
 
-    await this.createCustomerDocumentLinkUseCase.execute(
-      {
-        organizationId,
-        customerId,
-        documentId: document.id,
-        userId,
-        memberId,
-      },
-      transaction,
-    );
+    if (canLinkToCustomer) {
+      await this.createCustomerDocumentLinkUseCase.execute(
+        {
+          organizationId,
+          customerId,
+          documentId: document.id,
+          userId,
+          memberId,
+        },
+        transaction,
+      );
+    }
 
     return {
       id: document.id,

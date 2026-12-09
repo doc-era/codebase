@@ -17,6 +17,7 @@ import CustomerSettings from '../../../../../../database/models/customer-setting
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { CheckFolderAccessUseCase } from './check-folder-access.useCase';
+import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
 
 type Params = {
   folderId: string;
@@ -47,6 +48,7 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
     private readonly customerSettingsModel: typeof CustomerSettings,
     private readonly deleteFileUseCase: DeleteFileUseCase,
     private readonly checkFolderAccessUseCase: CheckFolderAccessUseCase,
+    private readonly checkProductActiveUseCase: CheckProductActiveUseCase,
     private readonly sequelize: Sequelize,
   ) {}
 
@@ -129,19 +131,30 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
 
   /**
    * The client-folders parent (and its ancestors) can't be trashed while the
-   * option is enabled, since client folders are created inside it.
+   * option is enabled, since client folders are created inside it. Not
+   * enforced when the Clientes product is off: the setting can't be changed
+   * then, so the folder would be stuck.
    */
   private async assertNotClientFoldersParent(
     folderId: string,
     organizationId: string,
     transaction: Transaction,
   ): Promise<void> {
+    // Share lock: an enable in flight (which updates this row) waits for this
+    // trash, or this trash waits for it and sees the option on.
     const settings = await this.customerSettingsModel.findOne({
       where: { organizationId },
+      lock: transaction.LOCK.SHARE,
       transaction,
     });
     const parentId = settings?.clientFoldersParentFolderId;
     if (!settings?.clientFoldersEnabled || !parentId) return;
+
+    const customerProductActive = await this.checkProductActiveUseCase.execute(
+      { organizationId, productSlug: 'customer-management' },
+      transaction,
+    );
+    if (!customerProductActive) return;
 
     const visited = new Set<string>();
     let currentId: string | null = parentId;

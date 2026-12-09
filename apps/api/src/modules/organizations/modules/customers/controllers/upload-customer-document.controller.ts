@@ -8,7 +8,10 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
-import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
+import {
+  getMemberPermissionNames,
+  OrganizationPermissionsGuard,
+} from '../../../guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { CurrentMember } from '../../../decorators/current-member.decorator';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
@@ -26,8 +29,9 @@ export class UploadCustomerDocumentController {
   ) {}
 
   @Post(':customerId/documents/upload')
-  // Creates a document and links it: needs both permissions
-  @RequireOrgPermission('customers.link_documents', 'documents.create')
+  // Linking to the client also needs customers.link_documents, checked in
+  // the use case: service-step uploads work without it (no client link).
+  @RequireOrgPermission('documents.create', 'customers.read')
   @ApiOperation({
     summary: 'Enviar documento para o cliente (pasta do cliente ou do serviço)',
   })
@@ -48,6 +52,9 @@ export class UploadCustomerDocumentController {
       storageFileId: body.storageFileId,
       customerServiceFlowId: body.customerServiceFlowId,
       folderId: body.folderId,
+      canLinkToCustomer: getMemberPermissionNames(member).has(
+        'customers.link_documents',
+      ),
     });
   }
 }

@@ -1,5 +1,9 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
@@ -103,6 +107,7 @@ describe('UploadCustomerDocumentUseCase', () => {
       userId: user.id,
       name: 'Contrato',
       storageFileId: storageFile.id,
+      canLinkToCustomer: true,
     });
 
     expect(result.folderId).toBe(clientFolder.id);
@@ -158,6 +163,7 @@ describe('UploadCustomerDocumentUseCase', () => {
       userId: user.id,
       name: 'Procuração',
       storageFileId: storageFile.id,
+      canLinkToCustomer: true,
       customerServiceFlowId: customerServiceFlow.id,
     });
 
@@ -186,6 +192,7 @@ describe('UploadCustomerDocumentUseCase', () => {
       userId: user.id,
       name: 'RG',
       storageFileId: storageFile.id,
+      canLinkToCustomer: true,
       folderId: otherFolder.id,
     });
 
@@ -210,6 +217,7 @@ describe('UploadCustomerDocumentUseCase', () => {
         userId: user.id,
         name: 'Sem pasta',
         storageFileId: storageFile.id,
+        canLinkToCustomer: true,
       }),
     ).rejects.toThrow(new BadRequestException('Selecione uma pasta'));
   });
@@ -232,6 +240,7 @@ describe('UploadCustomerDocumentUseCase', () => {
         userId: user.id,
         name: 'Pasta de outra org',
         storageFileId: storageFile.id,
+        canLinkToCustomer: true,
         folderId: other.clientFolder.id,
       }),
     ).rejects.toThrow(NotFoundException);
@@ -248,6 +257,7 @@ describe('UploadCustomerDocumentUseCase', () => {
         userId: user.id,
         name: 'Cliente de outra org',
         storageFileId: storageFile.id,
+        canLinkToCustomer: true,
       }),
     ).rejects.toThrow(NotFoundException);
   });
@@ -283,9 +293,80 @@ describe('UploadCustomerDocumentUseCase', () => {
         userId: user.id,
         name: 'Fluxo alheio',
         storageFileId: storageFile.id,
+        canLinkToCustomer: true,
         customerServiceFlowId: otherFlow.id,
       }),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  describe('without customers.link_documents', () => {
+    it('refuses a client-page upload', async () => {
+      const { organization, user, customer, storageFile } = await setup();
+      const name = `Sem vínculo ${randomUUID()}`;
+
+      await expect(
+        useCase.execute({
+          organizationId: organization.id,
+          customerId: customer.id,
+          userId: user.id,
+          name,
+          storageFileId: storageFile.id,
+          canLinkToCustomer: false,
+        }),
+      ).rejects.toThrow(
+        new ForbiddenException(
+          'Você não tem permissão para vincular documentos a clientes',
+        ),
+      );
+      expect(
+        await Document.count({
+          where: { organizationId: organization.id, name },
+        }),
+      ).toBe(0);
+    });
+
+    it('creates a service-step upload in the service folder without linking it to the client', async () => {
+      const { organization, user, member, customer, storageFile } =
+        await setup();
+      const serviceFolder = await createDocumentFolder({
+        data: {
+          organizationId: organization.id,
+          name: `Serviço ${randomUUID()}`,
+          createdByUserId: user.id,
+        },
+      });
+      const serviceFlow = await createServiceFlow({
+        data: {
+          organizationId: organization.id,
+          name: 'Fluxo',
+          createdByMemberId: member.id,
+        },
+      });
+      const customerServiceFlow = await createCustomerServiceFlow({
+        data: {
+          customerId: customer.id,
+          serviceFlowId: serviceFlow.id,
+          name: 'Serviço',
+          folderId: serviceFolder.id,
+        },
+      });
+
+      const result = await useCase.execute({
+        organizationId: organization.id,
+        customerId: customer.id,
+        userId: user.id,
+        name: 'Procuração',
+        storageFileId: storageFile.id,
+        customerServiceFlowId: customerServiceFlow.id,
+        canLinkToCustomer: false,
+      });
+
+      expect(result.folderId).toBe(serviceFolder.id);
+      expect((await Document.findByPk(result.id))?.folderId).toBe(
+        serviceFolder.id,
+      );
+      expect(await linksOf(customer.id, result.id)).toHaveLength(0);
+    });
   });
 
   it('rolls back the document when linking fails', async () => {
@@ -302,6 +383,7 @@ describe('UploadCustomerDocumentUseCase', () => {
         userId: user.id,
         name,
         storageFileId: storageFile.id,
+        canLinkToCustomer: true,
       }),
     ).rejects.toThrow('link failed');
 

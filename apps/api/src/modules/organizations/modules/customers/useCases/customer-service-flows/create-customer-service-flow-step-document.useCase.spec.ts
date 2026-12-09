@@ -22,10 +22,6 @@ import { createDocumentVersion } from '../../../../../../../tests/factories/docu
 import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
 import { randomUUID } from 'node:crypto';
 import CustomerDocument from '../../../../../../database/models/customer-document.model';
-import { CreateCustomerDocumentLinkUseCase } from '../create-customer-document-link.useCase';
-import { CustomerDocumentLinkedPublisher } from '../../events/customer-document-linked.publisher';
-import { AuditService } from '../../../../../audit/audit.service';
-import { SecurityAlertService } from '../../../../../audit/services/security-alert.service';
 
 describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
   let module: TestingModule;
@@ -40,10 +36,6 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
         CreateCustomerServiceFlowStepDocumentUseCase,
         CheckDocumentAccessUseCase,
         GetCurrentMemberUseCase,
-        CreateCustomerDocumentLinkUseCase,
-        CustomerDocumentLinkedPublisher,
-        AuditService,
-        SecurityAlertService,
       ],
     }).compile();
 
@@ -278,25 +270,10 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
       };
     };
 
-    it('also links the document to the client', async () => {
-      const { member, customer, document, params } = await setup();
-
-      await createCustomerServiceFlowStepDocumentUseCase.execute(params);
-
-      const links = await CustomerDocument.findAll({
-        where: { customerId: customer.id, documentId: document.id },
-      });
-      expect(links).toHaveLength(1);
-      expect(links[0].linkedByMemberId).toBe(member.id);
-    });
-
-    it('does not fail when the document is already linked to the client', async () => {
-      const { member, customer, document, params } = await setup();
-      await CustomerDocument.create({
-        customerId: customer.id,
-        documentId: document.id,
-        linkedByMemberId: member.id,
-      });
+    it('does not link an attached document to the client', async () => {
+      // Linking needs customers.link_documents; this route only needs
+      // customers.read
+      const { customer, document, params } = await setup();
 
       const result =
         await createCustomerServiceFlowStepDocumentUseCase.execute(params);
@@ -306,7 +283,7 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
         await CustomerDocument.count({
           where: { customerId: customer.id, documentId: document.id },
         }),
-      ).toBe(1);
+      ).toBe(0);
     });
 
     it('rejects a customer from another organization', async () => {

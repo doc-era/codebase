@@ -18,7 +18,6 @@ import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { CheckDocumentAccessUseCase } from '../../../documents/useCases/check-document-access.useCase';
-import { CreateCustomerDocumentLinkUseCase } from '../create-customer-document-link.useCase';
 
 type Params = {
   organizationId: string;
@@ -67,7 +66,6 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
     private readonly sequelize: Sequelize,
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
     private readonly checkDocumentAccessUseCase: CheckDocumentAccessUseCase,
-    private readonly createCustomerDocumentLinkUseCase: CreateCustomerDocumentLinkUseCase,
   ) {}
 
   public async execute(
@@ -92,7 +90,7 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
     } = params;
 
     // Verify member exists
-    const memberId = await this.getCurrentMemberUseCase.execute(
+    await this.getCurrentMemberUseCase.execute(
       {
         userId,
         organizationId,
@@ -236,17 +234,9 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
       { transaction },
     );
 
-    // Step documents also show up in the client's document list
-    await this.createCustomerDocumentLinkUseCase.execute(
-      {
-        organizationId,
-        customerId,
-        documentId,
-        userId,
-        memberId,
-      },
-      transaction,
-    );
+    // No client link here: linking needs customers.link_documents, and this
+    // route only needs customers.read. Uploads from the step are linked by
+    // the upload endpoint when the member may link.
 
     return {
       id: link.id,
