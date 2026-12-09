@@ -15,10 +15,13 @@
 Branch: `feat/client-portal` (from `dev`). Execution: subagent-driven, one task at a time.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: design (spec), this plan.
-- Next: Task 1 (Organization slug).
+- Done: design (spec), this plan, **Task 1** (`b088f47`, reviewed: approved).
+- Next: **Task 2** (Portal schema, session primitives and guard).
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
-- Notes for next session: —
+- Notes for next session:
+  - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
+  - Follow-up (minor, from Task 1 review): signup without invitation names the org `Workspace`, so slugs probe `workspace`, `workspace-2`, … sequentially, and two concurrent signups can race into an unmapped `UniqueConstraintError` (500). Fix with a random suffix or retry-on-conflict, either in Task 2 or a small follow-up PR.
+  - Local tests: compose Postgres (`database.docera.local`) runs under amd64 emulation and is slow; under the full suite with 2 workers, 8 suites timed out but pass in isolation.
 
 ## Global Constraints
 
@@ -94,15 +97,15 @@ apps/web/      (org-side UI)
 **Interfaces:**
 - Produces: `slugify(name: string): string`; `isValidSlug(slug: string): boolean`; `RESERVED_SLUGS: ReadonlySet<string>`; `generateUniqueSlug(name: string, exists: (s: string) => Promise<boolean>): Promise<string>`; `Organization.slug: string` (NOT NULL, unique, lowercase); `PUT organizations/:orgId/slug { slug }` guarded with `settings.edit`.
 
-- [ ] **Step 1: Failing tests for `slug.ts`**: `slugify('Contabilidade São João Ltda.') === 'contabilidade-sao-joao-ltda'`; `slugify('  A  ')` padded to ≥3 chars (`'a'` → `'a-org'` style: append `-org` when shorter than 3); truncates to 40 without trailing `-`; `isValidSlug('www') === false` (reserved); `isValidSlug('Firma') === false`; `isValidSlug('firma-a') === true`; `generateUniqueSlug('Firma A', exists)` returns `firma-a-2` when `firma-a` exists, `firma-a-3` when both exist; reserved names get `-2` too.
-- [ ] **Step 2:** `cd apps/api && pnpm test src/shared/utils/slug.spec.ts` → FAIL (module missing).
-- [ ] **Step 3: Implement `slug.ts`** (NFD + strip diacritics, lowercase, non-alnum → `-`, collapse, trim `-`).
-- [ ] **Step 4:** Run → PASS.
-- [ ] **Step 5: Migration**: add `organizations.slug VARCHAR(40)` nullable; backfill all orgs (incl. soft-deleted) in JS with the same algorithm inlined (migrations can't import TS), ordered by `created_at`, de-duplicating in memory; then `NOT NULL` + unique index `organizations_slug_unique`. `down` drops the column.
-- [ ] **Step 6: Model** `slug` column + index; org creation assigns `generateUniqueSlug(name, …)`. Existing org-creation spec asserts a valid slug is set.
-- [ ] **Step 7: `UpdateOrganizationSlugUseCase.execute({ organizationId, slug }): Promise<{ slug: string }>`** — tests: invalid → 400 `"Endereço inválido"`; reserved → 400 same message; taken by another org → 409 `"Este endereço já está em uso"`; same slug → no-op; success lowercases nothing (input must already be valid).
-- [ ] **Step 8:** `pnpm test src/shared/utils/slug.spec.ts src/modules/organizations/useCases/update-organization-slug.useCase.spec.ts src/database/schema-drift.spec.ts` → PASS.
-- [ ] **Step 9: Commit** `feat(api): organization slug for portal addresses`.
+- [x] **Step 1: Failing tests for `slug.ts`**: `slugify('Contabilidade São João Ltda.') === 'contabilidade-sao-joao-ltda'`; `slugify('  A  ')` padded to ≥3 chars (`'a'` → `'a-org'` style: append `-org` when shorter than 3); truncates to 40 without trailing `-`; `isValidSlug('www') === false` (reserved); `isValidSlug('Firma') === false`; `isValidSlug('firma-a') === true`; `generateUniqueSlug('Firma A', exists)` returns `firma-a-2` when `firma-a` exists, `firma-a-3` when both exist; reserved names get `-2` too.
+- [x] **Step 2:** `cd apps/api && pnpm test src/shared/utils/slug.spec.ts` → FAIL (module missing).
+- [x] **Step 3: Implement `slug.ts`** (NFD + strip diacritics, lowercase, non-alnum → `-`, collapse, trim `-`).
+- [x] **Step 4:** Run → PASS.
+- [x] **Step 5: Migration**: add `organizations.slug VARCHAR(40)` nullable; backfill all orgs (incl. soft-deleted) in JS with the same algorithm inlined (migrations can't import TS), ordered by `created_at`, de-duplicating in memory; then `NOT NULL` + unique index `organizations_slug_unique`. `down` drops the column.
+- [x] **Step 6: Model** `slug` column + index; org creation assigns `generateUniqueSlug(name, …)`. Existing org-creation spec asserts a valid slug is set.
+- [x] **Step 7: `UpdateOrganizationSlugUseCase.execute({ organizationId, slug }): Promise<{ slug: string }>`** — tests: invalid → 400 `"Endereço inválido"`; reserved → 400 same message; taken by another org → 409 `"Este endereço já está em uso"`; same slug → no-op; success lowercases nothing (input must already be valid).
+- [x] **Step 8:** `pnpm test src/shared/utils/slug.spec.ts src/modules/organizations/useCases/update-organization-slug.useCase.spec.ts src/database/schema-drift.spec.ts` → PASS.
+- [x] **Step 9: Commit** `feat(api): organization slug for portal addresses`.
 
 ### Task 2: Portal schema, session primitives and guard
 
