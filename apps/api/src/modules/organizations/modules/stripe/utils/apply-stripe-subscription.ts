@@ -2,12 +2,16 @@ import Stripe from 'stripe';
 import Subscription from '../../../../../database/models/subscription.model';
 import { SubscriptionStatus } from '../../../../../database/enums/SubscriptionStatus';
 
-/** Local status for each Stripe subscription status. */
+/**
+ * Local status for each Stripe subscription status. `incomplete` (first
+ * payment not made yet, `payment_behavior: default_incomplete`) grants no
+ * access: it becomes ACTIVE once the first invoice is paid.
+ */
 export const STRIPE_STATUS_MAP: Record<
   Stripe.Subscription.Status,
   SubscriptionStatus
 > = {
-  incomplete: SubscriptionStatus.TRIAL,
+  incomplete: SubscriptionStatus.PAST_DUE,
   incomplete_expired: SubscriptionStatus.CANCELED,
   trialing: SubscriptionStatus.TRIAL,
   active: SubscriptionStatus.ACTIVE,

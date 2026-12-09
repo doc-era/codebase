@@ -17,7 +17,7 @@ import OrganizationMember from '../../../../../database/models/organization-memb
 import User from '../../../../../database/models/user.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
-import { SubscriptionStatus } from '../../../../../database/enums/SubscriptionStatus';
+import { applyStripeSubscription } from '../utils/apply-stripe-subscription';
 
 type StripeSubscription = Stripe.Subscription;
 
@@ -242,24 +242,9 @@ export class CreateStripeSubscriptionUseCase
     localSubscription.stripeCustomerId = stripeCustomerId;
     localSubscription.providerSubscriptionId = stripeSubscription.id;
     localSubscription.paymentProvider = PaymentProvider.STRIPE;
-    localSubscription.status =
-      stripeSubscription.status === 'trialing'
-        ? SubscriptionStatus.TRIAL
-        : SubscriptionStatus.ACTIVE;
-
-    // Since API 2025-03-31 the billing period lives on the subscription items
-    const firstItem = stripeSubscription.items?.data?.[0];
-    const currentPeriodStart = firstItem?.current_period_start;
-    if (currentPeriodStart) {
-      localSubscription.currentPeriodStart = new Date(
-        currentPeriodStart * 1000,
-      );
-    }
-
-    const currentPeriodEnd = firstItem?.current_period_end;
-    if (currentPeriodEnd) {
-      localSubscription.currentPeriodEnd = new Date(currentPeriodEnd * 1000);
-    }
+    // Same mapping as the webhook sync: `incomplete` (first payment pending)
+    // grants no access until Stripe reports the invoice paid.
+    applyStripeSubscription(localSubscription, stripeSubscription);
 
     await localSubscription.save();
 

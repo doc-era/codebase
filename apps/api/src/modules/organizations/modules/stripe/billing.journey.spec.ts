@@ -208,6 +208,12 @@ describe('Billing journey (activate → webhooks → feature access → cancel)'
 
     const stripeSubId = await activate(orgId, workflows.stripePriceId!);
 
+    // Not paid yet (incomplete): no access, neither from activation nor
+    // from the webhook that reports the incomplete subscription
+    expect(await canUseWorkflows(orgId)).toBe(false);
+    await stripeUpdates(stripeSubId, { status: 'incomplete' }).expect(200);
+    expect(await canUseWorkflows(orgId)).toBe(false);
+
     // First invoice paid; Stripe then moves the subscription to active
     const paid = invoice(stripeSubId, 'paid');
     await deliver(event('invoice.payment_succeeded', paid)).expect(200);

@@ -180,6 +180,24 @@ describe('CreateStripeSubscriptionUseCase', () => {
     );
   });
 
+  it('first payment still pending (incomplete): linked to Stripe, but no access yet', async () => {
+    const { organization, subscription, products } = await trialOrg({
+      trialEndsAt: new Date(Date.now() - DAY),
+    });
+    const stripeSub = stripeReturns('incomplete', [products[0].stripePriceId!]);
+
+    await useCase.execute({
+      organizationId: organization.id,
+      paymentMethodId: 'pm_card_visa',
+    });
+
+    expect(await reloadSubscription(subscription.id)).toMatchObject({
+      paymentProvider: PaymentProvider.STRIPE,
+      providerSubscriptionId: stripeSub.id,
+      status: SubscriptionStatus.PAST_DUE,
+    });
+  });
+
   it('does not bill products that were removed from the subscription', async () => {
     const kept = await createBillingProduct();
     const removed = await createBillingProduct();
