@@ -51,6 +51,10 @@ export class ActivateSubscriptionController {
     description: 'Dados inválidos ou assinatura já ativa',
   })
   @ApiResponse({
+    status: 409,
+    description: 'Outra ativação da mesma organização está em andamento',
+  })
+  @ApiResponse({
     status: 401,
     description: 'Não autorizado',
   })

@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import {
@@ -279,6 +283,45 @@ describe('CreateStripeSubscriptionUseCase', () => {
     ).rejects.toThrow('Assinatura já está ativa no Stripe');
     expect(stripe.customers.create).not.toHaveBeenCalled();
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
+  });
+
+  it('double click: a concurrent second activation is refused, one Stripe subscription is created', async () => {
+    const { organization, subscription, products } = await trialOrg();
+    const stripeSub = buildStripeSubscription({
+      status: 'trialing',
+      items: [{ priceId: products[0].stripePriceId! }],
+    });
+    let releaseStripe!: () => void;
+    const stripeAnswered = new Promise<void>((r) => (releaseStripe = r));
+    let reachedStripe!: () => void;
+    const stripeReached = new Promise<void>((r) => (reachedStripe = r));
+    stripe.subscriptions.create.mockImplementation(async () => {
+      reachedStripe();
+      await stripeAnswered;
+      return stripeSub;
+    });
+    const activate = () =>
+      useCase.execute({
+        organizationId: organization.id,
+        paymentMethodId: 'pm_card_visa',
+      });
+
+    const first = activate();
+    await stripeReached; // first request is waiting on Stripe
+    await expect(activate()).rejects.toBeInstanceOf(ConflictException);
+    releaseStripe();
+    await expect(first).resolves.toBeDefined();
+
+    expect(stripe.subscriptions.create).toHaveBeenCalledTimes(1);
+    expect(stripe.customers.create).toHaveBeenCalledTimes(1);
+    expect(
+      (await reloadSubscription(subscription.id))!.providerSubscriptionId,
+    ).toBe(stripeSub.id);
+
+    // Once done, another attempt is refused as already active (lock released)
+    await expect(activate()).rejects.toThrow(
+      'Assinatura já está ativa no Stripe',
+    );
   });
 
   it.each([

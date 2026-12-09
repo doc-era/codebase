@@ -3,9 +3,12 @@ import {
   Inject,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { QueryTypes } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import Stripe from 'stripe';
 import Subscription from '../../../../../database/models/subscription.model';
 import Product from '../../../../../database/models/product.model';
@@ -38,9 +41,39 @@ export class CreateStripeSubscriptionUseCase
     @Inject('STRIPE_CLIENT') private readonly stripeClient: Stripe,
     @InjectModel(Subscription)
     private subscriptionModel: typeof Subscription,
+    private readonly sequelize: Sequelize,
   ) {}
 
+  /**
+   * One activation per organization at a time: a double click (or two tabs)
+   * would otherwise both see the subscription as not activated and create
+   * two Stripe subscriptions. The advisory lock lives in its own transaction
+   * and only guards the run; the steps below still commit as they go (the
+   * Stripe customer id must survive a later failure), so the second request
+   * is refused right away instead of waiting for Stripe.
+   */
   async execute(params: Params): Promise<Response> {
+    return this.sequelize.transaction(async (lockTransaction) => {
+      const [{ locked }] = await this.sequelize.query<{ locked: boolean }>(
+        'SELECT pg_try_advisory_xact_lock(hashtext(:key)) AS locked',
+        {
+          replacements: { key: `stripe-activation:${params.organizationId}` },
+          type: QueryTypes.SELECT,
+          transaction: lockTransaction,
+        },
+      );
+
+      if (!locked) {
+        throw new ConflictException(
+          'A ativação da assinatura já está em andamento',
+        );
+      }
+
+      return this.activate(params);
+    });
+  }
+
+  private async activate(params: Params): Promise<Response> {
     const { organizationId, paymentMethodId } = params;
 
     // Find local subscription
