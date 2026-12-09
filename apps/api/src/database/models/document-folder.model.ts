@@ -55,9 +55,11 @@ export interface DocumentFolderAttributes {
       name: 'document_folders_name_idx',
     },
     {
+      // Only live folders hold a name (see folder-name-conflict.ts).
       unique: true,
       fields: ['organization_id', 'parent_folder_id', 'name'],
-      name: 'document_folders_org_parent_name_unique',
+      name: 'document_folders_org_parent_name_live_unique',
+      where: { deleted_at: null },
     },
     {
       fields: ['deleted_at'],
