@@ -43,6 +43,10 @@ export class DeleteProductController {
     status: 404,
     description: 'Produto não encontrado',
   })
+  @ApiResponse({
+    status: 409,
+    description: 'Produto em uso por assinaturas (torne-o indisponível)',
+  })
   async delete(@Param('id') id: string) {
     return this.deleteProductUseCase.execute({ productId: id });
   }

@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
@@ -12,6 +16,7 @@ import {
   stripeLinkedSubscription,
 } from '../../../../../../tests/helpers/billing';
 import { SyncStripeSubscriptionUseCase } from '../../../../organizations/modules/stripe/useCases/syncStripeSubscription.useCase';
+import { createSubscriptionProduct } from '../../../../../../tests/factories/subscriptionProduct.factory';
 import Product from '../../../../../database/models/product.model';
 import { SubscriptionStatus } from '../../../../../database/enums/SubscriptionStatus';
 import { CheckSubscriptionAccessUseCase } from '../../../../organizations/modules/subscriptions/useCases/check-subscription-access.useCase';
@@ -249,10 +254,25 @@ describe('Admin billing actions', () => {
 
       await expect(
         module.get(DeleteProductUseCase).execute({ productId: product.id }),
-      ).rejects.toThrow();
+      ).rejects.toBeInstanceOf(ConflictException); // 409, not a 500
 
       expect(await Product.findByPk(product.id)).not.toBeNull();
       expect(await activeProductIds(subscription.id)).toEqual([product.id]);
+    });
+
+    it('a product only in past subscriptions is still refused with 409 (history points to it)', async () => {
+      const product = await createBillingProduct();
+      const { subscription } = await createOrgWithSubscription();
+      await createSubscriptionProduct({
+        subscriptionId: subscription.id,
+        productId: product.id,
+        data: { removedAt: new Date() },
+      });
+
+      await expect(
+        module.get(DeleteProductUseCase).execute({ productId: product.id }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(await Product.findByPk(product.id)).not.toBeNull();
     });
   });
 });

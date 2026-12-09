@@ -1,6 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Transaction } from 'sequelize';
+import { ForeignKeyConstraintError, Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Product from '../../../../../database/models/product.model';
 
@@ -32,7 +36,18 @@ export class DeleteProductUseCase implements IUseCase<Params, Response> {
       throw new NotFoundException('Produto não encontrado');
     }
 
-    await product.destroy({ transaction });
+    // Subscriptions (current or past) and their history point to the product
+    // (ON DELETE RESTRICT): deleting it is refused, hide it instead.
+    try {
+      await product.destroy({ transaction });
+    } catch (error) {
+      if (error instanceof ForeignKeyConstraintError) {
+        throw new ConflictException(
+          'Produto em uso por assinaturas não pode ser excluído. Torne-o indisponível em vez disso.',
+        );
+      }
+      throw error;
+    }
 
     return {
       message: 'Produto deletado com sucesso',
