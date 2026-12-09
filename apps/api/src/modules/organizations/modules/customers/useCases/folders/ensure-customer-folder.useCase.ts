@@ -78,18 +78,13 @@ export class EnsureCustomerFolderUseCase implements IUseCase<Params, Response> {
       if (existing) return existing.id;
     }
 
-    // A trashed (or missing) parent: nowhere to create the folder
-    const parent = await this.folderModel.findOne({
-      where: { id: settings.clientFoldersParentFolderId, organizationId },
-      attributes: ['id'],
-      transaction,
-    });
-    if (!parent) return null;
-
+    // A trashed parent is not skipped: CreateFolderUseCase throws
+    // NotFoundException, so the caller's create fails instead of leaving the
+    // client without a folder.
     const folderId = await this.uniqueFolderCreator.create(
       {
         organizationId,
-        parentFolderId: parent.id,
+        parentFolderId: settings.clientFoldersParentFolderId,
         baseName: customerFolderBaseName(customer),
         createdByUserId: userId,
       },

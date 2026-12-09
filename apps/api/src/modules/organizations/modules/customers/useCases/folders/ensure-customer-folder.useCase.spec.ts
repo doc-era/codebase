@@ -108,12 +108,26 @@ describe('EnsureCustomerFolderUseCase', () => {
     expect(await useCase.execute(params)).toBeNull();
   });
 
-  it('returns null when the configured parent folder is in the trash', async () => {
-    const { params, parent } = await setup();
-    await parent.update({ deletedAt: new Date() });
+  it('returns null when enabled without a parent folder', async () => {
+    const { params, organization, customer } = await setup();
+    await CustomerSettings.update(
+      { clientFoldersParentFolderId: null },
+      { where: { organizationId: organization.id } },
+    );
 
     expect(await useCase.execute(params)).toBeNull();
+    expect((await Customer.findByPk(customer.id))?.folderId).toBeNull();
+  });
+
+  it('fails when the configured parent folder is in the trash', async () => {
+    const { params, parent, customer } = await setup();
+    await parent.update({ deletedAt: new Date() });
+
+    await expect(useCase.execute(params)).rejects.toThrow(
+      new NotFoundException('Pasta pai não encontrada'),
+    );
     expect(await childrenOf(parent.id)).toEqual([]);
+    expect((await Customer.findByPk(customer.id))?.folderId).toBeNull();
   });
 
   it('creates the folder under the parent and stores folderId', async () => {
