@@ -151,12 +151,15 @@ describe('InitiateApprovalWorkflowUseCase', () => {
       expect(result.steps[1].dueAt).toBeDefined();
 
       // Verify event was published
-      expect(mockPublisher.execute).toHaveBeenCalledWith({
-        workflowId: result.id,
-        documentId: document.id,
-        policyId: policy.id,
-        organizationId: org.id,
-      });
+      expect(mockPublisher.execute).toHaveBeenCalledWith(
+        {
+          workflowId: result.id,
+          documentId: document.id,
+          policyId: policy.id,
+          organizationId: org.id,
+        },
+        expect.anything(),
+      );
     });
 
     it('should throw NotFoundException when member is not found', async () => {

@@ -120,13 +120,14 @@ export class CreateFolderUseCase implements IUseCase<Params, Response> {
     });
 
     // Emit event to recalculate resolved department IDs asynchronously after commit
-    transaction.afterCommit(async () => {
-      await this.recalculateFolderDepartmentsPublisher.execute({
+    await this.recalculateFolderDepartmentsPublisher.execute(
+      {
         folderId: folder.id,
         organizationId,
         propagateToChildren: true, // Propagate to all children
-      });
-    });
+      },
+      transaction,
+    );
 
     return {
       id: folder.id,

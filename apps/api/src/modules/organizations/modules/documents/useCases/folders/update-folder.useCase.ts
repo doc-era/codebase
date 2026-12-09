@@ -128,13 +128,14 @@ export class UpdateFolderUseCase implements IUseCase<Params, Response> {
 
       // Emit event to recalculate resolved department IDs after commit
       // Propagate to all children since changing folder departments affects them
-      transaction.afterCommit(async () => {
-        await this.recalculateFolderDepartmentsPublisher.execute({
+      await this.recalculateFolderDepartmentsPublisher.execute(
+        {
           folderId: folder.id,
           organizationId,
           propagateToChildren: true, // Propagate to entire subtree
-        });
-      });
+        },
+        transaction,
+      );
     }
 
     // Load updated folder with departments

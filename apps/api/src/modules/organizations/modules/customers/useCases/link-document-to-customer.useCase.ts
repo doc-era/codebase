@@ -142,13 +142,16 @@ export class LinkDocumentToCustomerUseCase
     );
 
     // Publish event
-    await this.customerDocumentLinkedPublisher.execute({
-      customerId,
-      documentId,
-      organizationId,
-      linkedByUserId,
-      linkedByMemberId,
-    });
+    await this.customerDocumentLinkedPublisher.execute(
+      {
+        customerId,
+        documentId,
+        organizationId,
+        linkedByUserId,
+        linkedByMemberId,
+      },
+      transaction,
+    );
 
     return {
       id: link.id,

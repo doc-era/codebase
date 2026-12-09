@@ -111,12 +111,13 @@ export class MoveDocumentUseCase implements IUseCase<Params, Response> {
     await document.save({ transaction });
 
     // Emit event to recalculate resolved department IDs after commit
-    transaction.afterCommit(async () => {
-      await this.recalculateDocumentDepartmentsPublisher.execute({
+    await this.recalculateDocumentDepartmentsPublisher.execute(
+      {
         documentId: document.id,
         organizationId,
-      });
-    });
+      },
+      transaction,
+    );
 
     return {
       id: document.id,

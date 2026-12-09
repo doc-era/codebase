@@ -140,6 +140,7 @@ describe('UploadVersionUseCase', () => {
           organizationId: organization.id,
           mimeType: 'application/pdf',
         }),
+        expect.anything(),
       );
     });
 

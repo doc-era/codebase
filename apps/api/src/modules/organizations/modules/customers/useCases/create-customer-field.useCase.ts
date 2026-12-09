@@ -198,12 +198,15 @@ export class CreateCustomerFieldUseCase implements IUseCase<Params, Response> {
     );
 
     // Publish event
-    await this.customerFieldCreatedPublisher.execute({
-      fieldId: field.id,
-      organizationId,
-      createdByUserId,
-      createdByMemberId,
-    });
+    await this.customerFieldCreatedPublisher.execute(
+      {
+        fieldId: field.id,
+        organizationId,
+        createdByUserId,
+        createdByMemberId,
+      },
+      transaction,
+    );
 
     return {
       id: field.id,

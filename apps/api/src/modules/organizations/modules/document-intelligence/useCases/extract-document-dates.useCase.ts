@@ -120,14 +120,15 @@ export class ExtractDocumentDatesUseCase implements IUseCase<Params, Response> {
       `Saved ${suggestedDates.length} suggested dates for document version ${documentVersionId}`,
     );
 
-    transaction.afterCommit(async () => {
-      await this.documentSuggestedDateCreatedPublisher.execute({
+    await this.documentSuggestedDateCreatedPublisher.execute(
+      {
         organizationId,
         documentId: documentVersion.documentId,
         documentVersionId,
         datesCount: suggestedDates.length,
-      });
-    });
+      },
+      transaction,
+    );
 
     return {
       datesFound: extractedDates.length,

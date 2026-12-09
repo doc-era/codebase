@@ -127,14 +127,15 @@ export class UploadVersionUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
-    transaction.afterCommit(async () => {
-      await this.documentVersionCreatedPublisher.execute({
+    await this.documentVersionCreatedPublisher.execute(
+      {
         documentVersionId: version.id,
         storageFileId: storageFile.id,
         organizationId,
         mimeType: storageFile.mimeType,
-      });
-    });
+      },
+      transaction,
+    );
 
     return {
       id: version.id,

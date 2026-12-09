@@ -127,6 +127,7 @@ describe('DocumentVersionCreatedListener (auto approval on upload)', () => {
       'docera.approvals',
       'approval.workflow.created',
       expect.objectContaining({ workflowId: workflows[0].id }),
+      expect.anything(),
     );
   });
 

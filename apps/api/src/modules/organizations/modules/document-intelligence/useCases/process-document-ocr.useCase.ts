@@ -140,12 +140,13 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
         );
 
         if (documentVersion) {
-          transaction.afterCommit(async () => {
-            await this.documentContentExtractedPublisher.execute({
+          await this.documentContentExtractedPublisher.execute(
+            {
               documentVersionId,
               organizationId,
-            });
-          });
+            },
+            transaction,
+          );
         }
       } catch (error) {
         this.logger.error(

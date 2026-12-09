@@ -1,3 +1,4 @@
+import { Transaction } from 'sequelize';
 import { Injectable } from '@nestjs/common';
 import { PublishEventMessageUseCase } from '../../events/useCases/publish.useCase';
 import { CRON_EXCHANGE } from '../../events/exchanges';
@@ -20,14 +21,17 @@ export class TriggerCleanupTrashPublisher
     }>,
   ) {}
 
-  async execute(params: Params): Promise<Response> {
-    await this.publishEventMessageUseCase.execute({
-      exchange: CRON_EXCHANGE,
-      routingKey: 'cron.cleanup-trash.trigger',
-      message: {
-        triggeredAt: new Date().toISOString(),
-        triggeredBy: params.triggeredBy,
+  async execute(params: Params, transaction?: Transaction): Promise<Response> {
+    await this.publishEventMessageUseCase.execute(
+      {
+        exchange: CRON_EXCHANGE,
+        routingKey: 'cron.cleanup-trash.trigger',
+        message: {
+          triggeredAt: new Date().toISOString(),
+          triggeredBy: params.triggeredBy,
+        },
       },
-    });
+      transaction,
+    );
   }
 }

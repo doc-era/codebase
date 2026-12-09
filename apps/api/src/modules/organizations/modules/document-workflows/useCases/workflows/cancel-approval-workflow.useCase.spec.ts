@@ -18,6 +18,8 @@ import { ApprovalWorkflowStatus } from '../../../../../../database/models/approv
 import { ApprovalWorkflowCompletedPublisher } from '../../events/approvalWorkflowCompleted.publisher';
 import { randomUUID } from 'node:crypto';
 import { Sequelize } from 'sequelize-typescript';
+import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import OutboxEvent from '../../../../../../database/models/outbox-event.model';
 
 describe('CancelApprovalWorkflowUseCase', () => {
   let module: TestingModule;
@@ -116,6 +118,7 @@ describe('CancelApprovalWorkflowUseCase', () => {
           status: 'cancelled',
           organizationId: organization.id,
         }),
+        expect.anything(),
       );
     });
 
@@ -555,6 +558,18 @@ describe('CancelApprovalWorkflowUseCase', () => {
   });
 
   describe('Event publishing', () => {
+    // At the broker boundary: the real publisher writes the outbox
+    const publishedFor = (workflowId: string) =>
+      (module.get(AmqpConnection).publish as jest.Mock).mock.calls.filter(
+        ([, routingKey, message]) =>
+          routingKey === 'approval.workflow.completed' &&
+          message.workflowId === workflowId,
+      );
+
+    beforeEach(() => {
+      (workflowCompletedPublisher.execute as jest.Mock).mockRestore();
+    });
+
     it('should not publish the completed event if the transaction rolls back', async () => {
       const { workflow, organization, member } =
         await createInProgressWorkflow();
@@ -574,7 +589,12 @@ describe('CancelApprovalWorkflowUseCase', () => {
         }),
       ).rejects.toThrow('rollback');
 
-      expect(workflowCompletedPublisher.execute).not.toHaveBeenCalled();
+      expect(publishedFor(workflow.id)).toEqual([]);
+      expect(
+        await OutboxEvent.count({
+          where: { 'payload.workflowId': workflow.id } as any,
+        }),
+      ).toBe(0);
       await workflow.reload();
       expect(workflow.status).toBe(ApprovalWorkflowStatus.IN_PROGRESS);
     });
@@ -593,10 +613,10 @@ describe('CancelApprovalWorkflowUseCase', () => {
           },
           transaction,
         );
-        expect(workflowCompletedPublisher.execute).not.toHaveBeenCalled();
+        expect(publishedFor(workflow.id)).toEqual([]);
       });
 
-      expect(workflowCompletedPublisher.execute).toHaveBeenCalledTimes(1);
+      expect(publishedFor(workflow.id)).toHaveLength(1);
     });
   });
 

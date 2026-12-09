@@ -1,3 +1,4 @@
+import { Transaction } from 'sequelize';
 import { Injectable } from '@nestjs/common';
 import { CUSTOMER_EXCHANGE } from '../../../../events/exchanges';
 import { PublishEventMessageUseCase } from '../../../../events/useCases/publish.useCase';
@@ -23,11 +24,15 @@ export class CustomerDocumentUnlinkedPublisher
 
   public async execute(
     params: CustomerDocumentUnlinkedPublisherParams,
+    transaction?: Transaction,
   ): Promise<void> {
-    await this.publishEventMessageUseCase.execute({
-      exchange: CUSTOMER_EXCHANGE,
-      routingKey: 'customer.document.unlinked',
-      message: params,
-    });
+    await this.publishEventMessageUseCase.execute(
+      {
+        exchange: CUSTOMER_EXCHANGE,
+        routingKey: 'customer.document.unlinked',
+        message: params,
+      },
+      transaction,
+    );
   }
 }

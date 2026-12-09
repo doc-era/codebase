@@ -1,3 +1,4 @@
+import { Transaction } from 'sequelize';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
 import { PublishEventMessageUseCase } from '../../../../events/useCases/publish.useCase';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -22,11 +23,15 @@ export class DocumentVersionCreatedPublisher
 
   public async execute(
     params: DocumentVersionCreatedPublisherParams,
+    transaction?: Transaction,
   ): Promise<void> {
-    await this.publishEventMessageUseCase.execute({
-      exchange: DOCUMENT_EXCHANGE,
-      routingKey: `document.version.created`,
-      message: params,
-    });
+    await this.publishEventMessageUseCase.execute(
+      {
+        exchange: DOCUMENT_EXCHANGE,
+        routingKey: `document.version.created`,
+        message: params,
+      },
+      transaction,
+    );
   }
 }

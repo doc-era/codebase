@@ -346,8 +346,8 @@ export class CreateSignatureRequestUseCase
     );
 
     // Publish event to notify signers
-    transaction.afterCommit(async () => {
-      await this.signatureRequestCreatedPublisher.execute({
+    await this.signatureRequestCreatedPublisher.execute(
+      {
         signatureRequestId: signatureRequest.id,
         organizationId,
         documentId,
@@ -361,8 +361,9 @@ export class CreateSignatureRequestUseCase
           order: s.order,
           accessToken: s.accessToken!,
         })),
-      });
-    });
+      },
+      transaction,
+    );
 
     return {
       id: signatureRequest.id,

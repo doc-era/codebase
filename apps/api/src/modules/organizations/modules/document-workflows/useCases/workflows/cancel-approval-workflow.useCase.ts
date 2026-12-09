@@ -103,16 +103,18 @@ export class CancelApprovalWorkflowUseCase
     workflow.completedAt = new Date();
     await workflow.save({ transaction });
 
-    // Publish event only once the cancellation is committed, so consumers
-    // never observe a cancellation that was rolled back
-    transaction.afterCommit(async () => {
-      await this.approvalWorkflowCompletedPublisher.execute({
+    // Written to the outbox in this transaction: published only once the
+    // cancellation is committed, so consumers never observe a cancellation
+    // that was rolled back
+    await this.approvalWorkflowCompletedPublisher.execute(
+      {
         workflowId: workflow.id,
         documentId: workflow.documentId,
         status: 'cancelled',
         organizationId,
-      });
-    });
+      },
+      transaction,
+    );
 
     return {
       id: workflow.id,

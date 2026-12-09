@@ -1,3 +1,4 @@
+import { Transaction } from 'sequelize';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
 import { PublishEventMessageUseCase } from '../../../../events/useCases/publish.useCase';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -24,11 +25,17 @@ export class CommentCreatedPublisher
     private readonly publishEventMessageUseCase: PublishEventMessageUseCase<CommentCreatedPublisherParams>,
   ) {}
 
-  public async execute(params: CommentCreatedPublisherParams): Promise<void> {
-    await this.publishEventMessageUseCase.execute({
-      exchange: DOCUMENT_EXCHANGE,
-      routingKey: 'comment.created',
-      message: params,
-    });
+  public async execute(
+    params: CommentCreatedPublisherParams,
+    transaction?: Transaction,
+  ): Promise<void> {
+    await this.publishEventMessageUseCase.execute(
+      {
+        exchange: DOCUMENT_EXCHANGE,
+        routingKey: 'comment.created',
+        message: params,
+      },
+      transaction,
+    );
   }
 }

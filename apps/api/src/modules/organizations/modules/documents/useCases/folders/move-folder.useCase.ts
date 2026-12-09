@@ -134,13 +134,14 @@ export class MoveFolderUseCase implements IUseCase<Params, Response> {
 
     // Emit event to recalculate resolved department IDs after commit
     // Propagate to all children since moving changes hierarchy
-    transaction.afterCommit(async () => {
-      await this.recalculateFolderDepartmentsPublisher.execute({
+    await this.recalculateFolderDepartmentsPublisher.execute(
+      {
         folderId: folder.id,
         organizationId,
         propagateToChildren: true, // Propagate to entire subtree
-      });
-    });
+      },
+      transaction,
+    );
 
     return {
       id: folder.id,

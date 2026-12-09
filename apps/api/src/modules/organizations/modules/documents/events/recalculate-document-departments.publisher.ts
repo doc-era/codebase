@@ -1,3 +1,4 @@
+import { Transaction } from 'sequelize';
 import { Injectable } from '@nestjs/common';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { PublishEventMessageUseCase } from '../../../../events/useCases/publish.useCase';
@@ -26,11 +27,15 @@ export class RecalculateDocumentDepartmentsPublisher
 
   public async execute(
     params: RecalculateDocumentDepartmentsParams,
+    transaction?: Transaction,
   ): Promise<Response> {
-    await this.publishEventMessageUseCase.execute({
-      exchange: DOCUMENT_EXCHANGE,
-      routingKey: 'document.departments.recalculate',
-      message: params,
-    });
+    await this.publishEventMessageUseCase.execute(
+      {
+        exchange: DOCUMENT_EXCHANGE,
+        routingKey: 'document.departments.recalculate',
+        message: params,
+      },
+      transaction,
+    );
   }
 }

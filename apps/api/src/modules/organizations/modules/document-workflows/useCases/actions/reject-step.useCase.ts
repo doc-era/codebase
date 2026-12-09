@@ -173,13 +173,16 @@ export class RejectStepUseCase implements IUseCase<Params, Response> {
     await step.save({ transaction });
 
     // Publish step completed event
-    await this.approvalStepCompletedPublisher.execute({
-      workflowId: workflow.id,
-      stepId: step.id,
-      stepOrder: step.stepOrder,
-      status: 'rejected',
-      organizationId,
-    });
+    await this.approvalStepCompletedPublisher.execute(
+      {
+        workflowId: workflow.id,
+        stepId: step.id,
+        stepOrder: step.stepOrder,
+        status: 'rejected',
+        organizationId,
+      },
+      transaction,
+    );
 
     // If step is required, reject entire workflow
     if (step.isRequired) {
@@ -188,12 +191,15 @@ export class RejectStepUseCase implements IUseCase<Params, Response> {
       await workflow.save({ transaction });
 
       // Publish workflow completed event
-      await this.approvalWorkflowCompletedPublisher.execute({
-        workflowId: workflow.id,
-        documentId: workflow.documentId,
-        status: 'rejected',
-        organizationId,
-      });
+      await this.approvalWorkflowCompletedPublisher.execute(
+        {
+          workflowId: workflow.id,
+          documentId: workflow.documentId,
+          status: 'rejected',
+          organizationId,
+        },
+        transaction,
+      );
     } else {
       // Optional step rejection - skip and move to next step
       const nextStep = workflow.steps.find(
@@ -218,12 +224,15 @@ export class RejectStepUseCase implements IUseCase<Params, Response> {
           await workflow.save({ transaction });
 
           // Publish workflow completed event
-          await this.approvalWorkflowCompletedPublisher.execute({
-            workflowId: workflow.id,
-            documentId: workflow.documentId,
-            status: 'approved',
-            organizationId,
-          });
+          await this.approvalWorkflowCompletedPublisher.execute(
+            {
+              workflowId: workflow.id,
+              documentId: workflow.documentId,
+              status: 'approved',
+              organizationId,
+            },
+            transaction,
+          );
         }
       }
     }

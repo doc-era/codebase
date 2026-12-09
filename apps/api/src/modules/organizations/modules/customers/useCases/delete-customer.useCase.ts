@@ -98,11 +98,14 @@ export class DeleteCustomerUseCase implements IUseCase<Params, Response> {
     );
 
     // Publish event
-    await this.customerDeletedPublisher.execute({
-      customerId: customer.id,
-      organizationId,
-      deletedByUserId,
-      deletedByMemberId,
-    });
+    await this.customerDeletedPublisher.execute(
+      {
+        customerId: customer.id,
+        organizationId,
+        deletedByUserId,
+        deletedByMemberId,
+      },
+      transaction,
+    );
   }
 }

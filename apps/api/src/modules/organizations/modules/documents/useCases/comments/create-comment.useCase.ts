@@ -213,8 +213,8 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
     });
 
     const authorName = `${comment.author.user.firstName} ${comment.author.user.lastName}`;
-    transaction.afterCommit(async () => {
-      await this.commentCreatedPublisher.execute({
+    await this.commentCreatedPublisher.execute(
+      {
         organizationId,
         documentId: comment.documentId,
         documentName: document.name,
@@ -223,8 +223,9 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
         authorMemberId: comment.authorMemberId,
         authorName,
         mentions: comment.mentions,
-      });
-    });
+      },
+      transaction,
+    );
 
     return {
       id: comment.id,
