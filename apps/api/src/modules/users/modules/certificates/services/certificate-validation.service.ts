@@ -141,18 +141,17 @@ export class CertificateValidationService {
       for (const attr of subjectAttrs) {
         // Common name often contains CPF/CNPJ
         if (attr.shortName === 'CN' && attr.value) {
-          // Try to extract CPF (11 digits)
-          const cpfMatch = attr.value.match(/\d{11}/);
-          if (cpfMatch) {
-            metadata.cpf = cpfMatch[0];
-            metadata.documentType = 'e-CPF';
-          }
-
-          // Try to extract CNPJ (14 digits)
-          const cnpjMatch = attr.value.match(/\d{14}/);
+          // ICP-Brasil CN is "NAME:<CPF>" (e-CPF, 11 digits) or
+          // "NAME:<CNPJ>" (e-CNPJ, 14 digits). Match whole digit runs so the
+          // first 11 digits of a CNPJ are not taken as a CPF.
+          const cnpjMatch = attr.value.match(/(?<!\d)\d{14}(?!\d)/);
+          const cpfMatch = attr.value.match(/(?<!\d)\d{11}(?!\d)/);
           if (cnpjMatch) {
             metadata.cnpj = cnpjMatch[0];
             metadata.documentType = 'e-CNPJ';
+          } else if (cpfMatch) {
+            metadata.cpf = cpfMatch[0];
+            metadata.documentType = 'e-CPF';
           }
         }
 

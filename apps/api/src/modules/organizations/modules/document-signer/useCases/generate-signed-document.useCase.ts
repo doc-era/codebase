@@ -39,6 +39,7 @@ import { ReportDocumentSignedToStripeUseCase } from '../../stripe/useCases/repor
 import { PadesLtvService } from '../services/pades-ltv.service';
 import { LTVData } from '../types/revocation.types';
 import { SignaturePolicyInfo } from '../types/signature-policy.types';
+import { getConfigFlag } from '../../../../../shared/utils/config-flag';
 
 type Params = {
   signatureRequestId: string;
@@ -533,7 +534,8 @@ export class GenerateSignedDocumentUseCase
     );
 
     // 10. Apply PAdES-LTV if enabled
-    const enablePadesLtv = this.configService.get<boolean>(
+    const enablePadesLtv = getConfigFlag(
+      this.configService,
       'ENABLE_PADES_LTV',
       false,
     );

@@ -172,9 +172,13 @@ export class PdfSignatureExtractorService {
     signatureBytes: Uint8Array,
   ): Promise<Partial<ExtractedSignatureInfo>> {
     try {
-      // Convert to base64 for node-forge
+      // /Contents is a fixed-size placeholder: the CMS blob is followed by
+      // zero padding, so stop parsing at the end of the first DER value.
+      // (@types/node-forge only declares the legacy boolean `strict` arg.)
       const signatureBuffer = Buffer.from(signatureBytes);
-      const p7Asn1 = forge.asn1.fromDer(signatureBuffer.toString('binary'));
+      const p7Asn1 = forge.asn1.fromDer(signatureBuffer.toString('binary'), {
+        parseAllBytes: false,
+      } as unknown as boolean);
       const p7 = forge.pkcs7.messageFromAsn1(p7Asn1) as any;
 
       // Get the signing certificate (first certificate in the chain)
@@ -187,12 +191,12 @@ export class PdfSignatureExtractorService {
       const signerCert = certs[0];
 
       // Extract signer information from certificate subject
-      const subject = signerCert.subject;
+      const subject = signerCert.subject.attributes;
       const signerName = this.getCertificateAttribute(subject, 'CN'); // Common Name
       const signerOrganization = this.getCertificateAttribute(subject, 'O'); // Organization
 
       // Extract issuer information
-      const issuer = signerCert.issuer;
+      const issuer = signerCert.issuer.attributes;
       const issuerCN = this.getCertificateAttribute(issuer, 'CN');
       const issuerO = this.getCertificateAttribute(issuer, 'O');
       const certificateIssuer = issuerCN || issuerO || null;
@@ -270,10 +274,11 @@ export class PdfSignatureExtractorService {
       const value = this.extractStringValue(dict, key);
       if (!value) return null;
 
-      // PDF dates are in format: D:YYYYMMDDHHmmSSOHH'mm'
-      // Example: D:20230315120000-03'00'
+      // PDF dates are in format: D:YYYYMMDDHHmmSSOHH'mm' where the offset is
+      // optional and may be just "Z" (as written by @signpdf).
+      // Examples: D:20230315120000-03'00', D:20230315120000Z
       const match = value.match(
-        /D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})([-+Z])(\d{2})'(\d{2})'/,
+        /D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:([-+Z])(?:(\d{2})'?(\d{2})?'?)?)?/,
       );
 
       if (match) {
@@ -292,8 +297,8 @@ export class PdfSignatureExtractorService {
         const dateStr = `${year}-${month}-${day}T${hour}:${minute}:${second}`;
 
         let timezone = 'Z';
-        if (tzSign !== 'Z') {
-          timezone = `${tzSign}${tzHour}:${tzMinute}`;
+        if ((tzSign === '+' || tzSign === '-') && tzHour) {
+          timezone = `${tzSign}${tzHour}:${tzMinute ?? '00'}`;
         }
 
         return new Date(`${dateStr}${timezone}`);

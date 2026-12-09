@@ -4,6 +4,7 @@ import {
   PDFDict,
   PDFName,
   PDFArray,
+  PDFRef,
   PDFString,
 } from 'pdf-lib-incremental-save';
 import { LTVData } from '../types/revocation.types';
@@ -58,17 +59,21 @@ export class PadesLtvService {
       let dssDict = catalog.lookup(PDFName.of('DSS')) as PDFDict | undefined;
 
       if (!dssDict || !(dssDict instanceof PDFDict)) {
+        // The DSS must be an indirect object (new objects are always written
+        // by the incremental save) and the catalog that points to it must be
+        // re-written too, otherwise the update is empty.
         dssDict = pdfDoc.context.obj({}) as PDFDict;
-        catalog.set(PDFName.of('DSS'), dssDict);
+        catalog.set(PDFName.of('DSS'), pdfDoc.context.register(dssDict));
+        snapshot.markObjForSave(catalog);
         this.logger.debug('Created new DSS dictionary');
       } else {
+        const dssRef = catalog.get(PDFName.of('DSS'));
+        if (dssRef instanceof PDFRef) {
+          snapshot.markRefForSave(dssRef);
+        } else {
+          snapshot.markObjForSave(catalog); // DSS stored inline in the catalog
+        }
         this.logger.debug('DSS dictionary already exists, will update');
-      }
-
-      // Mark DSS dictionary for incremental save
-      // The snapshot will track changes to this object
-      if ((dssDict as any).ref) {
-        snapshot.markRefForSave((dssDict as any).ref);
       }
 
       // Collect all validation data
@@ -191,8 +196,8 @@ export class PadesLtvService {
     const array = pdfDoc.context.obj([]) as PDFArray;
 
     for (const buffer of buffers) {
-      const stream = pdfDoc.context.stream(buffer);
-      array.push(stream);
+      // Streams can only be referenced indirectly.
+      array.push(pdfDoc.context.register(pdfDoc.context.stream(buffer)));
     }
 
     return array;

@@ -1,9 +1,20 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFFont, rgb, StandardFonts } from 'pdf-lib';
 import {
   ISignatureProvider,
   SignatureInfo,
 } from './signature-provider.interface';
+
+/** Letters that NFD does not decompose into a base letter + accent. */
+const STROKED_LETTERS: Record<string, string> = {
+  Ł: 'L',
+  ł: 'l',
+  Đ: 'D',
+  đ: 'd',
+  Ħ: 'H',
+  ħ: 'h',
+  ı: 'i',
+};
 
 export interface SignatureRenderOptions {
   signatures: SignatureInfo[];
@@ -23,18 +34,19 @@ export class PdfSignatureRendererService {
   /**
    * Add visual signatures to PDF document
    * @param pdfBuffer - Original PDF buffer
-   * @param options - Signature render options
+   * @param renderOptions - Signature render options
    * @returns Modified PDF buffer with signatures
    */
   public async addSignaturesToPdf(
     pdfBuffer: Buffer,
-    options: SignatureRenderOptions,
+    renderOptions: SignatureRenderOptions,
   ): Promise<Buffer> {
     // Load the PDF document
     const pdfDoc = await PDFDocument.load(pdfBuffer);
     const pages = pdfDoc.getPages();
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const options = this.toEncodableOptions(renderOptions, font);
 
     const defaultFontSize = 8;
     const color = rgb(0.3, 0.3, 0.3);
@@ -243,6 +255,52 @@ export class PdfSignatureRendererService {
       updateFieldAppearances: false, // Prevent invalid field appearances
     });
     return Buffer.from(modifiedPdfBytes);
+  }
+
+  /**
+   * The standard fonts only encode WinAnsi; drawing any other character
+   * (tab, newline, emoji, "Ł", "ễ", ...) throws and would abort the whole
+   * signed document. Replace such characters in user-provided text: accented
+   * letters fall back to their base letter, anything else to "?".
+   */
+  private toEncodableOptions(
+    options: SignatureRenderOptions,
+    font: PDFFont,
+  ): SignatureRenderOptions {
+    const supported = new Set(font.getCharacterSet());
+    const encodable = (text: string): string =>
+      Array.from(String(text ?? '').replace(/\s/g, ' '))
+        .map((char) => {
+          if (supported.has(char.codePointAt(0)!)) return char;
+          const base =
+            STROKED_LETTERS[char] ??
+            char.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          const baseIsEncodable =
+            base.length > 0 &&
+            Array.from(base).every((c) => supported.has(c.codePointAt(0)!));
+          return baseIsEncodable ? base : '?';
+        })
+        .join('');
+
+    return {
+      ...options,
+      documentHash: encodable(options.documentHash),
+      frontendUrl: encodable(options.frontendUrl),
+      signatures: options.signatures.map((signature) => ({
+        ...signature,
+        name: encodable(signature.name),
+        email: encodable(signature.email),
+        additionalInfo: signature.additionalInfo && {
+          ...signature.additionalInfo,
+          ...(typeof signature.additionalInfo.label === 'string' && {
+            label: encodable(signature.additionalInfo.label),
+          }),
+          ...(typeof signature.additionalInfo.cpf === 'string' && {
+            cpf: encodable(signature.additionalInfo.cpf),
+          }),
+        },
+      })),
+    };
   }
 
   /**

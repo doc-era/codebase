@@ -4,6 +4,8 @@ import { HttpService } from '@nestjs/axios';
 import * as forge from 'node-forge';
 import { firstValueFrom } from 'rxjs';
 import { CertificateChain } from '../types/revocation.types';
+import { getConfigFlag } from '../../../../../shared/utils/config-flag';
+import { getCaIssuersUrls } from './certificate-urls';
 
 /**
  * Service for extracting certificate chains from P12 files
@@ -79,7 +81,8 @@ export class CertificateChainExtractorService {
 
       // Attempt to download root certificate if enabled
       let rootCert: Buffer | undefined;
-      const downloadRootCerts = this.configService.get<boolean>(
+      const downloadRootCerts = getConfigFlag(
+        this.configService,
         'DOWNLOAD_ROOT_CERTIFICATES',
         true,
       );
@@ -141,34 +144,7 @@ export class CertificateChainExtractorService {
    * @returns Array of AIA URLs
    */
   public extractAIAUrls(cert: forge.pki.Certificate): string[] {
-    try {
-      const aiaExtension = cert.extensions.find(
-        (ext) =>
-          ext.name === 'authorityInfoAccess' || ext.id === '1.3.6.1.5.5.7.1.1',
-      );
-
-      if (!aiaExtension || !aiaExtension.value) {
-        return [];
-      }
-
-      const urls: string[] = [];
-      const aiaValue = aiaExtension.value as string;
-
-      // Extract HTTP/HTTPS URLs from AIA extension
-      // AIA can contain both OCSP and CA Issuers URLs
-      // We want CA Issuers for certificate download
-      const urlMatches = aiaValue.match(
-        /https?:\/\/[^\s,]+\.(?:crt|cer|der)/gi,
-      );
-      if (urlMatches) {
-        urls.push(...urlMatches);
-      }
-
-      return urls;
-    } catch (error) {
-      this.logger.warn('Failed to extract AIA URLs', error);
-      return [];
-    }
+    return getCaIssuersUrls(cert);
   }
 
   /**
