@@ -17,6 +17,7 @@ import { AcceptDateDialog } from "./dialogs/AcceptDateDialog";
 import { RejectDateDialog } from "./dialogs/RejectDateDialog";
 import { HighlightedText } from "../search/HighlightedText";
 import { iconButtonClass } from "../ui";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 
 interface SuggestedDatesCardProps {
   documentId: string;
@@ -159,32 +160,36 @@ export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDate
                 {/* Icon-only actions; the label shows on hover/focus. */}
                 <TooltipProvider delayDuration={200}>
                   <div className="flex shrink-0 items-center gap-0.5">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          aria-label="Aceitar data sugerida"
-                          className={cn(iconButtonClass, "text-de-success hover:bg-de-success-soft hover:text-de-success")}
-                          onClick={() => handleAcceptClick(date)}
-                        >
-                          <Check strokeWidth={2} aria-hidden="true" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>Aceitar</TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          aria-label="Rejeitar data sugerida"
-                          className={cn(iconButtonClass, "hover:bg-de-danger-soft hover:text-de-danger")}
-                          onClick={() => handleRejectClick(date)}
-                        >
-                          <X strokeWidth={2} aria-hidden="true" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>Rejeitar</TooltipContent>
-                    </Tooltip>
+                    <OrganizationPermissionGuard permission="dates.create">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label="Aceitar data sugerida"
+                            className={cn(iconButtonClass, "text-de-success hover:bg-de-success-soft hover:text-de-success")}
+                            onClick={() => handleAcceptClick(date)}
+                          >
+                            <Check strokeWidth={2} aria-hidden="true" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>Aceitar</TooltipContent>
+                      </Tooltip>
+                    </OrganizationPermissionGuard>
+                    <OrganizationPermissionGuard permission="dates.edit">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label="Rejeitar data sugerida"
+                            className={cn(iconButtonClass, "hover:bg-de-danger-soft hover:text-de-danger")}
+                            onClick={() => handleRejectClick(date)}
+                          >
+                            <X strokeWidth={2} aria-hidden="true" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>Rejeitar</TooltipContent>
+                      </Tooltip>
+                    </OrganizationPermissionGuard>
                   </div>
                 </TooltipProvider>
               </li>

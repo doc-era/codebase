@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
+import { OwnMemberGuard } from '../../../guards/own-member.guard';
 import { CreateSignatureImageUseCase } from '../useCases/signature-images/create-signature-image.useCase';
 import { CreateSignatureImageDto } from '../dto/create-signature-image.dto';
 import { SignatureImageType } from '../../../../../database/models/signature-image.model';
@@ -26,7 +27,7 @@ import { SignatureImageType } from '../../../../../database/models/signature-ima
 @ApiTags('Signature Images')
 @ApiBearerAuth()
 @Controller('organizations')
-@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, OwnMemberGuard)
 export class CreateSignatureImageController {
   constructor(
     private readonly createSignatureImageUseCase: CreateSignatureImageUseCase,

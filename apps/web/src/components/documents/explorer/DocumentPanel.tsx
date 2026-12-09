@@ -239,7 +239,9 @@ export function DocumentPanel({
         {tab === "details" && (
           <>
             <ImportantDatesSection selectedNode={node} orgId={orgId} />
-            <SuggestedDatesCard documentId={node.id} organizationId={orgId} />
+            <OrganizationPermissionGuard permission="dates.view">
+              <SuggestedDatesCard documentId={node.id} organizationId={orgId} />
+            </OrganizationPermissionGuard>
 
             <PanelSection
               title="Acesso"

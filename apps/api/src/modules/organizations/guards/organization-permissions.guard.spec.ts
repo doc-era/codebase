@@ -28,6 +28,7 @@ import {
   REQUIRED_ORG_PERMISSIONS_KEY,
 } from './organization-permissions.guard';
 import { WorkflowsProductGuard } from './workflows-product.guard';
+import { OwnMemberGuard } from './own-member.guard';
 import { CancelStripeSubscriptionUseCase } from '../modules/stripe/useCases/cancelStripeSubscription.useCase';
 import { ListPaymentMethodsUseCase } from '../modules/stripe/useCases/listPaymentMethods.useCase';
 import { AddPaymentMethodUseCase } from '../modules/stripe/useCases/addPaymentMethod.useCase';
@@ -51,6 +52,15 @@ import { UpdateMemberBiometricVerificationUseCase } from '../useCases/update-mem
 import { ApproveStepUseCase } from '../modules/document-workflows/useCases/actions/approve-step.useCase';
 import { RejectStepUseCase } from '../modules/document-workflows/useCases/actions/reject-step.useCase';
 import { CancelApprovalWorkflowUseCase } from '../modules/document-workflows/useCases/workflows/cancel-approval-workflow.useCase';
+import { ListSuggestedDatesUseCase } from '../modules/documents/useCases/suggested-dates/list-suggested-dates.useCase';
+import { GetPendingDatesCountUseCase } from '../modules/documents/useCases/suggested-dates/get-pending-dates-count.useCase';
+import { AcceptSuggestedDateUseCase } from '../modules/documents/useCases/suggested-dates/accept-suggested-date.useCase';
+import { RejectSuggestedDateUseCase } from '../modules/documents/useCases/suggested-dates/reject-suggested-date.useCase';
+import { CreateSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/create-signature-image.useCase';
+import { ListMemberSignatureImagesUseCase } from '../modules/document-signer/useCases/signature-images/list-member-signature-images.useCase';
+import { GetMemberSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/get-member-signature-image.useCase';
+import { SetActiveSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/set-active-signature-image.useCase';
+import { DeleteSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/delete-signature-image.useCase';
 import { DeclineSignatureByTokenUseCase } from '../modules/document-signer/useCases/decline-signature-by-token.useCase';
 
 /**
@@ -67,13 +77,12 @@ const ORG_ROUTES_WITHOUT_ORG_GUARD: Record<string, string> = {
  * Routes under `:orgId` (behind OrganizationPermissionsGuard) that any active
  * member may call, without @RequireOrgPermission. Each entry must say why;
  * a route that returns organization data belongs here only if the use case
- * scopes it to the member.
+ * scopes it to the member. Routes on `:memberId` guarded by OwnMemberGuard
+ * don't need an entry.
  */
 const ORG_ROUTES_WITHOUT_PERMISSION: Record<string, string> = {
   // The caller's own data, scoped to the member by the use case
   'GET organizations/:orgId/members/me/departments': 'own membership',
-  'PATCH organizations/:orgId/members/:memberId/biometric-verification':
-    'own member only (checked by the controller)',
   'GET organizations/:orgId/notifications': 'own notifications',
   'GET organizations/:orgId/notifications/unread-count': 'own notifications',
   'GET organizations/:orgId/notifications/:id': 'own notifications',
@@ -96,30 +105,6 @@ const ORG_ROUTES_WITHOUT_PERMISSION: Record<string, string> = {
   'GET organizations/:orgId/storage/usage': 'usage totals, no documents',
   'GET organizations/:orgId/ocr/usage': 'usage totals, no documents',
   'POST storage/:orgId/upload': 'generic upload used by several flows',
-
-  // Known gaps, to be fixed separately: listed so they stay visible.
-  // :memberId is not checked against the caller, so any member can manage
-  // another member's signature images.
-  'POST organizations/:orgId/members/:memberId/signature-images':
-    'KNOWN GAP: :memberId not checked against the caller',
-  'GET organizations/:orgId/members/:memberId/signature-images':
-    'KNOWN GAP: :memberId not checked against the caller',
-  'GET organizations/:orgId/members/:memberId/signature-images/active':
-    'KNOWN GAP: :memberId not checked against the caller',
-  'PATCH organizations/:orgId/members/:memberId/signature-images/:id/set-active':
-    'KNOWN GAP: :memberId not checked against the caller',
-  'DELETE organizations/:orgId/members/:memberId/signature-images/:id':
-    'KNOWN GAP: :memberId not checked against the caller',
-  // Should require dates.view / dates.create / dates.edit; the web panel
-  // that calls them is not permission-gated yet.
-  'GET organizations/:orgId/documents/:docId/suggested-dates':
-    'KNOWN GAP: should require dates.view',
-  'GET organizations/:orgId/documents/:docId/suggested-dates/pending-count':
-    'KNOWN GAP: should require dates.view',
-  'PATCH organizations/:orgId/suggested-dates/:id/accept':
-    'KNOWN GAP: should require dates.create',
-  'PATCH organizations/:orgId/suggested-dates/:id/reject':
-    'KNOWN GAP: should require dates.edit',
 };
 
 // Fake auth: the test authenticates by sending the user id in a header, so
@@ -206,6 +191,7 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
     key: string;
     controller: string;
     guarded: boolean;
+    ownMember: boolean;
     permissions: string[];
   };
 
@@ -236,9 +222,9 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
 
         const methodGuards: unknown[] =
           Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
-        const guarded = [...classGuards, ...methodGuards].includes(
-          OrganizationPermissionsGuard,
-        );
+        const guards = [...classGuards, ...methodGuards];
+        const guarded = guards.includes(OrganizationPermissionsGuard);
+        const ownMember = guards.includes(OwnMemberGuard);
         // Same precedence as the guard (getAllAndOverride: handler, class)
         const permissions: string[] =
           Reflect.getMetadata(REQUIRED_ORG_PERMISSIONS_KEY, handler) ??
@@ -264,6 +250,7 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
             key: `${requestMethod} ${fullPath}`,
             controller: controller.name,
             guarded,
+            ownMember,
             permissions,
           });
         }
@@ -287,13 +274,17 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
       const missing = routes
         .filter(
           (r) =>
-            r.permissions.length === 0 && !ORG_ROUTES_WITHOUT_PERMISSION[r.key],
+            r.permissions.length === 0 &&
+            !r.ownMember &&
+            !ORG_ROUTES_WITHOUT_PERMISSION[r.key],
         )
         .map((r) => `${r.key} (${r.controller})`);
       // Keep the list honest: entries for routes that now have a permission
       // (or no longer exist) must be removed.
       const keys = new Set(
-        routes.filter((r) => r.permissions.length === 0).map((r) => r.key),
+        routes
+          .filter((r) => r.permissions.length === 0 && !r.ownMember)
+          .map((r) => r.key),
       );
       const stale = Object.keys(ORG_ROUTES_WITHOUT_PERMISSION).filter(
         (key) => !keys.has(key),
@@ -450,6 +441,35 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
         permission: 'dates.view',
         useCase: GetImportantDatesUseCase,
       },
+      {
+        name: 'list suggested dates',
+        method: 'get',
+        path: (o) => `/organizations/${o}/documents/${docId}/suggested-dates`,
+        permission: 'dates.view',
+        useCase: ListSuggestedDatesUseCase,
+      },
+      {
+        name: 'suggested dates pending count',
+        method: 'get',
+        path: (o) =>
+          `/organizations/${o}/documents/${docId}/suggested-dates/pending-count`,
+        permission: 'dates.view',
+        useCase: GetPendingDatesCountUseCase,
+      },
+      {
+        name: 'accept suggested date',
+        method: 'patch',
+        path: (o) => `/organizations/${o}/suggested-dates/${dateId}/accept`,
+        permission: 'dates.create',
+        useCase: AcceptSuggestedDateUseCase,
+      },
+      {
+        name: 'reject suggested date',
+        method: 'patch',
+        path: (o) => `/organizations/${o}/suggested-dates/${dateId}/reject`,
+        permission: 'dates.edit',
+        useCase: RejectSuggestedDateUseCase,
+      },
     ];
 
     it.each(cases)(
@@ -508,6 +528,116 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
         expect(res.status).toBeLessThan(300);
         expect(spy).toHaveBeenCalledWith(
           expect.objectContaining({ organizationId: org.id }),
+        );
+      },
+    );
+  });
+
+  describe('own-member routes (signature images)', () => {
+    const imageId = randomUUID();
+    const cases: {
+      name: string;
+      method: 'get' | 'post' | 'patch' | 'delete';
+      path: string;
+      body?: object;
+      useCase: UseCaseClass;
+    }[] = [
+      {
+        name: 'create signature image',
+        method: 'post',
+        path: 'signature-images',
+        body: {
+          type: 'text',
+          textData: JSON.stringify({ name: 'Ana', font: 'Arial' }),
+        },
+        useCase: CreateSignatureImageUseCase,
+      },
+      {
+        name: 'list signature images',
+        method: 'get',
+        path: 'signature-images',
+        useCase: ListMemberSignatureImagesUseCase,
+      },
+      {
+        name: 'get active signature image',
+        method: 'get',
+        path: 'signature-images/active',
+        useCase: GetMemberSignatureImageUseCase,
+      },
+      {
+        name: 'set active signature image',
+        method: 'patch',
+        path: `signature-images/${imageId}/set-active`,
+        useCase: SetActiveSignatureImageUseCase,
+      },
+      {
+        name: 'delete signature image',
+        method: 'delete',
+        path: `signature-images/${imageId}`,
+        useCase: DeleteSignatureImageUseCase,
+      },
+    ];
+
+    it.each(cases)(
+      "$name: rejects another member's :memberId",
+      async ({ method, path, body, useCase }) => {
+        const org = await createOrganization();
+        // Even a member with every relevant permission
+        const { user: actor } = await createMember(org, [
+          'members.edit',
+          'document_signer.create_request',
+        ]);
+        const { member: victim } = await createMember(org);
+        const spy = spyUseCase(useCase);
+
+        await request(app.getHttpServer())
+          [method](`/organizations/${org.id}/members/${victim.id}/${path}`)
+          .set(TEST_USER_HEADER, actor.id)
+          .send(body ?? {})
+          .expect(403);
+
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(cases)(
+      "$name: rejects a member of another organization's :memberId",
+      async ({ method, path, body, useCase }) => {
+        const org = await createOrganization();
+        const { member: victim } = await createMember(org);
+        const { user: outsider } = await createMember(
+          await createOrganization(),
+        );
+        const spy = spyUseCase(useCase);
+
+        await request(app.getHttpServer())
+          [method](`/organizations/${org.id}/members/${victim.id}/${path}`)
+          .set(TEST_USER_HEADER, outsider.id)
+          .send(body ?? {})
+          .expect(404);
+
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(cases)(
+      '$name: allows the member on their own :memberId',
+      async ({ method, path, body, useCase }) => {
+        const org = await createOrganization();
+        const { user, member } = await createMember(org);
+        const spy = spyUseCase(useCase);
+
+        const res = await request(app.getHttpServer())
+          [method](`/organizations/${org.id}/members/${member.id}/${path}`)
+          .set(TEST_USER_HEADER, user.id)
+          .send(body ?? {});
+
+        expect(res.status).toBeLessThan(300);
+        expect(spy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            organizationId: org.id,
+            memberId: member.id,
+          }),
         );
       },
     );
