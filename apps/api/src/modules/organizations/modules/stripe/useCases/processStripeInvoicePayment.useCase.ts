@@ -10,6 +10,11 @@ import { NonRetryableWebhookError } from '../errors/non-retryable-webhook.error'
 
 interface Params {
   invoice: Stripe.Invoice;
+  /**
+   * From invoice.payment_failed: the attempt failed although the invoice is
+   * still `open` (Stripe retries it), so the payment is FAILED, not PENDING.
+   */
+  paymentFailed?: boolean;
 }
 
 @Injectable()
@@ -25,7 +30,7 @@ export class ProcessStripeInvoicePaymentUseCase {
   ) {}
 
   async execute(params: Params): Promise<Payment> {
-    const { invoice } = params;
+    const { invoice, paymentFailed = false } = params;
 
     this.logger.log(`Processing invoice payment: ${invoice.id}`);
 
@@ -68,7 +73,11 @@ export class ProcessStripeInvoicePaymentUseCase {
       this.logger.log(
         `Payment already exists for invoice ${invoice.id}, updating status`,
       );
-      return this.updateExistingPayment(existingPayment, invoice);
+      return this.updateExistingPayment(
+        existingPayment,
+        invoice,
+        paymentFailed,
+      );
     }
 
     // Get payment method info
@@ -102,7 +111,7 @@ export class ProcessStripeInvoicePaymentUseCase {
       ? new Date(invoice.period_end * 1000)
       : subscription.currentPeriodEnd || new Date();
 
-    const paymentStatus = mapInvoiceStatus(invoice.status);
+    const paymentStatus = paymentStatusOf(invoice, paymentFailed);
 
     // Create new payment record. Stripe can deliver the same invoice event
     // twice at the same time; the unique (payment_provider,
@@ -145,7 +154,7 @@ export class ProcessStripeInvoicePaymentUseCase {
       this.logger.log(
         `Payment for invoice ${invoice.id} was created concurrently, updating it`,
       );
-      return this.updateExistingPayment(winner, invoice);
+      return this.updateExistingPayment(winner, invoice, paymentFailed);
     }
 
     this.logger.log(
@@ -158,6 +167,7 @@ export class ProcessStripeInvoicePaymentUseCase {
   private async updateExistingPayment(
     existingPayment: Payment,
     invoice: Stripe.Invoice,
+    paymentFailed: boolean,
   ): Promise<Payment> {
     // "paid" is final for a Stripe invoice: an older event (e.g. the
     // payment_failed of an earlier attempt) delivered late must not undo it.
@@ -171,7 +181,7 @@ export class ProcessStripeInvoicePaymentUseCase {
       return existingPayment;
     }
 
-    existingPayment.status = mapInvoiceStatus(invoice.status);
+    existingPayment.status = paymentStatusOf(invoice, paymentFailed);
     existingPayment.paidAt = invoice.status_transitions?.paid_at
       ? new Date(invoice.status_transitions.paid_at * 1000)
       : null;
@@ -187,6 +197,14 @@ export class ProcessStripeInvoicePaymentUseCase {
     return existingPayment;
   }
 }
+
+const paymentStatusOf = (
+  invoice: Stripe.Invoice,
+  paymentFailed: boolean,
+): PaymentStatus =>
+  paymentFailed && invoice.status === 'open'
+    ? PaymentStatus.FAILED
+    : mapInvoiceStatus(invoice.status);
 
 const mapInvoiceStatus = (status: Stripe.Invoice['status']): PaymentStatus => {
   switch (status) {

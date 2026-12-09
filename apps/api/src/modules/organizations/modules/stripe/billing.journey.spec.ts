@@ -416,6 +416,42 @@ describe('Billing journey (activate → webhooks → feature access → cancel)'
       );
     });
 
+    it('invoice.payment_failed records the payment as FAILED; the paid retry makes it PAID', async () => {
+      const { subscription, stripeSubId } = await linkedOrg();
+      const renewal = invoice(stripeSubId, 'open'); // Stripe will retry it
+      const paymentOf = () =>
+        Payment.findOne({
+          where: {
+            subscriptionId: subscription.id,
+            providerPaymentId: renewal.id,
+          },
+        });
+
+      await deliver(event('invoice.payment_failed', renewal)).expect(200);
+      expect((await paymentOf())!.status).toBe(PaymentStatus.FAILED);
+
+      // Redelivered: still FAILED, still one row
+      await deliver(event('invoice.payment_failed', renewal)).expect(200);
+      expect(
+        await Payment.count({
+          where: {
+            subscriptionId: subscription.id,
+            providerPaymentId: renewal.id,
+          },
+        }),
+      ).toBe(1);
+      expect((await paymentOf())!.status).toBe(PaymentStatus.FAILED);
+
+      const paid = {
+        ...renewal,
+        status: 'paid',
+        amount_paid: 4990,
+        status_transitions: { paid_at: 1_767_300_000 },
+      };
+      await deliver(event('invoice.payment_succeeded', paid)).expect(200);
+      expect((await paymentOf())!.status).toBe(PaymentStatus.PAID);
+    });
+
     it('a late invoice.payment_failed does not undo a paid invoice', async () => {
       const { subscription, stripeSubId } = await linkedOrg();
       const failedAttempt = invoice(stripeSubId, 'open');

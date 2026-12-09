@@ -193,15 +193,21 @@ export class StripeWebhookController {
     this.logger.log(`Invoice payment failed: ${invoice.id}`);
 
     // Records the payment with FAILED status
-    await this.processInvoice(invoice);
+    await this.processInvoice(invoice, { paymentFailed: true });
 
     // TODO: Send notification to customer about failed payment
     // This can be implemented later using the email module
   }
 
-  private async processInvoice(invoice: Stripe.Invoice) {
+  private async processInvoice(
+    invoice: Stripe.Invoice,
+    { paymentFailed = false }: { paymentFailed?: boolean } = {},
+  ) {
     try {
-      await this.processStripeInvoicePaymentUseCase.execute({ invoice });
+      await this.processStripeInvoicePaymentUseCase.execute({
+        invoice,
+        paymentFailed,
+      });
       this.logger.log(`Payment record saved for invoice ${invoice.id}`);
     } catch (error) {
       if (error instanceof NonRetryableWebhookError) {
