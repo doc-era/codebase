@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -58,6 +59,8 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
   const [selectedDocumentId, setSelectedDocumentId] = useState<string>("");
   const [selectedVersionId, setSelectedVersionId] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  // Set once the upload succeeded, so a failed step link can be retried without uploading again.
+  const [createdDocument, setCreatedDocument] = useState<{ id: string; versionId: string } | null>(null);
   const [documentNameInput, setDocumentNameInput] = useState("");
   const [documentDescription, setDocumentDescription] = useState("");
   const [selectedFolderId, setSelectedFolderId] = useState<
@@ -93,7 +96,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
   // (or when the server says the folder it knew is gone).
   const { data: customer } = useCustomerQuery(organizationId, customerId, open);
   const [needsFolder, setNeedsFolder] = useState(false);
-  const showFolderPicker = needsFolder || (!folderId && !customer?.folderId);
+  const showFolderPicker = needsFolder || (!!customer && !folderId && !customer.folderId);
 
   const {
     data: folderTreeData,
@@ -138,6 +141,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
       setDocumentDescription("");
       setSelectedFolderId(undefined);
       setNeedsFolder(false);
+      setCreatedDocument(null);
     }
   }, [open]);
 
@@ -172,17 +176,22 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
     }
 
     try {
-      // Step 1: Upload file
-      const uploadResult = await uploadFileMutation.mutateAsync(selectedFile);
+      let document = createdDocument;
+      if (!document) {
+        // Step 1: Upload file
+        const uploadResult = await uploadFileMutation.mutateAsync(selectedFile);
 
-      // Step 2: Create the document in the service/client folder and link it to the client
-      const document = await uploadDocumentMutation.mutateAsync({
-        name: documentNameInput,
-        description: documentDescription || undefined,
-        storageFileId: uploadResult.id,
-        customerServiceFlowId,
-        folderId: showFolderPicker ? selectedFolderId : undefined,
-      });
+        // Step 2: Create the document in the service/client folder and link it to the client
+        const created = await uploadDocumentMutation.mutateAsync({
+          name: documentNameInput,
+          description: documentDescription || undefined,
+          storageFileId: uploadResult.id,
+          customerServiceFlowId,
+          folderId: showFolderPicker ? selectedFolderId : undefined,
+        });
+        document = { id: created.id, versionId: created.versionId };
+        setCreatedDocument(document);
+      }
 
       // Step 3: Link document to step
       linkMutation.mutate(
@@ -194,6 +203,11 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
         {
           onSuccess: () => {
             onOpenChange(false);
+          },
+          onError: () => {
+            toast.error(
+              "O documento foi salvo e vinculado ao cliente, mas não foi possível vinculá-lo a esta etapa. Tente novamente."
+            );
           },
         }
       );
@@ -392,7 +406,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                 </Label>
                 <DocumentUploadDropzone
                   file={selectedFile}
-                  onFileSelect={setSelectedFile}
+                  onFileSelect={(f) => {
+                    setSelectedFile(f);
+                    setCreatedDocument(null);
+                  }}
                   disabled={isPending}
                 />
               </div>
