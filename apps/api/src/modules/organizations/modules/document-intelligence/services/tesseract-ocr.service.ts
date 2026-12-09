@@ -166,7 +166,9 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
         data: dataBuffer,
       });
 
-      const text = await pdfData.getText();
+      // No "-- n of N --" page markers: on a scanned PDF of ~7+ pages they
+      // alone passed the "has text" threshold below.
+      const text = await pdfData.getText({ pageJoiner: '' });
 
       // If PDF has extractable text, return it
       if (text.text && text.text.trim().length > 100) {

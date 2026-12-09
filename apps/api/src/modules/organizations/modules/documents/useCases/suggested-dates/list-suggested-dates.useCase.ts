@@ -5,6 +5,7 @@ import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import SuggestedDocumentDate from '../../../../../../database/models/suggested-document-date.model';
 import { SuggestedDateStatus } from '../../../../../../shared/enums/suggested-date-status.enum';
 import User from '../../../../../../database/models/user.model';
+import Document from '../../../../../../database/models/document.model';
 
 type Params = {
   documentId: string;
@@ -42,7 +43,7 @@ export class ListSuggestedDatesUseCase implements IUseCase<Params, Response> {
     params: Params,
     transaction?: Transaction,
   ): Promise<Response> {
-    const { documentId, status } = params;
+    const { documentId, organizationId, status } = params;
 
     const where: WhereOptions<SuggestedDocumentDate> = {
       documentId,
@@ -55,6 +56,15 @@ export class ListSuggestedDatesUseCase implements IUseCase<Params, Response> {
     const suggestedDates = await this.suggestedDateModel.findAll({
       where,
       include: [
+        // Only when the document belongs to the organization in the URL
+        {
+          model: Document,
+          as: 'document',
+          attributes: [],
+          where: { organizationId },
+          required: true,
+          paranoid: false,
+        },
         {
           model: User,
           as: 'acceptedBy',

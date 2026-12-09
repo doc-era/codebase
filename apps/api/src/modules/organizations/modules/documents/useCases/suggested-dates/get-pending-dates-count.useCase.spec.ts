@@ -1,4 +1,5 @@
 import { TestingModule } from '@nestjs/testing';
+import { createOcrScenario } from '../../../../../../../tests/helpers/document-intelligence';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetPendingDatesCountUseCase } from './get-pending-dates-count.useCase';
 import { Sequelize } from 'sequelize-typescript';
@@ -786,6 +787,48 @@ describe('GetPendingDatesCountUseCase', () => {
       const result = await getPendingDatesCountUseCase.execute(params);
 
       expect(result.count).toBe(0);
+    });
+  });
+
+  describe('Organization isolation', () => {
+    it("does not expose the suggestions of another organization's document", async () => {
+      const own = await createOcrScenario();
+      const other = await createOcrScenario();
+      await createSuggestedDocumentDate({
+        data: {
+          documentId: other.document.id,
+          documentVersionId: other.version.id,
+          suggestedDate: '2099-05-10',
+          status: SuggestedDateStatus.PENDING,
+        },
+      });
+
+      // A member of `own` asking for the other org's document id
+      const result = await getPendingDatesCountUseCase.execute({
+        organizationId: own.organization.id,
+        documentId: other.document.id,
+      });
+
+      expect(result).toEqual({ count: 0 });
+    });
+
+    it("still returns them within the document's own organization", async () => {
+      const other = await createOcrScenario();
+      await createSuggestedDocumentDate({
+        data: {
+          documentId: other.document.id,
+          documentVersionId: other.version.id,
+          suggestedDate: '2099-05-10',
+          status: SuggestedDateStatus.PENDING,
+        },
+      });
+
+      const result = await getPendingDatesCountUseCase.execute({
+        organizationId: other.organization.id,
+        documentId: other.document.id,
+      });
+
+      expect(result).toEqual({ count: 1 });
     });
   });
 });

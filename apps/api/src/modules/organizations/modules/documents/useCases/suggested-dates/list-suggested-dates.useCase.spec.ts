@@ -1,4 +1,5 @@
 import { TestingModule } from '@nestjs/testing';
+import { createOcrScenario } from '../../../../../../../tests/helpers/document-intelligence';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ListSuggestedDatesUseCase } from './list-suggested-dates.useCase';
 import { Sequelize } from 'sequelize-typescript';
@@ -1028,6 +1029,48 @@ describe('ListSuggestedDatesUseCase', () => {
       expect(result).toHaveLength(1);
       expect(result[0].contextText).toBeFalsy();
       expect(result[0].labelSuggestion).toBe('Date Without Context');
+    });
+  });
+
+  describe('Organization isolation', () => {
+    it("does not expose the suggestions of another organization's document", async () => {
+      const own = await createOcrScenario();
+      const other = await createOcrScenario();
+      await createSuggestedDocumentDate({
+        data: {
+          documentId: other.document.id,
+          documentVersionId: other.version.id,
+          suggestedDate: '2099-05-10',
+          status: SuggestedDateStatus.PENDING,
+        },
+      });
+
+      // A member of `own` asking for the other org's document id
+      const result = await listSuggestedDatesUseCase.execute({
+        organizationId: own.organization.id,
+        documentId: other.document.id,
+      });
+
+      expect(result).toEqual([]);
+    });
+
+    it("still returns them within the document's own organization", async () => {
+      const other = await createOcrScenario();
+      await createSuggestedDocumentDate({
+        data: {
+          documentId: other.document.id,
+          documentVersionId: other.version.id,
+          suggestedDate: '2099-05-10',
+          status: SuggestedDateStatus.PENDING,
+        },
+      });
+
+      const result = await listSuggestedDatesUseCase.execute({
+        organizationId: other.organization.id,
+        documentId: other.document.id,
+      });
+
+      expect(result.map((d) => d.suggestedDate)).toEqual(['2099-05-10']);
     });
   });
 });
