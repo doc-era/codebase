@@ -178,6 +178,18 @@ describe('ListCustomerServiceFlowFinancialEntriesUseCase', () => {
         entryDate: '2026-02-01',
       });
 
+      // entry2 and entry3 share entry_date, so created_at breaks the tie.
+      // Inserts in the same millisecond would tie again; pin it explicitly.
+      await financialEntryModel.sequelize!.query(
+        `UPDATE ${financialEntryModel.getTableName() as string}
+         SET created_at = CASE id
+           WHEN :entry2 THEN '2026-02-01T10:00:00Z'::timestamptz
+           WHEN :entry3 THEN '2026-02-01T11:00:00Z'::timestamptz
+         END
+         WHERE id IN (:entry2, :entry3)`,
+        { replacements: { entry2: entry2.id, entry3: entry3.id } },
+      );
+
       const result = await listFinancialEntriesUseCase.execute({
         organizationId: organization.id,
         customerId: customer.id,
