@@ -132,6 +132,29 @@ export class UpdateStripeSubscriptionUseCase
       activeLinks.map((link) => [link.productId, link]),
     );
 
+    // Validate every product to add before changing anything in Stripe
+    for (const productId of productIdsToAdd) {
+      const product = productsById.get(productId);
+
+      if (!product) {
+        throw new NotFoundException(`Produto ${productId} não encontrado`);
+      }
+
+      if (!product.stripePriceId) {
+        throw new BadRequestException(
+          `Produto "${product.name}" não está sincronizado com o Stripe`,
+        );
+      }
+
+      // A product no longer offered can't be subscribed to; organizations
+      // that already have it keep it.
+      if (!product.isAvailable && !activeLinkByProductId.has(product.id)) {
+        throw new BadRequestException(
+          `Produto "${product.name}" não está disponível`,
+        );
+      }
+    }
+
     // Remove products from Stripe subscription
     for (const productId of productIdsToRemove) {
       const product = productsById.get(productId);
@@ -165,17 +188,7 @@ export class UpdateStripeSubscriptionUseCase
 
     // Add products to Stripe subscription
     for (const productId of productIdsToAdd) {
-      const product = productsById.get(productId);
-
-      if (!product) {
-        throw new NotFoundException(`Produto ${productId} não encontrado`);
-      }
-
-      if (!product.stripePriceId) {
-        throw new BadRequestException(
-          `Produto "${product.name}" não está sincronizado com o Stripe`,
-        );
-      }
+      const product = productsById.get(productId)!; // validated above
 
       if (findItemByPrice(product.stripePriceId)) {
         this.logger.warn(
