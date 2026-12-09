@@ -65,21 +65,25 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
       throw new NotFoundException('Documento não encontrado na lixeira');
     }
 
-    // Check if parent folder still exists and is not deleted
-    if (document.folderId) {
+    // A document whose folder is still in the trash (or gone) goes back to
+    // the root; left in a trashed folder it would be live but unreachable.
+    let folderId = document.folderId;
+    if (folderId) {
       const folder = await this.folderModel.findOne({
-        where: { id: document.folderId, deletedAt: null },
+        where: { id: folderId, organizationId, deletedAt: null },
         transaction,
       });
 
       if (!folder) {
-        document.folderId = null;
+        folderId = null;
       }
     }
 
-    // Restore document
+    // Restore document (folderId must be in the update: instance.update only
+    // saves the fields it is given)
     await document.update(
       {
+        folderId,
         deletedAt: null,
         deletedByMemberId: null,
       },
@@ -145,21 +149,26 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
       throw new NotFoundException('Pasta não encontrada na lixeira');
     }
 
-    // Check if parent folder exists and is not deleted
-    if (folder.parentFolderId) {
+    // A folder whose parent is still in the trash goes back to the root.
+    // Left under it, it would be unreachable and then removed with the
+    // parent's purge (parent_folder_id is ON DELETE CASCADE).
+    let parentFolderId = folder.parentFolderId;
+    if (parentFolderId) {
       const parentFolder = await this.folderModel.findOne({
-        where: { id: folder.parentFolderId, deletedAt: null },
+        where: { id: parentFolderId, organizationId, deletedAt: null },
         transaction,
       });
 
       if (!parentFolder) {
-        folder.parentFolderId = null;
+        parentFolderId = null;
       }
     }
 
-    // Restore folder
+    // Restore folder (parentFolderId must be in the update: instance.update
+    // only saves the fields it is given)
     await folder.update(
       {
+        parentFolderId,
         deletedAt: null,
         deletedByMemberId: null,
       },

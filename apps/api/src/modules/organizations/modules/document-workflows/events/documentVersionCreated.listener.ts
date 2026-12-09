@@ -15,6 +15,11 @@ import { InitiateApprovalWorkflowUseCase } from '../useCases/workflows/initiate-
 import { ApprovalPolicyTriggerType } from '../../../../../database/models/approval-policy.model';
 import { DocumentType } from '../../../../../database/models/document-type.model';
 import { DocumentDocumentType } from '../../../../../database/models/document-document-type.model';
+import ApprovalPolicyStep from '../../../../../database/models/approval-policy-step.model';
+import ApprovalWorkflow, {
+  ApprovalWorkflowStatus,
+} from '../../../../../database/models/approval-workflow.model';
+import { Op } from 'sequelize';
 
 type Response = Nack | undefined | void;
 
@@ -34,6 +39,8 @@ export class DocumentVersionCreatedListener
     private readonly organizationMemberModel: typeof OrganizationMember,
     @InjectModel(DocumentDocumentType)
     private readonly documentDocumentTypeModel: typeof DocumentDocumentType,
+    @InjectModel(ApprovalWorkflow)
+    private readonly approvalWorkflowModel: typeof ApprovalWorkflow,
     private readonly initiateApprovalWorkflowUseCase: InitiateApprovalWorkflowUseCase,
   ) {}
 
@@ -67,6 +74,25 @@ export class DocumentVersionCreatedListener
     }
 
     const { documentId, uploadedByUserId } = documentVersion;
+
+    // At-least-once delivery: a redelivered event finds the workflow it
+    // already started. Initiating again would throw and dead-letter it.
+    const activeWorkflow = await this.approvalWorkflowModel.findOne({
+      where: {
+        documentVersionId,
+        status: {
+          [Op.in]: [
+            ApprovalWorkflowStatus.PENDING,
+            ApprovalWorkflowStatus.IN_PROGRESS,
+          ],
+        },
+      },
+      transaction,
+    });
+
+    if (activeWorkflow) {
+      return;
+    }
 
     // Get document to check its types
     const document = await this.documentModel.findOne({
@@ -116,12 +142,24 @@ export class DocumentVersionCreatedListener
           through: { attributes: [] },
           required: false,
         },
+        {
+          model: ApprovalPolicyStep,
+          as: 'steps',
+          attributes: ['id'],
+          required: false,
+        },
       ],
       transaction,
     });
 
     // Find first matching policy
     for (const policy of policies) {
+      // A policy without steps cannot start a workflow (the use case rejects
+      // it); skip it rather than failing every upload's message.
+      if (!policy.steps?.length) {
+        continue;
+      }
+
       const policyTypeIds = (policy.documentTypesRelation || []).map(
         (dt) => dt.id,
       );

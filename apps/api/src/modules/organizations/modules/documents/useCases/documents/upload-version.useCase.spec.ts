@@ -321,6 +321,40 @@ describe('UploadVersionUseCase', () => {
   });
 
   describe('Failure Cases', () => {
+    it("rejects another organization's storage file", async () => {
+      const [orgA, orgB] = await Promise.all([
+        createOrganization({ data: { name: generateUniqueOrgName() } }),
+        createOrganization({ data: { name: generateUniqueOrgName() } }),
+      ]);
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: orgA.id, userId: user.id },
+      });
+      const document = await createDocument({
+        data: { organizationId: orgA.id, createdByUserId: user.id },
+      });
+      const foreignFile = await createStorageFile({
+        data: { organizationId: orgB.id, uploadedBy: user.id },
+      });
+
+      await expect(
+        uploadVersionUseCase.execute({
+          documentId: document.id,
+          organizationId: orgA.id,
+          storageFileId: foreignFile.id,
+          uploadedByUserId: user.id,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(
+        await DocumentVersion.unscoped().count({
+          where: { storageFileId: foreignFile.id },
+        }),
+      ).toBe(0);
+    });
+
     it('should throw error when document not found', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

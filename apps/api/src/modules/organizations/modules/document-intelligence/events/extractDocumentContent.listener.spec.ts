@@ -194,6 +194,55 @@ describe('ExtractDocumentContentListener', () => {
       // Use the raw database field name to check status
       expect(content?.getDataValue('ocrStatus')).toBe(OcrStatus.PENDING);
     });
+
+    it('acks a redelivered message (at-least-once) without extracting the same version twice', async () => {
+      await seedDefaultProducts();
+      const org = await createOrganization();
+      const user = await createUser();
+      const intelligenceProduct = await Product.findOne({
+        where: { slug: 'document-intelligence' },
+      });
+      const subscription = await createSubscription({
+        data: { organizationId: org.id, status: SubscriptionStatus.ACTIVE },
+      });
+      await createSubscriptionProduct({
+        subscriptionId: subscription.id,
+        productId: intelligenceProduct!.id,
+      });
+      const document = await createDocument({
+        data: { organizationId: org.id, createdByUserId: user.id },
+      });
+      const storageFile = await createStorageFile({
+        data: { organizationId: org.id },
+      });
+      const version = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+        },
+      });
+      const message = {
+        documentVersionId: version.id,
+        storageFileId: storageFile.id,
+        organizationId: org.id,
+        mimeType: 'application/pdf',
+      };
+      const ocr = processDocumentOcrUseCase.execute as jest.Mock;
+      ocr.mockClear();
+
+      await listener.execute(message);
+      // Before: unique violation on document_contents.document_version_id,
+      // retried 3 times and dead-lettered.
+      await expect(listener.execute(message)).resolves.toBeUndefined();
+
+      expect(ocr).toHaveBeenCalledTimes(1);
+      expect(
+        await documentContentModel.count({
+          where: { documentVersionId: version.id },
+        }),
+      ).toBe(1);
+    });
   });
 
   describe('Failure Cases', () => {

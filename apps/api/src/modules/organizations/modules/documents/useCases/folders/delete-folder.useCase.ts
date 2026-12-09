@@ -108,7 +108,7 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
     await this.softDeleteFolderRecursive(
       folderId,
       organizationId,
-      member.id,
+      { memberId: member.id, userId },
       transaction,
     );
 
@@ -123,9 +123,10 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
   private async softDeleteFolderRecursive(
     folderId: string,
     organizationId: string,
-    memberId: string,
+    deletedBy: { memberId: string; userId: string },
     transaction?: Transaction,
   ): Promise<void> {
+    const { memberId, userId } = deletedBy;
     // Get all subfolders
     const subfolders = await this.folderModel.scope('withDeleted').findAll({
       where: { parentFolderId: folderId, organizationId, deletedAt: null },
@@ -137,7 +138,7 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
       await this.softDeleteFolderRecursive(
         subfolder.id,
         organizationId,
-        memberId,
+        deletedBy,
         transaction,
       );
     }
@@ -157,9 +158,10 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
         { transaction },
       );
 
-      // Soft delete all versions of this document
+      // Soft delete all versions of this document (versions record the
+      // user, not the membership: deleted_by_user_id references users)
       await this.versionModel.update(
-        { deletedAt: new Date(), deletedByUserId: memberId },
+        { deletedAt: new Date(), deletedByUserId: userId },
         { where: { documentId: document.id, deletedAt: null }, transaction },
       );
     }

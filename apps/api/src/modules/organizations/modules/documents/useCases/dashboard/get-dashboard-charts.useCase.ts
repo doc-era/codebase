@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction, Op } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import Document from '../../../../../../database/models/document.model';
 import DocumentDate from '../../../../../../database/models/document-date.model';
@@ -8,6 +9,11 @@ import DocumentVersion from '../../../../../../database/models/document-version.
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
+import {
+  calendarDate,
+  lastMonths,
+} from '../../../../../../shared/utils/calendar-date';
+import { loadDocumentVisibility } from '../../../../../../shared/utils/document-visibility.loader';
 
 type Params = {
   organizationId: string;
@@ -29,6 +35,7 @@ export class GetDashboardChartsUseCase implements IUseCase<Params, Response> {
     private readonly documentDateModel: typeof DocumentDate,
     @InjectModel(OrganizationMember)
     private readonly memberModel: typeof OrganizationMember,
+    private readonly sequelize: Sequelize,
   ) {}
 
   public async execute(
@@ -52,72 +59,72 @@ export class GetDashboardChartsUseCase implements IUseCase<Params, Response> {
 
     const userDepartmentIds = member?.departments?.map((dept) => dept.id) || [];
 
-    // Get all accessible documents with versions
-    const documents = await this.documentModel.findAll({
-      where: {
-        organizationId,
-        [Op.or]: [
-          { '$departments.id$': null },
-          { '$departments.id$': { [Op.in]: userDepartmentIds } },
-        ],
-      },
-      include: [
-        {
-          model: OrganizationDepartment,
-          as: 'departments',
-          through: { attributes: [] },
-          required: false,
-        },
-        {
-          model: DocumentVersion,
-          as: 'versions',
-          attributes: ['id', 'storageFileId'],
-          include: [
-            {
-              model: StorageFile,
-              as: 'storageFile',
-              attributes: ['mimeType', 'originalFilename'],
-            },
-          ],
-          limit: 1,
-          order: [['versionNumber', 'DESC']],
-          separate: true,
-        },
-        {
-          model: DocumentDate,
-          as: 'dates',
-          attributes: ['id', 'resolved'],
-        },
-      ],
+    // Folders restrict everything below them (same rule as the documents
+    // page); the department filter below only looks at the document itself.
+    const visibility = await loadDocumentVisibility(
+      this.sequelize,
+      organizationId,
+      userId,
       transaction,
-    });
+    );
 
-    // Calculate documents per month (last 6 months)
-    const monthCounts = new Map<string, number>();
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    // Get all accessible documents with versions
+    const documents = (
+      await this.documentModel.findAll({
+        where: {
+          organizationId,
+          [Op.or]: [
+            { '$departments.id$': null },
+            { '$departments.id$': { [Op.in]: userDepartmentIds } },
+          ],
+        },
+        include: [
+          {
+            model: OrganizationDepartment,
+            as: 'departments',
+            through: { attributes: [] },
+            required: false,
+          },
+          {
+            model: DocumentVersion,
+            as: 'versions',
+            attributes: ['id', 'storageFileId'],
+            include: [
+              {
+                model: StorageFile,
+                as: 'storageFile',
+                attributes: ['mimeType', 'originalFilename'],
+              },
+            ],
+            limit: 1,
+            order: [['versionNumber', 'DESC']],
+            separate: true,
+          },
+          {
+            model: DocumentDate,
+            as: 'dates',
+            attributes: ['id', 'resolved'],
+          },
+        ],
+        transaction,
+      })
+    ).filter((doc) => visibility.canSeeFolder(doc.folderId));
 
-    // Initialize all months with 0
-    for (let i = 0; i < 6; i++) {
-      const date = new Date();
-      date.setMonth(date.getMonth() - i);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      monthCounts.set(monthKey, 0);
-    }
+    // Documents per month, last 6 months (São Paulo calendar), oldest first
+    const months = lastMonths(calendarDate(new Date()), 6);
+    const monthCounts = new Map<string, number>(months.map((m) => [m, 0]));
 
-    // Count documents by month
     documents.forEach((doc) => {
-      if (doc.createdAt >= sixMonthsAgo) {
-        const monthKey = `${doc.createdAt.getFullYear()}-${String(doc.createdAt.getMonth() + 1).padStart(2, '0')}`;
-        if (monthCounts.has(monthKey)) {
-          monthCounts.set(monthKey, (monthCounts.get(monthKey) || 0) + 1);
-        }
+      const monthKey = calendarDate(doc.createdAt).slice(0, 7);
+      if (monthCounts.has(monthKey)) {
+        monthCounts.set(monthKey, monthCounts.get(monthKey)! + 1);
       }
     });
 
-    const documentsPerMonth = Array.from(monthCounts.entries())
-      .map(([month, count]) => ({ month, count }))
-      .reverse(); // Oldest first
+    const documentsPerMonth = months.map((month) => ({
+      month,
+      count: monthCounts.get(month)!,
+    }));
 
     // Count resolved vs pending dates
     let resolvedCount = 0;

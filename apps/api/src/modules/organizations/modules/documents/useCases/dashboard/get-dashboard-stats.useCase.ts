@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction, Op } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import Document from '../../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
@@ -9,6 +10,7 @@ import OrganizationMember from '../../../../../../database/models/organization-m
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
+import { loadDocumentVisibility } from '../../../../../../shared/utils/document-visibility.loader';
 
 type Params = {
   organizationId: string;
@@ -37,6 +39,7 @@ export class GetDashboardStatsUseCase implements IUseCase<Params, Response> {
     private readonly memberModel: typeof OrganizationMember,
     @InjectModel(DocumentVersion)
     private readonly versionModel: typeof DocumentVersion,
+    private readonly sequelize: Sequelize,
   ) {}
 
   public async execute(
@@ -60,62 +63,75 @@ export class GetDashboardStatsUseCase implements IUseCase<Params, Response> {
 
     const userDepartmentIds = member?.departments?.map((dept) => dept.id) || [];
 
+    // Folders restrict everything below them (same rule as the documents
+    // page); the department filters below only look at the item itself.
+    const visibility = await loadDocumentVisibility(
+      this.sequelize,
+      organizationId,
+      userId,
+      transaction,
+    );
+
     // Get all accessible documents
-    const documents = await this.documentModel.findAll({
-      where: {
-        organizationId,
-        [Op.or]: [
-          { '$departments.id$': null },
-          { '$departments.id$': { [Op.in]: userDepartmentIds } },
-        ],
-      },
-      include: [
-        {
-          model: OrganizationDepartment,
-          as: 'departments',
-          through: { attributes: [] },
-          required: false,
-        },
-        {
-          model: DocumentVersion,
-          as: 'versions',
-          attributes: ['id', 'storageFileId'],
-          include: [
-            {
-              model: StorageFile,
-              as: 'storageFile',
-              attributes: ['size'],
-            },
+    const documents = (
+      await this.documentModel.findAll({
+        where: {
+          organizationId,
+          [Op.or]: [
+            { '$departments.id$': null },
+            { '$departments.id$': { [Op.in]: userDepartmentIds } },
           ],
         },
-        {
-          model: DocumentDate,
-          as: 'dates',
-          attributes: ['id'],
-        },
-      ],
-      transaction,
-    });
+        include: [
+          {
+            model: OrganizationDepartment,
+            as: 'departments',
+            through: { attributes: [] },
+            required: false,
+          },
+          {
+            model: DocumentVersion,
+            as: 'versions',
+            attributes: ['id', 'storageFileId'],
+            include: [
+              {
+                model: StorageFile,
+                as: 'storageFile',
+                attributes: ['size'],
+              },
+            ],
+          },
+          {
+            model: DocumentDate,
+            as: 'dates',
+            attributes: ['id'],
+          },
+        ],
+        transaction,
+      })
+    ).filter((doc) => visibility.canSeeFolder(doc.folderId));
 
     // Get all accessible folders
-    const folders = await this.folderModel.findAll({
-      where: {
-        organizationId,
-        [Op.or]: [
-          { '$departments.id$': null },
-          { '$departments.id$': { [Op.in]: userDepartmentIds } },
-        ],
-      },
-      include: [
-        {
-          model: OrganizationDepartment,
-          as: 'departments',
-          through: { attributes: [] },
-          required: false,
+    const folders = (
+      await this.folderModel.findAll({
+        where: {
+          organizationId,
+          [Op.or]: [
+            { '$departments.id$': null },
+            { '$departments.id$': { [Op.in]: userDepartmentIds } },
+          ],
         },
-      ],
-      transaction,
-    });
+        include: [
+          {
+            model: OrganizationDepartment,
+            as: 'departments',
+            through: { attributes: [] },
+            required: false,
+          },
+        ],
+        transaction,
+      })
+    ).filter((folder) => visibility.canSeeFolder(folder.id));
 
     // Calculate stats
     const totalDocuments = documents.length;

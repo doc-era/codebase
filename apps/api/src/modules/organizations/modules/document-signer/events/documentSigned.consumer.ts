@@ -11,6 +11,7 @@ import User from '../../../../../database/models/user.model';
 import { SignatureInvitationEmailUseCase } from '../../../../email/emails/signatureInvitation.useCase';
 import { InternalSignatureInvitationEmailUseCase } from '../../../../email/emails/internalSignatureInvitation.useCase';
 import { ConfigService } from '@nestjs/config';
+import { OPEN_REQUEST_STATUSES } from './signatureRequestCreated.consumer';
 
 /**
  * Consumer for document.signed events
@@ -79,6 +80,13 @@ export class DocumentSignedConsumer {
         return;
       }
 
+      if (!OPEN_REQUEST_STATUSES.includes(signatureRequest.status)) {
+        this.logger.debug(
+          `Signature request ${event.signatureRequestId} is ${signatureRequest.status}. Skipping next signer notification.`,
+        );
+        return;
+      }
+
       // 3. Find current signer to get their order
       const currentSigner = await this.signerModel.findByPk(event.signerId);
 
@@ -106,6 +114,15 @@ export class DocumentSignedConsumer {
       if (!nextSigner) {
         this.logger.debug(
           `No pending signer found with order ${nextOrder}. All signers may have completed.`,
+        );
+        return;
+      }
+
+      // At-least-once delivery: a redelivered event must not invite the
+      // next signer twice.
+      if (nextSigner.notifiedAt) {
+        this.logger.debug(
+          `Next signer ${nextSigner.id} was already notified. Skipping.`,
         );
         return;
       }

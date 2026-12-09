@@ -10,7 +10,7 @@ type Params = {
   documentId: string;
   documentName: string;
   targetMemberId: string;
-  uploadedByMemberId: string;
+  uploadedByMemberId?: string;
 };
 
 type Response = {
