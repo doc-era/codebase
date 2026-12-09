@@ -40,6 +40,7 @@ export interface SignatureRequestSignerAttributes {
   declinedAt: Date | null;
   declineReason: string | null;
   notifiedAt: Date | null;
+  signedDocumentNotifiedVersionId: string | null;
   signaturePageNumber: number | null;
   signaturePositionX: number | null;
   signaturePositionY: number | null;
@@ -191,6 +192,17 @@ export class SignatureRequestSigner extends Model<SignatureRequestSignerAttribut
     field: 'notified_at',
   })
   notifiedAt!: Date | null;
+
+  /**
+   * Signed document version this signer was emailed about ("documento
+   * pronto"), so a redelivered signed-document.generated does not email again.
+   */
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'signed_document_notified_version_id',
+  })
+  signedDocumentNotifiedVersionId!: string | null;
 
   @AllowNull(true)
   @Column({

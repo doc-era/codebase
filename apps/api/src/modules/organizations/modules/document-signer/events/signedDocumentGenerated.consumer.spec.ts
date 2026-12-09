@@ -106,4 +106,66 @@ describe('SignedDocumentGeneratedConsumer', () => {
 
     expect(sentTo(externalEmail)).toEqual([failing.email, ok.email]);
   });
+
+  describe('redelivery (the outbox delivers at least once)', () => {
+    it('a redelivered event sends no second "documento pronto" email', async () => {
+      const request = await createSignatureRequestScenario();
+      const external = await createExternalSigner(request);
+      const event = eventFor(request, [external]);
+
+      await consumer.handleSignedDocumentGenerated(event);
+      await Promise.all([
+        consumer.handleSignedDocumentGenerated(event),
+        consumer.handleSignedDocumentGenerated(event),
+      ]);
+
+      expect(sentTo(externalEmail)).toEqual([external.email]);
+      await external.reload();
+      expect(external.signedDocumentNotifiedVersionId).toBe(
+        event.signedDocumentVersionId,
+      );
+    });
+
+    it('a new signed version of the same request is announced again', async () => {
+      const request = await createSignatureRequestScenario();
+      const external = await createExternalSigner(request);
+
+      await consumer.handleSignedDocumentGenerated(
+        eventFor(request, [external]),
+      );
+      await consumer.handleSignedDocumentGenerated(
+        eventFor(request, [external]),
+      );
+
+      expect(sentTo(externalEmail)).toEqual([external.email, external.email]);
+    });
+
+    it('a failed email is not marked as sent, so a replay retries it', async () => {
+      const request = await createSignatureRequestScenario();
+      const external = await createExternalSigner(request);
+      const event = eventFor(request, [external]);
+      externalEmail.mockRejectedValueOnce(new Error('SES throttled'));
+
+      await consumer.handleSignedDocumentGenerated(event);
+      await consumer.handleSignedDocumentGenerated(event);
+
+      expect(sentTo(externalEmail)).toEqual([external.email, external.email]);
+      await external.reload();
+      expect(external.signedDocumentNotifiedVersionId).toBe(
+        event.signedDocumentVersionId,
+      );
+    });
+
+    it('ignores a signer id that belongs to another request', async () => {
+      const request = await createSignatureRequestScenario();
+      const other = await createSignatureRequestScenario();
+      const foreign = await createExternalSigner(other);
+
+      await consumer.handleSignedDocumentGenerated(
+        eventFor(request, [foreign]),
+      );
+
+      expect(sentTo(externalEmail)).toEqual([]);
+    });
+  });
 });

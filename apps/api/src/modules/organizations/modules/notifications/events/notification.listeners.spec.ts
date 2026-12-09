@@ -225,4 +225,90 @@ describe('Notification listeners', () => {
       expect(notifications[0].description).toContain('Outra pessoa');
     });
   });
+
+  describe('redelivery (the outbox delivers at least once)', () => {
+    it('document.created twice notifies each member once', async () => {
+      const { organization, members } = await createOrgWithMembers(3);
+      const [uploader, a, b] = members;
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: uploader.userId,
+        },
+      });
+      const event = {
+        documentId: document.id,
+        organizationId: organization.id,
+        createdByUserId: uploader.userId,
+      };
+
+      await module.get(DocumentCreatedListener).execute(event);
+      await module.get(DocumentCreatedListener).execute(event);
+
+      const notifications = await notificationsFor(
+        organization.id,
+        NotificationType.DOCUMENT_UPLOADED,
+      );
+      expect(notifications.map((n) => n.targetMemberId).sort()).toEqual(
+        [a.member.id, b.member.id].sort(),
+      );
+    });
+
+    it('comment.created twice (or two consumers at once) creates the mention and reply notifications once', async () => {
+      const { organization, members } = await createOrgWithMembers(3);
+      const [parentAuthor, replier, mentioned] = members;
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: parentAuthor.userId,
+        },
+      });
+      const parent = await createDocumentComment({
+        data: {
+          documentId: document.id,
+          authorMemberId: parentAuthor.member.id,
+        },
+      });
+      const reply = await createDocumentComment({
+        data: {
+          documentId: document.id,
+          authorMemberId: replier.member.id,
+          parentCommentId: parent.id,
+        },
+      });
+      const event = {
+        organizationId: organization.id,
+        documentId: document.id,
+        documentName: document.name,
+        commentId: reply.id,
+        parentCommentId: parent.id,
+        authorMemberId: replier.member.id,
+        authorName: 'Outra pessoa',
+        mentions: [mentioned.member.id],
+      };
+      const listener = module.get(CommentCreatedListener);
+
+      await listener.execute(event);
+      await Promise.all([listener.execute(event), listener.execute(event)]);
+
+      const mentions = await notificationsFor(
+        organization.id,
+        NotificationType.COMMENT_MENTION,
+      );
+      const replies = await notificationsFor(
+        organization.id,
+        NotificationType.COMMENT_REPLY,
+      );
+      expect(mentions.map((n) => n.targetMemberId)).toEqual([
+        mentioned.member.id,
+      ]);
+      expect(replies.map((n) => n.targetMemberId)).toEqual([
+        parentAuthor.member.id,
+      ]);
+      // Both email-sending notifications exist once, so the email goes once
+      expect([...mentions, ...replies].every((n) => n.shouldSendEmail)).toBe(
+        true,
+      );
+    });
+  });
 });

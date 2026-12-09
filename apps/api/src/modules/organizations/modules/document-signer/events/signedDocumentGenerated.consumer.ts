@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/sequelize';
+import { Op } from 'sequelize';
 import { SIGNATURE_EXCHANGE } from '../../../../events/exchanges';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import Organization from '../../../../../database/models/organization.model';
@@ -53,10 +54,29 @@ export class SignedDocumentGeneratedConsumer {
       // Send email to each signer
       for (const signerData of event.signers) {
         try {
-          const signer = await this.signerModel.findByPk(signerData.id);
+          const signer = await this.signerModel.findOne({
+            where: {
+              id: signerData.id,
+              signatureRequestId: event.signatureRequestId,
+            },
+          });
 
           if (!signer) {
             this.logger.error(`Signer ${signerData.id} not found`);
+            continue;
+          }
+
+          // At-least-once delivery: claim this (signer, signed version) pair
+          // before emailing, so a redelivered event sends nothing.
+          if (
+            !(await this.claimNotification(
+              signer.id,
+              event.signedDocumentVersionId,
+            ))
+          ) {
+            this.logger.debug(
+              `Signer ${signer.id} was already notified about signed version ${event.signedDocumentVersionId}`,
+            );
             continue;
           }
 
@@ -102,6 +122,11 @@ export class SignedDocumentGeneratedConsumer {
             `Failed to send email to signer ${signerData.id}: ${error.message}`,
             error.stack,
           );
+          // Release the claim so a replay of the message can try again
+          await this.releaseNotification(
+            signerData.id,
+            event.signedDocumentVersionId,
+          ).catch(() => undefined);
           // Continue with other signers even if one fails
         }
       }
@@ -116,5 +141,32 @@ export class SignedDocumentGeneratedConsumer {
       );
       throw error;
     }
+  }
+
+  /** True if this call marked the signer as notified about `versionId`. */
+  private async claimNotification(
+    signerId: string,
+    versionId: string,
+  ): Promise<boolean> {
+    const [claimed] = await this.signerModel.update(
+      { signedDocumentNotifiedVersionId: versionId },
+      {
+        where: {
+          id: signerId,
+          [Op.or]: [
+            { signedDocumentNotifiedVersionId: null },
+            { signedDocumentNotifiedVersionId: { [Op.ne]: versionId } },
+          ],
+        },
+      },
+    );
+    return claimed === 1;
+  }
+
+  private async releaseNotification(signerId: string, versionId: string) {
+    await this.signerModel.update(
+      { signedDocumentNotifiedVersionId: null },
+      { where: { id: signerId, signedDocumentNotifiedVersionId: versionId } },
+    );
   }
 }

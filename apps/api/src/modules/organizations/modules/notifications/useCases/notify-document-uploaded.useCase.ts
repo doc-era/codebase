@@ -55,6 +55,7 @@ export class NotifyDocumentUploadedUseCase
         targetMemberId,
         sentByMemberId: uploadedByMemberId,
         isSystem: false,
+        dedupKey: `document_uploaded:${documentId}:${targetMemberId}`,
       },
       transaction,
     );
