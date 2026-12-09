@@ -100,6 +100,43 @@ describe('Scheduled job consumers', () => {
       expect(run).toHaveBeenCalledTimes(1);
     });
 
+    it('two overlapping runs (EventBridge firing twice, a retry over a slow run) execute the task once', async () => {
+      let release!: () => void;
+      const slow = new Promise<void>((resolve) => (release = resolve));
+      const run = jest
+        .spyOn(module.get<any>(job.task), job.method)
+        .mockImplementation(() => slow);
+      const consumer = module.get<any>(job.consumer);
+
+      const first = consumer[job.handler](message);
+      while (run.mock.calls.length === 0) {
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      // Holds the Postgres advisory lock until the first run finishes
+      await consumer[job.handler](message);
+      release();
+      await first;
+
+      expect(run).toHaveBeenCalledTimes(1);
+
+      // Released afterwards: the next day's run goes ahead
+      await consumer[job.handler](message);
+      expect(run).toHaveBeenCalledTimes(2);
+    });
+
+    it('releases the lock when the task fails', async () => {
+      const run = jest
+        .spyOn(module.get<any>(job.task), job.method)
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValueOnce(undefined);
+      const consumer = module.get<any>(job.consumer);
+
+      await expect(consumer[job.handler](message)).rejects.toThrow('boom');
+      await consumer[job.handler](message);
+
+      expect(run).toHaveBeenCalledTimes(2);
+    });
+
     it('rethrows a task failure so the message is retried, then dead-lettered', async () => {
       jest
         .spyOn(module.get<any>(job.task), job.method)

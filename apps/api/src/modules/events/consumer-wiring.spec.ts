@@ -1,7 +1,9 @@
 import { RABBIT_HANDLER } from '@golevelup/nestjs-rabbitmq';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { DOCERA_EXCHANGES } from './exchanges';
+import { CRON_EXCHANGE, DOCERA_EXCHANGES } from './exchanges';
+import { EXCLUSIVE_JOB_LOCK } from '../../shared/locks/exclusive-job.decorator';
+import { AdvisoryLockService } from '../../shared/locks/advisory-lock.service';
 import { PublishEventMessageUseCase } from './useCases/publish.useCase';
 
 /**
@@ -12,7 +14,9 @@ import { PublishEventMessageUseCase } from './useCases/publish.useCase';
  *  - two handlers sharing a queue (messages get split between them);
  *  - a handler bound to an exchange that is never declared;
  *  - a handler whose routing key no publisher sends (typo / rename);
- *  - a consumer class not listed in any module's providers (never subscribed).
+ *  - a consumer class not listed in any module's providers (never subscribed);
+ *  - a scheduled job (cron exchange) not wrapped in @ExclusiveJob, so two
+ *    API tasks could run it at the same time.
  */
 const SRC = join(__dirname, '..', '..');
 
@@ -34,6 +38,8 @@ type Handler = {
   routingKey: string;
   queue: string;
   hasErrorHandler: boolean;
+  exclusiveJobLock?: string;
+  injectsAdvisoryLock: boolean;
 };
 
 const collectHandlers = (): Handler[] => {
@@ -58,6 +64,10 @@ const collectHandlers = (): Handler[] => {
           routingKey: meta.routingKey,
           queue: meta.queue,
           hasErrorHandler: typeof meta.errorHandler === 'function',
+          exclusiveJobLock: Reflect.getMetadata(EXCLUSIVE_JOB_LOCK, fn),
+          injectsAdvisoryLock: (
+            Reflect.getMetadata('design:paramtypes', exported) ?? []
+          ).includes(AdvisoryLockService),
         });
       }
     }
@@ -127,6 +137,27 @@ describe('RabbitMQ consumer wiring', () => {
         .filter((h) => !published.has(`${h.exchange} ${h.routingKey}`))
         .map((h) => `${h.className}: ${h.exchange} ${h.routingKey}`),
     ).toEqual([]);
+  });
+
+  describe('scheduled jobs', () => {
+    const cronHandlers = handlers.filter((h) => h.exchange === CRON_EXCHANGE);
+
+    it('finds the scheduled jobs', () => {
+      expect(cronHandlers.length).toBeGreaterThanOrEqual(4);
+    });
+
+    it('every scheduled job runs under @ExclusiveJob (Postgres advisory lock)', () => {
+      expect(
+        cronHandlers
+          .filter((h) => !h.exclusiveJobLock || !h.injectsAdvisoryLock)
+          .map((h) => `${h.className}.${h.method}`),
+      ).toEqual([]);
+    });
+
+    it('no two scheduled jobs share a lock', () => {
+      const locks = cronHandlers.map((h) => h.exclusiveJobLock);
+      expect(new Set(locks).size).toBe(locks.length);
+    });
   });
 
   it('every consumer class is a provider of some module', () => {

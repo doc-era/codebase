@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { EncryptTextUseCase } from './useCases/encryptText.useCase';
 import { DecryptTextUseCase } from './useCases/decryptText.useCase';
 import { GenerateRandomTokenUseCase } from './useCases/generate-random-token.useCase';
+import { AdvisoryLockService } from './locks/advisory-lock.service';
 
 @Global()
 @Module({
@@ -10,8 +11,14 @@ import { GenerateRandomTokenUseCase } from './useCases/generate-random-token.use
     EncryptTextUseCase,
     DecryptTextUseCase,
     GenerateRandomTokenUseCase,
+    AdvisoryLockService,
   ],
-  exports: [EncryptTextUseCase, DecryptTextUseCase, GenerateRandomTokenUseCase],
+  exports: [
+    EncryptTextUseCase,
+    DecryptTextUseCase,
+    GenerateRandomTokenUseCase,
+    AdvisoryLockService,
+  ],
   controllers: [],
 })
 export class SharedModule {}
