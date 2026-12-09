@@ -54,8 +54,10 @@ export default function SubscriptionSettingsPage({ params }: Props) {
     () => isActive && !hasCancellationPending && hasStripeSubscription,
     [isActive, hasCancellationPending, hasStripeSubscription]
   );
+  // A canceled subscription can be activated again, also when it was billed
+  // through Stripe (a new Stripe subscription is created for the same customer)
   const shouldShowActivation = useMemo(
-    () => (isTrial || isCanceled) && !hasStripeSubscription,
+    () => (isTrial && !hasStripeSubscription) || isCanceled,
     [isTrial, isCanceled, hasStripeSubscription]
   );
   const hasActiveProducts = useMemo(
@@ -162,7 +164,8 @@ export default function SubscriptionSettingsPage({ params }: Props) {
       )}
 
       {/* Products Manager */}
-      {hasStripeSubscription && <StripeProductsManager orgId={orgId} />}
+      {/* Not for a canceled subscription: it has no live Stripe subscription to change */}
+      {hasStripeSubscription && !isCanceled && <StripeProductsManager orgId={orgId} />}
 
       {/* Cenário A: Zona de Perigo - Cancelar Assinatura Ativa */}
       {canCancelSubscription && (

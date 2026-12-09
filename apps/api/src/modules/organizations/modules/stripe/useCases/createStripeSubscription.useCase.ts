@@ -17,7 +17,11 @@ import OrganizationMember from '../../../../../database/models/organization-memb
 import User from '../../../../../database/models/user.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
-import { applyStripeSubscription } from '../utils/apply-stripe-subscription';
+import { SubscriptionStatus } from '../../../../../database/enums/SubscriptionStatus';
+import {
+  applyStripeSubscription,
+  isStripeSubscriptionEnded,
+} from '../utils/apply-stripe-subscription';
 
 type StripeSubscription = Stripe.Subscription;
 
@@ -109,7 +113,7 @@ export class CreateStripeSubscriptionUseCase
     }
 
     if (localSubscription.paymentProvider === PaymentProvider.STRIPE) {
-      throw new BadRequestException('Assinatura já está ativa no Stripe');
+      await this.assertPreviousStripeSubscriptionEnded(localSubscription);
     }
 
     if (
@@ -252,6 +256,38 @@ export class CreateStripeSubscriptionUseCase
       subscription: localSubscription,
       stripeSubscription,
     };
+  }
+
+  /**
+   * An organization billed through Stripe activates again only after its
+   * subscription ended (canceled, or incomplete_expired: first payment never
+   * made), reusing its Stripe customer. Stripe is checked too, since the
+   * local row alone is not proof: admin cancels used to be local only.
+   */
+  private async assertPreviousStripeSubscriptionEnded(
+    localSubscription: Subscription,
+  ): Promise<void> {
+    if (localSubscription.status !== SubscriptionStatus.CANCELED) {
+      throw new BadRequestException('Assinatura já está ativa no Stripe');
+    }
+
+    if (!localSubscription.providerSubscriptionId) return;
+
+    let previous: StripeSubscription;
+    try {
+      previous = await this.stripeClient.subscriptions.retrieve(
+        localSubscription.providerSubscriptionId,
+      );
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'resource_missing') return;
+      throw error;
+    }
+
+    if (!isStripeSubscriptionEnded(previous.status)) {
+      throw new BadRequestException(
+        'A assinatura anterior ainda está ativa no Stripe. Entre em contato com o suporte.',
+      );
+    }
   }
 
   /**

@@ -31,7 +31,7 @@ describe('CreateStripeSubscriptionUseCase', () => {
   const stripe = {
     customers: { create: jest.fn(), update: jest.fn() },
     paymentMethods: { attach: jest.fn() },
-    subscriptions: { create: jest.fn() },
+    subscriptions: { create: jest.fn(), retrieve: jest.fn() },
   };
 
   beforeAll(async () => {
@@ -340,6 +340,76 @@ describe('CreateStripeSubscriptionUseCase', () => {
     await expect(activate()).rejects.toThrow(
       'Assinatura já está ativa no Stripe',
     );
+  });
+
+  describe('activating again after the Stripe subscription ended', () => {
+    const endedOrg = async () => {
+      const product = await createBillingProduct();
+      const result = await createOrgWithSubscription({
+        organization: { document: CNPJ },
+        subscription: stripeLinkedSubscription({
+          status: SubscriptionStatus.CANCELED,
+          canceledAt: new Date(Date.now() - DAY),
+          trialEndsAt: new Date(Date.now() - 40 * DAY),
+        }),
+        products: [product],
+      });
+      return { ...result, product };
+    };
+
+    it.each(['canceled', 'incomplete_expired'] as const)(
+      'Stripe says %s: a new subscription is created for the same customer',
+      async (endedStatus) => {
+        const { organization, subscription, product } = await endedOrg();
+        const previousId = subscription.providerSubscriptionId!;
+        stripe.subscriptions.retrieve.mockResolvedValue(
+          buildStripeSubscription({ id: previousId, status: endedStatus }),
+        );
+        const next = stripeReturns('active', [product.stripePriceId!]);
+
+        await useCase.execute({
+          organizationId: organization.id,
+          paymentMethodId: 'pm_card_visa',
+        });
+
+        expect(stripe.subscriptions.retrieve).toHaveBeenCalledWith(previousId);
+        expect(stripe.customers.create).not.toHaveBeenCalled();
+        expect(stripe.subscriptions.create.mock.calls[0][0]).toMatchObject({
+          customer: subscription.stripeCustomerId,
+          trial_end: undefined,
+        });
+        expect(await reloadSubscription(subscription.id)).toMatchObject({
+          status: SubscriptionStatus.ACTIVE,
+          providerSubscriptionId: next.id,
+          stripeCustomerId: subscription.stripeCustomerId,
+          canceledAt: null,
+        });
+      },
+    );
+
+    it('canceled locally but still live in Stripe: refused, nothing created', async () => {
+      const { organization, subscription } = await endedOrg();
+      stripe.subscriptions.retrieve.mockResolvedValue(
+        buildStripeSubscription({
+          id: subscription.providerSubscriptionId!,
+          status: 'active',
+        }),
+      );
+
+      await expect(
+        useCase.execute({
+          organizationId: organization.id,
+          paymentMethodId: 'pm_card_visa',
+        }),
+      ).rejects.toThrow('A assinatura anterior ainda está ativa no Stripe');
+
+      expect(stripe.subscriptions.create).not.toHaveBeenCalled();
+      expect(stripe.paymentMethods.attach).not.toHaveBeenCalled();
+      expect(await reloadSubscription(subscription.id)).toMatchObject({
+        status: SubscriptionStatus.CANCELED,
+        providerSubscriptionId: subscription.providerSubscriptionId,
+      });
+    });
   });
 
   it.each([
