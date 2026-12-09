@@ -2,6 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op, QueryTypes, Transaction } from 'sequelize';
 import { visibleDocumentIds } from '../../../../../shared/utils/document-visibility.loader';
+import {
+  PURGED_DOCUMENT_IDS_SQL,
+  PURGED_VERSION_IDS_SQL,
+} from '../../../../../shared/utils/purged-documents';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import {
@@ -111,6 +115,8 @@ export class ListSignatureRequestsUseCase
                   WHERE s.signature_request_id = r.id AND s.user_id = :userId)) AS mine
          FROM signature_requests r
         WHERE r.organization_id = :organizationId
+          AND r.document_id NOT IN ${PURGED_DOCUMENT_IDS_SQL}
+          AND r.document_version_id NOT IN ${PURGED_VERSION_IDS_SQL}
           ${status ? 'AND r.status = :status' : ''}
           ${documentId ? 'AND r.document_id = :documentId' : ''}
         ORDER BY r.created_at DESC`,

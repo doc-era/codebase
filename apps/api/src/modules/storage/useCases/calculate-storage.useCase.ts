@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import Organization from '../../../database/models/organization.model';
 import StorageFile from '../../../database/models/storage-file.model';
+import { notPurgedStorageFile } from '../../../shared/utils/purged-documents';
 
 interface Params {
   organizationId: string;
@@ -39,7 +40,9 @@ export class CalculateStorageUseCase {
       throw new NotFoundException(`Organization ${organizationId} not found`);
     }
 
-    // Calculate total storage for this organization
+    // Calculate total storage for this organization. Files of purged
+    // documents stay in S3 (signing evidence) but are not billed: the
+    // organization deleted them.
     const result = await this.storageFileModel.findOne({
       attributes: [
         [Sequelize.fn('SUM', Sequelize.col('size')), 'totalSize'],
@@ -47,6 +50,7 @@ export class CalculateStorageUseCase {
       ],
       where: {
         organizationId,
+        id: notPurgedStorageFile(),
       },
       raw: true,
     });

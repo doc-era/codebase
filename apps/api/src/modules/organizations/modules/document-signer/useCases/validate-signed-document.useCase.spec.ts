@@ -1,4 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { getModelToken } from '@nestjs/sequelize';
 import { NotFoundException } from '@nestjs/common';
 import { ValidateSignedDocumentUseCase } from './validate-signed-document.useCase';
@@ -20,22 +21,23 @@ describe('ValidateSignedDocumentUseCase', () => {
     getSignatureMetadata: jest.fn(),
   };
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+  let module: TestingModule;
+
+  // The test DB module initializes the models (the use case includes
+  // Document.unscoped()); the lookup itself stays mocked.
+  beforeAll(async () => {
+    module = await createTestModuleBuilder({
       providers: [
         ValidateSignedDocumentUseCase,
-        {
-          provide: getModelToken(SignedDocumentVersion),
-          useValue: {
-            findOne: jest.fn(),
-          },
-        },
         {
           provide: EmailPasswordSignatureProvider,
           useValue: mockEmailPasswordProvider,
         },
       ],
-    }).compile();
+    })
+      .overrideProvider(getModelToken(SignedDocumentVersion))
+      .useValue({ findOne: jest.fn() })
+      .compile();
 
     useCase = module.get<ValidateSignedDocumentUseCase>(
       ValidateSignedDocumentUseCase,
@@ -43,6 +45,10 @@ describe('ValidateSignedDocumentUseCase', () => {
     signedDocumentVersionModel = module.get(
       getModelToken(SignedDocumentVersion),
     );
+  });
+
+  afterAll(async () => {
+    await module.close();
   });
 
   afterEach(() => {
@@ -324,7 +330,6 @@ describe('ValidateSignedDocumentUseCase', () => {
                   ],
                 }),
                 expect.objectContaining({
-                  model: Document,
                   as: 'document',
                   required: true,
                   include: [
@@ -340,6 +345,13 @@ describe('ValidateSignedDocumentUseCase', () => {
           ],
         }),
       );
+      // Unscoped: still found once the document is trashed or purged
+      const [[options]] = (signedDocumentVersionModel.findOne as jest.Mock).mock
+        .calls;
+      const documentModel = options.include[0].include[1].model;
+      expect(documentModel.getTableName()).toBe('documents');
+      expect(documentModel.prototype).toBeInstanceOf(Document);
+      expect(documentModel._scope).toEqual({});
     });
 
     it('should handle single signature correctly', async () => {

@@ -83,7 +83,10 @@ export class ValidateSignedDocumentUseCase {
               ],
             },
             {
-              model: Document,
+              // Unscoped: a signature stays verifiable after the organization
+              // trashes or purges the document (purged ones are kept exactly
+              // for this). Only the name is shown, to someone holding the file.
+              model: Document.unscoped(),
               as: 'document',
               required: true,
               include: [
