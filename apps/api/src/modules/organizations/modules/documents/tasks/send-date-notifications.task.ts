@@ -68,6 +68,9 @@ export class SendDateNotificationsTask {
               {
                 model: Organization,
                 as: 'organization',
+                required: true,
+                // Deactivated organizations get no date notifications
+                where: { isActive: true },
                 attributes: ['id', 'name'],
               },
             ],

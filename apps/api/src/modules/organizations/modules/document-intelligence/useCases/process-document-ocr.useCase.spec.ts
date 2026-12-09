@@ -52,12 +52,19 @@ describe('ProcessDocumentOcrUseCase', () => {
   const stripe = createStripeMeterStub();
 
   const contentExtractedPublishes = (documentVersionId: string) =>
-    amqp.publish.mock.calls.filter(
-      ([, routingKey, message]) =>
-        routingKey === 'document.content.extracted' &&
-        (message as { documentVersionId: string }).documentVersionId ===
-          documentVersionId,
-    );
+    amqp.publish.mock.calls
+      .filter(
+        ([, routingKey, message]) =>
+          routingKey === 'document.content.extracted' &&
+          (message as { documentVersionId: string }).documentVersionId ===
+            documentVersionId,
+      )
+      // Exchange, routing key and body (not the AMQP properties)
+      .map(([exchange, routingKey, message]) => [
+        exchange,
+        routingKey,
+        message,
+      ]);
 
   const meterEventsFor = (stripeCustomerId: string) =>
     stripe.billing.meterEvents.create.mock.calls

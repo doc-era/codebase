@@ -168,6 +168,7 @@ describe('RejectStepUseCase', () => {
           stepId: workflowStep.id,
           status: 'rejected',
         }),
+        expect.anything(),
       );
 
       expect(workflowCompletedPublisher.execute).toHaveBeenCalledWith(
@@ -175,6 +176,7 @@ describe('RejectStepUseCase', () => {
           workflowId: workflow.id,
           status: 'rejected',
         }),
+        expect.anything(),
       );
     });
 
@@ -435,6 +437,7 @@ describe('RejectStepUseCase', () => {
           workflowId: workflow.id,
           status: 'approved',
         }),
+        expect.anything(),
       );
     });
   });

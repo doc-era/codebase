@@ -62,12 +62,19 @@ describe('ExtractDocumentDatesUseCase', () => {
     });
 
   const suggestedCreatedPublishes = (documentVersionId: string) =>
-    amqp.publish.mock.calls.filter(
-      ([, routingKey, message]) =>
-        routingKey === 'document.date.suggested.created' &&
-        (message as { documentVersionId: string }).documentVersionId ===
-          documentVersionId,
-    );
+    amqp.publish.mock.calls
+      .filter(
+        ([, routingKey, message]) =>
+          routingKey === 'document.date.suggested.created' &&
+          (message as { documentVersionId: string }).documentVersionId ===
+            documentVersionId,
+      )
+      // Exchange, routing key and body (not the AMQP properties)
+      .map(([exchange, routingKey, message]) => [
+        exchange,
+        routingKey,
+        message,
+      ]);
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({

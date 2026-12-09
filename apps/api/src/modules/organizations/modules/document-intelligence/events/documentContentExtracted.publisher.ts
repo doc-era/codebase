@@ -1,3 +1,4 @@
+import { Transaction } from 'sequelize';
 import { Injectable } from '@nestjs/common';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
@@ -18,11 +19,15 @@ export class DocumentContentExtractedPublisher
 
   public async execute(
     params: DocumentContentExtractedPublisherParams,
+    transaction?: Transaction,
   ): Promise<void> {
-    await this.publishEventMessageUseCase.execute({
-      exchange: DOCUMENT_EXCHANGE,
-      routingKey: 'document.content.extracted',
-      message: params,
-    });
+    await this.publishEventMessageUseCase.execute(
+      {
+        exchange: DOCUMENT_EXCHANGE,
+        routingKey: 'document.content.extracted',
+        message: params,
+      },
+      transaction,
+    );
   }
 }

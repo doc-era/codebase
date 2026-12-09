@@ -16,6 +16,7 @@ import { generateUniqueOrgName } from '../../../../../../tests/helpers/organizat
 import { NotFoundException, ConflictException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
+import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 
 describe('CreateCustomerUseCase', () => {
   let module: TestingModule;
@@ -44,6 +45,72 @@ describe('CreateCustomerUseCase', () => {
 
   afterAll(async () => {
     await module.close();
+  });
+
+  describe('customer.created event', () => {
+    const publishedFor = (organizationId: string) =>
+      (module.get(AmqpConnection).publish as jest.Mock).mock.calls.filter(
+        ([, routingKey, message]) =>
+          routingKey === 'customer.created' &&
+          message.organizationId === organizationId,
+      );
+
+    const setup = async () => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      return { organization, user };
+    };
+
+    it('is published once the customer is committed', async () => {
+      const { organization, user } = await setup();
+
+      await sequelize.transaction(async (transaction) => {
+        await createCustomerUseCase.execute(
+          {
+            organizationId: organization.id,
+            name: 'Outbox Customer',
+            createdByUserId: user.id,
+          },
+          transaction,
+        );
+        // Used to be published here, before the commit
+        expect(publishedFor(organization.id)).toEqual([]);
+      });
+
+      expect(publishedFor(organization.id)).toHaveLength(1);
+    });
+
+    it('is not published when the transaction rolls back', async () => {
+      const { organization, user } = await setup();
+
+      await expect(
+        sequelize.transaction(async (transaction) => {
+          await createCustomerUseCase.execute(
+            {
+              organizationId: organization.id,
+              name: 'Rolled back',
+              createdByUserId: user.id,
+            },
+            transaction,
+          );
+          throw new Error('later step failed');
+        }),
+      ).rejects.toThrow('later step failed');
+
+      expect(publishedFor(organization.id)).toEqual([]);
+      expect(
+        await customerModel.count({
+          where: { organizationId: organization.id },
+        }),
+      ).toBe(0);
+    });
   });
 
   describe('Success Cases', () => {

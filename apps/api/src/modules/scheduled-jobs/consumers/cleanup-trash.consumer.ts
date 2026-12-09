@@ -1,19 +1,25 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DoceraSubscribe } from '../../events/docera-subscribe.decorator';
 import { CRON_EXCHANGE } from '../../events/exchanges';
+import { AdvisoryLockService } from '../../../shared/locks/advisory-lock.service';
+import { ExclusiveJob } from '../../../shared/locks/exclusive-job.decorator';
 import { CleanupTrashTask } from '../../organizations/modules/documents/tasks/cleanup-trash.task';
 
 @Injectable()
 export class CleanupTrashConsumer {
   private readonly logger = new Logger(CleanupTrashConsumer.name);
 
-  constructor(private readonly cleanupTrashTask: CleanupTrashTask) {}
+  constructor(
+    private readonly cleanupTrashTask: CleanupTrashTask,
+    readonly advisoryLock: AdvisoryLockService,
+  ) {}
 
   @DoceraSubscribe({
     exchange: CRON_EXCHANGE,
     routingKey: 'cron.cleanup-trash.trigger',
     queue: 'cron.cleanup-trash',
   })
+  @ExclusiveJob('cron.cleanup-trash')
   async handleCleanupTrash(message: {
     triggeredAt: string;
     triggeredBy: string;

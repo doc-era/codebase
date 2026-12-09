@@ -60,6 +60,18 @@ export class RecalculateFolderDepartmentsListener
       `Recalculating resolved department IDs for folder ${folderId} in organization ${organizationId}. Propagate: ${propagateToChildren}`,
     );
 
+    // Permanently deleted before the message was consumed: nothing to
+    // recalculate. Ack instead of retrying into the DLQ.
+    const exists = await this.folderModel.count({
+      where: { id: folderId, organizationId },
+    });
+    if (!exists) {
+      this.logger.warn(
+        `Folder ${folderId} no longer exists; skipping department recalculation`,
+      );
+      return;
+    }
+
     try {
       // Step 1: Recalculate the folder itself within transaction
       await this.sequelize.transaction(async (transaction) => {
@@ -119,25 +131,27 @@ export class RecalculateFolderDepartmentsListener
       `Found ${childDocuments.length} documents and ${childFolders.length} folders to propagate`,
     );
 
-    // Emit events for all child documents
-    const documentPromises = childDocuments.map((doc) =>
-      this.recalculateDocumentPublisher.execute({
-        documentId: doc.id,
-        organizationId,
-      }),
-    );
-
-    // Emit events for all child folders (with propagate=true)
-    const folderPromises = childFolders.map((folder) =>
-      this.recalculateFolderPublisher.execute({
-        folderId: folder.id,
-        organizationId,
-        propagateToChildren: true, // Cascade to next level
-      }),
-    );
-
-    // Wait for all events to be emitted
-    await Promise.all([...documentPromises, ...folderPromises]);
+    // One transaction for the whole fan-out: the outbox rows for every child
+    // are stored together (then published after commit), so a failure here
+    // never leaves the subtree half-propagated.
+    await this.sequelize.transaction(async (transaction) => {
+      for (const doc of childDocuments) {
+        await this.recalculateDocumentPublisher.execute(
+          { documentId: doc.id, organizationId },
+          transaction,
+        );
+      }
+      for (const folder of childFolders) {
+        await this.recalculateFolderPublisher.execute(
+          {
+            folderId: folder.id,
+            organizationId,
+            propagateToChildren: true, // Cascade to next level
+          },
+          transaction,
+        );
+      }
+    });
 
     this.logger.debug(
       `Successfully emitted ${childDocuments.length + childFolders.length} propagation events for folder ${folderId}`,

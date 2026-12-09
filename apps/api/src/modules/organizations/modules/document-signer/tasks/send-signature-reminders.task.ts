@@ -74,6 +74,8 @@ export class SendSignatureRemindersTask {
                     model: Organization,
                     as: 'organization',
                     required: true,
+                    // Deactivated organizations get no reminders
+                    where: { isActive: true },
                     attributes: ['id', 'name'],
                   },
                 ],

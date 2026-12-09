@@ -13,7 +13,9 @@ import { createApprovalPolicyStep } from '../../../../../../tests/factories/appr
 import { createDocumentType } from '../../../../../../tests/factories/documentType.factory';
 import { createDocumentDocumentType } from '../../../../../../tests/factories/documentDocumentType.factory';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { ApprovalPolicyTriggerType } from '../../../../../database/models/approval-policy.model';
+import ApprovalPolicy, {
+  ApprovalPolicyTriggerType,
+} from '../../../../../database/models/approval-policy.model';
 import { ApprovalPolicyDocumentType } from '../../../../../database/models/approval-policy-document-type.model';
 import ApprovalWorkflow, {
   ApprovalWorkflowStatus,
@@ -127,6 +129,7 @@ describe('DocumentVersionCreatedListener (auto approval on upload)', () => {
       'docera.approvals',
       'approval.workflow.created',
       expect.objectContaining({ workflowId: workflows[0].id }),
+      expect.anything(),
     );
   });
 
@@ -178,6 +181,50 @@ describe('DocumentVersionCreatedListener (auto approval on upload)', () => {
     await listener.execute(event);
     expect(await workflowsFor(version.id)).toHaveLength(1);
     expect(user).toBeDefined();
+  });
+
+  describe('several matching policies: deterministic choice', () => {
+    const backdate = (policyId: string, iso: string) =>
+      ApprovalPolicy.sequelize!.query(
+        'UPDATE approval_policies SET created_at = :iso WHERE id = :policyId',
+        { replacements: { iso, policyId } },
+      );
+
+    it('a policy for one of the document types wins over catch-all policies', async () => {
+      const { organization, member, document, version, event } = await setup();
+      const contract = await createDocumentType({
+        data: { organizationId: organization.id, name: 'Contrato' },
+      });
+      await createDocumentDocumentType({
+        data: {
+          documentId: document.id,
+          documentTypeId: contract.id,
+          assignedByMemberId: member.id,
+        },
+      });
+      await createPolicy(organization.id, member.id); // catch-all, older
+      const typed = await createPolicy(organization.id, member.id, {
+        documentTypeIds: [contract.id],
+      });
+
+      await listener.execute(event);
+
+      const workflows = await workflowsFor(version.id);
+      expect(workflows.map((w) => w.approvalPolicyId)).toEqual([typed.id]);
+    });
+
+    it('among equally specific policies, the oldest one wins', async () => {
+      const { organization, member, version, event } = await setup();
+      const first = await createPolicy(organization.id, member.id);
+      const older = await createPolicy(organization.id, member.id);
+      await backdate(first.id, '2026-02-01T00:00:00Z');
+      await backdate(older.id, '2026-01-01T00:00:00Z');
+
+      await listener.execute(event);
+
+      const workflows = await workflowsFor(version.id);
+      expect(workflows.map((w) => w.approvalPolicyId)).toEqual([older.id]);
+    });
   });
 
   it("does not use another organization's policies", async () => {

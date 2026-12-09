@@ -211,12 +211,15 @@ export class InitiateApprovalWorkflowUseCase
     );
 
     // Publish event
-    await this.approvalWorkflowCreatedPublisher.execute({
-      workflowId: workflow.id,
-      documentId: workflow.documentId,
-      policyId: workflow.approvalPolicyId,
-      organizationId,
-    });
+    await this.approvalWorkflowCreatedPublisher.execute(
+      {
+        workflowId: workflow.id,
+        documentId: workflow.documentId,
+        policyId: workflow.approvalPolicyId,
+        organizationId,
+      },
+      transaction,
+    );
 
     return {
       id: workflow.id,

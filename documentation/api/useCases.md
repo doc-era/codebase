@@ -309,32 +309,34 @@ await comment.reload({
 
 ### 7. Publicar Eventos (se aplicável)
 
-**IMPORTANTE**: Eventos devem ser publicados apenas **após o commit da transação** para garantir que as mudanças foram persistidas. Use `transaction.afterCommit()`.
+**IMPORTANTE**: passe a `transaction` ao publisher. O evento é gravado no outbox na
+mesma transação e só é publicado depois do commit (ver [Event Publishing](#event-publishing)).
 
 ```typescript
-// ✅ CORRETO: Publicar após commit
-transaction.afterCommit(async () => {
-  await this.commentCreatedPublisher.execute({
+// ✅ CORRETO: gravado no outbox junto com o comentário
+await this.commentCreatedPublisher.execute(
+  {
     organizationId,
     documentId: comment.documentId,
     commentId: comment.id,
     authorMemberId: comment.authorMemberId,
     mentions: comment.mentions,
-  });
-});
+  },
+  transaction,
+);
 
-// ❌ ERRADO: Publicar durante a transação
-await this.commentCreatedPublisher.execute({
-  organizationId,
-  documentId: comment.documentId,
-  commentId: comment.id,
-});
+// ❌ ERRADO: sem transaction o evento sai na hora, mesmo que a transação
+// seja revertida depois
+await this.commentCreatedPublisher.execute({ ... });
+
+// ❌ ERRADO: afterCommit perde o evento se o publish falhar depois do commit
+transaction.afterCommit(() => this.commentCreatedPublisher.execute({ ... }));
 ```
 
 **Por quê?**
 
-- Se a transação falhar e for revertida, o evento não deve ser publicado
-- Garante consistência: evento só é enviado se a mudança foi persistida
+- Se a transação for revertida, o evento não existe
+- Se o broker falhar depois do commit, o relay do outbox publica depois
 - Evita notificações/ações baseadas em dados que não existem
 
 ### 8. Formatar e Retornar Resposta
@@ -459,65 +461,64 @@ if (existingMember) {
 
 ## Event Publishing
 
+Os eventos passam por um **transactional outbox** (`outbox_events`): o publisher grava
+uma linha na **mesma transação** da mudança de negócio. Depois do commit, a linha é
+publicada no RabbitMQ na hora; se isso falhar (broker fora, processo morto), o relay
+(`OutboxRelayService`, roda em todas as tasks da API) publica depois, com backoff.
+Rollback ⇒ nenhuma linha ⇒ nenhum evento. Commit ⇒ o evento sai pelo menos uma vez.
+
 ### Padrão de Event Publisher
 
 ```typescript
-// 1. Criar o Publisher
 // apps/api/src/modules/.../events/commentCreated.publisher.ts
-import { Injectable } from "@nestjs/common";
-import { EventsService } from "../../../../../events/events.service";
-
-type CommentCreatedEvent = {
-  organizationId: string;
-  documentId: string;
-  commentId: string;
-  authorMemberId: string;
-  mentions: string[];
-};
+import { Injectable } from '@nestjs/common';
+import { Transaction } from 'sequelize';
+import { DOCUMENT_EXCHANGE } from '../../../../events/exchanges';
+import { PublishEventMessageUseCase } from '../../../../events/useCases/publish.useCase';
 
 @Injectable()
 export class CommentCreatedPublisher {
-  constructor(private readonly eventsService: EventsService) {}
+  constructor(
+    private readonly publishEventMessageUseCase: PublishEventMessageUseCase<CommentCreatedPublisherParams>,
+  ) {}
 
-  async execute(data: CommentCreatedEvent): Promise<void> {
-    await this.eventsService.publish("comment.created", data);
+  public async execute(
+    params: CommentCreatedPublisherParams,
+    transaction?: Transaction,
+  ): Promise<void> {
+    await this.publishEventMessageUseCase.execute(
+      { exchange: DOCUMENT_EXCHANGE, routingKey: 'comment.created', message: params },
+      transaction,
+    );
   }
 }
 ```
 
-```typescript
-// 2. Registrar no Module
-@Module({
-  providers: [CreateCommentUseCase, CommentCreatedPublisher],
-  exports: [CommentCreatedPublisher],
-})
-export class DocumentsModule {}
-```
+### Usar no Use Case
 
 ```typescript
-// 3. Usar no Use Case
-constructor(
-  // ...
-  private readonly commentCreatedPublisher: CommentCreatedPublisher,
-) {}
-
 public async execute(params: Params, transaction?: Transaction) {
-  // ... criar comentário
+  // ... criar comentário (com { transaction })
 
-  // ✅ IMPORTANTE: Publicar evento APÓS o commit
-  transaction.afterCommit(async () => {
-    await this.commentCreatedPublisher.execute({
-      organizationId,
-      documentId: comment.documentId,
-      commentId: comment.id,
-      authorMemberId: comment.authorMemberId,
-      mentions: comment.mentions,
-    });
-  });
+  // ✅ CORRETO: passa a transaction; o evento só sai se ela fizer commit
+  await this.commentCreatedPublisher.execute({ ... }, transaction);
 
   return result;
 }
 ```
+
+### ⚠️ Regras
+
+- **Sempre passe a `transaction`** ao publisher dentro de um use case que altera dados.
+  Não use mais `transaction.afterCommit(() => publisher.execute(...))`: se o publish
+  falhar depois do commit, o evento se perde.
+- Sem transaction (gatilhos de cron, fan-out dentro de um consumer), a linha é gravada
+  sozinha e publicada na hora; a chamada não falha se o broker estiver fora.
+- **Consumers precisam ser idempotentes**: a entrega é *at-least-once* (um relay pode
+  republicar se o processo morrer entre a confirmação do broker e o `published_at`).
+  O id da linha do outbox vai como `messageId` da mensagem AMQP.
+- A ordem entre eventos diferentes não é garantida (filas diferentes). Não dependa dela;
+  o consumer deve ler o estado atual do banco.
 
 ### Quando Publicar Eventos
 
@@ -528,26 +529,6 @@ public async execute(params: Params, transaction?: Transaction) {
 - Audit logs
 - Webhooks externos
 - Actions assíncronas
-
-### ⚠️ Regra Crítica: transaction.afterCommit
-
-**SEMPRE** use `transaction.afterCommit()` para publicar eventos:
-
-```typescript
-// ✅ CORRETO
-transaction.afterCommit(async () => {
-  await this.eventPublisher.execute(eventData);
-});
-
-// ❌ ERRADO - evento pode ser publicado antes do commit
-await this.eventPublisher.execute(eventData);
-```
-
-**Por quê?**
-
-1. **Consistência**: Evento só é publicado se a transação for bem-sucedida
-2. **Rollback Safety**: Se a transação falhar, o evento não é enviado
-3. **Data Integrity**: Garante que os dados existem antes de notificar outros sistemas
 
 ---
 
@@ -859,12 +840,10 @@ userId: req.user.id
    await this.otherUseCase.execute(params, transaction);
    ```
 
-5. **Publicar eventos após commit**
+5. **Publicar eventos pelo outbox, com a transaction**
 
    ```typescript
-   transaction.afterCommit(async () => {
-     await this.eventPublisher.execute(eventData);
-   });
+   await this.eventPublisher.execute(eventData, transaction);
    ```
 
 6. **Formatar resposta**
@@ -921,18 +900,16 @@ userId: req.user.id
    await createOrganization();
    ```
 
-5. **Não publicar eventos antes do commit**
+5. **Não publicar eventos fora da transação**
 
    ```typescript
-   // ❌ ERRADO
+   // ❌ ERRADO: publicado mesmo se a transação for revertida
    await this.eventPublisher.execute(data);
    await entity.save({ transaction });
 
    // ✅ CORRETO
    await entity.save({ transaction });
-   transaction.afterCommit(async () => {
-     await this.eventPublisher.execute(data);
-   });
+   await this.eventPublisher.execute(data, transaction);
    ```
 
 ---
@@ -1040,14 +1017,11 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
-    // 5. Publicar evento (após commit)
-    transaction.afterCommit(async () => {
-      await this.commentCreatedPublisher.execute({
-        commentId: comment.id,
-        documentId,
-        organizationId,
-      });
-    });
+    // 5. Publicar evento (outbox, sai depois do commit)
+    await this.commentCreatedPublisher.execute(
+      { commentId: comment.id, documentId, organizationId },
+      transaction,
+    );
 
     // 6. Retornar resposta formatada
     return {
@@ -1263,7 +1237,7 @@ Ao criar um novo Use Case, verifique:
 - [ ] Validações no início do método
 - [ ] Operações de banco usam `{ transaction }`
 - [ ] Outros Use Cases recebem a `transaction`
-- [ ] Eventos publicados usando `transaction.afterCommit()` (se aplicável)
+- [ ] Eventos publicados com a `transaction` (outbox), não em `afterCommit` (se aplicável)
 - [ ] Resposta formatada (datas em ISO, objetos limpos)
 - [ ] Testes criados (`{action-name}.useCase.spec.ts`)
 - [ ] Testes organizados (Success / Failure / Edge Cases)

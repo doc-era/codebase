@@ -108,12 +108,15 @@ export class UnlinkDocumentFromCustomerUseCase
     );
 
     // Publish event
-    await this.customerDocumentUnlinkedPublisher.execute({
-      customerId,
-      documentId,
-      organizationId,
-      unlinkedByUserId,
-      unlinkedByMemberId,
-    });
+    await this.customerDocumentUnlinkedPublisher.execute(
+      {
+        customerId,
+        documentId,
+        organizationId,
+        unlinkedByUserId,
+        unlinkedByMemberId,
+      },
+      transaction,
+    );
   }
 }

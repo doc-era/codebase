@@ -330,23 +330,27 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
     );
 
     // Publish events
-    transaction.afterCommit(async () => {
-      await this.documentSignedPublisher.execute({
+    await this.documentSignedPublisher.execute(
+      {
         signatureRequestId,
         signerId,
         signatureId: signature.id,
         email,
-      });
+      },
+      transaction,
+    );
 
-      if (newStatus === SignatureRequestStatus.COMPLETED) {
-        await this.signatureRequestCompletedPublisher.execute({
+    if (newStatus === SignatureRequestStatus.COMPLETED) {
+      await this.signatureRequestCompletedPublisher.execute(
+        {
           signatureRequestId,
           organizationId: signatureRequest.organizationId,
           documentId: signatureRequest.documentId,
           documentVersionId: signatureRequest.documentVersionId,
-        });
-      }
-    });
+        },
+        transaction,
+      );
+    }
 
     return {
       signature: {

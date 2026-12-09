@@ -642,12 +642,12 @@ export class GenerateSignedDocumentUseCase
       `Successfully generated signed document version: ${signedDocumentVersion.id}`,
     );
 
-    transaction.afterCommit(async () => {
-      this.logger.debug(
-        `Publishing signed-document.generated event for request ${signatureRequestId}`,
-      );
+    this.logger.debug(
+      `Publishing signed-document.generated event for request ${signatureRequestId}`,
+    );
 
-      await this.signedDocumentGeneratedPublisher.execute({
+    await this.signedDocumentGeneratedPublisher.execute(
+      {
         signatureRequestId: signatureRequest.id,
         signedDocumentVersionId: signedDocumentVersion.id,
         organizationId: signatureRequest.organizationId,
@@ -659,11 +659,12 @@ export class GenerateSignedDocumentUseCase
           name: signer.name,
           isExternal: signer.isExternal,
         })),
-      });
+      },
+      transaction,
+    );
 
-      await this.reportDocumentSignedToStripeUseCase.execute({
-        organizationId: signatureRequest.organizationId,
-      });
+    await this.reportDocumentSignedToStripeUseCase.execute({
+      organizationId: signatureRequest.organizationId,
     });
 
     return {

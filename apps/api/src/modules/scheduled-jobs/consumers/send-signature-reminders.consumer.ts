@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DoceraSubscribe } from '../../events/docera-subscribe.decorator';
 import { CRON_EXCHANGE } from '../../events/exchanges';
+import { AdvisoryLockService } from '../../../shared/locks/advisory-lock.service';
+import { ExclusiveJob } from '../../../shared/locks/exclusive-job.decorator';
 import { SendSignatureRemindersTask } from '../../organizations/modules/document-signer/tasks/send-signature-reminders.task';
 
 @Injectable()
@@ -9,6 +11,7 @@ export class SendSignatureRemindersConsumer {
 
   constructor(
     private readonly sendSignatureRemindersTask: SendSignatureRemindersTask,
+    readonly advisoryLock: AdvisoryLockService,
   ) {}
 
   @DoceraSubscribe({
@@ -16,6 +19,7 @@ export class SendSignatureRemindersConsumer {
     routingKey: 'cron.signature-reminders.trigger',
     queue: 'cron.signature-reminders',
   })
+  @ExclusiveJob('cron.signature-reminders')
   async handleSendSignatureReminders(message: {
     triggeredAt: string;
     triggeredBy: string;

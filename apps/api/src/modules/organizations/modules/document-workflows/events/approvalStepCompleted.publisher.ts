@@ -1,3 +1,4 @@
+import { Transaction } from 'sequelize';
 import { Injectable } from '@nestjs/common';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { PublishEventMessageUseCase } from '../../../../events/useCases/publish.useCase';
@@ -23,11 +24,15 @@ export class ApprovalStepCompletedPublisher
 
   public async execute(
     params: ApprovalStepCompletedPublisherParams,
+    transaction?: Transaction,
   ): Promise<void> {
-    await this.publishEventMessageUseCase.execute({
-      exchange: APPROVAL_EXCHANGE,
-      routingKey: 'approval.step.completed',
-      message: params,
-    });
+    await this.publishEventMessageUseCase.execute(
+      {
+        exchange: APPROVAL_EXCHANGE,
+        routingKey: 'approval.step.completed',
+        message: params,
+      },
+      transaction,
+    );
   }
 }

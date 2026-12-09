@@ -254,16 +254,17 @@ export class ExecuteExternalSignatureUseCase
       );
 
       // Publish completion event after transaction
-      transaction.afterCommit(async () => {
-        if (newStatus === SignatureRequestStatus.COMPLETED) {
-          await this.signatureRequestCompletedPublisher.execute({
+      if (newStatus === SignatureRequestStatus.COMPLETED) {
+        await this.signatureRequestCompletedPublisher.execute(
+          {
             signatureRequestId: signer.signatureRequest.id,
             organizationId: signer.signatureRequest.organizationId,
             documentId: signer.signatureRequest.documentId,
             documentVersionId: signer.signatureRequest.documentVersionId,
-          });
-        }
-      });
+          },
+          transaction,
+        );
+      }
     } else {
       // Update to in_progress if not all signed yet
       if (lockedRequest?.status === SignatureRequestStatus.PENDING) {

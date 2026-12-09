@@ -181,12 +181,15 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
     );
 
     // Publish event
-    await this.customerCreatedPublisher.execute({
-      customerId: customer.id,
-      organizationId,
-      createdByUserId,
-      createdByMemberId,
-    });
+    await this.customerCreatedPublisher.execute(
+      {
+        customerId: customer.id,
+        organizationId,
+        createdByUserId,
+        createdByMemberId,
+      },
+      transaction,
+    );
 
     return {
       id: customer.id,

@@ -198,12 +198,15 @@ export class UpdateCustomerUseCase implements IUseCase<Params, Response> {
     );
 
     // Publish event
-    await this.customerUpdatedPublisher.execute({
-      customerId: customer.id,
-      organizationId,
-      updatedByUserId,
-      updatedByMemberId,
-    });
+    await this.customerUpdatedPublisher.execute(
+      {
+        customerId: customer.id,
+        organizationId,
+        updatedByUserId,
+        updatedByMemberId,
+      },
+      transaction,
+    );
 
     return {
       id: customer.id,

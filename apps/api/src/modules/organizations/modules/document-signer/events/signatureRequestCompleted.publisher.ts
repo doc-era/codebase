@@ -1,3 +1,4 @@
+import { Transaction } from 'sequelize';
 import { Injectable } from '@nestjs/common';
 import { SIGNATURE_EXCHANGE } from '../../../../events/exchanges';
 import { PublishEventMessageUseCase } from '../../../../events/useCases/publish.useCase';
@@ -22,11 +23,15 @@ export class SignatureRequestCompletedPublisher
 
   public async execute(
     params: SignatureRequestCompletedPublisherParams,
+    transaction?: Transaction,
   ): Promise<void> {
-    await this.publishEventMessageUseCase.execute({
-      exchange: SIGNATURE_EXCHANGE,
-      routingKey: 'signature-request.completed',
-      message: params,
-    });
+    await this.publishEventMessageUseCase.execute(
+      {
+        exchange: SIGNATURE_EXCHANGE,
+        routingKey: 'signature-request.completed',
+        message: params,
+      },
+      transaction,
+    );
   }
 }

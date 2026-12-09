@@ -70,15 +70,19 @@ export class NotifyCommentMentionUseCase implements IUseCase<Params, Response> {
         authorName,
       },
       targetMemberId: memberId,
+      dedupKey: `comment_mention:${commentId}:${memberId}`,
       shouldSendEmail: true,
       isSystem: false,
       priority: 1,
     }));
 
+    // ON CONFLICT DO NOTHING: a redelivered comment.created adds nothing
     await this.notificationModel.bulkCreate(notificationsToCreate, {
       transaction,
+      ignoreDuplicates: true,
     });
 
+    // Requested, including any that already existed from a first delivery
     return {
       notificationsCreated: notificationsToCreate.length,
     };

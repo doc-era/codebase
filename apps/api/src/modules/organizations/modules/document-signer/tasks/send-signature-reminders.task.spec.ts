@@ -14,6 +14,7 @@ import {
 import { SignerStatus } from '../../../../../database/models/signature-request-signer.model';
 import { SignatureReminderSent } from '../../../../../database/models/signature-reminder-sent.model';
 import Document from '../../../../../database/models/document.model';
+import Organization from '../../../../../database/models/organization.model';
 import { SendSignatureRemindersConsumer } from '../../../../scheduled-jobs/consumers/send-signature-reminders.consumer';
 import { SendSignatureRemindersTask } from './send-signature-reminders.task';
 
@@ -162,6 +163,20 @@ describe('SendSignatureRemindersTask', () => {
     await task.handleCron();
 
     expect(remindedEmails()).not.toContain(signer.email);
+  });
+
+  it('skips organizations that were deactivated (isActive = false)', async () => {
+    const request = await createSignatureRequestScenario();
+    const signer = await createExternalSigner(request);
+    await Organization.update(
+      { isActive: false },
+      { where: { id: request.organizationId } },
+    );
+
+    await task.handleCron();
+
+    expect(remindedEmails()).not.toContain(signer.email);
+    expect(await remindersFor(signer.id)).toBe(0);
   });
 
   describe('once per day (UTC day of the run)', () => {

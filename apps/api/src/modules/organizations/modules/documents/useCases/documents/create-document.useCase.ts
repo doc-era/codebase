@@ -179,19 +179,23 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
       { transaction },
     );
 
-    transaction.afterCommit(async () => {
-      await this.documentCreatedPublisher.execute({
+    await this.documentCreatedPublisher.execute(
+      {
         documentId: document.id,
         organizationId,
         createdByUserId,
-      });
+      },
+      transaction,
+    );
 
-      // Emit event to recalculate resolved department IDs asynchronously
-      await this.recalculateDocumentDepartmentsPublisher.execute({
+    // Emit event to recalculate resolved department IDs asynchronously
+    await this.recalculateDocumentDepartmentsPublisher.execute(
+      {
         documentId: document.id,
         organizationId,
-      });
-    });
+      },
+      transaction,
+    );
 
     // Associate departments if provided
     if (departments.length > 0) {
@@ -229,14 +233,15 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
 
       versionId = version.id;
 
-      transaction.afterCommit(async () => {
-        await this.documentVersionCreatedPublisher.execute({
+      await this.documentVersionCreatedPublisher.execute(
+        {
           documentVersionId: version.id,
           storageFileId: storageFile.id,
           organizationId,
           mimeType: storageFile.mimeType,
-        });
-      });
+        },
+        transaction,
+      );
     }
 
     // Create dates if provided

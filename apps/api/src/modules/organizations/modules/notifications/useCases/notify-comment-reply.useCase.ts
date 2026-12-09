@@ -60,25 +60,29 @@ export class NotifyCommentReplyUseCase implements IUseCase<Params, Response> {
     }
 
     // Create notification for parent comment author
-    await this.notificationModel.create(
-      {
-        organizationId,
-        type: NotificationType.COMMENT_REPLY,
-        severity: NotificationSeverity.INFO,
-        title: 'Nova resposta ao seu comentário',
-        description: `${authorName} respondeu ao seu comentário no documento "${documentName}"`,
-        metadata: {
-          documentId,
-          commentId,
-          parentCommentId,
-          authorName,
+    await this.notificationModel.bulkCreate(
+      [
+        {
+          organizationId,
+          type: NotificationType.COMMENT_REPLY,
+          severity: NotificationSeverity.INFO,
+          title: 'Nova resposta ao seu comentário',
+          description: `${authorName} respondeu ao seu comentário no documento "${documentName}"`,
+          metadata: {
+            documentId,
+            commentId,
+            parentCommentId,
+            authorName,
+          },
+          targetMemberId: parentComment.authorMemberId,
+          dedupKey: `comment_reply:${commentId}`,
+          shouldSendEmail: true,
+          isSystem: false,
+          priority: 1,
         },
-        targetMemberId: parentComment.authorMemberId,
-        shouldSendEmail: true,
-        isSystem: false,
-        priority: 1,
-      },
-      { transaction },
+      ],
+      // ON CONFLICT DO NOTHING: a redelivered comment.created adds nothing
+      { transaction, ignoreDuplicates: true },
     );
 
     return {

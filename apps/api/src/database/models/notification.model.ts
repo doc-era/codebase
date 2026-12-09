@@ -24,6 +24,7 @@ export interface NotificationAttributes {
   title: string;
   description: string;
   metadata?: Record<string, any> | null;
+  dedupKey?: string | null;
   readAt?: Date | null;
   shouldSendEmail: boolean;
   sentAt?: Date | null;
@@ -59,6 +60,11 @@ export interface NotificationAttributes {
     {
       fields: ['created_at'],
       name: 'notifications_created_at_idx',
+    },
+    {
+      fields: ['dedup_key'],
+      name: 'notifications_dedup_key_unique',
+      unique: true,
     },
   ],
 })
@@ -111,6 +117,15 @@ export class Notification extends Model<NotificationAttributes> {
   @AllowNull(true)
   @Column(DataType.JSONB)
   metadata?: Record<string, any> | null;
+
+  /**
+   * Identity of the event that created this notification (e.g.
+   * `comment_mention:<commentId>:<memberId>`). Unique, so a redelivered
+   * event cannot create (and email) the same notification twice.
+   */
+  @AllowNull(true)
+  @Column({ type: DataType.STRING(255), field: 'dedup_key' })
+  dedupKey?: string | null;
 
   @AllowNull(true)
   @Column({

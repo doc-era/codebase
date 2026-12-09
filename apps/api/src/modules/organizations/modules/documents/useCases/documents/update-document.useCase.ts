@@ -134,12 +134,13 @@ export class UpdateDocumentUseCase implements IUseCase<Params, Response> {
       }
 
       // Emit event to recalculate resolved department IDs after commit
-      transaction.afterCommit(async () => {
-        await this.recalculateDocumentDepartmentsPublisher.execute({
+      await this.recalculateDocumentDepartmentsPublisher.execute(
+        {
           documentId: document.id,
           organizationId,
-        });
-      });
+        },
+        transaction,
+      );
     }
 
     // Load updated document with departments

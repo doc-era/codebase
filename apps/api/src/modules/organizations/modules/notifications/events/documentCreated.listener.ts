@@ -6,9 +6,10 @@ import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { DocumentCreatedPublisherParams } from '../../documents/events/documentCreated.publisher';
 import { SendDocumentNotificationsUseCase } from '../../documents/useCases/send-document-notifications.useCase';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
+import Document from '../../../../../database/models/document.model';
 
 type Response = Nack | undefined | void;
 
@@ -16,11 +17,15 @@ type Response = Nack | undefined | void;
 export class DocumentCreatedListener
   implements IUseCase<DocumentCreatedPublisherParams, Response>
 {
+  private readonly logger = new Logger(DocumentCreatedListener.name);
+
   constructor(
     private readonly sequelize: Sequelize,
     private readonly sendDocumentNotificationsUseCase: SendDocumentNotificationsUseCase,
     @InjectModel(OrganizationMember)
     private readonly memberModel: typeof OrganizationMember,
+    @InjectModel(Document)
+    private readonly documentModel: typeof Document,
   ) {}
 
   @DoceraSubscribe({
@@ -41,6 +46,20 @@ export class DocumentCreatedListener
     transaction: Transaction,
   ): Promise<Response> {
     const { documentId, organizationId, createdByUserId } = params;
+
+    // Deleted (or moved to the trash) before the message was consumed:
+    // nobody should be told about it. Ack instead of retrying into the DLQ.
+    const document = await this.documentModel.findOne({
+      where: { id: documentId, organizationId },
+      attributes: ['id', 'deletedAt'],
+      transaction,
+    });
+    if (!document || document.deletedAt) {
+      this.logger.warn(
+        `Document ${documentId} is gone or in the trash; skipping upload notifications`,
+      );
+      return;
+    }
 
     const createdByMember = await this.memberModel.findOne({
       where: {

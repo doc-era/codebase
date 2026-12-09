@@ -24,6 +24,8 @@ type Params = {
   targetMemberId: string;
   sentByMemberId?: string;
   isSystem?: boolean;
+  /** Event identity; a second call with the same key creates nothing. */
+  dedupKey?: string;
 };
 
 type Response = {
@@ -77,6 +79,7 @@ export class CreateNotificationUseCase implements IUseCase<Params, Response> {
       targetMemberId,
       sentByMemberId,
       isSystem = false,
+      dedupKey,
     } = params;
 
     // Verify target member exists and belongs to organization
@@ -111,23 +114,37 @@ export class CreateNotificationUseCase implements IUseCase<Params, Response> {
       }
     }
 
-    // Create notification
-    const notification = await this.notificationModel.create(
-      {
-        organizationId,
-        type,
-        severity,
-        title,
-        description,
-        metadata: metadata || null,
-        shouldSendEmail,
-        priority,
-        targetMemberId,
-        sentByMemberId: sentByMemberId || null,
-        isSystem,
-      },
-      { transaction },
-    );
+    const values = {
+      organizationId,
+      type,
+      severity,
+      title,
+      description,
+      metadata: metadata || null,
+      shouldSendEmail,
+      priority,
+      targetMemberId,
+      sentByMemberId: sentByMemberId || null,
+      isSystem,
+      dedupKey: dedupKey ?? null,
+    };
+
+    let notification: Notification;
+    if (dedupKey) {
+      // ON CONFLICT DO NOTHING: a redelivered event finds the first row
+      await this.notificationModel.bulkCreate([values], {
+        ignoreDuplicates: true,
+        transaction,
+      });
+      notification = (await this.notificationModel.findOne({
+        where: { dedupKey },
+        transaction,
+      }))!;
+    } else {
+      notification = await this.notificationModel.create(values, {
+        transaction,
+      });
+    }
 
     return {
       id: notification.id,

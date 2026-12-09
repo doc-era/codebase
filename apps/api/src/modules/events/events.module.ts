@@ -10,6 +10,10 @@ import {
   deadLetterQueueConfigs,
 } from './dead-letter';
 import { PublishEventMessageUseCase } from './useCases/publish.useCase';
+import { SequelizeModule } from '@nestjs/sequelize';
+import OutboxEvent from '../../database/models/outbox-event.model';
+import { OutboxRelayService } from './outbox/outbox-relay.service';
+import { OutboxRelayScheduler } from './outbox/outbox-relay.scheduler';
 
 @Global()
 @Module({
@@ -39,8 +43,13 @@ import { PublishEventMessageUseCase } from './useCases/publish.useCase';
       },
       inject: [ConfigService],
     }),
+    SequelizeModule.forFeature([OutboxEvent]),
   ],
-  providers: [PublishEventMessageUseCase],
-  exports: [PublishEventMessageUseCase],
+  providers: [
+    PublishEventMessageUseCase,
+    OutboxRelayService,
+    OutboxRelayScheduler,
+  ],
+  exports: [PublishEventMessageUseCase, OutboxRelayService],
 })
 export class EventsModule {}
