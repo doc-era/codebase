@@ -32,6 +32,8 @@ export interface DocumentVersionAttributes {
   createdAt: Date;
   deletedAt: Date | null;
   deletedByUserId: string | null;
+  purgedAt: Date | null;
+  purgedByUserId: string | null;
 }
 
 @Table({
@@ -58,13 +60,19 @@ export interface DocumentVersionAttributes {
     },
   ],
 })
+// Purged versions (purgedAt set, deletedAt kept) are hidden like in Document.
 @DefaultScope(() => ({
   where: { deletedAt: null },
 }))
 @Scopes(() => ({
-  withDeleted: {},
+  withDeleted: {
+    where: { purgedAt: null },
+  },
   onlyDeleted: {
-    where: { deletedAt: { [Op.ne]: null } },
+    where: { deletedAt: { [Op.ne]: null }, purgedAt: null },
+  },
+  purged: {
+    where: { purgedAt: { [Op.ne]: null } },
   },
 }))
 export class DocumentVersion extends Model<DocumentVersionAttributes> {
@@ -131,6 +139,16 @@ export class DocumentVersion extends Model<DocumentVersionAttributes> {
   @AllowNull(true)
   @Column({ type: DataType.UUID, field: 'deleted_by_user_id' })
   deletedByUserId!: string | null;
+
+  /** Purged from the trash but kept (sent for signature). */
+  @AllowNull(true)
+  @Column({ type: DataType.DATE, field: 'purged_at' })
+  purgedAt!: Date | null;
+
+  @ForeignKey(() => User)
+  @AllowNull(true)
+  @Column({ type: DataType.UUID, field: 'purged_by_user_id' })
+  purgedByUserId!: string | null;
 
   // Associations
   @BelongsTo(() => Document)

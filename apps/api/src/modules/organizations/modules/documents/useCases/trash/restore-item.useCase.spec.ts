@@ -11,6 +11,8 @@ import {
 import Document from '../../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
+import { AuditService } from '../../../../../audit/audit.service';
+import { SecurityAlertService } from '../../../../../audit/services/security-alert.service';
 import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { PermanentDeleteUseCase } from './permanent-delete.useCase';
 import { RestoreItemUseCase } from './restore-item.useCase';
@@ -26,6 +28,8 @@ describe('RestoreItemUseCase', () => {
       providers: [
         RestoreItemUseCase,
         PermanentDeleteUseCase,
+        AuditService,
+        SecurityAlertService,
         DeleteFileUseCase,
       ],
     })

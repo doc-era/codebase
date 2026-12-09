@@ -9,6 +9,8 @@ import {
 } from '../../../../../../../tests/helpers/documents';
 import { UploadFileUseCase } from '../../../../../storage/useCases/uploadFile.useCase';
 import { SaveFileRecordUseCase } from '../../../../../storage/useCases/saveFileRecord.useCase';
+import { AuditService } from '../../../../../audit/audit.service';
+import { SecurityAlertService } from '../../../../../audit/services/security-alert.service';
 import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
 import { DocumentVersionCreatedPublisher } from '../../events/documentVersionCreated.publisher';
@@ -57,6 +59,8 @@ describe('Trash journeys', () => {
         TrashAccessService,
         RestoreItemUseCase,
         PermanentDeleteUseCase,
+        AuditService,
+        SecurityAlertService,
         CreateFolderUseCase,
         DeleteFolderUseCase,
         CheckFolderAccessUseCase,

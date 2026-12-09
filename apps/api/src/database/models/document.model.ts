@@ -37,6 +37,8 @@ export interface DocumentAttributes {
   updatedAt: Date;
   deletedAt: Date | null;
   deletedByMemberId: string | null;
+  purgedAt: Date | null;
+  purgedByUserId: string | null;
 }
 
 @Table({
@@ -62,13 +64,22 @@ export interface DocumentAttributes {
     },
   ],
 })
+// A purged document (purgedAt set) was removed from the trash but kept because
+// it was sent for signature. It always keeps deletedAt, so the default scope
+// hides it; withDeleted/onlyDeleted (the trash) leave it out too. Only the
+// back office reaches it, through the `purged` scope.
 @DefaultScope(() => ({
   where: { deletedAt: null },
 }))
 @Scopes(() => ({
-  withDeleted: {},
+  withDeleted: {
+    where: { purgedAt: null },
+  },
   onlyDeleted: {
-    where: { deletedAt: { [Op.ne]: null } },
+    where: { deletedAt: { [Op.ne]: null }, purgedAt: null },
+  },
+  purged: {
+    where: { purgedAt: { [Op.ne]: null } },
   },
 }))
 export class Document extends Model<DocumentAttributes> {
@@ -125,6 +136,17 @@ export class Document extends Model<DocumentAttributes> {
   @AllowNull(true)
   @Column({ type: DataType.UUID, field: 'deleted_by_member_id' })
   deletedByMemberId!: string | null;
+
+  /** Purged from the trash but kept (sent for signature); see the scopes. */
+  @AllowNull(true)
+  @Column({ type: DataType.DATE, field: 'purged_at' })
+  purgedAt!: Date | null;
+
+  /** Who purged it; null when the trash cleanup did. */
+  @ForeignKey(() => User)
+  @AllowNull(true)
+  @Column({ type: DataType.UUID, field: 'purged_by_user_id' })
+  purgedByUserId!: string | null;
 
   /**
    * Cached array of department IDs that have access to this document.

@@ -10,7 +10,14 @@ import {
   createS3Spy,
   rows,
 } from '../../../../../../../tests/helpers/documents';
+import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
+import AuditLog from '../../../../../../database/models/audit-log.model';
+import { SignatureRequestStatus } from '../../../../../../database/models/signature-request.model';
+import { AuditAction } from '../../../../../../database/enums/audit-action.enum';
+import { AuditResourceType } from '../../../../../../database/enums/audit-resource-type.enum';
+import { AuditService } from '../../../../../audit/audit.service';
+import { SecurityAlertService } from '../../../../../audit/services/security-alert.service';
 import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { PermanentDeleteUseCase } from './permanent-delete.useCase';
 
@@ -22,7 +29,12 @@ describe('PermanentDeleteUseCase', () => {
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
-      providers: [PermanentDeleteUseCase, DeleteFileUseCase],
+      providers: [
+        PermanentDeleteUseCase,
+        DeleteFileUseCase,
+        AuditService,
+        SecurityAlertService,
+      ],
     })
       .overrideProvider('S3_CLIENT')
       .useValue(s3)
@@ -152,7 +164,7 @@ describe('PermanentDeleteUseCase', () => {
           itemType: 'document',
           organizationId: organization.id,
         }),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ retained: [] });
 
       expect(await rows.document(target.document.id)).toBeNull();
       expect(s3.send).toHaveBeenCalledTimes(1);
@@ -197,40 +209,183 @@ describe('PermanentDeleteUseCase', () => {
       expect(s3.send).not.toHaveBeenCalled();
     });
 
-    it('a document sent for signature cannot be purged: nothing is deleted, no S3 call (no partial deletion)', async () => {
-      // signature_requests.document_version_id is ON DELETE RESTRICT. Whether
-      // such documents should be purgeable is a product decision (see #78);
-      // this only pins that the failure is all-or-nothing.
-      const { organization, user } = await createOrgWithUser();
-      const target = await createDocumentWithFiles(organization.id, user.id, {
-        deletedAt: trashedAt(),
-        versions: 2,
-      });
-      const request = await createSignatureRequest({
-        data: {
-          organizationId: organization.id,
-          documentId: target.document.id,
-          documentVersionId: target.versions[1].id,
-          requestedByUserId: user.id,
-        },
-      });
+    describe('sent for signature (kept as evidence)', () => {
+      const sendForSignature = (
+        organizationId: string,
+        userId: string,
+        documentId: string,
+        documentVersionId: string,
+        status = SignatureRequestStatus.PENDING,
+      ) =>
+        createSignatureRequest({
+          data: {
+            organizationId,
+            documentId,
+            documentVersionId,
+            requestedByUserId: userId,
+            status,
+          },
+        });
 
-      await expect(
-        useCase.execute({
+      it('is purged but kept: rows and files stay, no S3 call, and it leaves the trash', async () => {
+        const { organization, user } = await createOrgWithUser();
+        const target = await createDocumentWithFiles(organization.id, user.id, {
+          deletedAt: trashedAt(),
+          versions: 2,
+        });
+        const completed = await sendForSignature(
+          organization.id,
+          user.id,
+          target.document.id,
+          target.versions[0].id,
+          SignatureRequestStatus.COMPLETED,
+        );
+        const pending = await sendForSignature(
+          organization.id,
+          user.id,
+          target.document.id,
+          target.versions[1].id,
+        );
+
+        const result = await useCase.execute({
           itemId: target.document.id,
           itemType: 'document',
           organizationId: organization.id,
-        }),
-      ).rejects.toThrow();
+          userId: user.id,
+        });
 
-      expect(await rows.document(target.document.id)).not.toBeNull();
-      for (const v of target.versions)
-        expect(await rows.version(v.id)).not.toBeNull();
-      for (const f of target.files)
-        expect(await rows.file(f.id)).not.toBeNull();
-      expect(s3.send).not.toHaveBeenCalled();
+        expect(result.retained).toEqual([
+          {
+            itemType: 'document',
+            id: target.document.id,
+            name: target.document.name,
+          },
+        ]);
+        const doc = await rows.document(target.document.id);
+        expect(doc!.purgedAt).toBeInstanceOf(Date);
+        expect(doc!.purgedByUserId).toBe(user.id);
+        expect(doc!.deletedAt).not.toBeNull();
+        for (const v of target.versions) {
+          const version = await rows.version(v.id);
+          expect(version!.purgedAt).toEqual(doc!.purgedAt);
+          expect(version!.deletedAt).not.toBeNull();
+        }
+        for (const f of target.files)
+          expect(await rows.file(f.id)).not.toBeNull();
+        expect(s3.send).not.toHaveBeenCalled();
 
-      await request.destroy();
+        // Out of the trash (and of everything else)
+        expect(
+          await Document.scope('onlyDeleted').findByPk(target.document.id),
+        ).toBeNull();
+        expect(
+          await Document.scope('withDeleted').findByPk(target.document.id),
+        ).toBeNull();
+        expect(
+          await DocumentVersion.scope('onlyDeleted').findAll({
+            where: { documentId: target.document.id },
+          }),
+        ).toEqual([]);
+        await expect(
+          useCase.execute({
+            itemId: target.document.id,
+            itemType: 'document',
+            organizationId: organization.id,
+          }),
+        ).rejects.toThrow(NotFoundException);
+
+        // Pending requests can no longer be signed; signed ones are untouched
+        await pending.reload();
+        expect(pending.status).toBe(SignatureRequestStatus.CANCELLED);
+        expect(pending.cancelledByUserId).toBe(user.id);
+        expect(pending.cancellationReason).toBe(
+          'Documento apagado de vez da lixeira',
+        );
+        await completed.reload();
+        expect(completed.status).toBe(SignatureRequestStatus.COMPLETED);
+
+        const audit = await AuditLog.findAll({
+          where: { resourceId: target.document.id },
+        });
+        expect(audit).toHaveLength(1);
+        expect(audit[0]).toMatchObject({
+          organizationId: organization.id,
+          userId: user.id,
+          action: AuditAction.PERMANENT_DELETE,
+          resourceType: AuditResourceType.DOCUMENT,
+        });
+        expect(audit[0].metadata.details).toMatchObject({
+          retained: true,
+          cancelledSignatureRequests: 1,
+          name: target.document.name,
+        });
+      });
+
+      it('rolls back the purge marks and the audit entry with the surrounding transaction', async () => {
+        const { organization, user } = await createOrgWithUser();
+        const target = await createDocumentWithFiles(organization.id, user.id, {
+          deletedAt: trashedAt(),
+        });
+        const pending = await sendForSignature(
+          organization.id,
+          user.id,
+          target.document.id,
+          target.versions[0].id,
+        );
+
+        await expect(
+          sequelize.transaction(async (transaction) => {
+            await useCase.execute(
+              {
+                itemId: target.document.id,
+                itemType: 'document',
+                organizationId: organization.id,
+              },
+              transaction,
+            );
+            throw new Error('later step failed');
+          }),
+        ).rejects.toThrow('later step failed');
+
+        expect((await rows.document(target.document.id))!.purgedAt).toBeNull();
+        expect(
+          (await rows.version(target.versions[0].id))!.purgedAt,
+        ).toBeNull();
+        await pending.reload();
+        expect(pending.status).toBe(SignatureRequestStatus.PENDING);
+        expect(
+          await AuditLog.count({ where: { resourceId: target.document.id } }),
+        ).toBe(0);
+      });
+
+      it('the automatic cleanup (no user) is recorded as a system action', async () => {
+        const { organization, user } = await createOrgWithUser();
+        const target = await createDocumentWithFiles(organization.id, user.id, {
+          deletedAt: trashedAt(),
+        });
+        await sendForSignature(
+          organization.id,
+          user.id,
+          target.document.id,
+          target.versions[0].id,
+          SignatureRequestStatus.COMPLETED,
+        );
+
+        await useCase.execute({
+          itemId: target.document.id,
+          itemType: 'document',
+          organizationId: organization.id,
+        });
+
+        expect((await rows.document(target.document.id))!.purgedByUserId).toBe(
+          null,
+        );
+        const [entry] = await AuditLog.findAll({
+          where: { resourceId: target.document.id },
+        });
+        expect(entry.userId).toBeNull();
+        expect(entry.isSystemAction).toBe(true);
+      });
     });
   });
 
@@ -376,11 +531,65 @@ describe('PermanentDeleteUseCase', () => {
       expect(await rows.folder(liveChild.id)).not.toBeNull();
     });
 
-    it('rolls back the whole folder when one document inside was sent for signature', async () => {
+    it('keeps a document sent for signature: it is detached and purged, the folders and the other documents go', async () => {
       const { organization, user } = await createOrgWithUser();
       const tree = await createTrashedTree(organization.id, user.id);
-      const signed = tree.docs[2];
-      const request = await createSignatureRequest({
+      const [plainRoot, plainChild, signed] = tree.docs;
+      await createSignatureRequest({
+        data: {
+          organizationId: organization.id,
+          documentId: signed.document.id,
+          documentVersionId: signed.versions[0].id,
+          requestedByUserId: user.id,
+          status: SignatureRequestStatus.COMPLETED,
+        },
+      });
+
+      const result = await useCase.execute({
+        itemId: tree.root.id,
+        itemType: 'folder',
+        organizationId: organization.id,
+        userId: user.id,
+      });
+
+      expect(result.retained.map((r) => r.id)).toEqual([signed.document.id]);
+      for (const f of [tree.root, tree.child, tree.grandchild])
+        expect(await rows.folder(f.id)).toBeNull();
+      for (const d of [plainRoot, plainChild]) {
+        expect(await rows.document(d.document.id)).toBeNull();
+        for (const f of d.files) expect(await rows.file(f.id)).toBeNull();
+      }
+      const kept = await rows.document(signed.document.id);
+      expect(kept!.purgedAt).not.toBeNull();
+      expect(kept!.folderId).toBeNull();
+      for (const v of signed.versions)
+        expect((await rows.version(v.id))!.purgedAt).not.toBeNull();
+      for (const f of signed.files)
+        expect(await rows.file(f.id)).not.toBeNull();
+      expect(deletedKeys().sort()).toEqual(
+        [plainRoot, plainChild]
+          .flatMap((d) => d.files.map((f) => f.key))
+          .sort(),
+      );
+      const [entry] = await AuditLog.findAll({
+        where: { resourceId: signed.document.id },
+      });
+      expect(entry.metadata.details).toMatchObject({
+        retained: true,
+        detachedFromFolderId: tree.grandchild.id,
+      });
+    });
+
+    it('detaches a document purged earlier on its own when its folder is purged', async () => {
+      const { organization, user } = await createOrgWithUser();
+      const folder = await createFolder(organization.id, user.id, {
+        deletedAt: trashedAt(),
+      });
+      const signed = await createDocumentWithFiles(organization.id, user.id, {
+        deletedAt: trashedAt(),
+        folderId: folder.id,
+      });
+      await createSignatureRequest({
         data: {
           organizationId: organization.id,
           documentId: signed.document.id,
@@ -388,24 +597,26 @@ describe('PermanentDeleteUseCase', () => {
           requestedByUserId: user.id,
         },
       });
+      await useCase.execute({
+        itemId: signed.document.id,
+        itemType: 'document',
+        organizationId: organization.id,
+      });
+      expect((await rows.document(signed.document.id))!.folderId).toBe(
+        folder.id,
+      );
 
-      await expect(
-        useCase.execute({
-          itemId: tree.root.id,
-          itemType: 'folder',
-          organizationId: organization.id,
-        }),
-      ).rejects.toThrow();
+      await useCase.execute({
+        itemId: folder.id,
+        itemType: 'folder',
+        organizationId: organization.id,
+      });
 
-      for (const f of [tree.root, tree.child, tree.grandchild])
-        expect(await rows.folder(f.id)).not.toBeNull();
-      for (const d of tree.docs) {
-        expect(await rows.document(d.document.id)).not.toBeNull();
-        for (const f of d.files) expect(await rows.file(f.id)).not.toBeNull();
-      }
+      expect(await rows.folder(folder.id)).toBeNull();
+      const kept = await rows.document(signed.document.id);
+      expect(kept!.folderId).toBeNull();
+      expect(kept!.purgedAt).not.toBeNull();
       expect(s3.send).not.toHaveBeenCalled();
-
-      await request.destroy();
     });
   });
 
@@ -458,6 +669,90 @@ describe('PermanentDeleteUseCase', () => {
       expect(await rows.version(doc.versions[0].id)).not.toBeNull();
       expect(await rows.file(doc.files[0].id)).not.toBeNull();
       expect(s3.send).not.toHaveBeenCalled();
+    });
+
+    it('keeps an old version sent for signature: purged, file kept, the document stays live', async () => {
+      const { organization, user } = await createOrgWithUser();
+      const doc = await createDocumentWithFiles(organization.id, user.id, {
+        versions: 2,
+      });
+      const [old, current] = doc.versions;
+      await DocumentVersion.unscoped().update(
+        { deletedAt: trashedAt() },
+        { where: { id: old.id } },
+      );
+      const pending = await createSignatureRequest({
+        data: {
+          organizationId: organization.id,
+          documentId: doc.document.id,
+          documentVersionId: old.id,
+          requestedByUserId: user.id,
+        },
+      });
+
+      const result = await useCase.execute({
+        itemId: old.id,
+        itemType: 'version',
+        organizationId: organization.id,
+        userId: user.id,
+      });
+
+      expect(result.retained).toEqual([
+        {
+          itemType: 'version',
+          id: old.id,
+          name: `Versão 1 de ${doc.document.name}`,
+        },
+      ]);
+      expect((await rows.version(old.id))!.purgedAt).not.toBeNull();
+      expect(await rows.file(doc.files[0].id)).not.toBeNull();
+      expect(s3.send).not.toHaveBeenCalled();
+      expect(
+        await DocumentVersion.scope('onlyDeleted').findByPk(old.id),
+      ).toBeNull();
+      expect((await rows.version(current.id))!.purgedAt).toBeNull();
+      expect((await rows.document(doc.document.id))!.deletedAt).toBeNull();
+      await pending.reload();
+      expect(pending.status).toBe(SignatureRequestStatus.CANCELLED);
+      expect(
+        await AuditLog.count({
+          where: {
+            resourceId: old.id,
+            resourceType: AuditResourceType.DOCUMENT_VERSION,
+          },
+        }),
+      ).toBe(1);
+    });
+
+    it('still hard-deletes a version without requests when another version of the document has one', async () => {
+      const { organization, user } = await createOrgWithUser();
+      const doc = await createDocumentWithFiles(organization.id, user.id, {
+        versions: 2,
+      });
+      const [old, current] = doc.versions;
+      await createSignatureRequest({
+        data: {
+          organizationId: organization.id,
+          documentId: doc.document.id,
+          documentVersionId: current.id,
+          requestedByUserId: user.id,
+        },
+      });
+      await DocumentVersion.unscoped().update(
+        { deletedAt: trashedAt() },
+        { where: { id: old.id } },
+      );
+
+      const result = await useCase.execute({
+        itemId: old.id,
+        itemType: 'version',
+        organizationId: organization.id,
+      });
+
+      expect(result.retained).toEqual([]);
+      expect(await rows.version(old.id)).toBeNull();
+      expect(await rows.file(doc.files[0].id)).toBeNull();
+      expect(deletedKeys()).toEqual([doc.files[0].key]);
     });
 
     it('404s for a version that is not in the trash', async () => {

@@ -199,6 +199,7 @@ import { DocumentVersionCreatedPdfProtectionListener } from './events/documentVe
 
 import { OrganizationProductsModule } from '../products/products.module';
 import User from '../../../../database/models/user.model';
+import SignatureRequest from '../../../../database/models/signature-request.model';
 
 @Module({
   imports: [
@@ -221,6 +222,7 @@ import User from '../../../../database/models/user.model';
       DocumentType,
       DocumentDocumentType,
       DocumentVersionExistingSignature,
+      SignatureRequest,
       User,
     ]),
     StorageModule,

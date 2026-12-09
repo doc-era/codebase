@@ -39,6 +39,7 @@ export class PermanentDeleteController {
       itemId,
       itemType,
       organizationId,
+      userId: req.user.id,
     });
   }
 }

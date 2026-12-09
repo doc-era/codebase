@@ -6,7 +6,11 @@ import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import Document from '../../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
-import { PermanentDeleteUseCase } from './permanent-delete.useCase';
+import {
+  PermanentDeleteResponse,
+  PermanentDeleteUseCase,
+  RetainedItem,
+} from './permanent-delete.useCase';
 import {
   TrashAccessService,
   departmentIdsOf,
@@ -19,7 +23,8 @@ interface Params {
   userId: string;
 }
 
-type Response = void;
+/** Documents sent for signature are purged but kept (see PermanentDeleteUseCase). */
+type Response = PermanentDeleteResponse;
 
 @Injectable()
 export class EmptyTrashUseCase implements IUseCase<Params, Response> {
@@ -102,42 +107,23 @@ export class EmptyTrashUseCase implements IUseCase<Params, Response> {
       `Found ${deletedDocuments.length} documents, ${deletedFolders.length} folders, and ${deletedVersions.length} versions to permanently delete.`,
     );
 
-    // Permanently delete all documents
-    for (const doc of deletedDocuments) {
-      await this.permanentDeleteUseCase.execute(
-        {
-          itemId: doc.id,
-          itemType: 'document',
-          organizationId,
-        },
+    const retained: RetainedItem[] = [];
+    const purge = async (
+      itemType: 'document' | 'folder' | 'version',
+      itemId: string,
+    ) => {
+      const result = await this.permanentDeleteUseCase.execute(
+        { itemId, itemType, organizationId, userId },
         transaction,
       );
-    }
+      retained.push(...result.retained);
+    };
 
-    // Permanently delete all folders
-    for (const folder of deletedFolders) {
-      await this.permanentDeleteUseCase.execute(
-        {
-          itemId: folder.id,
-          itemType: 'folder',
-          organizationId,
-        },
-        transaction,
-      );
-    }
-
-    // Permanently delete all versions
-    for (const version of deletedVersions) {
-      await this.permanentDeleteUseCase.execute(
-        {
-          itemId: version.id,
-          itemType: 'version',
-          organizationId,
-        },
-        transaction,
-      );
-    }
+    for (const doc of deletedDocuments) await purge('document', doc.id);
+    for (const folder of deletedFolders) await purge('folder', folder.id);
+    for (const version of deletedVersions) await purge('version', version.id);
 
     this.logger.debug(`Trash emptied for organization ${organizationId}`);
+    return { retained };
   }
 }
