@@ -65,6 +65,7 @@ export class ScheduledTask extends Model<ScheduledTask> {
   @Column({
     field: 'task_type',
     type: DataType.ENUM(...Object.values(TaskType)),
+    allowNull: false,
   })
   taskType: TaskType;
 
@@ -77,7 +78,7 @@ export class ScheduledTask extends Model<ScheduledTask> {
   @Column({ field: 'priority', type: DataType.INTEGER })
   priority: number;
 
-  @Column({ field: 'scheduled_at', type: DataType.DATE })
+  @Column({ field: 'scheduled_at', type: DataType.DATE, allowNull: false })
   scheduledAt: Date;
 
   @Column({ field: 'payload', type: DataType.JSONB })
@@ -101,7 +102,7 @@ export class ScheduledTask extends Model<ScheduledTask> {
   @Column({ field: 'error_message', type: DataType.TEXT })
   errorMessage: string;
 
-  @Column({ field: 'created_by', type: DataType.UUID })
+  @Column({ field: 'created_by', type: DataType.UUID, allowNull: false })
   createdBy: string;
 
   @CreatedAt
@@ -110,7 +111,8 @@ export class ScheduledTask extends Model<ScheduledTask> {
   @UpdatedAt
   updatedAt: Date;
 
-  @BelongsTo(() => TaskWorker, 'workerId')
+  // No FK in the migrations (worker_id is a plain column).
+  @BelongsTo(() => TaskWorker, { foreignKey: 'workerId', constraints: false })
   worker: TaskWorker;
 
   @HasMany(() => TaskExecutionLog, 'taskId')

@@ -151,10 +151,17 @@ export class DocumentFolder extends Model<DocumentFolderAttributes> {
   @BelongsTo(() => OrganizationMember, 'deletedByMemberId')
   deletedBy!: OrganizationMember;
 
-  @BelongsTo(() => DocumentFolder, 'parentFolderId')
+  // Purging a folder removes its whole subtree (migration: ON DELETE CASCADE).
+  @BelongsTo(() => DocumentFolder, {
+    foreignKey: 'parentFolderId',
+    onDelete: 'CASCADE',
+  })
   parentFolder!: DocumentFolder;
 
-  @HasMany(() => DocumentFolder, 'parentFolderId')
+  @HasMany(() => DocumentFolder, {
+    foreignKey: 'parentFolderId',
+    onDelete: 'CASCADE',
+  })
   subFolders!: DocumentFolder[];
 
   @HasMany(() => Document, 'folderId')

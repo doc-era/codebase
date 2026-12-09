@@ -174,14 +174,15 @@ export class BiometricVerification extends Model<BiometricVerificationAttributes
   notificationSent!: boolean;
 
   // Subject the verification was generated for. Exactly one is set for new
-  // verifications. Plain columns (no @ForeignKey) on purpose: signers and
-  // members already reference this table, and declaring the reverse FK here
-  // would make a cycle for sequelize.sync. The FK constraints live in the
-  // migration.
+  // verifications. No @ForeignKey/@BelongsTo on purpose (signers and members
+  // already reference this table); the FK is declared on the column so the
+  // schema drift check compares it with the migration.
   @AllowNull(true)
   @Column({
     type: DataType.UUID,
     field: 'signature_request_signer_id',
+    references: { model: 'signature_request_signers', key: 'id' },
+    onDelete: 'SET NULL',
   })
   signatureRequestSignerId!: string | null;
 
@@ -189,6 +190,8 @@ export class BiometricVerification extends Model<BiometricVerificationAttributes
   @Column({
     type: DataType.UUID,
     field: 'organization_member_id',
+    references: { model: 'organization_members', key: 'id' },
+    onDelete: 'SET NULL',
   })
   organizationMemberId!: string | null;
 

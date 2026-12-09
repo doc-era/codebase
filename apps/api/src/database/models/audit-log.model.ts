@@ -122,12 +122,14 @@ export class AuditLog extends Model<AuditLogAttributes> {
   @Column({
     field: 'action',
     type: DataType.ENUM(...Object.values(AuditAction)),
+    allowNull: false,
   })
   action: AuditAction;
 
   @Column({
     field: 'resource_type',
     type: DataType.ENUM(...Object.values(AuditResourceType)),
+    allowNull: false,
   })
   resourceType: ResourceType;
 

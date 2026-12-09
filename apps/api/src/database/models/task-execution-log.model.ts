@@ -52,15 +52,16 @@ export class TaskExecutionLog extends Model<TaskExecutionLog> {
   @Column({ type: DataType.UUID, defaultValue: DataType.UUIDV4 })
   id: string;
 
-  @Column({ field: 'task_id', type: DataType.UUID })
+  @Column({ field: 'task_id', type: DataType.UUID, allowNull: false })
   taskId: string;
 
-  @Column({ field: 'worker_id', type: DataType.UUID })
+  @Column({ field: 'worker_id', type: DataType.UUID, allowNull: false })
   workerId: string;
 
   @Column({
     field: 'status',
     type: DataType.ENUM(...Object.values(ExecutionLogStatus)),
+    allowNull: false,
   })
   status: ExecutionLogStatus;
 
