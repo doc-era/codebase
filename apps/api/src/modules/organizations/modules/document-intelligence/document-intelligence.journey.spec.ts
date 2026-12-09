@@ -152,14 +152,8 @@ describe('Document intelligence journey', () => {
     expect(content!.pageCount).toBe(2);
     expect(content!.extractedText).toContain('CONTRATO DE LOCAÇÃO COMERCIAL');
 
-    // Two pages billed, once
-    const meterEvents = stripe.billing.meterEvents.create.mock.calls
-      .map(([params]) => params as any)
-      .filter(
-        (p) => p.payload.stripe_customer_id === scenario.stripeCustomerId,
-      );
-    expect(meterEvents).toHaveLength(1);
-    expect(meterEvents[0].payload.value).toBe('2');
+    // Read from the PDF's text layer, no OCR: nothing billed
+    expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
 
     // Suggested dates, as the document page lists them
     const suggestions = await listSuggestedDates.execute({
@@ -245,6 +239,90 @@ describe('Document intelligence journey', () => {
         documentId: scenario.document.id,
       }),
     ).toEqual([]);
+  });
+
+  it('a failed extraction is recorded as FAILED, and the retried message completes it once', async () => {
+    const scenario = await createOcrScenario();
+    // First delivery: the file is not in storage (yet)
+    await expect(deliverUpload(scenario)).rejects.toThrow(
+      'The specified key does not exist.',
+    );
+
+    expect(
+      await DocumentContent.findOne({
+        where: { documentVersionId: scenario.version.id },
+      }),
+    ).toMatchObject({
+      ocrStatus: OcrStatus.FAILED,
+      errorMessage: 'The specified key does not exist.',
+    });
+    expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
+
+    // The retry (same message) processes the FAILED row again
+    s3.put(
+      scenario.storageFile.key,
+      await buildTextPdf([['Vencimento: 10/02/2099 '.repeat(10)]]),
+    );
+    expect(await deliverUpload(scenario)).toBeUndefined();
+
+    const rows = await DocumentContent.findAll({
+      where: { documentVersionId: scenario.version.id },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      ocrStatus: OcrStatus.COMPLETED,
+      errorMessage: null,
+    });
+    expect(
+      published('document.content.extracted', scenario.version.id),
+    ).toHaveLength(1);
+
+    // A later redelivery leaves the completed version alone
+    expect(await deliverUpload(scenario)).toBeUndefined();
+    expect(
+      published('document.content.extracted', scenario.version.id),
+    ).toHaveLength(1);
+  });
+
+  it('free trial over (read-only org): the upload is acknowledged, nothing is extracted or billed', async () => {
+    const scenario = await createOcrScenario({
+      stripe: false,
+      trialExpired: true,
+    });
+    s3.put(
+      scenario.storageFile.key,
+      await buildTextPdf([['Vencimento: 10/02/2099 '.repeat(10)]]),
+    );
+
+    expect(await deliverUpload(scenario)).toBeUndefined();
+
+    expect(s3.client.send).not.toHaveBeenCalled();
+    expect(
+      await DocumentContent.findOne({
+        where: { documentVersionId: scenario.version.id },
+      }),
+    ).toBeNull();
+    expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
+    expect(
+      published('document.content.extracted', scenario.version.id),
+    ).toEqual([]);
+  });
+
+  it('free trial still running: extracted (and recorded locally, not billed in Stripe)', async () => {
+    const scenario = await createOcrScenario({ stripe: false });
+    s3.put(
+      scenario.storageFile.key,
+      await buildTextPdf([['Vencimento: 10/02/2099 '.repeat(10)]]),
+    );
+
+    expect(await deliverUpload(scenario)).toBeUndefined();
+
+    expect(
+      await DocumentContent.findOne({
+        where: { documentVersionId: scenario.version.id },
+      }),
+    ).toMatchObject({ ocrStatus: OcrStatus.COMPLETED });
+    expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
   });
 
   it('does nothing for an organization without document intelligence', async () => {

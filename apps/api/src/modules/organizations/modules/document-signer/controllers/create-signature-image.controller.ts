@@ -23,6 +23,7 @@ import { OwnMemberGuard } from '../../../guards/own-member.guard';
 import { CreateSignatureImageUseCase } from '../useCases/signature-images/create-signature-image.useCase';
 import { CreateSignatureImageDto } from '../dto/create-signature-image.dto';
 import { SignatureImageType } from '../../../../../database/models/signature-image.model';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 @ApiTags('Signature Images')
 @ApiBearerAuth()
@@ -33,6 +34,9 @@ export class CreateSignatureImageController {
     private readonly createSignatureImageUseCase: CreateSignatureImageUseCase,
   ) {}
 
+  @AllowWhenReadOnly(
+    'member: own signature images (needed to sign requests already sent)',
+  )
   @Post(':orgId/members/:memberId/signature-images')
   @ApiOperation({
     summary: 'Criar imagem de assinatura para um membro',

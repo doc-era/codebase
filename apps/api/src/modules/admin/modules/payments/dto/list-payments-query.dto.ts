@@ -48,7 +48,7 @@ export class ListPaymentsQueryDto {
   @ApiPropertyOptional({
     description: 'Filtrar por provedor de pagamento',
     enum: PaymentProvider,
-    example: PaymentProvider.PAGARME,
+    example: PaymentProvider.STRIPE,
   })
   @IsOptional()
   @IsEnum(PaymentProvider)

@@ -16,6 +16,7 @@ import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.gua
 import { DeleteSignatureImageUseCase } from '../useCases/signature-images/delete-signature-image.useCase';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { OwnMemberGuard } from '../../../guards/own-member.guard';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 @ApiTags('Signature Images')
 @ApiBearerAuth()
@@ -26,6 +27,7 @@ export class DeleteSignatureImageController {
     private readonly deleteSignatureImageUseCase: DeleteSignatureImageUseCase,
   ) {}
 
+  @AllowWhenReadOnly('member: own signature images')
   @Delete(':orgId/members/:memberId/signature-images/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({

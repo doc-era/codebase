@@ -121,6 +121,44 @@ describe('UpdateStripeSubscriptionUseCase', () => {
     return { organization, subscription };
   };
 
+  describe('products no longer offered (isAvailable false)', () => {
+    it('cannot be added: refused before anything changes in Stripe', async () => {
+      const base = await createBillingProduct();
+      const other = await createBillingProduct();
+      const hidden = await createBillingProduct({ isAvailable: false });
+      const { organization, subscription } = await stripeOrg([base, other]);
+      const pricesBefore = fake.prices();
+
+      await expect(
+        useCase.execute({
+          organizationId: organization.id,
+          productIdsToRemove: [other.id],
+          productIdsToAdd: [hidden.id],
+        }),
+      ).rejects.toThrow('não está disponível');
+
+      expect(stripe.subscriptionItems.create).not.toHaveBeenCalled();
+      expect(stripe.subscriptionItems.del).not.toHaveBeenCalled();
+      expect(fake.prices()).toEqual(pricesBefore);
+      expect(await activeProductIds(subscription.id)).toEqual(
+        [base.id, other.id].sort(),
+      );
+    });
+
+    it('an organization that already has one keeps it (re-sending it is fine)', async () => {
+      const hidden = await createBillingProduct({ isAvailable: false });
+      const { organization, subscription } = await stripeOrg([hidden]);
+
+      await useCase.execute({
+        organizationId: organization.id,
+        productIdsToAdd: [hidden.id],
+      });
+
+      expect(stripe.subscriptionItems.create).not.toHaveBeenCalled();
+      expect(await activeProductIds(subscription.id)).toEqual([hidden.id]);
+    });
+  });
+
   it('adds a product: Stripe item + local link, and its metered price once', async () => {
     const base = await createBillingProduct();
     const docs = await meteredProduct();

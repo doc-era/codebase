@@ -18,6 +18,7 @@ import { OrganizationPermissionsGuard } from '../../../guards/organization-permi
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { IsString, IsNotEmpty } from 'class-validator';
 import { CreateStripeSubscriptionUseCase } from '../useCases/createStripeSubscription.useCase';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 export class ActivateSubscriptionDto {
   @IsString()
@@ -32,6 +33,9 @@ export class ActivateSubscriptionController {
     private readonly createStripeSubscriptionUseCase: CreateStripeSubscriptionUseCase,
   ) {}
 
+  @AllowWhenReadOnly(
+    'billing: activating the subscription is how a read-only organization gets out of it',
+  )
   @Post('activate')
   @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
@@ -49,6 +53,10 @@ export class ActivateSubscriptionController {
   @ApiResponse({
     status: 400,
     description: 'Dados inválidos ou assinatura já ativa',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Outra ativação da mesma organização está em andamento',
   })
   @ApiResponse({
     status: 401,

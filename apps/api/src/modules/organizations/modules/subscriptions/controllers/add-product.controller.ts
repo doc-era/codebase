@@ -13,6 +13,7 @@ import { AddProductToSubscriptionUseCase } from '../useCases/add-product-to-subs
 import { AddProductDto } from '../dto/add-product.dto';
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 @ApiTags('organizations/subscriptions')
 @Controller('organizations/:orgId/subscription/products')
@@ -22,6 +23,7 @@ export class AddProductController {
     private readonly addProductToSubscriptionUseCase: AddProductToSubscriptionUseCase,
   ) {}
 
+  @AllowWhenReadOnly('billing: choosing the products to subscribe to')
   @Post()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Add product to subscription' })

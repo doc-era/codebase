@@ -24,6 +24,7 @@ import { ListPaymentMethodsUseCase } from '../useCases/listPaymentMethods.useCas
 import { AddPaymentMethodUseCase } from '../useCases/addPaymentMethod.useCase';
 import { SetDefaultPaymentMethodUseCase } from '../useCases/setDefaultPaymentMethod.useCase';
 import { RemovePaymentMethodUseCase } from '../useCases/removePaymentMethod.useCase';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 export class AddPaymentMethodDto {
   @IsString()
@@ -70,6 +71,7 @@ export class PaymentMethodsController {
     return this.listPaymentMethodsUseCase.execute({ organizationId });
   }
 
+  @AllowWhenReadOnly('billing: payment methods')
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
@@ -106,6 +108,7 @@ export class PaymentMethodsController {
     });
   }
 
+  @AllowWhenReadOnly('billing: payment methods')
   @Put(':pmId/set-default')
   @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
@@ -141,6 +144,7 @@ export class PaymentMethodsController {
     });
   }
 
+  @AllowWhenReadOnly('billing: payment methods')
   @Delete(':pmId')
   @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)

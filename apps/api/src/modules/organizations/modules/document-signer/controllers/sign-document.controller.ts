@@ -7,6 +7,7 @@ import { AuthenticateAndSignUseCase } from '../useCases/authenticate-and-sign.us
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { getClientIp } from '../../../../../shared/utils/get-client-ip';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 @ApiTags('Organizations - Document Signer')
 @Controller('organizations/:orgId/signature-requests')
@@ -16,6 +17,7 @@ export class SignDocumentController {
     private readonly authenticateAndSignUseCase: AuthenticateAndSignUseCase,
   ) {}
 
+  @AllowWhenReadOnly('signature requests already sent can still be signed')
   @Post(':requestId/signers/:signerId/sign')
   @RequireOrgPermission('document_signer.sign')
   @ApiOperation({ summary: 'Assinar documento' })

@@ -10,6 +10,8 @@ import {
 } from "react";
 import { useUserOrganizationsQuery } from "@/hooks/api/organizations/use-user-organizations.query";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useSubscriptionAccessQuery } from "@/hooks/api/organizations/subscriptions/use-subscription-access.query";
+import { isAllowedWhenReadOnly } from "@/lib/read-only-permissions";
 import {
   getCurrentOrgId as readStoredOrgId,
   getStoredUser,
@@ -35,6 +37,11 @@ type OrganizationContextType = {
   currentPermissions: string[];
   setCurrentOrganization: (org: Organization | null) => void;
   hasPermission: (permission: string) => boolean;
+  /**
+   * The organization can only be read (free trial over or subscription not
+   * active): write permissions are reported as missing by hasPermission.
+   */
+  isReadOnly: boolean;
   isLoading: boolean;
   /** The organizations request failed (e.g. network error). */
   isError: boolean;
@@ -121,7 +128,13 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const { data: subscriptionAccess } = useSubscriptionAccessQuery(
+    currentOrganization?.id
+  );
+  const isReadOnly = subscriptionAccess?.hasAccess === false;
+
   const hasPermission = (permission: string): boolean => {
+    if (isReadOnly && !isAllowedWhenReadOnly(permission)) return false;
     return currentPermissions.includes(permission);
   };
 
@@ -133,6 +146,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
         currentPermissions,
         setCurrentOrganization,
         hasPermission,
+        isReadOnly,
         isLoading,
         isError,
         refetch: () => void refetch(),

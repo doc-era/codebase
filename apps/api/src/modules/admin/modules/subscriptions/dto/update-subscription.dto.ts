@@ -16,7 +16,7 @@ export class UpdateSubscriptionDto {
   @ApiPropertyOptional({
     description: 'Provedor de pagamento',
     enum: PaymentProvider,
-    example: PaymentProvider.PAGARME,
+    example: PaymentProvider.STRIPE,
   })
   @IsOptional()
   @IsEnum(PaymentProvider)

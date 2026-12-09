@@ -12,6 +12,7 @@ import { OrganizationPermissionsGuard } from '../../../../guards/organization-pe
 import { WorkflowsProductGuard } from '../../../../guards/workflows-product.guard';
 import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 import { ValidatePolicyUseCase } from '../../useCases/policies/validate-policy.useCase';
+import { AllowWhenReadOnly } from '../../../../decorators/allow-when-read-only.decorator';
 
 @ApiTags('Organizations - Workflows - Approval Policies')
 @ApiBearerAuth()
@@ -20,6 +21,7 @@ import { ValidatePolicyUseCase } from '../../useCases/policies/validate-policy.u
 export class ValidatePolicyController {
   constructor(private readonly validatePolicyUseCase: ValidatePolicyUseCase) {}
 
+  @AllowWhenReadOnly('read: checks a policy, changes nothing')
   @Post(':policyId/validate')
   @HttpCode(HttpStatus.OK)
   @RequireOrgPermission('workflows.read')

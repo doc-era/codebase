@@ -27,6 +27,7 @@ import {
   ResourceType,
 } from '../../../database/models/audit-log.model';
 import { AuditAction } from '../../../database/enums/audit-action.enum';
+import { AllowWhenReadOnly } from '../../organizations/decorators/allow-when-read-only.decorator';
 
 class ExportAuditLogsDto {
   @ApiProperty({ required: false })
@@ -123,6 +124,7 @@ export class ExportAuditLogsController {
     private readonly exportAuditLogsUseCase: ExportAuditLogsUseCase,
   ) {}
 
+  @AllowWhenReadOnly('read: exports existing audit logs')
   @Post('export')
   @HttpCode(HttpStatus.OK)
   @RequireOrgPermission('audit.export')

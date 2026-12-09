@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../organizations/guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../organizations/decorators/require-org-permission.decorator';
 import { GenerateComplianceReportUseCase } from '../useCases/generate-compliance-report.useCase';
+import { AllowWhenReadOnly } from '../../organizations/decorators/allow-when-read-only.decorator';
 
 class GenerateComplianceReportDto {
   @ApiProperty({ enum: ['lgpd', 'iso27001', 'soc2'] })
@@ -47,6 +48,7 @@ export class GenerateComplianceReportController {
     private readonly generateComplianceReportUseCase: GenerateComplianceReportUseCase,
   ) {}
 
+  @AllowWhenReadOnly('read: builds a report from existing data, stores nothing')
   @Post('reports')
   @HttpCode(HttpStatus.OK)
   @RequireOrgPermission('audit.view')

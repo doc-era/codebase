@@ -62,6 +62,108 @@ import { GetMemberSignatureImageUseCase } from '../modules/document-signer/useCa
 import { SetActiveSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/set-active-signature-image.useCase';
 import { DeleteSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/delete-signature-image.useCase';
 import { DeclineSignatureByTokenUseCase } from '../modules/document-signer/useCases/decline-signature-by-token.useCase';
+import { createSubscription } from '../../../../tests/factories/subscription.factory';
+import { SubscriptionStatus } from '../../../database/enums/SubscriptionStatus';
+import { ALLOW_WHEN_READ_ONLY_KEY } from '../decorators/allow-when-read-only.decorator';
+import { readOnlyMessage } from '../modules/subscriptions/subscription-access';
+
+/**
+ * Org write routes that still work while the organization is read-only
+ * (trial over, subscription canceled/past due/paused), via
+ * @AllowWhenReadOnly(). Everything else that writes is refused. Adding a
+ * route here is a review decision: it must be needed to get out of the
+ * read-only state, to finish signature requests already sent, the member's
+ * own things, or a read sent as POST.
+ */
+const ORG_WRITES_ALLOWED_WHEN_READ_ONLY = [
+  'PATCH organizations/:orgId',
+  'POST organizations/:orgId/subscription/activate',
+  'POST organizations/:orgId/subscription/cancel',
+  'PATCH organizations/:orgId/subscription/products',
+  'POST organizations/:orgId/subscription/products',
+  'DELETE organizations/:orgId/subscription/products/:productId',
+  'POST organizations/:orgId/subscription/payment-methods',
+  'PUT organizations/:orgId/subscription/payment-methods/:pmId/set-default',
+  'DELETE organizations/:orgId/subscription/payment-methods/:pmId',
+  'PATCH organizations/:orgId/notifications/mark-read',
+  'PATCH organizations/:orgId/notifications/mark-all-read',
+  'PATCH organizations/:orgId/notifications/:id/read',
+  'POST organizations/:orgId/signature-requests/:requestId/signers/:signerId/sign',
+  'POST organizations/:orgId/members/:memberId/signature-images',
+  'PATCH organizations/:orgId/members/:memberId/signature-images/:id/set-active',
+  'DELETE organizations/:orgId/members/:memberId/signature-images/:id',
+  'PATCH organizations/:orgId/members/:memberId/biometric-verification',
+  'POST organizations/:orgId/audit/logs/export',
+  'POST organizations/:orgId/audit/compliance/reports',
+  'POST organizations/:orgId/approval-policies/:policyId/validate',
+].sort();
+
+type DiscoveredRoute = {
+  key: string;
+  method: string;
+  path: string;
+  controller: string;
+  guarded: boolean;
+  allowedWhenReadOnly: boolean;
+};
+
+const HTTP_METHODS = [
+  'GET',
+  'POST',
+  'PUT',
+  'DELETE',
+  'PATCH',
+  'ALL',
+  'OPTIONS',
+  'HEAD',
+];
+
+/** Every route of every controller in the app, with its guards. */
+const discoverRoutes = (discovery: DiscoveryService): DiscoveredRoute[] => {
+  const routes: DiscoveredRoute[] = [];
+  for (const wrapper of discovery.getControllers()) {
+    const controller = wrapper.metatype as any;
+    if (!controller?.prototype) continue;
+
+    const classPaths: string[] = [].concat(
+      Reflect.getMetadata(PATH_METADATA, controller) ?? '',
+    );
+    const classGuards: unknown[] =
+      Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+
+    for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+      const handler = controller.prototype[name];
+      if (name === 'constructor' || typeof handler !== 'function') continue;
+      const methodPath = Reflect.getMetadata(PATH_METADATA, handler);
+      if (methodPath === undefined) continue;
+
+      const methodGuards: unknown[] =
+        Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+      const method = HTTP_METHODS[Reflect.getMetadata('method', handler) ?? 0];
+      const allowedWhenReadOnly = Boolean(
+        Reflect.getMetadata(ALLOW_WHEN_READ_ONLY_KEY, handler) ??
+          Reflect.getMetadata(ALLOW_WHEN_READ_ONLY_KEY, controller),
+      );
+
+      for (const classPath of classPaths) {
+        const path = [classPath, ...[].concat(methodPath)]
+          .filter((p) => p && p !== '/')
+          .join('/');
+        routes.push({
+          key: `${method} ${path}`,
+          method,
+          path,
+          controller: controller.name,
+          guarded: [...classGuards, ...methodGuards].includes(
+            OrganizationPermissionsGuard,
+          ),
+          allowedWhenReadOnly,
+        });
+      }
+    }
+  }
+  return routes;
+};
 
 /**
  * Routes under `:orgId` that intentionally do not use
@@ -293,6 +395,146 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
       expect(missing).toEqual([]);
       expect(stale).toEqual([]);
     });
+  });
+
+  describe('read-only organizations (trial over, subscription not active)', () => {
+    const DAY = 24 * 3600 * 1000;
+    let orgWrites: DiscoveredRoute[];
+
+    beforeAll(() => {
+      orgWrites = discoverRoutes(module.get(DiscoveryService)).filter(
+        (route) =>
+          route.path.includes(':orgId') &&
+          !['GET', 'HEAD', 'OPTIONS'].includes(route.method),
+      );
+    });
+
+    const orgWith = async (
+      subscription: Parameters<typeof createSubscription>[0]['data'],
+    ) => {
+      const org = await createOrganization();
+      await createSubscription({
+        data: { organizationId: org.id, ...subscription },
+      });
+      const { user } = await createMember(org);
+      return { org, user };
+    };
+
+    const expiredTrialOrg = () =>
+      orgWith({
+        status: SubscriptionStatus.TRIAL,
+        paymentProvider: null,
+        trialStartsAt: new Date(Date.now() - 31 * DAY),
+        trialEndsAt: new Date(Date.now() - DAY),
+      });
+
+    /** Sends the route with every path param filled in. */
+    const call = (route: DiscoveredRoute, orgId: string, userId: string) => {
+      const url =
+        '/' +
+        route.path.replace(/:(\w+)/g, (_, param: string) =>
+          param === 'orgId' ? orgId : randomUUID(),
+        );
+      const method = route.method.toLowerCase() as
+        | 'post'
+        | 'put'
+        | 'patch'
+        | 'delete';
+      return request(app.getHttpServer())
+        [method](url)
+        .set(TEST_USER_HEADER, userId)
+        .send({});
+    };
+
+    const EXPIRED = readOnlyMessage('expired');
+
+    it('the routes allowed while read-only are exactly the reviewed list', () => {
+      expect(
+        orgWrites
+          .filter((route) => route.allowedWhenReadOnly)
+          .map((route) => route.key)
+          .sort(),
+      ).toEqual(ORG_WRITES_ALLOWED_WHEN_READ_ONLY);
+    });
+
+    it('refuses every other org write with 403 and the pt-BR message (new routes included automatically)', async () => {
+      const { org, user } = await expiredTrialOrg();
+      const blocked = orgWrites.filter(
+        (route) => route.guarded && !route.allowedWhenReadOnly,
+      );
+      expect(blocked.length).toBeGreaterThan(60);
+
+      const notRefused: string[] = [];
+      for (const route of blocked) {
+        const res = await call(route, org.id, user.id);
+        if (res.status !== 403 || res.body?.message !== EXPIRED) {
+          notRefused.push(`${route.key} → ${res.status}`);
+        }
+      }
+
+      expect(notRefused).toEqual([]);
+    });
+
+    it('does not refuse the allowed routes as read-only', async () => {
+      const { org, user } = await expiredTrialOrg();
+      const allowed = orgWrites.filter((route) => route.allowedWhenReadOnly);
+
+      for (const route of allowed) {
+        const res = await call(route, org.id, user.id);
+        expect({ route: route.key, message: res.body?.message }).not.toEqual({
+          route: route.key,
+          message: EXPIRED,
+        });
+      }
+    });
+
+    it('reads still work and report the expired trial', async () => {
+      const { org, user } = await expiredTrialOrg();
+
+      const res = await request(app.getHttpServer())
+        .get(`/organizations/${org.id}/subscription/access`)
+        .set(TEST_USER_HEADER, user.id)
+        .expect(200);
+
+      expect(res.body).toMatchObject({ hasAccess: false, reason: 'expired' });
+    });
+
+    it('a trial still running, an active or a Stripe-trialing subscription can write', async () => {
+      const route = orgWrites.find(
+        (r) => r.key === 'POST organizations/:orgId/folders',
+      )!;
+      for (const subscription of [
+        {
+          status: SubscriptionStatus.TRIAL,
+          trialEndsAt: new Date(Date.now() + DAY),
+        },
+        { status: SubscriptionStatus.ACTIVE },
+      ]) {
+        const { org, user } = await orgWith(subscription);
+        const res = await call(route, org.id, user.id);
+        expect(res.body?.message).not.toBe(EXPIRED);
+        // no folder permission: refused by permissions, not by read-only
+        expect(res.body?.message).toBe('Permissão insuficiente para esta ação');
+      }
+    });
+
+    it.each([
+      [SubscriptionStatus.CANCELED, 'canceled'],
+      [SubscriptionStatus.PAST_DUE, 'past_due'],
+      [SubscriptionStatus.PAUSED, 'paused'],
+    ] as const)(
+      'a %s subscription is read-only too',
+      async (status, reason) => {
+        const { org, user } = await orgWith({ status });
+        const route = orgWrites.find(
+          (r) => r.key === 'POST organizations/:orgId/folders',
+        )!;
+
+        const res = await call(route, org.id, user.id).expect(403);
+
+        expect(res.body.message).toBe(readOnlyMessage(reason));
+      },
+    );
   });
 
   describe('cross-org and permission enforcement', () => {

@@ -6,7 +6,7 @@ export type SubscriptionStatus =
   | "past_due"
   | "canceled"
   | "paused";
-export type PaymentProvider = "pagarme" | "stripe" | null;
+export type PaymentProvider = "stripe" | null;
 export type PaymentStatus =
   | "pending"
   | "paid"

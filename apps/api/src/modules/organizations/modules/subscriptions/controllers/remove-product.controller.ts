@@ -11,6 +11,7 @@ import { RemoveProductFromSubscriptionUseCase } from '../useCases/remove-product
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 @ApiTags('organizations/subscriptions')
 @Controller('organizations/:orgId/subscription/products')
@@ -20,6 +21,7 @@ export class RemoveProductController {
     private readonly removeProductFromSubscriptionUseCase: RemoveProductFromSubscriptionUseCase,
   ) {}
 
+  @AllowWhenReadOnly('billing: choosing the products to subscribe to')
   @Delete(':productId')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Remove product from subscription' })

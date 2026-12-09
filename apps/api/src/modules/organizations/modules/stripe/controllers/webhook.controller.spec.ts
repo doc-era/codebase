@@ -92,6 +92,23 @@ describe('StripeWebhookController', () => {
       },
     );
 
+    it.each([
+      ['invoice.payment_succeeded', false],
+      ['invoice.payment_failed', true],
+    ])(
+      '%s tells the use case whether the payment failed',
+      async (type, failed) => {
+        processInvoice.execute.mockResolvedValue({});
+
+        await deliver(type, { id: 'in_1' });
+
+        expect(processInvoice.execute).toHaveBeenCalledWith({
+          invoice: { id: 'in_1' },
+          paymentFailed: failed,
+        });
+      },
+    );
+
     it.each(types)('%s propagates unknown errors', async (type) => {
       const failure = new Error('db down');
       processInvoice.execute.mockRejectedValue(failure);
@@ -105,9 +122,9 @@ describe('StripeWebhookController', () => {
       await expect(deliver(type, { id: 'in_1' })).resolves.toEqual({
         received: true,
       });
-      expect(processInvoice.execute).toHaveBeenCalledWith({
-        invoice: { id: 'in_1' },
-      });
+      expect(processInvoice.execute).toHaveBeenCalledWith(
+        expect.objectContaining({ invoice: { id: 'in_1' } }),
+      );
     });
   });
 });

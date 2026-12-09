@@ -3,9 +3,12 @@ import {
   Inject,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { QueryTypes } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import Stripe from 'stripe';
 import Subscription from '../../../../../database/models/subscription.model';
 import Product from '../../../../../database/models/product.model';
@@ -15,6 +18,10 @@ import User from '../../../../../database/models/user.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
 import { SubscriptionStatus } from '../../../../../database/enums/SubscriptionStatus';
+import {
+  applyStripeSubscription,
+  isStripeSubscriptionEnded,
+} from '../utils/apply-stripe-subscription';
 
 type StripeSubscription = Stripe.Subscription;
 
@@ -38,9 +45,39 @@ export class CreateStripeSubscriptionUseCase
     @Inject('STRIPE_CLIENT') private readonly stripeClient: Stripe,
     @InjectModel(Subscription)
     private subscriptionModel: typeof Subscription,
+    private readonly sequelize: Sequelize,
   ) {}
 
+  /**
+   * One activation per organization at a time: a double click (or two tabs)
+   * would otherwise both see the subscription as not activated and create
+   * two Stripe subscriptions. The advisory lock lives in its own transaction
+   * and only guards the run; the steps below still commit as they go (the
+   * Stripe customer id must survive a later failure), so the second request
+   * is refused right away instead of waiting for Stripe.
+   */
   async execute(params: Params): Promise<Response> {
+    return this.sequelize.transaction(async (lockTransaction) => {
+      const [{ locked }] = await this.sequelize.query<{ locked: boolean }>(
+        'SELECT pg_try_advisory_xact_lock(hashtext(:key)) AS locked',
+        {
+          replacements: { key: `stripe-activation:${params.organizationId}` },
+          type: QueryTypes.SELECT,
+          transaction: lockTransaction,
+        },
+      );
+
+      if (!locked) {
+        throw new ConflictException(
+          'A ativação da assinatura já está em andamento',
+        );
+      }
+
+      return this.activate(params);
+    });
+  }
+
+  private async activate(params: Params): Promise<Response> {
     const { organizationId, paymentMethodId } = params;
 
     // Find local subscription
@@ -76,7 +113,7 @@ export class CreateStripeSubscriptionUseCase
     }
 
     if (localSubscription.paymentProvider === PaymentProvider.STRIPE) {
-      throw new BadRequestException('Assinatura já está ativa no Stripe');
+      await this.assertPreviousStripeSubscriptionEnded(localSubscription);
     }
 
     if (
@@ -209,24 +246,9 @@ export class CreateStripeSubscriptionUseCase
     localSubscription.stripeCustomerId = stripeCustomerId;
     localSubscription.providerSubscriptionId = stripeSubscription.id;
     localSubscription.paymentProvider = PaymentProvider.STRIPE;
-    localSubscription.status =
-      stripeSubscription.status === 'trialing'
-        ? SubscriptionStatus.TRIAL
-        : SubscriptionStatus.ACTIVE;
-
-    // Since API 2025-03-31 the billing period lives on the subscription items
-    const firstItem = stripeSubscription.items?.data?.[0];
-    const currentPeriodStart = firstItem?.current_period_start;
-    if (currentPeriodStart) {
-      localSubscription.currentPeriodStart = new Date(
-        currentPeriodStart * 1000,
-      );
-    }
-
-    const currentPeriodEnd = firstItem?.current_period_end;
-    if (currentPeriodEnd) {
-      localSubscription.currentPeriodEnd = new Date(currentPeriodEnd * 1000);
-    }
+    // Same mapping as the webhook sync: `incomplete` (first payment pending)
+    // grants no access until Stripe reports the invoice paid.
+    applyStripeSubscription(localSubscription, stripeSubscription);
 
     await localSubscription.save();
 
@@ -234,6 +256,38 @@ export class CreateStripeSubscriptionUseCase
       subscription: localSubscription,
       stripeSubscription,
     };
+  }
+
+  /**
+   * An organization billed through Stripe activates again only after its
+   * subscription ended (canceled, or incomplete_expired: first payment never
+   * made), reusing its Stripe customer. Stripe is checked too, since the
+   * local row alone is not proof: admin cancels used to be local only.
+   */
+  private async assertPreviousStripeSubscriptionEnded(
+    localSubscription: Subscription,
+  ): Promise<void> {
+    if (localSubscription.status !== SubscriptionStatus.CANCELED) {
+      throw new BadRequestException('Assinatura já está ativa no Stripe');
+    }
+
+    if (!localSubscription.providerSubscriptionId) return;
+
+    let previous: StripeSubscription;
+    try {
+      previous = await this.stripeClient.subscriptions.retrieve(
+        localSubscription.providerSubscriptionId,
+      );
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'resource_missing') return;
+      throw error;
+    }
+
+    if (!isStripeSubscriptionEnded(previous.status)) {
+      throw new BadRequestException(
+        'A assinatura anterior ainda está ativa no Stripe. Entre em contato com o suporte.',
+      );
+    }
   }
 
   /**

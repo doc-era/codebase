@@ -13,6 +13,8 @@ import { OcrStatus } from '../../../../../shared/enums/ocr-status.enum';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { ProcessDocumentOcrUseCase } from '../useCases/process-document-ocr.useCase';
+import Subscription from '../../../../../database/models/subscription.model';
+import { evaluateSubscriptionAccess } from '../../subscriptions/subscription-access';
 
 type Response = Nack | undefined | void;
 
@@ -29,6 +31,8 @@ export class ExtractDocumentContentListener
     private readonly checkProductActiveUseCase: CheckProductActiveUseCase,
     private readonly sequelize: Sequelize,
     private readonly processDocumentOcrUseCase: ProcessDocumentOcrUseCase,
+    @InjectModel(Subscription)
+    private readonly subscriptionModel: typeof Subscription,
   ) {}
 
   @DoceraSubscribe({
@@ -39,14 +43,49 @@ export class ExtractDocumentContentListener
   public async execute(
     params: DocumentVersionCreatedPublisherParams,
   ): Promise<Response> {
-    return this.sequelize.transaction(async (transaction) => {
-      return this.processDocument(params, transaction);
-    });
+    const attempt = { extracting: false };
+    try {
+      return await this.sequelize.transaction(async (transaction) => {
+        return this.processDocument(params, transaction, attempt);
+      });
+    } catch (error) {
+      // The transaction (content row included) was rolled back: record the
+      // failure after it, so the FAILED status and its reason are kept. The
+      // message is still retried (and then dead-lettered), and a retry
+      // processes a FAILED row again.
+      if (attempt.extracting) {
+        await this.recordFailure(params.documentVersionId, error);
+      }
+      throw error;
+    }
+  }
+
+  private async recordFailure(documentVersionId: string, error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    try {
+      const [content, created] = await this.documentContentModel.findOrCreate({
+        where: { documentVersionId },
+        defaults: {
+          documentVersionId,
+          ocrStatus: OcrStatus.FAILED,
+          errorMessage,
+        },
+      });
+      // A concurrent delivery may have completed it meanwhile
+      if (!created && content.ocrStatus !== OcrStatus.COMPLETED) {
+        await content.update({ ocrStatus: OcrStatus.FAILED, errorMessage });
+      }
+    } catch (recordError) {
+      this.logger.error(
+        `Falha ao registrar erro de extração da versão ${documentVersionId}: ${recordError}`,
+      );
+    }
   }
 
   private async processDocument(
     params: DocumentVersionCreatedPublisherParams,
     transaction: Transaction,
+    attempt: { extracting: boolean },
   ): Promise<Response> {
     const version = await this.versionModel.findOne({
       attributes: ['id', 'documentId'],
@@ -81,28 +120,53 @@ export class ExtractDocumentContentListener
       return new Nack();
     }
 
-    // At-least-once delivery: the row only exists if a previous delivery
-    // committed (a failed one rolls back), so this version is already done.
-    const existing = await this.documentContentModel.findOne({
-      attributes: ['id'],
-      where: { documentVersionId: version.id },
+    // A read-only organization (free trial over) gets no new billable work.
+    // Acknowledged, not retried: the version stays without extracted text.
+    const subscription = await this.subscriptionModel.findOne({
+      attributes: ['status', 'trialEndsAt', 'paymentProvider'],
+      where: { organizationId: version.document.organizationId },
       transaction,
     });
+    if (subscription && !evaluateSubscriptionAccess(subscription).hasAccess) {
+      this.logger.debug(
+        `Organização ${version.document.organizationId} somente leitura; extração ignorada`,
+      );
+      return;
+    }
 
-    if (existing) {
+    // At-least-once delivery: a row committed by a previous delivery means
+    // this version is done, unless that delivery failed (FAILED is recorded
+    // after its rollback), in which case it is processed again.
+    const existing = await this.documentContentModel.findOne({
+      attributes: ['id', 'ocrStatus'],
+      where: { documentVersionId: version.id },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (existing && existing.ocrStatus !== OcrStatus.FAILED) {
       this.logger.debug(
         `Conteúdo da versão ${version.id} já extraído; mensagem repetida ignorada`,
       );
       return;
     }
 
-    await this.documentContentModel.create(
-      {
-        documentVersionId: version.id,
-        ocrStatus: OcrStatus.PENDING,
-      },
-      { transaction },
-    );
+    if (existing) {
+      await existing.update(
+        { ocrStatus: OcrStatus.PENDING, errorMessage: null },
+        { transaction },
+      );
+    } else {
+      await this.documentContentModel.create(
+        {
+          documentVersionId: version.id,
+          ocrStatus: OcrStatus.PENDING,
+        },
+        { transaction },
+      );
+    }
+
+    attempt.extracting = true;
 
     await this.processDocumentOcrUseCase.execute(
       {

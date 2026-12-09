@@ -75,7 +75,9 @@ export class TrackOcrUsageUseCase implements IUseCase<Params, Response> {
     const periodEnd =
       subscription.currentPeriodEnd || subscription.trialEndsAt || now;
 
-    await this.reportOcrPagesToStripeUseCase.execute({
+    // Not reported (null) when the organization is not billed through Stripe,
+    // e.g. during the free trial: the pages are only recorded here.
+    const reported = await this.reportOcrPagesToStripeUseCase.execute({
       organizationId,
       documentVersionId,
       pageCount,
@@ -90,7 +92,7 @@ export class TrackOcrUsageUseCase implements IUseCase<Params, Response> {
         processedAt: now,
         billingPeriodStart: periodStart,
         billingPeriodEnd: periodEnd,
-        syncedToStripe: true,
+        syncedToStripe: reported !== null,
       },
       { transaction },
     );

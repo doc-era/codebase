@@ -54,6 +54,7 @@ describe('SyncStripeSubscriptionUseCase', () => {
     ['active', SubscriptionStatus.ACTIVE],
     ['past_due', SubscriptionStatus.PAST_DUE],
     ['unpaid', SubscriptionStatus.PAST_DUE],
+    ['incomplete', SubscriptionStatus.PAST_DUE], // first payment pending: no access
     ['canceled', SubscriptionStatus.CANCELED],
     ['incomplete_expired', SubscriptionStatus.CANCELED],
     ['paused', SubscriptionStatus.PAUSED],

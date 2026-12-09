@@ -16,6 +16,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
 import { CancelStripeSubscriptionUseCase } from '../useCases/cancelStripeSubscription.useCase';
+import { AllowWhenReadOnly } from '../../../decorators/allow-when-read-only.decorator';
 
 @ApiTags('Organizations - Subscription')
 @Controller('organizations/:orgId/subscription')
@@ -24,6 +25,7 @@ export class CancelSubscriptionController {
     private readonly cancelStripeSubscriptionUseCase: CancelStripeSubscriptionUseCase,
   ) {}
 
+  @AllowWhenReadOnly('billing: managing the subscription')
   @Post('cancel')
   @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard('jwt'), OrganizationPermissionsGuard)
