@@ -14,6 +14,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import Subscription from '../../../database/models/subscription.model';
 import StorageFile from '../../../database/models/storage-file.model';
+import { notPurgedStorageFile } from '../../../shared/utils/purged-documents';
 
 export type UploadFileUseCaseParams = {
   file: Express.Multer.File;
@@ -134,8 +135,10 @@ export class UploadFileUseCase
     // Calculate current storage for this organization
     const result = await this.storageFileModel.findOne({
       attributes: [[Sequelize.fn('SUM', Sequelize.col('size')), 'totalSize']],
+      // Same total as CalculateStorageUseCase: purged files don't count.
       where: {
         organizationId,
+        id: notPurgedStorageFile(),
       },
       raw: true,
     });

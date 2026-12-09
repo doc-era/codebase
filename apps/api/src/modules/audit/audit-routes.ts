@@ -1024,6 +1024,12 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     actor: 'admin',
     severity: 'critical',
   },
+  // Recorded by RestorePurgedItemUseCase in the organization's log (RESTORE
+  // of the document/version, actor admin), in the same transaction.
+  'POST /admin/organizations/:organizationId/purged-documents/:documentId/restore':
+    skip('RestorePurgedItemUseCase records the restore in the organization.'),
+  'POST /admin/organizations/:organizationId/purged-versions/:versionId/restore':
+    skip('RestorePurgedItemUseCase records the restore in the organization.'),
 
   // ─── Scheduled jobs (called by the scheduler) ───────────────────
   // The jobs record what they change themselves (e.g. trash cleanup logs

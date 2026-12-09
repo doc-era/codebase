@@ -1,4 +1,5 @@
 import { DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { Logger } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { Op } from 'sequelize';
@@ -17,6 +18,7 @@ import DocumentFolder from '../../../../../database/models/document-folder.model
 import DocumentVersion from '../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
 import AuditLog from '../../../../../database/models/audit-log.model';
+import { SignatureRequestStatus } from '../../../../../database/models/signature-request.model';
 import { AuditAction } from '../../../../../database/enums/audit-action.enum';
 import { AuditService } from '../../../../audit/audit.service';
 import { SecurityAlertService } from '../../../../audit/services/security-alert.service';
@@ -294,35 +296,59 @@ describe('CleanupTrashTask (trash retention)', () => {
     expect(deletedKeys()).toContain(second.file.key);
   });
 
-  it('does not delete the S3 file when the database delete fails (document stays restorable)', async () => {
-    // signature_requests.document_version_id is ON DELETE RESTRICT, so a
-    // trashed document that was sent for signature cannot be purged. The
-    // rollback must not leave the trash entry pointing at a deleted file.
+  it('purges but keeps an expired document sent for signature, once: no S3 delete, no error on later runs', async () => {
+    // Before: signature_requests.document_version_id (ON DELETE RESTRICT)
+    // made the delete fail, so the document stayed in the trash and the
+    // cleanup logged the same error every day.
     const { organization, user } = await createOrgWithUser();
     const { document, version, file } = await createDocumentWithFile(
       organization.id,
       user.id,
       { deletedAt: expired() },
     );
-    const request = await createSignatureRequest({
+    await createSignatureRequest({
       data: {
         organizationId: organization.id,
         documentId: document.id,
         documentVersionId: version.id,
         requestedByUserId: user.id,
+        status: SignatureRequestStatus.COMPLETED,
       },
     });
+    const errors = jest.spyOn(Logger.prototype, 'error');
 
     await task.handleCron();
+    await task.handleCron();
 
-    expect(await documentExists(document.id)).toBe(true);
+    const kept = await Document.unscoped().findByPk(document.id);
+    expect(kept!.purgedAt).toBeInstanceOf(Date);
+    expect(kept!.purgedByUserId).toBeNull();
+    expect(await versionExists(version.id)).toBe(true);
     expect(await fileExists(file.id)).toBe(true);
     expect(deletedKeys()).not.toContain(file.key);
+    expect(
+      errors.mock.calls.filter(([message]) =>
+        String(message).includes(document.id),
+      ),
+    ).toEqual([]);
+    errors.mockRestore();
 
-    // Don't leave a forever-stuck trash item behind for later runs
-    await request.destroy();
-    await Document.unscoped().destroy({ where: { id: document.id } });
-    await StorageFile.destroy({ where: { id: file.id } });
+    // One trash entry (with what was kept) and one document entry, once
+    const trashEntries = await AuditLog.findAll({
+      where: {
+        organizationId: organization.id,
+        resourceId: document.id,
+        action: AuditAction.PERMANENT_DELETE,
+      },
+      order: [['resourceType', 'ASC']],
+    });
+    expect(trashEntries.map((e) => e.resourceType)).toEqual([
+      'document',
+      'trash',
+    ]);
+    expect(trashEntries[1].metadata.details.retained).toEqual([
+      { itemType: 'document', id: document.id, name: document.name },
+    ]);
   });
 
   it('is safe to run twice (retried cron message): the second run finds nothing of ours', async () => {

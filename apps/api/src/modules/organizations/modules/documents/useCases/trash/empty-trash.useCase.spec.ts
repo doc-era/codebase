@@ -13,6 +13,8 @@ import {
   rows,
 } from '../../../../../../../tests/helpers/documents';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
+import { AuditService } from '../../../../../audit/audit.service';
+import { SecurityAlertService } from '../../../../../audit/services/security-alert.service';
 import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { EmptyTrashUseCase } from './empty-trash.useCase';
 import { PermanentDeleteUseCase } from './permanent-delete.useCase';
@@ -28,6 +30,8 @@ describe('EmptyTrashUseCase', () => {
       providers: [
         EmptyTrashUseCase,
         PermanentDeleteUseCase,
+        AuditService,
+        SecurityAlertService,
         TrashAccessService,
         DeleteFileUseCase,
       ],
@@ -142,7 +146,7 @@ describe('EmptyTrashUseCase', () => {
 
     await expect(
       emptyTrash.execute({ organizationId: organization.id, userId: user.id }),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual({ retained: [] });
 
     expect(await rows.document(live.document.id)).not.toBeNull();
     expect(s3.send).not.toHaveBeenCalled();
@@ -200,36 +204,65 @@ describe('EmptyTrashUseCase', () => {
     );
   });
 
-  it('one document sent for signature makes the whole empty-trash fail without deleting anything', async () => {
-    // Current behaviour, pinned so it stays all-or-nothing: the RESTRICT FK
-    // from signature_requests rolls the whole transaction back. (Whether
-    // the rest should still be purged is a product decision.)
+  it('no longer fails on documents sent for signature: those are purged but kept, everything else is deleted', async () => {
+    // Before: the RESTRICT FK from signature_requests rolled the whole
+    // empty-trash back, so one signed document blocked it for the org.
     const { organization, user } = await createOrgWithUser();
-    const deletedAt = new Date();
-    const plain = await createDocumentWithFiles(organization.id, user.id, {
-      deletedAt,
-    });
-    const signed = await createDocumentWithFiles(organization.id, user.id, {
-      deletedAt,
-    });
-    const request = await createSignatureRequest({
-      data: {
-        organizationId: organization.id,
-        documentId: signed.document.id,
-        documentVersionId: signed.versions[0].id,
-        requestedByUserId: user.id,
-      },
+    const t = await createTrashFixture(organization.id, user.id);
+    const signedLoose = await createDocumentWithFiles(
+      organization.id,
+      user.id,
+      { deletedAt: new Date() },
+    );
+    const signedInChild = await createDocumentWithFiles(
+      organization.id,
+      user.id,
+      { deletedAt: new Date(), folderId: t.child.id },
+    );
+    for (const signed of [signedLoose, signedInChild]) {
+      await createSignatureRequest({
+        data: {
+          organizationId: organization.id,
+          documentId: signed.document.id,
+          documentVersionId: signed.versions[0].id,
+          requestedByUserId: user.id,
+        },
+      });
+    }
+
+    const result = await emptyTrash.execute({
+      organizationId: organization.id,
+      userId: user.id,
     });
 
+    expect(result.retained.map((r) => r.id).sort()).toEqual(
+      [signedLoose.document.id, signedInChild.document.id].sort(),
+    );
+    // The rest went exactly as without them
+    for (const d of [t.loose, t.inParent, t.inChild])
+      expect(await rows.document(d.document.id)).toBeNull();
+    expect(await rows.folder(t.parent.id)).toBeNull();
+    expect(await rows.folder(t.child.id)).toBeNull();
+    expect(await rows.version(t.live.versions[0].id)).toBeNull();
+    // The signed ones are kept (no folder left to sit in) with their files
+    for (const signed of [signedLoose, signedInChild]) {
+      const kept = await rows.document(signed.document.id);
+      expect(kept!.purgedAt).not.toBeNull();
+      expect(kept!.purgedByUserId).toBe(user.id);
+      expect(kept!.folderId).toBeNull();
+      expect(await rows.file(signed.files[0].id)).not.toBeNull();
+      expect(deletedKeys()).not.toContain(signed.files[0].key);
+    }
+    expect(deletedKeys()).toHaveLength(
+      t.loose.files.length +
+        t.inParent.files.length +
+        t.inChild.files.length +
+        1,
+    );
+
+    // The trash is now empty, and emptying it again is a no-op
     await expect(
       emptyTrash.execute({ organizationId: organization.id, userId: user.id }),
-    ).rejects.toThrow();
-
-    expect(await rows.document(plain.document.id)).not.toBeNull();
-    expect(await rows.file(plain.files[0].id)).not.toBeNull();
-    expect(await rows.document(signed.document.id)).not.toBeNull();
-    expect(s3.send).not.toHaveBeenCalled();
-
-    await request.destroy();
+    ).resolves.toEqual({ retained: [] });
   });
 });

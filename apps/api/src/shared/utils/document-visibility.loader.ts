@@ -93,6 +93,7 @@ export async function visibleDocumentIds(
          FROM documents d
          LEFT JOIN document_departments dd ON dd.document_id = d.id
         WHERE d.organization_id = :organizationId AND d.id IN (:ids)
+          AND d.purged_at IS NULL
         GROUP BY d.id`,
       { replacements: { organizationId, ids }, type: QueryTypes.SELECT },
     ),

@@ -4,7 +4,10 @@ import { Op } from 'sequelize';
 import Document from '../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../../database/models/document-version.model';
-import { PermanentDeleteUseCase } from '../useCases/trash/permanent-delete.useCase';
+import {
+  PermanentDeleteUseCase,
+  RetainedItem,
+} from '../useCases/trash/permanent-delete.useCase';
 import { AuditService } from '../../../../audit/audit.service';
 import { AuditAction } from '../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
@@ -24,13 +27,18 @@ export class CleanupTrashTask {
     private readonly auditService: AuditService,
   ) {}
 
-  /** Each item the cleanup removes is recorded as a system action. */
+  /**
+   * Each item the cleanup removes is recorded as a system action. `retained`:
+   * documents/versions inside it that were sent for signature, so they were
+   * purged but kept (PermanentDeleteUseCase also records each of them).
+   */
   private recordDeletion(
     organizationId: string,
     itemType: 'document' | 'folder' | 'version',
     itemId: string,
     name: string,
     deletedAt: Date,
+    retained: RetainedItem[],
   ) {
     return this.auditService.log({
       organizationId,
@@ -42,7 +50,11 @@ export class CleanupTrashTask {
       isSystemAction: true,
       metadata: {
         reason: 'Mais de 30 dias na lixeira',
-        details: { itemType, deletedAt },
+        details: {
+          itemType,
+          deletedAt,
+          ...(retained.length ? { retained } : {}),
+        },
       },
     });
   }
@@ -90,7 +102,7 @@ export class CleanupTrashTask {
     // Permanently delete expired items
     for (const document of expiredDocuments) {
       try {
-        await this.permanentDeleteUseCase.execute({
+        const { retained } = await this.permanentDeleteUseCase.execute({
           itemId: document.id,
           itemType: 'document',
           organizationId: document.organizationId,
@@ -101,6 +113,7 @@ export class CleanupTrashTask {
           document.id,
           document.name,
           document.deletedAt,
+          retained,
         );
       } catch (error) {
         this.logger.error(
@@ -111,7 +124,7 @@ export class CleanupTrashTask {
 
     for (const folder of expiredFolders) {
       try {
-        await this.permanentDeleteUseCase.execute({
+        const { retained } = await this.permanentDeleteUseCase.execute({
           itemId: folder.id,
           itemType: 'folder',
           organizationId: folder.organizationId,
@@ -122,6 +135,7 @@ export class CleanupTrashTask {
           folder.id,
           folder.name,
           folder.deletedAt,
+          retained,
         );
       } catch (error) {
         this.logger.error(
@@ -132,7 +146,7 @@ export class CleanupTrashTask {
 
     for (const version of expiredVersions) {
       try {
-        await this.permanentDeleteUseCase.execute({
+        const { retained } = await this.permanentDeleteUseCase.execute({
           itemId: version.id,
           itemType: 'version',
           organizationId: version.document.organizationId,
@@ -143,6 +157,7 @@ export class CleanupTrashTask {
           version.id,
           `Versão ${version.versionNumber} de ${version.document.name}`,
           version.deletedAt,
+          retained,
         );
       } catch (error) {
         this.logger.error(

@@ -43,6 +43,7 @@ export class ListDepartmentExclusiveItemsUseCase
         JOIN documents d ON d.id = dd.document_id
        WHERE dd.department_id = :departmentId
          AND d.organization_id = :organizationId
+         AND d.purged_at IS NULL
          AND NOT EXISTS (
            SELECT 1 FROM document_departments o
             WHERE o.document_id = dd.document_id AND o.department_id <> :departmentId)

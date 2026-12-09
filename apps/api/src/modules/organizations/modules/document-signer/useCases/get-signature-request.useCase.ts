@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
+import { reachableSignatureRequest } from '../../../../../shared/utils/purged-documents';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import {
   SignatureRequest,
@@ -89,6 +90,8 @@ export class GetSignatureRequestUseCase implements IUseCase<Params, Response> {
       where: {
         id: signatureRequestId,
         organizationId,
+        // Purged documents/versions (kept as signing evidence) are gone for the org.
+        ...reachableSignatureRequest(),
       },
       include: [
         {

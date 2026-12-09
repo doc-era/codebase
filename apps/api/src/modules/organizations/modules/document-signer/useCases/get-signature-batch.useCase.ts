@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { visibleDocumentIds } from '../../../../../shared/utils/document-visibility.loader';
+import { reachableSignatureRequest } from '../../../../../shared/utils/purged-documents';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { SignatureBatch } from '../../../../../database/models/signature-batch.model';
 import {
@@ -116,7 +117,8 @@ export class GetSignatureBatchUseCase implements IUseCase<Params, Response> {
 
     // Fetch all signature requests for this batch
     const signatureRequests = await this.signatureRequestModel.findAll({
-      where: { batchId },
+      // Purged documents/versions (kept as signing evidence) are gone for the org.
+      where: { batchId, ...reachableSignatureRequest() },
       include: [
         {
           model: Document,

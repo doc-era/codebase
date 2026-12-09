@@ -93,7 +93,11 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
     // Restore ALL versions of this document
     await this.versionModel.update(
       { deletedAt: null, deletedByUserId: null },
-      { where: { documentId, deletedAt: { [Op.ne]: null } }, transaction },
+      {
+        // Versions purged on their own (sent for signature) stay purged.
+        where: { documentId, deletedAt: { [Op.ne]: null }, purgedAt: null },
+        transaction,
+      },
     );
 
     this.logger.debug(`Restored document ${documentId} and all its versions`);
@@ -194,7 +198,11 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
       await this.versionModel.update(
         { deletedAt: null, deletedByUserId: null },
         {
-          where: { documentId: document.id, deletedAt: { [Op.ne]: null } },
+          where: {
+            documentId: document.id,
+            deletedAt: { [Op.ne]: null },
+            purgedAt: null,
+          },
           transaction,
         },
       );

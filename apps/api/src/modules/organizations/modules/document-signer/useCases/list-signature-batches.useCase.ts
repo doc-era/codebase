@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
+import { reachableSignatureRequest } from '../../../../../shared/utils/purged-documents';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { SignatureBatch } from '../../../../../database/models/signature-batch.model';
 import {
@@ -100,6 +101,9 @@ export class ListSignatureBatchesUseCase implements IUseCase<Params, Response> {
           model: SignatureRequest,
           as: 'signatureRequests',
           attributes: ['id', 'status'],
+          // Purged documents/versions (kept as signing evidence) are gone for the org.
+          where: reachableSignatureRequest(),
+          required: false,
         },
       ],
       order: [['createdAt', 'DESC']],
