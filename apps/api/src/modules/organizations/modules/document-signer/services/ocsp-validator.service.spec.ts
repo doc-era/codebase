@@ -59,6 +59,21 @@ describe('OcspValidatorService', () => {
     expect(result.rawData.length).toBeGreaterThan(0); // kept for LTV
   });
 
+  it('asks about the signer certificate when the P12 lists the CA first', async () => {
+    const { service, http } = build(() =>
+      buildOcspResponse(signer.ca, signer.leaf),
+    );
+
+    await service.validateCertificate(
+      buildP12(signer.leaf, 'x', [], [signer.ca.cert, signer.leaf.cert]),
+      'x',
+    );
+
+    expect(http.post).toHaveBeenCalledTimes(1);
+    const body = http.post.mock.calls[0][1] as Buffer;
+    expect(body.toString('hex')).toContain(signer.leaf.cert.serialNumber);
+  });
+
   it.each(['revoked', 'unknown'] as const)(
     'never reports a %s certificate as good',
     async (certStatus) => {

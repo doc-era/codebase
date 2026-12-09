@@ -9,6 +9,7 @@ import {
 } from '../types/revocation.types';
 import { CrlCacheService } from './crl-cache.service';
 import { getCrlUrls } from './certificate-urls';
+import { getP12Certificates } from '../../../../../shared/utils/p12-certificates';
 
 /**
  * Service for validating certificates using CRL (Certificate Revocation List)
@@ -79,14 +80,7 @@ export class CrlValidatorService {
       const p12Asn1 = forge.asn1.fromDer(p12Der);
       const p12 = forge.pkcs12.pkcs12FromAsn1(p12Asn1, false, password || '');
 
-      const certBags = p12.getBags({ bagType: forge.pki.oids.certBag });
-      const certBag = certBags[forge.pki.oids.certBag]?.[0];
-
-      if (!certBag || !certBag.cert) {
-        throw new Error('No certificate found in P12');
-      }
-
-      return certBag.cert;
+      return getP12Certificates(p12).signer;
     } catch (error) {
       this.logger.error('Failed to extract certificate from P12', error);
       throw error;

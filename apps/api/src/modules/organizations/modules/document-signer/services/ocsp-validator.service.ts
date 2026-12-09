@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import * as forge from 'node-forge';
 import { OcspValidationResult, OcspStatus } from '../types/revocation.types';
 import { getOcspUrls } from './certificate-urls';
+import { getP12Certificates } from '../../../../../shared/utils/p12-certificates';
 
 /**
  * Service for validating certificates using OCSP (Online Certificate Status Protocol)
@@ -94,15 +95,7 @@ export class OcspValidatorService {
       const p12Asn1 = forge.asn1.fromDer(p12Der);
       const p12 = forge.pkcs12.pkcs12FromAsn1(p12Asn1, false, password || '');
 
-      // Get certificate from bags
-      const certBags = p12.getBags({ bagType: forge.pki.oids.certBag });
-      const certBag = certBags[forge.pki.oids.certBag]?.[0];
-
-      if (!certBag || !certBag.cert) {
-        throw new Error('No certificate found in P12');
-      }
-
-      return certBag.cert;
+      return getP12Certificates(p12).signer;
     } catch (error) {
       this.logger.error('Failed to extract certificate from P12', error);
       throw error;
@@ -121,15 +114,8 @@ export class OcspValidatorService {
       const p12Asn1 = forge.asn1.fromDer(p12Der);
       const p12 = forge.pkcs12.pkcs12FromAsn1(p12Asn1, false, password || '');
 
-      const certBags = p12.getBags({ bagType: forge.pki.oids.certBag });
-      const bags = certBags[forge.pki.oids.certBag];
-
-      // The issuer is typically the second certificate in the chain
-      if (bags && bags.length > 1) {
-        return bags[1].cert || null;
-      }
-
-      return null;
+      const { signer, others } = getP12Certificates(p12);
+      return others.find((cert) => cert.issued(signer)) ?? null;
     } catch (error) {
       this.logger.warn('Failed to extract issuer certificate', error);
       return null;

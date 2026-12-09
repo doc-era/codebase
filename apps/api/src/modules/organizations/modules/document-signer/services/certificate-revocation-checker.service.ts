@@ -9,6 +9,7 @@ import {
   RevocationCheckConfig,
 } from '../types/revocation.types';
 import { getCrlUrls, getOcspUrls } from './certificate-urls';
+import { getP12Certificates } from '../../../../../shared/utils/p12-certificates';
 
 /**
  * Orchestrator service for certificate revocation checking
@@ -272,14 +273,7 @@ export class CertificateRevocationCheckerService {
       const p12Asn1 = forge.asn1.fromDer(p12Der);
       const p12 = forge.pkcs12.pkcs12FromAsn1(p12Asn1, false, password || '');
 
-      const certBags = p12.getBags({ bagType: forge.pki.oids.certBag });
-      const certBag = certBags[forge.pki.oids.certBag]?.[0];
-
-      if (!certBag || !certBag.cert) {
-        throw new Error('No certificate found in P12');
-      }
-
-      const cert = certBag.cert;
+      const cert = getP12Certificates(p12).signer;
 
       const ocspUrls = getOcspUrls(cert);
       const crlUrls = getCrlUrls(cert);

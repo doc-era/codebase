@@ -77,6 +77,22 @@ describe('CrlValidatorService', () => {
     expect(result.revocationDate).toEqual(revokedAt);
   });
 
+  it('checks the signer certificate, not the CA, when the P12 lists the CA first', async () => {
+    const { service } = build(() =>
+      buildCrl(signer.ca, { revoked: [{ serial }] }),
+    );
+
+    const result = await service.validateCertificate(
+      buildP12(signer.leaf, 'x', [], [signer.ca.cert, signer.leaf.cert]),
+      'x',
+    );
+
+    expect(result).toMatchObject({
+      isRevoked: true,
+      certificateSerialNumber: serial,
+    });
+  });
+
   it('accepts a PEM-encoded CRL', async () => {
     const { service } = build(() =>
       toPem(buildCrl(signer.ca, { revoked: [{ serial }] }), 'X509 CRL'),

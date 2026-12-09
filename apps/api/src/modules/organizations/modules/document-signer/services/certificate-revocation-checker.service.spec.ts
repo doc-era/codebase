@@ -1,6 +1,7 @@
 import {
   buildCrl,
   buildOcspResponse,
+  buildP12,
   createSigner,
   networkError,
   stubConfig,
@@ -166,6 +167,26 @@ describe('CertificateRevocationCheckerService', () => {
         service.checkRevocationStatus(bare.p12, bare.password),
       ).rejects.toThrow('No revocation information available');
       expect(http.get).not.toHaveBeenCalled();
+    });
+  });
+
+  it('checks the signer certificate when the P12 lists the CA first', async () => {
+    const { service, http } = build(
+      { ...enabled, ENABLE_OCSP_CHECK: 'false' },
+      { get: () => buildCrl(signer.ca, { revoked: [{ serial }] }) },
+    );
+
+    const status = await service.checkRevocationStatus(
+      buildP12(signer.leaf, 'x', [], [signer.ca.cert, signer.leaf.cert]),
+      'x',
+    );
+
+    // The CA has no CDP: checking it instead would find nothing to download.
+    expect(http.get).toHaveBeenCalledWith(CRL_URL, expect.anything());
+    expect(status).toMatchObject({
+      isRevoked: true,
+      certificateSerialNumber: serial,
+      issuerName: 'AC Teste Doc Era',
     });
   });
 
