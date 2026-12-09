@@ -149,8 +149,19 @@ export class DocumentVersionCreatedListener
           required: false,
         },
       ],
+      // Deterministic choice when several policies match (see below)
+      order: [
+        ['createdAt', 'ASC'],
+        ['id', 'ASC'],
+      ],
       transaction,
     });
+
+    // Policies scoped to one of the document's types win over catch-all
+    // policies (no types); within each group the oldest policy wins.
+    const isTyped = (policy: ApprovalPolicy) =>
+      (policy.documentTypesRelation || []).length > 0;
+    policies.sort((a, b) => Number(isTyped(b)) - Number(isTyped(a)));
 
     // Find first matching policy
     for (const policy of policies) {
