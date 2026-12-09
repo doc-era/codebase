@@ -17,6 +17,13 @@ import { NotFoundException, ConflictException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import CustomerSettings from '../../../../../database/models/customer-settings.model';
+import DocumentFolder from '../../../../../database/models/document-folder.model';
+import { createDocumentFolder } from '../../../../../../tests/factories/documentFolder.factory';
+import { CreateFolderUseCase } from '../../documents/useCases/folders/create-folder.useCase';
+import { RecalculateFolderDepartmentsPublisher } from '../../documents/events/recalculate-folder-departments.publisher';
+import { UniqueFolderCreatorService } from '../services/unique-folder-creator.service';
+import { EnsureCustomerFolderUseCase } from './folders/ensure-customer-folder.useCase';
 
 describe('CreateCustomerUseCase', () => {
   let module: TestingModule;
@@ -33,6 +40,10 @@ describe('CreateCustomerUseCase', () => {
         CustomerFieldValidationService,
         CustomerCreatedPublisher,
         SecurityAlertService,
+        EnsureCustomerFolderUseCase,
+        UniqueFolderCreatorService,
+        CreateFolderUseCase,
+        RecalculateFolderDepartmentsPublisher,
       ],
     }).compile();
 
@@ -109,6 +120,67 @@ describe('CreateCustomerUseCase', () => {
         await customerModel.count({
           where: { organizationId: organization.id },
         }),
+      ).toBe(0);
+    });
+  });
+
+  describe('client folders', () => {
+    const setup = async (enabled: boolean) => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const parent = await createDocumentFolder({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: user.id,
+          name: 'Clientes',
+        },
+      });
+      await CustomerSettings.create({
+        organizationId: organization.id,
+        clientFoldersEnabled: enabled,
+        clientFoldersParentFolderId: parent.id,
+      });
+      return { organization, user, parent };
+    };
+
+    it('creates the client folder when client folders are enabled', async () => {
+      const { organization, user, parent } = await setup(true);
+
+      const result = await createCustomerUseCase.execute({
+        organizationId: organization.id,
+        name: 'Maria Souza',
+        createdByUserId: user.id,
+      });
+
+      expect(result.folderId).toEqual(expect.any(String));
+      const folder = await DocumentFolder.findByPk(result.folderId!);
+      expect(folder).toMatchObject({
+        organizationId: organization.id,
+        parentFolderId: parent.id,
+      });
+      const customer = await customerModel.findByPk(result.id);
+      expect(customer!.folderId).toBe(result.folderId);
+    });
+
+    it('creates no folder when disabled', async () => {
+      const { organization, user, parent } = await setup(false);
+
+      const result = await createCustomerUseCase.execute({
+        organizationId: organization.id,
+        name: 'Maria Souza',
+        createdByUserId: user.id,
+      });
+
+      expect(result.folderId).toBeNull();
+      expect(
+        await DocumentFolder.count({ where: { parentFolderId: parent.id } }),
       ).toBe(0);
     });
   });

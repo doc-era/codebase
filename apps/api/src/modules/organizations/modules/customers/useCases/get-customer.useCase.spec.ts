@@ -77,6 +77,7 @@ describe('GetCustomerUseCase', () => {
         document: '12345678900',
         isActive: true,
         metadata: {},
+        folderId: null,
       });
       expect(result.createdAt).toBeInstanceOf(Date);
       expect(result.updatedAt).toBeInstanceOf(Date);

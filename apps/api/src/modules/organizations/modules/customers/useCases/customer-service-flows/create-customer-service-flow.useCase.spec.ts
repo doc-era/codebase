@@ -16,6 +16,15 @@ import { createServiceFlowStep } from '../../../../../../../tests/factories/serv
 import { createServiceFlowStepDependency } from '../../../../../../../tests/factories/service-flow-step-dependency.factory';
 import { createCustomer } from '../../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
+import CustomerSettings from '../../../../../../database/models/customer-settings.model';
+import DocumentFolder from '../../../../../../database/models/document-folder.model';
+import Customer from '../../../../../../database/models/customer.model';
+import { createDocumentFolder } from '../../../../../../../tests/factories/documentFolder.factory';
+import { CreateFolderUseCase } from '../../../documents/useCases/folders/create-folder.useCase';
+import { RecalculateFolderDepartmentsPublisher } from '../../../documents/events/recalculate-folder-departments.publisher';
+import { UniqueFolderCreatorService } from '../../services/unique-folder-creator.service';
+import { EnsureCustomerFolderUseCase } from '../folders/ensure-customer-folder.useCase';
+import { EnsureServiceFlowFolderUseCase } from '../folders/ensure-service-flow-folder.useCase';
 
 describe('CreateCustomerServiceFlowUseCase', () => {
   let module: TestingModule;
@@ -26,7 +35,15 @@ describe('CreateCustomerServiceFlowUseCase', () => {
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
-      providers: [CreateCustomerServiceFlowUseCase, GetCurrentMemberUseCase],
+      providers: [
+        CreateCustomerServiceFlowUseCase,
+        GetCurrentMemberUseCase,
+        EnsureCustomerFolderUseCase,
+        EnsureServiceFlowFolderUseCase,
+        UniqueFolderCreatorService,
+        CreateFolderUseCase,
+        RecalculateFolderDepartmentsPublisher,
+      ],
     }).compile();
 
     createCustomerServiceFlowUseCase =
@@ -42,6 +59,87 @@ describe('CreateCustomerServiceFlowUseCase', () => {
 
   afterAll(async () => {
     await module.close();
+  });
+
+  describe('client folders', () => {
+    const setup = async (enabled: boolean) => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const parent = await createDocumentFolder({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: user.id,
+          name: 'Clientes',
+        },
+      });
+      await CustomerSettings.create({
+        organizationId: organization.id,
+        clientFoldersEnabled: enabled,
+        clientFoldersParentFolderId: parent.id,
+      });
+      // Client created before the option was on: no folder yet
+      const customer = await createCustomer({
+        data: {
+          organizationId: organization.id,
+          name: 'Maria Souza',
+          createdByMemberId: member.id,
+        },
+      });
+      const serviceFlow = await createServiceFlow({
+        data: {
+          organizationId: organization.id,
+          name: 'Divórcio',
+          createdByMemberId: member.id,
+        },
+      });
+      await createServiceFlowStep({
+        data: {
+          serviceFlowId: serviceFlow.id,
+          name: 'Step 1',
+          lexorank: 'a0',
+          createdByMemberId: member.id,
+        },
+      });
+      return { organization, user, customer, serviceFlow };
+    };
+
+    it('creates the service folder inside the client folder when enabled', async () => {
+      const { organization, user, customer, serviceFlow } = await setup(true);
+
+      const result = await createCustomerServiceFlowUseCase.execute({
+        organizationId: organization.id,
+        customerId: customer.id,
+        serviceFlowId: serviceFlow.id,
+        userId: user.id,
+      });
+
+      const customerRow = await Customer.findByPk(customer.id);
+      expect(customerRow!.folderId).toEqual(expect.any(String));
+      expect(result.folderId).toEqual(expect.any(String));
+      const folder = await DocumentFolder.findByPk(result.folderId!);
+      expect(folder!.parentFolderId).toBe(customerRow!.folderId);
+    });
+
+    it('creates no folder when disabled', async () => {
+      const { organization, user, customer, serviceFlow } = await setup(false);
+
+      const result = await createCustomerServiceFlowUseCase.execute({
+        organizationId: organization.id,
+        customerId: customer.id,
+        serviceFlowId: serviceFlow.id,
+        userId: user.id,
+      });
+
+      expect(result.folderId).toBeNull();
+      expect((await Customer.findByPk(customer.id))!.folderId).toBeNull();
+    });
   });
 
   describe('Success Cases', () => {

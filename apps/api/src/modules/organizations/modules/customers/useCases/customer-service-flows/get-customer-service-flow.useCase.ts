@@ -25,6 +25,7 @@ type Response = {
   serviceFlowId: string;
   name: string;
   currentStepId: string | null;
+  folderId: string | null;
   serviceFlow: {
     id: string;
     name: string;
@@ -225,6 +226,7 @@ export class GetCustomerServiceFlowUseCase
       serviceFlowId: customerServiceFlow.serviceFlowId,
       name: customerServiceFlow.name,
       currentStepId: customerServiceFlow.currentStepId,
+      folderId: customerServiceFlow.folderId,
       serviceFlow: {
         id: customerServiceFlow.serviceFlow.id,
         name: customerServiceFlow.serviceFlow.name,

@@ -18,6 +18,7 @@ import { AuditResourceType } from '../../../../../database/enums/audit-resource-
 import { CustomerFieldValidationService } from '../services/customer-field-validation.service';
 import { CustomerCreatedPublisher } from '../events/customer-created.publisher';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+import { EnsureCustomerFolderUseCase } from './folders/ensure-customer-folder.useCase';
 
 type Params = {
   organizationId: string;
@@ -39,6 +40,7 @@ type Response = {
   document: string | null;
   isActive: boolean;
   metadata: Record<string, any>;
+  folderId: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -61,6 +63,7 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
     private readonly customerFieldValidationService: CustomerFieldValidationService,
     private readonly customerCreatedPublisher: CustomerCreatedPublisher,
+    private readonly ensureCustomerFolderUseCase: EnsureCustomerFolderUseCase,
   ) {}
 
   public async execute(
@@ -158,6 +161,16 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
       { transaction },
     );
 
+    // Client folder (no-op when the organization has the option off)
+    const folderId = await this.ensureCustomerFolderUseCase.execute(
+      {
+        organizationId,
+        customerId: customer.id,
+        userId: createdByUserId,
+      },
+      transaction,
+    );
+
     // Audit log
     await this.auditService.log(
       {
@@ -200,6 +213,7 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
       document: customer.document,
       isActive: customer.isActive,
       metadata: customer.metadata,
+      folderId,
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
     };

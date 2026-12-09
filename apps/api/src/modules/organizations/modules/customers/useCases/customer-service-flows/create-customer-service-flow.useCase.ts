@@ -11,6 +11,7 @@ import ServiceFlowStepDependency from '../../../../../../database/models/service
 import CustomerServiceFlow from '../../../../../../database/models/customer-service-flow.model';
 import CustomerServiceFlowStep from '../../../../../../database/models/customer-service-flow-step.model';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
+import { EnsureServiceFlowFolderUseCase } from '../folders/ensure-service-flow-folder.useCase';
 
 type Params = {
   organizationId: string;
@@ -26,6 +27,7 @@ type Response = {
   serviceFlowId: string;
   name: string;
   currentStepId: string | null;
+  folderId: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -51,6 +53,7 @@ export class CreateCustomerServiceFlowUseCase
     private readonly customerServiceFlowStepModel: typeof CustomerServiceFlowStep,
     private readonly sequelize: Sequelize,
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
+    private readonly ensureServiceFlowFolderUseCase: EnsureServiceFlowFolderUseCase,
   ) {}
 
   public async execute(
@@ -165,12 +168,23 @@ export class CreateCustomerServiceFlowUseCase
       { transaction },
     );
 
+    // Service folder inside the client folder (no-op when the option is off)
+    const folderId = await this.ensureServiceFlowFolderUseCase.execute(
+      {
+        organizationId,
+        customerServiceFlowId: customerServiceFlow.id,
+        userId,
+      },
+      transaction,
+    );
+
     return {
       id: customerServiceFlow.id,
       customerId: customerServiceFlow.customerId,
       serviceFlowId: customerServiceFlow.serviceFlowId,
       name: customerServiceFlow.name,
       currentStepId: customerServiceFlow.currentStepId,
+      folderId,
       createdAt: customerServiceFlow.createdAt,
       updatedAt: customerServiceFlow.updatedAt,
     };
