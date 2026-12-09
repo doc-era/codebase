@@ -5,6 +5,7 @@ import { AxiosError } from "axios";
 import {
   buildCustomerSettingsQueryKey,
   CustomerSettings,
+  invalidateCustomerFolderQueries,
 } from "./use-customer-settings.query";
 
 export type UpdateCustomerSettingsData = {
@@ -26,6 +27,7 @@ export const useUpdateCustomerSettingsMutation = (organizationId: string) => {
     },
     onSuccess: (settings) => {
       queryClient.setQueryData(buildCustomerSettingsQueryKey(organizationId), settings);
+      invalidateCustomerFolderQueries(queryClient, organizationId);
       toast.success("Configuração salva");
     },
     onError: (error: unknown) => {

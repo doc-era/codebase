@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { QueryClient, useQuery } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 
 export type CustomerSettings = {
@@ -24,4 +24,16 @@ export const useCustomerSettingsQuery = (organizationId: string, enabled: boolea
     },
     enabled: enabled && !!organizationId,
   });
+};
+
+/**
+ * Client and service folders change when the option is saved or a rebuild
+ * runs: refresh the queries that show a folderId and the folder tree.
+ */
+export const invalidateCustomerFolderQueries = (queryClient: QueryClient, organizationId: string) => {
+  queryClient.invalidateQueries({ queryKey: ["customers", organizationId] });
+  queryClient.invalidateQueries({ queryKey: ["customers", "list", organizationId] });
+  queryClient.invalidateQueries({ queryKey: ["customer-service-flow", organizationId] });
+  queryClient.invalidateQueries({ queryKey: ["customer-service-flows", "list", organizationId] });
+  queryClient.invalidateQueries({ queryKey: ["organizations", organizationId, "folders"] });
 };

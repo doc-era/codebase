@@ -14,6 +14,8 @@ interface UseCreateCustomerServiceFlowStepDocumentMutationProps {
   customerId: string;
   customerServiceFlowId: string;
   stepId: string;
+  /** Skip the error toast when the caller shows its own message. */
+  silentError?: boolean;
 }
 
 export type CustomerServiceFlowStepDocument = {
@@ -31,6 +33,7 @@ export const useCreateCustomerServiceFlowStepDocumentMutation = ({
   customerId,
   customerServiceFlowId,
   stepId,
+  silentError = false,
 }: UseCreateCustomerServiceFlowStepDocumentMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
@@ -67,11 +70,13 @@ export const useCreateCustomerServiceFlowStepDocumentMutation = ({
       toast.success("Documento vinculado com sucesso");
     },
     onError: (error: unknown) => {
-      const axiosError = error as AxiosError<{ message?: string }>;
-      toast.error(
-        axiosError.response?.data?.message || "Erro ao vincular documento"
-      );
+      if (silentError) return;
+      toast.error(stepDocumentLinkErrorMessage(error));
     },
   });
 };
 
+export const stepDocumentLinkErrorMessage = (error: unknown) => {
+  const axiosError = error as AxiosError<{ message?: string }>;
+  return axiosError.response?.data?.message || "Erro ao vincular documento";
+};

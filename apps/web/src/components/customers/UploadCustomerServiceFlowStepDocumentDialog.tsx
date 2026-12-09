@@ -18,7 +18,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCreateCustomerServiceFlowStepDocumentMutation } from "@/hooks/api/customer-service-flows/use-create-customer-service-flow-step-document.mutation";
+import {
+  stepDocumentLinkErrorMessage,
+  useCreateCustomerServiceFlowStepDocumentMutation,
+} from "@/hooks/api/customer-service-flows/use-create-customer-service-flow-step-document.mutation";
+import { useOrganization } from "@/contexts/OrganizationContext";
 import { useSearchDocumentsQuery } from "@/hooks/api/documents/use-search-documents.query";
 import { useListDocumentVersionsQuery } from "@/hooks/api/documents/use-list-document-versions.query";
 import { useUploadFileMutation } from "@/hooks/api/storage/use-upload-file.mutation";
@@ -55,6 +59,9 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
   documentName,
 }: UploadCustomerServiceFlowStepDocumentDialogProps) {
   const [activeTab, setActiveTab] = useState<"link" | "upload">("link");
+  // Linking the upload to the client is decided by the server (customers.link_documents)
+  const { hasPermission } = useOrganization();
+  const canUpload = hasPermission("documents.create");
   const [search, setSearch] = useState("");
   const [selectedDocumentId, setSelectedDocumentId] = useState<string>("");
   const [selectedVersionId, setSelectedVersionId] = useState<string>("");
@@ -113,6 +120,8 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
     customerId,
     customerServiceFlowId,
     stepId,
+    // Each call site shows its own error message
+    silentError: true,
   });
 
   const uploadFileMutation = useUploadFileMutation({
@@ -165,6 +174,9 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
           onSuccess: () => {
             onOpenChange(false);
           },
+          onError: (error) => {
+            toast.error(stepDocumentLinkErrorMessage(error));
+          },
         }
       );
     }
@@ -181,7 +193,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
         // Step 1: Upload file
         const uploadResult = await uploadFileMutation.mutateAsync(selectedFile);
 
-        // Step 2: Create the document in the service/client folder and link it to the client
+        // Step 2: Create the document in the service/client folder (linked to the client when allowed)
         const created = await uploadDocumentMutation.mutateAsync({
           name: documentNameInput,
           description: documentDescription || undefined,
@@ -206,7 +218,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
           },
           onError: () => {
             toast.error(
-              "O documento foi salvo e vinculado ao cliente, mas não foi possível vinculá-lo a esta etapa. Tente novamente."
+              "O documento foi salvo, mas não foi possível vinculá-lo a esta etapa. Tente novamente."
             );
           },
         }
@@ -251,9 +263,9 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
             className="flex flex-col flex-1 overflow-hidden"
           >
             <div className="px-6 pt-4 flex-shrink-0">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className={`grid w-full ${canUpload ? "grid-cols-2" : "grid-cols-1"}`}>
                 <TabsTrigger value="link">Vincular existente</TabsTrigger>
-                <TabsTrigger value="upload">Enviar novo</TabsTrigger>
+                {canUpload && <TabsTrigger value="upload">Enviar novo</TabsTrigger>}
               </TabsList>
             </div>
 
@@ -368,78 +380,80 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
               </div>
             </TabsContent>
 
-            <TabsContent
-              value="upload"
-              className="flex-1 flex flex-col overflow-hidden mt-4 px-6 pb-4"
-            >
-              {showFolderPicker && (
-                <div className="space-y-2 flex-shrink-0">
-                  <Label>
-                    Selecionar pasta <span className="text-de-danger">*</span>
-                  </Label>
-                  <div className="border rounded-md p-2 max-h-[200px] overflow-y-auto">
-                    {folderTreeData ? (
-                      <FolderPicker
-                        nodes={folderTreeData}
-                        selectedId={selectedFolderId}
-                        onSelect={setSelectedFolderId}
-                      />
-                    ) : foldersFailed ? (
-                      <InlineError onRetry={retryFolders} retrying={isRetryingFolders}>
-                        Não foi possível carregar as pastas.
-                      </InlineError>
-                    ) : (
-                      <Skeleton className="h-32 w-full" />
+            {canUpload && (
+              <TabsContent
+                value="upload"
+                className="flex-1 flex flex-col overflow-hidden mt-4 px-6 pb-4"
+              >
+                {showFolderPicker && (
+                  <div className="space-y-2 flex-shrink-0">
+                    <Label>
+                      Selecionar pasta <span className="text-de-danger">*</span>
+                    </Label>
+                    <div className="border rounded-md p-2 max-h-[200px] overflow-y-auto">
+                      {folderTreeData ? (
+                        <FolderPicker
+                          nodes={folderTreeData}
+                          selectedId={selectedFolderId}
+                          onSelect={setSelectedFolderId}
+                        />
+                      ) : foldersFailed ? (
+                        <InlineError onRetry={retryFolders} retrying={isRetryingFolders}>
+                          Não foi possível carregar as pastas.
+                        </InlineError>
+                      ) : (
+                        <Skeleton className="h-32 w-full" />
+                      )}
+                    </div>
+                    {selectedFolderId && (
+                      <p className="text-xs text-de-ink-muted">
+                        Pasta selecionada
+                      </p>
                     )}
                   </div>
-                  {selectedFolderId && (
-                    <p className="text-xs text-de-ink-muted">
-                      Pasta selecionada
-                    </p>
-                  )}
+                )}
+
+                <div className={`space-y-2 flex-shrink-0 ${showFolderPicker ? "mt-4" : ""}`}>
+                  <Label>
+                    Arquivo <span className="text-de-danger">*</span>
+                  </Label>
+                  <DocumentUploadDropzone
+                    file={selectedFile}
+                    onFileSelect={(f) => {
+                      setSelectedFile(f);
+                      setCreatedDocument(null);
+                    }}
+                    disabled={isPending}
+                  />
                 </div>
-              )}
 
-              <div className={`space-y-2 flex-shrink-0 ${showFolderPicker ? "mt-4" : ""}`}>
-                <Label>
-                  Arquivo <span className="text-de-danger">*</span>
-                </Label>
-                <DocumentUploadDropzone
-                  file={selectedFile}
-                  onFileSelect={(f) => {
-                    setSelectedFile(f);
-                    setCreatedDocument(null);
-                  }}
-                  disabled={isPending}
-                />
-              </div>
+                <div className="space-y-2 flex-shrink-0 mt-4">
+                  <Label htmlFor="upload-name">
+                    Nome <span className="text-de-danger">*</span>
+                  </Label>
+                  <Input
+   className={inputClass}
+                    id="upload-name"
+                    placeholder="Nome do documento"
+                    value={documentNameInput}
+                    onChange={(e) => setDocumentNameInput(e.target.value)}
+                    disabled={isPending}
+                  />
+                </div>
 
-              <div className="space-y-2 flex-shrink-0 mt-4">
-                <Label htmlFor="upload-name">
-                  Nome <span className="text-de-danger">*</span>
-                </Label>
-                <Input
- className={inputClass}
-                  id="upload-name"
-                  placeholder="Nome do documento"
-                  value={documentNameInput}
-                  onChange={(e) => setDocumentNameInput(e.target.value)}
-                  disabled={isPending}
-                />
-              </div>
-
-              <div className="space-y-2 flex-shrink-0 mt-4">
-                <Label htmlFor="upload-description">Descrição</Label>
-                <Textarea
-                  id="upload-description"
-                  placeholder="Descreva o conteúdo deste documento (opcional)"
-                  rows={3}
-                  value={documentDescription}
-                  onChange={(e) => setDocumentDescription(e.target.value)}
-                  disabled={isPending}
-                />
-              </div>
-            </TabsContent>
+                <div className="space-y-2 flex-shrink-0 mt-4">
+                  <Label htmlFor="upload-description">Descrição</Label>
+                  <Textarea
+                    id="upload-description"
+                    placeholder="Descreva o conteúdo deste documento (opcional)"
+                    rows={3}
+                    value={documentDescription}
+                    onChange={(e) => setDocumentDescription(e.target.value)}
+                    disabled={isPending}
+                  />
+                </div>
+              </TabsContent>
+            )}
           </Tabs>
         </div>
 

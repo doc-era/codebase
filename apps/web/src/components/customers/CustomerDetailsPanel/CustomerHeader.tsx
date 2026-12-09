@@ -89,13 +89,15 @@ export function CustomerHeader({
         ) : (
           <>
             {customer.folderId && (
-              <Link
-                href={`/dashboard/${orgId}/documents?itemId=${customer.folderId}&itemType=folder`}
-                className={buttonClass()}
-              >
-                <FolderOpen aria-hidden="true" />
-                Abrir pasta
-              </Link>
+              <OrganizationPermissionGuard permission="documents.view">
+                <Link
+                  href={`/dashboard/${orgId}/documents?itemId=${customer.folderId}&itemType=folder`}
+                  className={buttonClass()}
+                >
+                  <FolderOpen aria-hidden="true" />
+                  Abrir pasta
+                </Link>
+              </OrganizationPermissionGuard>
             )}
             <OrganizationPermissionGuard permission="customers.update">
               <Button onClick={onEdit}>
