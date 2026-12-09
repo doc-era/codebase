@@ -39,7 +39,7 @@ export class ReportOcrPagesToStripeUseCase {
     private readonly calculateStorageUseCase: CalculateStorageUseCase,
   ) {}
 
-  async execute(params: Params): Promise<Response> {
+  async execute(params: Params): Promise<Response | null> {
     const { organizationId, documentVersionId, pageCount } = params;
 
     this.logger.log(
@@ -58,23 +58,19 @@ export class ReportOcrPagesToStripeUseCase {
       where: { organizationId },
     });
 
-    if (!subscription) {
-      throw new NotFoundException(
-        `No subscription found for organization ${organizationId}`,
+    // Only subscriptions billed through Stripe are reported. Others (the
+    // free trial every organization starts with, no provider yet) are not
+    // billed: skipping is not an error, so it never fails the caller (OCR,
+    // signing, storage job), and the usage is never sent to Stripe later.
+    if (
+      !subscription ||
+      subscription.paymentProvider !== PaymentProvider.STRIPE ||
+      !subscription.stripeCustomerId
+    ) {
+      this.logger.log(
+        `Organization ${organizationId} is not billed through Stripe; usage not reported`,
       );
-    }
-
-    // Check if subscription uses Stripe
-    if (subscription.paymentProvider !== PaymentProvider.STRIPE) {
-      throw new BadRequestException(
-        `Organization subscription does not use Stripe`,
-      );
-    }
-
-    if (!subscription.stripeCustomerId) {
-      throw new BadRequestException(
-        `Subscription does not have Stripe customer ID`,
-      );
+      return null;
     }
 
     // Report to Stripe via meter event

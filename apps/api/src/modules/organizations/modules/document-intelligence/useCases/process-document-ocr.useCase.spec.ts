@@ -266,6 +266,32 @@ describe('ProcessDocumentOcrUseCase', () => {
     expect(contentExtractedPublishes(scenario.version.id)).toHaveLength(1);
   });
 
+  it('free trial (no Stripe subscription): extracts and records the pages locally, nothing sent to Stripe', async () => {
+    const scenario = await pdfScenario(2, { stripe: false });
+
+    await run(scenario);
+
+    const content = await contentOf(scenario.version.id);
+    expect(content!.ocrStatus).toBe(OcrStatus.COMPLETED);
+    expect(content!.extractedText).toContain('CONTRATO DE LOCAÇÃO');
+    const usage = await usageOf(scenario.version.id);
+    expect(usage).toHaveLength(1);
+    expect(usage[0]).toMatchObject({
+      organizationId: scenario.organization.id,
+      pageCount: 2,
+      syncedToStripe: false,
+      billingPeriodStart: '2026-12-01',
+      billingPeriodEnd: '2027-01-01',
+    });
+    expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
+    expect(contentExtractedPublishes(scenario.version.id)).toHaveLength(1);
+
+    // Processed again (redelivery): still one record, still nothing to Stripe
+    await run(scenario);
+    expect(await usageOf(scenario.version.id)).toHaveLength(1);
+    expect(stripe.billing.meterEvents.create).not.toHaveBeenCalled();
+  });
+
   it('does not announce the extraction when the caller transaction rolls back', async () => {
     const scenario = await pdfScenario(1);
 

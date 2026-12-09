@@ -53,7 +53,11 @@ export const createStripeMeterStub = () => ({
 type OcrScenarioOptions = {
   /** Whether the org has the document-intelligence product. Default true. */
   intelligence?: boolean;
-  /** Subscription billed through Stripe (with a customer id). Default true. */
+  /**
+   * Subscription billed through Stripe (with a customer id). Default true.
+   * false: the free trial every registration starts with (status trial, no
+   * payment provider, trial dates as the billing period).
+   */
   stripe?: boolean;
   /** No subscription at all. */
   noSubscription?: boolean;
@@ -89,11 +93,21 @@ export const createOcrScenario = async (options: OcrScenarioOptions = {}) => {
     : await createSubscription({
         data: {
           organizationId: organization.id,
-          status: SubscriptionStatus.ACTIVE,
-          paymentProvider: stripe ? PaymentProvider.STRIPE : null,
-          stripeCustomerId: stripe ? stripeCustomerId : null,
-          currentPeriodStart: periodStart,
-          currentPeriodEnd: periodEnd,
+          ...(stripe
+            ? {
+                status: SubscriptionStatus.ACTIVE,
+                paymentProvider: PaymentProvider.STRIPE,
+                stripeCustomerId,
+                currentPeriodStart: periodStart,
+                currentPeriodEnd: periodEnd,
+              }
+            : {
+                status: SubscriptionStatus.TRIAL,
+                paymentProvider: null,
+                stripeCustomerId: null,
+                trialStartsAt: periodStart,
+                trialEndsAt: periodEnd,
+              }),
         },
       });
 
