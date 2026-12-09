@@ -105,6 +105,26 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     action: A.EDIT,
     resource: R.CUSTOMER_FIELD,
   },
+  // Creates the document here; CreateCustomerDocumentLinkUseCase records the
+  // client link (LINK/CUSTOMER) when the member may link.
+  'POST /organizations/:orgId/customers/:customerId/documents/upload': {
+    action: A.CREATE,
+    resource: R.DOCUMENT,
+    id: (c) => c.result?.id,
+    name: nameFromResult,
+  },
+
+  // ─── Customer settings (client folders) ─────────────────────────
+  'PUT /organizations/:orgId/customer-settings': skip(
+    'The use case records it (EDIT on the customer settings)',
+  ),
+  // The use case only publishes the backfill event; record who asked for it.
+  'POST /organizations/:orgId/customer-settings/rebuild-folders': {
+    action: A.EDIT,
+    resource: R.CUSTOMER,
+    id: 'orgId',
+    details: () => ({ rebuildClientFolders: true }),
+  },
 
   // ─── Service flow templates ─────────────────────────────────────
   'POST /organizations/:orgId/customers/service-flows': {
