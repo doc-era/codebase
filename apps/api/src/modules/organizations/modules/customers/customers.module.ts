@@ -46,6 +46,9 @@ import { GetCustomerDocumentStatsUseCase } from './useCases/get-customer-documen
 import { GetCustomerSettingsUseCase } from './useCases/settings/get-customer-settings.useCase';
 import { UpdateCustomerSettingsUseCase } from './useCases/settings/update-customer-settings.useCase';
 import { RequestCustomerFoldersBackfillUseCase } from './useCases/settings/request-customer-folders-backfill.useCase';
+// Client Folders Use Cases
+import { EnsureCustomerFolderUseCase } from './useCases/folders/ensure-customer-folder.useCase';
+import { EnsureServiceFlowFolderUseCase } from './useCases/folders/ensure-service-flow-folder.useCase';
 // Service Flows Use Cases
 import { CreateServiceFlowUseCase } from './useCases/service-flows/create-service-flow.useCase';
 import { ListServiceFlowsUseCase } from './useCases/service-flows/list-service-flows.useCase';
@@ -126,6 +129,7 @@ import { DeleteCustomerServiceFlowFinancialEntryController } from './controllers
 // Services
 import { CustomerFieldValidationService } from './services/customer-field-validation.service';
 import { LexorankService } from './services/lexorank.service';
+import { UniqueFolderCreatorService } from './services/unique-folder-creator.service';
 
 // Events
 import { CustomerCreatedPublisher } from './events/customer-created.publisher';
@@ -280,6 +284,9 @@ import Subscription from '../../../../database/models/subscription.model';
     GetCustomerSettingsUseCase,
     UpdateCustomerSettingsUseCase,
     RequestCustomerFoldersBackfillUseCase,
+    EnsureCustomerFolderUseCase,
+    EnsureServiceFlowFolderUseCase,
+    UniqueFolderCreatorService,
     CustomerFoldersBackfillRequestedPublisher,
     CustomerCreatedPublisher,
     CustomerUpdatedPublisher,
