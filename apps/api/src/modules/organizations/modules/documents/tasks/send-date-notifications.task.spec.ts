@@ -111,6 +111,46 @@ describe('SendDateNotificationsTask', () => {
       expect(sentNotifications[0].documentDateId).toBe(documentDate.id);
     });
 
+    it('should not notify members of a deactivated organization', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName(), isActive: false },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Inactive org document',
+          createdByUserId: user.id,
+        },
+      });
+      const documentDate = await documentDateModel.create({
+        documentId: document.id,
+        label: 'Important Date',
+        date: addDays(startOfDay(new Date()), 1) as any,
+        resolved: false,
+        createdByUserId: user.id,
+      });
+      const notification = await documentDateNotificationModel.create({
+        documentDateId: documentDate.id,
+        notificationValue: 1,
+        notificationUnit: 'days',
+        createdByUserId: user.id,
+      });
+
+      await sendDateNotificationsTask.handleCron();
+
+      expect(
+        await documentDateNotificationSentModel.count({
+          where: { documentDateNotificationId: notification.id },
+        }),
+      ).toBe(0);
+    });
+
     it('should send to all org members when no departments', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
