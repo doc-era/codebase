@@ -7,8 +7,8 @@ import { databaseModels } from '../../src/database/database-models';
  *
  * Tests need every model registered on the connection because factories call
  * static model methods (`Model.create`) and associations reference each
- * other. The order matters for sync(): FK options such as ON DELETE CASCADE
- * depend on which side of an association is registered last, so the list is
- * shared with `DatabaseModule` rather than discovered from the filesystem.
+ * other. The list is shared with `DatabaseModule` rather than discovered from
+ * the filesystem. The schema itself comes from the migrations (see
+ * migrateTestDatabase.ts); models are never synced.
  */
 export const loadAllModels = (): ModelCtor[] => databaseModels;
