@@ -52,11 +52,11 @@ export class UpdateStripeSubscriptionUseCase
       });
     }
 
-    const {
-      organizationId,
-      productIdsToAdd = [],
-      productIdsToRemove = [],
-    } = params;
+    const { organizationId } = params;
+    // A product listed twice must not be billed twice: the Stripe item check
+    // below only sees the items the subscription had before this request.
+    const productIdsToAdd = [...new Set(params.productIdsToAdd ?? [])];
+    const productIdsToRemove = [...new Set(params.productIdsToRemove ?? [])];
 
     // Find local subscription
     const localSubscription = await this.subscriptionModel.findOne({
@@ -201,7 +201,6 @@ export class UpdateStripeSubscriptionUseCase
           },
           { transaction },
         );
-        // A product listed twice is linked once
         activeLinkByProductId.set(product.id, created);
       }
     }

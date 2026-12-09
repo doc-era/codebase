@@ -33,6 +33,13 @@ export interface SubscriptionProductAttributes {
       fields: ['product_id'],
       name: 'subscription_products_product_id_idx',
     },
+    // Mirrors the migration: one active link per product, removed links kept
+    {
+      unique: true,
+      fields: ['subscription_id', 'product_id'],
+      where: { removed_at: null },
+      name: 'subscription_products_unique_active',
+    },
   ],
 })
 export class SubscriptionProduct extends Model<SubscriptionProductAttributes> {
@@ -66,7 +73,7 @@ export class SubscriptionProduct extends Model<SubscriptionProductAttributes> {
   @BelongsTo(() => Subscription)
   subscription!: Subscription;
 
-  @BelongsTo(() => Product)
+  @BelongsTo(() => Product, { onDelete: 'RESTRICT' })
   product!: Product;
 }
 

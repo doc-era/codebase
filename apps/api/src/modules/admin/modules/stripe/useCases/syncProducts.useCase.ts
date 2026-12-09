@@ -32,17 +32,19 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
 
     this.logger.log('Starting product sync from Stripe...');
 
-    // Fetch all active Stripe products with their default prices
-    const stripeProducts = await this.stripeClient.products.list({
-      active: true,
+    // Fetch every Stripe product (all pages, archived ones too so they are
+    // hidden locally) with its default price
+    const stripeProducts: Stripe.Product[] = [];
+    for await (const stripeProduct of this.stripeClient.products.list({
+      limit: 100,
       expand: ['data.default_price'],
-    });
+    })) {
+      stripeProducts.push(stripeProduct);
+    }
 
-    this.logger.debug(
-      `Found ${stripeProducts.data.length} active products in Stripe`,
-    );
+    this.logger.debug(`Found ${stripeProducts.length} products in Stripe`);
 
-    for (const stripeProduct of stripeProducts.data) {
+    for (const stripeProduct of stripeProducts) {
       const slug = stripeProduct.metadata?.slug;
 
       if (!slug) {
@@ -50,6 +52,21 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
           `Stripe product ${stripeProduct.id} has no slug in metadata, skipping`,
         );
         skipped++;
+        continue;
+      }
+
+      if (!stripeProduct.active) {
+        // Archived in Stripe: stop offering it, never create it locally
+        const archived = await this.productModel.findOne({ where: { slug } });
+        if (archived?.isAvailable) {
+          archived.isAvailable = false;
+          await archived.save();
+          this.logger.log(`Archived product: ${archived.name} (${slug})`);
+          updated++;
+          syncedProducts.push(archived);
+        } else {
+          skipped++;
+        }
         continue;
       }
 
@@ -68,6 +85,7 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
       const allPrices = await this.stripeClient.prices.list({
         product: stripeProduct.id,
         active: true,
+        limit: 100,
       });
 
       // Find storage metered price (usage-based with meter)
@@ -120,16 +138,17 @@ export class SyncProductsUseCase implements IUseCase<Params, Response> {
           changedFields.push('name');
         }
 
+        // Without a description in Stripe, keep the local one
         if (
-          localProduct.description !==
-          (stripeProduct.description || 'Default description')
+          stripeProduct.description &&
+          localProduct.description !== stripeProduct.description
         ) {
-          localProduct.description =
-            stripeProduct.description || 'Default description';
+          localProduct.description = stripeProduct.description;
           changedFields.push('description');
         }
 
-        if (localProduct.price !== priceAmount) {
+        // DECIMAL columns come back from Postgres as strings ("50.00")
+        if (Number(localProduct.price) !== priceAmount) {
           localProduct.price = priceAmount;
           changedFields.push('price');
         }

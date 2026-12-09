@@ -5,6 +5,8 @@ import Product from '../../../../../database/models/product.model';
 import SubscriptionProduct from '../../../../../database/models/subscription-product.model';
 import { UpdateStripeSubscriptionUseCase } from '../../stripe/useCases/updateStripeSubscription.useCase';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
+import { Transaction } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 
 @Injectable()
 export class RemoveProductFromSubscriptionUseCase {
@@ -18,15 +20,24 @@ export class RemoveProductFromSubscriptionUseCase {
     @InjectModel(SubscriptionProduct)
     private subscriptionProductModel: typeof SubscriptionProduct,
     private updateStripeSubscriptionUseCase: UpdateStripeSubscriptionUseCase,
+    private sequelize: Sequelize,
   ) {}
 
   async execute(
     organizationId: string,
     productId: string,
+    transaction?: Transaction,
   ): Promise<Subscription> {
+    if (!transaction) {
+      return this.sequelize.transaction((transaction) =>
+        this.execute(organizationId, productId, transaction),
+      );
+    }
+
     // Find subscription
     const subscription = await this.subscriptionModel.findOne({
       where: { organizationId },
+      transaction,
     });
 
     if (!subscription) {
@@ -40,6 +51,7 @@ export class RemoveProductFromSubscriptionUseCase {
         productId,
         removedAt: null,
       },
+      transaction,
     });
 
     if (!subscriptionProduct) {
@@ -48,9 +60,10 @@ export class RemoveProductFromSubscriptionUseCase {
 
     // Soft delete: set removedAt in database
     subscriptionProduct.removedAt = new Date();
-    await subscriptionProduct.save();
+    await subscriptionProduct.save({ transaction });
 
-    // If subscription is using Stripe, update it there too
+    // If subscription is using Stripe, update it there too, in the same
+    // transaction: if Stripe fails the product stays (it is still billed).
     if (
       subscription.paymentProvider === PaymentProvider.STRIPE &&
       subscription.providerSubscriptionId
@@ -59,24 +72,18 @@ export class RemoveProductFromSubscriptionUseCase {
         `Removing product ${productId} from Stripe subscription ${subscription.providerSubscriptionId}`,
       );
 
-      try {
-        await this.updateStripeSubscriptionUseCase.execute({
+      await this.updateStripeSubscriptionUseCase.execute(
+        {
           organizationId,
           productIdsToAdd: [],
           productIdsToRemove: [productId],
-        });
+        },
+        transaction,
+      );
 
-        this.logger.log(
-          `Successfully removed product from Stripe subscription ${subscription.providerSubscriptionId}`,
-        );
-      } catch (error) {
-        this.logger.error(
-          `Failed to update Stripe subscription: ${error}`,
-          error instanceof Error ? error.stack : undefined,
-        );
-        // Continue even if Stripe update fails - the local DB is already updated
-        // The subscription can be synced later
-      }
+      this.logger.log(
+        `Successfully removed product from Stripe subscription ${subscription.providerSubscriptionId}`,
+      );
     }
 
     // Reload subscription with products
@@ -92,6 +99,7 @@ export class RemoveProductFromSubscriptionUseCase {
             },
           },
         ],
+        transaction,
       },
     );
 

@@ -113,7 +113,12 @@ export class Subscription extends Model<SubscriptionAttributes> {
   @BelongsTo(() => Organization)
   organization!: Organization;
 
-  @BelongsToMany(() => Product, () => SubscriptionProduct)
+  // unique: false - a product can be removed and re-added (the migration only
+  // enforces one *active* link, see SubscriptionProduct's indexes)
+  @BelongsToMany(() => Product, {
+    through: { model: () => SubscriptionProduct, unique: false },
+    onDelete: 'CASCADE',
+  })
   products!: Product[];
 
   @HasMany(() => SubscriptionProduct)

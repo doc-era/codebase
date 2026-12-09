@@ -126,7 +126,10 @@ export class Product extends Model<ProductAttributes> {
   updatedAt!: Date;
 
   // Associations
-  @BelongsToMany(() => Subscription, () => SubscriptionProduct)
+  @BelongsToMany(() => Subscription, {
+    through: { model: () => SubscriptionProduct, unique: false },
+    onDelete: 'RESTRICT',
+  })
   subscriptions!: Subscription[];
 }
 
