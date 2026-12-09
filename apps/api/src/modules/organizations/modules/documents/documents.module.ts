@@ -20,6 +20,7 @@ import DocumentFolderDepartment from '../../../../database/models/document-folde
 import DocumentContent from '../../../../database/models/document-content.model';
 import DocumentComment from '../../../../database/models/document-comment.model';
 import OrganizationDepartment from '../../../../database/models/organization-department.model';
+import CustomerSettings from '../../../../database/models/customer-settings.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
 import OrganizationPermissionSet from '../../../../database/models/organization-permission-set.model';
 import StorageFile from '../../../../database/models/storage-file.model';
@@ -216,6 +217,7 @@ import SignatureRequest from '../../../../database/models/signature-request.mode
       DocumentComment,
       OrganizationDepartment,
       OrganizationMember,
+      CustomerSettings,
       OrganizationPermissionSet,
       StorageFile,
       SuggestedDocumentDate,
