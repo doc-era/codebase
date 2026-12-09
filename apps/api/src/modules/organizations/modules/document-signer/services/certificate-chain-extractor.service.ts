@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { CertificateChain } from '../types/revocation.types';
 import { getConfigFlag } from '../../../../../shared/utils/config-flag';
 import { getCaIssuersUrls } from './certificate-urls';
+import { getP12Certificates } from '../../../../../shared/utils/p12-certificates';
 
 /**
  * Service for extracting certificate chains from P12 files
@@ -40,21 +41,11 @@ export class CertificateChainExtractorService {
       const p12Asn1 = forge.asn1.fromDer(p12Der);
       const p12 = forge.pkcs12.pkcs12FromAsn1(p12Asn1, false, password);
 
-      // Get all certificate bags
-      const certBags = p12.getBags({ bagType: forge.pki.oids.certBag });
-      const bags = certBags[forge.pki.oids.certBag] || [];
+      // The end entity is the certificate that matches the private key, not
+      // necessarily the first bag.
+      const { signer: endEntityCert, others } = getP12Certificates(p12);
 
-      if (bags.length === 0) {
-        throw new Error('No certificates found in P12');
-      }
-
-      this.logger.debug(`Found ${bags.length} certificate(s) in P12`);
-
-      // First certificate is the end entity (signer)
-      const endEntityCert = bags[0].cert;
-      if (!endEntityCert) {
-        throw new Error('End entity certificate not found');
-      }
+      this.logger.debug(`Found ${others.length + 1} certificate(s) in P12`);
 
       // Convert end entity certificate to DER
       const endEntityCertAsn1 = forge.pki.certificateToAsn1(endEntityCert);
@@ -65,15 +56,12 @@ export class CertificateChainExtractorService {
       );
 
       // Remaining certificates are intermediates
-      const intermediateCerts: Buffer[] = [];
-      for (let i = 1; i < bags.length; i++) {
-        const cert = bags[i].cert;
-        if (cert) {
-          const certAsn1 = forge.pki.certificateToAsn1(cert);
-          const certDer = forge.asn1.toDer(certAsn1);
-          intermediateCerts.push(Buffer.from(certDer.getBytes(), 'binary'));
-        }
-      }
+      const intermediateCerts: Buffer[] = others.map((cert) =>
+        Buffer.from(
+          forge.asn1.toDer(forge.pki.certificateToAsn1(cert)).getBytes(),
+          'binary',
+        ),
+      );
 
       this.logger.debug(
         `Extracted ${intermediateCerts.length} intermediate certificate(s)`,
@@ -90,7 +78,7 @@ export class CertificateChainExtractorService {
       if (downloadRootCerts) {
         try {
           // Extract AIA URLs from end entity or last intermediate
-          const lastCert = bags[bags.length - 1].cert;
+          const lastCert = others[others.length - 1] ?? endEntityCert;
           if (lastCert) {
             const aiaUrls = this.extractAIAUrls(lastCert);
             if (aiaUrls.length > 0) {

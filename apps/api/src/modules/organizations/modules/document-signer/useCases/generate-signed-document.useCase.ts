@@ -500,6 +500,7 @@ export class GenerateSignedDocumentUseCase
           certificateChain: userSignResult.certificateChain,
           revocationStatus: userSignResult.revocationStatus,
           signatureFieldName: userSignResult.signatureFieldName,
+          signatureContents: userSignResult.signatureContents,
         });
 
         // Collect signature policy information
@@ -523,6 +524,7 @@ export class GenerateSignedDocumentUseCase
       certificateChain: platformSignResult.certificateChain,
       revocationStatus: platformSignResult.revocationStatus,
       signatureFieldName: platformSignResult.signatureFieldName,
+      signatureContents: platformSignResult.signatureContents,
     });
 
     // Collect signature policy information for platform

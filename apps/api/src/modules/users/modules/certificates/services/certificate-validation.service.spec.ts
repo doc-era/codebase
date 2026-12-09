@@ -128,6 +128,27 @@ describe('CertificateValidationService', () => {
     expect(result.error).toEqual(expect.any(String));
   });
 
+  it('reads the certificate that matches the private key when the P12 lists the CA first', () => {
+    const leaf = issueCertificate({
+      commonName: 'FULANO DE TAL:12345678901',
+      issuer: icpCa,
+    });
+
+    const result = service.validateCertificate(
+      buildP12(leaf, password, [], [icpCa.cert, leaf.cert]).toString('base64'),
+      password,
+    );
+
+    expect(result.isValid).toBe(true);
+    expect(result.certificateInfo).toMatchObject({
+      serialNumber: leaf.cert.serialNumber,
+      issuerName: expect.stringContaining('AC SOLUTI Multipla v5 ICP-Brasil'),
+    });
+    expect(result.certificateInfo!.subjectName).toContain(
+      'FULANO DE TAL:12345678901',
+    );
+  });
+
   it('rejects a P12 that contains only a private key', () => {
     const leaf = issueCertificate({ commonName: 'X', issuer: icpCa });
 

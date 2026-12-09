@@ -3,12 +3,13 @@ import {
   PDFDocument,
   PDFDict,
   PDFName,
-  PDFArray,
   PDFRef,
   PDFString,
 } from 'pdf-lib-incremental-save';
 import { LTVData } from '../types/revocation.types';
 import * as crypto from 'crypto';
+
+type StoredStreams = { buffers: Buffer[]; refs: PDFRef[] };
 
 /**
  * Service for adding PAdES-LTV (Long Term Validation) information to signed PDFs
@@ -119,9 +120,12 @@ export class PadesLtvService {
       );
 
       // Add /Certs array to DSS
+      const certRefs = this.registerStreams(pdfDoc, uniqueCerts);
+      const ocspRefs = this.registerStreams(pdfDoc, uniqueOcsps);
+      const crlRefs = this.registerStreams(pdfDoc, uniqueCrls);
+
       if (uniqueCerts.length > 0) {
-        const certsArray = this.createPdfStreamArray(pdfDoc, uniqueCerts);
-        dssDict.set(PDFName.of('Certs'), certsArray);
+        dssDict.set(PDFName.of('Certs'), pdfDoc.context.obj(certRefs));
         this.logger.debug(
           `✅ Added ${uniqueCerts.length} certificate(s) to DSS`,
         );
@@ -129,8 +133,7 @@ export class PadesLtvService {
 
       // Add /OCSPs array to DSS
       if (uniqueOcsps.length > 0) {
-        const ocspsArray = this.createPdfStreamArray(pdfDoc, uniqueOcsps);
-        dssDict.set(PDFName.of('OCSPs'), ocspsArray);
+        dssDict.set(PDFName.of('OCSPs'), pdfDoc.context.obj(ocspRefs));
         this.logger.debug(
           `✅ Added ${uniqueOcsps.length} OCSP response(s) to DSS`,
         );
@@ -138,8 +141,7 @@ export class PadesLtvService {
 
       // Add /CRLs array to DSS
       if (uniqueCrls.length > 0) {
-        const crlsArray = this.createPdfStreamArray(pdfDoc, uniqueCrls);
-        dssDict.set(PDFName.of('CRLs'), crlsArray);
+        dssDict.set(PDFName.of('CRLs'), pdfDoc.context.obj(crlRefs));
         this.logger.debug(`✅ Added ${uniqueCrls.length} CRL(s) to DSS`);
       }
 
@@ -147,9 +149,9 @@ export class PadesLtvService {
       const vriDict = this.createVriDictionary(
         pdfDoc,
         ltvDataArray,
-        uniqueCerts,
-        uniqueOcsps,
-        uniqueCrls,
+        { buffers: uniqueCerts, refs: certRefs },
+        { buffers: uniqueOcsps, refs: ocspRefs },
+        { buffers: uniqueCrls, refs: crlRefs },
       );
 
       if (vriDict) {
@@ -186,44 +188,42 @@ export class PadesLtvService {
   }
 
   /**
-   * Create PDF stream array from buffers
-   * Each buffer becomes a PDF stream object in the array
+   * Register each buffer as a stream object. Streams can only be referenced
+   * indirectly, and the VRI points at the same objects as the DSS arrays.
    */
-  private createPdfStreamArray(
-    pdfDoc: PDFDocument,
-    buffers: Buffer[],
-  ): PDFArray {
-    const array = pdfDoc.context.obj([]) as PDFArray;
-
-    for (const buffer of buffers) {
-      // Streams can only be referenced indirectly.
-      array.push(pdfDoc.context.register(pdfDoc.context.stream(buffer)));
-    }
-
-    return array;
+  private registerStreams(pdfDoc: PDFDocument, buffers: Buffer[]): PDFRef[] {
+    return buffers.map((buffer) =>
+      pdfDoc.context.register(pdfDoc.context.stream(buffer)),
+    );
   }
 
   /**
    * Create VRI (Validation Related Information) dictionary
-   * Maps each signature to its validation data using SHA-1 hash as key
+   * (ETSI EN 319 142-1, 5.4.2.2): one entry per signature, keyed by the
+   * uppercase hex SHA-1 of the signature's /Contents, whose /Cert, /OCSP and
+   * /CRL arrays reference the stream objects stored in the DSS.
    */
   private createVriDictionary(
     pdfDoc: PDFDocument,
     ltvDataArray: LTVData[],
-    allCerts: Buffer[],
-    allOcsps: Buffer[],
-    allCrls: Buffer[],
+    certs: StoredStreams,
+    ocsps: StoredStreams,
+    crls: StoredStreams,
   ): PDFDict | null {
     try {
       const vriDict = pdfDoc.context.obj({}) as PDFDict;
 
       for (const ltvData of ltvDataArray) {
-        // Calculate SHA-1 hash of signature field name for VRI key
-        // In a full implementation, this should be the hash of the signature bytes
-        // For now, using field name as approximation
+        if (!ltvData.signatureContents?.length) {
+          this.logger.warn(
+            `No signature /Contents for ${ltvData.signatureFieldName}; skipping its VRI entry`,
+          );
+          continue;
+        }
+
         const sigHash = crypto
           .createHash('sha1')
-          .update(ltvData.signatureFieldName)
+          .update(ltvData.signatureContents)
           .digest('hex')
           .toUpperCase();
 
@@ -233,56 +233,31 @@ export class PadesLtvService {
 
         const vriEntry = pdfDoc.context.obj({}) as PDFDict;
 
-        // Find indices of this signature's certificates in the global arrays
-        const certIndices = this.findBufferIndices(allCerts, [
+        const certRefs = this.findRefs(certs, [
           ltvData.certificateChain.endEntityCert,
           ...ltvData.certificateChain.intermediateCerts,
           ...(ltvData.certificateChain.rootCert
             ? [ltvData.certificateChain.rootCert]
             : []),
         ]);
-
-        if (certIndices.length > 0) {
-          const certRefsArray = pdfDoc.context.obj(certIndices) as PDFArray;
-          vriEntry.set(PDFName.of('Cert'), certRefsArray);
-          this.logger.debug(
-            `  - Added ${certIndices.length} certificate reference(s)`,
-          );
+        if (certRefs.length > 0) {
+          vriEntry.set(PDFName.of('Cert'), pdfDoc.context.obj(certRefs));
         }
 
-        // Add OCSP or CRL reference
-        if (
-          ltvData.revocationStatus.method === 'ocsp' &&
-          ltvData.revocationStatus.rawData
-        ) {
-          const ocspIndex = allOcsps.findIndex((ocsp) =>
-            ocsp.equals(ltvData.revocationStatus.rawData!),
-          );
-          if (ocspIndex >= 0) {
-            const ocspArray = pdfDoc.context.obj([ocspIndex]) as PDFArray;
-            vriEntry.set(PDFName.of('OCSP'), ocspArray);
-            this.logger.debug(`  - Added OCSP reference (index ${ocspIndex})`);
-          }
-        } else if (
-          ltvData.revocationStatus.method === 'crl' &&
-          ltvData.revocationStatus.rawData
-        ) {
-          const crlIndex = allCrls.findIndex((crl) =>
-            crl.equals(ltvData.revocationStatus.rawData!),
-          );
-          if (crlIndex >= 0) {
-            const crlArray = pdfDoc.context.obj([crlIndex]) as PDFArray;
-            vriEntry.set(PDFName.of('CRL'), crlArray);
-            this.logger.debug(`  - Added CRL reference (index ${crlIndex})`);
+        const { method, rawData } = ltvData.revocationStatus;
+        if (rawData) {
+          const [key, stored] =
+            method === 'ocsp' ? ['OCSP', ocsps] : ['CRL', crls];
+          const refs = this.findRefs(stored, [rawData]);
+          if (refs.length > 0) {
+            vriEntry.set(PDFName.of(key), pdfDoc.context.obj(refs));
           }
         }
 
-        // Add TU (Time of Update) - when validation was performed
+        // TU (Time of Update) - when validation was performed
         const tuDate = this.formatPdfDate(ltvData.revocationStatus.checkedAt);
         vriEntry.set(PDFName.of('TU'), PDFString.of(`D:${tuDate}`));
-        this.logger.debug(`  - Added validation timestamp: ${tuDate}`);
 
-        // Add VRI entry to dictionary
         vriDict.set(PDFName.of(sigHash), vriEntry);
       }
 
@@ -293,24 +268,16 @@ export class PadesLtvService {
     }
   }
 
-  /**
-   * Find indices of specific buffers in a larger array
-   * Used to create references in VRI
-   */
-  private findBufferIndices(
-    allBuffers: Buffer[],
-    targetBuffers: Buffer[],
-  ): number[] {
-    const indices: number[] = [];
-
-    for (const target of targetBuffers) {
-      const index = allBuffers.findIndex((buf) => buf.equals(target));
-      if (index >= 0 && !indices.includes(index)) {
-        indices.push(index);
+  /** References of the stored streams holding `targets`, without repeats. */
+  private findRefs(stored: StoredStreams, targets: Buffer[]): PDFRef[] {
+    const refs: PDFRef[] = [];
+    for (const target of targets) {
+      const index = stored.buffers.findIndex((buf) => buf.equals(target));
+      if (index >= 0 && !refs.includes(stored.refs[index])) {
+        refs.push(stored.refs[index]);
       }
     }
-
-    return indices;
+    return refs;
   }
 
   /**

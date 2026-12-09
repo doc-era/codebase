@@ -54,6 +54,18 @@ describe('CertificateChainExtractorService', () => {
     expect(http.get).not.toHaveBeenCalled();
   });
 
+  it('picks the signer by its private key when the P12 lists the CA first', async () => {
+    const { service } = build({ DOWNLOAD_ROOT_CERTIFICATES: 'false' });
+
+    const chain = await service.extractChain(
+      buildP12(leaf, password, [], [intermediate.cert, leaf.cert]),
+      password,
+    );
+
+    expect(chain.endEntityCert).toEqual(leaf.der);
+    expect(chain.intermediateCerts).toEqual([intermediate.der]);
+  });
+
   it('downloads the root from the AIA caIssuers URL of the last certificate (DER)', async () => {
     const { service, http } = build(
       { DOWNLOAD_ROOT_CERTIFICATES: 'true' },
@@ -135,7 +147,7 @@ describe('CertificateChainExtractorService', () => {
     const keyOnly = buildP12(leaf, password, [], []);
 
     await expect(service.extractChain(keyOnly, password)).rejects.toThrow(
-      'No certificates found in P12',
+      'No certificate found in P12',
     );
   });
 });

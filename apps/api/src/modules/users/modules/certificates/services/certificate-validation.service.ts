@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as forge from 'node-forge';
 import { CertificateType } from '../../../../../database/models/user-certificate.model';
+import { getP12Certificates } from '../../../../../shared/utils/p12-certificates';
 
 export interface CertificateValidationResult {
   isValid: boolean;
@@ -49,14 +50,16 @@ export class CertificateValidationService {
         };
       }
 
-      // Get the first certificate (usually the user's certificate)
-      const cert = certBag[0].cert;
-      if (!cert) {
+      if (!certBag.some((bag) => bag.cert)) {
         return {
           isValid: false,
           error: 'Certificado inválido ou corrompido',
         };
       }
+
+      // The user's certificate is the one that matches the private key; some
+      // exporters list the CA first.
+      const cert = getP12Certificates(p12).signer;
 
       // Extract certificate information
       const subjectName = this.formatDistinguishedName(cert.subject);

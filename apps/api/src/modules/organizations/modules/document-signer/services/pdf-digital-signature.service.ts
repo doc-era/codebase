@@ -102,6 +102,8 @@ export class PdfDigitalSignatureService {
     revocationStatus: RevocationStatus;
     certificateChain: CertificateChain;
     signatureFieldName: string;
+    /** Decoded /Contents of the signature just added (keys its VRI entry). */
+    signatureContents: Buffer;
     signaturePolicy: SignaturePolicyInfo;
   }> {
     let certificateBuffer: Buffer;
@@ -244,10 +246,31 @@ export class PdfDigitalSignatureService {
       revocationStatus,
       certificateChain,
       signatureFieldName,
+      signatureContents: getLastSignatureContents(signedPdf),
       signaturePolicy,
     };
   }
 }
+
+/**
+ * Decoded /Contents of the last signature in the file: the one an incremental
+ * signing pass just appended. /Contents sits between the two /ByteRange
+ * ranges as <hex>.
+ */
+const getLastSignatureContents = (pdf: Buffer): Buffer => {
+  const byteRanges = Array.from(
+    pdf
+      .toString('latin1')
+      .matchAll(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g),
+  );
+  const last = byteRanges[byteRanges.length - 1];
+  if (!last) throw new Error('Signed PDF has no /ByteRange');
+  const [start, length, next] = last.slice(1, 4).map(Number);
+  return Buffer.from(
+    pdf.subarray(start + length + 1, next - 1).toString('latin1'),
+    'hex',
+  );
+};
 
 /**
  * @signpdf/placeholder-plain writes appName verbatim as a PDF name
