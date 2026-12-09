@@ -14,6 +14,7 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 import { AcceptSuggestedDateDto } from '../../dto/accept-suggested-date.dto';
 import { AcceptSuggestedDateUseCase } from '../../useCases/suggested-dates/accept-suggested-date.useCase';
 
@@ -27,6 +28,7 @@ export class AcceptSuggestedDateController {
   ) {}
 
   @Patch(':id/accept')
+  @RequireOrgPermission('dates.create')
   @ApiOperation({
     summary: 'Aceitar data sugerida',
     description:

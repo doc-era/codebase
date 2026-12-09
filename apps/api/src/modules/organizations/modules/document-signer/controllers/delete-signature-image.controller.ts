@@ -15,11 +15,12 @@ import {
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { DeleteSignatureImageUseCase } from '../useCases/signature-images/delete-signature-image.useCase';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
+import { OwnMemberGuard } from '../../../guards/own-member.guard';
 
 @ApiTags('Signature Images')
 @ApiBearerAuth()
 @Controller('organizations')
-@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, OwnMemberGuard)
 export class DeleteSignatureImageController {
   constructor(
     private readonly deleteSignatureImageUseCase: DeleteSignatureImageUseCase,

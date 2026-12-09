@@ -2,12 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction, Op, literal } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
-import { departmentAccessSql } from '../../../../../../shared/utils/document-visibility';
+import { Sequelize } from 'sequelize-typescript';
+import { loadDocumentVisibility } from '../../../../../../shared/utils/document-visibility.loader';
 import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import DocumentDate from '../../../../../../database/models/document-date.model';
-import OrganizationMember from '../../../../../../database/models/organization-member.model';
-import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import User from '../../../../../../database/models/user.model';
 
 type Params = {
@@ -56,13 +55,12 @@ export class GetRecentActivitiesUseCase implements IUseCase<Params, Response> {
     private readonly versionModel: typeof DocumentVersion,
     @InjectModel(DocumentDate)
     private readonly documentDateModel: typeof DocumentDate,
-    @InjectModel(OrganizationMember)
-    private readonly memberModel: typeof OrganizationMember,
+    private readonly sequelize: Sequelize,
   ) {}
 
   /**
    * Each source returns only its newest `limit` rows the user may see
-   * (department filter in SQL), which is all the merged top `limit` needs.
+   * (visibility filter in SQL), which is all the merged top `limit` needs.
    */
   public async execute(
     params: Params,
@@ -70,27 +68,21 @@ export class GetRecentActivitiesUseCase implements IUseCase<Params, Response> {
   ): Promise<Response> {
     const { organizationId, userId, limit, days } = params;
 
-    // Get user's departments
-    const member = await this.memberModel.findOne({
-      where: { userId, organizationId },
-      include: [
-        {
-          model: OrganizationDepartment,
-          as: 'departments',
-          through: { attributes: [] },
-        },
-      ],
+    // Same rule as the documents page: the document's departments and every
+    // folder above it must be visible to the member.
+    const visibility = await loadDocumentVisibility(
+      this.sequelize,
+      organizationId,
+      userId,
       transaction,
-    });
-
-    const userDepartmentIds = member?.departments?.map((dept) => dept.id) || [];
-
-    // Documents with no departments, or one of the user's
-    const escape = (value: string) =>
-      this.documentModel.sequelize!.escape(value);
+    );
+    const escape = (value: string) => this.sequelize.escape(value);
     const accessibleDocument = (alias: string) =>
       literal(
-        departmentAccessSql(`"${alias}"."id"`, userDepartmentIds, escape),
+        visibility.documentSql(
+          { documentId: `"${alias}"."id"`, folderId: `"${alias}"."folder_id"` },
+          escape,
+        ),
       );
 
     // Calculate cutoff date

@@ -52,10 +52,13 @@ export function SummaryStrip({
   stats,
   overdue,
   loading,
+  showOverdue = true,
 }: {
   stats?: DashboardStats;
   overdue?: ImportantDate[];
   loading: boolean;
+  /** False when the member cannot see dates (no dates.view). */
+  showOverdue?: boolean;
 }) {
   const overdueCount = overdue?.length ?? 0;
   const oldestOverdueDays = overdue?.reduce((max, d) => Math.max(max, Math.abs(d.daysUntil)), 0) ?? 0;
@@ -86,23 +89,25 @@ export function SummaryStrip({
         loading={loading}
         value={formatCount(stats?.totalFolders ?? 0)}
       />
-      <Cell
-        icon={<AlertCircle strokeWidth={1.75} aria-hidden="true" />}
-        label="Prazos vencidos"
-        alert={overdueCount > 0}
-        value={formatCount(overdueCount)}
-        meta={
-          overdueCount > 0 ? (
-            <span className="text-de-ink">
-              {oldestOverdueDays === 1
-                ? "O mais antigo venceu ontem"
-                : `O mais antigo venceu há ${oldestOverdueDays} dias`}
-            </span>
-          ) : (
-            "Nenhum prazo vencido"
-          )
-        }
-      />
+      {showOverdue && (
+        <Cell
+          icon={<AlertCircle strokeWidth={1.75} aria-hidden="true" />}
+          label="Prazos vencidos"
+          alert={overdueCount > 0}
+          value={formatCount(overdueCount)}
+          meta={
+            overdueCount > 0 ? (
+              <span className="text-de-ink">
+                {oldestOverdueDays === 1
+                  ? "O mais antigo venceu ontem"
+                  : `O mais antigo venceu há ${oldestOverdueDays} dias`}
+              </span>
+            ) : (
+              "Nenhum prazo vencido"
+            )
+          }
+        />
+      )}
       <Cell
         icon={<HardDrive strokeWidth={1.75} aria-hidden="true" />}
         label="Armazenamento"

@@ -10,6 +10,8 @@ import { createDocument } from '../../../../../../../tests/factories/document.fa
 import { createDocumentDepartment } from '../../../../../../../tests/factories/documentDepartment.factory';
 import { createDocumentVersion } from '../../../../../../../tests/factories/documentVersion.factory';
 import { createDocumentDate } from '../../../../../../../tests/factories/documentDate.factory';
+import { createDocumentFolder } from '../../../../../../../tests/factories/documentFolder.factory';
+import { createDocumentFolderDepartment } from '../../../../../../../tests/factories/documentFolderDepartment.factory';
 import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
@@ -71,6 +73,20 @@ describe('GetRecentActivitiesUseCase', () => {
     await createDocumentDepartment({
       data: { documentId: docFinance.id, departmentId: finance.id },
     });
+    // No departments of its own, but inside a Financeiro-only folder
+    const financeFolder = await createDocumentFolder({
+      data: { organizationId, createdByUserId: hrUser.id, name: 'Financeiro' },
+    });
+    await createDocumentFolderDepartment({
+      data: { documentFolderId: financeFolder.id, departmentId: finance.id },
+    });
+    const docInFinanceFolder = await createDocument({
+      data: { ...base, name: 'Na pasta Fin', folderId: financeFolder.id },
+    });
+    // In the trash
+    await createDocument({
+      data: { ...base, name: 'Lixeira', deletedAt: new Date() },
+    });
 
     const file = await createStorageFile({
       data: { organizationId, uploadedBy: hrUser.id },
@@ -90,6 +106,13 @@ describe('GetRecentActivitiesUseCase', () => {
         uploadedByUserId: hrUser.id,
       },
     });
+    await createDocumentVersion({
+      data: {
+        documentId: docInFinanceFolder.id,
+        storageFileId: file.id,
+        uploadedByUserId: hrUser.id,
+      },
+    });
 
     const resolved = {
       resolved: true,
@@ -102,6 +125,9 @@ describe('GetRecentActivitiesUseCase', () => {
     });
     await createDocumentDate({
       data: { ...resolved, documentId: docFinance.id },
+    });
+    await createDocumentDate({
+      data: { ...resolved, documentId: docInFinanceFolder.id },
     });
     // Not resolved: not an activity
     await createDocumentDate({
@@ -120,7 +146,7 @@ describe('GetRecentActivitiesUseCase', () => {
     await module.close();
   });
 
-  it('merges the sources newest first, skipping documents the user cannot see', async () => {
+  it('merges the sources newest first, skipping documents the user cannot see (other department, restricted folder, trash)', async () => {
     const { activities } = await useCase.execute({
       organizationId,
       userId: hrUserId,
@@ -159,7 +185,7 @@ describe('GetRecentActivitiesUseCase', () => {
     expect(activities.map((a) => a.id)).toEqual([ids.dateHr, ids.versionOpen]);
   });
 
-  it('shows a non-member only documents without departments', async () => {
+  it('shows nothing to a user who is not a member', async () => {
     const { activities } = await useCase.execute({
       organizationId,
       userId: outsiderUserId,
@@ -167,6 +193,6 @@ describe('GetRecentActivitiesUseCase', () => {
       days: 7,
     });
 
-    expect(activities.map((a) => a.id)).toEqual([ids.versionOpen, ids.docOpen]);
+    expect(activities).toEqual([]);
   });
 });

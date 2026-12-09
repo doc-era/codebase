@@ -4,8 +4,11 @@ import { DashboardStats } from "@/types/dashboard";
 
 export function useDashboardStatsQuery({
   organizationId,
+  enabled = true,
 }: {
   organizationId: string;
+  /** False when the member lacks documents.view, so the query never fires. */
+  enabled?: boolean;
 }) {
   const axios = useAxios();
 
@@ -17,5 +20,6 @@ export function useDashboardStatsQuery({
       );
       return data;
     },
+    enabled,
   });
 }

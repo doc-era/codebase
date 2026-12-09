@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 import { GetPendingDatesCountUseCase } from '../../useCases/suggested-dates/get-pending-dates-count.useCase';
 
 @ApiTags('Organizations - Documents - Suggested Dates')
@@ -19,6 +20,7 @@ export class GetPendingCountController {
   ) {}
 
   @Get('pending-count')
+  @RequireOrgPermission('dates.view')
   @ApiOperation({
     summary: 'Obter contagem de datas pendentes',
     description:

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
+import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 import { ListSuggestedDatesDto } from '../../dto/list-suggested-dates.dto';
 import { ListSuggestedDatesUseCase } from '../../useCases/suggested-dates/list-suggested-dates.useCase';
 
@@ -20,6 +21,7 @@ export class ListSuggestedDatesController {
   ) {}
 
   @Get()
+  @RequireOrgPermission('dates.view')
   @ApiOperation({
     summary: 'Listar datas sugeridas de um documento',
     description:

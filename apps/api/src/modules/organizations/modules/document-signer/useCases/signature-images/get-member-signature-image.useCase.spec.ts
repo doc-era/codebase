@@ -166,6 +166,42 @@ describe('GetMemberSignatureImageUseCase', () => {
 
       expect(result).toBeNull();
     });
+
+    it('ignores an active image that another user attached to the member', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('victim') },
+      });
+      const other = await createUser({
+        data: { email: generateUniqueEmail('other') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      // Made by `other` for this member (what the old routes allowed)
+      const planted = await createSignatureImageUseCase.execute({
+        organizationId: organization.id,
+        memberId: member.id,
+        type: SignatureImageType.TEXT,
+        textData: { name: 'Forjada', font: 'Arial' },
+        userId: other.id,
+      });
+      await setActiveSignatureImageUseCase.execute({
+        organizationId: organization.id,
+        memberId: member.id,
+        signatureImageId: planted.id,
+      });
+
+      const result = await getMemberSignatureImageUseCase.execute({
+        organizationId: organization.id,
+        memberId: member.id,
+      });
+
+      expect(result).toBeNull();
+    });
   });
 
   describe('Validation Cases', () => {

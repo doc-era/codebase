@@ -97,6 +97,16 @@ export class GetMemberSignatureImageUseCase
 
     const signatureImage = memberSignatureImage.signatureImage;
 
+    // The image must have been made by this member's own user. Before
+    // signature-image routes checked :memberId, another member could attach
+    // an image to someone else; such an image is never used to sign.
+    if (signatureImage.storageFile?.uploadedBy !== member.userId) {
+      this.logger.warn(
+        `Ignoring signature image ${signatureImage.id} of member ${memberId}: not uploaded by the member`,
+      );
+      return null;
+    }
+
     return {
       id: signatureImage.id,
       storageFileId: signatureImage.storageFileId,

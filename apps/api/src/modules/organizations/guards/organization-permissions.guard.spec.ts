@@ -23,8 +23,12 @@ import Organization from '../../../database/models/organization.model';
 import OrganizationMember from '../../../database/models/organization-member.model';
 import User from '../../../database/models/user.model';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
-import { OrganizationPermissionsGuard } from './organization-permissions.guard';
+import {
+  OrganizationPermissionsGuard,
+  REQUIRED_ORG_PERMISSIONS_KEY,
+} from './organization-permissions.guard';
 import { WorkflowsProductGuard } from './workflows-product.guard';
+import { OwnMemberGuard } from './own-member.guard';
 import { CancelStripeSubscriptionUseCase } from '../modules/stripe/useCases/cancelStripeSubscription.useCase';
 import { ListPaymentMethodsUseCase } from '../modules/stripe/useCases/listPaymentMethods.useCase';
 import { AddPaymentMethodUseCase } from '../modules/stripe/useCases/addPaymentMethod.useCase';
@@ -37,6 +41,9 @@ import { ListDateNotificationsUseCase } from '../modules/documents/useCases/date
 import { UpdateDateNotificationUseCase } from '../modules/documents/useCases/date-notifications/update-date-notification.useCase';
 import { DeleteDateNotificationUseCase } from '../modules/documents/useCases/date-notifications/delete-date-notification.useCase';
 import { GetDashboardStatsUseCase } from '../modules/documents/useCases/dashboard/get-dashboard-stats.useCase';
+import { GetDashboardChartsUseCase } from '../modules/documents/useCases/dashboard/get-dashboard-charts.useCase';
+import { GetImportantDatesUseCase } from '../modules/documents/useCases/dashboard/get-important-dates.useCase';
+import { GetRecentActivitiesUseCase } from '../modules/documents/useCases/dashboard/get-recent-activities.useCase';
 import { CalculateOcrUsageUseCase } from '../modules/document-intelligence/useCases/calculate-ocr-usage.useCase';
 import { CheckSubscriptionAccessUseCase } from '../modules/subscriptions/useCases/check-subscription-access.useCase';
 import { CalculateStorageUseCase } from '../../storage/useCases/calculate-storage.useCase';
@@ -45,6 +52,15 @@ import { UpdateMemberBiometricVerificationUseCase } from '../useCases/update-mem
 import { ApproveStepUseCase } from '../modules/document-workflows/useCases/actions/approve-step.useCase';
 import { RejectStepUseCase } from '../modules/document-workflows/useCases/actions/reject-step.useCase';
 import { CancelApprovalWorkflowUseCase } from '../modules/document-workflows/useCases/workflows/cancel-approval-workflow.useCase';
+import { ListSuggestedDatesUseCase } from '../modules/documents/useCases/suggested-dates/list-suggested-dates.useCase';
+import { GetPendingDatesCountUseCase } from '../modules/documents/useCases/suggested-dates/get-pending-dates-count.useCase';
+import { AcceptSuggestedDateUseCase } from '../modules/documents/useCases/suggested-dates/accept-suggested-date.useCase';
+import { RejectSuggestedDateUseCase } from '../modules/documents/useCases/suggested-dates/reject-suggested-date.useCase';
+import { CreateSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/create-signature-image.useCase';
+import { ListMemberSignatureImagesUseCase } from '../modules/document-signer/useCases/signature-images/list-member-signature-images.useCase';
+import { GetMemberSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/get-member-signature-image.useCase';
+import { SetActiveSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/set-active-signature-image.useCase';
+import { DeleteSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/delete-signature-image.useCase';
 import { DeclineSignatureByTokenUseCase } from '../modules/document-signer/useCases/decline-signature-by-token.useCase';
 
 /**
@@ -55,6 +71,40 @@ const ORG_ROUTES_WITHOUT_ORG_GUARD: Record<string, string> = {
   // The use case already scopes the lookup to (userId, orgId) and must also
   // answer for inactive members, which the guard rejects.
   'GET organizations/:orgId/members/me': 'membership checked by use case',
+};
+
+/**
+ * Routes under `:orgId` (behind OrganizationPermissionsGuard) that any active
+ * member may call, without @RequireOrgPermission. Each entry must say why;
+ * a route that returns organization data belongs here only if the use case
+ * scopes it to the member. Routes on `:memberId` guarded by OwnMemberGuard
+ * don't need an entry.
+ */
+const ORG_ROUTES_WITHOUT_PERMISSION: Record<string, string> = {
+  // The caller's own data, scoped to the member by the use case
+  'GET organizations/:orgId/members/me/departments': 'own membership',
+  'GET organizations/:orgId/notifications': 'own notifications',
+  'GET organizations/:orgId/notifications/unread-count': 'own notifications',
+  'GET organizations/:orgId/notifications/:id': 'own notifications',
+  'PATCH organizations/:orgId/notifications/:id/read': 'own notifications',
+  'PATCH organizations/:orgId/notifications/mark-read': 'own notifications',
+  'PATCH organizations/:orgId/notifications/mark-all-read': 'own notifications',
+  'POST organizations/:orgId/approval-workflows/:workflowId/steps/:stepId/approve':
+    "use case checks the member holds the step's approver role",
+  'POST organizations/:orgId/approval-workflows/:workflowId/steps/:stepId/reject':
+    "use case checks the member holds the step's approver role",
+  'POST organizations/:orgId/approval-workflows/:workflowId/cancel':
+    'use case checks the member started the workflow (or may manage it)',
+
+  // Needed by every member to render the app (plan gating, permission UI)
+  'GET organizations/:orgId/subscription/access': 'plan gating for the UI',
+  'GET organizations/:orgId/products': 'plan gating for the UI',
+  'GET organizations/:orgId/stripe/products': 'product catalog',
+  'GET organizations/:orgId/permissions': 'static permission catalog',
+  'GET organizations/:orgId/permission-sets': 'permission set names for the UI',
+  'GET organizations/:orgId/storage/usage': 'usage totals, no documents',
+  'GET organizations/:orgId/ocr/usage': 'usage totals, no documents',
+  'POST storage/:orgId/upload': 'generic upload used by several flows',
 };
 
 // Fake auth: the test authenticates by sending the user id in a header, so
@@ -137,57 +187,111 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
     return { user, member };
   };
 
-  describe('route coverage', () => {
-    it('protects every route under :orgId with OrganizationPermissionsGuard', () => {
-      const discovery = module.get(DiscoveryService);
-      const unprotected: string[] = [];
+  type OrgRoute = {
+    key: string;
+    controller: string;
+    guarded: boolean;
+    ownMember: boolean;
+    permissions: string[];
+  };
 
-      for (const wrapper of discovery.getControllers()) {
-        const controller = wrapper.metatype as any;
-        if (!controller?.prototype) continue;
+  /** Every route whose path contains `:orgId`. */
+  const orgRoutes = (): OrgRoute[] => {
+    const discovery = module.get(DiscoveryService);
+    const routes: OrgRoute[] = [];
 
-        const classPaths: string[] = [].concat(
-          Reflect.getMetadata(PATH_METADATA, controller) ?? '',
-        );
-        const classGuards: unknown[] =
-          Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+    for (const wrapper of discovery.getControllers()) {
+      const controller = wrapper.metatype as any;
+      if (!controller?.prototype) continue;
 
-        for (const name of Object.getOwnPropertyNames(controller.prototype)) {
-          const handler = controller.prototype[name];
-          if (name === 'constructor' || typeof handler !== 'function') continue;
-          const methodPath = Reflect.getMetadata(PATH_METADATA, handler);
-          if (methodPath === undefined) continue;
+      const classPaths: string[] = [].concat(
+        Reflect.getMetadata(PATH_METADATA, controller) ?? '',
+      );
+      const classGuards: unknown[] =
+        Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+      const classPermissions: string[] | undefined = Reflect.getMetadata(
+        REQUIRED_ORG_PERMISSIONS_KEY,
+        controller,
+      );
 
-          const methodGuards: unknown[] =
-            Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
-          const guarded = [...classGuards, ...methodGuards].includes(
-            OrganizationPermissionsGuard,
-          );
-          const requestMethod = [
-            'GET',
-            'POST',
-            'PUT',
-            'DELETE',
-            'PATCH',
-            'ALL',
-            'OPTIONS',
-            'HEAD',
-          ][Reflect.getMetadata('method', handler) ?? 0];
+      for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+        const handler = controller.prototype[name];
+        if (name === 'constructor' || typeof handler !== 'function') continue;
+        const methodPath = Reflect.getMetadata(PATH_METADATA, handler);
+        if (methodPath === undefined) continue;
 
-          for (const classPath of classPaths) {
-            const fullPath = [classPath, ...[].concat(methodPath)]
-              .filter((p) => p && p !== '/')
-              .join('/');
-            if (!fullPath.includes(':orgId') || guarded) continue;
-            const key = `${requestMethod} ${fullPath}`;
-            if (!ORG_ROUTES_WITHOUT_ORG_GUARD[key]) {
-              unprotected.push(`${key} (${controller.name})`);
-            }
-          }
+        const methodGuards: unknown[] =
+          Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+        const guards = [...classGuards, ...methodGuards];
+        const guarded = guards.includes(OrganizationPermissionsGuard);
+        const ownMember = guards.includes(OwnMemberGuard);
+        // Same precedence as the guard (getAllAndOverride: handler, class)
+        const permissions: string[] =
+          Reflect.getMetadata(REQUIRED_ORG_PERMISSIONS_KEY, handler) ??
+          classPermissions ??
+          [];
+        const requestMethod = [
+          'GET',
+          'POST',
+          'PUT',
+          'DELETE',
+          'PATCH',
+          'ALL',
+          'OPTIONS',
+          'HEAD',
+        ][Reflect.getMetadata('method', handler) ?? 0];
+
+        for (const classPath of classPaths) {
+          const fullPath = [classPath, ...[].concat(methodPath)]
+            .filter((p) => p && p !== '/')
+            .join('/');
+          if (!fullPath.includes(':orgId')) continue;
+          routes.push({
+            key: `${requestMethod} ${fullPath}`,
+            controller: controller.name,
+            guarded,
+            ownMember,
+            permissions,
+          });
         }
       }
+    }
+
+    return routes;
+  };
+
+  describe('route coverage', () => {
+    it('protects every route under :orgId with OrganizationPermissionsGuard', () => {
+      const unprotected = orgRoutes()
+        .filter((r) => !r.guarded && !ORG_ROUTES_WITHOUT_ORG_GUARD[r.key])
+        .map((r) => `${r.key} (${r.controller})`);
 
       expect(unprotected).toEqual([]);
+    });
+
+    it('requires an org permission on every guarded route under :orgId, unless listed with a reason', () => {
+      const routes = orgRoutes().filter((r) => r.guarded);
+      const missing = routes
+        .filter(
+          (r) =>
+            r.permissions.length === 0 &&
+            !r.ownMember &&
+            !ORG_ROUTES_WITHOUT_PERMISSION[r.key],
+        )
+        .map((r) => `${r.key} (${r.controller})`);
+      // Keep the list honest: entries for routes that now have a permission
+      // (or no longer exist) must be removed.
+      const keys = new Set(
+        routes
+          .filter((r) => r.permissions.length === 0 && !r.ownMember)
+          .map((r) => r.key),
+      );
+      const stale = Object.keys(ORG_ROUTES_WITHOUT_PERMISSION).filter(
+        (key) => !keys.has(key),
+      );
+
+      expect(missing).toEqual([]);
+      expect(stale).toEqual([]);
     });
   });
 
@@ -313,7 +417,58 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
         name: 'dashboard stats',
         method: 'get',
         path: (o) => `/organizations/${o}/documents/dashboard/stats`,
+        permission: 'documents.view',
         useCase: GetDashboardStatsUseCase,
+      },
+      {
+        name: 'dashboard charts',
+        method: 'get',
+        path: (o) => `/organizations/${o}/documents/dashboard/charts`,
+        permission: 'documents.view',
+        useCase: GetDashboardChartsUseCase,
+      },
+      {
+        name: 'dashboard recent activities',
+        method: 'get',
+        path: (o) => `/organizations/${o}/documents/dashboard/activities`,
+        permission: 'documents.view',
+        useCase: GetRecentActivitiesUseCase,
+      },
+      {
+        name: 'dashboard important dates',
+        method: 'get',
+        path: (o) => `/organizations/${o}/documents/dashboard/dates`,
+        permission: 'dates.view',
+        useCase: GetImportantDatesUseCase,
+      },
+      {
+        name: 'list suggested dates',
+        method: 'get',
+        path: (o) => `/organizations/${o}/documents/${docId}/suggested-dates`,
+        permission: 'dates.view',
+        useCase: ListSuggestedDatesUseCase,
+      },
+      {
+        name: 'suggested dates pending count',
+        method: 'get',
+        path: (o) =>
+          `/organizations/${o}/documents/${docId}/suggested-dates/pending-count`,
+        permission: 'dates.view',
+        useCase: GetPendingDatesCountUseCase,
+      },
+      {
+        name: 'accept suggested date',
+        method: 'patch',
+        path: (o) => `/organizations/${o}/suggested-dates/${dateId}/accept`,
+        permission: 'dates.create',
+        useCase: AcceptSuggestedDateUseCase,
+      },
+      {
+        name: 'reject suggested date',
+        method: 'patch',
+        path: (o) => `/organizations/${o}/suggested-dates/${dateId}/reject`,
+        permission: 'dates.edit',
+        useCase: RejectSuggestedDateUseCase,
       },
     ];
 
@@ -373,6 +528,116 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
         expect(res.status).toBeLessThan(300);
         expect(spy).toHaveBeenCalledWith(
           expect.objectContaining({ organizationId: org.id }),
+        );
+      },
+    );
+  });
+
+  describe('own-member routes (signature images)', () => {
+    const imageId = randomUUID();
+    const cases: {
+      name: string;
+      method: 'get' | 'post' | 'patch' | 'delete';
+      path: string;
+      body?: object;
+      useCase: UseCaseClass;
+    }[] = [
+      {
+        name: 'create signature image',
+        method: 'post',
+        path: 'signature-images',
+        body: {
+          type: 'text',
+          textData: JSON.stringify({ name: 'Ana', font: 'Arial' }),
+        },
+        useCase: CreateSignatureImageUseCase,
+      },
+      {
+        name: 'list signature images',
+        method: 'get',
+        path: 'signature-images',
+        useCase: ListMemberSignatureImagesUseCase,
+      },
+      {
+        name: 'get active signature image',
+        method: 'get',
+        path: 'signature-images/active',
+        useCase: GetMemberSignatureImageUseCase,
+      },
+      {
+        name: 'set active signature image',
+        method: 'patch',
+        path: `signature-images/${imageId}/set-active`,
+        useCase: SetActiveSignatureImageUseCase,
+      },
+      {
+        name: 'delete signature image',
+        method: 'delete',
+        path: `signature-images/${imageId}`,
+        useCase: DeleteSignatureImageUseCase,
+      },
+    ];
+
+    it.each(cases)(
+      "$name: rejects another member's :memberId",
+      async ({ method, path, body, useCase }) => {
+        const org = await createOrganization();
+        // Even a member with every relevant permission
+        const { user: actor } = await createMember(org, [
+          'members.edit',
+          'document_signer.create_request',
+        ]);
+        const { member: victim } = await createMember(org);
+        const spy = spyUseCase(useCase);
+
+        await request(app.getHttpServer())
+          [method](`/organizations/${org.id}/members/${victim.id}/${path}`)
+          .set(TEST_USER_HEADER, actor.id)
+          .send(body ?? {})
+          .expect(403);
+
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(cases)(
+      "$name: rejects a member of another organization's :memberId",
+      async ({ method, path, body, useCase }) => {
+        const org = await createOrganization();
+        const { member: victim } = await createMember(org);
+        const { user: outsider } = await createMember(
+          await createOrganization(),
+        );
+        const spy = spyUseCase(useCase);
+
+        await request(app.getHttpServer())
+          [method](`/organizations/${org.id}/members/${victim.id}/${path}`)
+          .set(TEST_USER_HEADER, outsider.id)
+          .send(body ?? {})
+          .expect(404);
+
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(cases)(
+      '$name: allows the member on their own :memberId',
+      async ({ method, path, body, useCase }) => {
+        const org = await createOrganization();
+        const { user, member } = await createMember(org);
+        const spy = spyUseCase(useCase);
+
+        const res = await request(app.getHttpServer())
+          [method](`/organizations/${org.id}/members/${member.id}/${path}`)
+          .set(TEST_USER_HEADER, user.id)
+          .send(body ?? {});
+
+        expect(res.status).toBeLessThan(300);
+        expect(spy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            organizationId: org.id,
+            memberId: member.id,
+          }),
         );
       },
     );

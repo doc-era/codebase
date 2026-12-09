@@ -8,11 +8,12 @@ import {
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { GetMemberSignatureImageUseCase } from '../useCases/signature-images/get-member-signature-image.useCase';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
+import { OwnMemberGuard } from '../../../guards/own-member.guard';
 
 @ApiTags('Signature Images')
 @ApiBearerAuth()
 @Controller('organizations')
-@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard)
+@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, OwnMemberGuard)
 export class GetMemberSignatureImageController {
   constructor(
     private readonly getMemberSignatureImageUseCase: GetMemberSignatureImageUseCase,
