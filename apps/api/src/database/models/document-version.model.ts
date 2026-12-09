@@ -147,7 +147,12 @@ export class DocumentVersion extends Model<DocumentVersionAttributes> {
 
   @ForeignKey(() => User)
   @AllowNull(true)
-  @Column({ type: DataType.UUID, field: 'purged_by_user_id' })
+  @Column({
+    type: DataType.UUID,
+    field: 'purged_by_user_id',
+    references: { model: 'users', key: 'id' },
+    onDelete: 'SET NULL',
+  })
   purgedByUserId!: string | null;
 
   // Associations
