@@ -2,8 +2,10 @@ import {
   buildCrl,
   buildOcspResponse,
   buildP12,
+  createCa,
   createSigner,
   networkError,
+  parseOcspRequest,
   stubConfig,
   stubHttp,
 } from '../../../../../../tests/fixtures/signing';
@@ -71,10 +73,49 @@ describe('CertificateRevocationCheckerService', () => {
     expect(http.post).not.toHaveBeenCalled();
   });
 
-  it('falls back to the CRL when OCSP is inconclusive, and finds a revoked certificate', async () => {
+  /** Answers like a real responder: echoes the request nonce. */
+  const ocsp =
+    (options: Parameters<typeof buildOcspResponse>[2] = {}) =>
+    (_url: string, body: Buffer) =>
+      buildOcspResponse(signer.ca, signer.leaf, {
+        nonce: parseOcspRequest(body).nonce,
+        ...options,
+      });
+
+  it('accepts a verified GOOD answer from OCSP without downloading the CRL', async () => {
+    const { service, http } = build(enabled, { post: ocsp() });
+
+    const status = await check(service);
+
+    expect(http.get).not.toHaveBeenCalled();
+    expect(status).toMatchObject({
+      isRevoked: false,
+      method: 'ocsp',
+      responderUrl: OCSP_URL,
+    });
+    expect(status.rawData).toBeInstanceOf(Buffer); // OCSP response kept for LTV
+  });
+
+  it('reports a certificate revoked via OCSP', async () => {
+    const revokedAt = new Date('2026-03-01T10:20:30Z');
     const { service, http } = build(enabled, {
-      post: () =>
-        buildOcspResponse(signer.ca, signer.leaf, { certStatus: 'revoked' }),
+      post: ocsp({ certStatus: 'revoked', revokedAt, revocationReason: 1 }),
+    });
+
+    const status = await check(service);
+
+    expect(http.get).not.toHaveBeenCalled();
+    expect(status).toMatchObject({
+      isRevoked: true,
+      method: 'ocsp',
+      revocationDate: revokedAt,
+      revocationReason: 'keyCompromise',
+    });
+  });
+
+  it('falls back to the CRL when OCSP does not know the certificate, and finds it revoked', async () => {
+    const { service, http } = build(enabled, {
+      post: ocsp({ certStatus: 'unknown' }),
       get: () => buildCrl(signer.ca, { revoked: [{ serial }] }),
     });
 
@@ -91,6 +132,18 @@ describe('CertificateRevocationCheckerService', () => {
       method: 'crl',
       crlUrl: CRL_URL,
     });
+  });
+
+  it('ignores a "good" OCSP answer it cannot verify and uses the CRL', async () => {
+    const { service, http } = build(enabled, {
+      post: ocsp({ signer: createCa('AC Intrusa') }),
+      get: () => buildCrl(signer.ca, { revoked: [{ serial }] }),
+    });
+
+    const status = await check(service);
+
+    expect(http.get).toHaveBeenCalledWith(CRL_URL, expect.anything());
+    expect(status).toMatchObject({ isRevoked: true, method: 'crl' });
   });
 
   it('falls back to the CRL when the OCSP responder is unreachable', async () => {

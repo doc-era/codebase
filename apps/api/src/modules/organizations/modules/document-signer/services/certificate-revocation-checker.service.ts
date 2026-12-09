@@ -155,9 +155,12 @@ export class CertificateRevocationCheckerService {
           password,
         );
 
-        // Check if we got a definitive answer
+        // Only a verified GOOD/REVOKED answer is definitive; UNKNOWN covers
+        // unverifiable responses too, and falls back to the CRL.
         if (ocspResult.status === OcspStatus.UNKNOWN) {
-          this.logger.warn('OCSP returned UNKNOWN status');
+          this.logger.warn(
+            `OCSP returned UNKNOWN status: ${ocspResult.failureReason ?? 'no reason'}`,
+          );
           return null;
         }
 

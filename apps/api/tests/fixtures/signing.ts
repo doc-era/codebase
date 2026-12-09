@@ -5,7 +5,7 @@
  * P12, CRLs and OCSP responses via node-forge, PDFs via pdf-lib), so specs
  * exercise the real signing code without network access or checked-in keys.
  */
-import { createHash, generateKeyPairSync } from 'node:crypto';
+import { createHash, createPublicKey, generateKeyPairSync } from 'node:crypto';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import * as forge from 'node-forge';
@@ -48,6 +48,8 @@ export type CertOptions = {
   ocspUrl?: string;
   caIssuersUrl?: string;
   crlUrl?: string;
+  /** Extended key usage OIDs (e.g. id-kp-OCSPSigning). */
+  extKeyUsage?: string[];
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -145,6 +147,29 @@ export const issueCertificate = (options: CertOptions): IssuedCert => {
       id: '1.3.6.1.5.5.7.1.1',
       name: 'authorityInfoAccess',
       value: authorityInfoAccess(aia),
+    });
+  }
+  if (options.extKeyUsage) {
+    extensions.push({
+      id: '2.5.29.37',
+      name: 'extKeyUsage',
+      value: asn1
+        .toDer(
+          asn1.create(
+            asn1.Class.UNIVERSAL,
+            asn1.Type.SEQUENCE,
+            true,
+            options.extKeyUsage.map((oid) =>
+              asn1.create(
+                asn1.Class.UNIVERSAL,
+                asn1.Type.OID,
+                false,
+                asn1.oidToDer(oid).getBytes(),
+              ),
+            ),
+          ),
+        )
+        .getBytes(),
     });
   }
   if (options.crlUrl) {
@@ -295,17 +320,104 @@ export const toPem = (der: Buffer, label: string): Buffer =>
 
 export type OcspCertStatus = 'good' | 'revoked' | 'unknown';
 
+export const OID_KP_OCSP_SIGNING = '1.3.6.1.5.5.7.3.9';
+const OID_OCSP_NONCE = '1.3.6.1.5.5.7.48.1.2';
+const HASH_OIDS = {
+  sha1: forge.pki.oids.sha1,
+  sha256: forge.pki.oids.sha256,
+} as const;
+
+/** subjectPublicKey BIT STRING value, which OCSP issuerKeyHash covers. */
+export const publicKeyBits = (cert: IssuedCert): Buffer =>
+  createPublicKey(forge.pki.publicKeyToPem(cert.keys.publicKey)).export({
+    type: 'pkcs1',
+    format: 'der',
+  }) as Buffer;
+
+const binary = (value: Buffer) => value.toString('binary');
+const digest = (algorithm: keyof typeof HASH_OIDS, data: Buffer | string) =>
+  createHash(algorithm)
+    .update(typeof data === 'string' ? Buffer.from(data, 'binary') : data)
+    .digest();
+
+/** A responder certificate the CA delegates OCSP signing to. */
+export const issueOcspResponder = (
+  ca: IssuedCert,
+  options: Partial<CertOptions> = {},
+): IssuedCert =>
+  issueCertificate({
+    commonName: 'OCSP Responder Teste',
+    issuer: ca,
+    extKeyUsage: [OID_KP_OCSP_SIGNING],
+    ...options,
+  });
+
+/** The fields of an OCSPRequest the specs assert on (RFC 6960, 4.1.1). */
+export const parseOcspRequest = (body: Buffer) => {
+  const request = asn1.fromDer(binary(body));
+  const [tbsRequest] = request.value as forge.asn1.Asn1[];
+  const tbs = tbsRequest.value as forge.asn1.Asn1[];
+  const requestList = tbs.find(
+    (node) => node.tagClass === asn1.Class.UNIVERSAL,
+  )!;
+  const [singleRequest] = requestList.value as forge.asn1.Asn1[];
+  const [certId] = singleRequest.value as forge.asn1.Asn1[];
+  const [algorithm, nameHash, keyHash, serial] =
+    certId.value as forge.asn1.Asn1[];
+  const extensions = tbs.find(
+    (node) => node.tagClass === asn1.Class.CONTEXT_SPECIFIC && node.type === 2,
+  );
+  const nonceExtension = extensions
+    ? ((extensions.value[0] as forge.asn1.Asn1).value as forge.asn1.Asn1[])
+        .map((ext) => ext.value as forge.asn1.Asn1[])
+        .find(([oid]) => asn1.derToOid(oid.value as string) === OID_OCSP_NONCE)
+    : undefined;
+  const nonce = nonceExtension
+    ? Buffer.from(
+        asn1.fromDer(nonceExtension[nonceExtension.length - 1].value as string)
+          .value as string,
+        'binary',
+      )
+    : undefined;
+
+  return {
+    requestCount: (requestList.value as forge.asn1.Asn1[]).length,
+    hashAlgorithm: asn1.derToOid(
+      (algorithm.value as forge.asn1.Asn1[])[0].value as string,
+    ),
+    issuerNameHash: Buffer.from(nameHash.value as string, 'binary'),
+    issuerKeyHash: Buffer.from(keyHash.value as string, 'binary'),
+    serialNumber: forge.util.bytesToHex(serial.value as string),
+    nonce,
+  };
+};
+
 /**
- * RFC 6960 OCSPResponse. `responseStatus` other than 0 produces an error
- * response without responseBytes.
+ * RFC 6960 OCSPResponse about `subject`, issued by `issuer`.
+ * `responseStatus` other than 0 produces an error response without
+ * responseBytes. By default the issuer signs; `signer` signs instead (and is
+ * embedded in `certs`), to model delegated or rogue responders.
  */
 export const buildOcspResponse = (
-  responder: IssuedCert,
+  issuer: IssuedCert,
   subject: IssuedCert,
   options: {
     certStatus?: OcspCertStatus;
     responseStatus?: number;
     revokedAt?: Date;
+    /** CRLReason code in RevokedInfo. */
+    revocationReason?: number;
+    signer?: IssuedCert;
+    certs?: IssuedCert[];
+    /** CertID serial (hex); defaults to the subject's. */
+    serial?: string;
+    /** CertID issuer hashes computed from this certificate instead. */
+    certIdIssuer?: IssuedCert;
+    hashAlgorithm?: keyof typeof HASH_OIDS;
+    thisUpdate?: Date;
+    nextUpdate?: Date | null;
+    /** Nonce extension echoed in responseExtensions. */
+    nonce?: Buffer;
   } = {},
 ): Buffer => {
   const responseStatus = asn1.create(
@@ -327,42 +439,41 @@ export const buildOcspResponse = (
     );
   }
 
-  const sha1 = (bytes: string) =>
-    forge.md.sha1.create().update(bytes).digest().getBytes();
-  const certId = asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
-    asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
-      asn1.create(
-        asn1.Class.UNIVERSAL,
-        asn1.Type.OID,
-        false,
-        asn1.oidToDer(forge.pki.oids.sha1).getBytes(),
-      ),
-    ]),
+  const seq = (value: forge.asn1.Asn1[]) =>
+    asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, value);
+  const octets = (value: Buffer) =>
     asn1.create(
       asn1.Class.UNIVERSAL,
       asn1.Type.OCTETSTRING,
       false,
-      sha1(
-        asn1
-          .toDer(forge.pki.distinguishedNameToAsn1(responder.cert.subject))
-          .getBytes(),
-      ),
-    ),
+      binary(value),
+    );
+  const oid = (value: string) =>
     asn1.create(
       asn1.Class.UNIVERSAL,
-      asn1.Type.OCTETSTRING,
+      asn1.Type.OID,
       false,
-      sha1(
+      asn1.oidToDer(value).getBytes(),
+    );
+
+  const hashAlgorithm = options.hashAlgorithm ?? 'sha1';
+  const idIssuer = options.certIdIssuer ?? issuer;
+  const certId = seq([
+    seq([oid(HASH_OIDS[hashAlgorithm])]),
+    octets(
+      digest(
+        hashAlgorithm,
         asn1
-          .toDer(forge.pki.publicKeyToAsn1(responder.keys.publicKey))
+          .toDer(forge.pki.distinguishedNameToAsn1(idIssuer.cert.subject))
           .getBytes(),
       ),
     ),
+    octets(digest(hashAlgorithm, publicKeyBits(idIssuer))),
     asn1.create(
       asn1.Class.UNIVERSAL,
       asn1.Type.INTEGER,
       false,
-      forge.util.hexToBytes(subject.cert.serialNumber),
+      forge.util.hexToBytes(options.serial ?? subject.cert.serialNumber),
     ),
   ]);
 
@@ -381,65 +492,98 @@ export const buildOcspResponse = (
       : certStatus === 'revoked'
         ? asn1.create(asn1.Class.CONTEXT_SPECIFIC, 1, true, [
             generalizedTime(options.revokedAt ?? new Date(Date.now() - DAY)),
+            ...(options.revocationReason !== undefined
+              ? [
+                  asn1.create(asn1.Class.CONTEXT_SPECIFIC, 0, true, [
+                    asn1.create(
+                      asn1.Class.UNIVERSAL,
+                      asn1.Type.ENUMERATED,
+                      false,
+                      String.fromCharCode(options.revocationReason),
+                    ),
+                  ]),
+                ]
+              : []),
           ])
         : asn1.create(asn1.Class.CONTEXT_SPECIFIC, 2, false, '');
 
-  const tbsResponseData = asn1.create(
-    asn1.Class.UNIVERSAL,
-    asn1.Type.SEQUENCE,
-    true,
-    [
-      // responderID byName [1]
-      asn1.create(asn1.Class.CONTEXT_SPECIFIC, 1, true, [
-        forge.pki.distinguishedNameToAsn1(responder.cert.subject),
+  const thisUpdate = options.thisUpdate ?? new Date(Date.now() - 60 * 1000);
+  const nextUpdate =
+    options.nextUpdate === null
+      ? null
+      : (options.nextUpdate ?? new Date(Date.now() + DAY));
+  const signer = options.signer ?? issuer;
+
+  const tbsResponseData = seq([
+    // responderID byName [1]
+    asn1.create(asn1.Class.CONTEXT_SPECIFIC, 1, true, [
+      forge.pki.distinguishedNameToAsn1(signer.cert.subject),
+    ]),
+    generalizedTime(new Date()),
+    seq([
+      seq([
+        certId,
+        certStatusAsn1,
+        generalizedTime(thisUpdate),
+        ...(nextUpdate
+          ? [
+              asn1.create(asn1.Class.CONTEXT_SPECIFIC, 0, true, [
+                generalizedTime(nextUpdate),
+              ]),
+            ]
+          : []),
       ]),
-      generalizedTime(new Date()),
-      asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
-        asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
-          certId,
-          certStatusAsn1,
-          generalizedTime(new Date()),
-        ]),
-      ]),
-    ],
-  );
+    ]),
+    ...(options.nonce
+      ? [
+          asn1.create(asn1.Class.CONTEXT_SPECIFIC, 1, true, [
+            seq([
+              seq([
+                oid(OID_OCSP_NONCE),
+                octets(
+                  Buffer.from(
+                    asn1.toDer(octets(options.nonce)).getBytes(),
+                    'binary',
+                  ),
+                ),
+              ]),
+            ]),
+          ]),
+        ]
+      : []),
+  ]);
 
   const md = forge.md.sha256.create();
   md.update(asn1.toDer(tbsResponseData).getBytes());
-  const signature = responder.keys.privateKey.sign(md);
+  const signature = signer.keys.privateKey.sign(md);
 
-  const basicResponse = asn1.create(
-    asn1.Class.UNIVERSAL,
-    asn1.Type.SEQUENCE,
-    true,
-    [
-      tbsResponseData,
-      sha256WithRsa(),
-      asn1.create(
-        asn1.Class.UNIVERSAL,
-        asn1.Type.BITSTRING,
-        false,
-        `\x00${signature}`,
-      ),
-    ],
-  );
+  const certs =
+    options.certs ??
+    (options.signer && options.signer !== issuer ? [signer] : []);
+  const basicResponse = seq([
+    tbsResponseData,
+    sha256WithRsa(),
+    asn1.create(
+      asn1.Class.UNIVERSAL,
+      asn1.Type.BITSTRING,
+      false,
+      `\x00${signature}`,
+    ),
+    ...(certs.length > 0
+      ? [
+          asn1.create(asn1.Class.CONTEXT_SPECIFIC, 0, true, [
+            seq(certs.map((c) => forge.pki.certificateToAsn1(c.cert))),
+          ]),
+        ]
+      : []),
+  ]);
 
-  const response = asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
+  const response = seq([
     responseStatus,
     asn1.create(asn1.Class.CONTEXT_SPECIFIC, 0, true, [
-      asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
-        asn1.create(
-          asn1.Class.UNIVERSAL,
-          asn1.Type.OID,
-          false,
-          asn1.oidToDer('1.3.6.1.5.5.7.48.1.1').getBytes(), // id-pkix-ocsp-basic
-        ),
-        asn1.create(
-          asn1.Class.UNIVERSAL,
-          asn1.Type.OCTETSTRING,
-          false,
-          asn1.toDer(basicResponse).getBytes(),
-        ),
+      seq([
+        oid('1.3.6.1.5.5.7.48.1.1'), // id-pkix-ocsp-basic
+        octets(Buffer.from(asn1.toDer(basicResponse).getBytes(), 'binary')),
       ]),
     ]),
   ]);

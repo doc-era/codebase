@@ -36,6 +36,8 @@ export interface OcspValidationResult {
   responderUrl: string;
   rawData: Buffer; // Raw OCSP response for embedding in PDF (mandatory for PAdES-LTV)
   certificateSerialNumber?: string;
+  /** Why the status is UNKNOWN (no responder, unverifiable response, ...). */
+  failureReason?: string;
 }
 
 /**
