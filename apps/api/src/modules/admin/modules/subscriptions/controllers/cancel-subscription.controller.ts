@@ -22,8 +22,16 @@ export class CancelSubscriptionController {
 
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Cancel subscription' })
+  @ApiOperation({
+    summary: 'Cancel subscription',
+    description:
+      'Ends the subscription now. Stripe subscriptions are canceled in Stripe immediately (no proration, no final invoice); others only locally.',
+  })
   @ApiResponse({ status: 200, description: 'Subscription canceled' })
+  @ApiResponse({
+    status: 400,
+    description: 'Stripe refused or could not be reached; nothing changed',
+  })
   @ApiResponse({ status: 404, description: 'Subscription not found' })
   async handle(@Param('id') id: string) {
     return this.cancelSubscriptionUseCase.execute(id);

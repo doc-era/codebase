@@ -1,13 +1,17 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import {
   activeProductIds,
+  buildStripeSubscription,
   createBillingProduct,
   createOrgWithSubscription,
   reloadSubscription,
+  stripeError,
+  stripeLinkedSubscription,
 } from '../../../../../../tests/helpers/billing';
+import { SyncStripeSubscriptionUseCase } from '../../../../organizations/modules/stripe/useCases/syncStripeSubscription.useCase';
 import Product from '../../../../../database/models/product.model';
 import { SubscriptionStatus } from '../../../../../database/enums/SubscriptionStatus';
 import { CheckSubscriptionAccessUseCase } from '../../../../organizations/modules/subscriptions/useCases/check-subscription-access.useCase';
@@ -20,10 +24,14 @@ import { UpdateSubscriptionUseCase } from './update-subscription.useCase';
 /** Admin billing actions, checked through what organizations can then use. */
 describe('Admin billing actions', () => {
   let module: TestingModule;
+  const stripe = {
+    subscriptions: { cancel: jest.fn(), retrieve: jest.fn() },
+  };
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
       providers: [
+        SyncStripeSubscriptionUseCase,
         CancelSubscriptionUseCase,
         UpdateSubscriptionUseCase,
         DeleteProductUseCase,
@@ -31,10 +39,15 @@ describe('Admin billing actions', () => {
         OrgListProductsUseCase,
         CheckSubscriptionAccessUseCase,
       ],
-    }).compile();
+    })
+      .overrideProvider('STRIPE_CLIENT')
+      .useValue(stripe)
+      .compile();
   });
 
   afterAll(() => module.close());
+
+  beforeEach(() => jest.resetAllMocks());
 
   const hasAccess = async (organizationId: string) =>
     (
@@ -43,8 +56,10 @@ describe('Admin billing actions', () => {
         .execute({ organizationId })
     ).hasAccess;
 
-  it('cancel removes access for that organization only', async () => {
-    const target = await createOrgWithSubscription();
+  it('cancel removes access for that organization only (no Stripe subscription: local only)', async () => {
+    const target = await createOrgWithSubscription({
+      subscription: { status: SubscriptionStatus.TRIAL },
+    });
     const other = await createOrgWithSubscription();
 
     await module.get(CancelSubscriptionUseCase).execute(target.subscription.id);
@@ -54,6 +69,116 @@ describe('Admin billing actions', () => {
     expect(row!.canceledAt).toBeInstanceOf(Date);
     expect(await hasAccess(target.organization.id)).toBe(false);
     expect(await hasAccess(other.organization.id)).toBe(true);
+    expect(stripe.subscriptions.cancel).not.toHaveBeenCalled();
+  });
+
+  describe('cancel of a Stripe subscription', () => {
+    const canceledAt = 1_768_000_000;
+
+    const stripeOrg = () =>
+      createOrgWithSubscription({
+        subscription: stripeLinkedSubscription({
+          status: SubscriptionStatus.ACTIVE,
+        }),
+      });
+
+    /** Stripe's state for the subscription, as retrieve and cancel see it. */
+    const stripeState = (id: string, status: 'active' | 'canceled') =>
+      buildStripeSubscription({
+        id,
+        status,
+        items: [{ priceId: 'price_plan' }],
+        canceled_at: status === 'canceled' ? canceledAt : null,
+      });
+
+    it('cancels in Stripe immediately (no proration, no final invoice) and mirrors it locally', async () => {
+      const { organization, subscription } = await stripeOrg();
+      const stripeId = subscription.providerSubscriptionId!;
+      stripe.subscriptions.cancel.mockResolvedValue(
+        stripeState(stripeId, 'canceled'),
+      );
+
+      await module.get(CancelSubscriptionUseCase).execute(subscription.id);
+
+      expect(stripe.subscriptions.cancel).toHaveBeenCalledTimes(1);
+      expect(stripe.subscriptions.cancel).toHaveBeenCalledWith(stripeId, {
+        invoice_now: false,
+        prorate: false,
+      });
+      expect(await reloadSubscription(subscription.id)).toMatchObject({
+        status: SubscriptionStatus.CANCELED,
+        canceledAt: new Date(canceledAt * 1000),
+        paymentProvider: subscription.paymentProvider,
+        providerSubscriptionId: stripeId,
+      });
+      expect(await hasAccess(organization.id)).toBe(false);
+    });
+
+    it('webhooks arriving after the cancel do not reactivate it', async () => {
+      const { subscription } = await stripeOrg();
+      const stripeId = subscription.providerSubscriptionId!;
+      const canceled = stripeState(stripeId, 'canceled');
+      stripe.subscriptions.cancel.mockResolvedValue(canceled);
+      await module.get(CancelSubscriptionUseCase).execute(subscription.id);
+      const afterCancel = await reloadSubscription(subscription.id);
+
+      // A stale customer.subscription.updated (payload still "active") and
+      // then customer.subscription.deleted: sync reads Stripe's current state
+      stripe.subscriptions.retrieve.mockResolvedValue(canceled);
+      const sync = module.get(SyncStripeSubscriptionUseCase);
+      await sync.execute({
+        stripeSubscriptionId: stripeId,
+        webhookSubscription: stripeState(stripeId, 'active'),
+      });
+      await sync.execute({ stripeSubscriptionId: stripeId });
+
+      const row = await reloadSubscription(subscription.id);
+      expect(row).toMatchObject({
+        status: SubscriptionStatus.CANCELED,
+        canceledAt: afterCancel!.canceledAt,
+        currentPeriodEnd: afterCancel!.currentPeriodEnd,
+      });
+    });
+
+    it('Stripe failure: error for the admin, local row unchanged', async () => {
+      const { organization, subscription } = await stripeOrg();
+      const stripeId = subscription.providerSubscriptionId!;
+      const before = await reloadSubscription(subscription.id);
+      stripe.subscriptions.cancel.mockRejectedValue(
+        stripeError('api_connection_error', 'Stripe unreachable'),
+      );
+      stripe.subscriptions.retrieve.mockResolvedValue(
+        stripeState(stripeId, 'active'),
+      );
+
+      await expect(
+        module.get(CancelSubscriptionUseCase).execute(subscription.id),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(await reloadSubscription(subscription.id)).toEqual(before);
+      expect(await hasAccess(organization.id)).toBe(true);
+    });
+
+    it('already canceled in Stripe (e.g. from the dashboard): mirrors it', async () => {
+      const { subscription } = await stripeOrg();
+      const stripeId = subscription.providerSubscriptionId!;
+      stripe.subscriptions.cancel.mockRejectedValue(
+        stripeError(
+          'invalid_request_error',
+          'This subscription is already canceled',
+        ),
+      );
+      stripe.subscriptions.retrieve.mockResolvedValue(
+        stripeState(stripeId, 'canceled'),
+      );
+
+      await module.get(CancelSubscriptionUseCase).execute(subscription.id);
+
+      expect(await reloadSubscription(subscription.id)).toMatchObject({
+        status: SubscriptionStatus.CANCELED,
+        canceledAt: new Date(canceledAt * 1000),
+      });
+    });
   });
 
   it('update can extend a trial and restore access', async () => {

@@ -17,6 +17,7 @@ import { GetSubscriptionController } from './controllers/get-subscription.contro
 import { UpdateSubscriptionController } from './controllers/update-subscription.controller';
 import { CancelSubscriptionController } from './controllers/cancel-subscription.controller';
 import Admin from '../../../../database/models/admin.model';
+import { StripeModule } from '../../../organizations/modules/stripe/stripe.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import Admin from '../../../../database/models/admin.model';
       Payment,
       Admin,
     ]),
+    StripeModule,
   ],
   providers: [
     ListSubscriptionsUseCase,
