@@ -8,6 +8,8 @@ import { createTestModuleBuilder } from '../../../../../../tests/utils/createTes
 import { createDocumentContent } from '../../../../../../tests/factories/documentContent.factory';
 import {
   buildDocx,
+  buildEncryptedPdf,
+  buildScannedPdf,
   buildTextPdf,
   loadPdfjsWorkerForJest,
 } from '../../../../../../tests/helpers/document-files';
@@ -209,6 +211,42 @@ describe('ProcessDocumentOcrUseCase', () => {
       'Termo aditivo\n\nValidade: 30/06/2099',
     );
     expect(meterEventsFor(scenario.stripeCustomerId)).toHaveLength(1);
+  });
+
+  describe('nothing to bill when no text was extracted', () => {
+    const storedScenario = async (file: Buffer) => {
+      const scenario = await createOcrScenario();
+      s3.put(scenario.storageFile.key, file);
+      await createDocumentContent({
+        data: { documentVersionId: scenario.version.id },
+      });
+      return scenario;
+    };
+
+    it('scanned PDF (OCR of PDFs not implemented): placeholder saved, pages not billed', async () => {
+      const scenario = await storedScenario(await buildScannedPdf(3));
+
+      await run(scenario);
+
+      const content = await contentOf(scenario.version.id);
+      expect(content!.ocrStatus).toBe(OcrStatus.COMPLETED);
+      expect(content!.pageCount).toBe(3);
+      expect(Number(content!.ocrConfidence)).toBe(0);
+      expect(meterEventsFor(scenario.stripeCustomerId)).toHaveLength(0);
+      expect(await usageOf(scenario.version.id)).toHaveLength(0);
+    });
+
+    it('password-protected PDF: no meter event (not even with value 0)', async () => {
+      const scenario = await storedScenario(await buildEncryptedPdf());
+
+      await run(scenario);
+
+      expect((await contentOf(scenario.version.id))!.ocrStatus).toBe(
+        OcrStatus.COMPLETED,
+      );
+      expect(meterEventsFor(scenario.stripeCustomerId)).toHaveLength(0);
+      expect(await usageOf(scenario.version.id)).toHaveLength(0);
+    });
   });
 
   describe('billing once per document version', () => {

@@ -5,6 +5,12 @@ export interface OcrResult {
   language: string;
   processingTimeMs: number;
   isProtected?: boolean; // Indicates if PDF was password-protected
+  /**
+   * Whether `text` is the document's text. False for the placeholders of
+   * scanned (OCR not implemented), protected and corrupted PDFs: nothing was
+   * processed, so nothing is billed.
+   */
+  extracted: boolean;
 }
 
 export interface IOcrService {

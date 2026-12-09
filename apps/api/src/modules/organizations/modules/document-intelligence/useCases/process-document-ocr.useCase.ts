@@ -116,15 +116,19 @@ export class ProcessDocumentOcrUseCase implements IUseCase<Params, Response> {
         { transaction },
       );
 
-      // 6. Track usage for billing
-      await this.trackUsageUseCase.execute(
-        {
-          organizationId,
-          documentVersionId,
-          pageCount: ocrResult.pageCount,
-        },
-        transaction,
-      );
+      // 6. Track usage for billing. Only pages that were actually processed:
+      // a placeholder (scanned PDF while OCR of PDFs is not implemented,
+      // protected or corrupted file) bills nothing.
+      if (ocrResult.extracted && ocrResult.pageCount > 0) {
+        await this.trackUsageUseCase.execute(
+          {
+            organizationId,
+            documentVersionId,
+            pageCount: ocrResult.pageCount,
+          },
+          transaction,
+        );
+      }
 
       this.logger.debug(
         `OCR completed successfully for document version ${documentVersionId}. ` +
