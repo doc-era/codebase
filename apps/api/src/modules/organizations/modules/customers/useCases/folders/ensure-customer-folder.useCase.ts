@@ -78,9 +78,20 @@ export class EnsureCustomerFolderUseCase implements IUseCase<Params, Response> {
       if (existing) return existing.id;
     }
 
-    // A trashed parent is not skipped: CreateFolderUseCase throws
-    // NotFoundException, so the caller's create fails instead of leaving the
-    // client without a folder.
+    // A missing or trashed parent is not skipped: the caller's create fails
+    // instead of leaving the client without a folder. Default scope leaves
+    // out trashed folders.
+    const parent = await this.folderModel.findOne({
+      where: { id: settings.clientFoldersParentFolderId, organizationId },
+      attributes: ['id'],
+      transaction,
+    });
+    if (!parent) {
+      throw new NotFoundException(
+        'A pasta de clientes configurada não existe mais. Revise em Configurações > Cadastros.',
+      );
+    }
+
     const folderId = await this.uniqueFolderCreator.create(
       {
         organizationId,

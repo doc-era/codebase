@@ -51,10 +51,14 @@ export class CustomerSettings extends Model<CustomerSettingsAttributes> {
   @Column({ type: DataType.DATE })
   updatedAt!: Date;
 
-  @BelongsTo(() => Organization)
+  // Same ON DELETE rules as the migration
+  @BelongsTo(() => Organization, { onDelete: 'CASCADE' })
   organization!: Organization;
 
-  @BelongsTo(() => DocumentFolder, 'clientFoldersParentFolderId')
+  @BelongsTo(() => DocumentFolder, {
+    foreignKey: 'clientFoldersParentFolderId',
+    onDelete: 'SET NULL',
+  })
   parentFolder!: DocumentFolder | null;
 }
 

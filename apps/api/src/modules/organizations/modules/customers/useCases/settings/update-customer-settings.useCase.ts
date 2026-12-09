@@ -64,23 +64,28 @@ export class UpdateCustomerSettingsUseCase
       );
     }
 
+    // Lock the row so two concurrent enables publish only one backfill, and
+    // so a concurrent trash of the parent (DeleteFolderUseCase share-locks
+    // this row) is serialized with this update. Taken before the folder lock
+    // so both use cases lock settings first.
+    const existing = await this.settingsModel.findByPk(organizationId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
     if (clientFoldersParentFolderId) {
       // Default scope excludes trashed folders; always scoped to the org.
+      // Share lock: the parent can't be trashed until this commits.
       const parent = await this.folderModel.findOne({
         where: { id: clientFoldersParentFolderId, organizationId },
         attributes: ['id'],
+        lock: transaction.LOCK.SHARE,
         transaction,
       });
       if (!parent) {
         throw new NotFoundException('Pasta não encontrada');
       }
     }
-
-    // Lock the row so two concurrent enables publish only one backfill.
-    const existing = await this.settingsModel.findByPk(organizationId, {
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-    });
     const wasEnabled = existing?.clientFoldersEnabled ?? false;
 
     if (existing) {

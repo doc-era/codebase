@@ -124,7 +124,9 @@ describe('EnsureCustomerFolderUseCase', () => {
     await parent.update({ deletedAt: new Date() });
 
     await expect(useCase.execute(params)).rejects.toThrow(
-      new NotFoundException('Pasta pai não encontrada'),
+      new NotFoundException(
+        'A pasta de clientes configurada não existe mais. Revise em Configurações > Cadastros.',
+      ),
     );
     expect(await childrenOf(parent.id)).toEqual([]);
     expect((await Customer.findByPk(customer.id))?.folderId).toBeNull();
