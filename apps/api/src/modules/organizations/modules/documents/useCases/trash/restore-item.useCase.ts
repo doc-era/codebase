@@ -1,3 +1,4 @@
+import { withFolderNameConflict } from '../folders/folder-name-conflict';
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
@@ -170,13 +171,15 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
 
     // Restore folder (parentFolderId must be in the update: instance.update
     // only saves the fields it is given)
-    await folder.update(
-      {
-        parentFolderId,
-        deletedAt: null,
-        deletedByMemberId: null,
-      },
-      { transaction },
+    await withFolderNameConflict(() =>
+      folder.update(
+        {
+          parentFolderId,
+          deletedAt: null,
+          deletedByMemberId: null,
+        },
+        { transaction },
+      ),
     );
 
     // Restore all documents in this folder (and their versions)

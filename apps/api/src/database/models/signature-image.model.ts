@@ -75,14 +75,16 @@ export class SignatureImage extends Model<SignatureImageAttributes> {
   @Column(DataType.JSONB)
   metadata!: Record<string, any>;
 
-  // External signer that created this image (null for member images). Plain
-  // column on purpose: signers already reference signature_images, so a
-  // @ForeignKey here would make a cycle for sequelize.sync. The FK constraint
-  // lives in the migration.
+  // External signer that created this image (null for member images). No
+  // @ForeignKey/@BelongsTo on purpose (signers already reference
+  // signature_images); the FK is declared on the column so the schema drift
+  // check compares it with the migration.
   @AllowNull(true)
   @Column({
     type: DataType.UUID,
     field: 'signer_id',
+    references: { model: 'signature_request_signers', key: 'id' },
+    onDelete: 'SET NULL',
   })
   signerId!: string | null;
 

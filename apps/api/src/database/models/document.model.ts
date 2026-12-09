@@ -145,7 +145,12 @@ export class Document extends Model<DocumentAttributes> {
   /** Who purged it; null when the trash cleanup did. */
   @ForeignKey(() => User)
   @AllowNull(true)
-  @Column({ type: DataType.UUID, field: 'purged_by_user_id' })
+  @Column({
+    type: DataType.UUID,
+    field: 'purged_by_user_id',
+    references: { model: 'users', key: 'id' },
+    onDelete: 'SET NULL',
+  })
   purgedByUserId!: string | null;
 
   /**

@@ -1,3 +1,4 @@
+import { withFolderNameConflict } from './folder-name-conflict';
 import {
   Injectable,
   BadRequestException,
@@ -102,7 +103,7 @@ export class UpdateFolderUseCase implements IUseCase<Params, Response> {
       folder.description = description;
     }
 
-    await folder.save({ transaction });
+    await withFolderNameConflict(() => folder.save({ transaction }));
 
     // Update departments if provided
     if (departmentIds !== undefined) {

@@ -96,7 +96,7 @@ export class SecurityAlert extends Model<SecurityAlertAttributes> {
   id: string;
 
   @ForeignKey(() => Organization)
-  @Column({ field: 'organization_id', type: DataType.UUID })
+  @Column({ field: 'organization_id', type: DataType.UUID, allowNull: false })
   organizationId: string;
 
   @AllowNull
@@ -118,10 +118,11 @@ export class SecurityAlert extends Model<SecurityAlertAttributes> {
       'suspicious_location',
       'privilege_escalation',
     ),
+    allowNull: false,
   })
   alertType: SecurityAlertType;
 
-  @Column({ field: 'description', type: DataType.TEXT })
+  @Column({ field: 'description', type: DataType.TEXT, allowNull: false })
   description: string;
 
   @Column({

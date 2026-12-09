@@ -1,3 +1,5 @@
+import { AdvisoryLockService } from '../../../../../shared/locks/advisory-lock.service';
+import { WorkerScopedAdvisoryLockService } from '../../../../../../tests/mocks/workerScopedAdvisoryLock';
 import { DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { Logger } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
@@ -63,6 +65,8 @@ describe('CleanupTrashTask (trash retention)', () => {
         CheckDocumentAccessUseCase,
       ],
     })
+      .overrideProvider(AdvisoryLockService)
+      .useClass(WorkerScopedAdvisoryLockService)
       .overrideProvider('S3_CLIENT')
       .useValue(s3)
       .compile();

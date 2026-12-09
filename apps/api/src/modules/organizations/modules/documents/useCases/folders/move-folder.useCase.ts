@@ -1,3 +1,4 @@
+import { withFolderNameConflict } from './folder-name-conflict';
 import {
   Injectable,
   NotFoundException,
@@ -130,7 +131,7 @@ export class MoveFolderUseCase implements IUseCase<Params, Response> {
 
     // Atualizar parentFolderId da pasta
     folder.parentFolderId = targetParentFolderId || null;
-    await folder.save({ transaction });
+    await withFolderNameConflict(() => folder.save({ transaction }));
 
     // Emit event to recalculate resolved department IDs after commit
     // Propagate to all children since moving changes hierarchy

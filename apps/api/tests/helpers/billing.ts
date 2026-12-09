@@ -42,14 +42,23 @@ export const createBillingProduct = (
 
 /**
  * Product with a fixed slug (feature gates look products up by slug).
- * Safe when several spec files create it concurrently.
+ * Safe when several spec files create it concurrently. The migrations seed
+ * the catalog products without Stripe ids, so a seeded product gets them
+ * here (once; the conditional update keeps concurrent callers consistent).
  */
 export const findOrCreateProductBySlug = async (
   slug: string,
   data: Partial<ProductAttributes> = {},
 ): Promise<Product> => {
   const existing = await Product.findOne({ where: { slug } });
-  if (existing) return existing;
+  if (existing) {
+    if (existing.stripePriceId) return existing;
+    await Product.update(
+      { stripeProductId: uniqueId('prod'), stripePriceId: uniqueId('price') },
+      { where: { id: existing.id, stripePriceId: null } },
+    );
+    return existing.reload();
+  }
   try {
     return await createBillingProduct({ ...data, slug });
   } catch (error) {

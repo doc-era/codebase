@@ -1,3 +1,5 @@
+import { AdvisoryLockService } from '../../../shared/locks/advisory-lock.service';
+import { WorkerScopedAdvisoryLockService } from '../../../../tests/mocks/workerScopedAdvisoryLock';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { ScheduledJobsModule } from '../scheduled-jobs.module';
@@ -74,6 +76,8 @@ describe('Scheduled job consumers', () => {
     })
       .overrideProvider(AmqpConnection)
       .useValue(bus.connection)
+      .overrideProvider(AdvisoryLockService)
+      .useClass(WorkerScopedAdvisoryLockService)
       .compile();
 
     bus.subscribe(

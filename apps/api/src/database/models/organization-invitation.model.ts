@@ -159,10 +159,10 @@ export class OrganizationInvitation extends Model<OrganizationInvitationAttribut
   @BelongsTo(() => Organization)
   organization!: Organization;
 
-  @BelongsTo(() => User, 'invited_by')
+  @BelongsTo(() => User, 'invitedBy')
   inviter!: User;
 
-  @BelongsTo(() => User, 'cancelled_by')
+  @BelongsTo(() => User, 'cancelledBy')
   canceller!: User | null;
 
   @BelongsTo(() => OrganizationPermissionSet)

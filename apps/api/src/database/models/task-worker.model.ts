@@ -44,7 +44,12 @@ export class TaskWorker extends Model<TaskWorker> {
   @Column({ type: DataType.UUID, defaultValue: DataType.UUIDV4 })
   id: string;
 
-  @Column({ field: 'worker_name', type: DataType.STRING })
+  @Column({
+    field: 'worker_name',
+    type: DataType.STRING,
+    allowNull: false,
+    unique: true,
+  })
   workerName: string;
 
   @Column({ type: DataType.ENUM(...Object.values(WorkerStatus)) })
@@ -65,7 +70,8 @@ export class TaskWorker extends Model<TaskWorker> {
   @UpdatedAt
   updatedAt: Date;
 
-  @HasMany(() => ScheduledTask, 'workerId')
+  // No FK in the migrations (worker_id is a plain column).
+  @HasMany(() => ScheduledTask, { foreignKey: 'workerId', constraints: false })
   tasks: ScheduledTask[];
 
   @HasMany(() => TaskExecutionLog, 'workerId')
