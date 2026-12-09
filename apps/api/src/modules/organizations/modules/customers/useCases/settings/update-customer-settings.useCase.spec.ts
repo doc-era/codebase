@@ -200,4 +200,28 @@ describe('UpdateCustomerSettingsUseCase', () => {
     expect(row?.clientFoldersParentFolderId).toBe(folder.id);
     expect(publishedFor(organization.id)).toHaveLength(1);
   });
+
+  it('disabling without a parent id keeps the stored parent', async () => {
+    const { organization, user, folder } = await setup();
+    await useCase.execute({
+      organizationId: organization.id,
+      userId: user.id,
+      clientFoldersEnabled: true,
+      clientFoldersParentFolderId: folder.id,
+    });
+
+    const result = await useCase.execute({
+      organizationId: organization.id,
+      userId: user.id,
+      clientFoldersEnabled: false,
+    });
+
+    expect(result.clientFoldersEnabled).toBe(false);
+    expect(result.clientFoldersParentFolder).toEqual({
+      id: folder.id,
+      name: 'Clientes',
+    });
+    const row = await CustomerSettings.findByPk(organization.id);
+    expect(row?.clientFoldersParentFolderId).toBe(folder.id);
+  });
 });

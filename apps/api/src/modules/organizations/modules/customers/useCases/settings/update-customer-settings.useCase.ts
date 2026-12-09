@@ -22,7 +22,8 @@ type Params = {
   organizationId: string;
   userId: string;
   clientFoldersEnabled: boolean;
-  clientFoldersParentFolderId: string | null;
+  // undefined keeps the stored parent (only allowed when disabling)
+  clientFoldersParentFolderId?: string | null;
 };
 
 @Injectable()
@@ -84,12 +85,21 @@ export class UpdateCustomerSettingsUseCase
 
     if (existing) {
       await existing.update(
-        { clientFoldersEnabled, clientFoldersParentFolderId },
+        {
+          clientFoldersEnabled,
+          ...(clientFoldersParentFolderId !== undefined && {
+            clientFoldersParentFolderId,
+          }),
+        },
         { transaction },
       );
     } else {
       await this.settingsModel.create(
-        { organizationId, clientFoldersEnabled, clientFoldersParentFolderId },
+        {
+          organizationId,
+          clientFoldersEnabled,
+          clientFoldersParentFolderId: clientFoldersParentFolderId ?? null,
+        },
         { transaction },
       );
     }
@@ -102,7 +112,13 @@ export class UpdateCustomerSettingsUseCase
         resourceType: AuditResourceType.CUSTOMER,
         resourceId: organizationId,
         metadata: {
-          details: { clientFoldersEnabled, clientFoldersParentFolderId },
+          details: {
+            clientFoldersEnabled,
+            clientFoldersParentFolderId:
+              clientFoldersParentFolderId === undefined
+                ? (existing?.clientFoldersParentFolderId ?? null)
+                : clientFoldersParentFolderId,
+          },
         },
       },
       transaction,

@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
-import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import CustomerSettings from '../../../../../../database/models/customer-settings.model';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
@@ -24,7 +23,6 @@ export class GetCustomerSettingsUseCase
     private readonly settingsModel: typeof CustomerSettings,
     @InjectModel(DocumentFolder)
     private readonly folderModel: typeof DocumentFolder,
-    private readonly sequelize: Sequelize,
   ) {}
 
   public async execute(

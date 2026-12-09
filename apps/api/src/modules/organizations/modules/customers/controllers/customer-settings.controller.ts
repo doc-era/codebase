@@ -50,7 +50,7 @@ export class CustomerSettingsController {
       organizationId,
       userId: req.user.id,
       clientFoldersEnabled: body.clientFoldersEnabled,
-      clientFoldersParentFolderId: body.clientFoldersParentFolderId ?? null,
+      clientFoldersParentFolderId: body.clientFoldersParentFolderId,
     });
   }
 
