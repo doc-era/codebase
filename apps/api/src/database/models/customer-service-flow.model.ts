@@ -20,6 +20,7 @@ import ServiceFlow from './service-flow.model';
 import ServiceFlowStep from './service-flow-step.model';
 import CustomerServiceFlowStep from './customer-service-flow-step.model';
 import CustomerServiceFlowFinancialEntry from './customer-service-flow-financial-entry.model';
+import DocumentFolder from './document-folder.model';
 
 export interface CustomerServiceFlowAttributes {
   id: string;
@@ -27,6 +28,7 @@ export interface CustomerServiceFlowAttributes {
   serviceFlowId: string;
   name: string;
   currentStepId: string | null;
+  folderId?: string | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -52,6 +54,10 @@ export interface CustomerServiceFlowAttributes {
     {
       fields: ['deleted_at'],
       name: 'customer_service_flows_deleted_at_idx',
+    },
+    {
+      fields: ['folder_id'],
+      name: 'customer_service_flows_folder_id_idx',
     },
   ],
 })
@@ -98,6 +104,11 @@ export class CustomerServiceFlow extends Model<CustomerServiceFlowAttributes> {
   })
   currentStepId!: string | null;
 
+  @ForeignKey(() => DocumentFolder)
+  @AllowNull(true)
+  @Column({ type: DataType.UUID, field: 'folder_id' })
+  folderId!: string | null;
+
   @CreatedAt
   @Column({ type: DataType.DATE })
   createdAt!: Date;
@@ -119,6 +130,9 @@ export class CustomerServiceFlow extends Model<CustomerServiceFlowAttributes> {
 
   @BelongsTo(() => ServiceFlowStep, 'currentStepId')
   currentStep!: ServiceFlowStep;
+
+  @BelongsTo(() => DocumentFolder, 'folderId')
+  folder!: DocumentFolder | null;
 
   @HasMany(() => CustomerServiceFlowStep)
   steps!: CustomerServiceFlowStep[];
