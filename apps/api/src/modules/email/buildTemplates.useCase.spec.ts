@@ -2,12 +2,26 @@ import { promises as fs } from 'fs';
 import { BuildHtmlTemplateUseCase } from './buildHtmlTemplate.useCase';
 import { BuildTextTemplateUseCase } from './buildTextTemplate.useCase';
 import { BuildTemplatesUseCase } from './buildTemplates.useCase';
+import { TestingModule } from '@nestjs/testing';
+import { createTestModuleBuilder } from '../../../tests/utils/createTestModule';
 
 describe('BuildTemplatesUseCase', () => {
-  const useCase = new BuildTemplatesUseCase(
-    new BuildHtmlTemplateUseCase(),
-    new BuildTextTemplateUseCase(),
-  );
+  let module: TestingModule;
+  let useCase: BuildTemplatesUseCase;
+
+  beforeAll(async () => {
+    module = await createTestModuleBuilder({
+      providers: [
+        BuildTemplatesUseCase,
+        BuildHtmlTemplateUseCase,
+        BuildTextTemplateUseCase,
+      ],
+    }).compile();
+    useCase = module.get(BuildTemplatesUseCase);
+  });
+
+  afterAll(() => module.close());
+
   const data = {
     userName: 'Ana',
     documentName: 'Contrato',
@@ -46,5 +60,56 @@ describe('BuildTemplatesUseCase', () => {
     await expect(
       useCase.execute({ templateName: 'does-not-exist', data }),
     ).rejects.toThrow();
+  });
+
+  describe('locale', () => {
+    const signatureData = {
+      signerName: 'Ana',
+      requesterName: 'Bia',
+      documentName: 'Contrato',
+      organizationName: 'Org',
+      signLink: 'https://example.com/sign',
+    };
+    const year = String(new Date().getFullYear());
+
+    it('renders the base layout in Portuguese by default', async () => {
+      const { html } = await useCase.execute({
+        templateName: 'signature-invitation',
+        data: signatureData,
+      });
+
+      expect(html).toContain("<html lang='pt-BR'>");
+      expect(html).toContain('Este é um email automático');
+      expect(html).toContain(
+        `© ${year} Doc Era. Todos os direitos reservados.`,
+      );
+    });
+
+    it('renders the base layout in English for locale en', async () => {
+      const { html } = await useCase.execute({
+        templateName: 'signature-invitation',
+        data: signatureData,
+        locale: 'en',
+      });
+
+      expect(html).toContain("<html lang='en'>");
+      expect(html).toContain('This is an automated email');
+      expect(html).toContain(`© ${year} Doc Era. All rights reserved.`);
+      expect(html).not.toContain('Este é um email automático');
+    });
+
+    it('does not leak the locale between consecutive renders', async () => {
+      await useCase.execute({
+        templateName: 'signature-invitation',
+        data: signatureData,
+        locale: 'en',
+      });
+      const { html } = await useCase.execute({
+        templateName: 'signature-invitation',
+        data: signatureData,
+      });
+
+      expect(html).toContain('Este é um email automático');
+    });
   });
 });
