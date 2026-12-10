@@ -53,6 +53,24 @@ describe('InitializeOrganizationPermissionSetsUseCase', () => {
     (await OrganizationPermission.findAll()).map((p) => p.name);
 
   describe('Success Cases', () => {
+    it('sets the systemKey of each default set', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const result = await sequelize.transaction((transaction) =>
+        initializeOrganizationPermissionSetsUseCase.execute(
+          { organizationId: organization.id },
+          transaction,
+        ),
+      );
+      const keyOf = async (id: string) =>
+        (await permissionSetModel.findByPk(id))?.systemKey;
+      expect(await keyOf(result.ownerSetId)).toBe('owner');
+      expect(await keyOf(result.adminSetId)).toBe('admin');
+      expect(await keyOf(result.viewerSetId)).toBe('viewer');
+      expect(await keyOf(result.editorSetId)).toBe('editor');
+    });
+
     it('should initialize all default permission sets', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },

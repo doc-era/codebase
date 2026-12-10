@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import OrganizationMember from '../../../../../database/models/organization-member.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Notification from '../../../../../database/models/notification.model';
 import DocumentComment from '../../../../../database/models/document-comment.model';
@@ -28,6 +30,9 @@ export class NotifyCommentReplyUseCase implements IUseCase<Params, Response> {
     private readonly notificationModel: typeof Notification,
     @InjectModel(DocumentComment)
     private readonly documentCommentModel: typeof DocumentComment,
+    @InjectModel(OrganizationMember)
+    private readonly memberModel: typeof OrganizationMember,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -59,6 +64,19 @@ export class NotifyCommentReplyUseCase implements IUseCase<Params, Response> {
       return { notificationCreated: false };
     }
 
+    // The recipient's language decides the stored text; key and params let
+    // clients re-render it in the viewer's current language.
+    const recipient = await this.memberModel.findOne({
+      where: { id: parentComment.authorMemberId, organizationId },
+      attributes: ['id', 'userId'],
+      transaction,
+    });
+    if (!recipient) {
+      return { notificationCreated: false };
+    }
+    const locale = await this.i18n.localeForUser(recipient.userId, transaction);
+    const messageParams = { authorName, documentName };
+
     // Create notification for parent comment author
     await this.notificationModel.bulkCreate(
       [
@@ -66,8 +84,18 @@ export class NotifyCommentReplyUseCase implements IUseCase<Params, Response> {
           organizationId,
           type: NotificationType.COMMENT_REPLY,
           severity: NotificationSeverity.INFO,
-          title: 'Nova resposta ao seu comentário',
-          description: `${authorName} respondeu ao seu comentário no documento "${documentName}"`,
+          title: this.i18n.t(
+            locale,
+            'notifications.commentReply.title',
+            messageParams,
+          ),
+          description: this.i18n.t(
+            locale,
+            'notifications.commentReply.description',
+            messageParams,
+          ),
+          messageKey: 'notifications.commentReply',
+          messageParams,
           metadata: {
             documentId,
             commentId,

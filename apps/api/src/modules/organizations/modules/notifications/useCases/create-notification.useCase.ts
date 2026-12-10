@@ -6,18 +6,28 @@ import {
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
+import type { MessageKey, Messages } from '@doc-era/i18n';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Notification from '../../../../../database/models/notification.model';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
 import { NotificationType } from '../../../../../database/enums/notification-type.enum';
 import { NotificationSeverity } from '../../../../../database/enums/notification-severity.enum';
 
+/** Catalog prefix of a notification: `notifications.<name>` (has `.title` and `.description`). */
+export type NotificationMessageKey =
+  `notifications.${keyof Messages['notifications'] & string}`;
+
 type Params = {
   organizationId: string;
   type: NotificationType;
   severity?: NotificationSeverity;
-  title: string;
-  description: string;
+  /** Required unless `messageKey` is given (then computed per recipient). */
+  title?: string;
+  description?: string;
+  /** Catalog prefix (`notifications.<name>`); `.title`/`.description` are rendered in the recipient's language. */
+  messageKey?: NotificationMessageKey;
+  messageParams?: Record<string, unknown>;
   metadata?: Record<string, any>;
   shouldSendEmail?: boolean;
   priority?: number;
@@ -35,6 +45,8 @@ type Response = {
   severity: NotificationSeverity;
   title: string;
   description: string;
+  messageKey?: string | null;
+  messageParams?: Record<string, unknown> | null;
   metadata?: Record<string, any> | null;
   readAt?: Date | null;
   shouldSendEmail: boolean;
@@ -55,6 +67,7 @@ export class CreateNotificationUseCase implements IUseCase<Params, Response> {
     @InjectModel(OrganizationMember)
     private readonly memberModel: typeof OrganizationMember,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -71,8 +84,8 @@ export class CreateNotificationUseCase implements IUseCase<Params, Response> {
       organizationId,
       type,
       severity = NotificationSeverity.INFO,
-      title,
-      description,
+      messageKey,
+      messageParams,
       metadata,
       shouldSendEmail = false,
       priority = 0,
@@ -114,12 +127,37 @@ export class CreateNotificationUseCase implements IUseCase<Params, Response> {
       }
     }
 
+    let { title, description } = params;
+    if (messageKey) {
+      const locale = await this.i18n.localeForUser(
+        targetMember.userId,
+        transaction,
+      );
+      title = this.i18n.t(
+        locale,
+        `${messageKey}.title` as MessageKey,
+        messageParams,
+      );
+      description = this.i18n.t(
+        locale,
+        `${messageKey}.description` as MessageKey,
+        messageParams,
+      );
+    }
+    if (title === undefined || description === undefined) {
+      throw new BadRequestException(
+        'title e description são obrigatórios sem messageKey',
+      );
+    }
+
     const values = {
       organizationId,
       type,
       severity,
       title,
       description,
+      messageKey: messageKey ?? null,
+      messageParams: messageParams ?? null,
       metadata: metadata || null,
       shouldSendEmail,
       priority,
@@ -153,6 +191,8 @@ export class CreateNotificationUseCase implements IUseCase<Params, Response> {
       severity: notification.severity,
       title: notification.title,
       description: notification.description,
+      messageKey: notification.messageKey ?? null,
+      messageParams: notification.messageParams ?? null,
       metadata: notification.metadata,
       readAt: notification.readAt,
       shouldSendEmail: notification.shouldSendEmail,
