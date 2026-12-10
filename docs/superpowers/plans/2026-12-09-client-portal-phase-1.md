@@ -18,13 +18,15 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Done: design (spec), this plan, **Task 1** (`b088f47`), **Task 2** (`a3de949`, `02c01a9`; review found CSRF pair chosen by cookie presence + iat precision bug — both fixed).
 - Done: **Task 3** (`0bfbd2b`, `1058614`; invite email failures are logged, not 500; disabling client folders also disables the portal).
 - Done: **Task 4** (`7fb0759`; approved — 7 minor hardening items deferred to the final review: login/forgot timing, lockout reset after expiry, duplicate-document pick, reset active check).
-- Next: **Task 5** (Org side — share documents in the portal).
+- Done: **Task 5** (`73534be`; approved).
+- Next: **Task 6** (Portal — list and open shared documents).
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
   - Follow-up (minor, from Task 1 review): signup without invitation names the org `Workspace`, so slugs probe `workspace`, `workspace-2`, … sequentially, and two concurrent signups can race into an unmapped `UniqueConstraintError` (500). Fix with a random suffix or retry-on-conflict, either in Task 2 or a small follow-up PR.
   - Task 2 additions later tasks must use: `@PortalRoute()` decorator (CSRF guard picks the portal pair by route) — every portal controller must carry it; Task 7's sweep should assert it.
   - Release blocker to handle in Task 11: API env `PORTAL_BASE_DOMAIN` must be provisioned (ECS/terraform) — `buildPortalUrl` throws without it.
+  - User request (2026-12-10): when done, Docker + docker compose must be fully set up for local portal dev (portal service, HTTPS via Caddy on `<slug>.localhost`, cert covering `*.localhost`, API `PORTAL_BASE_DOMAIN`, README) — folded into Task 8 and verified with `docker compose up` before finishing.
   - Local tests: compose Postgres (`database.docera.local`) runs under amd64 emulation and is slow; under the full suite with 2 workers, 8 suites timed out but pass in isolation.
 
 ## Global Constraints
@@ -212,9 +214,9 @@ apps/web/      (org-side UI)
   - `DELETE …/portal` → `visible_in_portal=false`, `portal_version_id=null`.
   - `POST …/portal/update-version` → `portal_version_id` = latest version.
   - `ListCustomerDocuments` items gain `{ visibleInPortal: boolean; portalVersionId: string | null; latestVersionId: string; portalOutdated: boolean }`.
-- [ ] **Step 1: Failing specs:** share requires the document linked to that customer in that org (else 404); share pins the current latest version; after a new version is added, list shows `portalOutdated=true` and `portalVersionId` unchanged; update-version moves it; unshare clears; trashed document → share 404; portal disabled → 400 `"O portal do cliente não está ativo"`.
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run + route sweep → PASS.
-- [ ] **Step 5: Commit** `feat(api): share client documents in the portal`.
+- [x] **Step 1: Failing specs:** share requires the document linked to that customer in that org (else 404); share pins the current latest version; after a new version is added, list shows `portalOutdated=true` and `portalVersionId` unchanged; update-version moves it; unshare clears; trashed document → share 404; portal disabled → 400 `"O portal do cliente não está ativo"`.
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run + route sweep → PASS.
+- [x] **Step 5: Commit** `feat(api): share client documents in the portal`.
 
 ### Task 6: Portal — list and open shared documents
 
