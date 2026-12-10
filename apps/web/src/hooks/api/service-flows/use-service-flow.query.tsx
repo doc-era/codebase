@@ -24,6 +24,7 @@ export type ServiceFlowDetail = {
   name: string;
   description: string | null;
   isActive: boolean;
+  folderTemplate: string[];
   steps: ServiceFlowStep[];
   createdAt: string;
   updatedAt: string;

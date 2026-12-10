@@ -12,6 +12,7 @@ export type UpdateCustomerSettingsData = {
   clientFoldersEnabled: boolean;
   clientFoldersParentFolderId?: string | null;
   portalEnabled?: boolean;
+  clientFolderTemplate?: string[];
 };
 
 export const useUpdateCustomerSettingsMutation = (organizationId: string) => {

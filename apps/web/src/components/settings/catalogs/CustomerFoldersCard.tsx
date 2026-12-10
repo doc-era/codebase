@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { Button, InlineError, Panel, PanelHeader } from "@/components/de";
+import { FolderTemplateEditor } from "@/components/customers/FolderTemplateEditor";
 import { FolderPicker } from "@/components/customers/FolderPicker";
 import { Switch } from "@/components/ui/switch";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useCustomerSettingsQuery } from "@/hooks/api/customers/use-customer-settings.query";
 import { useUpdateCustomerSettingsMutation } from "@/hooks/api/customers/use-update-customer-settings.mutation";
+import { useApplyFolderTemplatesMutation } from "@/hooks/api/customers/use-apply-folder-templates.mutation";
 import { useRebuildCustomerFoldersMutation } from "@/hooks/api/customers/use-rebuild-customer-folders.mutation";
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
 
@@ -30,27 +32,34 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
 
   const updateMutation = useUpdateCustomerSettingsMutation(orgId);
   const rebuildMutation = useRebuildCustomerFoldersMutation(orgId);
+  const applyMutation = useApplyFolderTemplatesMutation(orgId);
 
   // Edits stay local until saved; null means "no edit, show what is stored".
   const [draftEnabled, setDraftEnabled] = useState<boolean | null>(null);
   const [draftParentId, setDraftParentId] = useState<string | null>(null);
+  const [draftTemplate, setDraftTemplate] = useState<string[] | null>(null);
 
   const storedEnabled = settings?.clientFoldersEnabled ?? false;
   const storedParentId = settings?.clientFoldersParentFolder?.id ?? null;
   const enabled = draftEnabled ?? storedEnabled;
   const parentId = draftParentId ?? storedParentId;
+  const storedTemplate = settings?.clientFolderTemplate ?? [];
+  const template = draftTemplate ?? storedTemplate;
 
-  const dirty = enabled !== storedEnabled || parentId !== storedParentId;
+  const templateChanged =
+    template.length !== storedTemplate.length || template.some((name, i) => name !== storedTemplate[i]);
+  const dirty = enabled !== storedEnabled || parentId !== storedParentId || templateChanged;
   const missingParent = enabled && !parentId;
   const parentChangedWhileOn = storedEnabled && enabled && parentId !== storedParentId;
 
   const handleSave = () => {
     updateMutation.mutate(
-      { clientFoldersEnabled: enabled, clientFoldersParentFolderId: parentId },
+      { clientFoldersEnabled: enabled, clientFoldersParentFolderId: parentId, clientFolderTemplate: template },
       {
         onSuccess: () => {
           setDraftEnabled(null);
           setDraftParentId(null);
+          setDraftTemplate(null);
         },
       }
     );
@@ -111,6 +120,18 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
               </div>
             )}
 
+            {enabled && (
+              <div className="flex flex-col gap-2">
+                <p className="text-[13px] font-medium">Pastas padrão do cliente</p>
+                <FolderTemplateEditor
+                  id="client-folder-template"
+                  value={template}
+                  onChange={setDraftTemplate}
+                  disabled={!canEdit}
+                />
+              </div>
+            )}
+
             {canEdit && (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -121,6 +142,15 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
                 >
                   {updateMutation.isPending ? "Salvando…" : "Salvar"}
                 </Button>
+                {storedEnabled && (
+                  <Button
+                    size="sm"
+                    onClick={() => applyMutation.mutate()}
+                    disabled={applyMutation.isPending || dirty}
+                  >
+                    Aplicar às pastas existentes
+                  </Button>
+                )}
                 {storedEnabled && (
                   <Button
                     size="sm"

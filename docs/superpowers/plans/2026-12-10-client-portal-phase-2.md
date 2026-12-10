@@ -17,8 +17,8 @@
 Branch: `feat/client-portal`. Execution: not chosen yet.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`).
-- Next: Task 3.
+- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (web editors for client and serviço folder templates).
+- Next: Task 4.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -114,11 +114,11 @@ expect(normalizeFolderTemplate([])).toEqual([]);
 - Consumes: Task 1 API fields, Task 2 endpoint.
 - Produces: `<FolderTemplateEditor value={string[]} onChange={(v: string[]) => void} disabled?: boolean />` — list of names with add (input + "Adicionar pasta"), remove (icon button, `aria-label="Remover pasta <nome>"`), move up/down (icon buttons); client-side validation mirroring Task 1 messages.
 
-- [ ] **Step 1: Build `FolderTemplateEditor`** (Doc Era inputs/buttons, Lucide `folder` icon per row, helper text "Criadas dentro de cada pasta nova. Nunca renomeamos nem apagamos pastas.").
-- [ ] **Step 2: Clientes settings** — in `CustomerFoldersCard`, below the parent-folder picker and only when client folders are on: section "Pastas padrão do cliente" with the editor, saved with the existing settings save; button "Aplicar às pastas existentes" (secondary) that calls the new mutation and toasts "Criando as pastas que faltam. Isso pode levar alguns minutos.".
-- [ ] **Step 3: Serviço template page** — field "Pastas padrão do serviço" with the editor, sent as `folderTemplate` on create/update; helper text "Criadas dentro da pasta do serviço quando ele começa para um cliente.".
-- [ ] **Step 4: Verify** — `pnpm --filter web exec tsc --noEmit`, `pnpm --filter web lint`; on the local stack: save a client template, create a client → its folder has the template folders; "Aplicar às pastas existentes" fills an older client; start a serviço with a template → its folder has the subfolders.
-- [ ] **Step 5: Commit** `feat(web): edit client and serviço folder templates`.
+- [x] **Step 1: Build `FolderTemplateEditor`** (Doc Era inputs/buttons, Lucide `folder` icon per row, helper text "Criadas dentro de cada pasta nova. Nunca renomeamos nem apagamos pastas.").
+- [x] **Step 2: Clientes settings** — in `CustomerFoldersCard`, below the parent-folder picker and only when client folders are on: section "Pastas padrão do cliente" with the editor, saved with the existing settings save; button "Aplicar às pastas existentes" (secondary) that calls the new mutation and toasts "Criando as pastas que faltam. Isso pode levar alguns minutos.".
+- [x] **Step 3: Serviço template page** — field "Pastas padrão do serviço" with the editor, sent as `folderTemplate` on create/update; helper text "Criadas dentro da pasta do serviço quando ele começa para um cliente.".
+- [x] **Step 4: Verify** — `pnpm --filter web exec tsc --noEmit`, `pnpm --filter web lint`; on the local stack: save a client template, create a client → its folder has the template folders; "Aplicar às pastas existentes" fills an older client; start a serviço with a template → its folder has the subfolders.
+- [x] **Step 5: Commit** `feat(web): edit client and serviço folder templates`.
 
 ### Task 4: Portal API — browse shared documents by folder
 
