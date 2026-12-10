@@ -9,12 +9,17 @@ import { OrgMark } from "@/components/org-mark";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { PortalMe } from "@/hooks/use-portal-me";
+import { usePendingRequestCount } from "@/hooks/use-portal-requests";
 
-// Phases 2-4 add Solicitações, Assinaturas and Tarefas here (see the design canvas).
-const NAV = [{ href: "/documentos", label: "Documentos" }];
+// Phases 3-4 add Assinaturas and Tarefas here (see the design canvas).
+const NAV = [
+  { href: "/documentos", label: "Documentos" },
+  { href: "/solicitacoes", label: "Solicitações" },
+];
 
 export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => void }) {
   const pathname = usePathname();
+  const { data: pendingCount = 0 } = usePendingRequestCount();
   const person = me?.representativeName || me?.customerName;
   const company = me?.representativeName ? me.customerName : null;
 
@@ -56,6 +61,14 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
                 )}
               >
                 {item.label}
+                {item.href === "/solicitacoes" && pendingCount > 0 && (
+                  <span
+                    aria-label={`${pendingCount} aguardando envio`}
+                    className="ml-1.5 grid min-w-[18px] place-items-center rounded-full bg-de-brand px-1 text-[11px] leading-[18px] font-semibold text-de-on-brand"
+                  >
+                    {pendingCount}
+                  </span>
+                )}
               </Link>
             );
           })}
