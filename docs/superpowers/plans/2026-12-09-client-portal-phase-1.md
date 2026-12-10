@@ -19,7 +19,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Done: **Task 3** (`0bfbd2b`, `1058614`; invite email failures are logged, not 500; disabling client folders also disables the portal).
 - Done: **Task 4** (`7fb0759`; approved — 7 minor hardening items deferred to the final review: login/forgot timing, lockout reset after expiry, duplicate-document pick, reset active check).
 - Done: **Task 5** (`73534be`; approved).
-- Next: **Task 6** (Portal — list and open shared documents).
+- Done: **Task 6** (`b80daad`, `6b6ec04`; isolation tests added in fix round).
+- Next: **Task 7** (Portal route sweep).
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
@@ -228,9 +229,9 @@ apps/web/      (org-side UI)
 - Produces:
   - `GET /portal/documents?page=&limit=&search=` (`PortalAuthGuard`) → `{ items: Array<{ id: string; name: string; sharedAt: string; mimeType: string; size: number }>; total: number }`, newest share first.
   - `GET /portal/documents/:documentId/file?disposition=inline|attachment` → `{ url: string; expiresIn: number }` for `portal_version_id`'s storage file.
-- [ ] **Step 1: Failing specs:** lists only `visible_in_portal=true` links of the session's customer in the session's org; another client's shared doc → 404 on file; not-shared linked doc → 404; **trashed after sharing** → absent from list, file 404; **unlinked after sharing** → absent, 404; file URL is for the pinned version even when a newer version exists.
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
-- [ ] **Step 5: Commit** `feat(api): portal shared documents`.
+- [x] **Step 1: Failing specs:** lists only `visible_in_portal=true` links of the session's customer in the session's org; another client's shared doc → 404 on file; not-shared linked doc → 404; **trashed after sharing** → absent from list, file 404; **unlinked after sharing** → absent, 404; file URL is for the pinned version even when a newer version exists.
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
+- [x] **Step 5: Commit** `feat(api): portal shared documents`.
 
 ### Task 7: Portal route sweep
 
