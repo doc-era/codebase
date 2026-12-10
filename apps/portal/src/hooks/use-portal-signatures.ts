@@ -14,6 +14,9 @@ export type PortalSignature = {
   expiresAt: string | null;
   signedAt: string | null;
   canSignNow: boolean;
+  /** Request completed and the signed PDF generated: only then is the signed file served. */
+  signedCopyAvailable: boolean;
+  requestCompleted: boolean;
 };
 
 export type PortalSignatureDetail = PortalSignature & {
@@ -61,12 +64,32 @@ export function useInvalidateSignatures() {
 }
 
 /** Presigned URL (short-lived): the original while pending, the signed copy once complete. */
-export async function fetchSignatureFileUrl(signerId: string): Promise<string> {
-  return (await api.get<{ url: string; expiresIn: number }>(`/signatures/${signerId}/file`)).data.url;
+export async function fetchSignatureFileUrl(
+  signerId: string,
+  disposition: "inline" | "attachment" = "inline",
+): Promise<string> {
+  return (await api.get<{ url: string; expiresIn: number }>(`/signatures/${signerId}/file`, { params: { disposition } }))
+    .data.url;
 }
 
-export async function startBiometric(signerId: string): Promise<{ token: string; url: string }> {
-  return (await api.post<{ token: string; url: string }>(`/signatures/${signerId}/biometric`)).data;
+/** Downloads through a hidden anchor so the portal tab is never navigated away. */
+export async function downloadSignedCopy(signerId: string): Promise<void> {
+  const url = await fetchSignatureFileUrl(signerId, "attachment");
+  const a = document.createElement("a");
+  a.href = url;
+  a.rel = "noopener";
+  a.download = "";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+export function isExpired(expiresAt: string | null): boolean {
+  return !!expiresAt && new Date(expiresAt).getTime() < Date.now();
+}
+
+export async function startBiometric(signerId: string): Promise<{ token: string; url: string; qrCodeDataUrl: string }> {
+  return (await api.post<{ token: string; url: string; qrCodeDataUrl: string }>(`/signatures/${signerId}/biometric`)).data;
 }
 
 export async function fetchBiometricStatus(signerId: string) {
@@ -94,9 +117,14 @@ export function useSignDocument(signerId: string) {
 }
 
 export function useDeclineSignature(signerId: string) {
-  const invalidate = useInvalidateSignatures();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (reason: string) => (await api.post(`/signatures/${signerId}/decline`, { reason })).data,
-    onSuccess: () => invalidate(),
+    // Not the detail query: a declined signer is hidden, so a refetch would 404.
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: SIGNATURES_KEY }),
+        qc.invalidateQueries({ queryKey: ["portal", "documents"] }),
+      ]),
   });
 }

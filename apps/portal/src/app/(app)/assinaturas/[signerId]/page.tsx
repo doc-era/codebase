@@ -13,7 +13,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { usePortalMe } from "@/hooks/use-portal-me";
 import {
+  downloadSignedCopy,
   fetchSignatureFileUrl,
+  isExpired,
   uploadSignatureImage,
   useDeclineSignature,
   usePortalSignature,
@@ -200,15 +202,18 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
 
   async function downloadSigned() {
     try {
-      window.location.assign(await fetchSignatureFileUrl(signerId));
+      await downloadSignedCopy(signerId);
     } catch (err) {
       toast.error(getErrorMessage(err));
     }
   }
 
-  const notFound = isNotFound(sigError);
+  // After a decline the signer is hidden, so the detail query 404s: the declined panel wins.
+  const notFound = isNotFound(sigError) && done !== "declined";
+  const loadFailed = !!sigError && !isNotFound(sigError);
   const alreadySigned = status === "signed" || done === "signed";
-  const blocked = sig && sig.status === "pending" && !sig.canSignNow;
+  const expired = !!sig && sig.status === "pending" && isExpired(sig.expiresAt);
+  const blocked = !!sig && sig.status === "pending" && !sig.canSignNow && !expired;
 
   return (
     <div className="flex flex-col gap-6">
@@ -235,7 +240,7 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
             <Link href="/assinaturas">Ver assinaturas</Link>
           </Button>
         </div>
-      ) : sigError ? (
+      ) : loadFailed ? (
         <p className="m-0 rounded-de-md bg-de-danger-soft px-4 py-3 text-sm text-de-ink">
           Não foi possível carregar esta assinatura. Recarregue a página para tentar de novo.
         </p>
@@ -285,7 +290,14 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
                 </h2>
               </div>
 
-              {!sig ? (
+              {done === "declined" ? (
+                <div className="flex flex-col gap-3 px-5 py-4" aria-live="polite">
+                  <p className="m-0 text-sm text-de-ink-muted">Você recusou este documento. O escritório foi avisado.</p>
+                  <Button asChild variant="outline" className="w-full sm:w-fit">
+                    <Link href="/assinaturas">Voltar às assinaturas</Link>
+                  </Button>
+                </div>
+              ) : !sig ? (
                 <div className="space-y-3 px-5 py-4">
                   <Skeleton className="h-4 w-40" />
                   <Skeleton className="h-24 w-full" />
@@ -296,21 +308,26 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
                     <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                     Você assinou este documento{sig.signedAt ? ` em ${new Date(sig.signedAt).toLocaleDateString("pt-BR")}` : ""}.
                   </p>
-                  <Button onClick={downloadSigned} className="w-full sm:w-fit">
-                    <Download />
-                    Baixar assinado
-                  </Button>
+                  {sig.signedCopyAvailable ? (
+                    <Button onClick={downloadSigned} className="w-full sm:w-fit">
+                      <Download />
+                      Baixar assinado
+                    </Button>
+                  ) : (
+                    <p className="m-0 text-sm text-de-ink-muted">
+                      {sig.requestCompleted
+                        ? "Gerando o documento assinado. Ele estará disponível em instantes."
+                        : "Aguardando os demais signatários. O documento assinado fica disponível quando todos assinarem."}
+                    </p>
+                  )}
                   <Button asChild variant="outline" className="w-full sm:w-fit">
                     <Link href="/assinaturas">Voltar às assinaturas</Link>
                   </Button>
                 </div>
-              ) : done === "declined" ? (
-                <div className="flex flex-col gap-3 px-5 py-4" aria-live="polite">
-                  <p className="m-0 text-sm text-de-ink-muted">Você recusou este documento. O escritório foi avisado.</p>
-                  <Button asChild variant="outline" className="w-full sm:w-fit">
-                    <Link href="/assinaturas">Voltar às assinaturas</Link>
-                  </Button>
-                </div>
+              ) : expired ? (
+                <p className="m-0 px-5 py-4 text-sm text-de-ink-muted">
+                  Prazo expirado. Este documento não pode mais ser assinado. Fale com o escritório para pedir um novo envio.
+                </p>
               ) : blocked ? (
                 <p className="m-0 px-5 py-4 text-sm text-de-ink-muted">
                   Ainda não é a sua vez de assinar. Você poderá assinar quando os signatários anteriores terminarem.

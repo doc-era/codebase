@@ -1,4 +1,5 @@
 import {
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -29,4 +30,10 @@ export class SignPortalSignatureDto {
   @IsOptional()
   @IsUUID(undefined, { message: 'Imagem de assinatura inválida' })
   signatureImageId?: string;
+}
+
+export class PortalSignatureFileQueryDto {
+  @IsOptional()
+  @IsIn(['inline', 'attachment'])
+  disposition?: 'inline' | 'attachment' = 'inline';
 }

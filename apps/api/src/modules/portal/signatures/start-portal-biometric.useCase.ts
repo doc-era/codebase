@@ -10,7 +10,7 @@ import type { PortalSession } from '../auth/portal-jwt.strategy';
 import { findPortalSignerOrFail } from './portal-signer-access';
 
 type Params = { session: PortalSession; signerId: string };
-type Response = { token: string; url: string };
+type Response = { token: string; url: string; qrCodeDataUrl: string };
 
 /**
  * Starts a biometric verification for the session client's signer: the
@@ -54,6 +54,10 @@ export class StartPortalBiometricUseCase implements IUseCase<Params, Response> {
       transaction,
     );
 
-    return { token: verification.token, url: verification.verificationUrl };
+    return {
+      token: verification.token,
+      url: verification.verificationUrl,
+      qrCodeDataUrl: verification.qrCodeDataUrl,
+    };
   }
 }

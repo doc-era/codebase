@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePortalMe } from "@/hooks/use-portal-me";
-import { fetchSignatureFileUrl, usePortalSignatures, type PortalSignature } from "@/hooks/use-portal-signatures";
+import { downloadSignedCopy, isExpired, usePortalSignatures, type PortalSignature } from "@/hooks/use-portal-signatures";
 import { getErrorMessage } from "@/lib/api";
 
 function formatDate(value: string | null) {
@@ -15,13 +15,12 @@ function formatDate(value: string | null) {
 
 function expiryLabel(expiresAt: string | null) {
   if (!expiresAt) return null;
-  const expired = new Date(expiresAt).getTime() < Date.now();
-  return expired ? `Expirou em ${formatDate(expiresAt)}` : `Prazo ${formatDate(expiresAt)}`;
+  return isExpired(expiresAt) ? `Expirou em ${formatDate(expiresAt)}` : `Prazo ${formatDate(expiresAt)}`;
 }
 
 async function downloadSigned(signerId: string) {
   try {
-    window.location.assign(await fetchSignatureFileUrl(signerId));
+    await downloadSignedCopy(signerId);
   } catch (error) {
     toast.error(getErrorMessage(error));
   }
@@ -50,7 +49,7 @@ function PendingCard({ item }: { item: PortalSignature }) {
       ) : (
         <span className="inline-flex items-center gap-1.5 rounded-de-sm bg-de-warning-soft px-2.5 py-1 text-xs font-medium text-de-warning">
           <Clock className="size-3.5" aria-hidden="true" />
-          Aguardando outros signatários
+          {isExpired(item.expiresAt) ? "Prazo expirado" : "Aguardando outros signatários"}
         </span>
       )}
     </article>
@@ -113,10 +112,17 @@ export default function SignaturesPage() {
                       <span className="font-medium break-words">{item.documentName}</span>
                       <span className="text-xs text-de-ink-subtle">Assinado em {formatDate(item.signedAt)}</span>
                     </span>
-                    <Button variant="outline" size="sm" onClick={() => downloadSigned(item.signerId)} className="w-full sm:w-auto">
-                      <Download />
-                      Baixar assinado
-                    </Button>
+                    {item.signedCopyAvailable ? (
+                      <Button variant="outline" size="sm" onClick={() => downloadSigned(item.signerId)} className="w-full sm:w-auto">
+                        <Download />
+                        Baixar assinado
+                      </Button>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-de-ink-muted">
+                        <Clock className="size-3.5" aria-hidden="true" />
+                        {item.requestCompleted ? "Gerando documento assinado" : "Aguardando os demais signatários"}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

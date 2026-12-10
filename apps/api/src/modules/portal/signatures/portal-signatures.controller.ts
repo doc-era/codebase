@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UploadedFile,
   UseGuards,
@@ -31,7 +32,11 @@ import { StartPortalBiometricUseCase } from './start-portal-biometric.useCase';
 import { CheckPortalBiometricUseCase } from './check-portal-biometric.useCase';
 import { CreatePortalSignatureImageUseCase } from './create-portal-signature-image.useCase';
 import { SignPortalSignatureUseCase } from './sign-portal-signature.useCase';
-import { DeclinePortalSignatureDto, SignPortalSignatureDto } from './dtos';
+import {
+  DeclinePortalSignatureDto,
+  PortalSignatureFileQueryDto,
+  SignPortalSignatureDto,
+} from './dtos';
 
 @ApiTags('Portal')
 @PortalRoute()
@@ -66,8 +71,13 @@ export class PortalSignaturesController {
   file(
     @GetPortalSession() session: PortalSession,
     @Param('signerId', new ParseUUIDPipe()) signerId: string,
+    @Query() query: PortalSignatureFileQueryDto,
   ) {
-    return this.fileUseCase.execute({ session, signerId });
+    return this.fileUseCase.execute({
+      session,
+      signerId,
+      disposition: query.disposition,
+    });
   }
 
   @Post(':signerId/decline')

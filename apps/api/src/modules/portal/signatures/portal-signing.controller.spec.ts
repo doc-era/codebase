@@ -235,13 +235,18 @@ describe('Portal signing (biometric, signature image, sign)', () => {
   });
 
   describe('POST /biometric', () => {
-    it('starts a verification bound to the signer and returns { token, url }', async () => {
+    it('starts a verification bound to the signer and returns { token, url, qrCodeDataUrl }', async () => {
       const { req, c, client } = await scenario();
 
       const res = await client.post(`${base(c.signer.id)}/biometric`);
 
       expect(res.status).toBe(201);
-      expect(Object.keys(res.body).sort()).toEqual(['token', 'url']);
+      expect(Object.keys(res.body).sort()).toEqual([
+        'qrCodeDataUrl',
+        'token',
+        'url',
+      ]);
+      expect(res.body.qrCodeDataUrl).toMatch(/^data:image\/png;base64,/);
       expect(res.body.token).toMatch(/^[0-9a-f]{64}$/);
       expect(res.body.url).toBe(
         `${process.env.FRONTEND_URL}/biometric-verification/${res.body.token}`,
