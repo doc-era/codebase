@@ -20,7 +20,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Done: **Task 4** (`7fb0759`; approved — 7 minor hardening items deferred to the final review: login/forgot timing, lockout reset after expiry, duplicate-document pick, reset active check).
 - Done: **Task 5** (`73534be`; approved).
 - Done: **Task 6** (`b80daad`, `6b6ec04`; isolation tests added in fix round).
-- Next: **Task 7** (Portal route sweep).
+- Done: **Task 7** (`8df0d7d`; approved). API side of phase 1 complete.
+- Next: **Task 8** (`apps/portal` scaffold, proxy, auth screens + Docker/compose local setup).
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
@@ -238,9 +239,9 @@ apps/web/      (org-side UI)
 **Files:**
 - Modify: `src/modules/organizations/guards/organization-permissions.guard.spec.ts` (new `describe('portal routes')`, reusing its `discoverRoutes`)
 
-- [ ] **Step 1: Tests:** every route whose path starts with `portal/` uses `PortalAuthGuard`, except the reviewed public list `['GET portal/context', 'POST portal/auth/login', 'POST portal/auth/activate', 'POST portal/auth/logout', 'POST portal/auth/forgot-password', 'POST portal/auth/reset-password']`; no `portal/` route uses `JwtAuthGuard`; a member `de_at` cookie on `GET /portal/documents` → 401; a portal cookie on `GET /organizations/:orgId/customers` → 401; portal cookie of org A with `X-Portal-Slug` of org B on `GET /portal/documents` → 401.
-- [ ] **Step 2:** Run → PASS (fix guards if not).
-- [ ] **Step 3: Commit** `test(api): portal route guard sweep`.
+- [x] **Step 1: Tests:** every route whose path starts with `portal/` uses `PortalAuthGuard`, except the reviewed public list `['GET portal/context', 'POST portal/auth/login', 'POST portal/auth/activate', 'POST portal/auth/logout', 'POST portal/auth/forgot-password', 'POST portal/auth/reset-password']`; no `portal/` route uses `JwtAuthGuard`; a member `de_at` cookie on `GET /portal/documents` → 401; a portal cookie on `GET /organizations/:orgId/customers` → 401; portal cookie of org A with `X-Portal-Slug` of org B on `GET /portal/documents` → 401.
+- [x] **Step 2:** Run → PASS (fix guards if not).
+- [x] **Step 3: Commit** `test(api): portal route guard sweep`.
 
 ### Task 8: `apps/portal` scaffold, proxy and auth screens
 
