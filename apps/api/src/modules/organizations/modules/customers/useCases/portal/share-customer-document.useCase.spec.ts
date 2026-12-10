@@ -9,6 +9,8 @@ import {
   setupPortalOrg,
 } from '../../../../../../../tests/helpers/portal';
 import { createDocument } from '../../../../../../../tests/factories/document.factory';
+import { createSignatureRequest } from '../../../../../../../tests/factories/signature-request.factory';
+import SignedDocumentVersion from '../../../../../../database/models/signed-document-version.model';
 import { AuditService } from '../../../../../audit/audit.service';
 import { SecurityAlertService } from '../../../../../audit/services/security-alert.service';
 import { PortalDocumentSharedEmailUseCase } from '../../../../../email/emails/portalDocumentShared.useCase';
@@ -248,6 +250,52 @@ describe('Client portal document sharing', () => {
         latestVersionId: v2.id,
         portalOutdated: false,
       });
+    });
+
+    it('clears the signed copy on update, re-share and unshare', async () => {
+      const s = await setupPortalOrg();
+      const { document, v1 } = await linkNewDocument(s);
+      await share.execute(p(s, document.id));
+      const signedFile = await addDocumentVersion(s, document.id, 9);
+      const pin = async () => {
+        const request = await createSignatureRequest({
+          data: {
+            organizationId: s.organization.id,
+            documentId: document.id,
+            documentVersionId: v1.id,
+            requestedByUserId: s.user.id,
+          },
+        });
+        const sv = await SignedDocumentVersion.create({
+          signatureRequestId: request.id,
+          documentId: document.id,
+          originalVersionId: v1.id,
+          storageFileId: signedFile.storageFileId,
+          documentHash: 'h',
+          visualDocumentHash: 'vh',
+          hashAlgorithm: 'sha256',
+          signaturesCount: 1,
+        } as any);
+        await CustomerDocument.update(
+          { portalSignedVersionId: sv.id },
+          { where: { documentId: document.id, customerId: s.customer.id } },
+        );
+      };
+      const current = async () =>
+        (await row(document.id, s.customer.id))!.portalSignedVersionId;
+
+      await pin();
+      expect(await current()).not.toBeNull();
+      await updateVersion.execute(p(s, document.id));
+      expect(await current()).toBeNull();
+
+      await pin();
+      await share.execute(p(s, document.id));
+      expect(await current()).toBeNull();
+
+      await pin();
+      await unshare.execute(p(s, document.id));
+      expect(await current()).toBeNull();
     });
 
     it('lists unshared documents without portal flags set', async () => {

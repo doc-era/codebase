@@ -5,6 +5,7 @@ import { GetSignedUrlUseCase } from '../../storage/useCases/getSignedUrl.useCase
 import type { PortalSession } from '../auth/portal-jwt.strategy';
 import {
   portalSharedDocumentsQuery,
+  portalFileOf,
   PortalSharedLink,
 } from './portal-shared-documents';
 
@@ -34,9 +35,10 @@ export class GetPortalDocumentFileUseCase
     )) as PortalSharedLink | null;
     if (!link) throw new NotFoundException('Documento não encontrado');
 
-    // Only the pinned version's file, never the latest one
+    // The signed copy when the client signed; else only the pinned version's
+    // file, never the latest one
     return this.getSignedUrlUseCase.execute({
-      storageFileId: link.portalVersion.storageFileId,
+      storageFileId: portalFileOf(link).storageFileId,
       disposition,
     });
   }

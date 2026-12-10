@@ -18,6 +18,9 @@ import { createDocumentFolder } from '../../../../tests/factories/documentFolder
 import DocumentFolder from '../../../database/models/document-folder.model';
 import Document from '../../../database/models/document.model';
 import DocumentVersion from '../../../database/models/document-version.model';
+import { createStorageFile } from '../../../../tests/factories/storageFile.factory';
+import { createSignatureRequest } from '../../../../tests/factories/signature-request.factory';
+import SignedDocumentVersion from '../../../database/models/signed-document-version.model';
 import { EmailModule } from '../../email/email.module';
 import { GetSignedUrlUseCase } from '../../storage/useCases/getSignedUrl.useCase';
 import { PortalModule } from '../portal.module';
@@ -158,6 +161,7 @@ describe('PortalDocumentsController (HTTP)', () => {
       sharedAt: '2026-02-01T00:00:00.000Z',
       mimeType: 'application/pdf',
       size: 1024,
+      signed: false,
     });
     expect(res.body.items.map((i: any) => i.id)).not.toContain(
       notShared.document.id,
@@ -204,6 +208,52 @@ describe('PortalDocumentsController (HTTP)', () => {
     expect(r4.body.total).toBe(0);
     expect((await get('/portal/documents?limit=101')).status).toBe(400);
     expect((await get('/portal/documents?page=0')).status).toBe(400);
+  });
+
+  it('serves the signed copy when the client signed the document', async () => {
+    const { s, get } = await portalClient();
+    const a = await linkNewDocument(s);
+    await share(s, a.v1.id, a.document.id);
+    const signedFile = await createStorageFile({
+      data: {
+        organizationId: s.organization.id,
+        size: 777,
+        mimeType: 'application/pdf',
+      },
+    });
+    const request = await createSignatureRequest({
+      data: {
+        organizationId: s.organization.id,
+        documentId: a.document.id,
+        documentVersionId: a.v1.id,
+        requestedByUserId: s.user.id,
+      },
+    });
+    const sv = await SignedDocumentVersion.create({
+      signatureRequestId: request.id,
+      documentId: a.document.id,
+      originalVersionId: a.v1.id,
+      storageFileId: signedFile.id,
+      documentHash: 'h',
+      visualDocumentHash: 'vh',
+      hashAlgorithm: 'sha256',
+      signaturesCount: 1,
+    } as any);
+    await CustomerDocument.update(
+      { portalSignedVersionId: sv.id },
+      { where: { documentId: a.document.id, customerId: s.customer.id } },
+    );
+
+    const file = await get(`/portal/documents/${a.document.id}/file`);
+    expect(file.status).toBe(200);
+    expect(signed).toHaveBeenCalledWith({
+      storageFileId: signedFile.id,
+      disposition: 'inline',
+    });
+    const detail = await get(`/portal/documents/${a.document.id}`);
+    expect(detail.body).toMatchObject({ signed: true, size: 777 });
+    const list = await get('/portal/documents');
+    expect(list.body.items[0]).toMatchObject({ signed: true, size: 777 });
   });
 
   it('serves the pinned version file even when a newer version exists', async () => {
@@ -320,6 +370,7 @@ describe('PortalDocumentsController (HTTP)', () => {
       sharedAt: '2026-03-01T00:00:00.000Z',
       mimeType: 'application/pdf',
       size: 1024,
+      signed: false,
       breadcrumb: [],
     });
 

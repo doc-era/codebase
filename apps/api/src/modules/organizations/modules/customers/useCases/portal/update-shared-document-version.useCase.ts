@@ -109,7 +109,11 @@ export class UpdateSharedDocumentVersionUseCase
         documentId,
         transaction,
       );
-      await link.update({ portalVersionId: versionId }, { transaction });
+      await link.update(
+        // A newer version replaces the signed copy the client was seeing
+        { portalVersionId: versionId, portalSignedVersionId: null },
+        { transaction },
+      );
 
       await this.auditService.log(
         {
