@@ -11,7 +11,7 @@ import { createPortalToken } from '../../../../../portal/auth/portal-tokens';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { ResendPortalInviteUseCase } from './resend-portal-invite.useCase';
 import { GetCustomerPortalAccessUseCase } from './get-customer-portal-access.useCase';
-import { setupPortalOrg } from './portal-test-setup';
+import { setupPortalOrg } from '../../../../../../../tests/helpers/portal';
 import { randomUUID } from 'node:crypto';
 
 describe('ResendPortalInviteUseCase', () => {
@@ -75,6 +75,18 @@ describe('ResendPortalInviteUseCase', () => {
       '/ativar?token=',
     );
     expect(sendSpy.mock.calls[0][0].to).toBe(account.email);
+  });
+
+  it('still succeeds when the email cannot be sent', async () => {
+    const s = await setupPortalOrg();
+    await createCustomerAccount({
+      organizationId: s.organization.id,
+      customerId: s.customer.id,
+      status: 'invited',
+      password: null,
+    });
+    sendSpy.mockRejectedValueOnce(new Error('smtp down'));
+    expect((await run(s)).status).toBe('invited');
   });
 
   it.each(['active', 'disabled'] as const)(

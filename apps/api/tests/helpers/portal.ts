@@ -1,10 +1,10 @@
-import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
-import { createUser } from '../../../../../../../tests/factories/user.factory';
-import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
-import { createCustomer } from '../../../../../../../tests/factories/customer.factory';
-import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
-import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import CustomerSettings from '../../../../../../database/models/customer-settings.model';
+import { createOrganizationWithCustomerProduct } from '../factories/organizationWithCustomerProduct.factory';
+import { createUser } from '../factories/user.factory';
+import { createOrganizationMember } from '../factories/organizationMember.factory';
+import { createCustomer } from '../factories/customer.factory';
+import { generateUniqueEmail } from '../helpers/email';
+import { generateUniqueOrgName } from '../helpers/organization';
+import CustomerSettings from '../../src/database/models/customer-settings.model';
 
 export const VALID_CPF = '52998224725';
 export const VALID_CNPJ = '11222333000181';

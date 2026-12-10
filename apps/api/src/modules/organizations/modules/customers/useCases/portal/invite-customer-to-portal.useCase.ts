@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Logger,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -43,6 +44,8 @@ type Params = {
 export class InviteCustomerToPortalUseCase
   implements IUseCase<Params, PortalAccessResponse>
 {
+  private readonly logger = new Logger(InviteCustomerToPortalUseCase.name);
+
   constructor(
     @InjectModel(Customer)
     private readonly customerModel: typeof Customer,
@@ -91,10 +94,13 @@ export class InviteCustomerToPortalUseCase
       }
 
       const taxId = normalizeTaxId(customer.document ?? '');
-      if (taxId.length !== 11 && !isCnpj(taxId)) {
+      if (!taxId) {
         throw new BadRequestException(
           'Cadastre o CPF/CNPJ do cliente antes de convidar',
         );
+      }
+      if (!isCnpj(taxId) && !isValidCpf(taxId)) {
+        throw new BadRequestException('CPF/CNPJ do cliente inválido');
       }
 
       let representativeName: string | null = null;
@@ -196,18 +202,27 @@ export class InviteCustomerToPortalUseCase
       return { rawToken, organization, customerName: customer.name };
     });
 
-    await this.portalInvitationEmailUseCase.execute({
-      to: email,
-      subject: `${issued.organization.name} convidou você para o portal do cliente`,
-      data: {
-        organizationName: issued.organization.name,
-        customerName: issued.customerName,
-        activationLink: buildPortalUrl(
-          issued.organization.slug,
-          `/ativar?token=${issued.rawToken}`,
-        ),
-      },
-    });
+    // The account and token are committed: a mail failure must not turn into a
+    // 500 (a retry would rotate the token). The user can resend the invite.
+    try {
+      await this.portalInvitationEmailUseCase.execute({
+        to: email,
+        subject: `${issued.organization.name} convidou você para o portal do cliente`,
+        data: {
+          organizationName: issued.organization.name,
+          customerName: issued.customerName,
+          activationLink: buildPortalUrl(
+            issued.organization.slug,
+            `/ativar?token=${issued.rawToken}`,
+          ),
+        },
+      });
+    } catch (error) {
+      this.logger.error(
+        `Failed to send portal invitation email (customer ${customerId})`,
+        error instanceof Error ? error.stack : '',
+      );
+    }
 
     return this.getCustomerPortalAccessUseCase.execute({
       organizationId,

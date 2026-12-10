@@ -16,7 +16,11 @@ import { hashPortalToken } from '../../../../../portal/auth/portal-tokens';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { InviteCustomerToPortalUseCase } from './invite-customer-to-portal.useCase';
 import { GetCustomerPortalAccessUseCase } from './get-customer-portal-access.useCase';
-import { setupPortalOrg, VALID_CNPJ, VALID_CPF } from './portal-test-setup';
+import {
+  setupPortalOrg,
+  VALID_CNPJ,
+  VALID_CPF,
+} from '../../../../../../../tests/helpers/portal';
 import { randomUUID } from 'node:crypto';
 
 describe('InviteCustomerToPortalUseCase', () => {
@@ -77,6 +81,33 @@ describe('InviteCustomerToPortalUseCase', () => {
         'Cadastre o CPF/CNPJ do cliente antes de convidar',
       ),
     );
+  });
+
+  it('rejects an invalid customer document', async () => {
+    const s = await setupPortalOrg({ document: '12345678901' });
+    await expect(useCase.execute(params(s))).rejects.toThrow(
+      new BadRequestException('CPF/CNPJ do cliente inválido'),
+    );
+    const s2 = await setupPortalOrg({ document: '123' });
+    await expect(useCase.execute(params(s2))).rejects.toThrow(
+      new BadRequestException('CPF/CNPJ do cliente inválido'),
+    );
+  });
+
+  it('still succeeds when the email cannot be sent', async () => {
+    const s = await setupPortalOrg();
+    sendSpy.mockRejectedValue(new Error('smtp down'));
+    const result = await useCase.execute(params(s));
+    expect(result.status).toBe('invited');
+    const account = await CustomerAccount.findOne({
+      where: { customerId: s.customer.id },
+    });
+    expect(account?.status).toBe('invited');
+    expect(
+      await CustomerAccountToken.count({
+        where: { customerAccountId: account!.id, usedAt: null },
+      }),
+    ).toBe(1);
   });
 
   it('requires representative name and a valid CPF for a CNPJ customer', async () => {
@@ -213,6 +244,9 @@ describe('InviteCustomerToPortalUseCase', () => {
       status: 'disabled',
     });
     expect(old.passwordHash).not.toBeNull();
+    const before = (await CustomerAccount.findByPk(old.id))!
+      .lastPasswordChangedAt;
+    await new Promise((r) => setTimeout(r, 20));
 
     const result = await useCase.execute(
       params(s, { email: 'novo@example.com' }),
@@ -227,6 +261,9 @@ describe('InviteCustomerToPortalUseCase', () => {
     expect(account?.failedLoginCount).toBe(0);
     expect(account?.lockedUntil).toBeNull();
     expect(account?.lastPasswordChangedAt).not.toBeNull();
+    expect(account?.lastPasswordChangedAt?.getTime()).not.toBe(
+      before?.getTime(),
+    );
     expect(
       await CustomerAccountToken.count({
         where: { customerAccountId: old.id, usedAt: null },

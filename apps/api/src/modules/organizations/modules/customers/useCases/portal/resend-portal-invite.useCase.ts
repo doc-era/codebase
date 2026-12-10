@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
@@ -33,6 +34,8 @@ type Params = {
 export class ResendPortalInviteUseCase
   implements IUseCase<Params, PortalAccessResponse>
 {
+  private readonly logger = new Logger(ResendPortalInviteUseCase.name);
+
   constructor(
     @InjectModel(Customer)
     private readonly customerModel: typeof Customer,
@@ -129,18 +132,27 @@ export class ResendPortalInviteUseCase
       };
     });
 
-    await this.portalInvitationEmailUseCase.execute({
-      to: issued.email,
-      subject: `${issued.organization.name} convidou você para o portal do cliente`,
-      data: {
-        organizationName: issued.organization.name,
-        customerName: issued.customerName,
-        activationLink: buildPortalUrl(
-          issued.organization.slug,
-          `/ativar?token=${issued.rawToken}`,
-        ),
-      },
-    });
+    // The account and token are committed: a mail failure must not turn into a
+    // 500 (a retry would rotate the token). The user can resend the invite.
+    try {
+      await this.portalInvitationEmailUseCase.execute({
+        to: issued.email,
+        subject: `${issued.organization.name} convidou você para o portal do cliente`,
+        data: {
+          organizationName: issued.organization.name,
+          customerName: issued.customerName,
+          activationLink: buildPortalUrl(
+            issued.organization.slug,
+            `/ativar?token=${issued.rawToken}`,
+          ),
+        },
+      });
+    } catch (error) {
+      this.logger.error(
+        `Failed to send portal invitation email (customer ${customerId})`,
+        error instanceof Error ? error.stack : '',
+      );
+    }
 
     return this.getCustomerPortalAccessUseCase.execute({
       organizationId,

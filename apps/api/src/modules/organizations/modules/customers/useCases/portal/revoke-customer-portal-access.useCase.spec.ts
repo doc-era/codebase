@@ -10,7 +10,7 @@ import { createPortalToken } from '../../../../../portal/auth/portal-tokens';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
 import { RevokeCustomerPortalAccessUseCase } from './revoke-customer-portal-access.useCase';
 import { GetCustomerPortalAccessUseCase } from './get-customer-portal-access.useCase';
-import { setupPortalOrg } from './portal-test-setup';
+import { setupPortalOrg } from '../../../../../../../tests/helpers/portal';
 
 describe('RevokeCustomerPortalAccessUseCase', () => {
   let module: TestingModule;

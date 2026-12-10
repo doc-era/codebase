@@ -3,7 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { createCustomerAccount } from '../../../../../../../tests/factories/customerAccount.factory';
 import { GetCustomerPortalAccessUseCase } from './get-customer-portal-access.useCase';
-import { setupPortalOrg } from './portal-test-setup';
+import { setupPortalOrg } from '../../../../../../../tests/helpers/portal';
 import { randomUUID } from 'node:crypto';
 
 describe('GetCustomerPortalAccessUseCase', () => {
