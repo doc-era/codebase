@@ -38,7 +38,9 @@ const eslintConfig = [
       "i18next/no-literal-string": [
         "error",
         {
-          mode: "jsx-text-only",
+          mode: "jsx-only",
+          // With only `include`, every other attribute (className, type, key,
+          // href, data-*, ...) is skipped: only these user-facing ones are checked.
           "jsx-attributes": {
             include: ["placeholder", "title", "aria-label", "alt", "label"],
           },
