@@ -295,6 +295,35 @@ view of their own client folder:
   pinned to the signed version (members can unshare it). Declined or cancelled
   requests disappear from the portal.
 
+**Phase 3 decisions (2026-12-10, from the code survey):**
+
+- *Signing core shared, and its gaps fixed for both flows.* The external flow
+  today only format-checks the CPF, skips the sequential-turn check, never
+  publishes `document.signed` (so in a sequential flow the next signer is not
+  invited after an external signature) and ignores `token_expires_at` /
+  `signature_requests.expires_at`. The extracted core enforces turn order and
+  expiry and publishes `document.signed` for every entrypoint. The external CPF
+  check stays format-only (an external signer has no CPF on record); the portal
+  compares it with the client's CPF or the account's representative CPF.
+- *Biometric verification reuses the existing web page.* The portal asks the API
+  (through `/portal/*`) for a verification token bound to the signer and shows the
+  QR code / link to the existing `/biometric-verification/:token` page of the web
+  app (public, token-based, Doc Era branded — it is Doc Era's identity check). The
+  portal polls through `/portal/*` and attaches the result to the signer. No camera
+  code is duplicated in the portal in v1.
+- *Signature image in the portal:* "Digitar" (typed name) and "Desenhar" (draw),
+  stored like the external flow's image (owned by the signer).
+- *Signed copy in the portal:* the signed PDF is a `signed_document_versions` row,
+  not a document version, so `customer_documents` gets
+  `portal_signed_version_id` (nullable FK). On completion each client signer's
+  link is upserted with `visible_in_portal = true`, `portal_version_id` = the
+  request's version and `portal_signed_version_id` = the signed version; the
+  portal serves the signed file when it is set. "Atualizar no portal" clears it.
+- *Picking a client as signer* stores `customer_id` on the signer whenever a
+  client is picked. Emails link to the portal only if the client has an active
+  account when the email is sent; otherwise the existing token link is used, and
+  the client can still sign either way.
+
 ### Phase 4 — tasks
 
 - New table `customer_tasks`: `organization_id`, `customer_id`, `title`,
