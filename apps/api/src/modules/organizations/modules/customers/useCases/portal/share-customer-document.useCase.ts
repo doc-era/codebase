@@ -16,6 +16,7 @@ import { AuditResourceType } from '../../../../../../database/enums/audit-resour
 import { PortalDocumentSharedEmailUseCase } from '../../../../../email/emails/portalDocumentShared.useCase';
 import { buildPortalUrl } from '../../../../../portal/portal-url';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
+import { CheckDocumentAccessUseCase } from '../../../documents/useCases/check-document-access.useCase';
 import {
   assertPortalEnabled,
   findLatestVersionId,
@@ -54,6 +55,7 @@ export class ShareCustomerDocumentUseCase
     private readonly sequelize: Sequelize,
     private readonly auditService: AuditService,
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
+    private readonly checkDocumentAccessUseCase: CheckDocumentAccessUseCase,
     private readonly portalDocumentSharedEmailUseCase: PortalDocumentSharedEmailUseCase,
   ) {}
 
@@ -129,6 +131,15 @@ export class ShareCustomerDocumentUseCase
         })
       : null;
     if (!document || !link) {
+      throw new NotFoundException('Documento não encontrado');
+    }
+    // Same department ACL as linking: a member who cannot see the document
+    // cannot share it either (same 404, so its existence is not revealed)
+    const access = await this.checkDocumentAccessUseCase.execute(
+      { organizationId, documentId, userId },
+      transaction,
+    );
+    if (!access.hasAccess) {
       throw new NotFoundException('Documento não encontrado');
     }
 

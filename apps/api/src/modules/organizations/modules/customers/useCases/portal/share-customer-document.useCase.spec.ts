@@ -20,6 +20,9 @@ import { UnshareCustomerDocumentUseCase } from './unshare-customer-document.useC
 import { UpdateSharedDocumentVersionUseCase } from './update-shared-document-version.useCase';
 import { ListCustomerDocumentsUseCase } from '../list-customer-documents.useCase';
 import CustomerSettings from '../../../../../../database/models/customer-settings.model';
+import { CheckDocumentAccessUseCase } from '../../../documents/useCases/check-document-access.useCase';
+import { createOrganizationDepartment } from '../../../../../../../tests/factories/organizationDepartment.factory';
+import { createDocumentDepartment } from '../../../../../../../tests/factories/documentDepartment.factory';
 
 describe('Client portal document sharing', () => {
   let module: TestingModule;
@@ -38,6 +41,7 @@ describe('Client portal document sharing', () => {
         UpdateSharedDocumentVersionUseCase,
         ListCustomerDocumentsUseCase,
         GetCurrentMemberUseCase,
+        CheckDocumentAccessUseCase,
         AuditService,
         SecurityAlertService,
       ],
@@ -75,6 +79,20 @@ describe('Client portal document sharing', () => {
   const row = (documentId: string, customerId: string) =>
     CustomerDocument.findOne({ where: { documentId, customerId } });
 
+  /** Puts the document in a department the member (s.user) is not part of. */
+  const restrictToOtherDepartment = async (
+    s: Awaited<ReturnType<typeof setupPortalOrg>>,
+    documentId: string,
+  ) => {
+    const department = await createOrganizationDepartment({
+      organizationId: s.organization.id,
+      data: { name: `Restrito ${documentId.slice(0, 8)}` },
+    });
+    await createDocumentDepartment({
+      data: { documentId, departmentId: department.id },
+    });
+  };
+
   describe('share', () => {
     it('pins the latest version and records who shared', async () => {
       const s = await setupPortalOrg();
@@ -99,6 +117,20 @@ describe('Client portal document sharing', () => {
       await expect(share.execute(p(s, other.id))).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it('404s for a member without department access to the document (link unchanged)', async () => {
+      const s = await setupPortalOrg();
+      const { document } = await linkNewDocument(s);
+      await restrictToOtherDepartment(s, document.id);
+
+      await expect(share.execute(p(s, document.id))).rejects.toThrow(
+        new NotFoundException('Documento não encontrado'),
+      );
+      const link = await row(document.id, s.customer.id);
+      expect(link?.visibleInPortal).toBe(false);
+      expect(link?.portalVersionId).toBeNull();
+      expect(link?.sharedAt).toBeNull();
     });
 
     it('404s for a customer of another organization', async () => {
@@ -242,6 +274,20 @@ describe('Client portal document sharing', () => {
       await expect(updateVersion.execute(p(s, document.id))).rejects.toThrow(
         BadRequestException,
       );
+    });
+
+    it('update-version 404s for a member without department access (pin unchanged)', async () => {
+      const s = await setupPortalOrg();
+      const { document, v1 } = await linkNewDocument(s);
+      await share.execute(p(s, document.id));
+      await addDocumentVersion(s, document.id, 2);
+      await restrictToOtherDepartment(s, document.id);
+
+      await expect(updateVersion.execute(p(s, document.id))).rejects.toThrow(
+        new NotFoundException('Documento não encontrado'),
+      );
+      const link = await row(document.id, s.customer.id);
+      expect(link?.portalVersionId).toBe(v1.id);
     });
 
     it('update-version requires the portal to be enabled', async () => {
