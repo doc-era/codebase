@@ -130,6 +130,7 @@ Spec: `docs/superpowers/specs/2026-12-09-client-portal-design.md` (seção Fase 
 - Exige conta do portal ativa. O prazo deve ser hoje ou depois (dia de São Paulo).
 - Anexar documento: precisa ser um documento do próprio cliente; ele é compartilhado no portal (se já estava compartilhado, a versão fixada é mantida).
 - Criar uma tarefa envia o e-mail "nova tarefa" ao cliente.
+- Editar e cancelar uma tarefa também exigem o portal ligado para o cliente.
 
 ### Repetição
 
@@ -157,4 +158,7 @@ Spec: `docs/superpowers/specs/2026-12-09-client-portal-design.md` (seção Fase 
 
 1. **Migration** `20261214100000-customer-tasks` antes da API.
 2. **Terraform** (hml e prd): aplicar para criar o novo agendamento do EventBridge. `CRON_SECRET_KEY` já é compartilhada.
-3. Contêineres locais do portal construídos antes da mudança do Sentry: `docker compose up -d --build` e depois `-V --force-recreate`.
+
+### Desenvolvimento local
+
+A imagem e o volume do portal construídos antes de `@sentry/nextjs` ser adicionado quebram ao iniciar até serem reconstruídos: rode `docker compose up -d --build` e depois `docker compose up -d -V --force-recreate` (recria também os volumes anônimos).
