@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createCustomerTask } from '../../../../../../../../tests/factories/customerTask.factory';
@@ -199,23 +200,28 @@ describe('customer tasks: update, cancel, list', () => {
 
     it('cancelling an old task the reminder job rolled forward also cancels its open successors', async () => {
       const s = await setupTasksOrg();
-      const old = await mk(s, {
-        recurrence: 'monthly',
-        dueDate: '2000-01-05',
-      } as any);
-      // As left by the job: old stays open, successors linked by nextTaskId
-      const next = await mk(s, {
-        recurrence: 'monthly',
-        dueDate: '2000-02-05',
-        seriesId: old.seriesId,
-      } as any);
+      // As left by the job: old stays open, successors linked by nextTaskId.
+      // Built tail first with the links in place and far-future dates, so no
+      // unlinked overdue repeating task ever exists for a concurrently running
+      // reminder job to roll.
+      const seriesId = randomUUID();
       const last = await mk(s, {
         recurrence: 'monthly',
-        dueDate: '2999-03-05',
-        seriesId: old.seriesId,
+        dueDate: '2998-03-05',
+        seriesId,
       } as any);
-      await old.update({ nextTaskId: next.id });
-      await next.update({ nextTaskId: last.id });
+      const next = await mk(s, {
+        recurrence: 'monthly',
+        dueDate: '2998-02-05',
+        seriesId,
+        nextTaskId: last.id,
+      } as any);
+      const old = await mk(s, {
+        id: seriesId,
+        recurrence: 'monthly',
+        dueDate: '2998-01-05',
+        nextTaskId: next.id,
+      } as any);
 
       await cancel.execute(taskParams(s, { taskId: old.id }));
 
@@ -241,25 +247,28 @@ describe('customer tasks: update, cancel, list', () => {
 
     it('leaves a successor the client already completed, and cancels the open ones after it', async () => {
       const s = await setupTasksOrg();
-      const old = await mk(s, {
+      // Tail first, linked from creation, far-future dates (see above)
+      const seriesId = randomUUID();
+      const open = await mk(s, {
         recurrence: 'monthly',
-        dueDate: '2000-01-05',
+        dueDate: '2998-03-05',
+        seriesId,
       } as any);
       const done = await mk(s, {
         recurrence: 'monthly',
-        dueDate: '2000-02-05',
-        seriesId: old.seriesId,
+        dueDate: '2998-02-05',
+        seriesId,
+        nextTaskId: open.id,
         status: 'done',
         completedAt: new Date(),
         completedByMemberId: s.member.id,
       } as any);
-      const open = await mk(s, {
+      const old = await mk(s, {
+        id: seriesId,
         recurrence: 'monthly',
-        dueDate: '2999-03-05',
-        seriesId: old.seriesId,
+        dueDate: '2998-01-05',
+        nextTaskId: done.id,
       } as any);
-      await old.update({ nextTaskId: done.id });
-      await done.update({ nextTaskId: open.id });
 
       await cancel.execute(taskParams(s, { taskId: old.id }));
 

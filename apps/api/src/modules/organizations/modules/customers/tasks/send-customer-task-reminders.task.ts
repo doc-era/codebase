@@ -93,8 +93,12 @@ export class SendCustomerTaskRemindersTask {
   /**
    * Open repeating tasks past their due date that have no next task yet get
    * one, so the series goes on whether or not the client completes the old
-   * one (which stays open and overdue). One step per run: the successor,
-   * if still overdue, is rolled by the next day's run.
+   * one (which stays open and overdue). No catch-up loop: the scan is a
+   * keyset over task ids, so a successor created in this run is rolled again
+   * in the same run only when it is still overdue and its id sorts after the
+   * cursor; otherwise the next day's run rolls it. Either way each step is
+   * locked and self-guarded (createNextTaskIfRepeating), so a series never
+   * gets two next tasks.
    */
   private async rollOverdueRepeatingTasks(today: string) {
     let rolled = 0;

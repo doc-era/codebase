@@ -26,6 +26,11 @@ import { SendCustomerTaskRemindersTask } from './send-customer-task-reminders.ta
  * Every test runs on the São Paulo day 2026-12-10. The job sweeps the whole
  * (shared) test database, so assertions are scoped to each test's own
  * organization / recipient, never to the returned totals.
+ *
+ * Invariant for every other spec: never leave an open repeating task due
+ * before 2026-12-10 with nextTaskId null, not even for a few awaits (create
+ * series tail first with nextTaskId set, or use far-future dates). This job,
+ * running in another worker, would roll it and break that spec.
  */
 const NOW = new Date('2026-12-10T15:00:00Z');
 
