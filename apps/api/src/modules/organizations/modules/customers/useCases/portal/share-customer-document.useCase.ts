@@ -153,6 +153,7 @@ export class ShareCustomerDocumentUseCase
       {
         visibleInPortal: true,
         portalVersionId: versionId,
+        portalSignedVersionId: null,
         sharedAt: new Date(),
         sharedByMemberId: memberId,
       },

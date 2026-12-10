@@ -21,8 +21,9 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Task 3 done (`0126bb3`; migration `20261213100000-portal-signing.js`: `signers.customer_id`, `portal_session` auth method, `customer_documents.portal_signed_version_id`; label "Sessão do portal do cliente" in API + web).
 - Task 4 done (`b2fa1d2`, `dc3faa3`; `SignerDto.customerId`, `services/signer-link.ts` `resolveSignerLink(signer, kind, transaction?, frontendUrl?)` used by the 4 email paths; web "Adicionar cliente" in `ClientSignerPicker.tsx`).
 - Task 5 done (`f821c9d`, `6483ca9`; `portal/signatures/`: list, view, file, decline; `findPortalSignerOrFail`; decline audited in the use case with `customerAccountId`).
-- Task 6 done (`POST/GET /portal/signatures/:signerId/biometric`, `POST …/signature-image`, `POST …/sign`; `GenerateVerificationTokenUseCase` `{ signerId }` subject; `UpdateSignerBiometricVerificationUseCase.attachToSigner`; shared `document-signer/dto/signature-image-input.ts`; `PORTAL_SIGNING_THROTTLE` 10/min; CPF rule + "em nome de" evidence (`additionalValidation.onBehalfOf/representativeName`) printed on the manifest as "Representação: … em nome de …").
-- Next: Task 7.
+- Task 6 done (`5b9d647`, `8e58f2b`; `POST/GET /portal/signatures/:signerId/biometric`, `POST …/signature-image`, `POST …/sign`; `GenerateVerificationTokenUseCase` `{ signerId }` subject; `UpdateSignerBiometricVerificationUseCase.attachToSigner`; shared `document-signer/dto/signature-image-input.ts`; `PORTAL_SIGNING_THROTTLE` 10/min; CPF rule + "em nome de" evidence (`additionalValidation.onBehalfOf/representativeName`) printed on the manifest as "Representação: … em nome de …").
+- Task 7 done (`customers/events/signed-document-portal-share.listener.ts` on `signed-document.generated`, queue `signed-document-portal-share`; portal `portalFileOf` in `portal-shared-documents.ts`, `signed` flag in list/detail; `portalSignedVersionId` cleared by update-version, re-share and unshare).
+- Next: Task 8.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -148,8 +149,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - On `signed-document.generated`: for each SIGNED signer of the request with `customerId`, upsert `customer_documents (customer_id, document_id)` with `visible_in_portal = true`, `portal_version_id = request.document_version_id`, `portal_signed_version_id = signedVersion.id`, `shared_at = now`, `shared_by_member_id` = the requesting user's member in the org, `linked_by_member_id` likewise for new rows. Idempotent.
 - Portal file endpoint serves the signed version's storage file when `portalSignedVersionId` is set; list/detail items gain `signed: boolean`.
 
-- [ ] **Step 1:** Failing tests: completion shares the signed copy with each client signer only (not other clients, not untied signers); idempotent on redelivery; portal file URL points to the signed file; "Atualizar no portal" clears it; a declined/cancelled request shares nothing.
-- [ ] **Step 2:** Implement. **Step 3:** Run → PASS. **Step 4: Commit** `feat(portal): signed copies shared with client signers`.
+- [x] **Step 1:** Failing tests: completion shares the signed copy with each client signer only (not other clients, not untied signers); idempotent on redelivery; portal file URL points to the signed file; "Atualizar no portal" clears it; a declined/cancelled request shares nothing.
+- [x] **Step 2:** Implement. **Step 3:** Run → PASS. **Step 4: Commit** `feat(portal): signed copies shared with client signers`.
 
 ### Task 8: Portal UI — Assinaturas
 
