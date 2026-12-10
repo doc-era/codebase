@@ -1,4 +1,5 @@
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { BadRequestException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { S3Client } from '@aws-sdk/client-s3';
 import * as crypto from 'crypto';
@@ -10,6 +11,7 @@ import {
   createSignatureRequestScenario,
 } from '../../../../../tests/helpers/signature-request';
 import { SigningAccessCodeEmailUseCase } from '../../../email/emails/signingAccessCode.useCase';
+import { SignatureInvitationEmailUseCase } from '../../../email/emails/signatureInvitation.useCase';
 import {
   SignatureFlowType,
   SignatureRequest,
@@ -35,6 +37,12 @@ import { VerifySigningCodeUseCase } from './useCases/verify-signing-code.useCase
 import { UpdateSignerBiometricVerificationUseCase } from './useCases/update-signer-biometric-verification.useCase';
 import { ExecuteExternalSignatureUseCase } from './useCases/execute-external-signature.useCase';
 import { SignatureRequestCompletedPublisher } from './events/signatureRequestCompleted.publisher';
+import {
+  DocumentSignedPublisher,
+  DocumentSignedPublisherParams,
+} from './events/documentSigned.publisher';
+import { DocumentSignedConsumer } from './events/documentSigned.consumer';
+import { SignatureCoreService } from './services/signature-core.service';
 
 // Valid CPF: 111.444.777-35
 const CPF = '11144477735';
@@ -52,6 +60,9 @@ describe('Journey: external signing (token + e-mail code) over the event bus', (
         VerifySigningCodeUseCase,
         UpdateSignerBiometricVerificationUseCase,
         ExecuteExternalSignatureUseCase,
+        SignatureCoreService,
+        DocumentSignedPublisher,
+        DocumentSignedConsumer,
         SignatureRequestCompletedPublisher,
       ],
     })
@@ -222,42 +233,80 @@ describe('Journey: external signing (token + e-mail code) over the event bus', (
     }
   });
 
-  describe('sequential request (gaps pinned before the shared signing core)', () => {
-    it('does not publish document.signed after an external signature', async () => {
-      const { signers } = await requestWithSigners(
-        SignatureFlowType.SEQUENTIAL,
-        2,
-      );
-      const before = bus.routingKeys().length;
-
-      await sign(signers[0], { ipAddress: '200.100.50.3', userAgent: 'jest' });
-
-      // Task 2 flips this: the external flow must publish document.signed
-      // (as AuthenticateAndSignUseCase does) so the next signer is invited.
-      const published = bus.routingKeys().slice(before);
-      expect(published).not.toContain('document.signed');
-      expect(published).toEqual([]);
-    });
-
-    it('lets a signer sign out of turn', async () => {
+  describe('sequential request', () => {
+    it('publishes document.signed after an external signature and the next signer is invited', async () => {
       const { request, signers } = await requestWithSigners(
         SignatureFlowType.SEQUENTIAL,
         2,
       );
+      const before = bus.published.length;
 
-      // Task 2 flips this: signer order 1 must be refused ("Ainda não é a sua
-      // vez de assinar") while signer order 0 is still pending.
-      const result = await sign(signers[1], {
+      const result = await sign(signers[0], {
+        ipAddress: '200.100.50.3',
+        userAgent: 'jest',
+      });
+
+      const published = bus.published.slice(before);
+      expect(published).toEqual([
+        expect.objectContaining({
+          routingKey: 'document.signed',
+          message: {
+            signatureRequestId: request.id,
+            signerId: signers[0].id,
+            signatureId: result.signatureId,
+            email: signers[0].email,
+          },
+        }),
+      ]);
+
+      // Hand the event to the consumer the broker would route it to.
+      const invitations = jest.spyOn(
+        module.get(SignatureInvitationEmailUseCase),
+        'execute',
+      );
+      await module
+        .get(DocumentSignedConsumer)
+        .handleDocumentSigned(
+          published[0].message as DocumentSignedPublisherParams,
+        );
+      expect(invitations).toHaveBeenCalledWith(
+        expect.objectContaining({ to: signers[1].email }),
+      );
+      await signers[1].reload();
+      expect(signers[1].notifiedAt).toBeInstanceOf(Date);
+    });
+
+    it('refuses a signer out of turn and changes nothing', async () => {
+      const { request, signers } = await requestWithSigners(
+        SignatureFlowType.SEQUENTIAL,
+        2,
+      );
+      const before = bus.published.length;
+
+      const attempt = sign(signers[1], {
         ipAddress: '200.100.50.4',
         userAgent: 'jest',
       });
-      expect(result.success).toBe(true);
+      await expect(attempt).rejects.toThrow(BadRequestException);
+      await expect(attempt).rejects.toThrow('Ainda não é a sua vez de assinar');
 
-      await signers[0].reload();
-      expect(signers[0].status).toBe(SignerStatus.PENDING);
+      for (const signer of signers) {
+        await signer.reload();
+        expect(signer.status).toBe(SignerStatus.PENDING);
+        expect(signer.signedAt).toBeNull();
+      }
+      expect(
+        await Signature.count({ where: { signerId: signers[1].id } }),
+      ).toBe(0);
+      // The session was not spent: the rollback keeps it usable.
+      const session = await SignatureAccessCode.findOne({
+        where: { signerId: signers[1].id, codeType: AccessCodeType.SIGNING },
+      });
+      expect(session?.sessionUsedAt).toBeNull();
       expect((await SignatureRequest.findByPk(request.id))?.status).toBe(
-        SignatureRequestStatus.IN_PROGRESS,
+        SignatureRequestStatus.PENDING,
       );
+      expect(bus.published.length).toBe(before);
     });
   });
 });
