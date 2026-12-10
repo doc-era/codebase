@@ -22,7 +22,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Done: **Task 6** (`b80daad`, `6b6ec04`; isolation tests added in fix round).
 - Done: **Task 7** (`8df0d7d`; approved). API side of phase 1 complete.
 - Done: **Task 8** (`c43961f`, `b95f89e`; Docker verified: portal on `https://<slug>.portal.localhost:3002`, login/activate/logout through the proxy, host-only cookies).
-- Next: **Task 9** (`apps/portal` documents screens).
+- Done: **Task 9** (`8eb6bc4`, `ae43cbf`; added API `GET /portal/documents/:documentId` so the viewer doesn't depend on the list).
+- Next: **Task 10** (`apps/web` org-side UI).
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
@@ -31,7 +32,7 @@ Update this block and the task checkboxes in the same commit as each task's work
   - Release blocker to handle in Task 11: API env `PORTAL_BASE_DOMAIN` must be provisioned (ECS/terraform) — `buildPortalUrl` throws without it.
   - User request (2026-12-10): when done, Docker + docker compose must be fully set up for local portal dev (portal service, HTTPS via Caddy on `<slug>.localhost`, cert covering `*.localhost`, API `PORTAL_BASE_DOMAIN`, README) — folded into Task 8 and verified with `docker compose up` before finishing.
   - Docker on this Mac: if pulls fail with `error getting credentials`, the `desktop` credential helper is hanging (keychain locked); use a credential-free config: `DOCKER_CONFIG=<dir with {"currentContext":"desktop-linux"} + symlinks to ~/.docker/contexts, cli-plugins, buildx>`.
-  - Dev DB was seeded during Task 8 verification: org "Thiago Kairala" has `portal_enabled=true`, plus a test customer (CPF 529.982.247-25) with an active portal account.
+  - Dev DB was seeded during Task 8 verification: org "Thiago Kairala" has `portal_enabled=true`, plus a test customer (CPF 529.982.247-25) with an active portal account (password `Verif1cacao!Task9`, set during Task 9 verification). Production S3 bucket CORS must allow the portal origins (GET/HEAD + Range) — Task 11 checklist.
   - Local tests: compose Postgres (`database.docera.local`) runs under amd64 emulation and is slow; under the full suite with 2 workers, 8 suites timed out but pass in isolation.
 
 ## Global Constraints
@@ -270,10 +271,10 @@ apps/web/      (org-side UI)
 
 **Files:**
 - Create: `src/app/(app)/layout.tsx` (header: org name, client name/representative, `Sair`), `src/app/(app)/documentos/page.tsx`, `src/app/(app)/documentos/[id]/page.tsx` (PDF viewer reusing `pdfjs-dist` 4.8.69 + worker setup from `apps/web/src/lib/pdf-worker.ts`; non-PDF → download only), `src/hooks/use-portal-documents.ts`, `src/hooks/use-portal-me.ts`
-- [ ] **Step 1:** Implement list (name, `Compartilhado em dd/MM/yyyy`, `Visualizar`, `Baixar`), empty state `"Nenhum documento compartilhado com você ainda."`, search; `/` redirects to `/documentos`.
-- [ ] **Step 2:** `tsc`, lint, build → pass.
-- [ ] **Step 3: Manual check:** share a PDF from the web app → visible; upload v2 → portal still shows v1 until "Atualizar no portal"; unshare → gone; other client of same org sees nothing.
-- [ ] **Step 4: Commit** `feat(portal): shared documents list and viewer`.
+- [x] **Step 1:** Implement list (name, `Compartilhado em dd/MM/yyyy`, `Visualizar`, `Baixar`), empty state `"Nenhum documento compartilhado com você ainda."`, search; `/` redirects to `/documentos`.
+- [x] **Step 2:** `tsc`, lint, build → pass.
+- [x] **Step 3: Manual check:** share a PDF from the web app → visible; upload v2 → portal still shows v1 until "Atualizar no portal"; unshare → gone; other client of same org sees nothing.
+- [x] **Step 4: Commit** `feat(portal): shared documents list and viewer`.
 
 ### Task 10: `apps/web` org-side UI
 
