@@ -119,3 +119,42 @@ No evento `signed-document.generated`, cada signatário cliente com status SIGNE
 - Pedir/verificar código de assinatura e iniciar a biometria não checam a vez nem a expiração; a recusa acontece no momento de assinar.
 - As rotas públicas por token (ver informações, pedir/verificar código, biometria, recusar) aceitam o token de um signatário interno (membro da organização), se ele tiver um; só a execução da assinatura (`execute-external-signature`) exige `isExternal` e recusa.
 - Se a solicitação completa mas o PDF assinado nunca é gerado, o portal mostra "Gerando documento assinado" até recarregar.
+
+## Fase 4: tarefas, lembretes e Início
+
+Spec: `docs/superpowers/specs/2026-12-09-client-portal-design.md` (seção Fase 4). Plano: `docs/superpowers/plans/2026-12-10-client-portal-phase-4.md`.
+
+### Tarefas (lado do escritório)
+
+- Seção **"Tarefas do cliente"** na página do cliente (permissão `customers.portal_share`): criar, editar, cancelar e concluir. Rotas em `organizations/:orgId/customers/:customerId/tasks`.
+- Exige conta do portal ativa. O prazo deve ser hoje ou depois (dia de São Paulo).
+- Anexar documento: precisa ser um documento do próprio cliente; ele é compartilhado no portal (se já estava compartilhado, a versão fixada é mantida).
+- Criar uma tarefa envia o e-mail "nova tarefa" ao cliente.
+
+### Repetição
+
+- Opções: não repete, mensal, trimestral, anual.
+- A próxima tarefa é criada quando a atual é concluída (pelo escritório ou pelo cliente) ou pelo job diário, depois que o prazo passa.
+- **Dia âncora**: o dia da primeira tarefa da série só é usado quando o dia do prazo atual é o último dia do seu mês. Assim 31/01 -> 28/02 -> 31/03, e datas editadas à mão são respeitadas.
+- Uma única próxima tarefa é garantida: lock da linha, helper que se autoprotege (`createNextTaskIfRepeating`) e `next_task_id` único.
+- Cancelar uma tarefa **encerra a série**: cancela as tarefas abertas seguintes; as concluídas não mudam.
+- **Atrasada** é calculado (aberta e com prazo anterior a hoje); não há lembretes depois do dia do prazo.
+
+### Lembretes
+
+- Job diário `POST /scheduled-jobs/send-customer-task-reminders` (EventBridge `cron(0 11 * * ? *)` = 08:00 em São Paulo, em hml e prd no Terraform).
+- Tipos: 3 dias antes, 1 dia antes e no dia do prazo. Só vão para clientes com conta ativa em organização com o portal ligado e ativa.
+- Deduplicação por unique (tarefa, tipo). Envio que falha não é registrado e é tentado de novo na próxima execução.
+- O job também avança tarefas repetidas atrasadas, **inclusive** de organizações inativas ou com o portal desligado (limitado, mantém a série íntegra; decisão consciente).
+
+### No portal
+
+- **Início** (`/inicio`; `/` redireciona para lá): pendências (todas as tarefas abertas, solicitações pendentes, assinaturas aguardando o cliente) e documentos recentes.
+- Página **Tarefas**. Navegação do cabeçalho: Início, Documentos, Tarefas, Solicitações, Assinaturas. O selo de Tarefas conta as atrasadas ou com prazo em até 3 dias.
+- Quando o cliente conclui, os membros com `customers.portal_share` recebem a notificação `TASK_COMPLETED`, com link para a página do cliente.
+
+### Checklist de deploy da fase 4
+
+1. **Migration** `20261214100000-customer-tasks` antes da API.
+2. **Terraform** (hml e prd): aplicar para criar o novo agendamento do EventBridge. `CRON_SECRET_KEY` já é compartilhada.
+3. Contêineres locais do portal construídos antes da mudança do Sentry: `docker compose up -d --build` e depois `-V --force-recreate`.

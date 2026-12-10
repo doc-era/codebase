@@ -17,10 +17,9 @@
 Branch: `feat/client-portal-tasks` (from `dev` after #90). Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec decisions for phase 4; this plan; Task 1 (`c32dc18`, `a17b171`; schema and models); Task 2 (`c71e8eb`, `ca1929b`; date helpers); Task 3 (`ada90cf`, `831974c`; firm-side tasks API and "nova tarefa" email); Task 4 (`6639d92`; portal tasks API, TASK_COMPLETED notification and web link); Task 5 (daily reminder job `send-customer-task-reminders` at 08:00 São Paulo, rolls overdue repeating tasks; firm-side cancel also cancels the open successors).
-- Done (cont.): Task 5 (`85d487a`, `03acba3`), Task 6 (web "Tarefas do cliente" section, dialog, hooks).
-- Done (cont.): Task 6 fixes (`e4f8ae3`, `6c38bcb`), Task 7 (portal Tarefas and Início; `/inicio` inside the `(app)` layout, `/` redirects to it).
-- Next: Task 8.
+- Done: spec decisions for phase 4; this plan; Tasks 1-8: Task 1 (`c32dc18`, `a17b171`), Task 2 (`c71e8eb`, `ca1929b`), Task 3 (`ada90cf`, `831974c`), Task 4 (`6639d92`), Task 5 (`85d487a`, `03acba3`), Task 6 (`e4f8ae3`, `6c38bcb`), Task 7 (`73c613b`, `0573223`, `3dc7b72`), Task 8 (docs, this commit).
+- Next: final whole-branch review, then user validation.
+- Leftovers (dev DB): seeded tasks (`d5695c3a-...`, `716db42c-...` + successors, `cb4be6b3-...`), request `6b9bb141-...`, signature request `a8000000-...0031` expiry moved.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -146,5 +145,5 @@ Update this block and the task checkboxes in the same commit as each task's work
 **Files:**
 - Modify: `documentation/portal/README.md` ("Fase 4"), this plan's Status block.
 
-- [ ] **Step 1:** Docs: tasks, recurrence rules (anchor day), reminders (kinds, schedule 08:00 São Paulo, dedup), Início, deploy (migration, EventBridge schedule in hml/prd terraform, `CRON_SECRET_KEY` already shared).
-- [ ] **Step 2:** Full API run (command in Global Constraints) + api/web/portal tsc + lint green. **Step 3: Commit** `docs(portal): phase 4 notes`; then final whole-branch review per the execution skill.
+- [x] **Step 1:** Docs: tasks, recurrence rules (anchor day), reminders (kinds, schedule 08:00 São Paulo, dedup), Início, deploy (migration, EventBridge schedule in hml/prd terraform, `CRON_SECRET_KEY` already shared).
+- [x] **Step 2:** Full API run (command in Global Constraints) + api/web/portal tsc + lint green. **Step 3: Commit** `docs(portal): phase 4 notes`; then final whole-branch review per the execution skill.
