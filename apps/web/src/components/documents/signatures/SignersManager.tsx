@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { ClientSignerPicker, PortalSignerBadge } from "./ClientSignerPicker";
 
 // Color palette for signers
@@ -261,10 +262,12 @@ export function SignersManager({
                 {signer.email}
               </p>
               {signer.customerId && (
-                <PortalSignerBadge
-                  organizationId={organizationId}
-                  customerId={signer.customerId}
-                />
+                <OrganizationPermissionGuard permission="customers.read">
+                  <PortalSignerBadge
+                    organizationId={organizationId}
+                    customerId={signer.customerId}
+                  />
+                </OrganizationPermissionGuard>
               )}
             </div>
 
@@ -366,26 +369,28 @@ export function SignersManager({
         </PopoverContent>
       </Popover>
 
-      <ClientSignerPicker
-        organizationId={organizationId}
-        existingEmails={signers.map((s) => s.email.toLowerCase())}
-        existingCustomerIds={signers
-          .map((s) => s.customerId)
-          .filter((id): id is string => !!id)}
-        onSelect={(client) =>
-          onChange([
-            ...signers,
-            {
-              customerId: client.customerId,
-              email: client.email,
-              name: client.name,
-              isExternal: true,
-              order: signers.length,
-              label: client.label,
-            },
-          ])
-        }
-      />
+      <OrganizationPermissionGuard permission="customers.read">
+        <ClientSignerPicker
+          organizationId={organizationId}
+          existingEmails={signers.map((s) => s.email.toLowerCase())}
+          existingCustomerIds={signers
+            .map((s) => s.customerId)
+            .filter((id): id is string => !!id)}
+          onSelect={(client) =>
+            onChange([
+              ...signers,
+              {
+                customerId: client.customerId,
+                email: client.email,
+                name: client.name,
+                isExternal: true,
+                order: signers.length,
+                label: client.label,
+              },
+            ])
+          }
+        />
+      </OrganizationPermissionGuard>
 
       <Button
         type="button"

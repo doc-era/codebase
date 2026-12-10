@@ -17,6 +17,10 @@ import Document from '../../../../../database/models/document.model';
 import Organization from '../../../../../database/models/organization.model';
 import { SendSignatureRemindersConsumer } from '../../../../scheduled-jobs/consumers/send-signature-reminders.consumer';
 import { SendSignatureRemindersTask } from './send-signature-reminders.task';
+import {
+  createClientSigner,
+  portalUrl,
+} from '../../../../../../tests/helpers/portal-signer';
 
 /** Fake only Date: pg and Sequelize still need real timers. */
 const freezeTime = (iso: string) => {
@@ -48,10 +52,6 @@ const CRON_RUN = '2026-12-08T04:00:00.000Z';
  * The task scans every organization's pending signers, so assertions only
  * look at the signers / emails this file created.
  */
-import {
-  createClientSigner,
-  portalUrl,
-} from '../../../../../../tests/helpers/portal-signer';
 
 describe('SendSignatureRemindersTask', () => {
   let module: TestingModule;

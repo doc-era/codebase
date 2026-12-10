@@ -20,6 +20,10 @@ import {
 } from '../../../../../database/models/signature-request-signer.model';
 import { SignatureRequestCreatedConsumer } from './signatureRequestCreated.consumer';
 import { SignatureRequestCreatedPublisherParams } from './signatureRequestCreated.publisher';
+import {
+  createClientSigner,
+  portalUrl,
+} from '../../../../../../tests/helpers/portal-signer';
 
 /** The message CreateSignatureRequestUseCase publishes after commit. */
 const eventFor = (
@@ -40,10 +44,6 @@ const eventFor = (
     accessToken: s.accessToken!,
   })),
 });
-import {
-  createClientSigner,
-  portalUrl,
-} from '../../../../../../tests/helpers/portal-signer';
 
 describe('SignatureRequestCreatedConsumer', () => {
   let module: TestingModule;

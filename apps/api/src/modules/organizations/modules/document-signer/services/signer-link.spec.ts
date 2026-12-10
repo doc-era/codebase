@@ -123,14 +123,16 @@ describe('resolveSignerLink', () => {
     ).resolves.toBe(`${FRONTEND}/sign/${signer.accessToken}`);
   });
 
-  it('does not use an account of another organization', async () => {
+  it('does not use an account that belongs to another organization', async () => {
     const { signer, customer, request } = await setup({ withAccount: false });
     const other = await createSignatureRequestScenario();
+    expect(request.organizationId).not.toBe(other.organizationId);
+    // The portal is enabled in the signer's org, but the account row is
+    // registered under a different organization.
     await createCustomerAccount({
       organizationId: other.organizationId,
       customerId: customer.id,
-    }).catch(() => undefined);
-    expect(request.organizationId).not.toBe(other.organizationId);
+    });
     await expect(
       resolveSignerLink(signer, 'sign', undefined, FRONTEND),
     ).resolves.toBe(`${FRONTEND}/sign/${signer.accessToken}`);

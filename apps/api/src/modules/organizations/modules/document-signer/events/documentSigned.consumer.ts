@@ -18,7 +18,6 @@ import { resolveSignerLink } from '../services/signer-link';
  * Consumer for document.signed events
  * For sequential flows, notifies the next signer in line after a document is signed
  */
-
 @Injectable()
 export class DocumentSignedConsumer {
   private readonly logger = new Logger(DocumentSignedConsumer.name);
