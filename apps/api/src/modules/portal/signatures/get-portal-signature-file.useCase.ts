@@ -5,6 +5,7 @@ import { SignedDocumentVersion } from '../../../database/models/signed-document-
 import { SignatureRequestStatus } from '../../../database/models/signature-request.model';
 import { GetSignedUrlUseCase } from '../../storage/useCases/getSignedUrl.useCase';
 import type { PortalSession } from '../auth/portal-jwt.strategy';
+import { isDocumentSharedWithClient } from './portal-signature-item';
 import { findPortalSignerOrFail } from './portal-signer-access';
 
 type Params = {
@@ -29,6 +30,12 @@ export class GetPortalSignatureFileUseCase
     const request = signer.signatureRequest;
     let storageFileId: string | undefined;
     if (request.status === SignatureRequestStatus.COMPLETED) {
+      // Once completed, the file is the client's signed copy: served only
+      // while the document is shared with the client (unsharing it in
+      // Documentos hides it here too). Pending requests serve the original.
+      if (!(await isDocumentSharedWithClient(session, request.documentId))) {
+        throw new NotFoundException('Assinatura não encontrada');
+      }
       const signed = await SignedDocumentVersion.findOne({
         where: { signatureRequestId: request.id },
       });

@@ -298,6 +298,12 @@ export class PdfSignatureRendererService {
           ...(typeof signature.additionalInfo.cpf === 'string' && {
             cpf: encodable(signature.additionalInfo.cpf),
           }),
+          ...(typeof signature.additionalInfo.portalAccountEmail ===
+            'string' && {
+            portalAccountEmail: encodable(
+              signature.additionalInfo.portalAccountEmail,
+            ),
+          }),
           ...(isRepresentation(signature.additionalInfo.representation) && {
             representation: {
               representativeName: encodable(
@@ -621,6 +627,20 @@ export class PdfSignatureRendererService {
         color: darkGray,
       });
       currentY -= lineHeight;
+
+      // Client portal: the account that signed (the email above is the one
+      // the organization typed for the signer)
+      const portalAccountEmail = signature.additionalInfo?.portalAccountEmail;
+      if (typeof portalAccountEmail === 'string' && portalAccountEmail) {
+        page.drawText(`Conta do portal: ${portalAccountEmail}`, {
+          x: margin + 10,
+          y: currentY,
+          size: 10,
+          font: font,
+          color: darkGray,
+        });
+        currentY -= lineHeight;
+      }
 
       // CPF
       const cpf = (signature.additionalInfo?.cpf as string) || null;

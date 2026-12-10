@@ -7,6 +7,8 @@ import {
   SignatureRequestStatus,
 } from '../../../database/models/signature-request.model';
 import { SignedDocumentVersion } from '../../../database/models/signed-document-version.model';
+import CustomerDocument from '../../../database/models/customer-document.model';
+import type { PortalSession } from '../auth/portal-jwt.strategy';
 import User from '../../../database/models/user.model';
 import { canSignerSignNow } from '../../organizations/modules/document-signer/services/signing-order';
 
@@ -21,31 +23,69 @@ export type PortalSignatureItem = {
   expiresAt: Date | null;
   signedAt: Date | null;
   canSignNow: boolean;
-  /** The request is COMPLETED and its signed PDF exists: the file route serves it. */
+  /**
+   * The request is COMPLETED, its signed PDF exists and the document is
+   * shared with the client (Documentos): the file route serves it.
+   */
   signedCopyAvailable: boolean;
   /** Every signer signed (the signed PDF may still be generating). */
   requestCompleted: boolean;
 };
 
-/** Ids (among `requestIds`) of completed requests whose signed PDF was generated. */
+/**
+ * Whether the session client may still see the signed copy of a completed
+ * request's document: it is shared with the client in Documentos
+ * (customer_documents.visible_in_portal). Unsharing the document hides the
+ * signed copy here too.
+ */
+export async function isDocumentSharedWithClient(
+  session: PortalSession,
+  documentId: string,
+): Promise<boolean> {
+  const link = await CustomerDocument.findOne({
+    where: {
+      customerId: session.customerId,
+      documentId,
+      visibleInPortal: true,
+    },
+    attributes: ['id'],
+  });
+  return !!link;
+}
+
+/**
+ * Ids of the signers' completed requests whose signed PDF was generated and
+ * whose document is shared with the session client.
+ */
 export async function findRequestsWithSignedCopy(
+  session: PortalSession,
   signers: SignatureRequestSigner[],
 ): Promise<Set<string>> {
-  const ids = [
-    ...new Set(
-      signers
-        .filter(
-          (s) => s.signatureRequest.status === SignatureRequestStatus.COMPLETED,
-        )
-        .map((s) => s.signatureRequest.id),
-    ),
-  ];
-  if (ids.length === 0) return new Set();
-  const rows = await SignedDocumentVersion.findAll({
-    where: { signatureRequestId: ids },
-    attributes: ['signatureRequestId'],
-  });
-  return new Set(rows.map((r) => r.signatureRequestId));
+  const completed = signers
+    .map((s) => s.signatureRequest)
+    .filter((r) => r.status === SignatureRequestStatus.COMPLETED);
+  if (completed.length === 0) return new Set();
+  const [copies, shared] = await Promise.all([
+    SignedDocumentVersion.findAll({
+      where: { signatureRequestId: [...new Set(completed.map((r) => r.id))] },
+      attributes: ['signatureRequestId'],
+    }),
+    CustomerDocument.findAll({
+      where: {
+        customerId: session.customerId,
+        documentId: [...new Set(completed.map((r) => r.documentId))],
+        visibleInPortal: true,
+      },
+      attributes: ['documentId'],
+    }),
+  ]);
+  const withCopy = new Set(copies.map((r) => r.signatureRequestId));
+  const sharedDocs = new Set(shared.map((l) => l.documentId));
+  return new Set(
+    completed
+      .filter((r) => withCopy.has(r.id) && sharedDocs.has(r.documentId))
+      .map((r) => r.id),
+  );
 }
 
 export function toPortalSignatureItem(

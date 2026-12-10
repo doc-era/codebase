@@ -16,6 +16,9 @@ import {
   SignerStatus,
 } from '../../../../../database/models/signature-request-signer.model';
 import SignedDocumentVersion from '../../../../../database/models/signed-document-version.model';
+import { AuditAction } from '../../../../../database/enums/audit-action.enum';
+import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
+import { AuditService } from '../../../../audit/audit.service';
 import { SignedDocumentGeneratedPublisherParams } from '../../document-signer/events/signedDocumentGenerated.publisher';
 
 /**
@@ -31,7 +34,9 @@ import { SignedDocumentGeneratedPublisherParams } from '../../document-signer/ev
  * (adding the client as a signer is the member's decision), and the signed
  * version replaces a newer pinned version by design. A failure for one client
  * does not stop the others; after the loop the handler throws so the message
- * is retried (and dead-lettered if it keeps failing).
+ * is retried (and dead-lettered if it keeps failing). Each share is audited
+ * (system SHARE on the customer), once: a redelivery that finds the link
+ * already showing this signed version logs nothing.
  */
 @Injectable()
 export class SignedDocumentPortalShareListener
@@ -53,6 +58,7 @@ export class SignedDocumentPortalShareListener
     private readonly signedVersionModel: typeof SignedDocumentVersion,
     @InjectModel(OrganizationMember)
     private readonly memberModel: typeof OrganizationMember,
+    private readonly auditService: AuditService,
   ) {}
 
   @DoceraSubscribe({
@@ -139,6 +145,9 @@ export class SignedDocumentPortalShareListener
             transaction,
             lock: transaction.LOCK.UPDATE,
           });
+          const alreadyShared =
+            !!link?.visibleInPortal &&
+            link.portalSignedVersionId === event.signedDocumentVersionId;
           if (link) {
             await link.update(fields, { transaction });
           } else {
@@ -152,6 +161,29 @@ export class SignedDocumentPortalShareListener
               { transaction },
             );
           }
+          if (alreadyShared) return;
+          await this.auditService.log(
+            {
+              organizationId: request.organizationId,
+              action: AuditAction.SHARE,
+              resourceType: AuditResourceType.CUSTOMER,
+              resourceId: customer.id,
+              actor: {
+                type: 'system',
+                name: 'Cópia assinada compartilhada no portal',
+              },
+              isSystemAction: true,
+              metadata: {
+                details: {
+                  portalShare: 'signed-copy',
+                  documentId: request.documentId,
+                  signatureRequestId: request.id,
+                  signedVersionId: event.signedDocumentVersionId,
+                },
+              },
+            },
+            transaction,
+          );
         });
       } catch (error) {
         const message = `customer ${customer.id}: ${(error as Error).message}`;

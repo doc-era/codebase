@@ -41,12 +41,17 @@ describe('resolveSignerLink', () => {
     portalEnabled = true,
     isActive = true,
     withAccount = true,
+    accountEmail,
+    signerEmail,
   }: {
     accountStatus?: 'invited' | 'active' | 'disabled';
     portalEnabled?: boolean;
     isActive?: boolean;
     withAccount?: boolean;
+    accountEmail?: string;
+    signerEmail?: string;
   } = {}) => {
+    const email = generateUniqueEmail('cliente');
     const request = await createSignatureRequestScenario();
     const member = await createOrganizationMember({
       data: {
@@ -68,6 +73,7 @@ describe('resolveSignerLink', () => {
         organizationId: request.organizationId,
         customerId: customer.id,
         status: accountStatus,
+        email: accountEmail ?? email,
       });
     }
     await CustomerSettings.create({
@@ -76,6 +82,7 @@ describe('resolveSignerLink', () => {
     } as any);
     const signer = await createExternalSigner(request, {
       customerId: customer.id,
+      email: signerEmail ?? email,
     });
     const org = await Organization.findByPk(request.organizationId);
     return { request, signer, customer, slug: org!.slug };
@@ -89,6 +96,29 @@ describe('resolveSignerLink', () => {
     await expect(
       resolveSignerLink(signer, 'download', undefined, FRONTEND),
     ).resolves.toBe(`https://${slug}.portal.test/documentos`);
+  });
+
+  it('links to the portal when the signer email matches the account email ignoring case and spaces', async () => {
+    const { signer, slug } = await setup({
+      accountEmail: 'ana.cliente@example.com',
+      signerEmail: '  Ana.Cliente@Example.COM ',
+    });
+    await expect(
+      resolveSignerLink(signer, 'sign', undefined, FRONTEND),
+    ).resolves.toBe(`https://${slug}.portal.test/assinaturas`);
+  });
+
+  it('uses the token links when the signer email is not the account email', async () => {
+    const { signer } = await setup({
+      accountEmail: 'ana.cliente@example.com',
+      signerEmail: 'outra.pessoa@example.com',
+    });
+    await expect(
+      resolveSignerLink(signer, 'sign', undefined, FRONTEND),
+    ).resolves.toBe(`${FRONTEND}/sign/${signer.accessToken}`);
+    await expect(
+      resolveSignerLink(signer, 'download', undefined, FRONTEND),
+    ).resolves.toBe(`${FRONTEND}/download/${signer.accessToken}`);
   });
 
   it('uses the token links for a signer without a customer', async () => {

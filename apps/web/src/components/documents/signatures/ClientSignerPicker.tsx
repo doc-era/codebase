@@ -164,17 +164,21 @@ function ClientSignerDialog({
   );
   const { data: settings, isLoading: settingsLoading } =
     useCustomerSettingsQuery(organizationId);
+  // An active account fixes the e-mail: signing emails only link to the
+  // portal when the signer's e-mail is the account's, and the manifest names
+  // the account that signed.
+  const accountEmail =
+    access?.status === "active" && access.email ? access.email : null;
   // Same rule as the signing emails: active account and portal enabled.
   const hasPortal =
-    access?.status === "active" &&
-    settings?.portalEnabled === true &&
-    customer.isActive;
-  const suggestedEmail = (access?.status === "active" ? access.email : null) ?? customer.email ?? "";
+    !!accountEmail && settings?.portalEnabled === true && customer.isActive;
+  const suggestedEmail = customer.email ?? "";
 
-  const [email, setEmail] = useState(suggestedEmail);
+  const [typedEmail, setEmail] = useState(suggestedEmail);
   const [emailTouched, setEmailTouched] = useState(false);
   const [label, setLabel] = useState("");
   const [error, setError] = useState("");
+  const email = accountEmail ?? typedEmail;
 
   // Prefill once the access status arrives, unless the user already typed.
   useEffect(() => {
@@ -220,6 +224,7 @@ function ClientSignerDialog({
                 type="email"
                 value={email}
                 disabled={isLoading || settingsLoading}
+                readOnly={!!accountEmail}
                 onChange={(e) => {
                   setEmailTouched(true);
                   setEmail(e.target.value);
@@ -228,6 +233,11 @@ function ClientSignerDialog({
                 required
               />
               {error && <p className="text-sm text-destructive">{error}</p>}
+              {accountEmail && (
+                <p className="text-xs text-muted-foreground">
+                  E-mail da conta do portal do cliente
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">
                 {hasPortal
                   ? "O cliente receberá um link para assinar pelo portal."

@@ -12,7 +12,7 @@ import { SignatureRequestSignerAttributes } from '../../src/database/models/sign
 /**
  * Adds an external signer that is a client of the request's organization.
  * With `accountStatus: 'active'` (default) and the portal enabled, signing
- * emails link to the portal; any other combination keeps the token links.
+ * emails link to the portal (the signer's email is the account's); any other combination keeps the token links.
  */
 export const createClientSigner = async (
   request: SignatureRequest,
@@ -36,11 +36,15 @@ export const createClientSigner = async (
       createdByMemberId: member.id,
     },
   });
+  // The signer's email is the account's: only then do emails link to the
+  // portal (resolveSignerLink)
+  const email = data?.email ?? generateUniqueEmail('external');
   if (accountStatus) {
     await createCustomerAccount({
       organizationId: request.organizationId,
       customerId: customer.id,
       status: accountStatus,
+      email,
     });
   }
   await CustomerSettings.upsert({
@@ -50,6 +54,7 @@ export const createClientSigner = async (
   const signer = await createExternalSigner(request, {
     customerId: customer.id,
     ...data,
+    email,
   });
   const organization = await Organization.findByPk(request.organizationId);
   return { signer, customer, slug: organization!.slug };

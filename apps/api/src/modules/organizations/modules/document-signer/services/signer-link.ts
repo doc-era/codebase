@@ -14,8 +14,11 @@ export type SignerLinkKind = 'sign' | 'download';
 
 /**
  * Where a signer should be sent from an email: the client portal when the
- * signer is a client with an active portal account (the organization must have
- * the portal enabled), otherwise the public token link.
+ * signer is a client with an active portal account whose email is the
+ * signer's (case and surrounding spaces ignored; the organization must have
+ * the portal enabled), otherwise the public token link. A signer emailed at
+ * another address keeps the token link: the portal would only reach the
+ * account holder.
  */
 export async function resolveSignerLink(
   signer: SignatureRequestSigner,
@@ -45,7 +48,7 @@ export async function resolveSignerLink(
         organizationId,
         status: 'active',
       },
-      attributes: ['id'],
+      attributes: ['id', 'email'],
       transaction,
     }),
     CustomerSettings.findOne({
@@ -62,6 +65,7 @@ export async function resolveSignerLink(
   if (
     !customer ||
     !account ||
+    normalizeEmail(account.email) !== normalizeEmail(signer.email) ||
     !settings?.portalEnabled ||
     !organization?.slug
   ) {
@@ -80,3 +84,6 @@ export async function resolveSignerLink(
     return tokenLink;
   }
 }
+
+const normalizeEmail = (email: string | null | undefined) =>
+  (email ?? '').trim().toLowerCase();

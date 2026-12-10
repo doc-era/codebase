@@ -29,6 +29,8 @@ type Response = { status: 'signed'; requestCompleted: boolean };
 
 export const CPF_MISMATCH_MESSAGE =
   'O CPF informado não confere com o cadastro';
+export const NO_CPF_ON_FILE_MESSAGE =
+  'Seu cadastro não tem CPF. Fale com o escritório para atualizar.';
 
 /**
  * The session client signs: the portal session authenticates (instead of the
@@ -63,7 +65,7 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
       true,
     );
 
-    const { cpf, evidence } = await this.checkCpf(
+    const { cpf, evidence, account } = await this.checkCpf(
       session,
       params.cpf,
       transaction,
@@ -75,9 +77,14 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
         cpf,
         signatureImageId,
         authenticationMethod: SignatureAuthMethod.PORTAL_SESSION,
+        // The portal account that signed: the manifest prints its email
+        // ("Conta do portal"), since the signer's email is the one the firm
+        // typed when picking the client
         metadata: {
           accountId: session.accountId,
           customerId: session.customerId,
+          accountEmail: account.email,
+          accountName: account.name,
         },
         additionalValidation: { cpf, ...evidence },
         ipAddress,
@@ -115,6 +122,9 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
    * CPF client: the typed CPF must be the client's document. Company client
    * (14-digit document): it must be the account's representative CPF, and the
    * evidence records who signed on behalf of whom. Digits only on both sides.
+   * A client with no CPF on file (no CPF document, or a company without a
+   * representative CPF) gets its own message: it cannot sign until the firm
+   * updates the record.
    */
   private async checkCpf(
     session: PortalSession,
@@ -123,12 +133,8 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
   ): Promise<{
     cpf: string;
     evidence: { onBehalfOf?: string; representativeName?: string };
+    account: { email: string; name: string };
   }> {
-    const cpf = normalizeTaxId(typed);
-    if (!isValidCpf(cpf)) {
-      throw new BadRequestException('CPF inválido');
-    }
-
     const customer = await Customer.findOne({
       where: { id: session.customerId, organizationId: session.organizationId },
       transaction,
@@ -141,12 +147,31 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
       },
       transaction,
     });
-    const document = normalizeTaxId(customer?.document ?? '');
+    if (!customer || !account) {
+      throw new BadRequestException(CPF_MISMATCH_MESSAGE);
+    }
+    const document = normalizeTaxId(customer.document ?? '');
+    const company = isCnpj(document);
+    const cpfOnFile = company
+      ? normalizeTaxId(account.representativeCpf ?? '')
+      : document;
+    if (cpfOnFile.length !== 11) {
+      throw new BadRequestException(NO_CPF_ON_FILE_MESSAGE);
+    }
 
-    if (customer && account && isCnpj(document)) {
-      if (cpf !== normalizeTaxId(account.representativeCpf ?? '')) {
-        throw new BadRequestException(CPF_MISMATCH_MESSAGE);
-      }
+    const cpf = normalizeTaxId(typed);
+    if (!isValidCpf(cpf)) {
+      throw new BadRequestException('CPF inválido');
+    }
+    if (cpf !== cpfOnFile) {
+      throw new BadRequestException(CPF_MISMATCH_MESSAGE);
+    }
+    const accountEvidence = {
+      email: account.email,
+      name: account.representativeName || customer.name,
+    };
+
+    if (company) {
       return {
         cpf,
         evidence: {
@@ -157,12 +182,9 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
             ? { representativeName: account.representativeName }
             : {}),
         },
+        account: accountEvidence,
       };
     }
-
-    if (!customer || document.length !== 11 || cpf !== document) {
-      throw new BadRequestException(CPF_MISMATCH_MESSAGE);
-    }
-    return { cpf, evidence: {} };
+    return { cpf, evidence: {}, account: accountEvidence };
   }
 }
