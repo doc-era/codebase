@@ -1154,12 +1154,16 @@ describe('portal routes', () => {
       .expect(401);
   });
 
-  it('guards the signature routes (list, view, file, decline) with the portal session', async () => {
+  it('guards the signature routes (list, view, file, decline, biometric, signature image, sign) with the portal session', async () => {
     const signatureRoutes = [
       'GET portal/signatures',
       'GET portal/signatures/:signerId',
       'GET portal/signatures/:signerId/file',
       'POST portal/signatures/:signerId/decline',
+      'POST portal/signatures/:signerId/biometric',
+      'GET portal/signatures/:signerId/biometric',
+      'POST portal/signatures/:signerId/signature-image',
+      'POST portal/signatures/:signerId/sign',
     ];
     const found = routes.filter((r) => signatureRoutes.includes(r.key));
     expect(found.map((r) => r.key).sort()).toEqual([...signatureRoutes].sort());

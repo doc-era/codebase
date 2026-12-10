@@ -373,6 +373,10 @@ export class GenerateSignedDocumentUseCase
               geolocation: signer.signature!.geolocation,
               signatureMetadata: signer.signature!.metadata,
               cpf,
+              // Company client signed by its representative (client portal)
+              representation: representationOf(
+                signer.signature!.additionalValidation,
+              ),
               label: signer.label || null,
               biometricVerification: biometricData
                 ? {
@@ -681,4 +685,21 @@ export class GenerateSignedDocumentUseCase
       },
     };
   }
+}
+
+/**
+ * "<representativeName> em nome de <onBehalfOf>" evidence recorded when a
+ * company client signs through its representative; null otherwise.
+ */
+function representationOf(
+  additionalValidation: Record<string, unknown> | null | undefined,
+): { representativeName: string; onBehalfOf: string } | null {
+  const onBehalfOf = additionalValidation?.onBehalfOf;
+  const representativeName = additionalValidation?.representativeName;
+  if (typeof onBehalfOf !== 'string' || !onBehalfOf) return null;
+  return {
+    representativeName:
+      typeof representativeName === 'string' ? representativeName : '',
+    onBehalfOf,
+  };
 }

@@ -64,6 +64,19 @@ describe('GenerateVerificationTokenUseCase', () => {
       expect(verification?.selfiePhotoFileId).toBeNull();
     });
 
+    it('should generate a verification bound to an already-authorized signer (by id)', async () => {
+      const signer = await newSigner();
+
+      const result = await useCase.execute({ signerId: signer.id });
+
+      const verification = await biometricVerificationModel.findByPk(result.id);
+      expect(verification?.signatureRequestSignerId).toBe(signer.id);
+      expect(verification?.organizationMemberId).toBeNull();
+      expect(result.verificationUrl).toBe(
+        `${process.env.FRONTEND_URL}/biometric-verification/${result.token}`,
+      );
+    });
+
     it("should generate a verification bound to the caller's membership", async () => {
       const { organization, members } = await createOrgWithMembers({
         memberCount: 1,
@@ -132,6 +145,20 @@ describe('GenerateVerificationTokenUseCase', () => {
       await expect(
         useCase.execute({ signerToken: signer.accessToken! }),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should reject a signer id that does not exist or is no longer pending', async () => {
+      await expect(
+        useCase.execute({ signerId: '3b241101-e2bb-4255-8caf-4136c566a962' }),
+      ).rejects.toThrow(NotFoundException);
+      const signed = await newSigner({ status: SignerStatus.SIGNED });
+      await expect(useCase.execute({ signerId: signed.id })).rejects.toThrow(
+        BadRequestException,
+      );
+      const declined = await newSigner({ status: SignerStatus.DECLINED });
+      await expect(useCase.execute({ signerId: declined.id })).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should reject a user that is not a member of the organization', async () => {

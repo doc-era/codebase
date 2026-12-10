@@ -389,6 +389,64 @@ describe('GenerateSignedDocumentUseCase', () => {
       expect(result.signedDocumentVersion.signaturesCount).toBe(2);
     });
 
+    it('passes the "em nome de" evidence of a company client to the manifest', async () => {
+      const request = {
+        ...mockSignatureRequest,
+        signers: [
+          mockSignatureRequest.signers[0],
+          {
+            ...mockSignatureRequest.signers[1],
+            signature: {
+              ...mockSignatureRequest.signers[1].signature,
+              authenticationMethod: 'portal_session',
+              additionalValidation: {
+                cpf: '39053344705',
+                onBehalfOf: 'Empresa Exemplo Ltda',
+                representativeName: 'Rita Representante',
+              },
+            },
+          },
+        ],
+      };
+      jest
+        .spyOn(signatureRequestModel, 'findOne')
+        .mockResolvedValue(request as any);
+      mockGetFileUseCase.execute.mockResolvedValue(mockOriginalPdf);
+      mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
+        mockSignedPdf,
+      );
+      mockPdfDigitalSignature.signPdf.mockResolvedValue(
+        createMockSignPdfResult(),
+      );
+      mockS3Client.send.mockResolvedValue({});
+      mockSaveFileRecordUseCase.execute.mockResolvedValue({
+        id: 'new-file-123',
+        key: 'signed-documents/org-123/signed-file.pdf',
+      });
+      mockEmailPasswordProvider.getSignatureMetadata.mockReturnValue({
+        name: 'Test',
+        email: 'test@example.com',
+      });
+      jest
+        .spyOn(signedDocumentVersionModel, 'create')
+        .mockResolvedValue({ id: 'signed-version-123' } as any);
+      mockPdfSignatureRenderer.addSignaturesToPdf.mockClear();
+
+      await useCase.execute({ signatureRequestId });
+
+      const { signatures } =
+        mockPdfSignatureRenderer.addSignaturesToPdf.mock.calls[0][1];
+      const byName = (n: string) => signatures.find((x: any) => x.name === n);
+      expect(byName('Jane Smith').additionalInfo).toMatchObject({
+        cpf: '39053344705',
+        representation: {
+          representativeName: 'Rita Representante',
+          onBehalfOf: 'Empresa Exemplo Ltda',
+        },
+      });
+      expect(byName('John Doe').additionalInfo.representation).toBeNull();
+    });
+
     it('should throw NotFoundException when signature request not found', async () => {
       // Arrange
       jest.spyOn(signatureRequestModel, 'findOne').mockResolvedValue(null);

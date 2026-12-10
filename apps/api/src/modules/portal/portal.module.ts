@@ -30,6 +30,11 @@ import { ListPortalSignaturesUseCase } from './signatures/list-portal-signatures
 import { GetPortalSignatureUseCase } from './signatures/get-portal-signature.useCase';
 import { GetPortalSignatureFileUseCase } from './signatures/get-portal-signature-file.useCase';
 import { DeclinePortalSignatureUseCase } from './signatures/decline-portal-signature.useCase';
+import { StartPortalBiometricUseCase } from './signatures/start-portal-biometric.useCase';
+import { CheckPortalBiometricUseCase } from './signatures/check-portal-biometric.useCase';
+import { CreatePortalSignatureImageUseCase } from './signatures/create-portal-signature-image.useCase';
+import { SignPortalSignatureUseCase } from './signatures/sign-portal-signature.useCase';
+import { BiometricVerificationModule } from '../biometric-verification/biometric-verification.module';
 import { PortalRequestsController } from './requests/portal-requests.controller';
 import { ListPortalRequestsUseCase } from './requests/list-portal-requests.useCase';
 import { CreatePortalUploadUrlUseCase } from './requests/create-portal-upload-url.useCase';
@@ -44,8 +49,10 @@ import { SubmitPortalRequestUseCase } from './requests/submit-portal-request.use
     CustomersModule,
     DocumentsModule,
     NotificationsModule,
-    // Signatures: decline reuses the signer's use case
+    // Signatures: decline, signature image, biometric attach and signing
+    // reuse the signer's use cases and SignatureCoreService
     DocumentSignerModule,
+    BiometricVerificationModule,
     AuditModule,
     SequelizeModule.forFeature([Subscription]),
   ],
@@ -77,6 +84,10 @@ import { SubmitPortalRequestUseCase } from './requests/submit-portal-request.use
     GetPortalSignatureUseCase,
     GetPortalSignatureFileUseCase,
     DeclinePortalSignatureUseCase,
+    StartPortalBiometricUseCase,
+    CheckPortalBiometricUseCase,
+    CreatePortalSignatureImageUseCase,
+    SignPortalSignatureUseCase,
   ],
   exports: [PortalAuthGuard],
 })

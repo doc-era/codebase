@@ -20,8 +20,9 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Done: spec decisions for phase 3; this plan; Task 1 (external signing journey pinned, `cce0ecd`, `cd2eb0e`); Task 2 (`1ef53af`, `4efed30`; `SignatureCoreService` in `document-signer/services/signature-core.service.ts`, shared turn helper `services/signing-order.ts`; external flow now enforces turn, request/token expiry, `isExternal`, and publishes `document.signed`).
 - Task 3 done (`0126bb3`; migration `20261213100000-portal-signing.js`: `signers.customer_id`, `portal_session` auth method, `customer_documents.portal_signed_version_id`; label "Sessão do portal do cliente" in API + web).
 - Task 4 done (`b2fa1d2`, `dc3faa3`; `SignerDto.customerId`, `services/signer-link.ts` `resolveSignerLink(signer, kind, transaction?, frontendUrl?)` used by the 4 email paths; web "Adicionar cliente" in `ClientSignerPicker.tsx`).
-- Task 5 done (`portal/signatures/`: list, view, file, decline; `findPortalSignerOrFail`; decline audited in the use case with `customerAccountId`).
-- Next: Task 6 (portal API: biometric, signature image, sign).
+- Task 5 done (`f821c9d`, `6483ca9`; `portal/signatures/`: list, view, file, decline; `findPortalSignerOrFail`; decline audited in the use case with `customerAccountId`).
+- Task 6 done (`POST/GET /portal/signatures/:signerId/biometric`, `POST …/signature-image`, `POST …/sign`; `GenerateVerificationTokenUseCase` `{ signerId }` subject; `UpdateSignerBiometricVerificationUseCase.attachToSigner`; shared `document-signer/dto/signature-image-input.ts`; `PORTAL_SIGNING_THROTTLE` 10/min; CPF rule + "em nome de" evidence (`additionalValidation.onBehalfOf/representativeName`) printed on the manifest as "Representação: … em nome de …").
+- Next: Task 7.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -134,8 +135,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Sign: lock the signer (`findPortalSignerOrFail(..., lock)`), CPF digits rule from Global Constraints (else 400 "O CPF informado não confere com o cadastro"), then `SignatureCoreService.signAsSigner` with `PORTAL_SESSION`, `metadata: { accountId, customerId }`, `additionalValidation: { cpf, onBehalfOf?: '<customer name>', representativeName? }`, request IP/UA. Throttle sign + biometric start per portal session (same tracker as phase 2's upload-url, 10/min).
 - Manifest: `pdf-signature-renderer.service.ts` prints "<representative> em nome de <company>" when `additionalValidation.onBehalfOf` is present.
 
-- [ ] **Step 1:** Failing tests: Review Focus #2–#4 (out of turn, expired, already signed; biometric of another signer / consumed / failed not attachable; sign without biometric → 400; CPF client match/mismatch; CNPJ representative match + "em nome de" evidence), happy path records `portal_session`, IP/UA, and completes the request; renderer prints "em nome de".
-- [ ] **Step 2:** Implement. **Step 3:** Run document-signer + biometric + portal specs + sweeps + audit-routes → PASS. **Step 4: Commit** `feat(portal): sign with the portal session`.
+- [x] **Step 1:** Failing tests: Review Focus #2–#4 (out of turn, expired, already signed; biometric of another signer / consumed / failed not attachable; sign without biometric → 400; CPF client match/mismatch; CNPJ representative match + "em nome de" evidence), happy path records `portal_session`, IP/UA, and completes the request; renderer prints "em nome de".
+- [x] **Step 2:** Implement. **Step 3:** Run document-signer + biometric + portal specs + sweeps + audit-routes → PASS. **Step 4: Commit** `feat(portal): sign with the portal session`.
 
 ### Task 7: Signed copy in the client's portal
 
