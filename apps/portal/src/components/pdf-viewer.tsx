@@ -50,13 +50,20 @@ export function PdfViewer({ url, onError }: { url: string; onError: () => void }
   useEffect(() => {
     const loading = pdfjs.getDocument({ url });
     let doc: PDFDocumentProxy | null = null;
+    // Cleanup destroys the load, which rejects it ("Worker was destroyed"). That is
+    // not a failure: under StrictMode it would flag the remounted viewer as failed,
+    // unmount it and cancel the real download.
+    let active = true;
     loading.promise
       .then((d) => {
         doc = d;
-        setPdf(d);
+        if (active) setPdf(d);
       })
-      .catch(onError);
+      .catch(() => {
+        if (active) onError();
+      });
     return () => {
+      active = false;
       loading.destroy();
       doc?.destroy();
     };
