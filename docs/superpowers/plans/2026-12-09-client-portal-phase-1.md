@@ -21,7 +21,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Done: **Task 5** (`73534be`; approved).
 - Done: **Task 6** (`b80daad`, `6b6ec04`; isolation tests added in fix round).
 - Done: **Task 7** (`8df0d7d`; approved). API side of phase 1 complete.
-- Next: **Task 8** (`apps/portal` scaffold, proxy, auth screens + Docker/compose local setup).
+- Done: **Task 8** (`c43961f`, `b95f89e`; Docker verified: portal on `https://<slug>.portal.localhost:3002`, login/activate/logout through the proxy, host-only cookies).
+- Next: **Task 9** (`apps/portal` documents screens).
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
@@ -29,6 +30,8 @@ Update this block and the task checkboxes in the same commit as each task's work
   - Task 2 additions later tasks must use: `@PortalRoute()` decorator (CSRF guard picks the portal pair by route) — every portal controller must carry it; Task 7's sweep should assert it.
   - Release blocker to handle in Task 11: API env `PORTAL_BASE_DOMAIN` must be provisioned (ECS/terraform) — `buildPortalUrl` throws without it.
   - User request (2026-12-10): when done, Docker + docker compose must be fully set up for local portal dev (portal service, HTTPS via Caddy on `<slug>.localhost`, cert covering `*.localhost`, API `PORTAL_BASE_DOMAIN`, README) — folded into Task 8 and verified with `docker compose up` before finishing.
+  - Docker on this Mac: if pulls fail with `error getting credentials`, the `desktop` credential helper is hanging (keychain locked); use a credential-free config: `DOCKER_CONFIG=<dir with {"currentContext":"desktop-linux"} + symlinks to ~/.docker/contexts, cli-plugins, buildx>`.
+  - Dev DB was seeded during Task 8 verification: org "Thiago Kairala" has `portal_enabled=true`, plus a test customer (CPF 529.982.247-25) with an active portal account.
   - Local tests: compose Postgres (`database.docera.local`) runs under amd64 emulation and is slow; under the full suite with 2 workers, 8 suites timed out but pass in isolation.
 
 ## Global Constraints
@@ -256,12 +259,12 @@ apps/web/      (org-side UI)
   - Middleware: no slug → rewrite to `/nao-encontrado`; unauthenticated (no `de_portal_at`) on app routes → redirect `/entrar`.
   - Proxy `src/app/api/[...path]/route.ts`: forwards method, body (stream), query, `cookie`, `content-type`, `x-csrf-token`, `user-agent`, `x-forwarded-for` to `${API_INTERNAL_URL}/portal/${path}`, adds `X-Portal-Slug`; returns status, body and every `Set-Cookie` header unchanged (API already omits Domain). Only `portal/*` is reachable (path is always prefixed).
   - `src/lib/api.ts`: axios `baseURL: '/api'`, `withCredentials`, sends `X-CSRF-Token` from `de_portal_csrf` on unsafe methods; 401 → redirect `/entrar`.
-- [ ] **Step 1:** Write `slug-from-host` cases above as a tiny assertion script `apps/portal/src/lib/slug-from-host.check.ts` run with `pnpm --filter portal exec tsx src/lib/slug-from-host.check.ts` (add `tsx` devDependency) → FAIL.
-- [ ] **Step 2:** Implement → PASS.
-- [ ] **Step 3:** Pages: login (`CPF ou CNPJ`, `Senha`, `Entrar`, link `Esqueci minha senha`, org name from `/api/context`), activate (`Crie sua senha` + confirm), forgot, reset; Zod schemas; pt-BR errors from API messages.
-- [ ] **Step 4:** `pnpm --filter portal exec tsc --noEmit && pnpm --filter portal lint && pnpm --filter portal build` → all pass.
-- [ ] **Step 5: Manual check** with docker compose: create org with portal on, invite a client (mailhog), open `https://<slug>.localhost:3002/ativar?token=…`, set password, log out, log in with formatted CPF; open another slug → `/nao-encontrado`; cookie in devtools has no Domain.
-- [ ] **Step 6: Commit** `feat(portal): portal app with login, activation and password reset`.
+- [x] **Step 1:** Write `slug-from-host` cases above as a tiny assertion script `apps/portal/src/lib/slug-from-host.check.ts` run with `pnpm --filter portal exec tsx src/lib/slug-from-host.check.ts` (add `tsx` devDependency) → FAIL.
+- [x] **Step 2:** Implement → PASS.
+- [x] **Step 3:** Pages: login (`CPF ou CNPJ`, `Senha`, `Entrar`, link `Esqueci minha senha`, org name from `/api/context`), activate (`Crie sua senha` + confirm), forgot, reset; Zod schemas; pt-BR errors from API messages.
+- [x] **Step 4:** `pnpm --filter portal exec tsc --noEmit && pnpm --filter portal lint && pnpm --filter portal build` → all pass.
+- [x] **Step 5: Manual check** with docker compose: create org with portal on, invite a client (mailhog), open `https://<slug>.localhost:3002/ativar?token=…`, set password, log out, log in with formatted CPF; open another slug → `/nao-encontrado`; cookie in devtools has no Domain.
+- [x] **Step 6: Commit** `feat(portal): portal app with login, activation and password reset`.
 
 ### Task 9: `apps/portal` documents screens
 
