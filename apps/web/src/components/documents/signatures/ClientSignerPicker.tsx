@@ -32,6 +32,7 @@ import {
   useCustomersListQuery,
 } from "@/hooks/api/customers/use-customers-list.query";
 import { useCustomerPortalAccess } from "@/hooks/api/customers/use-customer-portal-access.query";
+import { useCustomerSettingsQuery } from "@/hooks/api/customers/use-customer-settings.query";
 
 export const PORTAL_SIGNER_BADGE = "Assina pelo portal";
 
@@ -161,8 +162,14 @@ function ClientSignerDialog({
     organizationId,
     customer.id
   );
-  const hasPortal = access?.status === "active";
-  const suggestedEmail = (hasPortal ? access?.email : null) ?? customer.email ?? "";
+  const { data: settings, isLoading: settingsLoading } =
+    useCustomerSettingsQuery(organizationId);
+  // Same rule as the signing emails: active account and portal enabled.
+  const hasPortal =
+    access?.status === "active" &&
+    settings?.portalEnabled === true &&
+    customer.isActive;
+  const suggestedEmail = (access?.status === "active" ? access.email : null) ?? customer.email ?? "";
 
   const [email, setEmail] = useState(suggestedEmail);
   const [emailTouched, setEmailTouched] = useState(false);
@@ -176,6 +183,7 @@ function ClientSignerDialog({
 
   const confirm = (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     const value = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
       setError("Formato de email inválido");
@@ -211,7 +219,7 @@ function ClientSignerDialog({
                 id="client-signer-email"
                 type="email"
                 value={email}
-                disabled={isLoading}
+                disabled={isLoading || settingsLoading}
                 onChange={(e) => {
                   setEmailTouched(true);
                   setEmail(e.target.value);
@@ -241,7 +249,7 @@ function ClientSignerDialog({
             <Button type="button" variant="outline" onClick={onCancel}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button type="submit" disabled={isLoading || settingsLoading}>
               <Plus className="h-4 w-4 mr-2" />
               Adicionar
             </Button>
@@ -261,7 +269,10 @@ export function PortalSignerBadge({
   customerId: string;
 }) {
   const { data } = useCustomerPortalAccess(organizationId, customerId);
-  if (data?.status !== "active") return null;
+  const { data: settings } = useCustomerSettingsQuery(organizationId);
+  if (data?.status !== "active" || settings?.portalEnabled !== true) {
+    return null;
+  }
   return (
     <Badge variant="secondary" className="text-[10px]">
       {PORTAL_SIGNER_BADGE}

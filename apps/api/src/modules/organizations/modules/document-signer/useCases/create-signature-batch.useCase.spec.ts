@@ -21,6 +21,8 @@ import { createStorageFile } from '../../../../../../tests/factories/storageFile
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { BadRequestException } from '@nestjs/common';
+import { createCustomer } from '../../../../../../tests/factories/customer.factory';
+import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 
 describe('CreateSignatureBatchUseCase', () => {
   let module: TestingModule;
@@ -835,6 +837,95 @@ describe('CreateSignatureBatchUseCase', () => {
       dbRequests.forEach((req) => {
         expect(req.batchId).toBe(batchId);
       });
+    });
+  });
+
+  describe('client signers (customerId)', () => {
+    const setup = async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const requester = await createUser({
+        data: { email: generateUniqueEmail('requester') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: requester.id },
+      });
+      const storageFile = await createStorageFile({
+        data: { originalFilename: 'test.pdf' },
+      });
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: requester.id,
+        },
+      });
+      const version = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          versionNumber: 1,
+          storageFileId: storageFile.id,
+          uploadedByUserId: requester.id,
+        },
+      });
+      return { organization, requester, member, document, version };
+    };
+
+    const paramsFor = (
+      ctx: Awaited<ReturnType<typeof setup>>,
+      customerId: string,
+    ) => ({
+      organizationId: ctx.organization.id,
+      documents: [
+        { documentId: ctx.document.id, documentVersionId: ctx.version.id },
+      ],
+      flowType: SignatureFlowType.PARALLEL,
+      signers: [
+        {
+          customerId,
+          email: 'cliente@example.com',
+          name: 'Cliente',
+          isExternal: true,
+          order: 0,
+        },
+      ],
+      requestedByUserId: ctx.requester.id,
+    });
+
+    it('stores the customerId on each created signer', async () => {
+      const ctx = await setup();
+      const customer = await createCustomer({
+        data: {
+          organizationId: ctx.organization.id,
+          createdByMemberId: ctx.member.id,
+        },
+      });
+
+      const result = await createSignatureBatchUseCase.execute(
+        paramsFor(ctx, customer.id),
+      );
+
+      const signers = await SignatureRequestSigner.findAll({
+        where: { signatureRequestId: result.signatureRequests[0].id },
+      });
+      expect(signers).toHaveLength(1);
+      expect(signers[0].customerId).toBe(customer.id);
+    });
+
+    it('rejects a customer of another organization', async () => {
+      const ctx = await setup();
+      const other = await setup();
+      const foreign = await createCustomer({
+        data: {
+          organizationId: other.organization.id,
+          createdByMemberId: other.member.id,
+        },
+      });
+
+      await expect(
+        createSignatureBatchUseCase.execute(paramsFor(ctx, foreign.id)),
+      ).rejects.toThrow('Cliente inválido');
     });
   });
 });
