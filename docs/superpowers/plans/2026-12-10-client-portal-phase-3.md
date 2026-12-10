@@ -20,7 +20,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Done: Tasks 1-9. Spec decisions for phase 3; this plan; Task 1 (external signing journey pinned, `cce0ecd`, `cd2eb0e`); Task 2 (`1ef53af`, `4efed30`; `SignatureCoreService` in `document-signer/services/signature-core.service.ts`, shared turn helper `services/signing-order.ts`; external flow now enforces turn, request/token expiry, `isExternal`, and publishes `document.signed`).
 - Task 3 done (`0126bb3`; migration `20261213100000-portal-signing.js`).
 - Task 4 done (`b2fa1d2`, `dc3faa3`). Task 5 done (`f821c9d`, `6483ca9`). Task 6 done (`5b9d647`, `8e58f2b`). Task 7 done (`847ba30`, `0205cb6`). Task 8 done (`39c860b`, `9c877df`). Task 9 done (docs `documentation/portal/README.md` "Fase 3", this commit `docs(portal): phase 3 notes`).
-- Next: final whole-branch review, then user validation.
+- Done: final whole-branch review; final review fix wave (`314c44c` fix, plus the docs commit `docs(portal): phase 3 review fix wave notes`): portal signature evidence names the signing account ("Conta do portal" manifest line, `accountEmail`/`accountName` in metadata), portal email links only when the signer email is the account email (picker locks it), cancel/decline row locks, signed copy in Assinaturas follows the Documentos share, share audit rows, "sem CPF" message.
+- Next: user validation: biometric with a real camera; firm cancel and decline flows (web) against portal signers; clean the seeded dev rows below.
 - Leftovers: dev DB seeded rows (signature requests `a8000000-0000-4000-8000-0000000000{01,11,21,31}` and their signers/biometric rows for customer 19054f3d); biometric with a real camera not exercised.
 - Blockers / open questions: none.
 
