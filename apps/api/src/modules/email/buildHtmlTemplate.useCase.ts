@@ -32,12 +32,13 @@ export class BuildHtmlTemplateUseCase implements IUseCase<Params, Response> {
         path.join(templatesBasePath, templateName, 'html.hbs'),
       );
 
+      // Reserved keys go after the spread so callers can't override them
+      const reserved = { __locale: locale, __i18n: this.i18n };
       const html = baseTemplate({
         subject: templateName,
         year: String(new Date().getFullYear()),
-        content: template(data),
-        __locale: locale,
-        __i18n: this.i18n,
+        content: template({ ...data, ...reserved }),
+        ...reserved,
       });
 
       return html;
