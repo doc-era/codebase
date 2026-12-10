@@ -24,3 +24,15 @@ test('getMessages returns the catalog of a locale', () => {
   assert.equal(getMessages('pt-BR').common.languages['pt-BR'], 'Português (Brasil)');
   assert.equal(getMessages('en'), getMessages('en'));
 });
+
+test('negotiateAcceptLanguage excludes q=0', () => {
+  assert.equal(negotiateAcceptLanguage('en;q=0, pt-BR;q=0.5'), 'pt-BR');
+});
+
+test('resolveLocale accepts underscore tags', () => {
+  assert.equal(resolveLocale('pt_BR'), 'pt-BR');
+});
+
+test('getMessages throws for unsupported locale', () => {
+  assert.throws(() => getMessages('fr'));
+});
