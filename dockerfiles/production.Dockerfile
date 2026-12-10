@@ -60,6 +60,7 @@ RUN corepack enable
 # Copy workspace configuration files
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json ./apps/api/
+COPY packages/i18n ./packages/i18n
 
 # Install all dependencies (including devDependencies for build)
 # canvas@3.2.0 omits <cstdint>, which newer Alpine GCC requires

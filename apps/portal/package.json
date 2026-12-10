@@ -13,6 +13,7 @@
     "check:slug": "tsx src/lib/slug-from-host.check.ts && tsx src/lib/client-ip.check.ts"
   },
   "dependencies": {
+    "@doc-era/i18n": "workspace:*",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-label": "^2.1.7",
     "@radix-ui/react-slot": "^1.2.3",

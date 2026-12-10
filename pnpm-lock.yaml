@@ -32,6 +32,9 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: ^3.911.0
         version: 3.911.0
+      '@doc-era/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@golevelup/nestjs-rabbitmq':
         specifier: ^6.0.2
         version: 6.0.2(@nestjs/common@11.1.6(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.6(@nestjs/common@11.1.6(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.1.6)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -291,6 +294,9 @@ importers:
 
   apps/portal:
     dependencies:
+      '@doc-era/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.2.2(react-hook-form@7.65.0(react@19.1.0))
@@ -391,6 +397,9 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.1.0)
+      '@doc-era/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.2.2(react-hook-form@7.65.0(react@19.1.0))
@@ -572,6 +581,8 @@ importers:
       typescript:
         specifier: ^5
         version: 5.9.2
+
+  packages/i18n: {}
 
 packages:
 
