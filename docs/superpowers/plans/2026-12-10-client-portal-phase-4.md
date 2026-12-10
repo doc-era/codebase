@@ -19,7 +19,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 
 - Done: spec decisions for phase 4; this plan; Task 1 (`c32dc18`, `a17b171`; schema and models); Task 2 (`c71e8eb`, `ca1929b`; date helpers); Task 3 (`ada90cf`, `831974c`; firm-side tasks API and "nova tarefa" email); Task 4 (`6639d92`; portal tasks API, TASK_COMPLETED notification and web link); Task 5 (daily reminder job `send-customer-task-reminders` at 08:00 São Paulo, rolls overdue repeating tasks; firm-side cancel also cancels the open successors).
 - Done (cont.): Task 5 (`85d487a`, `03acba3`), Task 6 (web "Tarefas do cliente" section, dialog, hooks).
-- Next: Task 7.
+- Done (cont.): Task 6 fixes (`e4f8ae3`, `6c38bcb`), Task 7 (portal Tarefas and Início; `/inicio` inside the `(app)` layout, `/` redirects to it).
+- Next: Task 8.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -136,9 +137,9 @@ Update this block and the task checkboxes in the same commit as each task's work
 **Interfaces:**
 - Consumes Task 4 routes + existing `/requests`, `/signatures`, `/documents?limit=3`.
 
-- [ ] **Step 1:** Tarefas page per the canvas: "Em aberto" (overdue first with "Atrasada" danger badge, then upcoming with "Vence em N dias"/"Vence hoje"/"Vence amanhã"; repeat caption; document link; primary "Marcar como concluída" with a confirm), "Concluídas" (last 90 days). Empty state "Nenhuma tarefa no momento.".
-- [ ] **Step 2:** Início: greeting "Olá, <nome>", a line "Você tem N pendências com <escritório>." and one "Pendências" list merging overdue/upcoming tasks, pending document requests and signatures awaiting the client (each row: type, title, due/badge, action button to its page), ordered by date (overdue first); "Documentos recentes" (3); empty state "Tudo em dia. Nenhuma pendência." Phones: stacked cards. Server messages verbatim; 409 on complete → refresh.
-- [ ] **Step 3: Verify** tsc + lint; headless at 1280/390 on the local stack (rebuild the API image + migrations first): Início lists a task, a request and a signature; complete a repeating task → next one appears; overdue badge. **Step 4: Commit** `feat(portal): Tarefas and Início`.
+- [x] **Step 1:** Tarefas page per the canvas: "Em aberto" (overdue first with "Atrasada" danger badge, then upcoming with "Vence em N dias"/"Vence hoje"/"Vence amanhã"; repeat caption; document link; primary "Marcar como concluída" with a confirm), "Concluídas" (last 90 days). Empty state "Nenhuma tarefa no momento.".
+- [x] **Step 2:** Início: greeting "Olá, <nome>", a line "Você tem N pendências com <escritório>." and one "Pendências" list merging overdue/upcoming tasks, pending document requests and signatures awaiting the client (each row: type, title, due/badge, action button to its page), ordered by date (overdue first); "Documentos recentes" (3); empty state "Tudo em dia. Nenhuma pendência." Phones: stacked cards. Server messages verbatim; 409 on complete → refresh.
+- [x] **Step 3: Verify** tsc + lint; headless at 1280/390 on the local stack (rebuild the API image + migrations first): Início lists a task, a request and a signature; complete a repeating task → next one appears; overdue badge. **Step 4: Commit** `feat(portal): Tarefas and Início`.
 
 ### Task 8: Docs and wrap-up
 

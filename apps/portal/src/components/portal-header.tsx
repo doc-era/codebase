@@ -11,25 +11,28 @@ import { cn } from "@/lib/utils";
 import type { PortalMe } from "@/hooks/use-portal-me";
 import { usePendingRequestCount } from "@/hooks/use-portal-requests";
 import { usePendingSignatureCount } from "@/hooks/use-portal-signatures";
+import { useUrgentTaskCount } from "@/hooks/use-portal-tasks";
 
-// Phase 4 adds Tarefas here (see the design canvas).
 const NAV = [
+  { href: "/inicio", label: "Início" },
   { href: "/documentos", label: "Documentos" },
-  { href: "/assinaturas", label: "Assinaturas" },
+  { href: "/tarefas", label: "Tarefas" },
   { href: "/solicitacoes", label: "Solicitações" },
+  { href: "/assinaturas", label: "Assinaturas" },
 ];
 
 export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => void }) {
   const pathname = usePathname();
   const { data: pendingCount = 0 } = usePendingRequestCount();
   const { data: signCount = 0 } = usePendingSignatureCount();
+  const { data: taskCount = 0 } = useUrgentTaskCount();
   const person = me?.representativeName || me?.customerName;
   const company = me?.representativeName ? me.customerName : null;
 
   return (
     <header className="border-b border-de-border bg-de-surface font-de-sans text-de-ink">
       <div className="mx-auto flex min-h-[60px] max-w-[1120px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 sm:min-h-[72px] sm:px-6">
-        <Link href="/documentos" className="flex min-w-0 items-center gap-3 rounded-de-md text-de-ink">
+        <Link href="/inicio" className="flex min-w-0 items-center gap-3 rounded-de-md text-de-ink">
           {me ? (
             <>
               <OrgMark name={me.organizationName} className="size-8 text-xs sm:size-9 sm:text-[13px]" />
@@ -48,7 +51,7 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
           )}
         </Link>
 
-        <nav aria-label="Portal" className="order-last flex w-full gap-0.5 sm:order-none sm:w-auto sm:flex-1">
+        <nav aria-label="Portal" className="order-last -mx-1 flex w-full gap-0.5 overflow-x-auto px-1 sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:overflow-visible sm:px-0">
           {NAV.map((item) => {
             const current = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
@@ -57,7 +60,7 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
                 href={item.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "flex h-[34px] items-center rounded-de-md px-2.5 text-[13px] leading-[18px] font-medium",
+                  "flex h-[34px] shrink-0 items-center rounded-de-md px-2.5 whitespace-nowrap text-[13px] leading-[18px] font-medium",
                   current
                     ? "bg-de-brand-soft text-de-ink"
                     : "text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink",
@@ -70,6 +73,14 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
                     className="ml-1.5 grid min-w-[18px] place-items-center rounded-full bg-de-brand px-1 text-[11px] leading-[18px] font-semibold text-de-on-brand"
                   >
                     {signCount}
+                  </span>
+                )}
+                {item.href === "/tarefas" && taskCount > 0 && (
+                  <span
+                    aria-label={`${taskCount} ${taskCount === 1 ? "tarefa" : "tarefas"} para fazer em breve`}
+                    className="ml-1.5 grid min-w-[18px] place-items-center rounded-full bg-de-brand px-1 text-[11px] leading-[18px] font-semibold text-de-on-brand"
+                  >
+                    {taskCount}
                   </span>
                 )}
                 {item.href === "/solicitacoes" && pendingCount > 0 && (
