@@ -24,6 +24,9 @@ export const defaultMessagesProvider: MessagesProvider = getMessages;
 export class I18nService {
   private readonly logger = new Logger(I18nService.name);
   private readonly formats = new Map<string, IntlMessageFormat>();
+  /** locale:key pairs already warned about (bounded so bad input cannot grow it forever). */
+  private readonly warned = new Set<string>();
+  private static readonly MAX_WARNED = 1000;
 
   constructor(
     @Inject(I18N_MESSAGES) private readonly messages: MessagesProvider,
@@ -44,6 +47,12 @@ export class I18nService {
     return typeof node === 'string' ? node : undefined;
   }
 
+  private warnOnce(cacheKey: string, message: string): void {
+    if (this.warned.has(cacheKey)) return;
+    if (this.warned.size < I18nService.MAX_WARNED) this.warned.add(cacheKey);
+    this.logger.warn(message);
+  }
+
   has(key: string): key is MessageKey {
     return this.lookup('pt-BR', key) !== undefined;
   }
@@ -54,13 +63,14 @@ export class I18nService {
     if (!format) {
       const raw = this.lookup(locale, key);
       if (raw === undefined) {
-        this.logger.warn(`Missing translation: ${cacheKey}`);
+        this.warnOnce(cacheKey, `Missing translation: ${cacheKey}`);
         return key;
       }
       try {
         format = new IntlMessageFormat(raw, locale);
       } catch (error) {
-        this.logger.warn(
+        this.warnOnce(
+          cacheKey,
           `Invalid message ${cacheKey}: ${(error as Error).message}`,
         );
         return key;
@@ -70,7 +80,8 @@ export class I18nService {
     try {
       return String(format.format(params as any));
     } catch (error) {
-      this.logger.warn(
+      this.warnOnce(
+        cacheKey,
         `Cannot format ${cacheKey}: ${(error as Error).message}`,
       );
       return key;
