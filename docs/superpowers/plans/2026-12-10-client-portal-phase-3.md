@@ -14,11 +14,11 @@
 
 ## Status (keep current — next session starts here)
 
-Branch: `feat/client-portal-phase-3` (from `feat/client-portal`; PR #88 `feat/client-portal` → `dev` is open). Execution: not chosen yet.
+Branch: `feat/client-portal-phase-3` (from `feat/client-portal`; PR #88 `feat/client-portal` → `dev` is open). Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec decisions for phase 3; this plan.
-- Next: user reviews this plan; then Task 1.
+- Done: spec decisions for phase 3; this plan; Task 1 (external signing journey pinned).
+- Next: Task 2 (SignatureCoreService; flip the two `// Task 2 flips this` expectations in `external-signing.journey.spec.ts`).
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -49,9 +49,9 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Consumes: existing helpers `tests/helpers/signature-request.ts` (`createSignatureRequestScenario`, `createExternalSigner`), factories `signature-access-code.factory.ts`, the biometric verification model.
 - Produces: a journey spec later tasks keep green.
 
-- [ ] **Step 1:** Journey (real DB, `InMemoryBus` like `events/signature-flow.journey.spec.ts`): parallel request with 2 external signers → request code → verify code → attach a COMPLETED/isMatch biometric bound to the signer → execute with CPF → second signer same → request COMPLETED and `signature-request.completed` published; `signatures.authentication_method = 'external_email_code'`, `additional_validation.cpf` stored, IP/UA stored.
-- [ ] **Step 2:** Pin current gaps as explicit expectations to be flipped in Task 2 (mark with `// Task 2 flips this`): sequential request with external signer order 0 → after signing, `document.signed` is NOT published; executing when it's not the signer's turn currently succeeds.
-- [ ] **Step 3:** Run → PASS. **Step 4: Commit** `test(signing): pin the external signing journey`.
+- [x] **Step 1:** Journey (real DB, `InMemoryBus` like `events/signature-flow.journey.spec.ts`): parallel request with 2 external signers → request code → verify code → attach a COMPLETED/isMatch biometric bound to the signer → execute with CPF → second signer same → request COMPLETED and `signature-request.completed` published; `signatures.authentication_method = 'external_email_code'`, `additional_validation.cpf` stored, IP/UA stored.
+- [x] **Step 2:** Pin current gaps as explicit expectations to be flipped in Task 2 (mark with `// Task 2 flips this`): sequential request with external signer order 0 → after signing, `document.signed` is NOT published; executing when it's not the signer's turn currently succeeds.
+- [x] **Step 3:** Run → PASS. **Step 4: Commit** `test(signing): pin the external signing journey`.
 
 ### Task 2: `SignatureCoreService` shared by every external-style entrypoint
 
