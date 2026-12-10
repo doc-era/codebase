@@ -14,14 +14,19 @@ import { ActivatePortalAccountUseCase } from './auth/activate-portal-account.use
 import { PortalForgotPasswordUseCase } from './auth/portal-forgot-password.useCase';
 import { PortalResetPasswordUseCase } from './auth/portal-reset-password.useCase';
 import { GetPortalMeUseCase } from './auth/get-portal-me.useCase';
+import { StorageModule } from '../storage/storage.module';
+import { PortalDocumentsController } from './documents/portal-documents.controller';
+import { ListPortalDocumentsUseCase } from './documents/list-portal-documents.useCase';
+import { GetPortalDocumentFileUseCase } from './documents/get-portal-document-file.useCase';
 
 @Module({
   imports: [
     PassportModule,
     EmailModule,
+    StorageModule,
     SequelizeModule.forFeature([Subscription]),
   ],
-  controllers: [PortalAuthController],
+  controllers: [PortalAuthController, PortalDocumentsController],
   providers: [
     PortalJwtStrategy,
     PortalAuthGuard,
@@ -33,6 +38,8 @@ import { GetPortalMeUseCase } from './auth/get-portal-me.useCase';
     PortalForgotPasswordUseCase,
     PortalResetPasswordUseCase,
     GetPortalMeUseCase,
+    ListPortalDocumentsUseCase,
+    GetPortalDocumentFileUseCase,
   ],
   exports: [PortalAuthGuard],
 })

@@ -8,6 +8,8 @@ import { IUseCase } from '../../../shared/useCases/use_case.interface';
 
 type Params = {
   storageFileId: string;
+  /** Content-Disposition type of the response. Defaults to inline. */
+  disposition?: 'inline' | 'attachment';
 };
 
 type Response = {
@@ -25,7 +27,10 @@ export class GetSignedUrlUseCase implements IUseCase<Params, Response> {
     private readonly configService: ConfigService,
   ) {}
 
-  async execute({ storageFileId }: Params): Promise<Response> {
+  async execute({
+    storageFileId,
+    disposition = 'inline',
+  }: Params): Promise<Response> {
     // Find storage file
     const storageFile = await this.storageFileModel.findByPk(storageFileId);
 
@@ -41,7 +46,7 @@ export class GetSignedUrlUseCase implements IUseCase<Params, Response> {
     const command = new GetObjectCommand({
       Bucket: bucketName,
       Key: storageFile.key,
-      ResponseContentDisposition: `inline; filename="${encodeURIComponent(
+      ResponseContentDisposition: `${disposition}; filename="${encodeURIComponent(
         storageFile.originalFilename || 'download',
       )}"`,
     });
