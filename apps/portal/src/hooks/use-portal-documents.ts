@@ -9,15 +9,30 @@ export type PortalDocument = {
   size: number;
 };
 
-export type PortalDocumentsPage = { items: PortalDocument[]; total: number };
+export type PortalFolder = { id: string; name: string; documentCount: number };
+export type PortalBreadcrumbItem = { id: string; name: string };
 
-export function usePortalDocuments(params: { page: number; limit: number; search: string }) {
+export type PortalDocumentsPage = {
+  items: PortalDocument[];
+  total: number;
+  folders: PortalFolder[];
+  breadcrumb: PortalBreadcrumbItem[];
+};
+
+export type PortalDocumentDetail = PortalDocument & { breadcrumb: PortalBreadcrumbItem[] };
+
+export function usePortalDocuments(params: { page: number; limit: number; search: string; folderId?: string }) {
   return useQuery({
     queryKey: ["portal", "documents", params],
     queryFn: async () =>
       (
         await api.get<PortalDocumentsPage>("/documents", {
-          params: { page: params.page, limit: params.limit, search: params.search || undefined },
+          params: {
+            page: params.page,
+            limit: params.limit,
+            search: params.search || undefined,
+            folderId: params.search ? undefined : params.folderId,
+          },
         })
       ).data,
     placeholderData: keepPreviousData,
@@ -27,7 +42,7 @@ export function usePortalDocuments(params: { page: number; limit: number; search
 export function usePortalDocument(id: string) {
   return useQuery({
     queryKey: ["portal", "document", id],
-    queryFn: async () => (await api.get<PortalDocument>(`/documents/${id}`)).data,
+    queryFn: async () => (await api.get<PortalDocumentDetail>(`/documents/${id}`)).data,
   });
 }
 

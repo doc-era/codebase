@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
+import { Fragment, use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { format } from "date-fns";
@@ -66,13 +66,14 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
   }
 
   const notFound = missing || isNotFound(docError);
+  const folders = doc?.breadcrumb ?? [];
   const sharedAt = doc ? format(new Date(doc.sharedAt), "dd/MM/yyyy") : null;
 
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Você está em">
         <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 text-[13px] leading-[18px] text-de-ink-muted">
-          <li>
+          <li className={folders.length > 0 ? "hidden sm:block" : undefined}>
             <Link
               href="/documentos"
               className="inline-flex items-center gap-1 rounded-de-xs text-de-ink-muted hover:text-de-brand-ink hover:underline"
@@ -84,6 +85,22 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
           <li aria-hidden="true" className="hidden sm:block">
             <ChevronRight className="size-3.5 text-de-ink-subtle" />
           </li>
+          {folders.map((folder, i) => (
+            <Fragment key={folder.id}>
+              <li className={i === folders.length - 1 ? undefined : "hidden sm:block"}>
+                <Link
+                  href={`/documentos?pasta=${folder.id}`}
+                  className="inline-flex max-w-[30ch] items-center gap-1 truncate rounded-de-xs text-de-ink-muted hover:text-de-brand-ink hover:underline"
+                >
+                  {i === folders.length - 1 && <ChevronLeft className="size-3.5 shrink-0 sm:hidden" aria-hidden="true" />}
+                  <span className="truncate">{folder.name}</span>
+                </Link>
+              </li>
+              <li aria-hidden="true" className="hidden sm:block">
+                <ChevronRight className="size-3.5 text-de-ink-subtle" />
+              </li>
+            </Fragment>
+          ))}
           <li aria-current="page" className="hidden max-w-[60ch] truncate sm:block font-medium text-de-ink">
             {doc?.name ?? (notFound ? "Não encontrado" : "…")}
           </li>

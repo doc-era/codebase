@@ -17,8 +17,8 @@
 Branch: `feat/client-portal`. Execution: not chosen yet.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (portal API: browse shared documents by folder).
-- Next: Task 5.
+- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (portal UI: folder navigation in Documentos).
+- Next: Task 6.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -159,11 +159,11 @@ expect(normalizeFolderTemplate([])).toEqual([]);
 **Interfaces:**
 - Consumes: Task 4 response shapes. URL state: `/documentos?pasta=<folderId>`.
 
-- [ ] **Step 1:** Hook gains `folderId?: string` param and the new response fields.
-- [ ] **Step 2:** Documentos page: breadcrumb ("Documentos" › folder names, each a link) above the table when inside a folder; folder rows first in the table (Lucide `folder` icon, name, "<n> documentos" in the type line, no size/date), linking to `?pasta=`; page title is the current folder's name inside a folder; search box hides folder rows and breadcrumb while searching; a 404 for `pasta` shows the empty state "Pasta não encontrada" with a link back to Documentos.
-- [ ] **Step 2b:** Viewer breadcrumb shows the document's folder path.
-- [ ] **Step 3: Verify** `pnpm --filter portal exec tsc --noEmit`, `pnpm --filter portal lint`; headless check at 1280 and 390 px on the local stack (folders listed, navigation, breadcrumb, search flattening).
-- [ ] **Step 4: Commit** `feat(portal): folder navigation in Documentos`.
+- [x] **Step 1:** Hook gains `folderId?: string` param and the new response fields.
+- [x] **Step 2:** Documentos page: breadcrumb ("Documentos" › folder names, each a link) above the table when inside a folder; folder rows first in the table (Lucide `folder` icon, name, "<n> documentos" in the type line, no size/date), linking to `?pasta=`; page title is the current folder's name inside a folder; search box hides folder rows and breadcrumb while searching; a 404 for `pasta` shows the empty state "Pasta não encontrada" with a link back to Documentos.
+- [x] **Step 2b:** Viewer breadcrumb shows the document's folder path.
+- [x] **Step 3: Verify** `pnpm --filter portal exec tsc --noEmit`, `pnpm --filter portal lint`; headless check at 1280 and 390 px on the local stack (folders listed, navigation, breadcrumb, search flattening).
+- [x] **Step 4: Commit** `feat(portal): folder navigation in Documentos`.
 
 ### Task 6: Schema for client uploads and requests
 
