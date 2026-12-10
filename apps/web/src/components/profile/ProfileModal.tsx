@@ -68,10 +68,11 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
       setLastName(profile.lastName);
       setPhone(profile.phone || "");
       setCpf(profile.cpf ? formatCPF(profile.cpf) : "");
-      setLanguage(profile.language);
+      // An API older than the language column returns no `language`.
+      setLanguage(profile.language ?? currentLocale);
       setCpfError("");
     }
-  }, [profile]);
+  }, [profile, currentLocale]);
 
   // Reset password form when dialog opens/closes
   useEffect(() => {
@@ -111,7 +112,8 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
       updates.cpf = cpf || "";
     }
 
-    if (profile && language !== profile.language) updates.language = language;
+    // Only when the API knows the field (an older one rejects unknown fields).
+    if (profile && profile.language !== undefined && language !== profile.language) updates.language = language;
 
     if (Object.keys(updates).length === 0) {
       onOpenChange(false);

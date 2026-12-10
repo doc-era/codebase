@@ -120,7 +120,9 @@ export function CustomerDetailsPanel({
         phone: data.phone,
         document: data.document,
         isActive: data.isActive,
-        language: data.language,
+        // Only when changed: an API without the column rejects unknown fields.
+        // Clearing an existing language still sends `null`.
+        ...(data.language !== (customer?.language ?? null) ? { language: data.language } : {}),
         metadata: data.metadata,
       },
       {
