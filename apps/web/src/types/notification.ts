@@ -5,6 +5,7 @@ export enum NotificationType {
   DOCUMENT_SHARED = "document_shared",
   DOCUMENT_DATE_REMINDER = "document_date_reminder",
   DOCUMENT_DATES_SUGGESTED = "document_dates_suggested",
+  DOCUMENT_REQUEST_SUBMITTED = "document_request_submitted",
   TASK_ASSIGNED = "task_assigned",
   TASK_COMPLETED = "task_completed",
   ORGANIZATION_INVITATION = "organization_invitation",

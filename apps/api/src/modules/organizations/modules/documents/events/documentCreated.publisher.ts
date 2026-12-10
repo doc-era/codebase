@@ -7,7 +7,8 @@ import { Injectable } from '@nestjs/common';
 export type DocumentCreatedPublisherParams = {
   documentId: string;
   organizationId: string;
-  createdByUserId: string;
+  /** Null when a client created it through the portal. */
+  createdByUserId: string | null;
 };
 
 type Response = void;

@@ -71,6 +71,20 @@ Se o roteador trocar o IP da máquina, rode o script de novo e depois `docker co
 
 Para usar só nesta máquina, rode `./scripts/setup-local-https.sh --localhost`. Para testar a comparação facial (AWS Rekognition) localmente, coloque chaves AWS reais em `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` no `.env`.
 
+### Portal do cliente (local)
+
+O portal do cliente (`apps/portal`) é um app Next.js separado. Cada organização tem o seu endereço: `https://<slug>.portal.localhost:3002` (os nomes `*.localhost` resolvem para `127.0.0.1` nos navegadores, sem editar `/etc/hosts`).
+
+1. Gere o certificado com os nomes do portal (uma vez, e de novo se você já tinha rodado o script antes): `./scripts/setup-local-https.sh --force`. O certificado passa a cobrir `portal.localhost` e `*.portal.localhost`, e o script copia a CA do mkcert para `apps/api/certificates/rootCA.pem` (arquivo local, ignorado pelo git), que o container do portal usa para confiar na API.
+2. Suba tudo: `docker compose up -d --build`. O portal sobe em `portal.docera.local` (Next em modo dev, com hot reload) e o Caddy (`https-proxy.docera.local`) o expõe na porta 3002. A API já recebe `PORTAL_BASE_DOMAIN=portal.localhost` e `PORTAL_URL_TEMPLATE=https://{slug}.{domain}:3002`, então os links dos emails apontam para o portal local.
+3. No app (https://localhost:3000), em uma organização, ative o produto **Clientes**, as **pastas de clientes** e o **portal do cliente** (defina o slug, ex.: `acme`).
+4. Cadastre um cliente com CPF/CNPJ e e-mail e envie o convite de acesso ao portal.
+5. Abra o MailHog (http://localhost:8025), copie o link `https://acme.portal.localhost:3002/ativar?token=...`, crie a senha e depois entre com o CPF/CNPJ (com ou sem formatação).
+
+Um slug inexistente ou com o portal desativado mostra a tela "Portal não encontrado". O navegador só fala com o próprio portal: as chamadas passam por `/api/*`, que o servidor do portal repassa para `API_INTERNAL_URL` + `/portal/*`, e os cookies de sessão (`de_portal_at`, `de_portal_csrf`) ficam presos ao host do slug (sem atributo `Domain`).
+
+Sem Docker: `pnpm --filter portal dev` (porta 3002) com `PORTAL_BASE_DOMAIN=localhost` e `API_INTERNAL_URL` apontando para a API (veja `apps/portal/.env.example`).
+
 ## 🏗️ Estrutura do Projeto
 
 Este é um monorepo Turborepo que contém:
@@ -79,6 +93,7 @@ Este é um monorepo Turborepo que contém:
 
 - **`api`**: Backend NestJS com PostgreSQL, Sequelize, RabbitMQ
 - **`web`**: Frontend Next.js com React, Shadcn UI, React Query
+- **`portal`**: Portal do cliente (Next.js), acessado por subdomínio de cada organização
 - **`admin`**: Dashboard administrativo
 
 ### Packages

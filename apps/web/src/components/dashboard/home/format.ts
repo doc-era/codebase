@@ -22,7 +22,3 @@ export function describeDaysUntil(daysUntil: number) {
   if (daysUntil === 1) return "Amanhã";
   return `Em ${daysUntil} dias`;
 }
-
-export function initialsOf(firstName?: string, lastName?: string) {
-  return `${firstName?.[0] ?? ""}${lastName?.[0] ?? ""}`.toUpperCase() || "?";
-}

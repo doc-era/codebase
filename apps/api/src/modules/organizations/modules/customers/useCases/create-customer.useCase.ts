@@ -166,7 +166,7 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
       {
         organizationId,
         customerId: customer.id,
-        userId: createdByUserId,
+        creator: { userId: createdByUserId },
       },
       transaction,
     );

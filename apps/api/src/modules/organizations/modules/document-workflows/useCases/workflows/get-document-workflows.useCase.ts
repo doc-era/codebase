@@ -11,6 +11,11 @@ import User from '../../../../../../database/models/user.model';
 import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import ApprovalPolicy from '../../../../../../database/models/approval-policy.model';
+import {
+  contentCreatorName,
+  customerAccountCreatorInclude,
+  toContentCreator,
+} from '../../../../../../shared/utils/content-creator';
 
 type Params = {
   documentId: string;
@@ -112,8 +117,9 @@ export class GetDocumentWorkflowsUseCase implements IUseCase<Params, Response> {
             {
               model: User,
               as: 'uploadedBy',
-              attributes: ['firstName', 'lastName'],
+              attributes: ['id', 'firstName', 'lastName'],
             },
+            customerAccountCreatorInclude('uploadedByCustomerAccount'),
           ],
         },
         {
@@ -181,12 +187,12 @@ export class GetDocumentWorkflowsUseCase implements IUseCase<Params, Response> {
         id: workflow.documentVersion.id,
         versionNumber: workflow.documentVersion.versionNumber,
         uploadedBy: {
-          name: [
-            workflow.documentVersion.uploadedBy.firstName,
-            workflow.documentVersion.uploadedBy.lastName,
-          ]
-            .filter(Boolean)
-            .join(' '),
+          name: contentCreatorName(
+            toContentCreator(
+              workflow.documentVersion.uploadedBy,
+              workflow.documentVersion.uploadedByCustomerAccount,
+            ),
+          ),
         },
         createdAt: workflow.documentVersion.createdAt,
       },

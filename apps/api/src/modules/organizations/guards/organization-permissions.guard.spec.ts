@@ -8,6 +8,7 @@ import { DiscoveryModule, DiscoveryService } from '@nestjs/core';
 import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { AuthGuard } from '@nestjs/passport';
 import { Test, TestingModule } from '@nestjs/testing';
+import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { AppModule } from '../../../app.module';
 import { EventsModule } from '../../events/events.module';
@@ -27,6 +28,14 @@ import {
   OrganizationPermissionsGuard,
   REQUIRED_ORG_PERMISSIONS_KEY,
 } from './organization-permissions.guard';
+import { PORTAL_ROUTE_KEY } from '../../../shared/csrf/csrf.guard';
+import { PortalAuthGuard } from '../../portal/auth/portal-auth.guard';
+import { setupPortalOrg } from '../../../../tests/helpers/portal';
+import { createCustomerAccount } from '../../../../tests/factories/customerAccount.factory';
+import {
+  signPortalAccessToken,
+  signUserAccessToken,
+} from '../../../shared/auth/jwt-config';
 import { WorkflowsProductGuard } from './workflows-product.guard';
 import { OwnMemberGuard } from './own-member.guard';
 import { CancelStripeSubscriptionUseCase } from '../modules/stripe/useCases/cancelStripeSubscription.useCase';
@@ -61,6 +70,8 @@ import { ListMemberSignatureImagesUseCase } from '../modules/document-signer/use
 import { GetMemberSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/get-member-signature-image.useCase';
 import { SetActiveSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/set-active-signature-image.useCase';
 import { DeleteSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/delete-signature-image.useCase';
+import { RequestApplyFolderTemplatesUseCase } from '../modules/customers/useCases/settings/request-apply-folder-templates.useCase';
+import { CheckCustomerProductActiveUseCase } from '../modules/customers/useCases/check-customer-product-active.useCase';
 import { DeclineSignatureByTokenUseCase } from '../modules/document-signer/useCases/decline-signature-by-token.useCase';
 import { createSubscription } from '../../../../tests/factories/subscription.factory';
 import { SubscriptionStatus } from '../../../database/enums/SubscriptionStatus';
@@ -104,6 +115,8 @@ type DiscoveredRoute = {
   path: string;
   controller: string;
   guarded: boolean;
+  guards: unknown[];
+  portalRoute: boolean;
   allowedWhenReadOnly: boolean;
 };
 
@@ -156,6 +169,11 @@ const discoverRoutes = (discovery: DiscoveryService): DiscoveredRoute[] => {
           controller: controller.name,
           guarded: [...classGuards, ...methodGuards].includes(
             OrganizationPermissionsGuard,
+          ),
+          guards: [...classGuards, ...methodGuards],
+          portalRoute: Boolean(
+            Reflect.getMetadata(PORTAL_ROUTE_KEY, handler) ??
+              Reflect.getMetadata(PORTAL_ROUTE_KEY, controller),
           ),
           allowedWhenReadOnly,
         });
@@ -775,6 +793,49 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
     );
   });
 
+  describe('apply folder templates (customer settings)', () => {
+    const path = (orgId: string) =>
+      `/organizations/${orgId}/customer-settings/apply-folder-templates`;
+
+    // The product guard runs after the permission guard; open it so a 403
+    // can only come from the missing permission.
+    beforeEach(() => {
+      jest
+        .spyOn(CheckCustomerProductActiveUseCase.prototype, 'execute')
+        .mockResolvedValue(true as never);
+    });
+
+    it('rejects a member without settings.edit with 403', async () => {
+      const org = await createOrganization();
+      const { user } = await createMember(org, ['settings.view']);
+      const spy = spyUseCase(RequestApplyFolderTemplatesUseCase);
+
+      await request(app.getHttpServer())
+        .post(path(org.id))
+        .set(TEST_USER_HEADER, user.id)
+        .send({})
+        .expect(403);
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('accepts a member with settings.edit with 202', async () => {
+      const org = await createOrganization();
+      const { user } = await createMember(org, ['settings.edit']);
+      const spy = spyUseCase(RequestApplyFolderTemplatesUseCase);
+
+      await request(app.getHttpServer())
+        .post(path(org.id))
+        .set(TEST_USER_HEADER, user.id)
+        .send({})
+        .expect(202);
+
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({ organizationId: org.id, userId: user.id }),
+      );
+    });
+  });
+
   describe('own-member routes (signature images)', () => {
     const imageId = randomUUID();
     const cases: {
@@ -999,5 +1060,150 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
 
       expect(spy).toHaveBeenCalledWith({ token: 'some-token', reason: 'x' });
     });
+  });
+});
+
+/**
+ * Portal routes are served to customer accounts (cookie de_portal_at), org
+ * routes to members (cookie de_at). Real guards here (no fake auth) so the two
+ * sessions are proven not to cross.
+ */
+describe('portal routes', () => {
+  let module: TestingModule;
+  let app: INestApplication;
+  let routes: DiscoveredRoute[];
+
+  const PUBLIC_PORTAL_ROUTES = [
+    'GET portal/context',
+    'POST portal/auth/login',
+    'POST portal/auth/activate',
+    'POST portal/auth/logout',
+    'POST portal/auth/forgot-password',
+    'POST portal/auth/reset-password',
+  ].sort();
+
+  beforeAll(async () => {
+    module = await Test.createTestingModule({
+      imports: [AppModule, DiscoveryModule],
+    })
+      .overrideModule(EventsModule)
+      .useModule(MockEventsModule)
+      .compile();
+    app = module.createNestApplication();
+    // As in main.ts: the session guards read req.cookies
+    app.use(cookieParser());
+    await app.init();
+    routes = discoverRoutes(module.get(DiscoveryService)).filter((r) =>
+      r.path.startsWith('portal/'),
+    );
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const portalSetup = async () => {
+    const s = await setupPortalOrg();
+    const account = await createCustomerAccount({
+      organizationId: s.organization.id,
+      customerId: s.customer.id,
+    });
+    const cookie = `de_portal_at=${signPortalAccessToken({
+      sub: account.id,
+      org: s.organization.id,
+      cust: s.customer.id,
+    })}`;
+    return { ...s, account, cookie };
+  };
+
+  it('discovers the portal routes', () => {
+    expect(routes.length).toBeGreaterThan(0);
+  });
+
+  it('guards every portal route with PortalAuthGuard, except the reviewed public list', () => {
+    const unguarded = routes
+      .filter((r) => !r.guards.includes(PortalAuthGuard))
+      .map((r) => r.key)
+      .sort();
+    expect(unguarded).toEqual(PUBLIC_PORTAL_ROUTES);
+  });
+
+  it('guards the document request routes (list, upload-url, submit) with the portal session', async () => {
+    const requestRoutes = [
+      'GET portal/requests',
+      'POST portal/requests/:requestId/upload-url',
+      'POST portal/requests/:requestId/submit',
+    ];
+    const found = routes.filter((r) => requestRoutes.includes(r.key));
+    expect(found.map((r) => r.key).sort()).toEqual([...requestRoutes].sort());
+    for (const r of found) {
+      expect(r.guards).toContain(PortalAuthGuard);
+      expect(r.portalRoute).toBe(true);
+    }
+
+    // A member session is refused on them, like on every portal route
+    const s = await setupPortalOrg();
+    const token = signUserAccessToken({
+      sub: s.user.id,
+      email: 'm@example.com',
+    });
+    await request(app.getHttpServer())
+      .get('/portal/requests')
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', `de_at=${token}`)
+      .expect(401);
+  });
+
+  it('never uses the member JwtAuthGuard on a portal route', () => {
+    const offenders = routes
+      .filter((r) => r.guards.includes(JwtAuthGuard))
+      .map((r) => r.key);
+    expect(offenders).toEqual([]);
+  });
+
+  it('marks every portal route with @PortalRoute()', () => {
+    const missing = routes.filter((r) => !r.portalRoute).map((r) => r.key);
+    expect(missing).toEqual([]);
+  });
+
+  it('rejects a member session (de_at) on a portal route', async () => {
+    const s = await setupPortalOrg();
+    const token = signUserAccessToken({
+      sub: s.user.id,
+      email: 'm@example.com',
+    });
+    await request(app.getHttpServer())
+      .get('/portal/documents')
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', `de_at=${token}`)
+      .expect(401);
+  });
+
+  it('rejects a portal session on a member route', async () => {
+    const s = await portalSetup();
+    await request(app.getHttpServer())
+      .get(`/organizations/${s.organization.id}/customers`)
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', s.cookie)
+      .expect(401);
+  });
+
+  it('accepts the portal session on its own organization portal (control)', async () => {
+    const s = await portalSetup();
+    await request(app.getHttpServer())
+      .get('/portal/documents')
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', s.cookie)
+      .expect(200);
+  });
+
+  it('rejects a portal session of organization A on the portal of organization B', async () => {
+    const a = await portalSetup();
+    const b = await setupPortalOrg();
+    await request(app.getHttpServer())
+      .get('/portal/documents')
+      .set('X-Portal-Slug', b.organization.slug)
+      .set('Cookie', a.cookie)
+      .expect(401);
   });
 });

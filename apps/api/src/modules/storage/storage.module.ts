@@ -22,6 +22,7 @@ import Subscription from '../../database/models/subscription.model';
 import { StripeModule } from '../organizations/modules/stripe/stripe.module';
 import { GetFileUseCase } from './useCases/getFile.useCase';
 import { FileAccessService } from './services/file-access.service';
+import { StorageQuotaService } from './services/storage-quota.service';
 import Document from '../../database/models/document.model';
 import DocumentFolder from '../../database/models/document-folder.model';
 import DocumentVersion from '../../database/models/document-version.model';
@@ -113,6 +114,7 @@ function createS3Client(
     GetFileFolderUseCase,
     GetSignedUrlUseCase,
     FileAccessService,
+    StorageQuotaService,
     CalculateStorageUseCase,
     ReportAllStorageUseCase,
     ReportStorageJob,
@@ -131,6 +133,7 @@ function createS3Client(
     ReportAllStorageUseCase,
     GetFileUseCase,
     ReportStorageJob,
+    StorageQuotaService,
   ],
 })
 export class StorageModule {}

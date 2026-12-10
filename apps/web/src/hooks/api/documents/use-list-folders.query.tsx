@@ -1,16 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAxios } from "@/hooks/api/useAxios";
+import type { ContentCreator } from "@/lib/content-creator";
 
 interface Department {
   id: string;
   name: string;
-}
-
-interface User {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
 }
 
 interface Folder {
@@ -19,7 +13,7 @@ interface Folder {
   description?: string;
   parentFolderId?: string;
   departments: Department[];
-  createdBy: User;
+  createdBy: ContentCreator | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -41,7 +35,7 @@ interface DocumentItem {
     };
     createdAt: string;
   } | null;
-  createdBy: User;
+  createdBy: ContentCreator | null;
   createdAt: string;
   updatedAt: string;
 }

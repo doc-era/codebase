@@ -28,6 +28,7 @@ import {
   PageHeader,
   textareaClass,
 } from "@/components/customers/ui";
+import { FolderTemplateEditor } from "@/components/customers/FolderTemplateEditor";
 import { ServiceFlowVisualEditor } from "@/components/service-flows/ServiceFlowVisualEditor";
 
 type Props = {
@@ -72,6 +73,7 @@ export default function ServiceFlowDetailPage({ params }: Props) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const [folderTemplate, setFolderTemplate] = useState<string[]>([]);
 
   // Step creation dialog state
   const [isCreateStepDialogOpen, setIsCreateStepDialogOpen] = useState(false);
@@ -86,6 +88,7 @@ export default function ServiceFlowDetailPage({ params }: Props) {
       setName(serviceFlow.name);
       setDescription(serviceFlow.description || "");
       setIsActive(serviceFlow.isActive);
+      setFolderTemplate(serviceFlow.folderTemplate ?? []);
     }
   }, [serviceFlow, isNew]);
 
@@ -114,8 +117,18 @@ export default function ServiceFlowDetailPage({ params }: Props) {
     );
   }
 
+  const closeInfo = () => {
+    if (serviceFlow) {
+      setName(serviceFlow.name);
+      setDescription(serviceFlow.description || "");
+      setIsActive(serviceFlow.isActive);
+      setFolderTemplate(serviceFlow.folderTemplate ?? []);
+    }
+    setIsInfoOpen(false);
+  };
+
   const saveInfo = () => {
-    const data = { name, description: description || undefined, isActive };
+    const data = { name, description: description || undefined, isActive, folderTemplate };
     if (isNew) {
       createMutation.mutate(data, {
         onSuccess: (created) => router.push(`/dashboard/${orgId}/customers/service-flows/${created.id}`),
@@ -190,6 +203,18 @@ export default function ServiceFlowDetailPage({ params }: Props) {
           rows={3}
         />
       </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="service-folder-template" className={labelClass}>
+          Pastas padrão do serviço
+        </label>
+        <FolderTemplateEditor
+          id="service-folder-template"
+          value={folderTemplate}
+          onChange={setFolderTemplate}
+          disabled={!isNew && !canUpdate}
+          helperText="Criadas dentro da pasta do serviço quando ele começa para um cliente."
+        />
+      </div>
       {checkbox("isActive", isActive, setIsActive, !isNew && !canUpdate)}
     </div>
   );
@@ -260,7 +285,7 @@ export default function ServiceFlowDetailPage({ params }: Props) {
           <ServiceFlowVisualEditor organizationId={orgId} serviceFlowId={serviceFlowId} initialSteps={steps} />
         ))}
 
-      <Dialog open={isInfoOpen} onOpenChange={setIsInfoOpen}>
+      <Dialog open={isInfoOpen} onOpenChange={(open) => (open ? setIsInfoOpen(true) : closeInfo())}>
         <DialogContent className={dialogClass}>
           <DialogHeader>
             <DialogTitle className={dialogTitleClass}>Informações do serviço</DialogTitle>
@@ -268,7 +293,7 @@ export default function ServiceFlowDetailPage({ params }: Props) {
           </DialogHeader>
           {infoFields}
           <DialogFooter>
-            <Button onClick={() => setIsInfoOpen(false)}>Cancelar</Button>
+            <Button onClick={closeInfo}>Cancelar</Button>
             {canUpdate && (
               <Button variant="primary" onClick={saveInfo} disabled={saving}>
                 {saving ? "Salvando..." : "Salvar serviço"}

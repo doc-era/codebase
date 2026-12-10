@@ -14,6 +14,7 @@ import CustomerSettings from '../../../../../../database/models/customer-setting
 import { CustomerFoldersBackfillRequestedPublisher } from '../../events/customer-folders-backfill-requested.publisher';
 import { GetCustomerSettingsUseCase } from './get-customer-settings.useCase';
 import { UpdateCustomerSettingsUseCase } from './update-customer-settings.useCase';
+import { UpdatePortalSettingsUseCase } from '../portal/update-portal-settings.useCase';
 
 describe('UpdateCustomerSettingsUseCase', () => {
   let module: TestingModule;
@@ -25,6 +26,7 @@ describe('UpdateCustomerSettingsUseCase', () => {
       providers: [
         UpdateCustomerSettingsUseCase,
         GetCustomerSettingsUseCase,
+        UpdatePortalSettingsUseCase,
         CustomerFoldersBackfillRequestedPublisher,
         AuditService,
         SecurityAlertService,
@@ -69,7 +71,12 @@ describe('UpdateCustomerSettingsUseCase', () => {
     const { organization } = await setup();
     expect(
       await getUseCase.execute({ organizationId: organization.id }),
-    ).toEqual({ clientFoldersEnabled: false, clientFoldersParentFolder: null });
+    ).toEqual({
+      clientFoldersEnabled: false,
+      clientFoldersParentFolder: null,
+      portalEnabled: false,
+      clientFolderTemplate: [],
+    });
   });
 
   it('enables with a live parent and publishes customer.folders.backfill_requested once', async () => {
@@ -86,6 +93,8 @@ describe('UpdateCustomerSettingsUseCase', () => {
     expect(result).toEqual({
       clientFoldersEnabled: true,
       clientFoldersParentFolder: { id: folder.id, name: 'Clientes' },
+      portalEnabled: false,
+      clientFolderTemplate: [],
     });
     expect(publishedFor(organization.id)).toHaveLength(1);
     expect(publishedFor(organization.id)[0][2]).toMatchObject({
@@ -223,5 +232,124 @@ describe('UpdateCustomerSettingsUseCase', () => {
     });
     const row = await CustomerSettings.findByPk(organization.id);
     expect(row?.clientFoldersParentFolderId).toBe(folder.id);
+  });
+  describe('portalEnabled', () => {
+    it('rejects enabling the portal while client folders are off', async () => {
+      const { organization, user } = await setup();
+      await expect(
+        useCase.execute({
+          organizationId: organization.id,
+          userId: user.id,
+          clientFoldersEnabled: false,
+          portalEnabled: true,
+        }),
+      ).rejects.toThrow('Ative as pastas de clientes antes de ativar o portal');
+    });
+
+    it('enables the portal together with client folders', async () => {
+      const { organization, user, folder } = await setup();
+      const result = await useCase.execute({
+        organizationId: organization.id,
+        userId: user.id,
+        clientFoldersEnabled: true,
+        clientFoldersParentFolderId: folder.id,
+        portalEnabled: true,
+      });
+      expect(result.portalEnabled).toBe(true);
+      expect(
+        (await CustomerSettings.findByPk(organization.id))?.portalEnabled,
+      ).toBe(true);
+    });
+
+    it('keeps the stored value when portalEnabled is omitted', async () => {
+      const { organization, user, folder } = await setup();
+      const base = {
+        organizationId: organization.id,
+        userId: user.id,
+        clientFoldersEnabled: true,
+        clientFoldersParentFolderId: folder.id,
+      };
+      await useCase.execute({ ...base, portalEnabled: true });
+      const result = await useCase.execute(base);
+      expect(result.portalEnabled).toBe(true);
+    });
+
+    it('turns the portal off when client folders are disabled', async () => {
+      const { organization, user, folder } = await setup();
+      const base = { organizationId: organization.id, userId: user.id };
+      await useCase.execute({
+        ...base,
+        clientFoldersEnabled: true,
+        clientFoldersParentFolderId: folder.id,
+        portalEnabled: true,
+      });
+      const result = await useCase.execute({
+        ...base,
+        clientFoldersEnabled: false,
+      });
+      expect(result.portalEnabled).toBe(false);
+    });
+  });
+
+  describe('clientFolderTemplate', () => {
+    it('stores the trimmed list and GET returns it', async () => {
+      const { organization, user, folder } = await setup();
+      const result = await useCase.execute({
+        organizationId: organization.id,
+        userId: user.id,
+        clientFoldersEnabled: true,
+        clientFoldersParentFolderId: folder.id,
+        clientFolderTemplate: [' Fiscal ', 'Contábil'],
+      });
+      expect(result.clientFolderTemplate).toEqual(['Fiscal', 'Contábil']);
+      expect(
+        (await getUseCase.execute({ organizationId: organization.id }))
+          .clientFolderTemplate,
+      ).toEqual(['Fiscal', 'Contábil']);
+    });
+
+    it('keeps the stored list when the field is omitted', async () => {
+      const { organization, user, folder } = await setup();
+      const base = {
+        organizationId: organization.id,
+        userId: user.id,
+        clientFoldersEnabled: true,
+        clientFoldersParentFolderId: folder.id,
+      };
+      await useCase.execute({ ...base, clientFolderTemplate: ['Fiscal'] });
+      const result = await useCase.execute(base);
+      expect(result.clientFolderTemplate).toEqual(['Fiscal']);
+    });
+
+    it('clears the list with an empty array', async () => {
+      const { organization, user, folder } = await setup();
+      const base = {
+        organizationId: organization.id,
+        userId: user.id,
+        clientFoldersEnabled: true,
+        clientFoldersParentFolderId: folder.id,
+      };
+      await useCase.execute({ ...base, clientFolderTemplate: ['Fiscal'] });
+      const result = await useCase.execute({
+        ...base,
+        clientFolderTemplate: [],
+      });
+      expect(result.clientFolderTemplate).toEqual([]);
+    });
+
+    it('rejects an invalid list with 400 and saves nothing', async () => {
+      const { organization, user, folder } = await setup();
+      await expect(
+        useCase.execute({
+          organizationId: organization.id,
+          userId: user.id,
+          clientFoldersEnabled: true,
+          clientFoldersParentFolderId: folder.id,
+          clientFolderTemplate: ['Fiscal', 'fiscal'],
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(await CustomerSettings.findByPk(organization.id)).toBeNull();
+      expect(publishedFor(organization.id)).toEqual([]);
+    });
   });
 });

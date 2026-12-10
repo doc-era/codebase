@@ -7,6 +7,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 export type UserOrganization = {
   id: string;
   name: string;
+  slug?: string;
   legalName: string | null;
   document: string | null;
   joinedAt: string;

@@ -77,6 +77,29 @@ const wrongCode = {
 };
 
 export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
+  // ─── Client portal (customer-facing auth, no organization member) ──
+  'POST /portal/auth/activate': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
+  'POST /portal/auth/login': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
+  'POST /portal/auth/logout': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
+  'POST /portal/auth/forgot-password': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
+  'POST /portal/auth/reset-password': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
+  'POST /portal/requests/:requestId/upload-url': skip(
+    'Only signs an upload URL; nothing is stored until the submit',
+  ),
+  'POST /portal/requests/:requestId/submit': skip(
+    'SubmitPortalRequestUseCase logs it with the portal account (customerAccountId)',
+  ),
+
   // ─── Customers ──────────────────────────────────────────────────
   'POST /organizations/:orgId/customers': skip(
     'The use case records it, with before and after values',
@@ -125,6 +148,46 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     id: 'orgId',
     details: () => ({ rebuildClientFolders: true }),
   },
+  'POST /organizations/:orgId/customer-settings/apply-folder-templates': {
+    action: A.EDIT,
+    resource: R.CUSTOMER,
+    id: 'orgId',
+    details: () => ({ applyFolderTemplates: true }),
+  },
+
+  // ─── Client portal access ───────────────────────────────────────
+  // The use cases record these (INVITE / REMOVE on the customer, with the
+  // email only; the representative CPF is never logged).
+  'POST /organizations/:orgId/customers/:customerId/portal-access': skip(
+    'The use case records it (INVITE on the customer)',
+  ),
+  'POST /organizations/:orgId/customers/:customerId/portal-access/resend': skip(
+    'The use case records it (INVITE on the customer)',
+  ),
+  'DELETE /organizations/:orgId/customers/:customerId/portal-access': skip(
+    'The use case records it (REMOVE on the customer)',
+  ),
+
+  // ─── Client portal document sharing ─────────────────────────────
+  // The use cases record these (SHARE / REMOVE / EDIT on the customer).
+  'PUT /organizations/:orgId/customers/:customerId/documents/:documentId/portal':
+    skip('The use case records it (SHARE on the customer)'),
+  'DELETE /organizations/:orgId/customers/:customerId/documents/:documentId/portal':
+    skip('The use case records it (REMOVE on the customer)'),
+  'POST /organizations/:orgId/customers/:customerId/documents/:documentId/portal/update-version':
+    skip('The use case records it (EDIT on the customer)'),
+
+  // ─── Client portal document requests ────────────────────────────
+  // The use cases record these (CREATE / CANCEL / ACCEPT / REJECT on the customer).
+  'POST /organizations/:orgId/customers/:customerId/document-requests': skip(
+    'The use case records it (CREATE on the customer)',
+  ),
+  'POST /organizations/:orgId/customers/:customerId/document-requests/:requestId/cancel':
+    skip('The use case records it (CANCEL on the customer)'),
+  'POST /organizations/:orgId/customers/:customerId/document-requests/:requestId/accept':
+    skip('The use case records it (ACCEPT on the customer)'),
+  'POST /organizations/:orgId/customers/:customerId/document-requests/:requestId/reject':
+    skip('The use case records it (REJECT on the customer)'),
 
   // ─── Service flow templates ─────────────────────────────────────
   'POST /organizations/:orgId/customers/service-flows': {
@@ -190,6 +253,12 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     resource: R.ORGANIZATION,
     id: 'orgId',
     name: nameFromResult,
+  },
+  'PUT /organizations/:orgId/slug': {
+    action: A.EDIT,
+    resource: R.ORGANIZATION,
+    id: 'orgId',
+    name: (c) => c.result?.slug ?? c.body?.slug,
   },
 
   // ─── Documents ──────────────────────────────────────────────────

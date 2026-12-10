@@ -115,6 +115,12 @@ variable "cors_allowed_origins" {
   default     = ["*"]
 }
 
+variable "portal_cors_allowed_origins" {
+  description = "Portal origins allowed to PUT client uploads to S3 (e.g. https://*.portal.<brand>.com.br). Empty disables the rule."
+  type        = list(string)
+  default     = []
+}
+
 # ============================================================================
 # RDS DATABASE
 # ============================================================================

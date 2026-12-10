@@ -123,6 +123,7 @@ resource "aws_iam_role_policy" "api_s3_access" {
           "s3:GetObject",
           "s3:PutObject",
           "s3:DeleteObject",
+          "s3:PutObjectTagging",
           "s3:ListBucket"
         ]
         Resource = [

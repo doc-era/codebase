@@ -29,7 +29,8 @@ type Response = {
   parentFolderId: string | null;
   name: string;
   description: string | null;
-  createdByUserId: string;
+  /** Null when a client created it through the portal. */
+  createdByUserId: string | null;
   departments: Array<{
     id: string;
     name: string;

@@ -7,6 +7,8 @@ import * as jwt from 'jsonwebtoken';
  */
 export const USER_TOKEN_AUDIENCE = 'user';
 export const ADMIN_TOKEN_AUDIENCE = 'admin';
+/** Client portal (customer accounts); sub=accountId, org, cust claims. */
+export const PORTAL_TOKEN_AUDIENCE = 'portal';
 
 export const JWT_ALGORITHM: jwt.Algorithm = 'HS256';
 export const ACCESS_TOKEN_TTL = '24h';
@@ -65,4 +67,16 @@ export function verifyUserAccessToken(token: string): jwt.JwtPayload {
     algorithms: [JWT_ALGORITHM],
     audience: USER_TOKEN_AUDIENCE,
   }) as jwt.JwtPayload;
+}
+
+export function signPortalAccessToken(payload: {
+  sub: string;
+  org: string;
+  cust: string;
+}): string {
+  return jwt.sign(payload, getJwtSecret(), {
+    algorithm: JWT_ALGORITHM,
+    expiresIn: ACCESS_TOKEN_TTL,
+    audience: PORTAL_TOKEN_AUDIENCE,
+  });
 }

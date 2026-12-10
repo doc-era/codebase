@@ -6,6 +6,10 @@ export type CustomerDocument = {
   documentId: string;
   documentName: string;
   linkedAt: string;
+  visibleInPortal: boolean;
+  portalVersionId: string | null;
+  latestVersionId: string | null;
+  portalOutdated: boolean;
 };
 
 type CustomerDocumentsResponse = {

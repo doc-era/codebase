@@ -7,6 +7,8 @@ import Customer from '../../../../../../database/models/customer.model';
 import CustomerServiceFlow from '../../../../../../database/models/customer-service-flow.model';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import { UniqueFolderCreatorService } from '../../services/unique-folder-creator.service';
+import ServiceFlow from '../../../../../../database/models/service-flow.model';
+import { ApplyFolderTemplateUseCase } from './apply-folder-template.useCase';
 import { EnsureCustomerFolderUseCase } from './ensure-customer-folder.useCase';
 
 type Params = {
@@ -37,6 +39,9 @@ export class EnsureServiceFlowFolderUseCase
     private readonly sequelize: Sequelize,
     private readonly ensureCustomerFolderUseCase: EnsureCustomerFolderUseCase,
     private readonly uniqueFolderCreator: UniqueFolderCreatorService,
+    private readonly applyFolderTemplateUseCase: ApplyFolderTemplateUseCase,
+    @InjectModel(ServiceFlow)
+    private readonly serviceFlowModel: typeof ServiceFlow,
   ) {}
 
   public async execute(
@@ -71,7 +76,11 @@ export class EnsureServiceFlowFolderUseCase
     }
 
     const clientFolderId = await this.ensureCustomerFolderUseCase.execute(
-      { organizationId, customerId: found.customerId, userId },
+      {
+        organizationId,
+        customerId: found.customerId,
+        creator: { userId },
+      },
       transaction,
     );
     if (!clientFolderId) return null;
@@ -107,12 +116,28 @@ export class EnsureServiceFlowFolderUseCase
         organizationId,
         parentFolderId: clientFolder.id,
         baseName: flow.name,
-        createdByUserId: userId,
+        creator: { userId },
       },
       transaction,
     );
 
     await flow.update({ folderId }, { transaction });
+
+    // Only for a folder created now (see EnsureCustomerFolderUseCase)
+    const serviceFlow = await this.serviceFlowModel.findOne({
+      where: { id: flow.serviceFlowId, organizationId },
+      attributes: ['id', 'folderTemplate'],
+      transaction,
+    });
+    await this.applyFolderTemplateUseCase.execute(
+      {
+        organizationId,
+        parentFolderId: folderId,
+        names: serviceFlow?.folderTemplate ?? [],
+        creator: { userId },
+      },
+      transaction,
+    );
     return folderId;
   }
 }

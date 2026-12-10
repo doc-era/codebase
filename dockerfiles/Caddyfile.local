@@ -1,4 +1,4 @@
-# Local HTTPS for the web container. Certs come from mkcert (scripts/setup-local-https.sh).
+# Local HTTPS for the web container and the client portal. Certs come from mkcert (scripts/setup-local-https.sh).
 # Answers on any hostname (localhost, the Mac's .local name, its LAN IP), so phones
 # on the same Wi-Fi can reach it; the mkcert cert covers all of them.
 {
@@ -9,4 +9,11 @@
 https://:3000 {
 	tls /certs/public-certificate.pem /certs/private-key.pem
 	reverse_proxy web.docera.local:3000
+}
+
+# Client portal: https://<slug>.portal.localhost:3002 (wildcard cert from setup-local-https.sh).
+# Host header is passed through unchanged; the portal derives the slug from it.
+https://:3002 {
+	tls /certs/public-certificate.pem /certs/private-key.pem
+	reverse_proxy portal.docera.local:3002
 }

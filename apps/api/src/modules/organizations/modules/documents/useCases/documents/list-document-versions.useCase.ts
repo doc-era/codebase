@@ -6,6 +6,11 @@ import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
 import User from '../../../../../../database/models/user.model';
+import {
+  ContentCreatorDto,
+  customerAccountCreatorInclude,
+  toContentCreator,
+} from '../../../../../../shared/utils/content-creator';
 import DocumentVersionExistingSignature from '../../../../../../database/models/document-version-existing-signature.model';
 
 type Params = {
@@ -19,12 +24,7 @@ type VersionData = {
   uploadNotes: string | null;
   createdAt: Date;
   signaturesCount: number;
-  uploadedBy: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
+  uploadedBy: ContentCreatorDto | null;
   storageFile: {
     id: string;
     originalName: string;
@@ -71,6 +71,7 @@ export class ListDocumentVersionsUseCase implements IUseCase<Params, Response> {
           as: 'uploadedBy',
           attributes: ['id', 'firstName', 'lastName', 'email'],
         },
+        customerAccountCreatorInclude('uploadedByCustomerAccount'),
         {
           model: StorageFile,
           as: 'storageFile',
@@ -95,12 +96,11 @@ export class ListDocumentVersionsUseCase implements IUseCase<Params, Response> {
         createdAt: version.createdAt,
         signaturesCount: version.existingSignatures?.length || 0,
         isPasswordProtected: version.isPasswordProtected,
-        uploadedBy: {
-          id: version.uploadedBy.id,
-          firstName: version.uploadedBy.firstName,
-          lastName: version.uploadedBy.lastName,
-          email: version.uploadedBy.email,
-        },
+        uploadedBy: toContentCreator(
+          version.uploadedBy,
+          version.uploadedByCustomerAccount,
+          { withEmail: true },
+        ),
         storageFile: {
           id: version.storageFile.id,
           originalName: version.storageFile.originalFilename,

@@ -7,6 +7,11 @@ import { Badge, Button } from "@/components/de";
 import { cn } from "@/lib/utils";
 import { UploadCustomerServiceFlowStepDocumentDialog } from "./UploadCustomerServiceFlowStepDocumentDialog";
 import { useAdvanceCustomerServiceFlowStepMutation } from "@/hooks/api/customer-service-flows/use-advance-customer-service-flow-step.mutation";
+import { useOrganization } from "@/contexts/OrganizationContext";
+import { useCustomerSettingsQuery } from "@/hooks/api/customers/use-customer-settings.query";
+import { useCustomerPortalAccess } from "@/hooks/api/customers/use-customer-portal-access.query";
+import { useCustomerQuery } from "@/hooks/api/customers/use-customer.query";
+import { CreateDocumentRequestDialog, type DocumentRequestPrefill } from "./CreateDocumentRequestDialog";
 import { buildDocumentUrl } from "@/utils/buildDocumentUrl";
 
 interface CustomerServiceFlowTimelineProps {
@@ -30,6 +35,16 @@ export function CustomerServiceFlowTimeline({
     serviceFlowStepDocumentId: string;
     documentName: string;
   } | null>(null);
+
+  const [requestPrefill, setRequestPrefill] = useState<DocumentRequestPrefill | null>(null);
+
+  const { hasPermission } = useOrganization();
+  const canRequest = hasPermission("customers.portal_share");
+  const { data: customerSettings } = useCustomerSettingsQuery(organizationId);
+  const portalOn = canRequest && !!customerSettings?.portalEnabled;
+  const { data: portalAccess } = useCustomerPortalAccess(organizationId, customerId, portalOn);
+  const { data: customer } = useCustomerQuery(organizationId, customerId, portalOn);
+  const canRequestFromClient = portalOn && portalAccess?.status === "active";
 
   const advanceMutation = useAdvanceCustomerServiceFlowStepMutation({
     organizationId,
@@ -131,19 +146,36 @@ export function CustomerServiceFlowTimeline({
                             Abrir
                           </Button>
                         ) : !doc.isUploaded ? (
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              setSelectedDocument({
-                                stepId: step.id,
-                                serviceFlowStepDocumentId: doc.id,
-                                documentName: doc.name,
-                              });
-                              setUploadDialogOpen(true);
-                            }}
-                          >
-                            Enviar
-                          </Button>
+                          <>
+                            {canRequestFromClient && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  setRequestPrefill({
+                                    customerServiceFlowStepId: step.id,
+                                    serviceFlowStepDocumentId: doc.id,
+                                    documentName: doc.name,
+                                  })
+                                }
+                              >
+                                Solicitar ao cliente
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                setSelectedDocument({
+                                  stepId: step.id,
+                                  serviceFlowStepDocumentId: doc.id,
+                                  documentName: doc.name,
+                                });
+                                setUploadDialogOpen(true);
+                              }}
+                            >
+                              Enviar
+                            </Button>
+                          </>
                         ) : null}
                       </li>
                     ))}
@@ -173,6 +205,17 @@ export function CustomerServiceFlowTimeline({
           );
         })}
       </ol>
+
+      {canRequestFromClient && (
+        <CreateDocumentRequestDialog
+          open={!!requestPrefill}
+          onOpenChange={(open) => !open && setRequestPrefill(null)}
+          organizationId={organizationId}
+          customerId={customerId}
+          customerFolderId={customer?.folderId}
+          prefill={requestPrefill}
+        />
+      )}
 
       {selectedDocument && (
         <UploadCustomerServiceFlowStepDocumentDialog

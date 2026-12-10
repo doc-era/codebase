@@ -8,6 +8,7 @@ type CreateServiceFlowData = {
   name: string;
   description?: string;
   isActive?: boolean;
+  folderTemplate?: string[];
 };
 
 interface UseCreateServiceFlowMutationProps {

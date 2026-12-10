@@ -12,6 +12,7 @@ import {
 import Organization from './organization.model';
 import User from './user.model';
 import OrganizationMember from './organization-member.model';
+import CustomerAccount from './customer-account.model';
 import { AuditAction } from '../enums/audit-action.enum';
 import { AuditResourceType } from '../enums/audit-resource-type.enum';
 
@@ -25,6 +26,8 @@ export interface AuditLogAttributes {
   organizationId: string | null;
   userId: string | null;
   memberId: string | null;
+  /** Set when a portal account (client) acted. */
+  customerAccountId: string | null;
   action: AuditAction;
   resourceType: ResourceType;
   resourceId: string | null;
@@ -64,6 +67,10 @@ export interface AuditLogAttributes {
     {
       name: 'audit_logs_member_id_idx',
       fields: ['member_id'],
+    },
+    {
+      name: 'audit_logs_customer_account_id_idx',
+      fields: ['customer_account_id'],
     },
     {
       name: 'audit_logs_action_idx',
@@ -118,6 +125,11 @@ export class AuditLog extends Model<AuditLogAttributes> {
   @ForeignKey(() => OrganizationMember)
   @Column({ field: 'member_id', type: DataType.UUID })
   memberId: string | null;
+
+  @AllowNull
+  @ForeignKey(() => CustomerAccount)
+  @Column({ field: 'customer_account_id', type: DataType.UUID })
+  customerAccountId: string | null;
 
   @Column({
     field: 'action',
@@ -187,6 +199,12 @@ export class AuditLog extends Model<AuditLogAttributes> {
 
   @BelongsTo(() => OrganizationMember)
   member: OrganizationMember;
+
+  @BelongsTo(() => CustomerAccount, {
+    foreignKey: 'customerAccountId',
+    onDelete: 'SET NULL',
+  })
+  customerAccount: CustomerAccount | null;
 }
 
 export default AuditLog;

@@ -23,6 +23,7 @@ import { createDocumentFolder } from '../../../../../../../tests/factories/docum
 import { CreateFolderUseCase } from '../../../documents/useCases/folders/create-folder.useCase';
 import { RecalculateFolderDepartmentsPublisher } from '../../../documents/events/recalculate-folder-departments.publisher';
 import { UniqueFolderCreatorService } from '../../services/unique-folder-creator.service';
+import { ApplyFolderTemplateUseCase } from '../folders/apply-folder-template.useCase';
 import { EnsureCustomerFolderUseCase } from '../folders/ensure-customer-folder.useCase';
 import { EnsureServiceFlowFolderUseCase } from '../folders/ensure-service-flow-folder.useCase';
 
@@ -41,6 +42,7 @@ describe('CreateCustomerServiceFlowUseCase', () => {
         EnsureCustomerFolderUseCase,
         EnsureServiceFlowFolderUseCase,
         UniqueFolderCreatorService,
+        ApplyFolderTemplateUseCase,
         CreateFolderUseCase,
         RecalculateFolderDepartmentsPublisher,
       ],

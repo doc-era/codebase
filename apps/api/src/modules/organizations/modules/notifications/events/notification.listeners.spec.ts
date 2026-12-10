@@ -5,6 +5,8 @@ import { createOrganization } from '../../../../../../tests/factories/organizati
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { createDocument } from '../../../../../../tests/factories/document.factory';
+import { createCustomer } from '../../../../../../tests/factories/customer.factory';
+import { createCustomerAccount } from '../../../../../../tests/factories/customerAccount.factory';
 import { createDocumentComment } from '../../../../../../tests/factories/documentComment.factory';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import Notification from '../../../../../database/models/notification.model';
@@ -123,6 +125,42 @@ describe('Notification listeners', () => {
       expect(notifications.map((n) => n.targetMemberId)).toEqual([
         colleague.member.id,
       ]);
+    });
+  });
+
+  describe('document.created for a document a client sent through the portal', () => {
+    it('acks without notifying (the request flow notifies instead)', async () => {
+      const { organization, members } = await createOrgWithMembers(2);
+      const customer = await createCustomer({
+        data: {
+          organizationId: organization.id,
+          createdByMemberId: members[0].member.id,
+        },
+      });
+      const account = await createCustomerAccount({
+        organizationId: organization.id,
+        customerId: customer.id,
+      });
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          createdByCustomerAccountId: account.id,
+        },
+      });
+
+      await expect(
+        module.get(DocumentCreatedListener).execute({
+          documentId: document.id,
+          organizationId: organization.id,
+          createdByUserId: null,
+        }),
+      ).resolves.toBeUndefined();
+
+      const notifications = await notificationsFor(
+        organization.id,
+        NotificationType.DOCUMENT_UPLOADED,
+      );
+      expect(notifications.map((n) => n.targetMemberId)).toEqual([]);
     });
   });
 

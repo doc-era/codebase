@@ -13,12 +13,15 @@ import CustomerDocument from '../../../../../database/models/customer-document.m
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { CheckDocumentAccessUseCase } from '../../documents/useCases/check-document-access.useCase';
 import { CreateCustomerDocumentLinkUseCase } from './create-customer-document-link.useCase';
+import { ShareCustomerDocumentUseCase } from './portal/share-customer-document.useCase';
 
 type Params = {
   organizationId: string;
   customerId: string;
   documentId: string;
   linkedByUserId: string;
+  /** Also share the document in the client portal (needs the portal enabled). */
+  visibleInPortal?: boolean;
 };
 
 type Response = {
@@ -43,6 +46,7 @@ export class LinkDocumentToCustomerUseCase
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
     private readonly checkDocumentAccessUseCase: CheckDocumentAccessUseCase,
     private readonly createCustomerDocumentLinkUseCase: CreateCustomerDocumentLinkUseCase,
+    private readonly shareCustomerDocumentUseCase: ShareCustomerDocumentUseCase,
   ) {}
 
   public async execute(
@@ -113,6 +117,18 @@ export class LinkDocumentToCustomerUseCase
       },
       transaction,
     );
+
+    if (params.visibleInPortal) {
+      await this.shareCustomerDocumentUseCase.execute(
+        {
+          organizationId,
+          customerId,
+          documentId,
+          userId: linkedByUserId,
+        },
+        transaction,
+      );
+    }
 
     return {
       id: link.id,

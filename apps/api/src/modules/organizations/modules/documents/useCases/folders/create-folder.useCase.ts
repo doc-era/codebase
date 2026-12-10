@@ -11,6 +11,10 @@ import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import OrganizationDepartment from '../../../../../../database/models/organization-department.model';
 import { RecalculateFolderDepartmentsPublisher } from '../../events/recalculate-folder-departments.publisher';
+import {
+  FolderCreator,
+  folderCreatorColumns,
+} from '../../../customers/services/folder-creator';
 
 type Params = {
   organizationId: string;
@@ -18,7 +22,8 @@ type Params = {
   description?: string;
   parentFolderId?: string;
   departmentIds?: string[];
-  createdByUserId: string;
+  /** A member's user, or a client's portal account. */
+  creator: FolderCreator;
 };
 
 type Response = {
@@ -27,7 +32,8 @@ type Response = {
   parentFolderId: string | null;
   name: string;
   description: string | null;
-  createdByUserId: string;
+  createdByUserId: string | null;
+  createdByCustomerAccountId: string | null;
   departments: Array<{
     id: string;
     name: string;
@@ -63,8 +69,9 @@ export class CreateFolderUseCase implements IUseCase<Params, Response> {
       description,
       parentFolderId,
       departmentIds,
-      createdByUserId,
+      creator,
     } = params;
+    const creatorColumns = folderCreatorColumns(creator);
 
     // Validate parent folder if provided
     if (parentFolderId) {
@@ -99,7 +106,7 @@ export class CreateFolderUseCase implements IUseCase<Params, Response> {
           parentFolderId: parentFolderId || null,
           name,
           description: description || null,
-          createdByUserId,
+          ...creatorColumns,
         },
         { transaction },
       ),
@@ -139,6 +146,7 @@ export class CreateFolderUseCase implements IUseCase<Params, Response> {
       name: folder.name,
       description: folder.description,
       createdByUserId: folder.createdByUserId,
+      createdByCustomerAccountId: folder.createdByCustomerAccountId,
       departments: folder.departments.map((dept) => ({
         id: dept.id,
         name: dept.name,

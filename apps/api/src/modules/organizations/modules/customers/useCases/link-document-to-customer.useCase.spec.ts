@@ -1,6 +1,8 @@
 import { TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
+import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
+import { ShareCustomerDocumentUseCase } from './portal/share-customer-document.useCase';
 import { AuditService } from '../../../../audit/audit.service';
 import { SecurityAlertService } from '../../../../audit/services/security-alert.service';
 import { CheckDocumentAccessUseCase } from '../../documents/useCases/check-document-access.useCase';
@@ -13,6 +15,9 @@ import { createOrganizationWithCustomerProduct } from '../../../../../../tests/f
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
+import CustomerSettings from '../../../../../database/models/customer-settings.model';
+import { createDocumentVersion } from '../../../../../../tests/factories/documentVersion.factory';
+import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { createDocument } from '../../../../../../tests/factories/document.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
@@ -24,8 +29,10 @@ describe('LinkDocumentToCustomerUseCase', () => {
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
+      imports: [MockEmailModule],
       providers: [
         LinkDocumentToCustomerUseCase,
+        ShareCustomerDocumentUseCase,
         CreateCustomerDocumentLinkUseCase,
         CheckDocumentAccessUseCase,
         GetCurrentMemberUseCase,
@@ -91,6 +98,44 @@ describe('LinkDocumentToCustomerUseCase', () => {
     expect(result.documentId).toBe(params.documentId);
     const link = await CustomerDocument.findByPk(result.id);
     expect(link?.linkedByMemberId).toBe(member.id);
+  });
+
+  it('shares the document in the portal when visibleInPortal is set', async () => {
+    const { params } = await setup();
+    await CustomerSettings.create({
+      organizationId: params.organizationId,
+      clientFoldersEnabled: true,
+      portalEnabled: true,
+    } as any);
+    const storageFile = await createStorageFile({
+      data: { organizationId: params.organizationId },
+    });
+    const version = await createDocumentVersion({
+      data: {
+        documentId: params.documentId,
+        storageFileId: storageFile.id,
+        uploadedByUserId: params.linkedByUserId,
+      },
+    });
+
+    const result = await useCase.execute({ ...params, visibleInPortal: true });
+
+    const link = await CustomerDocument.findByPk(result.id);
+    expect(link?.visibleInPortal).toBe(true);
+    expect(link?.portalVersionId).toBe(version.id);
+  });
+
+  it('rolls the link back when sharing fails (portal disabled)', async () => {
+    const { params } = await setup();
+
+    await expect(
+      useCase.execute({ ...params, visibleInPortal: true }),
+    ).rejects.toThrow('O portal do cliente não está ativo');
+    expect(
+      await CustomerDocument.count({
+        where: { customerId: params.customerId },
+      }),
+    ).toBe(0);
   });
 
   it('throws ConflictException when the document is already linked', async () => {

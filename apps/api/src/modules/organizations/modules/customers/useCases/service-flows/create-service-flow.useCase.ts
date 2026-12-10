@@ -6,12 +6,14 @@ import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import ServiceFlow from '../../../../../../database/models/service-flow.model';
 import Organization from '../../../../../../database/models/organization.model';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
+import { normalizeFolderTemplate } from '../../services/folder-template';
 
 type Params = {
   organizationId: string;
   name: string;
   description?: string;
   isActive?: boolean;
+  folderTemplate?: string[];
   createdByUserId: string;
 };
 
@@ -21,6 +23,7 @@ type Response = {
   name: string;
   description: string | null;
   isActive: boolean;
+  folderTemplate: string[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -56,6 +59,8 @@ export class CreateServiceFlowUseCase implements IUseCase<Params, Response> {
       createdByUserId,
     } = params;
 
+    const folderTemplate = normalizeFolderTemplate(params.folderTemplate ?? []);
+
     // Verify organization exists
     const organization = await this.organizationModel.findByPk(organizationId, {
       transaction,
@@ -80,6 +85,7 @@ export class CreateServiceFlowUseCase implements IUseCase<Params, Response> {
         name,
         description: description || null,
         isActive,
+        folderTemplate,
         createdByMemberId,
       },
       { transaction },
@@ -91,6 +97,7 @@ export class CreateServiceFlowUseCase implements IUseCase<Params, Response> {
       name: serviceFlow.name,
       description: serviceFlow.description,
       isActive: serviceFlow.isActive,
+      folderTemplate: serviceFlow.folderTemplate,
       createdAt: serviceFlow.createdAt,
       updatedAt: serviceFlow.updatedAt,
     };

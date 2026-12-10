@@ -21,6 +21,7 @@ import {
 export type Organization = {
   id: string;
   name: string;
+  slug?: string;
   legalName?: string | null;
   document?: string | null;
   joinedAt: string;

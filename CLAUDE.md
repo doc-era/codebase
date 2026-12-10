@@ -10,8 +10,10 @@ organizations. The product UI and most docs are in Portuguese.
   S3 (MinIO locally), Stripe, PDF signing (PAdES / ICP-Brasil), OCR (tesseract.js).
 - `apps/web`: Next.js (App Router), Shadcn UI + Tailwind, React Query, Axios,
   React Hook Form + Zod.
+- `apps/portal`: Next.js client portal (one host per organization, `<slug>.<PORTAL_BASE_DOMAIN>`);
+  talks only to the API's `/portal/*` through a same-origin `/api/*` proxy. See `documentation/portal/README.md`.
 - Deploy: API and migrations as Docker images on AWS ECS (`dockerfiles/production.Dockerfile`,
-  `.github/workflows/docker-build.yml`); web on Vercel. Infra in `terraform/`.
+  `.github/workflows/docker-build.yml`); web and portal on Vercel (separate projects). Infra in `terraform/`.
 
 ## Layout
 
@@ -21,6 +23,7 @@ organizations. The product UI and most docs are in Portuguese.
 - `apps/api/src/database/models/` — Sequelize models; `apps/api/db/migrations/` — migrations (JS).
 - `apps/api/tests/` — Jest setup, factories, helpers and mocks.
 - `apps/web/src/` — `app/` (routes), `components/`, `hooks/api/` (React Query hooks), `contexts/`, `lib/`, `types/`.
+- `apps/portal/src/` — Next app (`app/`, `components/`, `lib/`); API side in `apps/api/src/modules/portal/`.
 - `documentation/` — product and technical docs; `scripts/` — ops scripts (ECS, migrations, certificates).
 
 ## Running
@@ -40,9 +43,12 @@ organizations. The product UI and most docs are in Portuguese.
   disagree: fix the model, add a new migration, or allow-list it there with a reason.
 - Prefer running only the specs you touched, e.g.
   `cd apps/api && pnpm test src/modules/.../my.useCase.spec.ts`. CI runs the full suite
-  in 4 shards. A full local run is fine when useful: `pnpm test -- --max-workers=2`
-  (~95 s, ~1.1 GB peak on Node 22). If it gets heavy again, look for specs that import
-  `AppModule`.
+  in 4 shards. A full local run is fine when useful, from `apps/api`:
+  `NODE_OPTIONS=--max-old-space-size=4096 npx jest --maxWorkers=2` (a couple of minutes
+  on Node 22). Not `pnpm test -- --max-workers=2`: the script already passes
+  `--max-workers=50%`, so the extra flag does not cap the workers and they exhaust the
+  DB connections ("too many clients").
+  If it gets heavy again, look for specs that import `AppModule`.
 - Build test modules with `createTestModuleBuilder({ providers: [...] })` from
   `apps/api/tests/utils/createTestModule.ts` — never `imports: [AppModule]` (it reloads
   the whole app per spec file). It already provides config, the test DB with all models,
@@ -65,6 +71,9 @@ organizations. The product UI and most docs are in Portuguese.
   cover web + API hosts) plus a readable `de_csrf`; the web never sees tokens (axios
   `withCredentials`, sends `X-CSRF-Token`). The global `CsrfGuard` checks cookie-authenticated
   writes (`@SkipCsrf()` to opt out); `Authorization: Bearer` still works and skips CSRF.
+- Portal auth: separate JWT audience `portal`, host-only cookies `de_portal_at` + readable `de_portal_csrf`
+  (no `Domain`); every portal controller carries `@PortalRoute()` (CsrfGuard picks the portal CSRF pair by
+  route) and every query is scoped by the session's `organizationId` + `customerId`.
 - Schema changes go through a new migration in `apps/api/db/migrations/`
   (`pnpm --filter api db:migrate`); never edit a migration that has shipped.
   In deploys, the migrations image runs before the API is released.

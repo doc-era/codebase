@@ -16,7 +16,8 @@ type Params = {
 };
 
 type Response = {
-  notificationId: string;
+  /** Null when skipped: a client created the document through the portal. */
+  notificationId: string | null;
 };
 
 @Injectable()
@@ -47,6 +48,12 @@ export class NotifyDatesSuggestedUseCase implements IUseCase<Params, Response> {
 
     if (!document) {
       throw new NotFoundException(`Document ${documentId} not found`);
+    }
+
+    // A client sent it through the portal: there is no member creator to
+    // notify (the document request flow notifies the members).
+    if (!document.createdByUserId) {
+      return { notificationId: null };
     }
 
     // Find the member who created the document

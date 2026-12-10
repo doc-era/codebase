@@ -5,6 +5,7 @@ import { Sequelize } from 'sequelize-typescript';
 import DocumentFolder from '../../../../../database/models/document-folder.model';
 import { CreateFolderUseCase } from '../../documents/useCases/folders/create-folder.useCase';
 import { withNameSuffix } from './customer-folder-name';
+import { FolderCreator } from './folder-creator';
 
 const MAX_ATTEMPTS = 5;
 const CANDIDATES_PER_QUERY = 20;
@@ -13,7 +14,7 @@ type Params = {
   organizationId: string;
   parentFolderId: string;
   baseName: string;
-  createdByUserId: string;
+  creator: FolderCreator;
 };
 
 /**
@@ -46,7 +47,7 @@ export class UniqueFolderCreatorService {
             organizationId: params.organizationId,
             parentFolderId: params.parentFolderId,
             name: withNameSuffix(params.baseName, n),
-            createdByUserId: params.createdByUserId,
+            creator: params.creator,
           },
           transaction,
         );

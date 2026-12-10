@@ -59,6 +59,10 @@ resource "aws_secretsmanager_secret_version" "api" {
     PLATFORM_CONTACT_EMAIL             = "contato@docera.com.br"
     FROM_EMAIL                         = "contato@docera.com.br"
     FRONTEND_URL                       = ""
+    # Parent domain of the client portal (<slug>.<this>), e.g. portal.<brand>.com.br; set per environment
+    PORTAL_BASE_DOMAIN                 = ""
+    # Same value as PORTAL_PROXY_SECRET on the portal's Vercel project (rate limits per client address)
+    PORTAL_PROXY_SECRET                = ""
 
     RABBITMQ_URI                      = ""
     ENABLE_REVOCATION_CHECK           = "false"

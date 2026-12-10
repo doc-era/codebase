@@ -21,7 +21,15 @@ import { DocumentVersionCreatedPublisher } from '../../events/documentVersionCre
 import { DocumentCreatedPublisher } from '../../events/documentCreated.publisher';
 import { RecalculateDocumentDepartmentsPublisher } from '../../events/recalculate-document-departments.publisher';
 
-type Params = {
+/**
+ * Who creates the document (and uploads its first version): a member's user,
+ * or a client's portal account. Exactly one.
+ */
+type Creator =
+  | { createdByUserId: string; createdByCustomerAccountId?: undefined }
+  | { createdByCustomerAccountId: string; createdByUserId?: undefined };
+
+type Params = Creator & {
   organizationId: string;
   name: string;
   description?: string;
@@ -30,7 +38,6 @@ type Params = {
   documentTypeIds?: string[];
   storageFileId?: string;
   dates?: Array<{ label: string; date: string }>;
-  createdByUserId: string;
   /** Caller's membership id, already loaded by OrganizationPermissionsGuard; looked up when absent. */
   memberId?: string;
 };
@@ -41,7 +48,8 @@ type Response = {
   folderId: string | null;
   name: string;
   description: string | null;
-  createdByUserId: string;
+  createdByUserId: string | null;
+  createdByCustomerAccountId: string | null;
   departments: Array<{
     id: string;
     name: string;
@@ -99,8 +107,23 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
       documentTypeIds,
       storageFileId,
       dates,
-      createdByUserId,
     } = params;
+    const createdByUserId = params.createdByUserId ?? null;
+    const createdByCustomerAccountId =
+      params.createdByCustomerAccountId ?? null;
+    if (!createdByUserId === !createdByCustomerAccountId) {
+      throw new Error('A document needs exactly one creator');
+    }
+    // A portal account is not a member: nothing that records a member
+    // (document types) or a user (dates) applies to it.
+    if (
+      createdByCustomerAccountId &&
+      (documentTypeIds?.length || dates?.length)
+    ) {
+      throw new Error(
+        'Document types and dates need a member creator, not a portal account',
+      );
+    }
 
     // Validate storage file if provided
     let storageFile: StorageFile | null = null;
@@ -128,16 +151,19 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
       }
     }
 
-    // Get member for document type assignment
-    const member = params.memberId
-      ? { id: params.memberId }
-      : await this.memberModel.findOne({
-          where: { userId: createdByUserId, organizationId },
-          transaction,
-        });
+    // Get member for document type assignment (portal accounts have none)
+    let member: { id: string } | null = null;
+    if (createdByUserId) {
+      member = params.memberId
+        ? { id: params.memberId }
+        : await this.memberModel.findOne({
+            where: { userId: createdByUserId, organizationId },
+            transaction,
+          });
 
-    if (!member) {
-      throw new NotFoundException('Membro não encontrado');
+      if (!member) {
+        throw new NotFoundException('Membro não encontrado');
+      }
     }
 
     // Validate departments if provided
@@ -175,6 +201,7 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
         name,
         description: description || null,
         createdByUserId,
+        createdByCustomerAccountId,
       },
       { transaction },
     );
@@ -210,7 +237,7 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
             documentId: document.id,
             documentTypeId: typeId,
             assignedAt: new Date(),
-            assignedByMemberId: member.id,
+            assignedByMemberId: member!.id,
           },
           { transaction },
         );
@@ -226,6 +253,7 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
           storageFileId: storageFile.id,
           versionNumber: 1,
           uploadedByUserId: createdByUserId,
+          uploadedByCustomerAccountId: createdByCustomerAccountId,
           uploadNotes: 'Versão inicial',
         },
         { transaction },
@@ -252,7 +280,7 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
           documentId: document.id,
           label: dateItem.label,
           date: dateItem.date as any,
-          createdByUserId,
+          createdByUserId: createdByUserId!,
         })),
         { transaction },
       );
@@ -277,6 +305,7 @@ export class CreateDocumentUseCase implements IUseCase<Params, Response> {
       name: document.name,
       description: document.description,
       createdByUserId: document.createdByUserId,
+      createdByCustomerAccountId: document.createdByCustomerAccountId,
       departments: document.departments.map((dept) => ({
         id: dept.id,
         name: dept.name,

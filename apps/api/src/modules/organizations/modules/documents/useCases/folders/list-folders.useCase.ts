@@ -7,6 +7,10 @@ import OrganizationMember from '../../../../../../database/models/organization-m
 import User from '../../../../../../database/models/user.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
+import {
+  customerAccountCreatorInclude,
+  toContentCreator,
+} from '../../../../../../shared/utils/content-creator';
 
 interface ListFoldersParams {
   organizationId: string;
@@ -61,6 +65,7 @@ export class ListFoldersUseCase {
             as: 'createdBy',
             attributes: ['id', 'firstName', 'lastName', 'email'],
           },
+          customerAccountCreatorInclude('createdByCustomerAccount'),
         ],
         order: [['name', 'ASC']],
       }),
@@ -81,6 +86,7 @@ export class ListFoldersUseCase {
             as: 'createdBy',
             attributes: ['id', 'firstName', 'lastName', 'email'],
           },
+          customerAccountCreatorInclude('createdByCustomerAccount'),
           {
             model: DocumentVersion,
             as: 'versions',
@@ -131,12 +137,11 @@ export class ListFoldersUseCase {
         id: d.id,
         name: d.name,
       })),
-      createdBy: {
-        id: folder.createdBy.id,
-        firstName: folder.createdBy.firstName,
-        lastName: folder.createdBy.lastName,
-        email: folder.createdBy.email,
-      },
+      createdBy: toContentCreator(
+        folder.createdBy,
+        folder.createdByCustomerAccount,
+        { withEmail: true },
+      ),
       createdAt: folder.createdAt,
       updatedAt: folder.updatedAt,
     }));
@@ -163,12 +168,11 @@ export class ListFoldersUseCase {
             createdAt: document.versions[0].createdAt,
           }
         : null,
-      createdBy: {
-        id: document.createdBy.id,
-        firstName: document.createdBy.firstName,
-        lastName: document.createdBy.lastName,
-        email: document.createdBy.email,
-      },
+      createdBy: toContentCreator(
+        document.createdBy,
+        document.createdByCustomerAccount,
+        { withEmail: true },
+      ),
       createdAt: document.createdAt,
       updatedAt: document.updatedAt,
     }));

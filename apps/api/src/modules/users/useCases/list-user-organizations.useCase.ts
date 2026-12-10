@@ -15,6 +15,7 @@ type Params = {
 type Response = Array<{
   id: string;
   name: string;
+  slug: string;
   legalName: string | null;
   document: string | null;
   joinedAt: string;
@@ -78,6 +79,7 @@ export class ListUserOrganizationsUseCase
     const organizations = members.map((member) => ({
       id: member.organization.id,
       name: member.organization.name,
+      slug: member.organization.slug,
       legalName: member.organization.legalName || null,
       document: member.organization.document || null,
       joinedAt: member.joinedAt.toISOString(),

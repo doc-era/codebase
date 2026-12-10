@@ -19,6 +19,7 @@ import type { TreeNode } from "@/types/document";
 import type { TreeIndex } from "./tree-utils";
 import { describeDeadline, formatFileSize, nextDeadline } from "./tree-utils";
 import { dropId } from "./FolderTree";
+import { contentCreatorName } from "@/lib/content-creator";
 
 type DeadlineFilter = "all" | "overdue" | "next30" | "none";
 
@@ -108,7 +109,7 @@ function NameCell({
     : [
         node.latestVersion && `v${node.latestVersion.versionNumber}`,
         formatFileSize(node.latestVersion?.storageFile.size),
-        `${node.createdBy.firstName} ${node.createdBy.lastName}`,
+        node.createdBy && contentCreatorName(node.createdBy),
       ]
         .filter(Boolean)
         .join(" · ");

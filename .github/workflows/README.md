@@ -18,12 +18,12 @@ Tags não disparam nada. Produção ainda não existe.
 2. Imagens `docera-api` e `docera-api-migrations` com a tag `hml-<commit>`
 3. Migrations (`scripts/ci/deploy-ecs.sh`); se falharem, nada mais é publicado
 4. API no ECS; uma versão que não sobe é revertida e o workflow falha
-5. Web no ambiente `hml` do Vercel
+5. Web e portal do cliente no ambiente `hml` do Vercel (projetos `codebase` e `portal`, em paralelo)
 
 A API antiga continua no ar durante as migrations e a web antiga até o fim, então mudanças de banco
 e de API precisam funcionar com a versão anterior. Pushes em sequência esperam a release em andamento.
 
-O deploy automático do Vercel está desligado para `dev` (`apps/web/vercel.json`); previews de pull
+O deploy automático do Vercel está desligado para `dev` (`apps/web/vercel.json`, `apps/portal/vercel.json`); previews de pull
 requests continuam automáticos.
 
 ## Secrets do GitHub

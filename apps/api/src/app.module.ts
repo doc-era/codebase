@@ -11,6 +11,7 @@ import { StorageModule } from './modules/storage/storage.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { PublicModule } from './modules/public/public.module';
+import { PortalModule } from './modules/portal/portal.module';
 import { HttpLoggingInterceptor } from './shared/interceptors/http-logging.interceptor';
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter';
 import { HealthController } from './health.controller';
@@ -53,6 +54,7 @@ import { CsrfGuard } from './shared/csrf/csrf.guard';
     AdminModule,
     OrganizationsModule,
     PublicModule,
+    PortalModule,
     BiometricVerificationModule,
     ScheduledJobsModule,
   ],

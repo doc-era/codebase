@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import { generateUniqueSlug } from '../../../../../shared/utils/slug';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { ConfigService } from '@nestjs/config';
@@ -135,6 +136,16 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
       const organization = await this.organizationModel.create(
         {
           name: 'Workspace',
+          slug: await generateUniqueSlug('Workspace', async (candidate) =>
+            Boolean(
+              await this.organizationModel.findOne({
+                where: { slug: candidate },
+                attributes: ['id'],
+                paranoid: false,
+                transaction,
+              }),
+            ),
+          ),
           isActive: true,
           metadata: {},
         },

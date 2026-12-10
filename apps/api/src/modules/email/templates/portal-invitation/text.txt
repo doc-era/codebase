@@ -1,0 +1,11 @@
+Seu acesso ao portal do cliente
+
+Olá, {{customerName}}!
+
+{{organizationName}} convidou você para acessar o portal do cliente, onde você acompanha seus documentos e serviços.
+
+Para criar sua senha e ativar o acesso, acesse o link abaixo:
+
+{{{activationLink}}}
+
+Este link é válido por 7 dias. Se você não esperava este convite, pode ignorar este email com segurança.

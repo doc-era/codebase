@@ -9,7 +9,7 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('CreateServiceFlowUseCase', () => {
@@ -74,6 +74,75 @@ describe('CreateServiceFlowUseCase', () => {
       expect(serviceFlow?.description).toBeNull();
       expect(serviceFlow?.isActive).toBe(true);
       expect(serviceFlow?.createdByMemberId).toBe(member.id);
+    });
+
+    it('stores the normalized folder template', async () => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const result = await createServiceFlowUseCase.execute({
+        organizationId: organization.id,
+        name: 'Abertura de empresa',
+        folderTemplate: ['Contrato social '],
+        createdByUserId: user.id,
+      });
+
+      expect(result.folderTemplate).toEqual(['Contrato social']);
+      const stored = await serviceFlowModel.findByPk(result.id);
+      expect(stored?.folderTemplate).toEqual(['Contrato social']);
+    });
+
+    it('defaults the folder template to an empty list', async () => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      const result = await createServiceFlowUseCase.execute({
+        organizationId: organization.id,
+        name: 'Sem pastas',
+        createdByUserId: user.id,
+      });
+
+      expect(result.folderTemplate).toEqual([]);
+    });
+
+    it('rejects an invalid folder template and creates nothing', async () => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+
+      await expect(
+        createServiceFlowUseCase.execute({
+          organizationId: organization.id,
+          name: 'Inválido',
+          folderTemplate: ['a/b'],
+          createdByUserId: user.id,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(
+        await serviceFlowModel.count({
+          where: { organizationId: organization.id },
+        }),
+      ).toBe(0);
     });
 
     it('should create service flow with all fields', async () => {

@@ -68,14 +68,28 @@ jobs:
       - name: Typecheck Web
         run: pnpm --filter web exec tsc --noEmit
 
+      - name: Typecheck Portal
+        run: pnpm --filter portal exec tsc --noEmit
+
       - name: Lint Web
         run: pnpm --filter web lint
+
+      - name: Lint Portal
+        run: pnpm --filter portal lint
+
+      - name: Check Portal slug parsing
+        run: pnpm --filter portal check:slug
 
       - name: Lint API
         run: pnpm --filter api lint:ci
 
       - name: Build Web
         run: pnpm --filter web build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Build Portal
+        run: pnpm --filter portal build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
@@ -276,3 +290,24 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_XbySDS4yHmm1gDutH6HgxbGP
           VERCEL_PROJECT_ID: prj_gGVAFADVmX7N3ffjohuECZCQocE1
+
+  deploy-portal:
+    name: Deploy Portal to Vercel
+    runs-on: ubuntu-latest
+    needs: [deploy-api, quality]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      # Runs from the repository root: the Vercel project's root directory is apps/portal
+      - name: Deploy to the hml environment
+        run: npx --yes vercel@68 deploy --target=hml --yes --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_XbySDS4yHmm1gDutH6HgxbGP
+          VERCEL_PROJECT_ID: prj_mBRPoomy5rhz7pd9EFDjIfE5k6ie

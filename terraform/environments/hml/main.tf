@@ -71,6 +71,8 @@ module "s3" {
   bucket_name          = var.s3_bucket_name
   cors_allowed_origins = var.cors_allowed_origins
   tags                 = var.tags
+
+  portal_cors_allowed_origins = var.portal_cors_allowed_origins
 }
 
 # RDS PostgreSQL
@@ -239,6 +241,14 @@ module "api_task_definition" {
     {
       name       = "FRONTEND_URL"
       value_from = "${module.secrets.api_secret_arn}:FRONTEND_URL::"
+    },
+    {
+      name       = "PORTAL_BASE_DOMAIN"
+      value_from = "${module.secrets.api_secret_arn}:PORTAL_BASE_DOMAIN::"
+    },
+    {
+      name       = "PORTAL_PROXY_SECRET"
+      value_from = "${module.secrets.api_secret_arn}:PORTAL_PROXY_SECRET::"
     },
     {
       name       = "ENCRYPTION_KEY"

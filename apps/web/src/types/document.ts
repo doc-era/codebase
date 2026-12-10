@@ -1,3 +1,5 @@
+import type { ContentCreator } from "@/lib/content-creator";
+
 export interface DateNotification {
   id: string;
   documentDateId: string;
@@ -33,7 +35,8 @@ export interface DocumentFolder {
   parentFolderId: string | null;
   name: string;
   description: string | null;
-  createdByUserId: string;
+  /** Null when a client created it through the portal. */
+  createdByUserId: string | null;
   departments: Array<{
     id: string;
     name: string;
@@ -48,7 +51,8 @@ export interface Document {
   folderId: string | null;
   name: string;
   description: string | null;
-  createdByUserId: string;
+  /** Null when a client created it through the portal. */
+  createdByUserId: string | null;
   departments: Array<{
     id: string;
     name: string;
@@ -66,12 +70,8 @@ export interface DocumentVersion {
   isPasswordProtected?: boolean;
   createdAt: string;
   signaturesCount: number;
-  uploadedBy: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
+  /** Member or client (portal) who uploaded it. */
+  uploadedBy: ContentCreator | null;
   storageFile: {
     id: string;
     originalName: string;
@@ -157,12 +157,8 @@ export interface TreeNode {
     createdAt: string;
   };
   dates?: DocumentDate[];
-  createdBy: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
+  /** Member or client (portal) who created it. */
+  createdBy: ContentCreator | null;
   createdAt: string;
   updatedAt: string;
 }

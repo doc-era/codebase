@@ -76,6 +76,34 @@ describe('GetServiceFlowUseCase', () => {
       expect(result.updatedAt).toBeInstanceOf(Date);
     });
 
+    it('returns the folder template', async () => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const serviceFlow = await createServiceFlow({
+        data: {
+          organizationId: organization.id,
+          name: 'Flow',
+          createdByMemberId: member.id,
+          folderTemplate: ['Contrato social'],
+        },
+      });
+
+      const result = await getServiceFlowUseCase.execute({
+        organizationId: organization.id,
+        serviceFlowId: serviceFlow.id,
+        userId: user.id,
+      });
+
+      expect(result.folderTemplate).toEqual(['Contrato social']);
+    });
+
     it('should get service flow with steps', async () => {
       const organization = await createOrganizationWithCustomerProduct({
         data: { name: generateUniqueOrgName() },

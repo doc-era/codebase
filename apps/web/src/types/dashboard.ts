@@ -1,3 +1,5 @@
+import type { ContentCreator } from "@/lib/content-creator";
+
 export interface DashboardStats {
   totalDocuments: number;
   totalFolders: number;
@@ -24,11 +26,8 @@ export interface RecentActivity {
   documentId: string;
   documentName: string;
   timestamp: string;
-  user: {
-    id: string;
-    firstName: string;
-    lastName: string;
-  };
+  /** Member or client (portal) who did it. */
+  user: ContentCreator | null;
   metadata?: Record<string, unknown>;
 }
 

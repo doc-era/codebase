@@ -34,7 +34,7 @@ export class CreateFolderController {
       description: body.description,
       parentFolderId: body.parentFolderId,
       departmentIds: body.departmentIds,
-      createdByUserId: req.user.id,
+      creator: { userId: req.user.id },
     });
   }
 }

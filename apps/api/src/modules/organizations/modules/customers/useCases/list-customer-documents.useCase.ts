@@ -4,6 +4,7 @@ import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../database/models/customer.model';
 import CustomerDocument from '../../../../../database/models/customer-document.model';
 import Document from '../../../../../database/models/document.model';
+import DocumentVersion from '../../../../../database/models/document-version.model';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 
 type Params = {
@@ -18,6 +19,10 @@ type Response = {
     documentId: string;
     documentName: string;
     linkedAt: Date;
+    visibleInPortal: boolean;
+    portalVersionId: string | null;
+    latestVersionId: string;
+    portalOutdated: boolean;
   }>;
 };
 
@@ -32,6 +37,8 @@ export class ListCustomerDocumentsUseCase
     private readonly customerModel: typeof Customer,
     @InjectModel(CustomerDocument)
     private readonly customerDocumentModel: typeof CustomerDocument,
+    @InjectModel(DocumentVersion)
+    private readonly versionModel: typeof DocumentVersion,
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
   ) {}
 
@@ -70,13 +77,38 @@ export class ListCustomerDocumentsUseCase
       order: [['createdAt', 'DESC']],
     });
 
+    // Latest (highest numbered) version of each linked document
+    const versions = links.length
+      ? await this.versionModel.findAll({
+          where: { documentId: links.map((link) => link.documentId) },
+          attributes: ['id', 'documentId', 'versionNumber'],
+          order: [['versionNumber', 'DESC']],
+        })
+      : [];
+    const latestByDocument = new Map<string, string>();
+    for (const version of versions) {
+      if (!latestByDocument.has(version.documentId)) {
+        latestByDocument.set(version.documentId, version.id);
+      }
+    }
+
     return {
-      data: links.map((link) => ({
-        id: link.id,
-        documentId: link.documentId,
-        documentName: (link.document as any)?.name || '',
-        linkedAt: link.createdAt,
-      })),
+      data: links.map((link) => {
+        const latestVersionId = latestByDocument.get(link.documentId) ?? '';
+        return {
+          id: link.id,
+          documentId: link.documentId,
+          documentName: (link.document as any)?.name || '',
+          linkedAt: link.createdAt,
+          visibleInPortal: link.visibleInPortal,
+          portalVersionId: link.portalVersionId,
+          latestVersionId,
+          portalOutdated:
+            link.visibleInPortal &&
+            !!link.portalVersionId &&
+            link.portalVersionId !== latestVersionId,
+        };
+      }),
     };
   }
 }

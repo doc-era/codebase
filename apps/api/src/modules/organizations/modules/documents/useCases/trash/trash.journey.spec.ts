@@ -8,6 +8,7 @@ import {
   rows,
 } from '../../../../../../../tests/helpers/documents';
 import { UploadFileUseCase } from '../../../../../storage/useCases/uploadFile.useCase';
+import { StorageQuotaService } from '../../../../../storage/services/storage-quota.service';
 import { SaveFileRecordUseCase } from '../../../../../storage/useCases/saveFileRecord.useCase';
 import { AuditService } from '../../../../../audit/audit.service';
 import { SecurityAlertService } from '../../../../../audit/services/security-alert.service';
@@ -45,6 +46,7 @@ describe('Trash journeys', () => {
       providers: [
         UploadFileUseCase,
         SaveFileRecordUseCase,
+        StorageQuotaService,
         DeleteFileUseCase,
         CheckProductActiveUseCase,
         DocumentVersionCreatedPublisher,
@@ -263,7 +265,7 @@ describe('Trash journeys', () => {
     const folder = await module.get(CreateFolderUseCase).execute({
       organizationId: a.organization.id,
       name: `Contratos ${tag}`,
-      createdByUserId: a.user.id,
+      creator: { userId: a.user.id },
     });
     const keep = await upload('Manter', folder.id);
     const lose = await upload('Descartar', folder.id);

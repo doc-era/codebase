@@ -8,6 +8,11 @@ import Document from '../../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import DocumentDate from '../../../../../../database/models/document-date.model';
 import User from '../../../../../../database/models/user.model';
+import {
+  ContentCreatorDto,
+  customerAccountCreatorInclude,
+  toContentCreator,
+} from '../../../../../../shared/utils/content-creator';
 
 type Params = {
   organizationId: string;
@@ -22,11 +27,8 @@ type Activity = {
   documentId: string;
   documentName: string;
   timestamp: Date;
-  user: {
-    id: string;
-    firstName: string;
-    lastName: string;
-  };
+  /** Who did it: a member, or a client through the portal. */
+  user: ContentCreatorDto | null;
   metadata?: any;
 };
 
@@ -37,11 +39,7 @@ type Response = {
     documentId: string;
     documentName: string;
     timestamp: string;
-    user: {
-      id: string;
-      firstName: string;
-      lastName: string;
-    };
+    user: ContentCreatorDto | null;
     metadata?: any;
   }>;
 };
@@ -104,6 +102,7 @@ export class GetRecentActivitiesUseCase implements IUseCase<Params, Response> {
               as: 'createdBy',
               attributes: ['id', 'firstName', 'lastName'],
             },
+            customerAccountCreatorInclude('createdByCustomerAccount'),
           ],
           order: [
             ['createdAt', 'DESC'],
@@ -131,6 +130,7 @@ export class GetRecentActivitiesUseCase implements IUseCase<Params, Response> {
               as: 'uploadedBy',
               attributes: ['id', 'firstName', 'lastName'],
             },
+            customerAccountCreatorInclude('uploadedByCustomerAccount'),
           ],
           order: [
             ['createdAt', 'DESC'],
@@ -181,11 +181,7 @@ export class GetRecentActivitiesUseCase implements IUseCase<Params, Response> {
         documentId: doc.id,
         documentName: doc.name,
         timestamp: doc.createdAt,
-        user: {
-          id: doc.createdBy.id,
-          firstName: doc.createdBy.firstName,
-          lastName: doc.createdBy.lastName,
-        },
+        user: toContentCreator(doc.createdBy, doc.createdByCustomerAccount),
       });
     });
 
@@ -197,11 +193,10 @@ export class GetRecentActivitiesUseCase implements IUseCase<Params, Response> {
         documentId: version.document.id,
         documentName: version.document.name,
         timestamp: version.createdAt,
-        user: {
-          id: version.uploadedBy.id,
-          firstName: version.uploadedBy.firstName,
-          lastName: version.uploadedBy.lastName,
-        },
+        user: toContentCreator(
+          version.uploadedBy,
+          version.uploadedByCustomerAccount,
+        ),
         metadata: {
           versionNumber: version.versionNumber,
         },
@@ -217,11 +212,7 @@ export class GetRecentActivitiesUseCase implements IUseCase<Params, Response> {
           documentId: date.document.id,
           documentName: date.document.name,
           timestamp: date.resolvedAt,
-          user: {
-            id: date.resolvedBy.id,
-            firstName: date.resolvedBy.firstName,
-            lastName: date.resolvedBy.lastName,
-          },
+          user: toContentCreator(date.resolvedBy, null),
           metadata: {
             dateLabel: date.label,
           },

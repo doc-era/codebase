@@ -1,0 +1,9 @@
+Novo documento disponível no portal
+
+Olá, {{customerName}}!
+
+{{organizationName}} disponibilizou um novo documento para você no portal do cliente.
+
+Para visualizar, acesse o link abaixo:
+
+{{{portalLink}}}

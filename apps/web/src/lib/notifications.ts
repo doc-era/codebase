@@ -10,6 +10,7 @@ import {
   CreditCard,
   AlertCircle,
   Bell,
+  ClipboardCheck,
   LucideIcon,
 } from "lucide-react";
 import {
@@ -34,6 +35,7 @@ export function getNotificationIcon(type: NotificationType): LucideIcon {
     [NotificationType.PAYMENT_DUE]: CreditCard,
     [NotificationType.SUBSCRIPTION_EXPIRING]: AlertCircle,
     [NotificationType.SYSTEM_ANNOUNCEMENT]: Bell,
+    [NotificationType.DOCUMENT_REQUEST_SUBMITTED]: ClipboardCheck,
   };
 
   return iconMap[type] || Bell;
@@ -104,6 +106,11 @@ export function getNotificationLink(
     ].includes(type)
   ) {
     return `/dashboard/${organizationId}/documents?itemId=${metadata?.documentId}&itemType=document`;
+  }
+
+  // A client sent a requested document through the portal
+  if (type === NotificationType.DOCUMENT_REQUEST_SUBMITTED && metadata?.customerId) {
+    return `/dashboard/${organizationId}/customers/${metadata.customerId}`;
   }
 
   // Task-related notifications

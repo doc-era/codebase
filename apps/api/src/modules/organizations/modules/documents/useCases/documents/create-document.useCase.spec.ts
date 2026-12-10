@@ -15,6 +15,8 @@ import { createDocumentFolder } from '../../../../../../../tests/factories/docum
 import { createOrganizationDepartment } from '../../../../../../../tests/factories/organizationDepartment.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
+import { createCustomer } from '../../../../../../../tests/factories/customer.factory';
+import { createCustomerAccount } from '../../../../../../../tests/factories/customerAccount.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import {
   generateUniqueOrgName,
@@ -397,6 +399,84 @@ describe('CreateDocumentUseCase', () => {
       expect(dates).toHaveLength(1);
       expect(dates[0].label).toBe('Important Date');
       expect(dates[0].date).toBe('2024-06-15');
+    });
+
+    it('attributes the document and its first version to a portal account, without a member', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const customer = await createCustomer({
+        data: {
+          organizationId: organization.id,
+          name: 'Cliente',
+          createdByMemberId: member.id,
+        },
+      });
+      const account = await createCustomerAccount({
+        organizationId: organization.id,
+        customerId: customer.id,
+      });
+      const storageFile = await createStorageFile({
+        data: { organizationId: organization.id },
+      });
+      const created = jest.spyOn(
+        module.get(DocumentCreatedPublisher),
+        'execute',
+      );
+
+      const result = await createDocumentUseCase.execute({
+        organizationId: organization.id,
+        name: 'Enviado pelo cliente',
+        storageFileId: storageFile.id,
+        createdByCustomerAccountId: account.id,
+      });
+
+      expect(result).toMatchObject({
+        createdByUserId: null,
+        createdByCustomerAccountId: account.id,
+        versionId: expect.any(String),
+      });
+      const document = await documentModel.findByPk(result.id);
+      expect(document).toMatchObject({
+        createdByUserId: null,
+        createdByCustomerAccountId: account.id,
+      });
+      const version = await versionModel.findByPk(result.versionId!);
+      expect(version).toMatchObject({
+        uploadedByUserId: null,
+        uploadedByCustomerAccountId: account.id,
+      });
+      expect(created).toHaveBeenCalledWith(
+        expect.objectContaining({ createdByUserId: null }),
+        expect.anything(),
+      );
+      created.mockRestore();
+    });
+
+    it('needs exactly one creator', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      await expect(
+        createDocumentUseCase.execute({
+          organizationId: organization.id,
+          name: 'Sem criador',
+        } as any),
+      ).rejects.toThrow('exactly one creator');
+      await expect(
+        createDocumentUseCase.execute({
+          organizationId: organization.id,
+          name: 'Dois criadores',
+          createdByUserId: randomUUID(),
+          createdByCustomerAccountId: randomUUID(),
+        } as any),
+      ).rejects.toThrow('exactly one creator');
     });
 
     it('should work with transaction', async () => {

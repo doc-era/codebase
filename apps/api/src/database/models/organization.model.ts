@@ -21,6 +21,7 @@ import Subscription from './subscription.model';
 export interface OrganizationAttributes {
   id: string;
   name: string;
+  slug: string;
   legalName?: string | null;
   document?: string | null;
   isActive: boolean;
@@ -37,6 +38,9 @@ export interface OrganizationAttributes {
   timestamps: true,
   paranoid: true,
   underscored: true,
+  indexes: [
+    { name: 'organizations_slug_unique', unique: true, fields: ['slug'] },
+  ],
 })
 export class Organization extends Model<OrganizationAttributes> {
   @PrimaryKey
@@ -52,6 +56,11 @@ export class Organization extends Model<OrganizationAttributes> {
     },
   })
   name!: string;
+
+  /** Subdomain of the client portal; lowercase, unique (see shared/utils/slug). */
+  @AllowNull(false)
+  @Column({ type: DataType.STRING(40) })
+  slug!: string;
 
   @AllowNull(true)
   @Column({

@@ -148,6 +148,13 @@ services:
       # DEV_HOST (in .env, see scripts/setup-local-https.sh) lets phones on the
       # same Wi-Fi reach the app, e.g. for identity validation QR codes
       - FRONTEND_URL=https://${DEV_HOST:-localhost}:3000
+      # Client portal links in invite/reset emails: https://<slug>.portal.localhost:3002
+      # (the host only resolves in the browser: *.localhost goes to 127.0.0.1)
+      - PORTAL_BASE_DOMAIN=portal.localhost
+      - PORTAL_URL_TEMPLATE=https://{slug}.{domain}:3002
+      # Shared with the portal service: lets the API trust X-Portal-Client-IP
+      # (rate limits per browser address, not per portal server)
+      - PORTAL_PROXY_SECRET=dev-portal-proxy-secret
       - ENCRYPTION_KEY=anythinggoesherebutithastobe64characterslongandnowimjustwastingg
       - STRIPE_WEBHOOK_SECRET=whsec_aQvsJPU8Sx5hyIy14JLwUyJ9NEk7pFwC
       - STRIPE_SECRET_KEY=sk_test_51Uhv4zBkzYMDTU4y4BRjzyzaL7tOuGCrHOAHaPtQQNBSekS8P0jRv1Qc0XdiGLK6B5QWvZex4LsqUbFPJoPg6tcA00cPx4WVeb
@@ -186,6 +193,8 @@ services:
       - WATCHPACK_POLLING=false
       - CHOKIDAR_USEPOLLING=false
       - NEXT_PUBLIC_API_URL=https://${DEV_HOST:-localhost}:3030
+      - NEXT_PUBLIC_PORTAL_BASE_DOMAIN=portal.localhost
+      - NEXT_PUBLIC_PORTAL_URL_TEMPLATE=https://{slug}.{domain}:3002
       - DEV_HOST=${DEV_HOST:-localhost}
       - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_51Uhv4zBkzYMDTU4y4Z8AX40yqQmbx5bwNpWPnH2s7JExodylkdBiPBEGI9Z46aF2mhkqxa5j1rpifBvCw11ipid800xp1NYBNC
     healthcheck:
@@ -195,14 +204,59 @@ services:
       retries: 3
       start_period: 60s
 
-  # TLS terminator for the web app (also proxies the HMR websocket)
+  portal.docera.local:
+    container_name: portal.docera.local
+    # Client portal (apps/portal), same dev setup as web: deps stage + `next dev`
+    # against the bind-mounted source.
+    build:
+      context: .
+      dockerfile: dockerfiles/production.Dockerfile
+      target: portal-deps
+    working_dir: /app/apps/portal
+    command: ["pnpm", "exec", "next", "dev", "-H", "0.0.0.0", "-p", "3002"]
+    volumes:
+      - ./apps/portal:/app/apps/portal
+      # Keep the container's own node_modules/.next instead of the host's (macOS binaries)
+      - /app/apps/portal/node_modules
+      - /app/apps/portal/.next
+      # mkcert root CA (copied here by scripts/setup-local-https.sh) so the
+      # server-side proxy trusts the API's local certificate
+      - ./apps/api/certificates/rootCA.pem:/certs/rootCA.pem:ro
+    # Not published directly: https-proxy.docera.local terminates TLS on :3002
+    expose:
+      - 3002
+    depends_on:
+      - api.docera.local
+    environment:
+      - NODE_ENV=development
+      - PORT=3002
+      - NEXT_TELEMETRY_DISABLED=1
+      - WATCHPACK_POLLING=false
+      - CHOKIDAR_USEPOLLING=false
+      # Portal addresses are <slug>.portal.localhost
+      - PORTAL_BASE_DOMAIN=portal.localhost
+      # Server-side only: the proxy (src/app/api/[...path]/route.ts) calls the API here
+      - API_INTERNAL_URL=https://api.docera.local:3030
+      # Same value as the API's: sent with the browser's address (X-Portal-Client-IP)
+      - PORTAL_PROXY_SECRET=dev-portal-proxy-secret
+      - NODE_EXTRA_CA_CERTS=/certs/rootCA.pem
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3002/nao-encontrado"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # TLS terminator for the web app and the client portal (also proxies the HMR websockets)
   https-proxy.docera.local:
     container_name: https-proxy.docera.local
     image: caddy:2-alpine
     depends_on:
       - web.docera.local
+      - portal.docera.local
     ports:
       - 3000:3000
+      - 3002:3002
     volumes:
       - ./dockerfiles/Caddyfile.local:/etc/caddy/Caddyfile:ro
       - ./apps/api/certificates:/certs:ro

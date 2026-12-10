@@ -15,6 +15,10 @@ import { generateUniqueOrgName } from '../../../../../../tests/helpers/organizat
 import { NotFoundException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
+import { createCustomerAccount } from '../../../../../../tests/factories/customerAccount.factory';
+import CustomerAccount from '../../../../../database/models/customer-account.model';
+import CustomerAccountToken from '../../../../../database/models/customer-account-token.model';
+import { createPortalToken } from '../../../../portal/auth/portal-tokens';
 
 describe('DeleteCustomerUseCase', () => {
   let module: TestingModule;
@@ -124,6 +128,47 @@ describe('DeleteCustomerUseCase', () => {
       // Verify data is preserved
       expect(deletedCustomer?.name).toBe('Complete Customer');
       expect(deletedCustomer?.email).toBe('complete@example.com');
+    });
+    it('should disable the portal account of the customer and use up its tokens', async () => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const customer = await createCustomer({
+        data: {
+          organizationId: organization.id,
+          name: 'Customer With Portal',
+          createdByMemberId: member.id,
+        },
+      });
+      const account = await createCustomerAccount({
+        organizationId: organization.id,
+        customerId: customer.id,
+        status: 'active',
+      });
+      await sequelize.transaction(async (t) => {
+        await createPortalToken(account.id, 'reset', 60_000, t);
+      });
+
+      await deleteCustomerUseCase.execute({
+        organizationId: organization.id,
+        customerId: customer.id,
+        deletedByUserId: user.id,
+      });
+
+      expect((await CustomerAccount.findByPk(account.id))?.status).toBe(
+        'disabled',
+      );
+      expect(
+        await CustomerAccountToken.count({
+          where: { customerAccountId: account.id, usedAt: null },
+        }),
+      ).toBe(0);
     });
   });
 

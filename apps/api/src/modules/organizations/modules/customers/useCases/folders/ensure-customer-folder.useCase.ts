@@ -8,12 +8,14 @@ import CustomerSettings from '../../../../../../database/models/customer-setting
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import { customerFolderBaseName } from '../../services/customer-folder-name';
 import { UniqueFolderCreatorService } from '../../services/unique-folder-creator.service';
+import { ApplyFolderTemplateUseCase } from './apply-folder-template.useCase';
+import { FolderCreator } from '../../services/folder-creator';
 
 type Params = {
   organizationId: string;
   customerId: string;
-  /** Acting user; becomes the folder's `createdByUserId`. */
-  userId: string;
+  /** Who a folder created here is attributed to (a member, or the client's portal account). */
+  creator: FolderCreator;
 };
 
 /** The client's folder id, or null when client folders are off. */
@@ -35,6 +37,7 @@ export class EnsureCustomerFolderUseCase implements IUseCase<Params, Response> {
     private readonly folderModel: typeof DocumentFolder,
     private readonly sequelize: Sequelize,
     private readonly uniqueFolderCreator: UniqueFolderCreatorService,
+    private readonly applyFolderTemplateUseCase: ApplyFolderTemplateUseCase,
   ) {}
 
   public async execute(
@@ -47,7 +50,7 @@ export class EnsureCustomerFolderUseCase implements IUseCase<Params, Response> {
       );
     }
 
-    const { organizationId, customerId, userId } = params;
+    const { organizationId, customerId, creator } = params;
 
     // Row lock: concurrent calls for the same client wait here
     const customer = await this.customerModel.findOne({
@@ -97,12 +100,24 @@ export class EnsureCustomerFolderUseCase implements IUseCase<Params, Response> {
         organizationId,
         parentFolderId: settings.clientFoldersParentFolderId,
         baseName: customerFolderBaseName(customer),
-        createdByUserId: userId,
+        creator,
       },
       transaction,
     );
 
     await customer.update({ folderId }, { transaction });
+
+    // Only for a folder created now: later edits to the template (or a
+    // template folder the firm deleted) are not re-applied here.
+    await this.applyFolderTemplateUseCase.execute(
+      {
+        organizationId,
+        parentFolderId: folderId,
+        names: settings.clientFolderTemplate ?? [],
+        creator,
+      },
+      transaction,
+    );
     return folderId;
   }
 }

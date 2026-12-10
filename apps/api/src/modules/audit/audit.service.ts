@@ -22,6 +22,8 @@ export interface CreateAuditLogParams {
   organizationId: string | null;
   userId?: string | null;
   memberId?: string | null;
+  /** Set when a client acted through the portal. */
+  customerAccountId?: string | null;
   action: AuditAction;
   resourceType: ResourceType;
   resourceId?: string | null;
@@ -115,6 +117,7 @@ export class AuditService {
           organizationId: params.organizationId || null,
           userId: params.userId || null,
           memberId: params.memberId || null,
+          customerAccountId: params.customerAccountId || null,
           action: params.action,
           resourceType: params.resourceType,
           resourceId,

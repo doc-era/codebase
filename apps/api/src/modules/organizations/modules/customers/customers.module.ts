@@ -18,6 +18,7 @@ import OrganizationMember from '../../../../database/models/organization-member.
 import Document from '../../../../database/models/document.model';
 import { SharedModule } from '../../../../shared/shared.module';
 import { AuditModule } from '../../../audit/audit.module';
+import { EmailModule } from '../../../email/email.module';
 import { OrganizationProductsModule } from '../products/products.module';
 import { DocumentsModule } from '../documents/documents.module';
 
@@ -48,9 +49,25 @@ import { GetCustomerDocumentStatsUseCase } from './useCases/get-customer-documen
 import { GetCustomerSettingsUseCase } from './useCases/settings/get-customer-settings.useCase';
 import { UpdateCustomerSettingsUseCase } from './useCases/settings/update-customer-settings.useCase';
 import { RequestCustomerFoldersBackfillUseCase } from './useCases/settings/request-customer-folders-backfill.useCase';
+// Portal Use Cases
+import { UpdatePortalSettingsUseCase } from './useCases/portal/update-portal-settings.useCase';
+import { InviteCustomerToPortalUseCase } from './useCases/portal/invite-customer-to-portal.useCase';
+import { ResendPortalInviteUseCase } from './useCases/portal/resend-portal-invite.useCase';
+import { RevokeCustomerPortalAccessUseCase } from './useCases/portal/revoke-customer-portal-access.useCase';
+import { GetCustomerPortalAccessUseCase } from './useCases/portal/get-customer-portal-access.useCase';
+import { ShareCustomerDocumentUseCase } from './useCases/portal/share-customer-document.useCase';
+import { UnshareCustomerDocumentUseCase } from './useCases/portal/unshare-customer-document.useCase';
+import { UpdateSharedDocumentVersionUseCase } from './useCases/portal/update-shared-document-version.useCase';
+import { CreateDocumentRequestUseCase } from './useCases/portal/requests/create-document-request.useCase';
+import { ListDocumentRequestsUseCase } from './useCases/portal/requests/list-document-requests.useCase';
+import { CancelDocumentRequestUseCase } from './useCases/portal/requests/cancel-document-request.useCase';
+import { AcceptDocumentRequestUseCase } from './useCases/portal/requests/accept-document-request.useCase';
+import { RejectDocumentRequestUseCase } from './useCases/portal/requests/reject-document-request.useCase';
 // Client Folders Use Cases
 import { EnsureCustomerFolderUseCase } from './useCases/folders/ensure-customer-folder.useCase';
 import { EnsureServiceFlowFolderUseCase } from './useCases/folders/ensure-service-flow-folder.useCase';
+import { ApplyFolderTemplateUseCase } from './useCases/folders/apply-folder-template.useCase';
+import { RequestApplyFolderTemplatesUseCase } from './useCases/settings/request-apply-folder-templates.useCase';
 // Service Flows Use Cases
 import { CreateServiceFlowUseCase } from './useCases/service-flows/create-service-flow.useCase';
 import { ListServiceFlowsUseCase } from './useCases/service-flows/list-service-flows.useCase';
@@ -100,6 +117,10 @@ import { ListCustomerDocumentsController } from './controllers/list-customer-doc
 import { ListDocumentCustomersController } from './controllers/list-document-customers.controller';
 import { GetCustomerStatsController } from './controllers/get-customer-stats.controller';
 import { GetCustomerDocumentStatsController } from './controllers/get-customer-document-stats.controller';
+// Portal Controllers
+import { CustomerPortalAccessController } from './controllers/portal/customer-portal-access.controller';
+import { CustomerDocumentSharingController } from './controllers/portal/customer-document-sharing.controller';
+import { CustomerDocumentRequestsController } from './controllers/portal/customer-document-requests.controller';
 // Settings Controllers
 import { CustomerSettingsController } from './controllers/customer-settings.controller';
 // Service Flows Controllers
@@ -148,7 +169,11 @@ import { CustomerDocumentUnlinkedPublisher } from './events/customer-document-un
 import { CustomerProductGuard } from './guards/customer-product.guard';
 import CustomerSettings from '../../../../database/models/customer-settings.model';
 import DocumentFolder from '../../../../database/models/document-folder.model';
+import CustomerAccount from '../../../../database/models/customer-account.model';
+import CustomerAccountToken from '../../../../database/models/customer-account-token.model';
 import Subscription from '../../../../database/models/subscription.model';
+import CustomerDocumentRequest from '../../../../database/models/customer-document-request.model';
+import CustomerDocumentRequestFile from '../../../../database/models/customer-document-request-file.model';
 
 @Module({
   imports: [
@@ -172,15 +197,26 @@ import Subscription from '../../../../database/models/subscription.model';
       Subscription,
       CustomerSettings,
       DocumentFolder,
+      CustomerAccount,
+      CustomerAccountToken,
+      CustomerDocumentRequest,
+      CustomerDocumentRequestFile,
     ]),
     SharedModule,
     AuditModule,
+    EmailModule,
     OrganizationProductsModule,
     DocumentsModule,
   ],
   controllers: [
     // Settings controller lives on its own path (customer-settings)
     CustomerSettingsController,
+    // Portal access lives under customers/:customerId/portal-access
+    CustomerPortalAccessController,
+    // Portal document sharing: customers/:customerId/documents/:documentId/portal
+    CustomerDocumentSharingController,
+    // Document requests: customers/:customerId/document-requests
+    CustomerDocumentRequestsController,
     // Customer Fields controllers must be registered BEFORE customer controllers
     // to avoid route conflicts (e.g., /fields vs /:customerId)
     CreateCustomerFieldController,
@@ -291,8 +327,23 @@ import Subscription from '../../../../database/models/subscription.model';
     GetCustomerSettingsUseCase,
     UpdateCustomerSettingsUseCase,
     RequestCustomerFoldersBackfillUseCase,
+    UpdatePortalSettingsUseCase,
+    InviteCustomerToPortalUseCase,
+    ResendPortalInviteUseCase,
+    RevokeCustomerPortalAccessUseCase,
+    GetCustomerPortalAccessUseCase,
+    ShareCustomerDocumentUseCase,
+    UnshareCustomerDocumentUseCase,
+    UpdateSharedDocumentVersionUseCase,
+    CreateDocumentRequestUseCase,
+    ListDocumentRequestsUseCase,
+    CancelDocumentRequestUseCase,
+    AcceptDocumentRequestUseCase,
+    RejectDocumentRequestUseCase,
     EnsureCustomerFolderUseCase,
     EnsureServiceFlowFolderUseCase,
+    ApplyFolderTemplateUseCase,
+    RequestApplyFolderTemplatesUseCase,
     UniqueFolderCreatorService,
     CustomerFoldersBackfillRequestedPublisher,
     CustomerFoldersBackfillListener,
@@ -304,6 +355,7 @@ import Subscription from '../../../../database/models/subscription.model';
     CustomerDocumentUnlinkedPublisher,
     CustomerProductGuard,
   ],
-  exports: [],
+  // The portal's request submit creates the client folder when missing
+  exports: [EnsureCustomerFolderUseCase],
 })
 export class CustomersModule {}

@@ -75,6 +75,12 @@ export class DocumentVersionCreatedListener
 
     const { documentId, uploadedByUserId } = documentVersion;
 
+    // Uploaded by a client through the portal: auto approval starts only on
+    // member uploads (a workflow needs a member as initiator).
+    if (!uploadedByUserId) {
+      return;
+    }
+
     // At-least-once delivery: a redelivered event finds the workflow it
     // already started. Initiating again would throw and dead-letter it.
     const activeWorkflow = await this.approvalWorkflowModel.findOne({
