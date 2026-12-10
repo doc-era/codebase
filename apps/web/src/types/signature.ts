@@ -121,6 +121,7 @@ export interface CreateSignatureRequestDto {
   flowType: SignatureFlowType;
   signers: {
     userId?: string;
+    customerId?: string;
     email: string;
     name: string;
     isExternal: boolean;
@@ -179,6 +180,7 @@ export interface CreateSignatureBatchDto {
   flowType: SignatureFlowType;
   signers: {
     userId?: string;
+    customerId?: string;
     email: string;
     name: string;
     isExternal: boolean;

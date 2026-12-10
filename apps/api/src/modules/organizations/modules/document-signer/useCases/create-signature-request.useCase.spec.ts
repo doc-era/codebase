@@ -1,4 +1,5 @@
 import { TestingModule } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { SignatureRequestCreatedPublisher } from '../events/signatureRequestCreated.publisher';
 import { DecryptProtectedPdfUseCase } from './decrypt-protected-pdf.useCase';
@@ -20,6 +21,7 @@ import { createStorageFile } from '../../../../../../tests/factories/storageFile
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 
 describe('CreateSignatureRequestUseCase', () => {
   let module: TestingModule;
@@ -822,6 +824,116 @@ describe('CreateSignatureRequestUseCase', () => {
       const dbSigner2 = await signerModel.findByPk(result.signers[1].id);
       expect(dbSigner2?.signaturePageNumber).toBeNull();
       expect(dbSigner2?.signaturePositionX).toBeNull();
+    });
+  });
+
+  describe('client signers (customerId)', () => {
+    const setup = async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const requester = await createUser({
+        data: { email: generateUniqueEmail('requester') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: requester.id },
+      });
+      const storageFile = await createStorageFile({
+        data: { originalFilename: 'test.pdf' },
+      });
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: requester.id,
+        },
+      });
+      const version = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          versionNumber: 1,
+          storageFileId: storageFile.id,
+          uploadedByUserId: requester.id,
+        },
+      });
+      return { organization, requester, member, version };
+    };
+
+    const paramsFor = (
+      ctx: Awaited<ReturnType<typeof setup>>,
+      signer: Record<string, unknown>,
+    ) => ({
+      organizationId: ctx.organization.id,
+      documentVersionId: ctx.version.id,
+      flowType: SignatureFlowType.PARALLEL,
+      signers: [
+        {
+          email: 'cliente@example.com',
+          name: 'Cliente',
+          isExternal: true,
+          order: 0,
+          ...signer,
+        },
+      ],
+      requestedByUserId: ctx.requester.id,
+    });
+
+    it('stores the customerId on an external signer', async () => {
+      const ctx = await setup();
+      const customer = await createCustomer({
+        data: {
+          organizationId: ctx.organization.id,
+          createdByMemberId: ctx.member.id,
+        },
+      });
+
+      const result = await createSignatureRequestUseCase.execute(
+        paramsFor(ctx, { customerId: customer.id }),
+      );
+
+      const stored = await signerModel.findByPk(result.signers[0].id);
+      expect(stored?.customerId).toBe(customer.id);
+      expect(stored?.isExternal).toBe(true);
+      expect(stored?.email).toBe('cliente@example.com');
+    });
+
+    it('rejects a customer of another organization', async () => {
+      const ctx = await setup();
+      const other = await setup();
+      const customer = await createCustomer({
+        data: {
+          organizationId: other.organization.id,
+          createdByMemberId: other.member.id,
+        },
+      });
+
+      await expect(
+        createSignatureRequestUseCase.execute(
+          paramsFor(ctx, { customerId: customer.id }),
+        ),
+      ).rejects.toThrow('Cliente inválido');
+    });
+
+    it('rejects an inactive or unknown customer', async () => {
+      const ctx = await setup();
+      const inactive = await createCustomer({
+        data: {
+          organizationId: ctx.organization.id,
+          createdByMemberId: ctx.member.id,
+          isActive: false,
+        },
+      });
+
+      await expect(
+        createSignatureRequestUseCase.execute(
+          paramsFor(ctx, { customerId: inactive.id }),
+        ),
+      ).rejects.toThrow('Cliente inválido');
+      await expect(
+        createSignatureRequestUseCase.execute(
+          paramsFor(ctx, { customerId: randomUUID() }),
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

@@ -18,8 +18,9 @@ Branch: `feat/client-portal-phase-3` (from `feat/client-portal`; PR #88 `feat/cl
 Update this block and the task checkboxes in the same commit as each task's work.
 
 - Done: spec decisions for phase 3; this plan; Task 1 (external signing journey pinned, `cce0ecd`, `cd2eb0e`); Task 2 (`1ef53af`, `4efed30`; `SignatureCoreService` in `document-signer/services/signature-core.service.ts`, shared turn helper `services/signing-order.ts`; external flow now enforces turn, request/token expiry, `isExternal`, and publishes `document.signed`).
-- Task 3 done (migration `20261213100000-portal-signing.js`: `signers.customer_id`, `portal_session` auth method, `customer_documents.portal_signed_version_id`; label "Sessão do portal do cliente" in API + web).
-- Next: Task 4 (firm side: pick a client as signer; links in emails).
+- Task 3 done (`0126bb3`; migration `20261213100000-portal-signing.js`: `signers.customer_id`, `portal_session` auth method, `customer_documents.portal_signed_version_id`; label "Sessão do portal do cliente" in API + web).
+- Task 4 done (`SignerDto.customerId`, `services/signer-link.ts` `resolveSignerLink(signer, kind, transaction?, frontendUrl?)` used by the 4 email paths; web "Adicionar cliente" in `ClientSignerPicker.tsx`).
+- Next: Task 5 (portal API: list, view and decline).
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -105,8 +106,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Produces: `resolveSignerLink(signer: SignatureRequestSigner, kind: 'sign' | 'download', transaction?): Promise<string>` → `buildPortalUrl(slug, kind === 'sign' ? '/assinaturas' : '/documentos')` when `signer.customerId` has an **active** `customer_accounts` row in the request's org and `portalEnabled`; else today's `${FRONTEND_URL}/sign/${accessToken}` / `/download/${accessToken}`.
 - `SignerDto.customerId`: must be an active customer of the org (else 400 "Cliente inválido"); signer stored with `isExternal: true`, `customerId`, name/email from the DTO (the web prefills them from the client: email = account email if active, else customer email).
 
-- [ ] **Step 1:** Failing tests: create with `customerId` of another org → 400; stored on the signer; invitation/reminder/next-in-sequence/signed-ready emails use the portal link for an active account and the token link otherwise (including a sequential external→portal→external chain, Review Focus #5).
-- [ ] **Step 2:** Implement API. **Step 3:** Web: in `SignersManager`, a "Cliente" option (search the org's clients) that adds an external signer prefilled with the client's name/email and `customerId`, with a badge "Assina pelo portal" when the client has an active account. **Step 4:** Run specs + `pnpm --filter web exec tsc --noEmit` + lint. **Step 5: Commit** `feat(signing): clients as signers, portal links in signing emails`.
+- [x] **Step 1:** Failing tests: create with `customerId` of another org → 400; stored on the signer; invitation/reminder/next-in-sequence/signed-ready emails use the portal link for an active account and the token link otherwise (including a sequential external→portal→external chain, Review Focus #5).
+- [x] **Step 2:** Implement API. **Step 3:** Web: in `SignersManager`, a "Cliente" option (search the org's clients) that adds an external signer prefilled with the client's name/email and `customerId`, with a badge "Assina pelo portal" when the client has an active account. **Step 4:** Run specs + `pnpm --filter web exec tsc --noEmit` + lint. **Step 5: Commit** `feat(signing): clients as signers, portal links in signing emails`.
 
 ### Task 5: Portal API — list, view and decline
 

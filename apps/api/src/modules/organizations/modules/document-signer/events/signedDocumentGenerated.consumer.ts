@@ -9,11 +9,13 @@ import Organization from '../../../../../database/models/organization.model';
 import { InternalSignedDocumentReadyEmailUseCase } from '../../../../email/emails/internalSignedDocumentReady.useCase';
 import { ExternalSignedDocumentReadyEmailUseCase } from '../../../../email/emails/externalSignedDocumentReady.useCase';
 import { SignedDocumentGeneratedPublisherParams } from './signedDocumentGenerated.publisher';
+import { resolveSignerLink } from '../services/signer-link';
 
 /**
  * Consumer for signed-document.generated events
  * Sends notification emails to all signers when the signed document is ready
  */
+
 @Injectable()
 export class SignedDocumentGeneratedConsumer {
   private readonly logger = new Logger(SignedDocumentGeneratedConsumer.name);
@@ -82,7 +84,12 @@ export class SignedDocumentGeneratedConsumer {
 
           if (signerData.isExternal) {
             // External user: send email with download link that requires code verification
-            const downloadLink = `${frontendUrl}/download/${signer.accessToken}`;
+            const downloadLink = await resolveSignerLink(
+              signer,
+              'download',
+              undefined,
+              frontendUrl,
+            );
 
             await this.externalSignedDocumentReadyEmailUseCase.execute({
               to: signerData.email,
