@@ -70,6 +70,8 @@ import { ListMemberSignatureImagesUseCase } from '../modules/document-signer/use
 import { GetMemberSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/get-member-signature-image.useCase';
 import { SetActiveSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/set-active-signature-image.useCase';
 import { DeleteSignatureImageUseCase } from '../modules/document-signer/useCases/signature-images/delete-signature-image.useCase';
+import { RequestApplyFolderTemplatesUseCase } from '../modules/customers/useCases/settings/request-apply-folder-templates.useCase';
+import { CheckCustomerProductActiveUseCase } from '../modules/customers/useCases/check-customer-product-active.useCase';
 import { DeclineSignatureByTokenUseCase } from '../modules/document-signer/useCases/decline-signature-by-token.useCase';
 import { createSubscription } from '../../../../tests/factories/subscription.factory';
 import { SubscriptionStatus } from '../../../database/enums/SubscriptionStatus';
@@ -789,6 +791,49 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
         );
       },
     );
+  });
+
+  describe('apply folder templates (customer settings)', () => {
+    const path = (orgId: string) =>
+      `/organizations/${orgId}/customer-settings/apply-folder-templates`;
+
+    // The product guard runs after the permission guard; open it so a 403
+    // can only come from the missing permission.
+    beforeEach(() => {
+      jest
+        .spyOn(CheckCustomerProductActiveUseCase.prototype, 'execute')
+        .mockResolvedValue(true as never);
+    });
+
+    it('rejects a member without settings.edit with 403', async () => {
+      const org = await createOrganization();
+      const { user } = await createMember(org, ['settings.view']);
+      const spy = spyUseCase(RequestApplyFolderTemplatesUseCase);
+
+      await request(app.getHttpServer())
+        .post(path(org.id))
+        .set(TEST_USER_HEADER, user.id)
+        .send({})
+        .expect(403);
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('accepts a member with settings.edit with 202', async () => {
+      const org = await createOrganization();
+      const { user } = await createMember(org, ['settings.edit']);
+      const spy = spyUseCase(RequestApplyFolderTemplatesUseCase);
+
+      await request(app.getHttpServer())
+        .post(path(org.id))
+        .set(TEST_USER_HEADER, user.id)
+        .send({})
+        .expect(202);
+
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({ organizationId: org.id, userId: user.id }),
+      );
+    });
   });
 
   describe('own-member routes (signature images)', () => {

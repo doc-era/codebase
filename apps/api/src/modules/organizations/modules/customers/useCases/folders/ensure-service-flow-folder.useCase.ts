@@ -120,10 +120,11 @@ export class EnsureServiceFlowFolderUseCase
     await flow.update({ folderId }, { transaction });
 
     // Only for a folder created now (see EnsureCustomerFolderUseCase)
-    const serviceFlow = await this.serviceFlowModel.findByPk(
-      flow.serviceFlowId,
-      { attributes: ['id', 'folderTemplate'], transaction },
-    );
+    const serviceFlow = await this.serviceFlowModel.findOne({
+      where: { id: flow.serviceFlowId, organizationId },
+      attributes: ['id', 'folderTemplate'],
+      transaction,
+    });
     await this.applyFolderTemplateUseCase.execute(
       {
         organizationId,
