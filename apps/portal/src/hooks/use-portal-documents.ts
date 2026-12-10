@@ -1,0 +1,35 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+
+export type PortalDocument = {
+  id: string;
+  name: string;
+  sharedAt: string;
+  mimeType: string;
+  size: number;
+};
+
+export type PortalDocumentsPage = { items: PortalDocument[]; total: number };
+
+export function usePortalDocuments(params: { page: number; limit: number; search: string }) {
+  return useQuery({
+    queryKey: ["portal", "documents", params],
+    queryFn: async () =>
+      (
+        await api.get<PortalDocumentsPage>("/documents", {
+          params: { page: params.page, limit: params.limit, search: params.search || undefined },
+        })
+      ).data,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export type FileDisposition = "inline" | "attachment";
+
+/** Presigned URL (short-lived), so always fetched fresh. */
+export async function fetchDocumentFileUrl(id: string, disposition: FileDisposition): Promise<string> {
+  const res = await api.get<{ url: string; expiresIn: number }>(`/documents/${id}/file`, {
+    params: { disposition },
+  });
+  return res.data.url;
+}
