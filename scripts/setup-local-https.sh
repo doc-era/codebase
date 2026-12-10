@@ -40,7 +40,8 @@ if [[ -z "$DEV_HOST" ]]; then
   DEV_HOST="$LAN_IP"
 fi
 
-HOSTS=(localhost 127.0.0.1 ::1 api.docera.local web.docera.local)
+# *.portal.localhost: client portal, one subdomain per organization slug
+HOSTS=(localhost 127.0.0.1 ::1 api.docera.local web.docera.local portal.localhost '*.portal.localhost')
 if [[ "$DEV_HOST" != localhost ]]; then HOSTS+=("$DEV_HOST"); fi
 if [[ -n "$LAN_IP" && "$LAN_IP" != "$DEV_HOST" ]]; then HOSTS+=("$LAN_IP"); fi
 
@@ -66,7 +67,8 @@ missing_hosts() {
   local sans; sans="$(openssl x509 -in "$CERT_FILE" -noout -ext subjectAltName 2>/dev/null || true)"
   local h; for h in "${HOSTS[@]}"; do
     [[ "$h" == ::1 ]] && continue
-    grep -qE "(DNS|IPAddress):$h(,|$)" <<<"$(tr -d ' ' <<<"$sans")" || echo "$h"
+    # Fixed-string match: names like *.portal.localhost contain regex characters
+    grep -qF ",DNS:$h," <<<",$(tr -d ' \n' <<<"$sans" | sed -e 's/IPAddress:/DNS:/g' -e 's/^[^,]*:DNS:/DNS:/'),"|| echo "$h"
   done
 }
 
@@ -92,10 +94,16 @@ fi
 echo "✅ DEV_HOST=$DEV_HOST written to .env"
 
 CA_FILE="$(mkcert -CAROOT)/rootCA.pem"
+# The portal container's server-side proxy calls the API over HTTPS and must trust
+# this CA (NODE_EXTRA_CA_CERTS in docker-compose.yml). Public certificate only.
+mkdir -p "$CERT_DIR"
+cp "$CA_FILE" "$CERT_DIR/rootCA.pem"
+chmod 644 "$CERT_DIR/rootCA.pem"
 echo ""
 echo "✅ Done. Apply it with: docker compose up -d"
 echo "   Frontend:  https://$DEV_HOST:3000   (https://localhost:3000 also works)"
 echo "   API:       https://$DEV_HOST:3030"
+echo "   Portal:    https://<slug>.portal.localhost:3002"
 
 if [[ "$DEV_HOST" != localhost ]]; then
   cat <<EOF

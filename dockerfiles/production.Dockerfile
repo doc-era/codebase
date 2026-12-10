@@ -166,3 +166,25 @@ COPY apps/web/package.json ./apps/web/
 # Install all dependencies (including devDependencies for build)
 # canvas@3.2.0 omits <cstdint>, which newer Alpine GCC requires
 RUN CXXFLAGS="-include cstdint" pnpm install --frozen-lockfile
+
+# ============================================
+# PORTAL STAGES (local development only)
+# ============================================
+# Client portal (apps/portal). Production runs on Vercel, like the web app.
+# These stages back the `portal.docera.local` service in docker-compose.yml
+# (target: portal-deps), which runs `next dev`. No native modules, so it builds
+# straight on `base` (no portal-base needed).
+
+# Portal dependencies stage - install all dependencies
+FROM base AS portal-deps
+
+WORKDIR /app
+
+# Enable pnpm
+RUN corepack enable
+
+# Copy workspace configuration files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/portal/package.json ./apps/portal/
+
+RUN pnpm install --frozen-lockfile
