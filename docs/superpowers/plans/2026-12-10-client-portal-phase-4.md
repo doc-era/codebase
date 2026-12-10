@@ -17,8 +17,8 @@
 Branch: `feat/client-portal-tasks` (from `dev` after #90). Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec decisions for phase 4; this plan; Task 1 (`c32dc18`, `a17b171`; schema and models); Task 2 (date helpers).
-- Next: Task 3.
+- Done: spec decisions for phase 4; this plan; Task 1 (`c32dc18`, `a17b171`; schema and models); Task 2 (`c71e8eb`, `ca1929b`; date helpers); Task 3 (firm-side tasks API and "nova tarefa" email).
+- Next: Task 4.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -80,8 +80,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Email after commit (failures logged): subject "<org>: nova tarefa", link `buildPortalUrl(slug, '/tarefas')`, with the due date (dd/mm/aaaa) and description.
 - Produces a shared `createNextTaskIfRepeating(task, transaction): Promise<CustomerTask | null>` in `customer-task.shared.ts` (used by Tasks 4 and 5).
 
-- [ ] **Step 1: Failing tests** for every rule above incl. Review Focus #2 (complete twice → one next task; concurrent completes → one) and #5 (document of another client / other org / trashed → 400; valid → shared in portal), other-org/other-client task id → 404, emails (MockEmailModule) with the right link.
-- [ ] **Step 2: Implement. Step 3:** Run customers specs + org-guard sweep + audit-routes → PASS. **Step 4: Commit** `feat(customers): client tasks (firm side)`.
+- [x] **Step 1: Failing tests** for every rule above incl. Review Focus #2 (complete twice → one next task; concurrent completes → one) and #5 (document of another client / other org / trashed → 400; valid → shared in portal), other-org/other-client task id → 404, emails (MockEmailModule) with the right link.
+- [x] **Step 2: Implement. Step 3:** Run customers specs + org-guard sweep + audit-routes → PASS. **Step 4: Commit** `feat(customers): client tasks (firm side)`.
 
 ### Task 4: Portal tasks API
 

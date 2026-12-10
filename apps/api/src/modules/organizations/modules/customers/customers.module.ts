@@ -65,6 +65,11 @@ import { ListDocumentRequestsUseCase } from './useCases/portal/requests/list-doc
 import { CancelDocumentRequestUseCase } from './useCases/portal/requests/cancel-document-request.useCase';
 import { AcceptDocumentRequestUseCase } from './useCases/portal/requests/accept-document-request.useCase';
 import { RejectDocumentRequestUseCase } from './useCases/portal/requests/reject-document-request.useCase';
+import { CreateCustomerTaskUseCase } from './useCases/portal/tasks/create-customer-task.useCase';
+import { ListCustomerTasksUseCase } from './useCases/portal/tasks/list-customer-tasks.useCase';
+import { UpdateCustomerTaskUseCase } from './useCases/portal/tasks/update-customer-task.useCase';
+import { CancelCustomerTaskUseCase } from './useCases/portal/tasks/cancel-customer-task.useCase';
+import { CompleteCustomerTaskUseCase } from './useCases/portal/tasks/complete-customer-task.useCase';
 // Client Folders Use Cases
 import { EnsureCustomerFolderUseCase } from './useCases/folders/ensure-customer-folder.useCase';
 import { EnsureServiceFlowFolderUseCase } from './useCases/folders/ensure-service-flow-folder.useCase';
@@ -123,6 +128,7 @@ import { GetCustomerDocumentStatsController } from './controllers/get-customer-d
 import { CustomerPortalAccessController } from './controllers/portal/customer-portal-access.controller';
 import { CustomerDocumentSharingController } from './controllers/portal/customer-document-sharing.controller';
 import { CustomerDocumentRequestsController } from './controllers/portal/customer-document-requests.controller';
+import { CustomerTasksController } from './controllers/portal/customer-tasks.controller';
 // Settings Controllers
 import { CustomerSettingsController } from './controllers/customer-settings.controller';
 // Service Flows Controllers
@@ -178,6 +184,7 @@ import CustomerAccountToken from '../../../../database/models/customer-account-t
 import Subscription from '../../../../database/models/subscription.model';
 import CustomerDocumentRequest from '../../../../database/models/customer-document-request.model';
 import CustomerDocumentRequestFile from '../../../../database/models/customer-document-request-file.model';
+import CustomerTask from '../../../../database/models/customer-task.model';
 
 @Module({
   imports: [
@@ -208,6 +215,7 @@ import CustomerDocumentRequestFile from '../../../../database/models/customer-do
       CustomerAccountToken,
       CustomerDocumentRequest,
       CustomerDocumentRequestFile,
+      CustomerTask,
     ]),
     SharedModule,
     AuditModule,
@@ -224,6 +232,8 @@ import CustomerDocumentRequestFile from '../../../../database/models/customer-do
     CustomerDocumentSharingController,
     // Document requests: customers/:customerId/document-requests
     CustomerDocumentRequestsController,
+    // Tasks: customers/:customerId/tasks
+    CustomerTasksController,
     // Customer Fields controllers must be registered BEFORE customer controllers
     // to avoid route conflicts (e.g., /fields vs /:customerId)
     CreateCustomerFieldController,
@@ -347,6 +357,11 @@ import CustomerDocumentRequestFile from '../../../../database/models/customer-do
     CancelDocumentRequestUseCase,
     AcceptDocumentRequestUseCase,
     RejectDocumentRequestUseCase,
+    CreateCustomerTaskUseCase,
+    ListCustomerTasksUseCase,
+    UpdateCustomerTaskUseCase,
+    CancelCustomerTaskUseCase,
+    CompleteCustomerTaskUseCase,
     EnsureCustomerFolderUseCase,
     EnsureServiceFlowFolderUseCase,
     ApplyFolderTemplateUseCase,

@@ -1,0 +1,13 @@
+Nova tarefa
+
+Olá, {{customerName}}!
+
+{{organizationName}} criou uma tarefa para você no portal do cliente: {{title}}.
+{{#if description}}
+{{description}}
+{{/if}}
+Prazo: {{dueDate}}
+
+Para ver a tarefa, acesse o link abaixo:
+
+{{{portalLink}}}

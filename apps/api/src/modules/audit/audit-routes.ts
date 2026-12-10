@@ -201,6 +201,20 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
   'POST /organizations/:orgId/customers/:customerId/document-requests/:requestId/reject':
     skip('The use case records it (REJECT on the customer)'),
 
+  // ─── Client portal tasks ────────────────────────────────────────
+  // The use cases record these (CREATE / EDIT / CANCEL on the customer).
+  'POST /organizations/:orgId/customers/:customerId/tasks': skip(
+    'The use case records it (CREATE on the customer)',
+  ),
+  'PATCH /organizations/:orgId/customers/:customerId/tasks/:taskId': skip(
+    'The use case records it (EDIT on the customer)',
+  ),
+  'POST /organizations/:orgId/customers/:customerId/tasks/:taskId/cancel': skip(
+    'The use case records it (CANCEL on the customer)',
+  ),
+  'POST /organizations/:orgId/customers/:customerId/tasks/:taskId/complete':
+    skip('The use case records it (EDIT on the customer)'),
+
   // ─── Service flow templates ─────────────────────────────────────
   'POST /organizations/:orgId/customers/service-flows': {
     action: A.CREATE,
