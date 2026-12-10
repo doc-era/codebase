@@ -6,6 +6,8 @@ import { useUpdateCustomerMutation } from "@/hooks/api/customers/use-update-cust
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import type { Locale } from "@doc-era/i18n";
+import { isSupportedLocale } from "@/components/i18n/LanguageSelect";
 import { EmptyState } from "./EmptyState";
 import { CustomerHeader } from "./CustomerHeader";
 import { CustomerBasicInfoSection } from "./CustomerBasicInfoSection";
@@ -27,6 +29,7 @@ const customerSchema = z.object({
   phone: z.string().optional().nullable(),
   document: z.string().optional().nullable(),
   isActive: z.boolean(),
+  language: z.custom<Locale>(isSupportedLocale).nullable(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -66,6 +69,7 @@ export function CustomerDetailsPanel({
       phone: null,
       document: null,
       isActive: true,
+      language: null,
       metadata: {},
     },
   });
@@ -81,6 +85,7 @@ export function CustomerDetailsPanel({
         phone: customer.phone,
         document: customer.document,
         isActive: customer.isActive,
+        language: customer.language ?? null,
         metadata: customer.metadata || {},
       });
     }
@@ -98,6 +103,7 @@ export function CustomerDetailsPanel({
         phone: customer.phone,
         document: customer.document,
         isActive: customer.isActive,
+        language: customer.language ?? null,
         metadata: customer.metadata || {},
       });
     }
@@ -114,6 +120,7 @@ export function CustomerDetailsPanel({
         phone: data.phone,
         document: data.document,
         isActive: data.isActive,
+        language: data.language,
         metadata: data.metadata,
       },
       {
@@ -131,6 +138,7 @@ export function CustomerDetailsPanel({
           email?: string | null;
           phone?: string | null;
           document?: string | null;
+          language?: Locale | null;
         }
       | { [key: string]: unknown }
   ) => {
@@ -214,7 +222,12 @@ export function CustomerDetailsPanel({
             customer={customer}
             orgId={orgId}
             isEditing={isEditing}
-            formData={{ email: formData.email, phone: formData.phone, document: formData.document }}
+            formData={{
+              email: formData.email,
+              phone: formData.phone,
+              document: formData.document,
+              language: formData.language,
+            }}
             onFormDataChange={handleFormDataChange}
           />
           {customerSettings?.portalEnabled && <CustomerPortalAccessSection customer={customer} orgId={orgId} />}

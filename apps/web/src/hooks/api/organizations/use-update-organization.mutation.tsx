@@ -2,11 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
+import type { Locale } from "@doc-era/i18n";
 
 type UpdateOrganizationData = {
   name: string;
   legalName?: string;
   document?: string;
+  defaultLanguage?: Locale;
+  timezone?: string;
 };
 
 type UpdateOrganizationResponse = {

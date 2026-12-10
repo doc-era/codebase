@@ -1,3 +1,4 @@
+import type { Locale } from "@doc-era/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 
@@ -17,6 +18,8 @@ export type Customer = {
   phone: string | null;
   document: string | null;
   isActive: boolean;
+  /** Language of this customer's emails and portal; null = the organization's default. */
+  language: Locale | null;
   metadata: Record<string, unknown>;
   folderId?: string | null;
   createdAt: string;
