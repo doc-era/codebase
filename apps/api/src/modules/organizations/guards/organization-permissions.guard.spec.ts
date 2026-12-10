@@ -1154,6 +1154,32 @@ describe('portal routes', () => {
       .expect(401);
   });
 
+  it('guards the signature routes (list, view, file, decline) with the portal session', async () => {
+    const signatureRoutes = [
+      'GET portal/signatures',
+      'GET portal/signatures/:signerId',
+      'GET portal/signatures/:signerId/file',
+      'POST portal/signatures/:signerId/decline',
+    ];
+    const found = routes.filter((r) => signatureRoutes.includes(r.key));
+    expect(found.map((r) => r.key).sort()).toEqual([...signatureRoutes].sort());
+    for (const r of found) {
+      expect(r.guards).toContain(PortalAuthGuard);
+      expect(r.portalRoute).toBe(true);
+    }
+
+    const s = await setupPortalOrg();
+    const token = signUserAccessToken({
+      sub: s.user.id,
+      email: 'm@example.com',
+    });
+    await request(app.getHttpServer())
+      .get('/portal/signatures')
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', `de_at=${token}`)
+      .expect(401);
+  });
+
   it('never uses the member JwtAuthGuard on a portal route', () => {
     const offenders = routes
       .filter((r) => r.guards.includes(JwtAuthGuard))
