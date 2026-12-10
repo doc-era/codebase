@@ -18,7 +18,8 @@ Branch: `feat/client-portal-tasks` (from `dev` after #90). Execution: subagent-d
 Update this block and the task checkboxes in the same commit as each task's work.
 
 - Done: spec decisions for phase 4; this plan; Task 1 (`c32dc18`, `a17b171`; schema and models); Task 2 (`c71e8eb`, `ca1929b`; date helpers); Task 3 (`ada90cf`, `831974c`; firm-side tasks API and "nova tarefa" email); Task 4 (`6639d92`; portal tasks API, TASK_COMPLETED notification and web link); Task 5 (daily reminder job `send-customer-task-reminders` at 08:00 São Paulo, rolls overdue repeating tasks; firm-side cancel also cancels the open successors).
-- Next: Task 6.
+- Done (cont.): Task 5 (`85d487a`, `03acba3`), Task 6 (web "Tarefas do cliente" section, dialog, hooks).
+- Next: Task 7.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -123,8 +124,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 **Interfaces:**
 - Consumes Task 3 routes. Same section pattern as `CustomerDocumentRequestsSection.tsx` (permission gate, access reason by portal status, confirm dialogs, badges from `@/components/de`).
 
-- [ ] **Step 1:** Section: table (Tarefa — title + "Repete todo mês/trimestre/ano" caption; Prazo — date with "Atrasada" badge when overdue; Status — Em aberto / Concluída (by "<cliente> (portal)" or member name) / Cancelada; Documento — link; actions: Editar, Marcar como concluída (confirm), Cancelar (confirm; for repeating tasks the copy says "Cancelar encerra a repetição")). Dialog fields: Título, Descrição, Prazo (min today in São Paulo), Repetição (Não repete / Mensal / Trimestral / Anual), Documento (select from the client's documents, optional).
-- [ ] **Step 2: Verify** `pnpm --filter web exec tsc --noEmit`, `pnpm --filter web lint`. **Step 3: Commit** `feat(web): client tasks`.
+- [x] **Step 1:** Section: table (Tarefa — title + "Repete todo mês/trimestre/ano" caption; Prazo — date with "Atrasada" badge when overdue; Status — Em aberto / Concluída (by "<cliente> (portal)" or member name) / Cancelada; Documento — link; actions: Editar, Marcar como concluída (confirm), Cancelar (confirm; for repeating tasks the copy says "Cancelar encerra a repetição")). Dialog fields: Título, Descrição, Prazo (min today in São Paulo), Repetição (Não repete / Mensal / Trimestral / Anual), Documento (select from the client's documents, optional).
+- [x] **Step 2: Verify** `pnpm --filter web exec tsc --noEmit`, `pnpm --filter web lint`. **Step 3: Commit** `feat(web): client tasks`.
 
 ### Task 7: Portal — Tarefas and Início
 
