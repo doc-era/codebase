@@ -25,6 +25,7 @@ export interface ServiceFlowAttributes {
   name: string;
   description: string | null;
   isActive: boolean;
+  folderTemplate?: string[];
   createdByMemberId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -92,6 +93,10 @@ export class ServiceFlow extends Model<ServiceFlowAttributes> {
     field: 'is_active',
   })
   isActive!: boolean;
+
+  @AllowNull(false)
+  @Column({ type: DataType.JSONB, field: 'folder_template', defaultValue: [] })
+  folderTemplate!: string[];
 
   @ForeignKey(() => OrganizationMember)
   @AllowNull(false)

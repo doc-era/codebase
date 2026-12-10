@@ -36,6 +36,7 @@ export class CreateServiceFlowController {
       name: body.name,
       description: body.description,
       isActive: body.isActive,
+      folderTemplate: body.folderTemplate,
       createdByUserId: req.user.id,
     });
   }

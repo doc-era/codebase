@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsOptional,
+  IsString,
+  IsUUID,
+} from 'class-validator';
 
 export class UpdateCustomerSettingsDto {
   @ApiProperty({
@@ -28,4 +34,14 @@ export class UpdateCustomerSettingsDto {
   @IsOptional()
   @IsBoolean({ message: 'portalEnabled deve ser verdadeiro ou falso' })
   portalEnabled?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Pastas criadas dentro de cada pasta de cliente',
+    example: ['Fiscal', 'Contábil'],
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray({ message: 'clientFolderTemplate deve ser uma lista' })
+  @IsString({ each: true, message: 'Cada pasta deve ser um texto' })
+  clientFolderTemplate?: string[];
 }

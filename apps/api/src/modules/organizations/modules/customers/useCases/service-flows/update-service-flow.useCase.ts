@@ -5,6 +5,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import ServiceFlow from '../../../../../../database/models/service-flow.model';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
+import { normalizeFolderTemplate } from '../../services/folder-template';
 
 type Params = {
   organizationId: string;
@@ -12,6 +13,8 @@ type Params = {
   name?: string;
   description?: string;
   isActive?: boolean;
+  // undefined keeps the stored list; [] clears it
+  folderTemplate?: string[];
   updatedByUserId: string;
 };
 
@@ -21,6 +24,7 @@ type Response = {
   name: string;
   description: string | null;
   isActive: boolean;
+  folderTemplate: string[];
   updatedAt: Date;
 };
 
@@ -54,6 +58,11 @@ export class UpdateServiceFlowUseCase implements IUseCase<Params, Response> {
       updatedByUserId,
     } = params;
 
+    const folderTemplate =
+      params.folderTemplate === undefined
+        ? undefined
+        : normalizeFolderTemplate(params.folderTemplate);
+
     // Verify member exists
     await this.getCurrentMemberUseCase.execute({
       userId: updatedByUserId,
@@ -79,6 +88,8 @@ export class UpdateServiceFlowUseCase implements IUseCase<Params, Response> {
     if (name !== undefined) updateData.name = name;
     if (description !== undefined) updateData.description = description;
     if (isActive !== undefined) updateData.isActive = isActive;
+    if (folderTemplate !== undefined)
+      updateData.folderTemplate = folderTemplate;
 
     await serviceFlow.update(updateData, { transaction });
 
@@ -88,6 +99,7 @@ export class UpdateServiceFlowUseCase implements IUseCase<Params, Response> {
       name: serviceFlow.name,
       description: serviceFlow.description,
       isActive: serviceFlow.isActive,
+      folderTemplate: serviceFlow.folderTemplate,
       updatedAt: serviceFlow.updatedAt,
     };
   }

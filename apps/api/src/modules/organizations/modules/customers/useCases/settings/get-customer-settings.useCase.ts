@@ -13,6 +13,7 @@ export type CustomerSettingsResponse = {
   clientFoldersEnabled: boolean;
   clientFoldersParentFolder: { id: string; name: string } | null;
   portalEnabled: boolean;
+  clientFolderTemplate: string[];
 };
 
 @Injectable()
@@ -40,6 +41,7 @@ export class GetCustomerSettingsUseCase
         clientFoldersEnabled: false,
         clientFoldersParentFolder: null,
         portalEnabled: false,
+        clientFolderTemplate: [],
       };
     }
 
@@ -61,6 +63,7 @@ export class GetCustomerSettingsUseCase
         ? { id: parent.id, name: parent.name }
         : null,
       portalEnabled: settings.portalEnabled,
+      clientFolderTemplate: settings.clientFolderTemplate ?? [],
     };
   }
 }

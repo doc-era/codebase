@@ -52,6 +52,7 @@ export class CustomerSettingsController {
       clientFoldersEnabled: body.clientFoldersEnabled,
       clientFoldersParentFolderId: body.clientFoldersParentFolderId,
       portalEnabled: body.portalEnabled,
+      clientFolderTemplate: body.clientFolderTemplate,
     });
   }
 

@@ -19,6 +19,7 @@ export interface CustomerSettingsAttributes {
   clientFoldersEnabled?: boolean;
   clientFoldersParentFolderId?: string | null;
   portalEnabled?: boolean;
+  clientFolderTemplate?: string[];
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -48,6 +49,14 @@ export class CustomerSettings extends Model<CustomerSettingsAttributes> {
   @Default(false)
   @Column({ type: DataType.BOOLEAN, field: 'portal_enabled' })
   portalEnabled!: boolean;
+
+  @AllowNull(false)
+  @Column({
+    type: DataType.JSONB,
+    field: 'client_folder_template',
+    defaultValue: [],
+  })
+  clientFolderTemplate!: string[];
 
   @CreatedAt
   @Column({ type: DataType.DATE })

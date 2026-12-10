@@ -9,7 +9,7 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -72,6 +72,83 @@ describe('UpdateServiceFlowUseCase', () => {
 
       const updatedFlow = await serviceFlowModel.findByPk(serviceFlow.id);
       expect(updatedFlow?.name).toBe('New Name');
+    });
+
+    it('replaces and clears the folder template', async () => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const serviceFlow = await createServiceFlow({
+        data: {
+          organizationId: organization.id,
+          name: 'Flow',
+          createdByMemberId: member.id,
+        },
+      });
+      const base = {
+        organizationId: organization.id,
+        serviceFlowId: serviceFlow.id,
+        updatedByUserId: user.id,
+      };
+
+      const updated = await updateServiceFlowUseCase.execute({
+        ...base,
+        folderTemplate: [' Contrato social '],
+      });
+      expect(updated.folderTemplate).toEqual(['Contrato social']);
+
+      // omitted keeps it
+      await updateServiceFlowUseCase.execute({ ...base, name: 'Flow 2' });
+      expect(
+        (await serviceFlowModel.findByPk(serviceFlow.id))?.folderTemplate,
+      ).toEqual(['Contrato social']);
+
+      const cleared = await updateServiceFlowUseCase.execute({
+        ...base,
+        folderTemplate: [],
+      });
+      expect(cleared.folderTemplate).toEqual([]);
+      expect(
+        (await serviceFlowModel.findByPk(serviceFlow.id))?.folderTemplate,
+      ).toEqual([]);
+    });
+
+    it('rejects an invalid folder template and keeps the stored one', async () => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const serviceFlow = await createServiceFlow({
+        data: {
+          organizationId: organization.id,
+          name: 'Flow',
+          createdByMemberId: member.id,
+          folderTemplate: ['Fiscal'],
+        },
+      });
+
+      await expect(
+        updateServiceFlowUseCase.execute({
+          organizationId: organization.id,
+          serviceFlowId: serviceFlow.id,
+          folderTemplate: ['', 'x'],
+          updatedByUserId: user.id,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(
+        (await serviceFlowModel.findByPk(serviceFlow.id))?.folderTemplate,
+      ).toEqual(['Fiscal']);
     });
 
     it('should update multiple fields', async () => {

@@ -1,4 +1,10 @@
-import { IsString, IsOptional, IsBoolean, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsBoolean,
+  IsArray,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateServiceFlowDto {
@@ -27,4 +33,14 @@ export class CreateServiceFlowDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Pastas criadas dentro da pasta do serviço',
+    example: ['Fiscal', 'Contábil'],
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray({ message: 'folderTemplate deve ser uma lista' })
+  @IsString({ each: true, message: 'Cada pasta deve ser um texto' })
+  folderTemplate?: string[];
 }

@@ -14,6 +14,7 @@ import { AuditAction } from '../../../../../../database/enums/audit-action.enum'
 import { AuditResourceType } from '../../../../../../database/enums/audit-resource-type.enum';
 import { UpdatePortalSettingsUseCase } from '../portal/update-portal-settings.useCase';
 import { CustomerFoldersBackfillRequestedPublisher } from '../../events/customer-folders-backfill-requested.publisher';
+import { normalizeFolderTemplate } from '../../services/folder-template';
 import {
   CustomerSettingsResponse,
   GetCustomerSettingsUseCase,
@@ -27,6 +28,8 @@ type Params = {
   clientFoldersParentFolderId?: string | null;
   // undefined keeps the stored value; turned off whenever client folders are
   portalEnabled?: boolean;
+  // undefined keeps the stored list
+  clientFolderTemplate?: string[];
 };
 
 @Injectable()
@@ -62,6 +65,11 @@ export class UpdateCustomerSettingsUseCase
       clientFoldersParentFolderId,
       portalEnabled,
     } = params;
+
+    const clientFolderTemplate =
+      params.clientFolderTemplate === undefined
+        ? undefined
+        : normalizeFolderTemplate(params.clientFolderTemplate);
 
     if (clientFoldersEnabled && !clientFoldersParentFolderId) {
       throw new BadRequestException(
@@ -100,6 +108,7 @@ export class UpdateCustomerSettingsUseCase
           ...(clientFoldersParentFolderId !== undefined && {
             clientFoldersParentFolderId,
           }),
+          ...(clientFolderTemplate !== undefined && { clientFolderTemplate }),
         },
         { transaction },
       );
@@ -109,6 +118,7 @@ export class UpdateCustomerSettingsUseCase
           organizationId,
           clientFoldersEnabled,
           clientFoldersParentFolderId: clientFoldersParentFolderId ?? null,
+          ...(clientFolderTemplate !== undefined && { clientFolderTemplate }),
         },
         { transaction },
       );
@@ -128,6 +138,11 @@ export class UpdateCustomerSettingsUseCase
               clientFoldersParentFolderId === undefined
                 ? (existing?.clientFoldersParentFolderId ?? null)
                 : clientFoldersParentFolderId,
+            clientFolderTemplate: {
+              before: existing?.clientFolderTemplate ?? [],
+              after:
+                clientFolderTemplate ?? existing?.clientFolderTemplate ?? [],
+            },
           },
         },
       },

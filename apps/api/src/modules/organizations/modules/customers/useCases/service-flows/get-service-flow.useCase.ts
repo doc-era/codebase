@@ -19,6 +19,7 @@ type Response = {
   name: string;
   description: string | null;
   isActive: boolean;
+  folderTemplate: string[];
   steps: Array<{
     id: string;
     name: string;
@@ -99,6 +100,7 @@ export class GetServiceFlowUseCase implements IUseCase<Params, Response> {
       name: serviceFlow.name,
       description: serviceFlow.description,
       isActive: serviceFlow.isActive,
+      folderTemplate: serviceFlow.folderTemplate,
       steps: serviceFlow.steps.map((step) => ({
         id: step.id,
         name: step.name,

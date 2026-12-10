@@ -17,8 +17,8 @@
 Branch: `feat/client-portal`. Execution: not chosen yet.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec updated for phase 2 (folder templates, portal folders, request target folders, upload limits); this plan.
-- Next: user reviews this plan and picks the execution approach; then Task 1.
+- Done: spec updated for phase 2; this plan; Task 1 (folder templates: schema, normalization, settings and service flow APIs).
+- Next: Task 2.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -57,7 +57,7 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Produces: `normalizeFolderTemplate(names: unknown): string[]` — throws `BadRequestException` with a pt-BR message on invalid input; returns trimmed names in the given order.
 - Produces: settings GET adds `clientFolderTemplate: string[]`; PUT accepts optional `clientFolderTemplate?: string[]`. Service flow create/update accept `folderTemplate?: string[]`; get returns `folderTemplate: string[]`.
 
-- [ ] **Step 1: Write failing tests for `normalizeFolderTemplate`**
+- [x] **Step 1: Write failing tests for `normalizeFolderTemplate`**
 
 ```ts
 expect(normalizeFolderTemplate(['  Fiscal ', 'Contábil'])).toEqual(['Fiscal', 'Contábil']);
@@ -69,13 +69,13 @@ expect(() => normalizeFolderTemplate(Array.from({ length: 21 }, (_, i) => `P${i}
 expect(normalizeFolderTemplate([])).toEqual([]);
 ```
 
-- [ ] **Step 2: Run, see them fail** — `cd apps/api && pnpm test src/modules/organizations/modules/customers/services/folder-template.spec.ts` → FAIL (module not found).
-- [ ] **Step 3: Implement `normalizeFolderTemplate`** in `services/folder-template.ts`; export `FOLDER_TEMPLATE_MAX = 20`, `FOLDER_TEMPLATE_NAME_MAX = 120`.
-- [ ] **Step 4: Migration + models.** Add both JSONB columns (`allowNull: false`, `defaultValue: Sequelize.literal("'[]'::jsonb")`); `down` removes them. Model columns `@Column({ type: DataType.JSONB, field: '…', allowNull: false, defaultValue: [] })`.
-- [ ] **Step 5: Failing use-case tests** — update-customer-settings: `clientFolderTemplate: [' Fiscal ']` persists `['Fiscal']` and GET returns it; omitted field leaves the stored list unchanged; invalid list → 400 and nothing saved. Service flow: create with `folderTemplate: ['Contrato social']` stores it; update with `folderTemplate: []` clears it; get returns it.
-- [ ] **Step 6: Implement** — DTOs: `@IsOptional() @IsArray() @IsString({ each: true }) clientFolderTemplate?: string[]` (same for `folderTemplate`); use cases call `normalizeFolderTemplate` before saving; audit metadata includes before/after of the list.
-- [ ] **Step 7: Run** the touched specs and `src/database/schema-drift.spec.ts` → PASS.
-- [ ] **Step 8: Commit** `feat(customers): folder templates for client and serviço folders`.
+- [x] **Step 2: Run, see them fail** — `cd apps/api && pnpm test src/modules/organizations/modules/customers/services/folder-template.spec.ts` → FAIL (module not found).
+- [x] **Step 3: Implement `normalizeFolderTemplate`** in `services/folder-template.ts`; export `FOLDER_TEMPLATE_MAX = 20`, `FOLDER_TEMPLATE_NAME_MAX = 120`.
+- [x] **Step 4: Migration + models.** Add both JSONB columns (`allowNull: false`, `defaultValue: Sequelize.literal("'[]'::jsonb")`); `down` removes them. Model columns `@Column({ type: DataType.JSONB, field: '…', allowNull: false, defaultValue: [] })`.
+- [x] **Step 5: Failing use-case tests** — update-customer-settings: `clientFolderTemplate: [' Fiscal ']` persists `['Fiscal']` and GET returns it; omitted field leaves the stored list unchanged; invalid list → 400 and nothing saved. Service flow: create with `folderTemplate: ['Contrato social']` stores it; update with `folderTemplate: []` clears it; get returns it.
+- [x] **Step 6: Implement** — DTOs: `@IsOptional() @IsArray() @IsString({ each: true }) clientFolderTemplate?: string[]` (same for `folderTemplate`); use cases call `normalizeFolderTemplate` before saving; audit metadata includes before/after of the list.
+- [x] **Step 7: Run** the touched specs and `src/database/schema-drift.spec.ts` → PASS.
+- [x] **Step 8: Commit** `feat(customers): folder templates for client and serviço folders`.
 
 ### Task 2: Apply templates when folders are created, and on demand
 

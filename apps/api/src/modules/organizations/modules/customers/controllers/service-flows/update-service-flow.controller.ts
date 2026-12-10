@@ -38,6 +38,7 @@ export class UpdateServiceFlowController {
       name: body.name,
       description: body.description,
       isActive: body.isActive,
+      folderTemplate: body.folderTemplate,
       updatedByUserId: req.user.id,
     });
   }

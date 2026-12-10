@@ -75,6 +75,7 @@ describe('UpdateCustomerSettingsUseCase', () => {
       clientFoldersEnabled: false,
       clientFoldersParentFolder: null,
       portalEnabled: false,
+      clientFolderTemplate: [],
     });
   });
 
@@ -93,6 +94,7 @@ describe('UpdateCustomerSettingsUseCase', () => {
       clientFoldersEnabled: true,
       clientFoldersParentFolder: { id: folder.id, name: 'Clientes' },
       portalEnabled: false,
+      clientFolderTemplate: [],
     });
     expect(publishedFor(organization.id)).toHaveLength(1);
     expect(publishedFor(organization.id)[0][2]).toMatchObject({
@@ -286,6 +288,68 @@ describe('UpdateCustomerSettingsUseCase', () => {
         clientFoldersEnabled: false,
       });
       expect(result.portalEnabled).toBe(false);
+    });
+  });
+
+  describe('clientFolderTemplate', () => {
+    it('stores the trimmed list and GET returns it', async () => {
+      const { organization, user, folder } = await setup();
+      const result = await useCase.execute({
+        organizationId: organization.id,
+        userId: user.id,
+        clientFoldersEnabled: true,
+        clientFoldersParentFolderId: folder.id,
+        clientFolderTemplate: [' Fiscal ', 'Contábil'],
+      });
+      expect(result.clientFolderTemplate).toEqual(['Fiscal', 'Contábil']);
+      expect(
+        (await getUseCase.execute({ organizationId: organization.id }))
+          .clientFolderTemplate,
+      ).toEqual(['Fiscal', 'Contábil']);
+    });
+
+    it('keeps the stored list when the field is omitted', async () => {
+      const { organization, user, folder } = await setup();
+      const base = {
+        organizationId: organization.id,
+        userId: user.id,
+        clientFoldersEnabled: true,
+        clientFoldersParentFolderId: folder.id,
+      };
+      await useCase.execute({ ...base, clientFolderTemplate: ['Fiscal'] });
+      const result = await useCase.execute(base);
+      expect(result.clientFolderTemplate).toEqual(['Fiscal']);
+    });
+
+    it('clears the list with an empty array', async () => {
+      const { organization, user, folder } = await setup();
+      const base = {
+        organizationId: organization.id,
+        userId: user.id,
+        clientFoldersEnabled: true,
+        clientFoldersParentFolderId: folder.id,
+      };
+      await useCase.execute({ ...base, clientFolderTemplate: ['Fiscal'] });
+      const result = await useCase.execute({
+        ...base,
+        clientFolderTemplate: [],
+      });
+      expect(result.clientFolderTemplate).toEqual([]);
+    });
+
+    it('rejects an invalid list with 400 and saves nothing', async () => {
+      const { organization, user, folder } = await setup();
+      await expect(
+        useCase.execute({
+          organizationId: organization.id,
+          userId: user.id,
+          clientFoldersEnabled: true,
+          clientFoldersParentFolderId: folder.id,
+          clientFolderTemplate: ['Fiscal', 'fiscal'],
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(await CustomerSettings.findByPk(organization.id)).toBeNull();
+      expect(publishedFor(organization.id)).toEqual([]);
     });
   });
 });
