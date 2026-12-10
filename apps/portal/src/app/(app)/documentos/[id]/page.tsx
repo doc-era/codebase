@@ -3,27 +3,41 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { ArrowLeft, Download } from "lucide-react";
+import { format } from "date-fns";
+import { ChevronLeft, ChevronRight, Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchDocumentFileUrl, usePortalDocument } from "@/hooks/use-portal-documents";
+import { usePortalMe } from "@/hooks/use-portal-me";
 import { getErrorMessage, isNotFound } from "@/lib/api";
+import { fileTypeLabel, formatFileSize } from "@/lib/format";
 
 // pdfjs touches browser APIs on import: load it only on the client.
 const PdfViewer = dynamic(() => import("@/components/pdf-viewer").then((m) => m.PdfViewer), {
   ssr: false,
-  loading: () => <Skeleton className="h-[70vh] w-full" />,
+  loading: () => <Skeleton className="mx-auto h-[70vh] w-full max-w-[900px] rounded-[2px]" />,
 });
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">{label}</dt>
+      <dd className="m-0 text-sm text-de-ink">{children}</dd>
+    </div>
+  );
+}
 
 export default function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: doc, error: docError } = usePortalDocument(id);
+  const { data: me } = usePortalMe();
   const isPdf = doc?.mimeType === "application/pdf";
 
   const [viewUrl, setViewUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [pageCount, setPageCount] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isPdf) return;
@@ -41,6 +55,7 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
   }, [id, isPdf]);
 
   const onPdfError = useCallback(() => setFailed(true), []);
+  const onPdfLoaded = useCallback((n: number) => setPageCount(n), []);
 
   async function download() {
     try {
@@ -51,47 +66,126 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
   }
 
   const notFound = missing || isNotFound(docError);
+  const sharedAt = doc ? format(new Date(doc.sharedAt), "dd/MM/yyyy") : null;
 
   return (
-    <div className="space-y-6">
-      <Button asChild variant="ghost" size="sm">
-        <Link href="/documentos">
-          <ArrowLeft />
-          Voltar
-        </Link>
-      </Button>
+    <div className="flex flex-col gap-6">
+      <nav aria-label="Você está em">
+        <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 text-[13px] leading-[18px] text-de-ink-muted">
+          <li>
+            <Link
+              href="/documentos"
+              className="inline-flex items-center gap-1 rounded-de-xs text-de-ink-muted hover:text-de-brand-ink hover:underline"
+            >
+              <ChevronLeft className="size-3.5 sm:hidden" aria-hidden="true" />
+              Documentos
+            </Link>
+          </li>
+          <li aria-hidden="true" className="hidden sm:block">
+            <ChevronRight className="size-3.5 text-de-ink-subtle" />
+          </li>
+          <li aria-current="page" className="hidden max-w-[60ch] truncate sm:block font-medium text-de-ink">
+            {doc?.name ?? (notFound ? "Não encontrado" : "…")}
+          </li>
+        </ol>
+      </nav>
 
       {notFound ? (
-        <p className="rounded-xl border border-de-border bg-de-surface p-8 text-center text-sm text-de-ink-muted">
-          Documento não encontrado.
-        </p>
+        <div className="flex flex-col items-center gap-3 rounded-de-lg border border-de-border bg-de-surface px-6 py-12 text-center">
+          <span aria-hidden="true" className="grid size-12 place-items-center rounded-de-lg bg-de-brand-soft text-de-brand-ink">
+            <FileText className="size-5" />
+          </span>
+          <h1 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">Documento não encontrado</h1>
+          <p className="m-0 max-w-[40ch] text-sm text-de-ink-muted">
+            Ele pode ter deixado de ser compartilhado com você. Fale com o escritório se precisar dele.
+          </p>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/documentos">Ver todos os documentos</Link>
+          </Button>
+        </div>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-4">
-            {doc ? (
-              <h1 className="truncate text-xl font-semibold text-de-ink">{doc.name}</h1>
-            ) : (
-              <Skeleton className="h-7 w-64" />
-            )}
-            <Button variant="outline" size="sm" onClick={download} disabled={!doc}>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              {doc ? (
+                <h1 className="m-0 font-de-display text-xl leading-7 font-semibold tracking-[-0.005em] break-words sm:text-2xl sm:leading-8">
+                  {doc.name}
+                </h1>
+              ) : (
+                <Skeleton className="h-8 w-72" />
+              )}
+              {doc && me && (
+                <span className="text-[13px] text-de-ink-muted">
+                  Compartilhado por {me.organizationName} em {sharedAt}
+                </span>
+              )}
+            </div>
+            <Button onClick={download} disabled={!doc} className="w-full sm:w-auto">
               <Download />
-              Baixar
+              {isPdf ? "Baixar PDF" : "Baixar"}
             </Button>
           </div>
 
-          {doc && !isPdf ? (
-            <p className="rounded-xl border border-de-border bg-de-surface p-8 text-center text-sm text-de-ink-muted">
-              Este tipo de arquivo não pode ser visualizado aqui. Use o botão Baixar.
-            </p>
-          ) : failed ? (
-            <p className="text-sm text-de-ink-muted">
-              Não foi possível exibir o documento. Tente baixá-lo.
-            </p>
-          ) : viewUrl ? (
-            <PdfViewer url={viewUrl} onError={onPdfError} />
-          ) : (
-            <Skeleton className="h-[70vh] w-full" />
-          )}
+          <div className="flex flex-wrap items-start gap-6">
+            <section
+              aria-label="Visualização do documento"
+              className="min-w-0 flex-[999_1_560px] overflow-hidden rounded-de-lg border border-de-border bg-de-surface"
+            >
+              {doc && !isPdf ? (
+                <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+                  <span aria-hidden="true" className="grid size-12 place-items-center rounded-de-lg bg-de-brand-soft text-de-brand-ink">
+                    <FileText className="size-5" />
+                  </span>
+                  <h2 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">
+                    Este tipo de arquivo não abre no navegador
+                  </h2>
+                  <p className="m-0 max-w-[40ch] text-sm text-de-ink-muted">
+                    Baixe o arquivo para abri-lo no seu computador ou celular.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-3 border-b border-de-border px-4 py-2.5">
+                    <span className="font-de-mono text-[13px] text-de-ink-muted">
+                      {pageCount ? `${pageCount} ${pageCount === 1 ? "página" : "páginas"}` : "Carregando…"}
+                    </span>
+                  </div>
+                  <div className="bg-de-surface-sunken p-3 sm:p-8">
+                    {failed ? (
+                      <p className="m-0 py-12 text-center text-sm text-de-ink-muted">
+                        Não foi possível exibir o documento. Use o botão Baixar para abri-lo.
+                      </p>
+                    ) : viewUrl ? (
+                      <PdfViewer url={viewUrl} onError={onPdfError} onLoaded={onPdfLoaded} />
+                    ) : (
+                      <Skeleton className="mx-auto h-[70vh] w-full max-w-[900px] rounded-[2px]" />
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+
+            <aside className="min-w-0 flex-[1_1_300px] rounded-de-lg border border-de-border bg-de-surface">
+              <div className="border-b border-de-border px-6 py-4">
+                <h2 className="m-0 font-de-display text-lg leading-[26px] font-semibold">Detalhes</h2>
+              </div>
+              {doc ? (
+                <dl className="m-0 grid grid-cols-2 gap-4 px-6 py-4">
+                  <Detail label="Formato">{fileTypeLabel(doc.mimeType)}</Detail>
+                  <Detail label="Tamanho">
+                    <span className="font-de-mono text-[13px]">{formatFileSize(doc.size)}</span>
+                  </Detail>
+                  <Detail label="Compartilhado">{sharedAt}</Detail>
+                  {pageCount && <Detail label="Páginas"><span className="font-de-mono text-[13px]">{pageCount}</span></Detail>}
+                </dl>
+              ) : (
+                <div className="space-y-3 px-6 py-4">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-24" />
+                </div>
+              )}
+            </aside>
+          </div>
         </>
       )}
     </div>

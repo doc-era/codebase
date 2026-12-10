@@ -7,9 +7,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
+import { Check } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { api, getErrorMessage } from "@/lib/api";
@@ -68,16 +69,20 @@ export function SetPasswordForm({
   }
 
   const title = isActivate ? "Crie sua senha" : "Redefinir senha";
+  const password = form.watch("password");
+  const longEnough = password.length >= 8;
 
   if (!token) {
     return (
-      <AuthShell title={title}>
-        <div className="space-y-4 text-sm text-de-ink-muted">
-          <p>Link inválido ou incompleto. Abra novamente o link que você recebeu por e-mail.</p>
-          <Link href="/entrar" className="text-de-brand-ink underline-offset-4 hover:underline">
-            Ir para o login
+      <AuthShell
+        title="Link inválido"
+        description="Abra novamente o link que você recebeu por e-mail. Se ele expirou, peça um novo."
+      >
+        <Button asChild size="lg" className="w-full">
+          <Link href={isActivate ? "/entrar" : "/esqueci-senha"}>
+            {isActivate ? "Ir para entrar" : "Pedir novo link"}
           </Link>
-        </div>
+        </Button>
       </AuthShell>
     );
   }
@@ -87,21 +92,34 @@ export function SetPasswordForm({
       title={title}
       description={
         isActivate
-          ? "Escolha uma senha para acessar seus documentos."
+          ? "Escolha uma senha para acessar os documentos que o escritório compartilha com você."
           : "Escolha uma nova senha para a sua conta."
+      }
+      note={
+        <p className="m-0 text-center">
+          {isActivate
+            ? "O link do convite vale por 7 dias e só pode ser usado uma vez. Se ele expirou, peça um novo convite ao escritório."
+            : "Ao redefinir, você sai de todos os aparelhos em que estava conectado."}
+        </p>
       }
     >
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <FormField
             control={form.control}
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Senha</FormLabel>
+                <FormLabel>{isActivate ? "Senha" : "Nova senha"}</FormLabel>
                 <FormControl>
-                  <Input type="password" autoComplete="new-password" {...field} />
+                  <PasswordInput autoComplete="new-password" className="h-11 text-[15px]" {...field} />
                 </FormControl>
+                <p
+                  className={`m-0 flex items-center gap-1.5 text-xs ${longEnough ? "text-de-success" : "text-de-ink-muted"}`}
+                >
+                  <Check className={`size-3.5 ${longEnough ? "" : "opacity-40"}`} aria-hidden="true" />
+                  Pelo menos 8 caracteres
+                </p>
                 <FormMessage />
               </FormItem>
             )}
@@ -113,13 +131,13 @@ export function SetPasswordForm({
               <FormItem>
                 <FormLabel>Confirmar senha</FormLabel>
                 <FormControl>
-                  <Input type="password" autoComplete="new-password" {...field} />
+                  <PasswordInput autoComplete="new-password" className="h-11 text-[15px]" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+          <Button type="submit" size="lg" className="mt-2 w-full" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting && <Spinner />}
             {isActivate ? "Criar senha e entrar" : "Redefinir senha"}
           </Button>

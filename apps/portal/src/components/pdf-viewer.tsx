@@ -39,10 +39,18 @@ function PdfPage({ pdf, pageNumber, width }: { pdf: PDFDocumentProxy; pageNumber
     };
   }, [pdf, pageNumber, width]);
 
-  return <canvas ref={canvasRef} className="mx-auto bg-white shadow-sm" />;
+  return <canvas ref={canvasRef} className="mx-auto rounded-[2px] bg-white shadow-de-md" />;
 }
 
-export function PdfViewer({ url, onError }: { url: string; onError: () => void }) {
+export function PdfViewer({
+  url,
+  onError,
+  onLoaded,
+}: {
+  url: string;
+  onError: () => void;
+  onLoaded?: (pageCount: number) => void;
+}) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [width, setWidth] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -57,7 +65,10 @@ export function PdfViewer({ url, onError }: { url: string; onError: () => void }
     loading.promise
       .then((d) => {
         doc = d;
-        if (active) setPdf(d);
+        if (active) {
+          setPdf(d);
+          onLoaded?.(d.numPages);
+        }
       })
       .catch(() => {
         if (active) onError();
@@ -67,7 +78,7 @@ export function PdfViewer({ url, onError }: { url: string; onError: () => void }
       loading.destroy();
       doc?.destroy();
     };
-  }, [url, onError]);
+  }, [url, onError, onLoaded]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -81,7 +92,7 @@ export function PdfViewer({ url, onError }: { url: string; onError: () => void }
 
   return (
     <div ref={containerRef} className="space-y-4">
-      {!pdf && <Skeleton className="mx-auto h-[70vh] w-full max-w-[900px]" />}
+      {!pdf && <Skeleton className="mx-auto h-[70vh] w-full max-w-[900px] rounded-[2px]" />}
       {pdf &&
         width > 0 &&
         Array.from({ length: pdf.numPages }, (_, i) => (
