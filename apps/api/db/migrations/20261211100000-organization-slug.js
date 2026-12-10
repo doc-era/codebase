@@ -7,6 +7,12 @@
  *
  * The slug rules are duplicated from src/shared/utils/slug.ts: migrations are
  * plain JS and cannot import TS.
+ *
+ * The column also gets a DB default ('org-' + 12 random hex chars). Deploys run
+ * this migration before the new API is released, so for a while the old API
+ * (which knows nothing about slugs) still creates organizations: without the
+ * default its INSERTs would hit NOT NULL. The new API always sets a proper
+ * slug; a defaulted one can be renamed later in the portal settings.
  */
 const MAX_LENGTH = 40;
 const MIN_LENGTH = 3;
@@ -86,6 +92,12 @@ module.exports = {
         'organizations',
         'slug',
         { type: Sequelize.STRING(MAX_LENGTH), allowNull: false },
+        { transaction },
+      );
+      // uuid-ossp is enabled by the first migrations
+      await queryInterface.sequelize.query(
+        `ALTER TABLE organizations ALTER COLUMN slug
+           SET DEFAULT ('org-' || substr(replace(uuid_generate_v4()::text, '-', ''), 1, 12))`,
         { transaction },
       );
       await queryInterface.addIndex('organizations', ['slug'], {
