@@ -152,6 +152,9 @@ services:
       # (the host only resolves in the browser: *.localhost goes to 127.0.0.1)
       - PORTAL_BASE_DOMAIN=portal.localhost
       - PORTAL_URL_TEMPLATE=https://{slug}.{domain}:3002
+      # Shared with the portal service: lets the API trust X-Portal-Client-IP
+      # (rate limits per browser address, not per portal server)
+      - PORTAL_PROXY_SECRET=dev-portal-proxy-secret
       - ENCRYPTION_KEY=anythinggoesherebutithastobe64characterslongandnowimjustwastingg
       - STRIPE_WEBHOOK_SECRET=whsec_aQvsJPU8Sx5hyIy14JLwUyJ9NEk7pFwC
       - STRIPE_SECRET_KEY=sk_test_51Uhv4zBkzYMDTU4y4BRjzyzaL7tOuGCrHOAHaPtQQNBSekS8P0jRv1Qc0XdiGLK6B5QWvZex4LsqUbFPJoPg6tcA00cPx4WVeb
@@ -234,6 +237,8 @@ services:
       - PORTAL_BASE_DOMAIN=portal.localhost
       # Server-side only: the proxy (src/app/api/[...path]/route.ts) calls the API here
       - API_INTERNAL_URL=https://api.docera.local:3030
+      # Same value as the API's: sent with the browser's address (X-Portal-Client-IP)
+      - PORTAL_PROXY_SECRET=dev-portal-proxy-secret
       - NODE_EXTRA_CA_CERTS=/certs/rootCA.pem
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3002/nao-encontrado"]

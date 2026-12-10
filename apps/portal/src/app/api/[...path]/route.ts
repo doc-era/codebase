@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { slugFromHost } from "@/lib/slug-from-host";
+import { clientIpFrom } from "@/lib/client-ip";
 
 // Server-side proxy to the API. The browser only talks to its own origin, so
 // the session cookies the API sets belong to <slug>.<base domain> (the API
@@ -64,6 +65,15 @@ async function proxy(request: NextRequest, context: Context): Promise<Response> 
   headers.set("x-portal-slug", slug);
   const forwardedFor = request.headers.get("x-forwarded-for");
   if (forwardedFor) headers.set("x-forwarded-for", forwardedFor);
+  // Behind the ALB the API sees this server's address, so the API's rate
+  // limits key on the browser's address sent here. The API only trusts it
+  // together with the shared secret (never sent to the browser).
+  const proxySecret = process.env.PORTAL_PROXY_SECRET;
+  const clientIp = clientIpFrom(request.headers);
+  if (proxySecret && clientIp) {
+    headers.set("x-portal-client-ip", clientIp);
+    headers.set("x-portal-proxy-secret", proxySecret);
+  }
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
   let upstream: Response;

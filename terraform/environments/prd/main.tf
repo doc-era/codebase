@@ -257,6 +257,10 @@ module "api_task_definition" {
       value_from = "${module.secrets.api_secret_arn}:PORTAL_BASE_DOMAIN::"
     },
     {
+      name       = "PORTAL_PROXY_SECRET"
+      value_from = "${module.secrets.api_secret_arn}:PORTAL_PROXY_SECRET::"
+    },
+    {
       name       = "ENCRYPTION_KEY"
       value_from = "${module.secrets.api_secret_arn}:ENCRYPTION_KEY::"
     },

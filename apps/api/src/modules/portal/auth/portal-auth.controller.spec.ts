@@ -7,7 +7,10 @@ import { createTestModuleBuilder } from '../../../../tests/utils/createTestModul
 import { MockEmailModule } from '../../../../tests/mocks/email.mockModule';
 import { setupPortalOrg, VALID_CPF } from '../../../../tests/helpers/portal';
 import { createCustomerAccount } from '../../../../tests/factories/customerAccount.factory';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { CsrfGuard } from '../../../shared/csrf/csrf.guard';
+import { HttpThrottlerGuard } from '../../../shared/throttle/http-throttler.guard';
+import { buildThrottlerOptions } from '../../../shared/throttle/throttle-limits';
 import { EmailModule } from '../../email/email.module';
 import { PortalModule } from '../portal.module';
 
@@ -25,14 +28,31 @@ function setCookies(res: request.Response): Record<string, Cookie> {
   return cookies;
 }
 
+const PROXY_SECRET = 'test-portal-proxy-secret';
+let ipCounter = 0;
+/** Headers the portal proxy sends: a distinct client address per call. */
+const viaProxy = (ip = `203.0.113.${++ipCounter % 250}`) => ({
+  'X-Portal-Client-IP': ip,
+  'X-Portal-Proxy-Secret': PROXY_SECRET,
+});
+
 describe('PortalAuthController (HTTP)', () => {
   let module: TestingModule;
   let app: INestApplication;
+  const originalSecret = process.env.PORTAL_PROXY_SECRET;
 
   beforeAll(async () => {
+    process.env.PORTAL_PROXY_SECRET = PROXY_SECRET;
     module = await createTestModuleBuilder({
-      imports: [PortalModule, MockEmailModule],
-      providers: [{ provide: APP_GUARD, useClass: CsrfGuard }],
+      imports: [
+        PortalModule,
+        MockEmailModule,
+        ThrottlerModule.forRoot(buildThrottlerOptions()),
+      ],
+      providers: [
+        { provide: APP_GUARD, useClass: CsrfGuard },
+        { provide: APP_GUARD, useClass: HttpThrottlerGuard },
+      ],
     })
       .overrideModule(EmailModule)
       .useModule(MockEmailModule)
@@ -48,6 +68,8 @@ describe('PortalAuthController (HTTP)', () => {
   afterAll(async () => {
     await app.close();
     await module.close();
+    if (originalSecret === undefined) delete process.env.PORTAL_PROXY_SECRET;
+    else process.env.PORTAL_PROXY_SECRET = originalSecret;
   });
 
   it('runs the org resolver on every /portal route: 404 without or with an unknown slug', async () => {
@@ -123,19 +145,101 @@ describe('PortalAuthController (HTTP)', () => {
       .set('Cookie', jar);
     expect(cross.status).toBe(401);
 
-    // logout is a cookie-authenticated write: portal CSRF required
-    const noCsrf = await request(server)
-      .post('/portal/auth/logout')
-      .set('X-Portal-Slug', slug)
-      .set('Cookie', jar);
-    expect(noCsrf.status).toBe(403);
+    // logout skips CSRF: it must clear the cookies even without the header
     const out = await request(server)
       .post('/portal/auth/logout')
       .set('X-Portal-Slug', slug)
-      .set('Cookie', jar)
-      .set('X-CSRF-Token', cookies.de_portal_csrf.value);
+      .set('Cookie', jar);
     expect(out.status).toBe(204);
     expect(setCookies(out).de_portal_at.value).toBe('');
+    expect(setCookies(out).de_portal_csrf.value).toBe('');
+  });
+
+  it('limits failed logins per CPF/CNPJ, whatever the client address', async () => {
+    const server = app.getHttpServer();
+    const { organization, customer } = await setupPortalOrg();
+    await createCustomerAccount({
+      organizationId: organization.id,
+      customerId: customer.id,
+    });
+    const slug = organization.slug;
+
+    for (let i = 0; i < 5; i++) {
+      const res = await request(server)
+        .post('/portal/auth/login')
+        .set('X-Portal-Slug', slug)
+        .set(viaProxy())
+        .send({ document: VALID_CPF, password: 'errada' });
+      expect(res.status).toBe(401);
+    }
+    // same document (other punctuation), from yet another address
+    const blocked = await request(server)
+      .post('/portal/auth/login')
+      .set('X-Portal-Slug', slug)
+      .set(viaProxy())
+      .send({ document: '529.982.247-25', password: 'Senha@12345' });
+    expect(blocked.status).toBe(429);
+
+    // another document of the same portal is not affected
+    const other = await request(server)
+      .post('/portal/auth/login')
+      .set('X-Portal-Slug', slug)
+      .set(viaProxy())
+      .send({ document: '11144477735', password: 'x' });
+    expect(other.status).toBe(401);
+  });
+
+  it('limits forgot-password per CPF/CNPJ, whatever the client address', async () => {
+    const server = app.getHttpServer();
+    const { organization } = await setupPortalOrg();
+    for (let i = 0; i < 5; i++) {
+      await request(server)
+        .post('/portal/auth/forgot-password')
+        .set('X-Portal-Slug', organization.slug)
+        .set(viaProxy())
+        .send({ document: VALID_CPF })
+        .expect(204);
+    }
+    await request(server)
+      .post('/portal/auth/forgot-password')
+      .set('X-Portal-Slug', organization.slug)
+      .set(viaProxy())
+      .send({ document: VALID_CPF })
+      .expect(429);
+  });
+
+  it('per-IP login limit keys on X-Portal-Client-IP only with the right secret', async () => {
+    const server = app.getHttpServer();
+    const { organization } = await setupPortalOrg();
+    const attempt = (headers: Record<string, string>, i: number) =>
+      request(server)
+        .post('/portal/auth/login')
+        .set('X-Portal-Slug', organization.slug)
+        .set(headers)
+        // a different document each time: only the per-IP limit applies
+        .send({ document: `000000000${i}`, password: 'x' });
+
+    // 5/min per client: a 6th from the same browser address is refused...
+    for (let i = 0; i < 5; i++) {
+      expect((await attempt(viaProxy('198.51.100.50'), i)).status).toBe(401);
+    }
+    expect((await attempt(viaProxy('198.51.100.50'), 6)).status).toBe(429);
+    // ...while another browser behind the same proxy still gets through
+    expect((await attempt(viaProxy('198.51.100.51'), 7)).status).toBe(401);
+
+    // wrong secret: the header is ignored and every request shares the peer
+    // address bucket, so changing X-Portal-Client-IP does not reset the limit
+    const forged = {
+      'X-Portal-Client-IP': '198.51.100.99',
+      'X-Portal-Proxy-Secret': 'wrong',
+    };
+    for (let i = 0; i < 5; i++) {
+      await attempt(forged, i);
+    }
+    expect(
+      (await attempt({ ...forged, 'X-Portal-Client-IP': '198.51.100.100' }, 9))
+        .status,
+    ).toBe(429);
   });
 
   it('forgot-password is 204 for unknown and known documents; rejects an invalid body', async () => {

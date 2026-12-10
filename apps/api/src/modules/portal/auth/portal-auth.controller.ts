@@ -7,6 +7,7 @@ import {
   Post,
   Req,
   Res,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -35,6 +36,10 @@ import { ActivatePortalAccountUseCase } from './activate-portal-account.useCase'
 import { PortalForgotPasswordUseCase } from './portal-forgot-password.useCase';
 import { PortalResetPasswordUseCase } from './portal-reset-password.useCase';
 import { GetPortalMeUseCase } from './get-portal-me.useCase';
+import {
+  PortalAttemptLimiter,
+  portalDocumentKey,
+} from './portal-attempt-limiter';
 
 /**
  * Client portal endpoints. The organization always comes from the address
@@ -51,6 +56,7 @@ export class PortalAuthController {
     private readonly forgotPasswordUseCase: PortalForgotPasswordUseCase,
     private readonly resetPasswordUseCase: PortalResetPasswordUseCase,
     private readonly getMeUseCase: GetPortalMeUseCase,
+    private readonly attemptLimiter: PortalAttemptLimiter,
   ) {}
 
   @Get('context')
@@ -85,17 +91,29 @@ export class PortalAuthController {
     @Req() req: PortalRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { accessToken, customerName } = await this.loginUseCase.execute({
-      organizationId: req.portalOrganizationId as string,
-      document: body.document,
-      password: body.password,
-    });
-    setPortalAuthCookies(req, res, accessToken);
-    return { customerName };
+    const organizationId = req.portalOrganizationId as string;
+    // Failed logins per (organization, CPF/CNPJ), whatever the client address
+    const key = portalDocumentKey('login', organizationId, body.document);
+    this.attemptLimiter.assertAllowed(key);
+    let result: { accessToken: string; customerName: string };
+    try {
+      result = await this.loginUseCase.execute({
+        organizationId,
+        document: body.document,
+        password: body.password,
+      });
+    } catch (error) {
+      if (error instanceof UnauthorizedException) this.attemptLimiter.hit(key);
+      throw error;
+    }
+    setPortalAuthCookies(req, res, result.accessToken);
+    return { customerName: result.customerName };
   }
 
-  // Cookie-authenticated write: the CSRF check stays on
+  // No CSRF check: a forged logout only ends the session, while a logout
+  // refused for a stale CSRF cookie would leave it alive on a shared computer
   @Post('auth/logout')
+  @SkipCsrf()
   @HttpCode(HttpStatus.NO_CONTENT)
   logout(@Res({ passthrough: true }) res: Response): void {
     clearPortalAuthCookies(res);
@@ -115,8 +133,12 @@ export class PortalAuthController {
     @Body() body: PortalForgotPasswordDto,
     @Req() req: PortalRequest,
   ): Promise<void> {
+    const organizationId = req.portalOrganizationId as string;
+    this.attemptLimiter.consume(
+      portalDocumentKey('forgot', organizationId, body.document),
+    );
     await this.forgotPasswordUseCase.execute({
-      organizationId: req.portalOrganizationId as string,
+      organizationId,
       document: body.document,
     });
   }
