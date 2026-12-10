@@ -39,7 +39,7 @@ export function CustomerDocumentsSection({
   const [shareTarget, setShareTarget] = useState<{ documentId: string; documentName: string } | null>(null);
   const canShare = hasPermission("customers.portal_share");
   const { data: customerSettings } = useCustomerSettingsQuery(orgId);
-  const showPortal = !!customerSettings?.portalEnabled;
+  const showPortal = !!customerSettings?.portalEnabled && canShare;
   const { data: portalAccess } = useCustomerPortalAccess(orgId, customer.id, showPortal);
   const unshareMutation = useUnshareCustomerDocument(orgId, customer.id);
   const updateVersionMutation = useUpdateSharedDocumentVersion(orgId, customer.id);
@@ -125,7 +125,7 @@ export function CustomerDocumentsSection({
                           <Switch
                             aria-label={`Visível no portal: ${customerDoc.documentName}`}
                             checked={customerDoc.visibleInPortal}
-                            disabled={!canShare || unshareMutation.isPending}
+                            disabled={unshareMutation.isPending}
                             onCheckedChange={(checked) =>
                               checked
                                 ? setShareTarget({
@@ -135,7 +135,7 @@ export function CustomerDocumentsSection({
                                 : unshareMutation.mutate(customerDoc.documentId)
                             }
                           />
-                          {canShare && customerDoc.visibleInPortal && customerDoc.portalOutdated && (
+                          {customerDoc.visibleInPortal && customerDoc.portalOutdated && (
                             <Button
                               size="sm"
                               onClick={() => updateVersionMutation.mutate(customerDoc.documentId)}

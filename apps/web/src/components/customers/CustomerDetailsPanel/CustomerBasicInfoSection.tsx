@@ -3,6 +3,7 @@
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Callout, Panel, PanelHeader } from "@/components/de";
+import { useCustomerSettingsQuery } from "@/hooks/api/customers/use-customer-settings.query";
 import { useCustomerPortalAccess } from "@/hooks/api/customers/use-customer-portal-access.query";
 import { inputClass } from "../ui";
 import { BaseSectionProps } from "./types";
@@ -29,7 +30,12 @@ export function CustomerBasicInfoSection({
   onFormDataChange,
 }: CustomerBasicInfoSectionProps) {
   // Only looked up while editing: the client signs in to the portal with this CPF/CNPJ.
-  const { data: portalAccess } = useCustomerPortalAccess(orgId, customer.id, isEditing);
+  const { data: settings } = useCustomerSettingsQuery(orgId);
+  const { data: portalAccess } = useCustomerPortalAccess(
+    orgId,
+    customer.id,
+    isEditing && !!settings?.portalEnabled
+  );
   const documentLoginWarning = isEditing && portalAccess?.status === "active";
 
   const fields = [

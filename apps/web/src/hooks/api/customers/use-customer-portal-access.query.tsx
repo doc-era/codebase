@@ -35,6 +35,7 @@ export const useCustomerPortalAccess = (
       );
       return response.data;
     },
+    retry: false,
     enabled: enabled && !!organizationId && !!customerId,
   });
 };

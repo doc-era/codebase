@@ -111,10 +111,18 @@ export function CustomerPortalAccessSection({ customer, orgId }: BaseSectionProp
           {status === "not_invited" && (
             <p className="m-0 text-de-ink-muted">Este cliente ainda não foi convidado para o portal.</p>
           )}
+          {canManage && canInvite && !customer.document && (
+            <p className="m-0 text-de-ink-muted">Cadastre o CPF/CNPJ do cliente antes de convidar</p>
+          )}
           {canManage && (
             <div className="flex flex-wrap gap-2">
               {canInvite && (
-                <Button size="sm" variant="primary" onClick={() => setInviteOpen(true)}>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => setInviteOpen(true)}
+                  disabled={!customer.document}
+                >
                   Convidar
                 </Button>
               )}
