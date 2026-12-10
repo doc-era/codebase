@@ -17,8 +17,8 @@
 Branch: `feat/client-portal-tasks` (from `dev` after #90). Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec decisions for phase 4; this plan; Task 1 (schema and models; `task_completed` already in notification_type_enum).
-- Next: Task 2.
+- Done: spec decisions for phase 4; this plan; Task 1 (`c32dc18`, `a17b171`; schema and models); Task 2 (date helpers).
+- Next: Task 3.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -63,7 +63,7 @@ Update this block and the task checkboxes in the same commit as each task's work
 **Interfaces:**
 - Produces: `nextDueDate(dueDate: string, recurrence: Exclude<CustomerTaskRecurrence,'none'>, anchorDay?: number): string` — adds 1, 3 or 12 months; when the target month is shorter, clamps to its last day; `anchorDay` (the series' original day of month, from the first task) restores the intended day when possible, so 31/01 → 28/02 → 31/03. `todayForTasks(now?: Date): string` (São Paulo `YYYY-MM-DD`). `daysUntil(dueDate: string, today: string): number`. `isOverdue(task: { status; dueDate }, today: string): boolean`.
 
-- [ ] **Step 1: Failing tests** with exact values: `nextDueDate('2027-01-31','monthly',31)` → `'2027-02-28'`; `nextDueDate('2027-02-28','monthly',31)` → `'2027-03-31'`; `nextDueDate('2028-01-31','monthly',31)` → `'2028-02-29'`; `nextDueDate('2026-11-30','quarterly',30)` → `'2027-02-28'`; `nextDueDate('2027-12-15','yearly',15)` → `'2028-12-15'`; `nextDueDate('2028-02-29','yearly',29)` → `'2029-02-28'`; `todayForTasks(new Date('2026-12-11T02:30:00Z'))` → `'2026-12-10'`; `daysUntil('2026-12-13','2026-12-10')` → `3`; `isOverdue({status:'open',dueDate:'2026-12-09'},'2026-12-10')` → `true`, done → `false`.
+- [x] **Step 1: Failing tests** with exact values: `nextDueDate('2027-01-31','monthly',31)` → `'2027-02-28'`; `nextDueDate('2027-02-28','monthly',31)` → `'2027-03-31'`; `nextDueDate('2028-01-31','monthly',31)` → `'2028-02-29'`; `nextDueDate('2026-11-30','quarterly',30)` → `'2027-02-28'`; `nextDueDate('2027-12-15','yearly',15)` → `'2028-12-15'`; `nextDueDate('2028-02-29','yearly',29)` → `'2029-02-28'`; `todayForTasks(new Date('2026-12-11T02:30:00Z'))` → `'2026-12-10'`; `daysUntil('2026-12-13','2026-12-10')` → `3`; `isOverdue({status:'open',dueDate:'2026-12-09'},'2026-12-10')` → `true`, done → `false`.
 - [ ] **Step 2:** Implement (no Date arithmetic in local time; work on Y/M/D integers). **Step 3:** PASS. **Step 4: Commit** `feat(customers): task date helpers`.
 
 ### Task 3: Firm-side tasks API and the "nova tarefa" email
