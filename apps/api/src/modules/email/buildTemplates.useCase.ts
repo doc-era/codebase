@@ -1,11 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { IUseCase } from '../../shared/useCases/use_case.interface';
+import { Locale } from '@doc-era/i18n';
 import { BuildHtmlTemplateUseCase } from './buildHtmlTemplate.useCase';
 import { BuildTextTemplateUseCase } from './buildTextTemplate.useCase';
 
 type Params = {
   templateName: string;
   data: Record<string, any>;
+  /** Recipient's language; defaults to pt-BR. */
+  locale?: Locale;
 };
 
 type Response = {
@@ -23,17 +26,19 @@ export class BuildTemplatesUseCase implements IUseCase<Params, Response> {
   ) {}
 
   public async execute(params: Params): Promise<Response> {
-    const { templateName, data } = params;
+    const { templateName, data, locale } = params;
 
     try {
       const html = await this.buildHtmlTemplateUseCase.execute({
         templateName,
         data,
+        locale,
       });
 
       const text = await this.buildTextTemplateUseCase.execute({
         templateName,
         data,
+        locale,
       });
 
       return { html, text };

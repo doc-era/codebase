@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang='pt-BR'>
+<html lang='{{__locale}}'>
   <head>
     <meta charset='utf-8' />
     <meta name='viewport' content='width=device-width, initial-scale=1.0' />
@@ -327,8 +327,8 @@
             </tr>
             <tr>
               <td class='footer' style='padding: 24px 40px 8px 40px; text-align: center;'>
-                <p>Este é um email automático, por favor não responda a esta mensagem.</p>
-                <p>© {{year}} Doc Era. Todos os direitos reservados.</p>
+                <p>{{t "emails.base.automatedNotice"}}</p>
+                <p>{{t "emails.base.rights" year=year}}</p>
               </td>
             </tr>
           </table>

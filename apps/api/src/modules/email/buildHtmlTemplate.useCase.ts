@@ -1,11 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { IUseCase } from '../../shared/useCases/use_case.interface';
 import * as path from 'path';
+import { defaultLocale, Locale } from '@doc-era/i18n';
+import { I18nService } from '../../shared/i18n/i18n.service';
 import { compiledTemplate } from './template-cache';
 
 type Params = {
   templateName: string;
   data: Record<string, any>;
+  locale?: Locale;
 };
 
 type Response = string;
@@ -14,10 +17,10 @@ type Response = string;
 export class BuildHtmlTemplateUseCase implements IUseCase<Params, Response> {
   private readonly logger = new Logger(BuildHtmlTemplateUseCase.name);
 
-  constructor() {}
+  constructor(private readonly i18n: I18nService) {}
 
   public async execute(params: Params): Promise<Response> {
-    const { templateName, data } = params;
+    const { templateName, data, locale = defaultLocale } = params;
 
     const templatesBasePath = path.join(__dirname, 'templates');
 
@@ -31,8 +34,10 @@ export class BuildHtmlTemplateUseCase implements IUseCase<Params, Response> {
 
       const html = baseTemplate({
         subject: templateName,
-        year: new Date().getFullYear(),
+        year: String(new Date().getFullYear()),
         content: template(data),
+        __locale: locale,
+        __i18n: this.i18n,
       });
 
       return html;

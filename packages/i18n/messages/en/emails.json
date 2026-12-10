@@ -1,1 +1,6 @@
-{}
+{
+  "base": {
+    "automatedNotice": "This is an automated email, please do not reply to this message.",
+    "rights": "© {year} Doc Era. All rights reserved."
+  }
+}
