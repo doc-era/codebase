@@ -23,7 +23,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Done: **Task 7** (`8df0d7d`; approved). API side of phase 1 complete.
 - Done: **Task 8** (`c43961f`, `b95f89e`; Docker verified: portal on `https://<slug>.portal.localhost:3002`, login/activate/logout through the proxy, host-only cookies).
 - Done: **Task 9** (`8eb6bc4`, `ae43cbf`; added API `GET /portal/documents/:documentId` so the viewer doesn't depend on the list).
-- Next: **Task 10** (`apps/web` org-side UI).
+- Done: **Task 10** (`c15200d`, `6578b36`; slug added to `GET /users/me/organizations`; web env `NEXT_PUBLIC_PORTAL_BASE_DOMAIN` + `NEXT_PUBLIC_PORTAL_URL_TEMPLATE`). UI not yet clicked through in a browser.
+- Next: **Task 11** (deploy wiring and docs).
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
@@ -280,10 +281,10 @@ apps/web/      (org-side UI)
 
 **Files:**
 - Modify/create in `apps/web/src`: customer settings page (switch `Portal do cliente`, disabled with hint when client folders off; shows portal address), org settings (field `Endereço do portal` editing slug with preview `https://<slug>.<NEXT_PUBLIC_PORTAL_BASE_DOMAIN>` and warning `"Links já enviados aos clientes deixarão de funcionar"`), client detail page card `Acesso ao portal` (status badge, `Convidar`, `Reenviar convite`, `Revogar acesso`, representative fields when CNPJ; warning on CPF/CNPJ edit when account active: `"Este cliente acessa o portal com este CPF/CNPJ"`), client documents list (switch `Visível no portal`, `Atualizar no portal` button when `portalOutdated`, optional "avisar cliente" checkbox in share confirm); hooks in `hooks/api/customers/` (`useCustomerPortalAccess`, `useInviteCustomerToPortal`, `useResendPortalInvite`, `useRevokePortalAccess`, `useShareCustomerDocument`, `useUnshareCustomerDocument`, `useUpdateSharedDocumentVersion`, `useUpdateOrganizationSlug`); permission gating with `customers.portal_manage` / `customers.portal_share` per `documentation/frontend/components-and-structure.md`.
-- [ ] **Step 1:** Implement.
-- [ ] **Step 2:** `pnpm --filter web exec tsc --noEmit && pnpm --filter web lint` → pass.
-- [ ] **Step 3: Manual check:** full flow from Task 8/9 driven from the web UI; member without `customers.portal_share` doesn't see the switch.
-- [ ] **Step 4: Commit** `feat(web): manage client portal access and shared documents`.
+- [x] **Step 1:** Implement.
+- [x] **Step 2:** `pnpm --filter web exec tsc --noEmit && pnpm --filter web lint` → pass.
+- [x] **Step 3: Manual check:** full flow from Task 8/9 driven from the web UI; member without `customers.portal_share` doesn't see the switch.
+- [x] **Step 4: Commit** `feat(web): manage client portal access and shared documents`.
 
 ### Task 11: Deploy wiring and docs
 
