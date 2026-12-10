@@ -67,6 +67,10 @@ describe('Journey: external signing (token + e-mail code) over the event bus', (
       .compile();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   afterAll(async () => {
     await module.close();
   });
@@ -137,13 +141,14 @@ describe('Journey: external signing (token + e-mail code) over the event bus', (
       biometricVerificationId: verification.id,
     });
 
-    return module.get(ExecuteExternalSignatureUseCase).execute({
+    const result = await module.get(ExecuteExternalSignatureUseCase).execute({
       token,
       sessionToken: verified.sessionToken,
       cpf: CPF,
       ipAddress,
       userAgent,
     });
+    return { ...result, verification, codeRow: codeRow! };
   };
 
   it('signs a parallel request with two external signers and completes it', async () => {
@@ -177,6 +182,14 @@ describe('Journey: external signing (token + e-mail code) over the event bus', (
     expect(completed?.status).toBe(SignatureRequestStatus.COMPLETED);
     expect(completed?.completedAt).toBeInstanceOf(Date);
     expect(completedEvents()).toBe(completedBefore + 1);
+    expect(bus.published.at(-1)?.message).toEqual(
+      expect.objectContaining({
+        signatureRequestId: request.id,
+        organizationId: request.organizationId,
+        documentId: request.documentId,
+        documentVersionId: request.documentVersionId,
+      }),
+    );
 
     const evidence = [
       [firstResult, '200.100.50.1', 'jest-agent-1'],
@@ -184,6 +197,11 @@ describe('Journey: external signing (token + e-mail code) over the event bus', (
     ] as const;
     for (const [result, ip, ua] of evidence) {
       const signature = await Signature.findByPk(result.signatureId);
+      expect(signature?.metadata?.accessCodeId).toBe(result.codeRow.id);
+      const verifiedAt = signature?.metadata?.verifiedAt as string;
+      expect(new Date(verifiedAt).toISOString()).toBe(verifiedAt);
+      await result.codeRow.reload();
+      expect(result.codeRow.sessionUsedAt).toBeInstanceOf(Date);
       expect(signature?.authenticationMethod).toBe(
         SignatureAuthMethod.EXTERNAL_EMAIL_CODE,
       );
@@ -194,8 +212,11 @@ describe('Journey: external signing (token + e-mail code) over the event bus', (
       expect(signature?.ipAddress).toBe(ip);
       expect(signature?.userAgent).toBe(ua);
     }
-    for (const signer of signers) {
+    for (const [i, signer] of signers.entries()) {
       await signer.reload();
+      expect(signer.biometricVerificationId).toBe(
+        evidence[i][0].verification.id,
+      );
       expect(signer.status).toBe(SignerStatus.SIGNED);
       expect(signer.signedAt).toBeInstanceOf(Date);
     }
@@ -213,7 +234,9 @@ describe('Journey: external signing (token + e-mail code) over the event bus', (
 
       // Task 2 flips this: the external flow must publish document.signed
       // (as AuthenticateAndSignUseCase does) so the next signer is invited.
-      expect(bus.routingKeys().slice(before)).not.toContain('document.signed');
+      const published = bus.routingKeys().slice(before);
+      expect(published).not.toContain('document.signed');
+      expect(published).toEqual([]);
     });
 
     it('lets a signer sign out of turn', async () => {
