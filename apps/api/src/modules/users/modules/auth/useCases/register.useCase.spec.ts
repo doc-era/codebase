@@ -774,4 +774,36 @@ describe('RegisterUseCase', () => {
       expect(organization).toBeDefined();
     });
   });
+
+  describe('language', () => {
+    const register = (language?: 'pt-BR' | 'en') =>
+      registerUseCase.execute({
+        email: generateUniqueEmail('register-lang'),
+        password: 'password123',
+        firstName: 'Ana',
+        lastName: 'Lima',
+        ...(language && { language }),
+      });
+    const workspaceOf = async (userId: string) =>
+      (
+        await organizationMemberModel.findOne({
+          where: { userId },
+          include: [Organization],
+        })
+      )?.organization;
+
+    it('stores the language on the user and as the workspace default', async () => {
+      const result = await register('en');
+      expect((await userModel.findByPk(result.id))?.language).toBe('en');
+      const workspace = await workspaceOf(result.id);
+      expect(workspace?.defaultLanguage).toBe('en');
+      expect(workspace?.timezone).toBe('America/Sao_Paulo');
+    });
+
+    it('defaults both to pt-BR without a language', async () => {
+      const result = await register();
+      expect((await userModel.findByPk(result.id))?.language).toBe('pt-BR');
+      expect((await workspaceOf(result.id))?.defaultLanguage).toBe('pt-BR');
+    });
+  });
 });
