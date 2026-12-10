@@ -76,47 +76,66 @@ export function assertOpen(task: CustomerTask): void {
 
 /**
  * Creates the next task of a repeating series once `task` is done, and links
- * it through `next_task_id`. Does nothing (null) for a one-off task or when a
- * next task already exists, so completing twice, or after the reminder job
- * rolled the series, never makes a second one. The caller holds the task's
- * row lock (and `next_task_id` is UNIQUE as a last line of defence).
+ * it through `next_task_id`. Self-guarding: it re-selects the task row
+ * FOR UPDATE inside `transaction` and returns null when the task is a one-off
+ * or already has a next task, whatever the (possibly stale) `task` instance
+ * says. So completing twice, concurrently, or after the reminder job rolled
+ * the series never makes a second one. (The UNIQUE `next_task_id` index does
+ * not cover this: a second next task would get its own id.) On success the
+ * `task` instance is updated with the new `nextTaskId`.
  */
 export async function createNextTaskIfRepeating(
   task: CustomerTask,
   transaction: Transaction,
 ): Promise<CustomerTask | null> {
-  if (task.recurrence === CustomerTaskRecurrence.NONE || task.nextTaskId) {
+  const current = await CustomerTask.findOne({
+    where: {
+      id: task.id,
+      organizationId: task.organizationId,
+      customerId: task.customerId,
+    },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+  if (!current) return null;
+  if (current.nextTaskId) {
+    task.nextTaskId = current.nextTaskId;
     return null;
   }
-
+  if (current.recurrence === CustomerTaskRecurrence.NONE) return null;
   // Anchor day = the day of month of the series' first task (the current
   // task's own day when that one no longer exists).
   const first =
-    task.seriesId === task.id
-      ? task
+    current.seriesId === current.id
+      ? current
       : await CustomerTask.findOne({
-          where: { id: task.seriesId, organizationId: task.organizationId },
+          where: {
+            id: current.seriesId,
+            organizationId: current.organizationId,
+            customerId: current.customerId,
+          },
           attributes: ['id', 'dueDate'],
           transaction,
         });
-  const anchorDay = Number((first ?? task).dueDate.slice(8, 10));
+  const anchorDay = Number((first ?? current).dueDate.slice(8, 10));
 
   const next = await CustomerTask.create(
     {
-      organizationId: task.organizationId,
-      customerId: task.customerId,
-      title: task.title,
-      description: task.description,
-      dueDate: nextDueDate(task.dueDate, task.recurrence, anchorDay),
-      recurrence: task.recurrence,
+      organizationId: current.organizationId,
+      customerId: current.customerId,
+      title: current.title,
+      description: current.description,
+      dueDate: nextDueDate(current.dueDate, current.recurrence, anchorDay),
+      recurrence: current.recurrence,
       status: CustomerTaskStatus.OPEN,
-      documentId: task.documentId,
-      seriesId: task.seriesId,
-      createdByMemberId: task.createdByMemberId,
+      documentId: current.documentId,
+      seriesId: current.seriesId,
+      createdByMemberId: current.createdByMemberId,
     } as any,
     { transaction },
   );
-  await task.update({ nextTaskId: next.id }, { transaction });
+  await current.update({ nextTaskId: next.id }, { transaction });
+  task.nextTaskId = next.id;
   return next;
 }
 

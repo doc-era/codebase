@@ -3,11 +3,16 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createCustomerTask } from '../../../../../../../../tests/factories/customerTask.factory';
 import CustomerTask, {
   CustomerTaskRecurrence,
+  CustomerTaskStatus,
 } from '../../../../../../../database/models/customer-task.model';
 import AuditLog from '../../../../../../../database/models/audit-log.model';
 import { CompleteCustomerTaskUseCase } from './complete-customer-task.useCase';
 import { CancelCustomerTaskUseCase } from './cancel-customer-task.useCase';
-import { createNextTaskIfRepeating } from './customer-task.shared';
+import {
+  createNextTaskIfRepeating,
+  lockTaskOrFail,
+} from './customer-task.shared';
+import { Sequelize } from 'sequelize-typescript';
 import {
   buildTasksModule,
   setupTasksOrg,
@@ -15,6 +20,7 @@ import {
 } from './tasks-test-setup';
 
 describe('CompleteCustomerTaskUseCase', () => {
+  let secondPromise: Promise<unknown>;
   let module: TestingModule;
   let complete: CompleteCustomerTaskUseCase;
   let cancel: CancelCustomerTaskUseCase;
@@ -100,20 +106,60 @@ describe('CompleteCustomerTaskUseCase', () => {
     ).toBe(2);
   });
 
-  it('concurrent completes make exactly one next task', async () => {
+  it('a complete that arrives while the row is locked waits, then 409s: one next task', async () => {
     const s = await setupTasksOrg();
     const task = await mk(s, { recurrence: 'monthly' } as any);
-    const results = await Promise.allSettled([
-      complete.execute(taskParams(s, { taskId: task.id })),
-      complete.execute(taskParams(s, { taskId: task.id })),
-      complete.execute(taskParams(s, { taskId: task.id })),
-    ]);
-    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    for (const r of results) {
-      if (r.status === 'rejected') {
-        expect(r.reason).toBeInstanceOf(ConflictException);
-      }
-    }
+    const sequelize = module.get(Sequelize);
+    const settled = jest.fn();
+
+    // Transaction A holds the task row (as a first complete would).
+    await sequelize.transaction(async (t) => {
+      const locked = await lockTaskOrFail(
+        CustomerTask,
+        { ...taskParams(s), taskId: task.id },
+        t,
+      );
+      const second = complete
+        .execute(taskParams(s, { taskId: task.id }))
+        .finally(settled);
+      second.catch(() => undefined);
+      // Without the row lock the second complete would finish right here.
+      await new Promise((r) => setTimeout(r, 400));
+      expect(settled).not.toHaveBeenCalled();
+
+      await locked.update(
+        {
+          status: CustomerTaskStatus.DONE,
+          completedAt: new Date(),
+          completedByMemberId: s.member.id,
+        },
+        { transaction: t },
+      );
+      await createNextTaskIfRepeating(locked, t);
+      secondPromise = second;
+    });
+    await expect(secondPromise).rejects.toThrow(ConflictException);
+    expect(
+      await CustomerTask.count({ where: { seriesId: task.seriesId } }),
+    ).toBe(2);
+  });
+
+  it('createNextTaskIfRepeating with stale instances in two transactions makes one next task', async () => {
+    const s = await setupTasksOrg();
+    const task = await mk(s, { recurrence: 'monthly' } as any);
+    const stale1 = (await CustomerTask.findByPk(task.id))!;
+    const stale2 = (await CustomerTask.findByPk(task.id))!;
+    const sequelize = module.get(Sequelize);
+
+    const first = await sequelize.transaction((t) =>
+      createNextTaskIfRepeating(stale1, t),
+    );
+    const second = await sequelize.transaction((t) =>
+      createNextTaskIfRepeating(stale2, t),
+    );
+    expect(first).not.toBeNull();
+    expect(second).toBeNull();
+    expect(stale2.nextTaskId).toBe(first!.id);
     expect(
       await CustomerTask.count({ where: { seriesId: task.seriesId } }),
     ).toBe(2);
@@ -131,22 +177,6 @@ describe('CompleteCustomerTaskUseCase', () => {
     expect(res.nextTaskId).toBe(rolled.id);
     expect(
       await CustomerTask.count({ where: { customerId: s.customer.id } }),
-    ).toBe(2);
-  });
-
-  it('createNextTaskIfRepeating is idempotent for a done task', async () => {
-    const s = await setupTasksOrg();
-    const task = await mk(s, { recurrence: 'monthly' } as any);
-    const first = await module
-      .get(CompleteCustomerTaskUseCase)
-      ['sequelize'].transaction((t: any) => createNextTaskIfRepeating(task, t));
-    expect(first).not.toBeNull();
-    const again = await module
-      .get(CompleteCustomerTaskUseCase)
-      ['sequelize'].transaction((t: any) => createNextTaskIfRepeating(task, t));
-    expect(again).toBeNull();
-    expect(
-      await CustomerTask.count({ where: { seriesId: task.seriesId } }),
     ).toBe(2);
   });
 
