@@ -52,6 +52,11 @@ const HUBSPOT = {
   form: ["https://*.hsforms.com", "https://*.hubspot.com"],
 };
 
+/** Sentry event ingest (errors, traces, Session Replay); see instrumentation-client.ts. */
+const SENTRY = {
+  connect: ["https://*.ingest.sentry.io", "https://*.ingest.us.sentry.io"],
+};
+
 /** Presigned S3 URLs (PDF previews fetched by PDF.js, media playback). */
 const STORAGE = ["https://*.amazonaws.com"];
 
@@ -135,6 +140,7 @@ export function buildContentSecurityPolicy({
       ...STRIPE.connect,
       ...GOOGLE.connect,
       ...HUBSPOT.connect,
+      ...SENTRY.connect,
       ...extra,
       ...dev,
     ],

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import path from "path";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   turbopack: { root: path.join(__dirname, ".") },
@@ -28,4 +29,13 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: "docera-r0",
+  project: "docera-portal",
+  // Source maps upload only when SENTRY_AUTH_TOKEN is set (Vercel builds).
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  // Never serve client source maps publicly once they are uploaded.
+  sourcemaps: { delete: true },
+  widenClientFileUpload: true,
+  silent: !process.env.CI,
+});

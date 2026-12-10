@@ -22,9 +22,11 @@ import { BiometricVerificationModule } from './modules/biometric-verification/bi
 import { ScheduledJobsModule } from './modules/scheduled-jobs/scheduled-jobs.module';
 import { LoggerModule } from 'nestjs-pino';
 import { CsrfGuard } from './shared/csrf/csrf.guard';
+import { SentryModule } from '@sentry/nestjs/setup';
 
 @Module({
   imports: [
+    SentryModule.forRoot(),
     ConfigModule.forRoot({ isGlobal: true }),
     LoggerModule.forRootAsync({
       imports: [ConfigModule],
