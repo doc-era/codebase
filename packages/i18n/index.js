@@ -10,6 +10,7 @@ const namespaces = Object.freeze([
   'notifications',
   'permissionSets',
   'settings',
+  'portal',
 ]);
 
 function isLocale(value) {

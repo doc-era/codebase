@@ -5,6 +5,7 @@ import type emails from './messages/pt-BR/emails.json';
 import type notifications from './messages/pt-BR/notifications.json';
 import type permissionSets from './messages/pt-BR/permissionSets.json';
 import type settings from './messages/pt-BR/settings.json';
+import type portal from './messages/pt-BR/portal.json';
 
 export declare const locales: readonly ['pt-BR', 'en'];
 export type Locale = (typeof locales)[number];
@@ -28,6 +29,7 @@ export type Messages = {
   notifications: typeof notifications;
   permissionSets: typeof permissionSets;
   settings: typeof settings;
+  portal: typeof portal;
 };
 
 type Paths<T> = {

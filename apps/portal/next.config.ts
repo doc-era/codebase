@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 import path from "path";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// No locale routing: the request config reads the NEXT_LOCALE cookie.
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   turbopack: { root: path.join(__dirname, ".") },
@@ -29,7 +33,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSentryConfig(nextConfig, {
+export default withSentryConfig(withNextIntl(nextConfig), {
   org: "docera-r0",
   project: "docera-portal",
   // Source maps upload only when SENTRY_AUTH_TOKEN is set (Vercel builds).

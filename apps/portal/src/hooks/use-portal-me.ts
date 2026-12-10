@@ -5,6 +5,8 @@ export type PortalMe = {
   customerName: string;
   organizationName: string;
   representativeName?: string | null;
+  /** The customer's own language, or the organization's default. */
+  language?: string;
 };
 
 export function usePortalMe() {
