@@ -198,6 +198,33 @@ describe('PdfSignatureRendererService', () => {
     expect(page).not.toContain(' em nome de ');
   });
 
+  it('prints the portal account email under the signer email for a portal signature', async () => {
+    const out = await render(await createPdf(1), [
+      signature({
+        email: 'digitado.pelo.escritorio@example.com',
+        authenticationMethod: SignatureAuthMethod.PORTAL_SESSION,
+        additionalInfo: {
+          cpf: '39053344705',
+          portalAccountEmail: 'conta.real@example.com',
+        },
+      }),
+    ]);
+
+    const page = (await extractPageTexts(out))[1];
+    expect(page).toContain('Email: digitado.pelo.escritorio@example.com');
+    expect(page).toContain('Conta do portal: conta.real@example.com');
+    expect(page.indexOf('Conta do portal')).toBeGreaterThan(
+      page.indexOf('Email: digitado'),
+    );
+  });
+
+  it('prints no portal account line outside the portal', async () => {
+    const out = await render(await createPdf(1), [
+      signature({ additionalInfo: { cpf: '12345678901' } }),
+    ]);
+    expect((await extractPageTexts(out))[1]).not.toContain('Conta do portal');
+  });
+
   it('prints no representation line for a person', async () => {
     const out = await render(await createPdf(1), [
       signature({ additionalInfo: { cpf: '12345678901' } }),

@@ -8,7 +8,10 @@ import { createCustomer } from '../../../../../../tests/factories/customer.facto
 import { createSignatureRequest } from '../../../../../../tests/factories/signature-request.factory';
 import { createSignatureRequestSigner } from '../../../../../../tests/factories/signature-request-signer.factory';
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
+import AuditLog from '../../../../../database/models/audit-log.model';
 import CustomerDocument from '../../../../../database/models/customer-document.model';
+import { AuditService } from '../../../../audit/audit.service';
+import { SecurityAlertService } from '../../../../audit/services/security-alert.service';
 import SignedDocumentVersion from '../../../../../database/models/signed-document-version.model';
 import { SignatureRequestStatus } from '../../../../../database/models/signature-request.model';
 import { SignerStatus } from '../../../../../database/models/signature-request-signer.model';
@@ -20,7 +23,11 @@ describe('SignedDocumentPortalShareListener', () => {
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
-      providers: [SignedDocumentPortalShareListener],
+      providers: [
+        SignedDocumentPortalShareListener,
+        AuditService,
+        SecurityAlertService,
+      ],
     }).compile();
     listener = module.get(SignedDocumentPortalShareListener);
   });
@@ -100,6 +107,47 @@ describe('SignedDocumentPortalShareListener', () => {
     });
     expect(link!.sharedAt).toBeInstanceOf(Date);
     expect(await linkOf(other.id, document.id)).toBeNull();
+  });
+
+  it('audits one system SHARE per client shared, once across redeliveries', async () => {
+    const { s, request, document, signedVersion, addSigner, event } =
+      await setup();
+    const other = await createCustomer({
+      data: {
+        organizationId: s.organization.id,
+        name: 'Outro',
+        document: '11222333000181',
+        createdByMemberId: s.member.id,
+      },
+    });
+    await addSigner({ customerId: s.customer.id });
+    await addSigner({ customerId: other.id });
+
+    await listener.execute(event);
+    await listener.execute(event); // redelivery: already shared, no new row
+
+    const logs = await AuditLog.findAll({
+      where: {
+        organizationId: s.organization.id,
+        action: 'share',
+        resourceType: 'customer',
+      },
+    });
+    expect(logs.map((l) => l.resourceId).sort()).toEqual(
+      [s.customer.id, other.id].sort(),
+    );
+    for (const log of logs) {
+      expect(log.userId).toBeNull();
+      expect(log.metadata).toMatchObject({
+        actor: { type: 'system' },
+        details: {
+          portalShare: 'signed-copy',
+          documentId: document.id,
+          signatureRequestId: request.id,
+          signedVersionId: signedVersion.id,
+        },
+      });
+    }
   });
 
   it('creates the link when the client was not linked yet', async () => {

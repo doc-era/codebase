@@ -12,6 +12,7 @@ import { createSignatureRequest } from '../../../../tests/factories/signature-re
 import { createClientSigner } from '../../../../tests/helpers/portal-signer';
 import { createStorageFile } from '../../../../tests/factories/storageFile.factory';
 import CustomerAccount from '../../../database/models/customer-account.model';
+import CustomerDocument from '../../../database/models/customer-document.model';
 import { SignedDocumentVersion } from '../../../database/models/signed-document-version.model';
 import {
   SignatureRequest,
@@ -140,6 +141,54 @@ describe('PortalSignaturesController (HTTP)', () => {
     const c = await createClientSigner(req);
     const client = await clientOf(c, req.organizationId);
     return { req, c, client };
+  }
+
+  /** The document shared with (or hidden from) the client, as Documentos does. */
+  async function shareWithClient(
+    req: SignatureRequest,
+    c: Awaited<ReturnType<typeof createClientSigner>>,
+    visibleInPortal = true,
+  ) {
+    const values = {
+      visibleInPortal,
+      sharedAt: visibleInPortal ? new Date() : null,
+    };
+    const where = { customerId: c.customer.id, documentId: req.documentId };
+    const [updated] = await CustomerDocument.update(values, { where });
+    if (updated === 0) {
+      await CustomerDocument.create({
+        ...where,
+        ...values,
+        linkedByMemberId: c.customer.createdByMemberId,
+      } as any);
+    }
+  }
+
+  /** Completes the request with a generated signed PDF. */
+  async function completeWithSignedCopy(
+    req: SignatureRequest,
+    c: Awaited<ReturnType<typeof createClientSigner>>,
+  ) {
+    const signedFile = await createStorageFile({
+      data: { originalFilename: 'signed.pdf' },
+    });
+    await SignedDocumentVersion.create({
+      signatureRequestId: req.id,
+      documentId: req.documentId,
+      originalVersionId: req.documentVersionId,
+      storageFileId: signedFile.id,
+      documentHash: 'a'.repeat(64),
+      visualDocumentHash: 'b'.repeat(64),
+      hashAlgorithm: 'SHA-256',
+      signaturesCount: 1,
+      metadata: null,
+    } as any);
+    await req.update({ status: SignatureRequestStatus.COMPLETED });
+    await c.signer.update({
+      status: SignerStatus.SIGNED,
+      signedAt: new Date(),
+    });
+    return signedFile;
   }
 
   it.each([
@@ -315,25 +364,9 @@ describe('PortalSignaturesController (HTTP)', () => {
       disposition: 'inline',
     });
 
-    const signedFile = await createStorageFile({
-      data: { originalFilename: 'signed.pdf' },
-    });
-    await SignedDocumentVersion.create({
-      signatureRequestId: req.id,
-      documentId: req.documentId,
-      originalVersionId: req.documentVersionId,
-      storageFileId: signedFile.id,
-      documentHash: 'a'.repeat(64),
-      visualDocumentHash: 'b'.repeat(64),
-      hashAlgorithm: 'SHA-256',
-      signaturesCount: 1,
-      metadata: null,
-    } as any);
-    await req.update({ status: SignatureRequestStatus.COMPLETED });
-    await c.signer.update({
-      status: SignerStatus.SIGNED,
-      signedAt: new Date(),
-    });
+    // Completed: the signed copy is shared with the client signer (Documentos)
+    await shareWithClient(req, c);
+    const signedFile = await completeWithSignedCopy(req, c);
 
     signedUrl.mockClear();
     await client.get(`/portal/signatures/${c.signer.id}/file`).expect(200);
@@ -359,6 +392,46 @@ describe('PortalSignaturesController (HTTP)', () => {
     expect(list.body.items[0].signedCopyAvailable).toBe(true);
     const view = await client.get(`/portal/signatures/${c.signer.id}`);
     expect(view.body.signedCopyAvailable).toBe(true);
+  });
+
+  it('completed: unsharing the document from the client hides the signed copy (file 404, signedCopyAvailable false)', async () => {
+    const { req, c, client } = await scenario();
+    await shareWithClient(req, c);
+    await completeWithSignedCopy(req, c);
+    await client.get(`/portal/signatures/${c.signer.id}/file`).expect(200);
+
+    await shareWithClient(req, c, false);
+    signedUrl.mockClear();
+
+    const file = await client.get(`/portal/signatures/${c.signer.id}/file`);
+    expect(file.status).toBe(404);
+    expect(file.body.message).toBe('Assinatura não encontrada');
+    expect(signedUrl).not.toHaveBeenCalled();
+    // Still listed (the client did sign), without the copy
+    const list = await client.get('/portal/signatures');
+    expect(list.body.items).toHaveLength(1);
+    expect(list.body.items[0].signedCopyAvailable).toBe(false);
+    expect(list.body.items[0].requestCompleted).toBe(true);
+    const view = await client.get(`/portal/signatures/${c.signer.id}`);
+    expect(view.status).toBe(200);
+    expect(view.body.signedCopyAvailable).toBe(false);
+  });
+
+  it('completed but never shared with the client: file 404, signedCopyAvailable false', async () => {
+    const { req, c, client } = await scenario();
+    await completeWithSignedCopy(req, c);
+
+    const file = await client.get(`/portal/signatures/${c.signer.id}/file`);
+    expect(file.status).toBe(404);
+    expect(file.body.message).toBe('Assinatura não encontrada');
+    const list = await client.get('/portal/signatures');
+    expect(list.body.items[0].signedCopyAvailable).toBe(false);
+  });
+
+  it('pending: the original is served whether or not the document is shared', async () => {
+    const { req, c, client } = await scenario();
+    await shareWithClient(req, c, false);
+    await client.get(`/portal/signatures/${c.signer.id}/file`).expect(200);
   });
 
   it('signedCopyAvailable is false while the request is not completed, or completed without a generated PDF', async () => {

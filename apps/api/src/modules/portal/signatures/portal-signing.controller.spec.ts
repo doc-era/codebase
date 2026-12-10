@@ -473,7 +473,13 @@ describe('Portal signing (biometric, signature image, sign)', () => {
       expect(signature).toMatchObject({
         signatureRequestId: req.id,
         authenticationMethod: SignatureAuthMethod.PORTAL_SESSION,
-        metadata: { accountId: client.account.id, customerId: c.customer.id },
+        metadata: {
+          accountId: client.account.id,
+          customerId: c.customer.id,
+          // The account that signed, whatever email the firm typed for the signer
+          accountEmail: client.account.email,
+          accountName: 'Ana Cliente',
+        },
         additionalValidation: { cpf: VALID_CPF },
         userAgent: UA,
       });
@@ -547,15 +553,38 @@ describe('Portal signing (biometric, signature image, sign)', () => {
       );
     });
 
-    it('400 for a client without a document on file', async () => {
-      const { c, client } = await scenario({}, null);
+    it.each([
+      ['no document', null],
+      ['an empty document', ''],
+    ])(
+      '400 "Seu cadastro não tem CPF…" for a client with %s on file',
+      async (_name, document) => {
+        const { c, client } = await scenario({}, document);
+        await attachMatch(c.signer);
+        const res = await client.post(`${base(c.signer.id)}/sign`, {
+          cpf: VALID_CPF,
+        });
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe(
+          'Seu cadastro não tem CPF. Fale com o escritório para atualizar.',
+        );
+        expect((await c.signer.reload()).status).toBe(SignerStatus.PENDING);
+      },
+    );
+
+    it('400 "Seu cadastro não tem CPF…" for a company client without a representative CPF', async () => {
+      const { c, client } = await scenario({}, '11.222.333/0001-81');
+      await client.account.update({
+        representativeName: 'Rita Representante',
+        representativeCpf: null,
+      });
       await attachMatch(c.signer);
       const res = await client.post(`${base(c.signer.id)}/sign`, {
-        cpf: VALID_CPF,
+        cpf: REPRESENTATIVE_CPF,
       });
       expect(res.status).toBe(400);
       expect(res.body.message).toBe(
-        'O CPF informado não confere com o cadastro',
+        'Seu cadastro não tem CPF. Fale com o escritório para atualizar.',
       );
     });
 
@@ -597,6 +626,10 @@ describe('Portal signing (biometric, signature image, sign)', () => {
         onBehalfOf: 'Empresa Exemplo Ltda',
         representativeName: 'Rita Representante',
       });
+      expect(signature!.metadata).toMatchObject({
+        accountEmail: client.account.email,
+        accountName: 'Rita Representante',
+      });
     });
 
     it('CNPJ client without a representative name: evidence has onBehalfOf only', async () => {
@@ -622,6 +655,9 @@ describe('Portal signing (biometric, signature image, sign)', () => {
       expect(signature!.additionalValidation).toEqual({
         cpf: REPRESENTATIVE_CPF,
         onBehalfOf: 'Empresa Exemplo Ltda',
+      });
+      expect(signature!.metadata).toMatchObject({
+        accountName: 'Empresa Exemplo Ltda',
       });
     });
 

@@ -22,7 +22,7 @@ export class GetPortalSignatureUseCase implements IUseCase<Params, Response> {
     return {
       ...toPortalSignatureItem(
         signer,
-        await findRequestsWithSignedCopy([signer]),
+        await findRequestsWithSignedCopy(session, [signer]),
       ),
       flowType: signer.signatureRequest.flowType,
       biometricVerified: Boolean(signer.biometricVerificationId),

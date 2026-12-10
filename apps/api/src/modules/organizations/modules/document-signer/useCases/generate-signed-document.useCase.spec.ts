@@ -399,6 +399,11 @@ describe('GenerateSignedDocumentUseCase', () => {
             signature: {
               ...mockSignatureRequest.signers[1].signature,
               authenticationMethod: 'portal_session',
+              metadata: {
+                accountId: 'account-1',
+                accountEmail: 'conta.real@example.com',
+                accountName: 'Rita Representante',
+              },
               additionalValidation: {
                 cpf: '39053344705',
                 onBehalfOf: 'Empresa Exemplo Ltda',
@@ -443,8 +448,10 @@ describe('GenerateSignedDocumentUseCase', () => {
           representativeName: 'Rita Representante',
           onBehalfOf: 'Empresa Exemplo Ltda',
         },
+        portalAccountEmail: 'conta.real@example.com',
       });
       expect(byName('John Doe').additionalInfo.representation).toBeNull();
+      expect(byName('John Doe').additionalInfo.portalAccountEmail).toBeNull();
     });
 
     it('should throw NotFoundException when signature request not found', async () => {

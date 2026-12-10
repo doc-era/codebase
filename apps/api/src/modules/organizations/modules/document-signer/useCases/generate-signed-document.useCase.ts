@@ -377,6 +377,11 @@ export class GenerateSignedDocumentUseCase
               representation: representationOf(
                 signer.signature!.additionalValidation,
               ),
+              // The portal account that signed ("Conta do portal")
+              portalAccountEmail: portalAccountEmailOf(
+                signer.signature!.authenticationMethod,
+                signer.signature!.metadata,
+              ),
               label: signer.label || null,
               biometricVerification: biometricData
                 ? {
@@ -685,6 +690,19 @@ export class GenerateSignedDocumentUseCase
       },
     };
   }
+}
+
+/**
+ * Email of the client portal account that signed (recorded at sign time),
+ * for portal session signatures only; null otherwise.
+ */
+function portalAccountEmailOf(
+  authenticationMethod: string,
+  metadata: Record<string, unknown> | null | undefined,
+): string | null {
+  if (authenticationMethod !== SignatureAuthMethod.PORTAL_SESSION) return null;
+  const email = metadata?.accountEmail;
+  return typeof email === 'string' && email ? email : null;
 }
 
 /**

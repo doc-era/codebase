@@ -18,7 +18,7 @@ export class ListPortalSignaturesUseCase implements IUseCase<Params, Response> {
     const signers = await SignatureRequestSigner.findAll(
       portalVisibleSignerQuery(session),
     );
-    const withCopy = await findRequestsWithSignedCopy(signers);
+    const withCopy = await findRequestsWithSignedCopy(session, signers);
     const items = signers.map((s) => toPortalSignatureItem(s, withCopy));
     // Pending first, then newest first
     items.sort(

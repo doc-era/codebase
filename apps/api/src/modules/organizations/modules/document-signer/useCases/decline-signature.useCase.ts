@@ -71,11 +71,14 @@ export class DeclineSignatureUseCase implements IUseCase<Params, Response> {
       throw new BadRequestException('Solicitação foi cancelada');
     }
 
+    // Locked FOR UPDATE, as the sign flows lock it: a signature committing
+    // concurrently is seen here (SIGNED) instead of being overwritten.
     const signer = await this.signerModel.findOne({
       where: {
         id: signerId,
         signatureRequestId,
       },
+      lock: transaction.LOCK.UPDATE,
       transaction,
     });
 
