@@ -45,25 +45,26 @@ const startsWith = (bytes: Buffer, signature: number[]) =>
   bytes.length >= signature.length &&
   signature.every((byte, i) => bytes[i] === byte);
 
+/** C0 control bytes plain text may hold: tab, LF, form feed, CR. */
+const TEXT_CONTROLS = new Set([0x09, 0x0a, 0x0c, 0x0d]);
+
 /**
  * The kind of content `bytes` (the start of a file) holds, or null when it is
- * none of the accepted ones. Text means the first 4 KB has no NUL byte and is
- * valid UTF-8 (a character cut at the 4 KB boundary is fine). Empty is null.
+ * none of the accepted ones. Text means the first 4 KB has no NUL and no C0
+ * control byte other than tab, LF, form feed and CR. Bytes 0x80–0xFF are
+ * allowed, so UTF-8 and the Windows-1252/Latin-1 CSV and TXT exports common in
+ * pt-BR both pass. Empty is null.
  */
 export function detectContent(bytes: Buffer): UploadMagic | null {
   for (const [kind, signature] of SIGNATURES) {
     if (startsWith(bytes, signature)) return kind;
   }
   const head = bytes.subarray(0, CONTENT_SNIFF_BYTES);
-  if (head.length === 0 || head.includes(0)) return null;
-  try {
-    // stream: true leaves an incomplete trailing sequence pending instead of
-    // failing on it (the object goes on past what was read).
-    new TextDecoder('utf-8', { fatal: true }).decode(head, { stream: true });
-    return 'text';
-  } catch {
-    return null;
+  if (head.length === 0) return null;
+  for (const byte of head) {
+    if (byte < 0x20 && !TEXT_CONTROLS.has(byte)) return null;
   }
+  return 'text';
 }
 
 /** "O arquivo tem <x> MB e o limite é 50 MB" (x rounded up to 0,1 MB). */

@@ -13,6 +13,11 @@ import {
 import Document from '../../../database/models/document.model';
 import { EmailModule } from '../../email/email.module';
 import { PortalModule } from '../portal.module';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { HttpThrottlerGuard } from '../../../shared/throttle/http-throttler.guard';
+import { buildThrottlerOptions } from '../../../shared/throttle/throttle-limits';
+import { signPortalAccessToken } from '../../../shared/auth/jwt-config';
 
 jest.setTimeout(60_000);
 
@@ -23,7 +28,13 @@ describe('PortalRequestsController (HTTP)', () => {
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
-      imports: [PortalModule, MockEmailModule],
+      imports: [
+        PortalModule,
+        MockEmailModule,
+        ThrottlerModule.forRoot(buildThrottlerOptions()),
+      ],
+      // As in AppModule: the global rate limit
+      providers: [{ provide: APP_GUARD, useClass: HttpThrottlerGuard }],
     })
       .overrideModule(EmailModule)
       .useModule(MockEmailModule)
@@ -143,6 +154,44 @@ describe('PortalRequestsController (HTTP)', () => {
     // The client sees it in Documentos too
     const docs = await get(`/portal/documents/${doc!.id}`);
     expect(docs.status).toBe(200);
+  });
+
+  it('upload-url: 60 per minute per portal session, other sessions unaffected', async () => {
+    const s = await setupPortalRequest();
+    const cookieFor = (accountId: string) =>
+      `de_portal_at=${signPortalAccessToken({
+        sub: accountId,
+        org: s.organization.id,
+        cust: s.customer.id,
+      })}`;
+    const ask = (cookie: string) =>
+      request(app.getHttpServer())
+        .post(`/portal/requests/${s.request.id}/upload-url`)
+        .set('X-Portal-Slug', s.organization.slug)
+        .set('Cookie', cookie)
+        .send({ filename: 'a.pdf', mimeType: 'application/pdf', size: 10 });
+
+    const mine = cookieFor(s.account.id);
+    for (let i = 0; i < 60; i++) {
+      expect((await ask(mine)).status).toBe(200);
+    }
+    expect((await ask(mine)).status).toBe(429);
+
+    // Another client's session (same address) still gets its URLs
+    const other = await setupPortalRequest();
+    const otherRes = await request(app.getHttpServer())
+      .post(`/portal/requests/${other.request.id}/upload-url`)
+      .set('X-Portal-Slug', other.organization.slug)
+      .set(
+        'Cookie',
+        `de_portal_at=${signPortalAccessToken({
+          sub: other.account.id,
+          org: other.organization.id,
+          cust: other.customer.id,
+        })}`,
+      )
+      .send({ filename: 'a.pdf', mimeType: 'application/pdf', size: 10 });
+    expect(otherRes.status).toBe(200);
   });
 
   it('validates the bodies', async () => {

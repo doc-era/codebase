@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -10,6 +9,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  PutObjectTaggingCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
 import { Transaction } from 'sequelize';
@@ -40,8 +40,11 @@ import { CreateDocumentUseCase } from '../../organizations/modules/documents/use
 import { CreateNotificationUseCase } from '../../organizations/modules/notifications/useCases/create-notification.useCase';
 import { StorageQuotaService } from '../../storage/services/storage-quota.service';
 import type { PortalSession } from '../auth/portal-jwt.strategy';
-import { NOT_AWAITING_ACTION } from '../../organizations/modules/customers/useCases/portal/requests/document-request.shared';
-import { portalUploadPrefix } from './create-portal-upload-url.useCase';
+import {
+  PORTAL_UPLOAD_COMMITTED,
+  PORTAL_UPLOAD_TAG,
+  portalUploadPrefix,
+} from './create-portal-upload-url.useCase';
 import {
   assertAcceptsUploads,
   findPortalRequestOrFail,
@@ -129,7 +132,9 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
     const linkedByMemberId =
       request.createdByMemberId ?? request.reviewedByMemberId;
     if (!linkedByMemberId) {
-      throw new ConflictException(NOT_AWAITING_ACTION);
+      throw new Error(
+        `Document request ${request.id} has no member to record as the client link's creator`,
+      );
     }
 
     const files = this.parseFiles(params, request.id);
@@ -242,6 +247,23 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
       },
       transaction,
     );
+
+    // Last step before commit: a failure here rolls the submit back. Objects
+    // tagged committed are kept by the pending-upload expiry rule (see
+    // PORTAL_UPLOAD_TAG).
+    for (const file of checked) {
+      await this.s3Client.send(
+        new PutObjectTaggingCommand({
+          Bucket: this.configService.getOrThrow<string>('AWS_S3_BUCKET_NAME'),
+          Key: file.key,
+          Tagging: {
+            TagSet: [
+              { Key: PORTAL_UPLOAD_TAG, Value: PORTAL_UPLOAD_COMMITTED },
+            ],
+          },
+        }),
+      );
+    }
 
     return {
       requestId: request.id,
@@ -358,14 +380,7 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
     const target = await liveFolder(request.targetFolderId);
     if (target) return target;
 
-    const ensured = await this.ensureCustomerFolderUseCase.execute(
-      {
-        organizationId: session.organizationId,
-        customerId: session.customerId,
-        creator: { customerAccountId: session.accountId },
-      },
-      transaction,
-    );
+    const ensured = await this.ensureClientFolder(session, transaction);
     const clientFolder = await liveFolder(ensured);
     if (clientFolder) return clientFolder;
 
@@ -376,6 +391,45 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
       transaction,
     });
     return liveFolder(customer?.folderId);
+  }
+
+  /**
+   * The client's folder (created when missing), or null when that fails, e.g.
+   * the configured clients folder was deleted: that is the firm's to fix, and
+   * its message is not for the client. A savepoint keeps the transaction
+   * usable after the failure.
+   */
+  private async ensureClientFolder(
+    session: PortalSession,
+    transaction: Transaction,
+  ): Promise<string | null> {
+    await this.sequelize.query('SAVEPOINT portal_client_folder', {
+      transaction,
+    });
+    try {
+      const folderId = await this.ensureCustomerFolderUseCase.execute(
+        {
+          organizationId: session.organizationId,
+          customerId: session.customerId,
+          creator: { customerAccountId: session.accountId },
+        },
+        transaction,
+      );
+      await this.sequelize.query('RELEASE SAVEPOINT portal_client_folder', {
+        transaction,
+      });
+      return folderId;
+    } catch (error) {
+      await this.sequelize.query('ROLLBACK TO SAVEPOINT portal_client_folder', {
+        transaction,
+      });
+      this.logger.warn(
+        `Could not ensure the client folder (customer ${session.customerId}): ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return null;
+    }
   }
 
   /**

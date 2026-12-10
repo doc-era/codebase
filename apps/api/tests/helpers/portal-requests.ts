@@ -2,6 +2,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  PutObjectTaggingCommand,
 } from '@aws-sdk/client-s3';
 import { createCustomerAccount } from '../factories/customerAccount.factory';
 import { createDocumentFolder } from '../factories/documentFolder.factory';
@@ -109,7 +110,7 @@ export const SAMPLES = {
 export function fakeS3() {
   const objects = new Map<
     string,
-    { body: Buffer; contentType: string; size?: number }
+    { body: Buffer; contentType: string; size?: number; tags: string }
   >();
   const send = jest.fn(async (command: unknown) => {
     if (command instanceof HeadObjectCommand) {
@@ -139,6 +140,14 @@ export function fakeS3() {
         Body: { transformToByteArray: async () => new Uint8Array(slice) },
       };
     }
+    if (command instanceof PutObjectTaggingCommand) {
+      const o = objects.get(command.input.Key!);
+      if (!o) throw new Error('NoSuchKey');
+      o.tags = (command.input.Tagging?.TagSet ?? [])
+        .map((t) => `${t.Key}=${t.Value}`)
+        .join('&');
+      return {};
+    }
     if (command instanceof DeleteObjectCommand) {
       objects.delete(command.input.Key!);
       return {};
@@ -148,8 +157,15 @@ export function fakeS3() {
   return {
     send,
     objects,
+    /** As the presigned PUT leaves it: tagged pending. */
     put: (key: string, body: Buffer, contentType: string, size?: number) =>
-      objects.set(key, { body, contentType, size }),
+      objects.set(key, {
+        body,
+        contentType,
+        size,
+        tags: 'portal-upload=pending',
+      }),
+    tagsOf: (key: string) => objects.get(key)?.tags,
   };
 }
 

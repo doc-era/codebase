@@ -58,14 +58,27 @@ describe('CreatePortalUploadUrlUseCase', () => {
         `^portal-uploads/${s.organization.id}/${s.request.id}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.pdf$`,
       ),
     );
-    expect(res.headers).toEqual({ 'Content-Type': 'application/pdf' });
+    // The browser sends the tag with the PUT: objects stay "pending" (and
+    // expire) until a submit commits them
+    expect(res.headers).toEqual({
+      'Content-Type': 'application/pdf',
+      'x-amz-tagging': 'portal-upload=pending',
+    });
     expect(res.expiresIn).toBe(900);
     const url = new URL(res.url);
     expect(url.pathname).toBe(`/${process.env.AWS_S3_BUCKET_NAME}/${res.key}`);
     expect(url.searchParams.get('X-Amz-Expires')).toBe('900');
     expect(url.searchParams.get('X-Amz-SignedHeaders')?.split(';')).toEqual(
-      expect.arrayContaining(['content-length', 'content-type', 'host']),
+      expect.arrayContaining([
+        'content-length',
+        'content-type',
+        'host',
+        'x-amz-tagging',
+      ]),
     );
+    // Signed as a header the browser must send, not hoisted into the query
+    expect(url.searchParams.has('x-amz-tagging')).toBe(false);
+    expect(url.searchParams.has('X-Amz-Tagging')).toBe(false);
   });
 
   it('a hostile file name never reaches the key; the extension comes from the type', async () => {

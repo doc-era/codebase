@@ -10,10 +10,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { PortalRoute } from '../../../shared/csrf/csrf.guard';
 import { PortalAuthGuard } from '../auth/portal-auth.guard';
 import { GetPortalSession } from '../auth/get-portal-session.decorator';
 import type { PortalSession } from '../auth/portal-jwt.strategy';
+import { PORTAL_UPLOAD_URL_THROTTLE } from '../portal-throttle';
 import { ListPortalRequestsUseCase } from './list-portal-requests.useCase';
 import { CreatePortalUploadUrlUseCase } from './create-portal-upload-url.useCase';
 import { SubmitPortalRequestUseCase } from './submit-portal-request.useCase';
@@ -39,6 +41,8 @@ export class PortalRequestsController {
   }
 
   @Post(':requestId/upload-url')
+  // Bounded per session: URLs are free to ask for until a submit stores files
+  @Throttle(PORTAL_UPLOAD_URL_THROTTLE)
   @HttpCode(HttpStatus.OK)
   uploadUrl(
     @GetPortalSession() session: PortalSession,

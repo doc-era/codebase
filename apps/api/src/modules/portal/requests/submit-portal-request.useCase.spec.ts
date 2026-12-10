@@ -1,7 +1,12 @@
-import { DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  HeadObjectCommand,
+  PutObjectTaggingCommand,
+} from '@aws-sdk/client-s3';
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   NotFoundException,
 } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
@@ -140,7 +145,13 @@ describe('SubmitPortalRequestUseCase', () => {
   it('creates the documents in the target folder, attributed to the portal account, shared and pinned; submits the request', async () => {
     const s = await setupPortalRequest({ rejectionReason: 'Ilegível' });
 
-    expect(await useCase.execute(uploaded(s))).toEqual({ status: 'submitted' });
+    const params = uploaded(s);
+    expect(await useCase.execute(params)).toEqual({ status: 'submitted' });
+
+    // Committed objects are retagged so the pending-upload expiry skips them
+    for (const f of params.files) {
+      expect(s3.tagsOf(f.key)).toBe('portal-upload=committed');
+    }
 
     const files = await CustomerDocumentRequestFile.findAll({
       where: { requestId: s.request.id },
@@ -491,6 +502,25 @@ describe('SubmitPortalRequestUseCase', () => {
       expect(docs.every((d) => d.folderId === folder!.id)).toBe(true);
     });
 
+    it('the configured clients folder is gone: falls back to the organization root, no firm-side message', async () => {
+      const s = await setupPortalRequest({ targetFolderId: null });
+      await Customer.update(
+        { folderId: null },
+        { where: { id: s.customer.id } },
+      );
+      await s.clients.update({ deletedAt: new Date() });
+
+      await expect(useCase.execute(uploaded(s))).resolves.toEqual({
+        status: 'submitted',
+      });
+
+      const docs = await Document.findAll({
+        where: { createdByCustomerAccountId: s.account.id },
+      });
+      expect(docs).toHaveLength(2);
+      expect(docs.every((d) => d.folderId === null)).toBe(true);
+    });
+
     it('links the first file to the serviço step when the request is tied to one', async () => {
       const s = await setupPortalRequest();
       const flow = await createServiceFlow({
@@ -590,6 +620,33 @@ describe('SubmitPortalRequestUseCase', () => {
       ).toBe(0);
     });
 
+    it('a tagging failure rolls everything back', async () => {
+      const s = await setupPortalRequest();
+      const params = uploaded(s);
+      const real = s3.send.getMockImplementation()!;
+      s3.send.mockImplementation(async (command: unknown) => {
+        if (command instanceof PutObjectTaggingCommand) {
+          throw new Error('S3 unavailable');
+        }
+        return real(command);
+      });
+
+      try {
+        await expect(useCase.execute(params)).rejects.toThrow('S3 unavailable');
+        expect(await rowsFor(s)).toEqual(nothingCreated);
+      } finally {
+        s3.send.mockImplementation(real);
+      }
+    });
+
+    it('a request without any member to record is an internal error, not a client-facing 4xx', async () => {
+      const s = await setupPortalRequest({ createdByMemberId: null });
+      const error = await useCase.execute(uploaded(s)).catch((e) => e);
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(HttpException);
+      expect(await rowsFor(s)).toEqual(nothingCreated);
+    });
+
     it('storage quota exceeded → 400, nothing created', async () => {
       const s = await setupPortalRequest();
       // 20 bytes under the 40 GiB trial limit
@@ -598,10 +655,13 @@ describe('SubmitPortalRequestUseCase', () => {
           data: { organizationId: s.organization.id, size: MAX_INT },
         });
 
-      await expect(useCase.execute(uploaded(s))).rejects.toThrow(
-        /limite de 40GB/,
-      );
+      const params = uploaded(s);
+      await expect(useCase.execute(params)).rejects.toThrow(/limite de 40GB/);
       expect(await rowsFor(s)).toEqual(nothingCreated);
+      // Not committed: left pending for the expiry rule
+      for (const f of params.files) {
+        expect(s3.tagsOf(f.key)).toBe('portal-upload=pending');
+      }
     });
   });
 });

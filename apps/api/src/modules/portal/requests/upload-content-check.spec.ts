@@ -53,6 +53,9 @@ describe('upload-content-check', () => {
       ],
       ['text', Buffer.from('nome;cpf\nMaria;529.982.247-25\n')],
       ['text', Buffer.from('<?xml version="1.0"?><nfe>ação</nfe>')],
+      // Excel's pt-BR CSV export is Windows-1252, not UTF-8
+      ['text', Buffer.from('nome;cidade\r\nJoão;São Gonçalo\r\n', 'latin1')],
+      ['text', Buffer.from('a\tb\fc\r\n')],
     ])('recognizes %s', (kind, content) => {
       expect(detectContent(content)).toBe(kind);
     });
@@ -72,9 +75,13 @@ describe('upload-content-check', () => {
         withTail(bytes(0x4d, 0x5a, 0x90, 0x00)),
       ],
       ['bytes with a NUL', Buffer.from('abc\u0000def')],
-      ['invalid UTF-8', bytes(0x61, 0xc3, 0x28, 0x62)],
+      ['control bytes (binary)', bytes(0x61, 0x62, 0x01, 0x02, 0x1b, 0x63)],
+      ['a single escape byte', Buffer.from('texto\u001b[31m')],
       ['an empty file', Buffer.alloc(0)],
-      ['a truncated PNG signature', bytes(0x89, 0x50, 0x4e, 0x47)],
+      [
+        'a truncated PNG signature',
+        bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a),
+      ],
     ])('returns null for %s', (_, content) => {
       expect(detectContent(content)).toBeNull();
     });
