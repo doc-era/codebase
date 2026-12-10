@@ -48,6 +48,26 @@ Consumer executa o job em background
 - **Queue**: `cron.cleanup-trash`
 - **Descrição**: Remove permanentemente itens da lixeira após 30 dias
 
+### 4. Send Signature Reminders (4 AM UTC diariamente)
+
+- **Endpoint**: `POST /scheduled-jobs/send-signature-reminders`
+- **Queue**: `cron.signature-reminders`
+- **Descrição**: Lembra os signatários pendentes (no máximo um lembrete por dia)
+
+### 5. Send Customer Task Reminders (11 AM UTC = 08:00 São Paulo, diariamente)
+
+- **Endpoint**: `POST /scheduled-jobs/send-customer-task-reminders`
+- **Queue**: `cron.customer-task-reminders`
+- **Descrição**: Tarefas do cliente (portal). Primeiro, cada tarefa recorrente
+  em aberto e atrasada (sem próxima tarefa) ganha a próxima da série; a
+  atrasada continua em aberto. Depois envia ao cliente (conta do portal ativa,
+  portal ligado, organização ativa) um lembrete por e-mail 3 dias antes,
+  1 dia antes e no dia do prazo, com "hoje" no fuso de São Paulo. Cada
+  lembrete (tarefa, tipo) é enviado uma única vez
+  (`customer_task_reminders_sent`, UNIQUE `(customer_task_id, kind)`), então
+  rodar de novo no mesmo dia não duplica e-mails; um envio que falha não é
+  registrado e o job falha para ser reprocessado.
+
 ## Componentes
 
 ### 1. EventBridge Rules
@@ -81,6 +101,8 @@ Consumer executa o job em background
   - `cron.report-storage.trigger`
   - `cron.date-notifications.trigger`
   - `cron.cleanup-trash.trigger`
+  - `cron.signature-reminders.trigger`
+  - `cron.customer-task-reminders.trigger`
 
 ## Segurança
 
@@ -175,6 +197,8 @@ CloudWatch Events → Rules → docera-hml-*
 - `cron.report-storage`
 - `cron.date-notifications`
 - `cron.cleanup-trash`
+- `cron.signature-reminders`
+- `cron.customer-task-reminders`
 
 **Métricas importantes:**
 

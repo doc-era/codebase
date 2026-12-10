@@ -1154,6 +1154,36 @@ describe('portal routes', () => {
       .expect(401);
   });
 
+  it('guards the task routes (list, complete) with the portal session', async () => {
+    const taskRoutes = [
+      'GET portal/tasks',
+      'POST portal/tasks/:taskId/complete',
+    ];
+    const found = routes.filter((r) => taskRoutes.includes(r.key));
+    expect(found.map((r) => r.key).sort()).toEqual([...taskRoutes].sort());
+    for (const r of found) {
+      expect(r.guards).toContain(PortalAuthGuard);
+      expect(r.portalRoute).toBe(true);
+    }
+
+    // A member session is refused on them, like on every portal route
+    const s = await setupPortalOrg();
+    const token = signUserAccessToken({
+      sub: s.user.id,
+      email: 'm@example.com',
+    });
+    await request(app.getHttpServer())
+      .get('/portal/tasks')
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', `de_at=${token}`)
+      .expect(401);
+    await request(app.getHttpServer())
+      .post('/portal/tasks/3b241101-e2bb-4255-8caf-4136c566a962/complete')
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', `de_at=${token}`)
+      .expect(401);
+  });
+
   it('guards the signature routes (list, view, file, decline, biometric, signature image, sign) with the portal session', async () => {
     const signatureRoutes = [
       'GET portal/signatures',

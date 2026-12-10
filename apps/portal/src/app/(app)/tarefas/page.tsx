@@ -1,0 +1,213 @@
+"use client";
+
+import axios from "axios";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { CheckCircle2, ClipboardCheck, FileText } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePortalMe } from "@/hooks/use-portal-me";
+import {
+  RECURRENCE_CAPTION,
+  useCompleteTask,
+  useInvalidateTasks,
+  usePortalTasks,
+  type PortalTask,
+} from "@/hooks/use-portal-tasks";
+import { getErrorMessage } from "@/lib/api";
+import { daysBetween, dueLabel, formatDay, todayInSaoPaulo } from "@/lib/dates";
+
+function DueBadge({ task, today }: { task: PortalTask; today: string }) {
+  if (task.overdue) {
+    return (
+      <span className="inline-flex rounded-de-sm bg-de-danger-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-de-danger">
+        Atrasada
+      </span>
+    );
+  }
+  const days = daysBetween(today, task.dueDate);
+  return (
+    <span
+      className={`inline-flex rounded-de-sm px-2 py-0.5 text-xs font-medium whitespace-nowrap ${
+        days <= 3 ? "bg-de-warning-soft text-de-warning" : "bg-de-surface-sunken text-de-ink-muted"
+      }`}
+    >
+      {dueLabel(days)}
+    </span>
+  );
+}
+
+function OpenCard({ task, today }: { task: PortalTask; today: string }) {
+  const [confirming, setConfirming] = useState(false);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+  const skipRestore = useRef(false);
+
+  function focusHeading() {
+    document.getElementById("em-aberto")?.focus();
+  }
+
+  // The trigger unmounts while confirming: keep focus inside the card.
+  useEffect(() => {
+    if (confirming) confirmRef.current?.focus();
+    else if (wasConfirming.current && !skipRestore.current) triggerRef.current?.focus();
+    skipRestore.current = false;
+    wasConfirming.current = confirming;
+  }, [confirming]);
+  const complete = useCompleteTask();
+  const invalidate = useInvalidateTasks();
+  const caption = RECURRENCE_CAPTION[task.recurrence];
+
+  function confirm() {
+    complete.mutate(task.id, {
+      onSuccess: () => {
+        // The card leaves "Em aberto": park focus on the section heading, not on its own trigger.
+        skipRestore.current = true;
+        focusHeading();
+        setConfirming(false);
+        toast.success("Tarefa concluída.");
+      },
+      onError: (error) => {
+        toast.error(getErrorMessage(error));
+        if (axios.isAxiosError(error) && (error.response?.status === 409 || error.response?.status === 404)) {
+          skipRestore.current = true;
+          setConfirming(false);
+          void invalidate().then(() => {
+            if (triggerRef.current?.isConnected) triggerRef.current.focus();
+            else focusHeading();
+          });
+        }
+      },
+    });
+  }
+
+  return (
+    <article className="flex flex-col gap-3 rounded-de-lg border border-de-border bg-de-surface p-4 sm:p-5">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="m-0 min-w-0 font-de-display text-[15px] leading-[22px] font-semibold break-words">{task.title}</h3>
+          <DueBadge task={task} today={today} />
+        </div>
+        <p className="m-0 text-[13px] text-de-ink-muted">
+          Prazo {formatDay(task.dueDate)}
+          {caption && <> · {caption}</>}
+        </p>
+        {task.description && <p className="m-0 text-sm whitespace-pre-line text-de-ink">{task.description}</p>}
+        {task.document && (
+          <Link
+            href={`/documentos/${task.document.id}`}
+            className="inline-flex w-fit max-w-full items-center gap-1.5 rounded-de-sm text-sm font-medium text-de-brand-ink hover:underline"
+          >
+            <FileText className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{task.document.name}</span>
+          </Link>
+        )}
+      </div>
+      {confirming ? (
+        <div
+          role="group"
+          aria-label={`Confirmar conclusão de ${task.title}`}
+          className="flex flex-col gap-2 rounded-de-md bg-de-surface-sunken p-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="m-0 text-sm text-de-ink">
+            Marcar como concluída?
+            {task.recurrence !== "none" && " A próxima ocorrência será criada automaticamente."}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={complete.isPending}>
+              Voltar
+            </Button>
+            <Button ref={confirmRef} size="sm" onClick={confirm} disabled={complete.isPending}>
+              Confirmar
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button ref={triggerRef} className="w-full sm:w-auto sm:self-start" onClick={() => setConfirming(true)}>
+          <CheckCircle2 />
+          Marcar como concluída
+        </Button>
+      )}
+    </article>
+  );
+}
+
+export default function TasksPage() {
+  const { data, isLoading, isError } = usePortalTasks();
+  const { data: me } = usePortalMe();
+  const firm = me?.organizationName ?? "o escritório";
+  const today = todayInSaoPaulo();
+  const open = (data?.filter((t) => t.status === "open") ?? []).sort(
+    (a, b) => Number(b.overdue) - Number(a.overdue) || a.dueDate.localeCompare(b.dueDate),
+  );
+  const done = data?.filter((t) => t.status === "done") ?? [];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-2">
+        <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold tracking-[-0.005em]">Tarefas</h1>
+        <p className="m-0 text-sm text-de-ink-muted">O que {firm} combinou com você para acompanhar.</p>
+      </div>
+
+      {isLoading ? (
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-32 w-full rounded-de-lg" />
+          <Skeleton className="h-32 w-full rounded-de-lg" />
+        </div>
+      ) : isError ? (
+        <p className="m-0 rounded-de-md bg-de-danger-soft px-4 py-3 text-sm text-de-ink">
+          Não foi possível carregar as tarefas. Recarregue a página para tentar de novo.
+        </p>
+      ) : data && data.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-de-lg border border-de-border bg-de-surface px-6 py-12 text-center">
+          <span aria-hidden="true" className="grid size-12 place-items-center rounded-de-lg bg-de-brand-soft text-de-brand-ink">
+            <ClipboardCheck className="size-5" />
+          </span>
+          <h2 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">Nenhuma tarefa no momento.</h2>
+          <p className="m-0 max-w-[40ch] text-sm text-de-ink-muted">
+            Quando {firm} criar uma tarefa para você, ela aparece aqui.
+          </p>
+        </div>
+      ) : (
+        <>
+          <section aria-labelledby="em-aberto" className="flex flex-col gap-3">
+            <h2 id="em-aberto" tabIndex={-1} className="m-0 outline-none font-de-display text-[15px] leading-[22px] font-semibold">
+              Em aberto
+            </h2>
+            {open.length === 0 ? (
+              <p className="m-0 text-sm text-de-ink-muted">Nenhuma tarefa em aberto no momento.</p>
+            ) : (
+              open.map((task) => <OpenCard key={task.id} task={task} today={today} />)
+            )}
+          </section>
+          {done.length > 0 && (
+            <section aria-labelledby="concluidas" className="flex flex-col gap-3">
+              <div className="flex flex-col gap-0.5">
+                <h2 id="concluidas" className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">
+                  Concluídas
+                </h2>
+                <p className="m-0 text-xs text-de-ink-subtle">Últimos 90 dias.</p>
+              </div>
+              <ul className="m-0 flex list-none flex-col divide-y divide-de-border rounded-de-lg border border-de-border bg-de-surface p-0">
+                {done.map((task) => (
+                  <li key={task.id} className="flex items-center gap-3 px-4 py-3">
+                    <CheckCircle2 className="size-4 shrink-0 text-de-success" aria-hidden="true" />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-medium">{task.title}</span>
+                      <span className="text-xs text-de-ink-subtle">
+                        Prazo {formatDay(task.dueDate)}
+                        {task.completedAt && <> · Concluída em {new Date(task.completedAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</>}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

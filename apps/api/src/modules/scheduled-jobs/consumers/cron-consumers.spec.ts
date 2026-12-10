@@ -6,15 +6,18 @@ import { ScheduledJobsModule } from '../scheduled-jobs.module';
 import { CleanupTrashTask } from '../../organizations/modules/documents/tasks/cleanup-trash.task';
 import { SendDateNotificationsTask } from '../../organizations/modules/documents/tasks/send-date-notifications.task';
 import { SendSignatureRemindersTask } from '../../organizations/modules/document-signer/tasks/send-signature-reminders.task';
+import { SendCustomerTaskRemindersTask } from '../../organizations/modules/customers/tasks/send-customer-task-reminders.task';
 import { ReportStorageJob } from '../../storage/jobs/report-storage.job';
 import { CleanupTrashConsumer } from './cleanup-trash.consumer';
 import { ReportStorageConsumer } from './report-storage.consumer';
 import { SendDateNotificationsConsumer } from './send-date-notifications.consumer';
 import { SendSignatureRemindersConsumer } from './send-signature-reminders.consumer';
+import { SendCustomerTaskRemindersConsumer } from './send-customer-task-reminders.consumer';
 import { TriggerCleanupTrashPublisher } from '../publishers/trigger-cleanup-trash.publisher';
 import { TriggerReportStoragePublisher } from '../publishers/trigger-report-storage.publisher';
 import { TriggerSendDateNotificationsPublisher } from '../publishers/trigger-send-date-notifications.publisher';
 import { TriggerSendSignatureRemindersPublisher } from '../publishers/trigger-send-signature-reminders.publisher';
+import { TriggerSendCustomerTaskRemindersPublisher } from '../publishers/trigger-send-customer-task-reminders.publisher';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { InMemoryBus } from '../../../../tests/helpers/in-memory-bus';
 import { AuditModule } from '../../audit/audit.module';
@@ -57,6 +60,14 @@ describe('Scheduled job consumers', () => {
       consumer: SendSignatureRemindersConsumer,
       handler: 'handleSendSignatureReminders',
       task: SendSignatureRemindersTask,
+      method: 'handleCron',
+    },
+    {
+      name: 'send-customer-task-reminders',
+      publisher: TriggerSendCustomerTaskRemindersPublisher,
+      consumer: SendCustomerTaskRemindersConsumer,
+      handler: 'handleSendCustomerTaskReminders',
+      task: SendCustomerTaskRemindersTask,
       method: 'handleCron',
     },
     {

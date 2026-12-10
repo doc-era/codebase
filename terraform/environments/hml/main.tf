@@ -547,6 +547,11 @@ module "eventbridge_cron" {
       description = "Trigger send signature reminders job"
       job_path    = "/scheduled-jobs/send-signature-reminders"
     }
+    send-customer-task-reminders = {
+      schedule    = "cron(0 11 * * ? *)" # Daily at 11 AM UTC (08:00 São Paulo)
+      description = "Trigger send customer task reminders job"
+      job_path    = "/scheduled-jobs/send-customer-task-reminders"
+    }
   }
 
   depends_on = [module.lambda_cron_invoker]

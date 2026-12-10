@@ -1,0 +1,26 @@
+<h1>Nova tarefa</h1>
+
+<p>Olá, {{customerName}}!</p>
+
+<p>
+  <strong>{{organizationName}}</strong>
+  criou uma tarefa para você no portal do cliente:
+  <strong>{{title}}</strong>.
+</p>
+
+{{#if description}}
+  <p>{{description}}</p>
+{{/if}}
+
+<p><strong>Prazo:</strong> {{dueDate}}</p>
+
+<div class='button-container'>
+  <a href='{{{portalLink}}}' class='button'>Ver tarefa</a>
+</div>
+
+<div class='divider'></div>
+
+<div class='info-box'>
+  <p><strong>Link alternativo:</strong></p>
+  <p class='link-alt'>{{{portalLink}}}</p>
+</div>

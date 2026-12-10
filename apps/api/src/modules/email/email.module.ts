@@ -12,6 +12,8 @@ import { PortalPasswordResetEmailUseCase } from './emails/portalPasswordReset.us
 import { PortalInvitationEmailUseCase } from './emails/portalInvitation.useCase';
 import { PortalDocumentSharedEmailUseCase } from './emails/portalDocumentShared.useCase';
 import { PortalDocumentRequestedEmailUseCase } from './emails/portalDocumentRequested.useCase';
+import { PortalTaskCreatedEmailUseCase } from './emails/portalTaskCreated.useCase';
+import { PortalTaskReminderEmailUseCase } from './emails/portalTaskReminder.useCase';
 import { PortalDocumentRequestRejectedEmailUseCase } from './emails/portalDocumentRequestRejected.useCase';
 import { SignatureInvitationEmailUseCase } from './emails/signatureInvitation.useCase';
 import { InternalSignatureInvitationEmailUseCase } from './emails/internalSignatureInvitation.useCase';
@@ -74,6 +76,8 @@ import { MailerModule } from '@nestjs-modules/mailer';
     PortalInvitationEmailUseCase,
     PortalDocumentSharedEmailUseCase,
     PortalDocumentRequestedEmailUseCase,
+    PortalTaskCreatedEmailUseCase,
+    PortalTaskReminderEmailUseCase,
     PortalDocumentRequestRejectedEmailUseCase,
     PortalPasswordResetEmailUseCase,
     SignatureInvitationEmailUseCase,
@@ -92,6 +96,8 @@ import { MailerModule } from '@nestjs-modules/mailer';
     PortalInvitationEmailUseCase,
     PortalDocumentSharedEmailUseCase,
     PortalDocumentRequestedEmailUseCase,
+    PortalTaskCreatedEmailUseCase,
+    PortalTaskReminderEmailUseCase,
     PortalDocumentRequestRejectedEmailUseCase,
     PortalPasswordResetEmailUseCase,
     SignatureInvitationEmailUseCase,

@@ -99,6 +99,9 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
   'POST /portal/requests/:requestId/submit': skip(
     'SubmitPortalRequestUseCase logs it with the portal account (customerAccountId)',
   ),
+  'POST /portal/tasks/:taskId/complete': skip(
+    'CompletePortalTaskUseCase logs it with the portal account (customerAccountId)',
+  ),
   'POST /portal/signatures/:signerId/decline': skip(
     'DeclinePortalSignatureUseCase logs it with the portal account (customerAccountId)',
   ),
@@ -200,6 +203,20 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     skip('The use case records it (ACCEPT on the customer)'),
   'POST /organizations/:orgId/customers/:customerId/document-requests/:requestId/reject':
     skip('The use case records it (REJECT on the customer)'),
+
+  // ─── Client portal tasks ────────────────────────────────────────
+  // The use cases record these (CREATE / EDIT / CANCEL on the customer).
+  'POST /organizations/:orgId/customers/:customerId/tasks': skip(
+    'The use case records it (CREATE on the customer)',
+  ),
+  'PATCH /organizations/:orgId/customers/:customerId/tasks/:taskId': skip(
+    'The use case records it (EDIT on the customer)',
+  ),
+  'POST /organizations/:orgId/customers/:customerId/tasks/:taskId/cancel': skip(
+    'The use case records it (CANCEL on the customer)',
+  ),
+  'POST /organizations/:orgId/customers/:customerId/tasks/:taskId/complete':
+    skip('The use case records it (EDIT on the customer)'),
 
   // ─── Service flow templates ─────────────────────────────────────
   'POST /organizations/:orgId/customers/service-flows': {
@@ -1146,6 +1163,9 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
   ),
   'POST /scheduled-jobs/send-signature-reminders': skip(
     'Each reminder is a notification, not a change.',
+  ),
+  'POST /scheduled-jobs/send-customer-task-reminders': skip(
+    'Reminders are emails; the next task of a repeating series it creates is the scheduled continuation of a member-created series (linked by next_task_id), not a user action.',
   ),
 };
 
