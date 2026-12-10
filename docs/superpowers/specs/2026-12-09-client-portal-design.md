@@ -337,6 +337,15 @@ view of their own client folder:
 - Client marks a task as done (optional note/attachment later); firm sees status
   on the client page.
 
+**Phase 4 decisions (2026-12-10):**
+
+- *Due dates are calendar dates* (`due_date DATEONLY`, like document requests), not timestamps: accounting deadlines are days. "Today" is the São Paulo day everywhere in phase 4 (`APP_TIME_ZONE`), including the reminder job.
+- *Repeating tasks (decided with the user):* `recurrence` = `none | monthly | quarterly | yearly`. When a repeating task is completed — or its due date passes while still open — the next one is created with the due date moved by the period (month-end clamped: 31/01 monthly → 28/02 or 29/02). Each task records the next one it created, so it happens once. Cancelling a repeating task ends the series.
+- *Overdue:* an open task past its due date is "Atrasada" in both apps (computed, not stored). Reminders stop after the due-day email (no daily nagging).
+- *Reminders:* fixed offsets for v1 — 3 days before, 1 day before, on the day — by email to the client (only with an active portal account), linking to the portal's Tarefas. No client reminder settings in v1. A daily job (08:00 São Paulo) sends them, deduplicated by a unique `(task, kind)` row, and rolls overdue repeating tasks forward.
+- *Firm side:* tasks live on the client page ("Tarefas do cliente"), permission `customers.portal_share`; create, edit (open tasks), cancel, and mark done for the client. An attached document must be one of the client's documents; attaching shares it in the portal. The client is emailed when a task is created; members with the permission get an in-app notification when the client completes one.
+- *Portal Início:* the landing page lists everything pending — overdue and upcoming tasks, document requests awaiting upload, signatures awaiting the client — plus recent documents, composed from the existing portal endpoints (no new aggregate API).
+
 ### Infra
 
 - `apps/portal`: own Vercel project, env `PORTAL_BASE_DOMAIN`, `API_URL`
