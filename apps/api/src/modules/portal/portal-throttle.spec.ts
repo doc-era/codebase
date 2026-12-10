@@ -1,9 +1,11 @@
 import { Reflector } from '@nestjs/core';
 import { signPortalAccessToken } from '../../shared/auth/jwt-config';
 import {
+  PORTAL_SIGNING_THROTTLE,
   PORTAL_UPLOAD_URL_THROTTLE,
   portalSessionTracker,
 } from './portal-throttle';
+import { PortalSignaturesController } from './signatures/portal-signatures.controller';
 import { PortalRequestsController } from './requests/portal-requests.controller';
 
 const reqWith = (cookie?: string) => ({
@@ -45,5 +47,24 @@ describe('portal session throttling', () => {
     expect(reflector.get('THROTTLER:TRACKERdefault', handler)).toBe(
       portalSessionTracker,
     );
+  });
+
+  it('limits sign and biometric start to 10 per minute per session', () => {
+    expect(PORTAL_SIGNING_THROTTLE.default).toMatchObject({
+      limit: 10,
+      ttl: 60_000,
+      getTracker: portalSessionTracker,
+    });
+    const reflector = new Reflector();
+    for (const handler of [
+      PortalSignaturesController.prototype.sign,
+      PortalSignaturesController.prototype.startBiometric,
+    ]) {
+      expect(reflector.get('THROTTLER:LIMITdefault', handler)).toBe(10);
+      expect(reflector.get('THROTTLER:TTLdefault', handler)).toBe(60_000);
+      expect(reflector.get('THROTTLER:TRACKERdefault', handler)).toBe(
+        portalSessionTracker,
+      );
+    }
   });
 });

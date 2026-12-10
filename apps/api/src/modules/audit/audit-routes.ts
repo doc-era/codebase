@@ -102,6 +102,15 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
   'POST /portal/signatures/:signerId/decline': skip(
     'DeclinePortalSignatureUseCase logs it with the portal account (customerAccountId)',
   ),
+  'POST /portal/signatures/:signerId/biometric': skip(
+    'StartPortalBiometricUseCase logs it with the portal account (customerAccountId)',
+  ),
+  'POST /portal/signatures/:signerId/signature-image': skip(
+    'CreatePortalSignatureImageUseCase logs it with the portal account (customerAccountId)',
+  ),
+  'POST /portal/signatures/:signerId/sign': skip(
+    'SignPortalSignatureUseCase logs it with the portal account (customerAccountId)',
+  ),
 
   // ─── Customers ──────────────────────────────────────────────────
   'POST /organizations/:orgId/customers': skip(

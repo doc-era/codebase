@@ -240,6 +240,9 @@ import { StripeModule } from '../stripe/stripe.module';
     DeclineSignatureUseCase,
     PdfSignatureExtractorService,
     SignatureCoreService,
+    // Client portal: signature image and biometric attach for a session signer
+    CreateSignatureImageUseCase,
+    UpdateSignerBiometricVerificationUseCase,
   ],
 })
 export class DocumentSignerModule {}

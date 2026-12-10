@@ -7,9 +7,18 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Req,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
+import { ApiConsumes, ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { getClientIp } from '../../../shared/utils/get-client-ip';
+import { parseSignatureImageInput } from '../../organizations/modules/document-signer/dto/signature-image-input';
+import { PORTAL_SIGNING_THROTTLE } from '../portal-throttle';
 import { PortalRoute } from '../../../shared/csrf/csrf.guard';
 import { PortalAuthGuard } from '../auth/portal-auth.guard';
 import { GetPortalSession } from '../auth/get-portal-session.decorator';
@@ -18,7 +27,11 @@ import { ListPortalSignaturesUseCase } from './list-portal-signatures.useCase';
 import { GetPortalSignatureUseCase } from './get-portal-signature.useCase';
 import { GetPortalSignatureFileUseCase } from './get-portal-signature-file.useCase';
 import { DeclinePortalSignatureUseCase } from './decline-portal-signature.useCase';
-import { DeclinePortalSignatureDto } from './dtos';
+import { StartPortalBiometricUseCase } from './start-portal-biometric.useCase';
+import { CheckPortalBiometricUseCase } from './check-portal-biometric.useCase';
+import { CreatePortalSignatureImageUseCase } from './create-portal-signature-image.useCase';
+import { SignPortalSignatureUseCase } from './sign-portal-signature.useCase';
+import { DeclinePortalSignatureDto, SignPortalSignatureDto } from './dtos';
 
 @ApiTags('Portal')
 @PortalRoute()
@@ -30,6 +43,10 @@ export class PortalSignaturesController {
     private readonly getUseCase: GetPortalSignatureUseCase,
     private readonly fileUseCase: GetPortalSignatureFileUseCase,
     private readonly declineUseCase: DeclinePortalSignatureUseCase,
+    private readonly startBiometricUseCase: StartPortalBiometricUseCase,
+    private readonly checkBiometricUseCase: CheckPortalBiometricUseCase,
+    private readonly signatureImageUseCase: CreatePortalSignatureImageUseCase,
+    private readonly signUseCase: SignPortalSignatureUseCase,
   ) {}
 
   @Get()
@@ -64,6 +81,63 @@ export class PortalSignaturesController {
       session,
       signerId,
       reason: body.reason,
+    });
+  }
+
+  @Post(':signerId/biometric')
+  // Each start creates a verification record
+  @Throttle(PORTAL_SIGNING_THROTTLE)
+  startBiometric(
+    @GetPortalSession() session: PortalSession,
+    @Param('signerId', new ParseUUIDPipe()) signerId: string,
+  ) {
+    return this.startBiometricUseCase.execute({ session, signerId });
+  }
+
+  /** Polled while the client verifies; attaches a completed match once. */
+  @Get(':signerId/biometric')
+  checkBiometric(
+    @GetPortalSession() session: PortalSession,
+    @Param('signerId', new ParseUUIDPipe()) signerId: string,
+  ) {
+    return this.checkBiometricUseCase.execute({ session, signerId });
+  }
+
+  @Post(':signerId/signature-image')
+  @ApiConsumes('multipart/form-data', 'application/json')
+  @UseInterceptors(FileInterceptor('imageFile'))
+  signatureImage(
+    @GetPortalSession() session: PortalSession,
+    @Param('signerId', new ParseUUIDPipe()) signerId: string,
+    @Body() body: any,
+    @UploadedFile() imageFile?: Express.Multer.File,
+  ) {
+    // Same input and checks as the public (token) and member routes
+    const input = parseSignatureImageInput(body, imageFile);
+    return this.signatureImageUseCase.execute({
+      session,
+      signerId,
+      input,
+      imageFile,
+    });
+  }
+
+  @Post(':signerId/sign')
+  @Throttle(PORTAL_SIGNING_THROTTLE)
+  @HttpCode(HttpStatus.OK)
+  sign(
+    @GetPortalSession() session: PortalSession,
+    @Param('signerId', new ParseUUIDPipe()) signerId: string,
+    @Body() body: SignPortalSignatureDto,
+    @Req() request: Request,
+  ) {
+    return this.signUseCase.execute({
+      session,
+      signerId,
+      cpf: body.cpf,
+      signatureImageId: body.signatureImageId,
+      ipAddress: getClientIp(request),
+      userAgent: request.headers['user-agent'],
     });
   }
 }

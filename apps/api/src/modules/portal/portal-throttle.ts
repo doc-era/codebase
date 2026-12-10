@@ -39,3 +39,12 @@ export function portalSessionTracker(req: Record<string, any>): string {
 export const PORTAL_UPLOAD_URL_THROTTLE = {
   default: { limit: 60, ttl: MINUTE, getTracker: portalSessionTracker },
 };
+
+/**
+ * Signing and starting a biometric verification: 10 per minute per portal
+ * session (each start creates a verification record; each sign attempt
+ * checks the CPF).
+ */
+export const PORTAL_SIGNING_THROTTLE = {
+  default: { limit: 10, ttl: MINUTE, getTracker: portalSessionTracker },
+};
