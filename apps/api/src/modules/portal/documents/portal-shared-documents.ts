@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Op, WhereOptions } from 'sequelize';
 import CustomerDocument from '../../../database/models/customer-document.model';
 import Document from '../../../database/models/document.model';
@@ -84,6 +85,8 @@ export type PortalSharedLink = CustomerDocument & {
     | null;
 };
 
+const logger = new Logger('PortalSharedDocuments');
+
 /** The file the client sees: the signed copy when there is one. */
 export function portalFileOf(link: PortalSharedLink): {
   storageFileId: string;
@@ -92,6 +95,11 @@ export function portalFileOf(link: PortalSharedLink): {
   signed: boolean;
 } {
   const signedFile = link.portalSignedVersion?.storageFile;
+  if (link.portalSignedVersionId && !signedFile) {
+    logger.warn(
+      `Signed version ${link.portalSignedVersionId} has no storage file; serving the pinned version`,
+    );
+  }
   const file = signedFile ?? link.portalVersion.storageFile;
   return {
     storageFileId: file.id,

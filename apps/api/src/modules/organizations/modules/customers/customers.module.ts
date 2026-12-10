@@ -163,6 +163,7 @@ import { CustomerUpdatedPublisher } from './events/customer-updated.publisher';
 import { CustomerDeletedPublisher } from './events/customer-deleted.publisher';
 import { CustomerFoldersBackfillRequestedPublisher } from './events/customer-folders-backfill-requested.publisher';
 import { CustomerFoldersBackfillListener } from './events/customer-folders-backfill.listener';
+import SignedDocumentVersion from '../../../../database/models/signed-document-version.model';
 import { SignedDocumentPortalShareListener } from './events/signed-document-portal-share.listener';
 import { CustomerFieldCreatedPublisher } from './events/customer-field-created.publisher';
 import { CustomerDocumentLinkedPublisher } from './events/customer-document-linked.publisher';
@@ -186,6 +187,7 @@ import CustomerDocumentRequestFile from '../../../../database/models/customer-do
       CustomerDocument,
       SignatureRequest,
       SignatureRequestSigner,
+      SignedDocumentVersion,
       ServiceFlow,
       ServiceFlowStep,
       ServiceFlowStepDocument,

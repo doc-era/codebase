@@ -185,4 +185,71 @@ describe('SignedDocumentPortalShareListener', () => {
 
     expect(await linkOf(s.customer.id, document.id)).toBeNull();
   });
+
+  it('shares nothing when the client declined (request not completed)', async () => {
+    const { s, document, addSigner, event, request } = await setup();
+    await request.update({ status: SignatureRequestStatus.IN_PROGRESS });
+    await addSigner({
+      customerId: s.customer.id,
+      status: SignerStatus.DECLINED,
+    });
+
+    await listener.execute(event);
+
+    expect((await linkOf(s.customer.id, document.id))?.visibleInPortal).toBe(
+      false,
+    );
+  });
+
+  it('ignores a signed version of another request', async () => {
+    const { s, document, addSigner, event, v1 } = await setup();
+    const other = await setup();
+    await addSigner({ customerId: s.customer.id });
+
+    await listener.execute({
+      ...event,
+      signedDocumentVersionId: other.signedVersion.id,
+    });
+
+    expect((await linkOf(s.customer.id, document.id))?.visibleInPortal).toBe(
+      false,
+    );
+    expect(v1.id).toBeTruthy();
+  });
+
+  it('rejects when one client fails, shares the others, and a redelivery completes', async () => {
+    const { s, document, addSigner, event } = await setup();
+    const other = await createCustomer({
+      data: {
+        organizationId: s.organization.id,
+        name: 'Outro',
+        document: '11222333000181',
+        createdByMemberId: s.member.id,
+      },
+    });
+    await addSigner({ customerId: s.customer.id });
+    await addSigner({ customerId: other.id });
+    await CustomerDocument.destroy({ where: { customerId: s.customer.id } });
+
+    const create = jest.spyOn(CustomerDocument, 'create');
+    create.mockRejectedValueOnce(new Error('boom'));
+    await expect(listener.execute(event)).rejects.toThrow(/boom/);
+    create.mockRestore();
+
+    const shared = await CustomerDocument.count({
+      where: { documentId: document.id, visibleInPortal: true },
+    });
+    expect(shared).toBe(1);
+
+    await listener.execute(event);
+
+    for (const id of [s.customer.id, other.id]) {
+      expect(
+        await CustomerDocument.count({
+          where: { customerId: id, documentId: document.id },
+        }),
+      ).toBe(1);
+      expect((await linkOf(id, document.id))?.visibleInPortal).toBe(true);
+    }
+  });
 });
