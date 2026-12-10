@@ -43,11 +43,13 @@ export function middleware(request: NextRequest) {
   }
 
   if (!isPublic(pathname) && !request.cookies.has(SESSION_COOKIE)) {
-    // Relative Location: behind the TLS proxy the request URL says http.
-    return new NextResponse(null, {
-      status: 307,
-      headers: { Location: "/entrar" },
-    });
+    // Behind the TLS proxy the request URL says http: build the address from
+    // the forwarded protocol and the original Host header.
+    const proto =
+      request.headers.get("x-forwarded-proto")?.split(",")[0].trim() ||
+      request.nextUrl.protocol.replace(":", "");
+    const host = request.headers.get("host") ?? request.nextUrl.host;
+    return NextResponse.redirect(`${proto}://${host}/entrar`, 307);
   }
 
   return NextResponse.next();
