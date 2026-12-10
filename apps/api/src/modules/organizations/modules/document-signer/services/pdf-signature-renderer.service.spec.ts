@@ -179,6 +179,25 @@ describe('PdfSignatureRendererService', () => {
     expect(pages[1]).toContain('Sessão do portal do cliente');
   });
 
+  it('prints "Em nome de <company>" when no representative name was recorded', async () => {
+    const out = await render(await createPdf(1), [
+      signature({
+        authenticationMethod: SignatureAuthMethod.PORTAL_SESSION,
+        additionalInfo: {
+          cpf: '39053344705',
+          representation: {
+            representativeName: '',
+            onBehalfOf: 'Empresa Exemplo Ltda',
+          },
+        },
+      }),
+    ]);
+
+    const page = flat((await extractPageTexts(out))[1]);
+    expect(page).toContain('Representação: Em nome de Empresa Exemplo Ltda');
+    expect(page).not.toContain(' em nome de ');
+  });
+
   it('prints no representation line for a person', async () => {
     const out = await render(await createPdf(1), [
       signature({ additionalInfo: { cpf: '12345678901' } }),

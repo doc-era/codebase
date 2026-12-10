@@ -94,7 +94,10 @@ export class PortalSignaturesController {
     return this.startBiometricUseCase.execute({ session, signerId });
   }
 
-  /** Polled while the client verifies; attaches a completed match once. */
+  /**
+   * Polled while the client verifies. Attaching here is intentional: only
+   * this signer's own latest COMPLETED match, unconsumed, attached once.
+   */
   @Get(':signerId/biometric')
   checkBiometric(
     @GetPortalSession() session: PortalSession,
@@ -104,6 +107,8 @@ export class PortalSignaturesController {
   }
 
   @Post(':signerId/signature-image')
+  // Each call stores an image
+  @Throttle(PORTAL_SIGNING_THROTTLE)
   @ApiConsumes('multipart/form-data', 'application/json')
   @UseInterceptors(FileInterceptor('imageFile'))
   signatureImage(

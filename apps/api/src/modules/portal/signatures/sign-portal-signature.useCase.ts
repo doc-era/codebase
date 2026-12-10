@@ -66,7 +66,6 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
     const { cpf, evidence } = await this.checkCpf(
       session,
       params.cpf,
-      signer.name,
       transaction,
     );
 
@@ -120,7 +119,6 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
   private async checkCpf(
     session: PortalSession,
     typed: string,
-    signerName: string,
     transaction: Transaction,
   ): Promise<{
     cpf: string;
@@ -153,8 +151,11 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
         cpf,
         evidence: {
           onBehalfOf: customer.name,
-          // The account's representative; the signer's name if none was recorded
-          representativeName: account.representativeName || signerName,
+          // Only the representative recorded on the account; never the
+          // org-entered signer name (the manifest then prints "Em nome de X")
+          ...(account.representativeName
+            ? { representativeName: account.representativeName }
+            : {}),
         },
       };
     }

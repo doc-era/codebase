@@ -55,7 +55,10 @@ export class CheckPortalBiometricUseCase implements IUseCase<Params, Response> {
 
     const latest = await BiometricVerification.findOne({
       where: { signatureRequestSignerId: signer.id },
-      order: [['createdAt', 'DESC']],
+      order: [
+        ['createdAt', 'DESC'],
+        ['id', 'DESC'],
+      ],
       transaction,
     });
     const status = statusOf(latest);
