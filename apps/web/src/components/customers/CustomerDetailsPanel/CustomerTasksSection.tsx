@@ -47,8 +47,8 @@ const RECURRENCE_CAPTION: Record<Exclude<CustomerTaskRecurrence, "none">, string
 
 const formatDueDate = (dueDate: string) => format(new Date(`${dueDate}T12:00:00`), "dd/MM/yyyy", { locale: ptBR });
 
-const completedByLabel = (task: CustomerTask) =>
-  task.completedBy ? (task.completedBy.type === "customer" ? `${task.completedBy.name} (portal)` : task.completedBy.name) : null;
+// The API already returns "<cliente> (portal)" for customer completions.
+const completedByLabel = (task: CustomerTask) => task.completedBy?.name ?? null;
 
 interface CustomerTasksSectionProps extends BaseSectionProps {
   orgId: string;
@@ -177,7 +177,7 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
                             <Button
                               size="sm"
                               variant="ghost"
-                              aria-label={`Editar ${task.title}`}
+                              aria-label={`Editar: ${task.title}`}
                               disabled={busy}
                               onClick={() => setDialog({ task })}
                             >
@@ -186,7 +186,7 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
                             <Button
                               size="sm"
                               variant="primary"
-                              aria-label={`Marcar ${task.title} como concluída`}
+                              aria-label={`Marcar como concluída: ${task.title}`}
                               disabled={busy}
                               onClick={() => setConfirm({ kind: "complete", task })}
                             >
@@ -195,7 +195,7 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
                             <Button
                               size="sm"
                               variant="ghost"
-                              aria-label={`Cancelar ${task.title}`}
+                              aria-label={`Cancelar: ${task.title}`}
                               disabled={busy}
                               onClick={() => setConfirm({ kind: "cancel", task })}
                             >

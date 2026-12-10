@@ -73,9 +73,10 @@ export function CustomerTaskDialog({ open, onOpenChange, organizationId, custome
   }, [open, task]);
 
   const isPending = createMutation.isPending || updateMutation.isPending;
-  const canSubmit = !!title.trim() && !!dueDate && !isPending;
   // An overdue task being edited keeps its past date; only a new date must be today or later.
   const minDate = task && task.dueDate < todayInBrazil() ? task.dueDate : todayInBrazil();
+  const dueInPast = !!dueDate && dueDate < minDate;
+  const canSubmit = !!title.trim() && !!dueDate && !dueInPast && !isPending;
 
   const documentOptions = documents?.data ?? [];
   const currentDocument = task?.document;
@@ -164,7 +165,9 @@ export function CustomerTaskDialog({ open, onOpenChange, organizationId, custome
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
                 disabled={isPending}
+                aria-invalid={dueInPast}
               />
+              {dueInPast && <p className="m-0 text-xs text-de-danger">O prazo não pode estar no passado</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="customer-task-recurrence">Repetição</Label>
