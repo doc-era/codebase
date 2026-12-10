@@ -2,6 +2,8 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { SignatureRequestCompletedPublisher } from '../events/signatureRequestCompleted.publisher';
 import { ExecuteExternalSignatureUseCase } from './execute-external-signature.useCase';
+import { DocumentSignedPublisher } from '../events/documentSigned.publisher';
+import { SignatureCoreService } from '../services/signature-core.service';
 import { Sequelize } from 'sequelize-typescript';
 import {
   SignatureRequest,
@@ -56,6 +58,8 @@ describe('ExecuteExternalSignatureUseCase', () => {
     module = await createTestModuleBuilder({
       providers: [
         ExecuteExternalSignatureUseCase,
+        SignatureCoreService,
+        DocumentSignedPublisher,
         SignatureRequestCompletedPublisher,
       ],
     }).compile();
@@ -522,6 +526,64 @@ describe('ExecuteExternalSignatureUseCase', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
+    it('should refuse the token of an internal signer', async () => {
+      const request = await createSignatureRequestScenario();
+      const { signer, sessionToken } = await readySigner(request);
+      await signer.update({ isExternal: false });
+
+      const attempt = executeExternalSignatureUseCase.execute({
+        token: signer.accessToken!,
+        sessionToken,
+        cpf: VALID_CPF,
+      });
+      await expect(attempt).rejects.toThrow(NotFoundException);
+      await expect(attempt).rejects.toThrow(
+        'Token de assinatura não encontrado',
+      );
+      expect((await signerModel.findByPk(signer.id))?.status).toBe(
+        SignerStatus.PENDING,
+      );
+    });
+
+    it('should refuse an expired signing token', async () => {
+      const request = await createSignatureRequestScenario();
+      const { signer, sessionToken } = await readySigner(request);
+      await signer.update({ tokenExpiresAt: new Date(Date.now() - 1000) });
+
+      const attempt = executeExternalSignatureUseCase.execute({
+        token: signer.accessToken!,
+        sessionToken,
+        cpf: VALID_CPF,
+      });
+      await expect(attempt).rejects.toThrow(BadRequestException);
+      await expect(attempt).rejects.toThrow('Token de assinatura expirado');
+      expect((await signerModel.findByPk(signer.id))?.status).toBe(
+        SignerStatus.PENDING,
+      );
+      expect(
+        await signatureModel.count({ where: { signerId: signer.id } }),
+      ).toBe(0);
+    });
+
+    it('should refuse an expired signature request', async () => {
+      const request = await createSignatureRequestScenario({
+        request: { expiresAt: new Date(Date.now() - 1000) },
+      });
+      const { signer, sessionToken } = await readySigner(request);
+
+      await expect(
+        executeExternalSignatureUseCase.execute({
+          token: signer.accessToken!,
+          sessionToken,
+          cpf: VALID_CPF,
+        }),
+      ).rejects.toThrow('Esta solicitação de assinatura expirou');
+      const code = await accessCodeModel.findOne({
+        where: { signerId: signer.id, sessionToken },
+      });
+      expect(code?.sessionUsedAt).toBeNull();
+    });
+
     it("should sign with the signer's own signature image", async () => {
       const request = await createSignatureRequestScenario();
       const { signer, sessionToken } = await readySigner(request);
@@ -537,6 +599,41 @@ describe('ExecuteExternalSignatureUseCase', () => {
       const reloaded = await signerModel.findByPk(signer.id);
       expect(reloaded?.status).toBe(SignerStatus.SIGNED);
       expect(reloaded?.signatureImageId).toBe(ownImage.id);
+    });
+
+    it('should sign only once when the same signer signs twice concurrently', async () => {
+      const request = await createSignatureRequestScenario();
+      const { signer, sessionToken } = await readySigner(request);
+      const secondSession = crypto.randomBytes(32).toString('hex');
+      await accessCodeModel.create({
+        signerId: signer.id,
+        accessCode: '654321',
+        codeType: AccessCodeType.SIGNING,
+        expiresAt: new Date(Date.now() + 3600000),
+        usedAt: new Date(),
+        sessionToken: secondSession,
+        sessionExpiresAt: new Date(Date.now() + 900000),
+        sessionUsedAt: null,
+      });
+
+      const results = await Promise.allSettled(
+        [sessionToken, secondSession].map((session) =>
+          executeExternalSignatureUseCase.execute({
+            token: signer.accessToken!,
+            sessionToken: session,
+            cpf: VALID_CPF,
+          }),
+        ),
+      );
+
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const rejected = results.find((r) => r.status === 'rejected');
+      expect((rejected as PromiseRejectedResult).reason.message).toBe(
+        'Documento já foi assinado',
+      );
+      expect(
+        await signatureModel.count({ where: { signerId: signer.id } }),
+      ).toBe(1);
     });
 
     it('should complete the request when the last two signers sign concurrently', async () => {

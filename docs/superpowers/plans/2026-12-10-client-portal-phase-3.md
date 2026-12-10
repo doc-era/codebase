@@ -17,8 +17,8 @@
 Branch: `feat/client-portal-phase-3` (from `feat/client-portal`; PR #88 `feat/client-portal` → `dev` is open). Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec decisions for phase 3; this plan; Task 1 (external signing journey pinned).
-- Next: Task 2 (SignatureCoreService; flip the two `// Task 2 flips this` expectations in `external-signing.journey.spec.ts`).
+- Done: spec decisions for phase 3; this plan; Task 1 (external signing journey pinned, `cce0ecd`, `cd2eb0e`); Task 2 (`SignatureCoreService` in `document-signer/services/signature-core.service.ts`, shared turn helper `services/signing-order.ts`; external flow now enforces turn, request/token expiry, `isExternal`, and publishes `document.signed`).
+- Next: Task 3 (schema for portal signing: `portal_session` auth method, labels).
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -76,9 +76,9 @@ Update this block and the task checkboxes in the same commit as each task's work
   It owns, in this order: biometric requirement (`signer.biometricVerificationId` set → else 400 "Verificação biométrica obrigatória" — keep today's message), signer not SIGNED/DECLINED, request not cancelled/completed, request not expired (`expires_at` past → 400 "Esta solicitação de assinatura expirou"), sequential turn (reuse `canSignerSignNow` logic from `authenticate-and-sign.useCase.ts`, extracted to a shared helper → 400 "Ainda não é a sua vez de assinar"), signature image ownership, `Signature` create, signer → SIGNED, request lock `NO_KEY_UPDATE` + completion/IN_PROGRESS (moved verbatim from the external use case, keep the deadlock comment), publish `document.signed` (as `AuthenticateAndSignUseCase` does) and `signature-request.completed` when complete.
 - `ExecuteExternalSignatureUseCase` keeps only authentication: signer by token (+ `isExternal`, `token_expires_at`), session code lock/checks, `sessionUsedAt`, CPF format; then calls the core with `EXTERNAL_EMAIL_CODE`, `metadata: {accessCodeId, verifiedAt}`, `additionalValidation: {cpf, codeType: 'email'}`.
 
-- [ ] **Step 1:** Failing core tests: each refusal above (one test per rule), happy path completion, `document.signed` published on every signature, out-of-turn sequential refused.
-- [ ] **Step 2:** Implement; refactor the external use case to call it; flip Task 1's gap expectations; all existing document-signer specs stay green (`authenticate-and-sign`, `execute-external-signature`, journeys, `generate-signed-document`).
-- [ ] **Step 3:** Run `src/modules/organizations/modules/document-signer` specs → PASS. **Step 4: Commit** `refactor(signing): shared signing core; turn, expiry and document.signed for external signers`.
+- [x] **Step 1:** Failing core tests: each refusal above (one test per rule), happy path completion, `document.signed` published on every signature, out-of-turn sequential refused.
+- [x] **Step 2:** Implement; refactor the external use case to call it; flip Task 1's gap expectations; all existing document-signer specs stay green (`authenticate-and-sign`, `execute-external-signature`, journeys, `generate-signed-document`).
+- [x] **Step 3:** Run `src/modules/organizations/modules/document-signer` specs → PASS. **Step 4: Commit** `refactor(signing): shared signing core; turn, expiry and document.signed for external signers`.
 
 ### Task 3: Schema — client signers, portal auth method, signed copy link
 
