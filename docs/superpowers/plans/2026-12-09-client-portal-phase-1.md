@@ -16,12 +16,14 @@ Branch: `feat/client-portal` (from `dev`). Execution: subagent-driven, one task 
 Update this block and the task checkboxes in the same commit as each task's work.
 
 - Done: design (spec), this plan, **Task 1** (`b088f47`), **Task 2** (`a3de949`, `02c01a9`; review found CSRF pair chosen by cookie presence + iat precision bug — both fixed).
-- Next: **Task 3** (Org side — enable portal and manage client accounts).
+- Done: **Task 3** (`0bfbd2b`, `1058614`; invite email failures are logged, not 500; disabling client folders also disables the portal).
+- Next: **Task 4** (Portal auth endpoints).
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
   - Follow-up (minor, from Task 1 review): signup without invitation names the org `Workspace`, so slugs probe `workspace`, `workspace-2`, … sequentially, and two concurrent signups can race into an unmapped `UniqueConstraintError` (500). Fix with a random suffix or retry-on-conflict, either in Task 2 or a small follow-up PR.
   - Task 2 additions later tasks must use: `@PortalRoute()` decorator (CSRF guard picks the portal pair by route) — every portal controller must carry it; Task 7's sweep should assert it.
+  - Release blocker to handle in Task 11: API env `PORTAL_BASE_DOMAIN` must be provisioned (ECS/terraform) — `buildPortalUrl` throws without it.
   - Local tests: compose Postgres (`database.docera.local`) runs under amd64 emulation and is slow; under the full suite with 2 workers, 8 suites timed out but pass in isolation.
 
 ## Global Constraints
@@ -159,16 +161,16 @@ apps/web/      (org-side UI)
   - `buildPortalUrl(slug: string, path = '/'): string` from env `PORTAL_BASE_DOMAIN` (e.g. `portal.docera.com.br`) → `https://${slug}.${PORTAL_BASE_DOMAIN}${path}`; local `PORTAL_BASE_URL_SCHEME`/port via env `PORTAL_URL_TEMPLATE` default `https://{slug}.{domain}`.
   - `createPortalToken(accountId, type, ttlMs, transaction): Promise<string>` (returns raw token, stores sha256) in `src/modules/portal/auth/portal-tokens.ts` — also used by Task 4.
 
-- [ ] **Step 1: Failing specs** (with `MockEmailModule`):
+- [x] **Step 1: Failing specs** (with `MockEmailModule`):
   - invite: portal disabled → 400 `"O portal do cliente não está ativo"`; customer without `document` → 400 `"Cadastre o CPF/CNPJ do cliente antes de convidar"`; CNPJ customer without representative name/valid CPF → 400 `"Informe o nome e o CPF do representante legal"`; customer of another org → 404; success creates `invited` account, one `invite` token expiring in 7 days, sends one email whose link is `https://<slug>.<domain>/ativar?token=<raw>`; inviting an `active` account → 409 `"Este cliente já tem acesso ao portal"`; inviting a `disabled` account re-invites (status `invited`, password cleared, new token).
   - resend: only for `invited`; invalidates previous unused invite tokens.
   - revoke: status `disabled`, unused tokens marked used.
   - delete customer: account becomes `disabled`.
   - settings: enabling with client folders off → 400; on → `portalEnabled=true`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3: Implement** use cases, email (subject `"<Org name> convidou você para o portal do cliente"`), controller with `@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, CustomerProductGuard)`.
-- [ ] **Step 4:** Run specs + `src/modules/organizations/guards/organization-permissions.guard.spec.ts` (route coverage) → PASS.
-- [ ] **Step 5: Commit** `feat(api): invite clients to the portal`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3: Implement** use cases, email (subject `"<Org name> convidou você para o portal do cliente"`), controller with `@UseGuards(JwtAuthGuard, OrganizationPermissionsGuard, CustomerProductGuard)`.
+- [x] **Step 4:** Run specs + `src/modules/organizations/guards/organization-permissions.guard.spec.ts` (route coverage) → PASS.
+- [x] **Step 5: Commit** `feat(api): invite clients to the portal`.
 
 ### Task 4: Portal auth endpoints
 
