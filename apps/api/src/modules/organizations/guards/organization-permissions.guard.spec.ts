@@ -8,6 +8,7 @@ import { DiscoveryModule, DiscoveryService } from '@nestjs/core';
 import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { AuthGuard } from '@nestjs/passport';
 import { Test, TestingModule } from '@nestjs/testing';
+import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { AppModule } from '../../../app.module';
 import { EventsModule } from '../../events/events.module';
@@ -27,6 +28,14 @@ import {
   OrganizationPermissionsGuard,
   REQUIRED_ORG_PERMISSIONS_KEY,
 } from './organization-permissions.guard';
+import { PORTAL_ROUTE_KEY } from '../../../shared/csrf/csrf.guard';
+import { PortalAuthGuard } from '../../portal/auth/portal-auth.guard';
+import { setupPortalOrg } from '../../../../tests/helpers/portal';
+import { createCustomerAccount } from '../../../../tests/factories/customerAccount.factory';
+import {
+  signPortalAccessToken,
+  signUserAccessToken,
+} from '../../../shared/auth/jwt-config';
 import { WorkflowsProductGuard } from './workflows-product.guard';
 import { OwnMemberGuard } from './own-member.guard';
 import { CancelStripeSubscriptionUseCase } from '../modules/stripe/useCases/cancelStripeSubscription.useCase';
@@ -104,6 +113,8 @@ type DiscoveredRoute = {
   path: string;
   controller: string;
   guarded: boolean;
+  guards: unknown[];
+  portalRoute: boolean;
   allowedWhenReadOnly: boolean;
 };
 
@@ -156,6 +167,11 @@ const discoverRoutes = (discovery: DiscoveryService): DiscoveredRoute[] => {
           controller: controller.name,
           guarded: [...classGuards, ...methodGuards].includes(
             OrganizationPermissionsGuard,
+          ),
+          guards: [...classGuards, ...methodGuards],
+          portalRoute: Boolean(
+            Reflect.getMetadata(PORTAL_ROUTE_KEY, handler) ??
+              Reflect.getMetadata(PORTAL_ROUTE_KEY, controller),
           ),
           allowedWhenReadOnly,
         });
@@ -999,5 +1015,124 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
 
       expect(spy).toHaveBeenCalledWith({ token: 'some-token', reason: 'x' });
     });
+  });
+});
+
+/**
+ * Portal routes are served to customer accounts (cookie de_portal_at), org
+ * routes to members (cookie de_at). Real guards here (no fake auth) so the two
+ * sessions are proven not to cross.
+ */
+describe('portal routes', () => {
+  let module: TestingModule;
+  let app: INestApplication;
+  let routes: DiscoveredRoute[];
+
+  const PUBLIC_PORTAL_ROUTES = [
+    'GET portal/context',
+    'POST portal/auth/login',
+    'POST portal/auth/activate',
+    'POST portal/auth/logout',
+    'POST portal/auth/forgot-password',
+    'POST portal/auth/reset-password',
+  ].sort();
+
+  beforeAll(async () => {
+    module = await Test.createTestingModule({
+      imports: [AppModule, DiscoveryModule],
+    })
+      .overrideModule(EventsModule)
+      .useModule(MockEventsModule)
+      .compile();
+    app = module.createNestApplication();
+    // As in main.ts: the session guards read req.cookies
+    app.use(cookieParser());
+    await app.init();
+    routes = discoverRoutes(module.get(DiscoveryService)).filter((r) =>
+      r.path.startsWith('portal/'),
+    );
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const portalSetup = async () => {
+    const s = await setupPortalOrg();
+    const account = await createCustomerAccount({
+      organizationId: s.organization.id,
+      customerId: s.customer.id,
+    });
+    const cookie = `de_portal_at=${signPortalAccessToken({
+      sub: account.id,
+      org: s.organization.id,
+      cust: s.customer.id,
+    })}`;
+    return { ...s, account, cookie };
+  };
+
+  it('discovers the portal routes', () => {
+    expect(routes.length).toBeGreaterThan(0);
+  });
+
+  it('guards every portal route with PortalAuthGuard, except the reviewed public list', () => {
+    const unguarded = routes
+      .filter((r) => !r.guards.includes(PortalAuthGuard))
+      .map((r) => r.key)
+      .sort();
+    expect(unguarded).toEqual(PUBLIC_PORTAL_ROUTES);
+  });
+
+  it('never uses the member JwtAuthGuard on a portal route', () => {
+    const offenders = routes
+      .filter((r) => r.guards.includes(JwtAuthGuard))
+      .map((r) => r.key);
+    expect(offenders).toEqual([]);
+  });
+
+  it('marks every portal route with @PortalRoute()', () => {
+    const missing = routes.filter((r) => !r.portalRoute).map((r) => r.key);
+    expect(missing).toEqual([]);
+  });
+
+  it('rejects a member session (de_at) on a portal route', async () => {
+    const s = await setupPortalOrg();
+    const token = signUserAccessToken({
+      sub: s.user.id,
+      email: 'm@example.com',
+    });
+    await request(app.getHttpServer())
+      .get('/portal/documents')
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', `de_at=${token}`)
+      .expect(401);
+  });
+
+  it('rejects a portal session on a member route', async () => {
+    const s = await portalSetup();
+    await request(app.getHttpServer())
+      .get(`/organizations/${s.organization.id}/customers`)
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', s.cookie)
+      .expect(401);
+  });
+
+  it('accepts the portal session on its own organization portal (control)', async () => {
+    const s = await portalSetup();
+    await request(app.getHttpServer())
+      .get('/portal/documents')
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', s.cookie)
+      .expect(200);
+  });
+
+  it('rejects a portal session of organization A on the portal of organization B', async () => {
+    const a = await portalSetup();
+    const b = await setupPortalOrg();
+    await request(app.getHttpServer())
+      .get('/portal/documents')
+      .set('X-Portal-Slug', b.organization.slug)
+      .set('Cookie', a.cookie)
+      .expect(401);
   });
 });
