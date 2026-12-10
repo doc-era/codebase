@@ -14,7 +14,7 @@
 
 ## Status (keep current — next session starts here)
 
-Branch: `feat/client-portal-phase-3` (from `feat/client-portal`; PR #88 `feat/client-portal` → `dev` is open). Execution: subagent-driven.
+Branch: `feat/client-portal-signing` (phase 3 commits cherry-picked onto `dev` after #88 was squash-merged; the original `feat/client-portal-phase-3` is superseded). PR: https://github.com/doc-era/codebase/pull/90 → `dev`. Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
 - Done: Tasks 1-9. Spec decisions for phase 3; this plan; Task 1 (external signing journey pinned, `cce0ecd`, `cd2eb0e`); Task 2 (`1ef53af`, `4efed30`; `SignatureCoreService` in `document-signer/services/signature-core.service.ts`, shared turn helper `services/signing-order.ts`; external flow now enforces turn, request/token expiry, `isExternal`, and publishes `document.signed`).
