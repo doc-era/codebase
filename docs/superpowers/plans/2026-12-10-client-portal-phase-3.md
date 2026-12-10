@@ -25,6 +25,12 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Leftovers: dev DB seeded rows (signature requests `a8000000-0000-4000-8000-0000000000{01,11,21,31}` and their signers/biometric rows for customer 19054f3d); biometric with a real camera not exercised.
 - Blockers / open questions: none.
 
+- Follow-ups (not blocking; from task + final reviews):
+  - Tests: portal signing when the signer's email differs from the account email (allowed; evidence records the account); concurrency specs use fixed 300 ms waits; signing-code request/verify and biometric start don't check turn/expiry (refused at sign).
+  - UX: the signers-list badge "Assina pelo portal" ignores the email-match rule for signers saved before the fix; "Gerando documento assinado" doesn't refresh by itself; signature tabs a11y; canvas DPI.
+  - Ops: sequential requests in flight at deploy where an external signer already signed won't invite the next signer (one-off catch-up); old API tasks show a raw label for `portal_session` during rollout; reminders do per-signer queries.
+  - Product: signed copy not shared when the requester left the org (warning only); a second biometric start hides an earlier one that completes.
+
 ## Global Constraints
 
 - Everything from the phase 1/2 plans still binds: pt-BR copy, Doc Era UI, org routes with `JwtAuthGuard` + `OrganizationPermissionsGuard` + `@RequireOrgPermission`, portal routes with `@PortalRoute()` + `@UseGuards(PortalAuthGuard)` scoped by the session's `organizationId` + `customerId`, anything not visible → 404, schema only via new migrations, `schema-drift.spec.ts` green, `createTestModuleBuilder` real-DB tests, full suite `cd apps/api && NODE_OPTIONS=--max-old-space-size=4096 npx jest --maxWorkers=2`.
