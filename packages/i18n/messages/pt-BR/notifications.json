@@ -1,1 +1,18 @@
-{}
+{
+  "datesSuggested": {
+    "title": "{count, plural, one {{count} data encontrada} other {{count} datas encontradas}} no documento",
+    "description": "Encontramos {count} {count, plural, one {data importante} other {datas importantes}} no documento \"{documentName}\". Revise e aceite as sugestões para criar lembretes."
+  },
+  "documentUploaded": {
+    "title": "Novo documento disponível",
+    "description": "O documento \"{documentName}\" foi adicionado e está disponível para você."
+  },
+  "commentMention": {
+    "title": "Você foi mencionado em um comentário",
+    "description": "{authorName} mencionou você em um comentário no documento \"{documentName}\""
+  },
+  "commentReply": {
+    "title": "Nova resposta ao seu comentário",
+    "description": "{authorName} respondeu ao seu comentário no documento \"{documentName}\""
+  }
+}

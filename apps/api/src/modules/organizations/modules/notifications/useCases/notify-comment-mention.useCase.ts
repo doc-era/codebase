@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Notification from '../../../../../database/models/notification.model';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
@@ -27,6 +28,7 @@ export class NotifyCommentMentionUseCase implements IUseCase<Params, Response> {
     private readonly notificationModel: typeof Notification,
     @InjectModel(OrganizationMember)
     private readonly organizationMemberModel: typeof OrganizationMember,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -55,26 +57,44 @@ export class NotifyCommentMentionUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
-    const validMemberIds = validMembers.map((member) => member.id);
-
-    // Create notifications for valid members
-    const notificationsToCreate = validMemberIds.map((memberId) => ({
-      organizationId,
-      type: NotificationType.COMMENT_MENTION,
-      severity: NotificationSeverity.INFO,
-      title: 'Você foi mencionado em um comentário',
-      description: `${authorName} mencionou você em um comentário no documento "${documentName}"`,
-      metadata: {
-        documentId,
-        commentId,
-        authorName,
-      },
-      targetMemberId: memberId,
-      dedupKey: `comment_mention:${commentId}:${memberId}`,
-      shouldSendEmail: true,
-      isSystem: false,
-      priority: 1,
-    }));
+    // Each recipient gets the text in their own language, plus the key and
+    // params so clients can re-render it in the viewer's current language.
+    const messageParams = { authorName, documentName };
+    const notificationsToCreate = await Promise.all(
+      validMembers.map(async (member) => {
+        const locale = await this.i18n.localeForUser(
+          member.userId,
+          transaction,
+        );
+        return {
+          organizationId,
+          type: NotificationType.COMMENT_MENTION,
+          severity: NotificationSeverity.INFO,
+          title: this.i18n.t(
+            locale,
+            'notifications.commentMention.title',
+            messageParams,
+          ),
+          description: this.i18n.t(
+            locale,
+            'notifications.commentMention.description',
+            messageParams,
+          ),
+          messageKey: 'notifications.commentMention',
+          messageParams,
+          metadata: {
+            documentId,
+            commentId,
+            authorName,
+          },
+          targetMemberId: member.id,
+          dedupKey: `comment_mention:${commentId}:${member.id}`,
+          shouldSendEmail: true,
+          isSystem: false,
+          priority: 1,
+        };
+      }),
+    );
 
     // ON CONFLICT DO NOTHING: a redelivered comment.created adds nothing
     await this.notificationModel.bulkCreate(notificationsToCreate, {

@@ -16,6 +16,8 @@ type Response = {
     name: string;
     description: string;
     isActive: boolean;
+    /** Default set it was created as; null = custom. Not unique per org. */
+    systemKey: string | null;
     permissions: Array<{
       id: string;
       name: string;
@@ -70,6 +72,7 @@ export class ListPermissionSetsUseCase implements IUseCase<Params, Response> {
       name: set.name,
       description: set.description,
       isActive: set.isActive,
+      systemKey: set.systemKey ?? null,
       permissions: set.permissions.map((p) => ({
         id: p.id,
         name: p.name,

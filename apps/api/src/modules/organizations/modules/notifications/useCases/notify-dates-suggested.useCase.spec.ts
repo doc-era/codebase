@@ -619,5 +619,67 @@ describe('NotifyDatesSuggestedUseCase', () => {
       expect(notification?.title).toBe('0 data encontrada no documento');
       expect(notification?.metadata.datesCount).toBe(0);
     });
+
+    describe('Translated notifications', () => {
+      const notifyFor = async (
+        language: 'pt-BR' | 'en',
+        datesCount: number,
+      ) => {
+        const organization = await createOrganization({
+          data: { name: generateUniqueOrgName() },
+        });
+        const user = await createUser({
+          data: { email: generateUniqueEmail('creator'), language },
+        });
+        await createOrganizationMember({
+          data: {
+            organizationId: organization.id,
+            userId: user.id,
+            isActive: true,
+            joinedAt: new Date(),
+          },
+        });
+        const document = await documentModel.create({
+          organizationId: organization.id,
+          name: 'Contract',
+          description: 'd',
+          createdByUserId: user.id,
+        });
+        const result = await notifyDatesSuggestedUseCase.execute({
+          organizationId: organization.id,
+          documentId: document.id,
+          documentVersionId: randomUUID(),
+          datesCount,
+        });
+        return notificationModel.findByPk(result.notificationId!);
+      };
+
+      it('stores English singular for an en recipient with one date', async () => {
+        const n = await notifyFor('en', 1);
+        expect(n?.title).toBe('1 date found in the document');
+        expect(n?.description).toContain('1 important date in the document');
+        expect(n?.messageKey).toBe('notifications.datesSuggested');
+        expect(n?.messageParams).toEqual({
+          count: 1,
+          documentName: 'Contract',
+        });
+      });
+
+      it('stores English plural for an en recipient with three dates', async () => {
+        const n = await notifyFor('en', 3);
+        expect(n?.title).toBe('3 dates found in the document');
+        expect(n?.description).toContain('3 important dates in the document');
+      });
+
+      it('stores Portuguese singular and plural for a pt-BR recipient', async () => {
+        const one = await notifyFor('pt-BR', 1);
+        expect(one?.title).toBe('1 data encontrada no documento');
+        expect(one?.description).toContain('1 data importante no documento');
+        expect(one?.messageKey).toBe('notifications.datesSuggested');
+        const three = await notifyFor('pt-BR', 3);
+        expect(three?.title).toBe('3 datas encontradas no documento');
+        expect(three?.description).toContain('3 datas importantes');
+      });
+    });
   });
 });
