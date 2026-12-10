@@ -21,14 +21,12 @@ const IGNORED_FILE = /\.(spec|test)\.[^/]+$/;
 const ALWAYS_USED_PREFIXES = ['common.languages.'];
 
 // Literals that start with a namespace but are not catalog references, so the
-// unknown-key check skips them. Keep this list short and specific.
-const NOT_CATALOG_REFERENCES = [
-  // Org permissions are `<resource>.<action>` and some resources share a
-  // namespace name (`settings.edit`, `notifications.create`).
-  /^[A-Za-z]+\.(view|create|edit|update|delete|manage|share|download|upload|sign|approve|export|invite|assign)$/,
-  // Host names (`portal.docera.com.br`, `portal.localhost`).
-  /\.(com|br|net|org|io|dev|app|localhost)(\.|$)/,
-];
+// unknown-key check skips them. Org permissions are `<resource>.<action>` and
+// some resources share a namespace name (`settings.edit`): they are recognised
+// by where they appear (permission call sites and props), never by name.
+const PERMISSION_SITE = /[Pp]ermissions?\s*(?:[:=]\s*\[?|\()\s*([^)\]\n]*)/g;
+// Host names (`portal.docera.com.br`, `portal.localhost`), anchored at the end.
+const HOST_NAME = /\.(localhost|com(\.br)?)$/;
 
 function flatten(obj, prefix = '') {
   const out = {};
@@ -84,21 +82,26 @@ function listSourceFiles(root, acc = []) {
   return acc;
 }
 
+const LITERAL = /(["'`])([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)\1/g;
+
 function collectLiterals(sourceRoots) {
   const literals = new Set();
-  const re = /(["'`])([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)\1/g;
+  const permissions = new Set();
   for (const root of sourceRoots) {
     for (const file of listSourceFiles(root)) {
       const text = fs.readFileSync(file, 'utf8');
-      for (const m of text.matchAll(re)) literals.add(m[2]);
+      for (const m of text.matchAll(LITERAL)) literals.add(m[2]);
+      for (const site of text.matchAll(PERMISSION_SITE)) {
+        for (const m of site[1].matchAll(LITERAL)) permissions.add(m[2]);
+      }
     }
   }
-  return literals;
+  return { literals, permissions };
 }
 
 // A literal is a catalog reference when it starts with `<namespace>.`; it must
 // then be a leaf key or an ancestor of one (e.g. `notifications.x` + `.title`).
-function danglingReferences(literals, allKeys, namespaces) {
+function danglingReferences(literals, permissions, allKeys, namespaces) {
   const known = new Set();
   for (const key of allKeys) {
     const segments = key.split('.');
@@ -108,7 +111,7 @@ function danglingReferences(literals, allKeys, namespaces) {
   return [...literals]
     .filter((lit) => prefixes.some((p) => lit.startsWith(p) && lit.length > p.length))
     .filter((lit) => !known.has(lit))
-    .filter((lit) => !NOT_CATALOG_REFERENCES.some((re) => re.test(lit)))
+    .filter((lit) => !permissions.has(lit) && !HOST_NAME.test(lit))
     .sort();
 }
 
@@ -172,11 +175,11 @@ export function checkCatalogs({
     }
   }
 
-  const literals = collectLiterals(sourceRoots);
+  const { literals, permissions } = collectLiterals(sourceRoots);
   for (const key of [...allKeys].sort()) {
     if (!isUsed(key, literals)) errors.push(`unused key (no full literal in source): ${key}`);
   }
-  for (const lit of danglingReferences(literals, allKeys, namespaces)) {
+  for (const lit of danglingReferences(literals, permissions, allKeys, namespaces)) {
     errors.push(`unknown key referenced in source (not a key or key prefix): ${lit}`);
   }
 

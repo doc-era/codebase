@@ -84,11 +84,23 @@ test('locale in `locales` without a directory is reported', () => {
   assert.ok(/missing locale/i.test(errors[0]) && errors[0].includes('en'));
 });
 
-test('permission strings and host names are not catalog references', () => {
+test('permission call sites and host names are not catalog references', () => {
   const { errors } = checkCatalogs({
     messagesDir: path.join(fixtures, 'clean', 'messages'),
-    sourceRoots: [path.join(fixtures, 'clean', 'src'), path.join(fixtures, 'not-references')],
+    sourceRoots: [path.join(fixtures, 'clean', 'src'), path.join(fixtures, 'permission-sites')],
     namespaces: ['ns', 'settings', 'portal'],
   });
   assert.deepEqual(errors, []);
+});
+
+test('action-like and host-like keys outside permission sites are reported', () => {
+  const { errors } = checkCatalogs({
+    messagesDir: path.join(fixtures, 'clean', 'messages'),
+    sourceRoots: [path.join(fixtures, 'clean', 'src'), path.join(fixtures, 'action-like-keys')],
+    namespaces: ['ns', 'common', 'errors', 'emails', 'settings'],
+  });
+  for (const key of ['common.delete', 'errors.download', 'emails.org.invite', 'settings.app.title']) {
+    assert.ok(errors.some((e) => /unknown key/i.test(e) && e.endsWith(key)), `${key}\n${errors.join('\n')}`);
+  }
+  assert.equal(errors.length, 4, errors.join('\n'));
 });
