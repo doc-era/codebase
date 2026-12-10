@@ -426,4 +426,34 @@ describe('UpdateCustomerUseCase', () => {
       expect(result.name).toBe('Updated Name');
     });
   });
+
+  describe('language', () => {
+    it('sets the language and null resets it to the organization default', async () => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const customer = await createCustomer({
+        data: { organizationId: organization.id, createdByMemberId: member.id },
+      });
+      const update = (params: { language?: 'en' | null; name?: string }) =>
+        updateCustomerUseCase.execute({
+          organizationId: organization.id,
+          customerId: customer.id,
+          updatedByUserId: user.id,
+          ...params,
+        });
+
+      expect((await update({ language: 'en' })).language).toBe('en');
+      // omitted: unchanged
+      expect((await update({ name: 'Outro' })).language).toBe('en');
+      expect((await update({ language: null })).language).toBeNull();
+      expect((await customerModel.findByPk(customer.id))?.language).toBeNull();
+    });
+  });
 });

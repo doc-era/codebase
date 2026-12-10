@@ -1,4 +1,8 @@
-import { BadRequestException, ValidationError } from '@nestjs/common';
+import {
+  BadRequestException,
+  ValidationError,
+  ValidationPipe,
+} from '@nestjs/common';
 
 export interface ValidationIssue {
   property: string;
@@ -33,4 +37,14 @@ export function validationExceptionFactory(
   errors: ValidationError[],
 ): BadRequestException {
   return new BadRequestException({ validation: flatten(errors) });
+}
+
+/** The app's global ValidationPipe (main.ts); specs use it to check DTOs. */
+export function createAppValidationPipe(): ValidationPipe {
+  return new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+    exceptionFactory: validationExceptionFactory,
+  });
 }

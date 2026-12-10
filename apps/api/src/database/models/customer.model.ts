@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import {
   Table,
   Column,
@@ -35,6 +36,7 @@ export interface CustomerAttributes {
   createdByMemberId: string;
   metadata: Record<string, any>;
   folderId?: string | null;
+  language?: Locale | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -142,6 +144,11 @@ export class Customer extends Model<CustomerAttributes> {
   @Default({})
   @Column({ type: DataType.JSONB })
   metadata!: Record<string, any>;
+
+  /** Portal/email language; null = the organization's default. */
+  @AllowNull(true)
+  @Column({ type: DataType.STRING(5) })
+  language!: Locale | null;
 
   @ForeignKey(() => DocumentFolder)
   @AllowNull(true)

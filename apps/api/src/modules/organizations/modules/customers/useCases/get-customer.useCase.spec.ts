@@ -58,6 +58,7 @@ describe('GetCustomerUseCase', () => {
           email: 'test@example.com',
           phone: '+5511999999999',
           document: '12345678900',
+          language: 'en',
           createdByMemberId: member.id,
         },
       });
@@ -78,6 +79,7 @@ describe('GetCustomerUseCase', () => {
         isActive: true,
         metadata: {},
         folderId: null,
+        language: 'en',
       });
       expect(result.createdAt).toBeInstanceOf(Date);
       expect(result.updatedAt).toBeInstanceOf(Date);

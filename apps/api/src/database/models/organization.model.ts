@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import {
   Table,
   Column,
@@ -28,6 +29,8 @@ export interface OrganizationAttributes {
   metadata: Record<string, any>;
   storageBytes?: number;
   lastStorageSyncAt?: Date | null;
+  defaultLanguage: Locale;
+  timezone: string;
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
@@ -102,6 +105,18 @@ export class Organization extends Model<OrganizationAttributes> {
     field: 'last_storage_sync_at',
   })
   lastStorageSyncAt!: Date | null;
+
+  /** Language of org-wide content (emails to customers/signers, portal default). */
+  @AllowNull(false)
+  @Default('pt-BR')
+  @Column({ type: DataType.STRING(5), field: 'default_language' })
+  defaultLanguage!: Locale;
+
+  /** IANA time zone used to format dates in org-wide content. */
+  @AllowNull(false)
+  @Default('America/Sao_Paulo')
+  @Column({ type: DataType.STRING(50) })
+  timezone!: string;
 
   @CreatedAt
   @Column(DataType.DATE)

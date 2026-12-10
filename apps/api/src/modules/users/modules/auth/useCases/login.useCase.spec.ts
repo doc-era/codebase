@@ -165,6 +165,8 @@ describe('LoginUseCase', () => {
       expect(result.organizations[0]).toMatchObject({
         id: organization.id,
         name: organization.name,
+        defaultLanguage: 'pt-BR',
+        timezone: 'America/Sao_Paulo',
         joinedAt: expect.any(String),
         permissionSets: expect.arrayContaining([
           expect.objectContaining({

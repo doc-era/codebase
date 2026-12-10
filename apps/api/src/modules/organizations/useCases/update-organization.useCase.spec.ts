@@ -7,6 +7,8 @@ import { createOrganization } from '../../../../tests/factories/organization.fac
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
 import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { UpdateOrganizationDto } from '../dto/update-organization.dto';
+import { validateDto } from '../../../../tests/helpers/validation';
 
 describe('UpdateOrganizationUseCase', () => {
   let module: TestingModule;
@@ -349,6 +351,67 @@ describe('UpdateOrganizationUseCase', () => {
         organization.id,
       );
       expect(updatedOrganization?.name).toBe('12345');
+    });
+  });
+
+  describe('language and time zone', () => {
+    it('new organizations default to pt-BR and America/Sao_Paulo', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      expect(organization.defaultLanguage).toBe('pt-BR');
+      expect(organization.timezone).toBe('America/Sao_Paulo');
+    });
+
+    it('persists defaultLanguage and timezone', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const result = await updateOrganizationUseCase.execute({
+        organizationId: organization.id,
+        name: organization.name,
+        defaultLanguage: 'en',
+        timezone: 'Europe/Lisbon',
+      });
+      expect(result).toMatchObject({
+        defaultLanguage: 'en',
+        timezone: 'Europe/Lisbon',
+      });
+      const saved = await organizationModel.findByPk(organization.id);
+      expect(saved?.defaultLanguage).toBe('en');
+      expect(saved?.timezone).toBe('Europe/Lisbon');
+
+      // omitted fields keep their values
+      await updateOrganizationUseCase.execute({
+        organizationId: organization.id,
+        name: 'Outro nome',
+      });
+      await saved!.reload();
+      expect(saved?.defaultLanguage).toBe('en');
+      expect(saved?.timezone).toBe('Europe/Lisbon');
+    });
+
+    it('the DTO rejects unsupported languages and unknown time zones (400)', async () => {
+      const ok = await validateDto(UpdateOrganizationDto, {
+        name: 'Org',
+        defaultLanguage: 'en',
+        timezone: 'Europe/Lisbon',
+      });
+      expect(ok.ok).toBe(true);
+
+      for (const defaultLanguage of ['fr', 'pt', null]) {
+        expect(
+          await validateDto(UpdateOrganizationDto, {
+            name: 'Org',
+            defaultLanguage,
+          }),
+        ).toEqual({ ok: false, keys: ['validation.invalidLanguage'] });
+      }
+      for (const timezone of ['Mars/Base', '', null, 3]) {
+        expect(
+          await validateDto(UpdateOrganizationDto, { name: 'Org', timezone }),
+        ).toEqual({ ok: false, keys: ['validation.invalidTimeZone'] });
+      }
     });
   });
 });

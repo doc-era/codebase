@@ -25,6 +25,7 @@ export interface OrganizationPermissionSetAttributes {
   name: string;
   description: string;
   isActive: boolean;
+  systemKey?: string | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
@@ -89,6 +90,11 @@ export class OrganizationPermissionSet extends Model<OrganizationPermissionSetAt
     field: 'is_active',
   })
   isActive!: boolean;
+
+  /** Default set this row was created as (owner, admin, ...); null = custom. */
+  @AllowNull(true)
+  @Column({ type: DataType.STRING(30), field: 'system_key' })
+  systemKey?: string | null;
 
   @CreatedAt
   @Column(DataType.DATE)

@@ -1,4 +1,11 @@
-import { IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
+import { locales, type Locale } from '@doc-era/i18n';
+import {
+  IsIn,
+  IsNotEmpty,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 const passwordRules = {
@@ -41,4 +48,10 @@ export class PortalSetPasswordDto {
   @MinLength(8, { message: 'Senha deve ter pelo menos 8 caracteres' })
   @MaxLength(255, { message: 'Senha não pode exceder 255 caracteres' })
   password!: string;
+}
+
+export class PortalLanguageDto {
+  @ApiProperty({ enum: locales })
+  @IsIn(locales, { message: 'validation.invalidLanguage' })
+  language!: Locale;
 }

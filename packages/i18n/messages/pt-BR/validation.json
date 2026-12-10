@@ -1,1 +1,4 @@
-{}
+{
+  "invalidLanguage": "Idioma não suportado",
+  "invalidTimeZone": "Fuso horário inválido"
+}

@@ -24,6 +24,8 @@ export interface NotificationAttributes {
   title: string;
   description: string;
   metadata?: Record<string, any> | null;
+  messageKey?: string | null;
+  messageParams?: Record<string, unknown> | null;
   dedupKey?: string | null;
   readAt?: Date | null;
   shouldSendEmail: boolean;
@@ -117,6 +119,16 @@ export class Notification extends Model<NotificationAttributes> {
   @AllowNull(true)
   @Column(DataType.JSONB)
   metadata?: Record<string, any> | null;
+
+  /** Catalog key (`notifications.<name>`) the title/description came from. */
+  @AllowNull(true)
+  @Column({ type: DataType.STRING(255), field: 'message_key' })
+  messageKey?: string | null;
+
+  /** ICU params used with `messageKey`, so clients can re-render it. */
+  @AllowNull(true)
+  @Column({ type: DataType.JSONB, field: 'message_params' })
+  messageParams?: Record<string, unknown> | null;
 
   /**
    * Identity of the event that created this notification (e.g.

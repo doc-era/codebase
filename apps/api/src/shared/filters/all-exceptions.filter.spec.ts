@@ -27,7 +27,11 @@ function setup(request: Record<string, any>) {
   const filter = new AllExceptionsFilter(
     auditService,
     auditLookup,
-    new I18nService((locale) => fixture[locale]),
+    // Models are only used by localeFor*, not by the filter
+    new I18nService(
+      (locale) => fixture[locale],
+      ...([{}, {}, {}, {}] as [any, any, any, any]),
+    ),
   );
   const response = { status: jest.fn().mockReturnThis(), json: jest.fn() };
   const host = {

@@ -25,6 +25,8 @@ export class UpdateOrganizationController {
       name: dto.name,
       legalName: dto.legalName,
       document: dto.document,
+      defaultLanguage: dto.defaultLanguage,
+      timezone: dto.timezone,
     });
   }
 }

@@ -1,7 +1,9 @@
+import { locales, type Locale } from '@doc-era/i18n';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsOptional,
+  IsIn,
   IsEmail,
   IsBoolean,
   IsObject,
@@ -67,4 +69,14 @@ export class UpdateCustomerDto {
   @IsOptional()
   @IsObject({ message: 'Metadata deve ser um objeto' })
   metadata?: Record<string, any>;
+
+  @ApiPropertyOptional({
+    description:
+      'Idioma do portal e dos emails do cliente; null = padrão da organização',
+    enum: locales,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsIn(locales, { message: 'validation.invalidLanguage' })
+  language?: Locale | null;
 }

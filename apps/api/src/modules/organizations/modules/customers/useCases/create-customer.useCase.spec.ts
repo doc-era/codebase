@@ -16,6 +16,9 @@ import { generateUniqueOrgName } from '../../../../../../tests/helpers/organizat
 import { NotFoundException, ConflictException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
+import { CreateCustomerDto } from '../dto/create-customer.dto';
+import { UpdateCustomerDto } from '../dto/update-customer.dto';
+import { validateDto } from '../../../../../../tests/helpers/validation';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import CustomerSettings from '../../../../../database/models/customer-settings.model';
 import DocumentFolder from '../../../../../database/models/document-folder.model';
@@ -412,6 +415,62 @@ describe('CreateCustomerUseCase', () => {
       await expect(createCustomerUseCase.execute(params)).rejects.toThrow(
         'Já existe um cliente com este documento nesta organização',
       );
+    });
+  });
+
+  describe('language', () => {
+    const setup = async () => {
+      const organization = await createOrganizationWithCustomerProduct({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      return { organization, user };
+    };
+
+    it('stores the language, null (organization default) when omitted', async () => {
+      const { organization, user } = await setup();
+      const withLanguage = await createCustomerUseCase.execute({
+        organizationId: organization.id,
+        name: 'Cliente EN',
+        language: 'en',
+        createdByUserId: user.id,
+      });
+      expect(withLanguage.language).toBe('en');
+      expect((await customerModel.findByPk(withLanguage.id))?.language).toBe(
+        'en',
+      );
+
+      const without = await createCustomerUseCase.execute({
+        organizationId: organization.id,
+        name: 'Cliente padrão',
+        createdByUserId: user.id,
+      });
+      expect(without.language).toBeNull();
+    });
+
+    it('the create/update DTOs accept a locale or null, nothing else', async () => {
+      for (const Dto of [CreateCustomerDto, UpdateCustomerDto]) {
+        for (const language of ['pt-BR', 'en', null]) {
+          const result = await validateDto(Dto as any, {
+            name: 'Cliente',
+            language,
+          });
+          expect(result).toEqual({
+            ok: true,
+            value: expect.objectContaining({ language }),
+          });
+        }
+        for (const language of ['fr', 'pt', '']) {
+          expect(
+            await validateDto(Dto as any, { name: 'Cliente', language }),
+          ).toEqual({ ok: false, keys: ['validation.invalidLanguage'] });
+        }
+      }
     });
   });
 });

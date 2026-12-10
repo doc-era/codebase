@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -13,6 +14,8 @@ type Params = {
   name: string;
   legalName?: string;
   document?: string;
+  defaultLanguage?: Locale;
+  timezone?: string;
 };
 
 type Response = {
@@ -20,6 +23,8 @@ type Response = {
   name: string;
   legalName?: string | null;
   document?: string | null;
+  defaultLanguage: Locale;
+  timezone: string;
 };
 
 @Injectable()
@@ -40,7 +45,14 @@ export class UpdateOrganizationUseCase implements IUseCase<Params, Response> {
       });
     }
 
-    const { organizationId, name, legalName, document } = params;
+    const {
+      organizationId,
+      name,
+      legalName,
+      document,
+      defaultLanguage,
+      timezone,
+    } = params;
 
     // Find organization
     const organization = await this.organizationModel.findOne({
@@ -65,6 +77,11 @@ export class UpdateOrganizationUseCase implements IUseCase<Params, Response> {
       updatePayload.document = document ? cleanDocument(document) : null;
     }
 
+    if (defaultLanguage !== undefined) {
+      updatePayload.defaultLanguage = defaultLanguage;
+    }
+    if (timezone !== undefined) updatePayload.timezone = timezone;
+
     await this.organizationModel.update(updatePayload, {
       where: { id: organizationId },
       transaction,
@@ -78,6 +95,8 @@ export class UpdateOrganizationUseCase implements IUseCase<Params, Response> {
       name: organization.name,
       legalName: organization.legalName,
       document: organization.document,
+      defaultLanguage: organization.defaultLanguage,
+      timezone: organization.timezone,
     };
   }
 }
