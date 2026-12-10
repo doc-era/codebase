@@ -226,6 +226,11 @@ function Documents({ folderId }: { folderId?: string }) {
                         <span className="flex min-w-0 flex-col">
                           <span className="truncate font-medium">{doc.name}</span>
                           <span className="text-xs text-de-ink-subtle">
+                            {doc.signed && (
+                              <span className="mr-1.5 rounded-de-sm bg-de-success-soft px-1.5 py-0.5 font-medium text-de-success">
+                                Assinado
+                              </span>
+                            )}
                             {fileTypeLabel(doc.mimeType)}
                             <span className="sm:hidden"> · {sharedAt}</span>
                           </span>
