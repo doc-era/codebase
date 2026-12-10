@@ -24,7 +24,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Done: **Task 8** (`c43961f`, `b95f89e`; Docker verified: portal on `https://<slug>.portal.localhost:3002`, login/activate/logout through the proxy, host-only cookies).
 - Done: **Task 9** (`8eb6bc4`, `ae43cbf`; added API `GET /portal/documents/:documentId` so the viewer doesn't depend on the list).
 - Done: **Task 10** (`c15200d`, `6578b36`; slug added to `GET /users/me/organizations`; web env `NEXT_PUBLIC_PORTAL_BASE_DOMAIN` + `NEXT_PUBLIC_PORTAL_URL_TEMPLATE`). UI not yet clicked through in a browser.
-- Next: **Task 11** (deploy wiring and docs).
+- Done: **Task 11** (`62815a8`, `2051ea2`, `9aaf3b1`; `documentation/portal/README.md` has the production checklist).
+- Next: whole-branch final review, then the user validates (browser walkthrough) before deciding on merging to `dev`.
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
@@ -290,9 +291,9 @@ apps/web/      (org-side UI)
 
 **Files:**
 - Modify: `documentation/` (new `documentation/portal/README.md`: architecture, env vars, DNS/Vercel wildcard setup with the delegated-zone recommendation), `CLAUDE.md` (layout line for `apps/portal`, portal auth line), `.github/workflows` only if web has a CI job to mirror (typecheck/lint/build for `portal`), API env docs (`PORTAL_BASE_DOMAIN`, `PORTAL_URL_TEMPLATE`), `terraform/` only if API env vars are managed there.
-- [ ] **Step 1:** Write docs and CI job.
-- [ ] **Step 2:** `pnpm --filter api lint:ci && pnpm --filter api exec tsc --noEmit && cd apps/api && pnpm test -- --max-workers=2` → all pass.
-- [ ] **Step 3: Commit** `docs: client portal setup`.
+- [x] **Step 1:** Write docs and CI job.
+- [x] **Step 2:** `pnpm --filter api lint:ci && pnpm --filter api exec tsc --noEmit && cd apps/api && pnpm test -- --max-workers=2` → all pass.
+- [x] **Step 3: Commit** `docs: client portal setup`.
 
 ---
 
