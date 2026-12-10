@@ -6,9 +6,11 @@ describe('PortalOrgResolverMiddleware', () => {
     new PortalOrgResolverMiddleware({ execute } as any);
 
   it('sets req.portalOrganizationId from X-Portal-Slug', async () => {
-    const execute = jest
-      .fn()
-      .mockResolvedValue({ organizationId: 'org-1', name: 'Acme' });
+    const execute = jest.fn().mockResolvedValue({
+      organizationId: 'org-1',
+      name: 'Acme',
+      defaultLanguage: 'en',
+    });
     const req: any = { headers: { 'x-portal-slug': 'acme' } };
     const next = jest.fn();
 
@@ -17,6 +19,7 @@ describe('PortalOrgResolverMiddleware', () => {
     expect(execute).toHaveBeenCalledWith({ slug: 'acme' });
     expect(req.portalOrganizationId).toBe('org-1');
     expect(req.portalOrganizationName).toBe('Acme');
+    expect(req.portalOrganizationDefaultLanguage).toBe('en');
     expect(next).toHaveBeenCalledWith();
   });
 

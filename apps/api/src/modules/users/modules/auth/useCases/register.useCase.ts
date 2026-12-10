@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { generateUniqueSlug } from '../../../../../shared/utils/slug';
 import { InjectModel } from '@nestjs/sequelize';
@@ -24,6 +25,8 @@ type Params = {
   firstName: string;
   lastName: string;
   invitationToken?: string;
+  /** UI/email language (from the request's Accept-Language); default pt-BR. */
+  language?: Locale;
 };
 
 type Response = {
@@ -80,7 +83,8 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
       });
     }
 
-    const { email, password, firstName, lastName, invitationToken } = params;
+    const { email, password, firstName, lastName, invitationToken, language } =
+      params;
 
     // Check if user already exists
     const existingUser = await this.userModel.findOne({
@@ -116,6 +120,7 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
         emailVerificationToken: verificationToken,
         emailVerificationExpiresAt: verificationExpiresAt,
         emailVerifiedAt: null,
+        ...(language && { language }),
       },
       { transaction },
     );

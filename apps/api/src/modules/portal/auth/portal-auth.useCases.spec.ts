@@ -15,6 +15,9 @@ import { ActivatePortalAccountUseCase } from './activate-portal-account.useCase'
 import { PortalForgotPasswordUseCase } from './portal-forgot-password.useCase';
 import { PortalResetPasswordUseCase } from './portal-reset-password.useCase';
 import { GetPortalMeUseCase } from './get-portal-me.useCase';
+import { UpdatePortalLanguageUseCase } from './update-portal-language.useCase';
+import Customer from '../../../database/models/customer.model';
+import Organization from '../../../database/models/organization.model';
 import { PortalJwtStrategy } from './portal-jwt.strategy';
 import { Sequelize } from 'sequelize-typescript';
 
@@ -55,6 +58,7 @@ describe('portal auth use cases', () => {
         PortalForgotPasswordUseCase,
         PortalResetPasswordUseCase,
         GetPortalMeUseCase,
+        UpdatePortalLanguageUseCase,
         PortalJwtStrategy,
       ],
     }).compile();
@@ -652,7 +656,71 @@ describe('portal auth use cases', () => {
         customerName: 'Cliente Teste',
         organizationName: organization.name,
         representativeName: 'Maria Rep',
+        language: 'pt-BR',
       });
+    });
+
+    it("language: the organization default while the customer has none, else the customer's own", async () => {
+      const { organization, customer } = await setupPortalOrg();
+      const account = await createCustomerAccount({
+        organizationId: organization.id,
+        customerId: customer.id,
+      });
+      const session = {
+        accountId: account.id,
+        organizationId: organization.id,
+        customerId: customer.id,
+      };
+      await Organization.update(
+        { defaultLanguage: 'en' },
+        { where: { id: organization.id } },
+      );
+      expect((await me.execute(session)).language).toBe('en');
+
+      await customer.update({ language: 'pt-BR' });
+      expect((await me.execute(session)).language).toBe('pt-BR');
+    });
+  });
+
+  describe('update language', () => {
+    it("updates only the session's customer and returns the language", async () => {
+      const { organization, customer } = await setupPortalOrg();
+      const account = await createCustomerAccount({
+        organizationId: organization.id,
+        customerId: customer.id,
+      });
+      const result = await module.get(UpdatePortalLanguageUseCase).execute({
+        session: {
+          accountId: account.id,
+          organizationId: organization.id,
+          customerId: customer.id,
+        },
+        language: 'en',
+      });
+      expect(result).toEqual({ language: 'en' });
+      expect((await Customer.findByPk(customer.id))?.language).toBe('en');
+    });
+
+    it('a session of another organization cannot touch a customer outside it', async () => {
+      const victim = await setupPortalOrg();
+      const attacker = await setupPortalOrg();
+      const account = await createCustomerAccount({
+        organizationId: attacker.organization.id,
+        customerId: attacker.customer.id,
+      });
+      await expect(
+        module.get(UpdatePortalLanguageUseCase).execute({
+          session: {
+            accountId: account.id,
+            organizationId: attacker.organization.id,
+            customerId: victim.customer.id,
+          },
+          language: 'en',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(
+        (await Customer.findByPk(victim.customer.id))?.language,
+      ).toBeNull();
     });
   });
 });

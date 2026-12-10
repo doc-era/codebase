@@ -1,5 +1,7 @@
+import { locales, type Locale } from '@doc-era/i18n';
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  IsIn,
   IsOptional,
   IsString,
   MinLength,
@@ -79,4 +81,14 @@ export class UpdateProfileDto {
   @IsString({ message: 'O CPF deve ser uma string' })
   @Validate(IsValidCPFConstraint)
   cpf?: string;
+
+  @ApiProperty({
+    description: 'Idioma da interface e dos emails do usuário',
+    enum: locales,
+    required: false,
+  })
+  // Optional, but not nullable (the column is NOT NULL)
+  @ValidateIf((o) => o.language !== undefined)
+  @IsIn(locales, { message: 'validation.invalidLanguage' })
+  language?: Locale;
 }

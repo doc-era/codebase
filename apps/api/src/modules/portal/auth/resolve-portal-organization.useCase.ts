@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import Organization from '../../../database/models/organization.model';
@@ -5,7 +6,11 @@ import CustomerSettings from '../../../database/models/customer-settings.model';
 import { CheckCustomerProductActiveUseCase } from '../../organizations/modules/customers/useCases/check-customer-product-active.useCase';
 
 type Params = { slug: string };
-type Response = { organizationId: string; name: string };
+type Response = {
+  organizationId: string;
+  name: string;
+  defaultLanguage: Locale;
+};
 
 export const PORTAL_NOT_FOUND_MESSAGE = 'Portal não encontrado';
 
@@ -31,7 +36,7 @@ export class ResolvePortalOrganizationUseCase
     // Organization is paranoid: soft-deleted rows are excluded
     const organization = await Organization.findOne({
       where: { slug: normalized, isActive: true },
-      attributes: ['id', 'name'],
+      attributes: ['id', 'name', 'defaultLanguage'],
     });
     if (!organization) throw notFound();
 
@@ -45,6 +50,10 @@ export class ResolvePortalOrganizationUseCase
     });
     if (!productActive) throw notFound();
 
-    return { organizationId: organization.id, name: organization.name };
+    return {
+      organizationId: organization.id,
+      name: organization.name,
+      defaultLanguage: organization.defaultLanguage,
+    };
   }
 }

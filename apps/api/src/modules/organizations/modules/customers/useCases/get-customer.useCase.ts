@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -23,6 +24,7 @@ type Response = {
   isActive: boolean;
   metadata: Record<string, any>;
   folderId: string | null;
+  language: Locale | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -79,6 +81,7 @@ export class GetCustomerUseCase implements IUseCase<Params, Response> {
       isActive: customer.isActive,
       metadata: customer.metadata,
       folderId: customer.folderId,
+      language: customer.language,
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
     };

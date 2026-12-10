@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import {
   Table,
   Column,
@@ -33,6 +34,7 @@ export interface SignatureRequestSignerAttributes {
   biometricVerificationId: string | null;
   email: string;
   name: string;
+  language?: Locale | null;
   isExternal: boolean;
   order: number;
   status: SignerStatus;
@@ -143,6 +145,11 @@ export class SignatureRequestSigner extends Model<SignatureRequestSignerAttribut
     type: DataType.STRING(255),
   })
   name!: string;
+
+  /** Language of emails/pages for this signer; null = the organization's default. */
+  @AllowNull(true)
+  @Column({ type: DataType.STRING(5) })
+  language!: Locale | null;
 
   @AllowNull(false)
   @Default(false)

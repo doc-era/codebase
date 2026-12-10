@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import {
   Table,
   Column,
@@ -39,7 +40,7 @@ export interface UserAttributes {
   failedLoginAttempts: number;
   lockedUntil?: Date | null;
   timezone: string;
-  language: string;
+  language: Locale;
   profileImageUrl?: string | null;
   metadata: Record<string, any>;
   createdAt: Date;
@@ -264,10 +265,10 @@ export class User extends Model<UserAttributes> {
   @Column(DataType.STRING(50))
   timezone!: string;
 
-  @AllowNull(true)
-  @Default('en')
+  @AllowNull(false)
+  @Default('pt-BR')
   @Column(DataType.STRING(5))
-  language!: string;
+  language!: Locale;
 
   @AllowNull(true)
   @Column({

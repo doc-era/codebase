@@ -39,6 +39,7 @@ export class UpdateCustomerController {
       document: body.document,
       isActive: body.isActive,
       metadata: body.metadata,
+      language: body.language,
       updatedByUserId: req.user.id,
     });
   }

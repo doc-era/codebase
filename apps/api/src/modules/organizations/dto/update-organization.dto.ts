@@ -1,4 +1,8 @@
+import { locales, type Locale } from '@doc-era/i18n';
 import {
+  IsIn,
+  IsTimeZone,
+  ValidateIf,
   IsString,
   IsNotEmpty,
   MinLength,
@@ -38,4 +42,14 @@ export class UpdateOrganizationDto {
   @IsString({ message: 'Documento deve ser uma string' })
   @Validate(IsValidDocumentConstraint)
   document?: string;
+
+  /** Language of org-wide content (customer/signer emails, portal). */
+  @ValidateIf((o) => o.defaultLanguage !== undefined)
+  @IsIn(locales, { message: 'validation.invalidLanguage' })
+  defaultLanguage?: Locale;
+
+  /** IANA time zone, e.g. America/Sao_Paulo. */
+  @ValidateIf((o) => o.timezone !== undefined)
+  @IsTimeZone({ message: 'validation.invalidTimeZone' })
+  timezone?: string;
 }

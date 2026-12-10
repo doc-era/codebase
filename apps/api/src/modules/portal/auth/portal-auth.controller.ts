@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -24,6 +25,7 @@ import {
 } from '../../../shared/throttle/throttle-limits';
 import {
   PortalForgotPasswordDto,
+  PortalLanguageDto,
   PortalLoginDto,
   PortalSetPasswordDto,
 } from './dtos/portal-auth.dto';
@@ -36,6 +38,7 @@ import { ActivatePortalAccountUseCase } from './activate-portal-account.useCase'
 import { PortalForgotPasswordUseCase } from './portal-forgot-password.useCase';
 import { PortalResetPasswordUseCase } from './portal-reset-password.useCase';
 import { GetPortalMeUseCase } from './get-portal-me.useCase';
+import { UpdatePortalLanguageUseCase } from './update-portal-language.useCase';
 import {
   PortalAttemptLimiter,
   portalDocumentKey,
@@ -56,12 +59,16 @@ export class PortalAuthController {
     private readonly forgotPasswordUseCase: PortalForgotPasswordUseCase,
     private readonly resetPasswordUseCase: PortalResetPasswordUseCase,
     private readonly getMeUseCase: GetPortalMeUseCase,
+    private readonly updateLanguageUseCase: UpdatePortalLanguageUseCase,
     private readonly attemptLimiter: PortalAttemptLimiter,
   ) {}
 
   @Get('context')
   context(@Req() req: PortalRequest) {
-    return { organizationName: req.portalOrganizationName as string };
+    return {
+      organizationName: req.portalOrganizationName as string,
+      defaultLanguage: req.portalOrganizationDefaultLanguage,
+    };
   }
 
   @Post('auth/activate')
@@ -123,6 +130,19 @@ export class PortalAuthController {
   @UseGuards(PortalAuthGuard)
   me(@GetPortalSession() session: PortalSession) {
     return this.getMeUseCase.execute(session);
+  }
+
+  @Patch('auth/me/language')
+  @UseGuards(PortalAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  updateLanguage(
+    @GetPortalSession() session: PortalSession,
+    @Body() body: PortalLanguageDto,
+  ) {
+    return this.updateLanguageUseCase.execute({
+      session,
+      language: body.language,
+    });
   }
 
   @Post('auth/forgot-password')

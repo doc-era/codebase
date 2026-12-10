@@ -1,4 +1,9 @@
 import { I18nModule } from '../../shared/i18n/i18n.module';
+import { getModelToken } from '@nestjs/sequelize';
+import User from '../../database/models/user.model';
+import Organization from '../../database/models/organization.model';
+import Customer from '../../database/models/customer.model';
+import SignatureRequestSigner from '../../database/models/signature-request-signer.model';
 import { AmqpConnection, RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
 import { Injectable } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
@@ -77,7 +82,17 @@ describeWithBroker('global guards and filter on RabbitMQ handlers', () => {
         { provide: AuditService, useValue: { log: jest.fn() } },
         { provide: AuditLookupService, useValue: { memberId: jest.fn() } },
       ],
-    }).compile();
+    })
+      // No database here: I18nModule's models (localeFor*) are not used
+      .overrideProvider(getModelToken(User))
+      .useValue({})
+      .overrideProvider(getModelToken(Organization))
+      .useValue({})
+      .overrideProvider(getModelToken(Customer))
+      .useValue({})
+      .overrideProvider(getModelToken(SignatureRequestSigner))
+      .useValue({})
+      .compile();
     await module.init();
     amqp = module.get(AmqpConnection);
   });

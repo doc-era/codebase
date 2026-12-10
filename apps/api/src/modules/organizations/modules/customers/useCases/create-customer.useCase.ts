@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import {
   Injectable,
   ConflictException,
@@ -28,6 +29,8 @@ type Params = {
   document?: string;
   isActive?: boolean;
   metadata?: Record<string, any>;
+  /** null/omitted = the organization's default. */
+  language?: Locale | null;
   createdByUserId: string;
 };
 
@@ -41,6 +44,7 @@ type Response = {
   isActive: boolean;
   metadata: Record<string, any>;
   folderId: string | null;
+  language: Locale | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -84,6 +88,7 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
       document,
       isActive = true,
       metadata = {},
+      language = null,
       createdByUserId,
     } = params;
 
@@ -156,6 +161,7 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
         document: document || null,
         isActive,
         metadata,
+        language,
         createdByMemberId,
       },
       { transaction },
@@ -214,6 +220,7 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
       isActive: customer.isActive,
       metadata: customer.metadata,
       folderId,
+      language: customer.language,
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
     };

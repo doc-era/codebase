@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import {
   Injectable,
   UnauthorizedException,
@@ -35,6 +36,8 @@ type Response = {
     name: string;
     legalName: string | null;
     document: string | null;
+    defaultLanguage: Locale;
+    timezone: string;
     joinedAt: string;
     permissionSets: Array<{
       id: string;
@@ -168,6 +171,8 @@ export class LoginUseCase implements IUseCase<Params, Response> {
       name: member.organization.name,
       legalName: member.organization.legalName || null,
       document: member.organization.document || null,
+      defaultLanguage: member.organization.defaultLanguage,
+      timezone: member.organization.timezone,
       joinedAt: member.joinedAt.toISOString(),
       permissionSets: member.permissionSets.map((set) => ({
         id: set.id,

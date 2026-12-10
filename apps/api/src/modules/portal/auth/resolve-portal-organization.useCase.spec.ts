@@ -37,6 +37,7 @@ describe('ResolvePortalOrganizationUseCase', () => {
     expect(result).toEqual({
       organizationId: organization.id,
       name: organization.name,
+      defaultLanguage: 'pt-BR',
     });
   });
 
