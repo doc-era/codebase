@@ -25,8 +25,17 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Done: **Task 9** (`8eb6bc4`, `ae43cbf`; added API `GET /portal/documents/:documentId` so the viewer doesn't depend on the list).
 - Done: **Task 10** (`c15200d`, `6578b36`; slug added to `GET /users/me/organizations`; web env `NEXT_PUBLIC_PORTAL_BASE_DOMAIN` + `NEXT_PUBLIC_PORTAL_URL_TEMPLATE`). UI not yet clicked through in a browser.
 - Done: **Task 11** (`62815a8`, `2051ea2`, `9aaf3b1`; `documentation/portal/README.md` has the production checklist).
-- Next: whole-branch final review, then the user validates (browser walkthrough) before deciding on merging to `dev`.
+- Done: whole-branch final review (opus) — no cross-org/cross-client leak; fix wave `b795e1a`..`90cf654` (share checks department ACL; slug DB default for the deploy window; portal rate limits per real client IP via `X-Portal-Client-IP` + shared `PORTAL_PROXY_SECRET`, plus per CPF/CNPJ; login/forgot timing + lockout fixes; guard fails closed; logout skips CSRF; inactive clients can't be invited). Portal Docker image fix after that. Full API suite: 298 suites / 2929 tests green with `npx jest --maxWorkers=2`.
+- Next: **user validation** — browser walkthrough on the local stack (see below), then decide on merging `feat/client-portal` → `dev`. After that: write the phase 2 plan (document requests + client uploads).
+- How to validate locally: stack is running (`docker compose ps`). Firm UI https://localhost:3000 (org "Thiago Kairala": Clientes → client settings → portal switch; client page → "Acesso ao portal"; client documents → "Visível no portal"). Portal https://thiago-kairala.portal.localhost:3002 — test client CPF 529.982.247-25 / password `Verif1cacao!Task9`. Invite emails land in mailhog. If the portal cert isn't trusted, re-run `./scripts/setup-local-https.sh --force`.
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
+- Follow-ups not done in phase 1 (carry into phase 2 or a hardening PR):
+  - Deferred to phase 2 by ruling: portal "change password" while logged in; org logo in the portal header.
+  - Prod deploy needs `PORTAL_BASE_DOMAIN` and `PORTAL_PROXY_SECRET` keys in the API secret (missing key → ECS task won't start) and the same `PORTAL_PROXY_SECRET` on the portal Vercel project; S3 CORS for portal origins; see `documentation/portal/README.md` checklist.
+  - Signup without invitation: `Workspace` slug probing + concurrent-signup race → unmapped UniqueConstraintError (500).
+  - Portal `client-ip.ts` prefers `x-real-ip` (local Caddy doesn't strip it; Vercel prod fine); forgot-password small residual timing; per-document limiter is in-memory per instance.
+  - Test gaps: cross-customer share (same org) on the org side; unshare/update-version on trashed docs; no-version share 400; audience-swap cookie test in the sweep; `latestVersionId` returns `''` instead of null.
+  - UX: no signal when an invite email failed to send; link-document `visibleInPortal` not wired in the UI; duplicated download handler / PUBLIC_PATHS in the portal app.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
   - Follow-up (minor, from Task 1 review): signup without invitation names the org `Workspace`, so slugs probe `workspace`, `workspace-2`, … sequentially, and two concurrent signups can race into an unmapped `UniqueConstraintError` (500). Fix with a random suffix or retry-on-conflict, either in Task 2 or a small follow-up PR.
