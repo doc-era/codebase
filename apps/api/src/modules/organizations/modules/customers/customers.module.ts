@@ -355,6 +355,7 @@ import CustomerDocumentRequestFile from '../../../../database/models/customer-do
     CustomerDocumentUnlinkedPublisher,
     CustomerProductGuard,
   ],
-  exports: [],
+  // The portal's request submit creates the client folder when missing
+  exports: [EnsureCustomerFolderUseCase],
 })
 export class CustomersModule {}

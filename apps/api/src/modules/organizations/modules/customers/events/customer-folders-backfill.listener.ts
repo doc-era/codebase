@@ -128,7 +128,7 @@ export class CustomerFoldersBackfillListener
   ): Promise<void> {
     await this.sequelize.transaction(async (transaction) => {
       const clientFolderId = await this.ensureCustomerFolderUseCase.execute(
-        { organizationId, customerId, userId },
+        { organizationId, customerId, creator: { userId } },
         transaction,
       );
       if (clientTemplate) {
@@ -186,7 +186,12 @@ export class CustomerFoldersBackfillListener
     });
     if (!folder) return;
     await this.applyFolderTemplateUseCase.execute(
-      { organizationId, parentFolderId: folder.id, names, userId },
+      {
+        organizationId,
+        parentFolderId: folder.id,
+        names,
+        creator: { userId },
+      },
       transaction,
     );
   }

@@ -6,6 +6,7 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { createDocumentFolder } from '../../../../../../../tests/factories/documentFolder.factory';
 import { createCustomer } from '../../../../../../../tests/factories/customer.factory';
+import { createCustomerAccount } from '../../../../../../../tests/factories/customerAccount.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import Customer from '../../../../../../database/models/customer.model';
@@ -81,9 +82,9 @@ describe('EnsureCustomerFolderUseCase', () => {
     const params = {
       organizationId: organization.id,
       customerId: customer.id,
-      userId: user.id,
+      creator: { userId: user.id },
     };
-    return { organization, user, parent, customer, params };
+    return { organization, user, member, parent, customer, params };
   };
 
   const childrenOf = (parentFolderId: string) =>
@@ -306,6 +307,30 @@ describe('EnsureCustomerFolderUseCase', () => {
       const children = await childrenOf(folderId!);
       expect(children.map((c) => c.name)).toEqual(['Fiscal', 'Contábil']);
       expect(children.every((c) => c.createdByUserId === user.id)).toBe(true);
+    });
+
+    it('attributes the client folder and its template folders to a portal account', async () => {
+      const { params, organization, customer } = await setup();
+      await setTemplate(organization.id, ['Fiscal']);
+      const account = await createCustomerAccount({
+        organizationId: organization.id,
+        customerId: customer.id,
+      });
+
+      const folderId = await useCase.execute({
+        ...params,
+        creator: { customerAccountId: account.id },
+      });
+
+      const folders = [
+        (await DocumentFolder.findByPk(folderId!))!,
+        ...(await childrenOf(folderId!)),
+      ];
+      expect(folders.map((f) => f.name)).toEqual(['Maria Souza', 'Fiscal']);
+      for (const f of folders) {
+        expect(f.createdByUserId).toBeNull();
+        expect(f.createdByCustomerAccountId).toBe(account.id);
+      }
     });
 
     it('does not apply the template to an existing client folder', async () => {

@@ -53,7 +53,7 @@ describe('ApplyFolderTemplateUseCase', () => {
             organizationId: organization.id,
             parentFolderId: parent.id,
             names,
-            userId: user.id,
+            creator: { userId: user.id },
           },
           transaction,
         ),

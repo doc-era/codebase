@@ -93,6 +93,12 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
   'POST /portal/auth/reset-password': skip(
     'Customer-facing, no member or user: no audit actor',
   ),
+  'POST /portal/requests/:requestId/upload-url': skip(
+    'Only signs an upload URL; nothing is stored until the submit',
+  ),
+  'POST /portal/requests/:requestId/submit': skip(
+    'SubmitPortalRequestUseCase logs it with the portal account (customerAccountId)',
+  ),
 
   // ─── Customers ──────────────────────────────────────────────────
   'POST /organizations/:orgId/customers': skip(

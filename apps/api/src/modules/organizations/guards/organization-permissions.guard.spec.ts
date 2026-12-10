@@ -1128,6 +1128,32 @@ describe('portal routes', () => {
     expect(unguarded).toEqual(PUBLIC_PORTAL_ROUTES);
   });
 
+  it('guards the document request routes (list, upload-url, submit) with the portal session', async () => {
+    const requestRoutes = [
+      'GET portal/requests',
+      'POST portal/requests/:requestId/upload-url',
+      'POST portal/requests/:requestId/submit',
+    ];
+    const found = routes.filter((r) => requestRoutes.includes(r.key));
+    expect(found.map((r) => r.key).sort()).toEqual([...requestRoutes].sort());
+    for (const r of found) {
+      expect(r.guards).toContain(PortalAuthGuard);
+      expect(r.portalRoute).toBe(true);
+    }
+
+    // A member session is refused on them, like on every portal route
+    const s = await setupPortalOrg();
+    const token = signUserAccessToken({
+      sub: s.user.id,
+      email: 'm@example.com',
+    });
+    await request(app.getHttpServer())
+      .get('/portal/requests')
+      .set('X-Portal-Slug', s.organization.slug)
+      .set('Cookie', `de_at=${token}`)
+      .expect(401);
+  });
+
   it('never uses the member JwtAuthGuard on a portal route', () => {
     const offenders = routes
       .filter((r) => r.guards.includes(JwtAuthGuard))

@@ -8,6 +8,7 @@ import { createOrgWithUser } from '../../../../tests/helpers/documents';
 import StorageFile from '../../../database/models/storage-file.model';
 import { SaveFileRecordUseCase } from './saveFileRecord.useCase';
 import { UploadFileUseCase } from './uploadFile.useCase';
+import { StorageQuotaService } from '../services/storage-quota.service';
 
 const MAX_INT = 2_147_483_647; // storage_files.size is an INTEGER
 const LIMIT = 40 * 1024 * 1024 * 1024; // trial storage limit (40 GiB)
@@ -24,7 +25,11 @@ describe('UploadFileUseCase', () => {
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
-      providers: [UploadFileUseCase, SaveFileRecordUseCase],
+      providers: [
+        UploadFileUseCase,
+        SaveFileRecordUseCase,
+        StorageQuotaService,
+      ],
     })
       .overrideProvider('S3_CLIENT')
       .useValue(s3)

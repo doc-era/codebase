@@ -76,7 +76,11 @@ export class EnsureServiceFlowFolderUseCase
     }
 
     const clientFolderId = await this.ensureCustomerFolderUseCase.execute(
-      { organizationId, customerId: found.customerId, userId },
+      {
+        organizationId,
+        customerId: found.customerId,
+        creator: { userId },
+      },
       transaction,
     );
     if (!clientFolderId) return null;
@@ -112,7 +116,7 @@ export class EnsureServiceFlowFolderUseCase
         organizationId,
         parentFolderId: clientFolder.id,
         baseName: flow.name,
-        createdByUserId: userId,
+        creator: { userId },
       },
       transaction,
     );
@@ -130,7 +134,7 @@ export class EnsureServiceFlowFolderUseCase
         organizationId,
         parentFolderId: folderId,
         names: serviceFlow?.folderTemplate ?? [],
-        userId,
+        creator: { userId },
       },
       transaction,
     );

@@ -4,14 +4,15 @@ import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import { CreateFolderUseCase } from '../../../documents/useCases/folders/create-folder.useCase';
+import { FolderCreator } from '../../services/folder-creator';
 
 type Params = {
   organizationId: string;
   parentFolderId: string;
   /** Template folder names, in the order they should be created. */
   names: string[];
-  /** Acting user; becomes the folders' `createdByUserId`. */
-  userId: string;
+  /** Who the created folders are attributed to. */
+  creator: FolderCreator;
 };
 
 /** Ids of the folders this call created. */
@@ -35,7 +36,7 @@ export class ApplyFolderTemplateUseCase implements IUseCase<Params, Response> {
     params: Params,
     transaction: Transaction,
   ): Promise<Response> {
-    const { organizationId, parentFolderId, names, userId } = params;
+    const { organizationId, parentFolderId, names, creator } = params;
     if (names.length === 0) return [];
 
     // Default scope leaves out trashed folders
@@ -57,7 +58,7 @@ export class ApplyFolderTemplateUseCase implements IUseCase<Params, Response> {
           organizationId,
           name,
           parentFolderId,
-          createdByUserId: userId,
+          creator,
         },
         transaction,
       );

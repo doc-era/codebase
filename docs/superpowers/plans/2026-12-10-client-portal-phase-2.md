@@ -17,8 +17,8 @@
 Branch: `feat/client-portal`. Execution: not chosen yet.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (`e9df6c4`, portal UI: folder navigation in Documentos); Task 6 (`42eac7e`, `9c68168`: schema for document requests and client-attributed uploads; creators are `{ type: 'user', … } | { type: 'customer', id, customerId, name: '<cliente> (portal)' }` in API responses); Task 7 (org side: document requests API `organizations/:orgId/customers/:customerId/document-requests` and the requested/rejected emails).
-- Next: Task 8.
+- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (`e9df6c4`, portal UI: folder navigation in Documentos); Task 6 (`42eac7e`, `9c68168`: schema for document requests and client-attributed uploads; creators are `{ type: 'user', … } | { type: 'customer', id, customerId, name: '<cliente> (portal)' }` in API responses); Task 7 (`98cf9bc`, org side: document requests API `organizations/:orgId/customers/:customerId/document-requests` and the requested/rejected emails); Task 8 (portal API: `GET /portal/requests`, presigned `upload-url`, validating `submit`; `FolderCreator`, `StorageQuotaService`, `listMemberIdsWithPermission`).
+- Next: Task 9.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -220,10 +220,10 @@ expect(normalizeFolderTemplate([])).toEqual([]);
 - Produces: `type FolderCreator = { userId: string } | { customerAccountId: string }` (in `.../customers/services/folder-creator.ts`), accepted by `CreateFolderUseCase`, `UniqueFolderCreatorService.create`, `EnsureCustomerFolderUseCase` and `ApplyFolderTemplateUseCase` in place of the bare user id (existing callers pass `{ userId }`), so folders the portal upload creates are attributed to the portal account.
 - Produces: `listMemberIdsWithPermission(organizationId: string, permission: string, transaction?): Promise<string[]>` (active members whose active permission sets include it).
 
-- [ ] **Step 1: Failing tests for `detectContent`** with real byte prefixes for each kind and a renamed binary (`MZ` header) → null.
-- [ ] **Step 2: Failing tests for the use cases** (MinIO is available in tests via the mocked/real S3 client used by storage specs — follow `uploadFile.useCase.spec.ts`): upload-url for another client's request → 404; disallowed mime → 400 "Tipo de arquivo não aceito"; size over 50 MB → 400 "O arquivo tem <x> MB e o limite é 50 MB"; submit with a key of another request/org → 400 and no rows; PNG bytes declared as PDF → 400, object deleted; happy path creates document in the target folder attributed to the portal account, visible and pinned, request submitted, notification to members with the permission only; trashed target → client folder root; non-pending request → 409; storage quota exceeded → 400 and no rows.
-- [ ] **Step 3: Run, fail. Step 4: Implement. Step 5: Run** + portal route sweep (add the three routes) → PASS.
-- [ ] **Step 6: Commit** `feat(portal): document requests with direct-to-S3 uploads`.
+- [x] **Step 1: Failing tests for `detectContent`** with real byte prefixes for each kind and a renamed binary (`MZ` header) → null.
+- [x] **Step 2: Failing tests for the use cases** (MinIO is available in tests via the mocked/real S3 client used by storage specs — follow `uploadFile.useCase.spec.ts`): upload-url for another client's request → 404; disallowed mime → 400 "Tipo de arquivo não aceito"; size over 50 MB → 400 "O arquivo tem <x> MB e o limite é 50 MB"; submit with a key of another request/org → 400 and no rows; PNG bytes declared as PDF → 400, object deleted; happy path creates document in the target folder attributed to the portal account, visible and pinned, request submitted, notification to members with the permission only; trashed target → client folder root; non-pending request → 409; storage quota exceeded → 400 and no rows.
+- [x] **Step 3: Run, fail. Step 4: Implement. Step 5: Run** + portal route sweep (add the three routes) → PASS.
+- [x] **Step 6: Commit** `feat(portal): document requests with direct-to-S3 uploads`.
 
 ### Task 9: Web (firm) — requests on the client page
 

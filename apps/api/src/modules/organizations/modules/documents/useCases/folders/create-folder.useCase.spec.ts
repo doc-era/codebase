@@ -58,7 +58,7 @@ describe('CreateFolderUseCase', () => {
       const params = {
         organizationId: organization.id,
         name: 'Test Folder',
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       const result = await createFolderUseCase.execute(params);
@@ -101,7 +101,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization.id,
         name: 'Test Folder',
         description: 'This is a test folder description',
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       const result = await createFolderUseCase.execute(params);
@@ -140,7 +140,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization.id,
         name: 'Child Folder',
         parentFolderId: parentFolder.id,
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       const result = await createFolderUseCase.execute(params);
@@ -185,7 +185,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization.id,
         name: 'Test Folder',
         departmentIds: [department1.id, department2.id],
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       const result = await createFolderUseCase.execute(params);
@@ -244,7 +244,7 @@ describe('CreateFolderUseCase', () => {
         description: 'A folder with all fields',
         parentFolderId: parentFolder.id,
         departmentIds: [department.id],
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       const result = await createFolderUseCase.execute(params);
@@ -311,7 +311,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization.id,
         name: 'Child Folder',
         parentFolderId: parentFolder.id,
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       const result = await createFolderUseCase.execute(params);
@@ -348,7 +348,7 @@ describe('CreateFolderUseCase', () => {
         const params = {
           organizationId: organization.id,
           name: 'Test Folder',
-          createdByUserId: user.id,
+          creator: { userId: user.id },
         };
 
         const result = await createFolderUseCase.execute(params, transaction);
@@ -389,7 +389,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization.id,
         name: 'Test Folder',
         parentFolderId: randomUUID(),
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       await expect(createFolderUseCase.execute(params)).rejects.toThrow(
@@ -429,7 +429,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization1.id,
         name: 'Test Folder',
         parentFolderId: parentFolder.id,
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       await expect(createFolderUseCase.execute(params)).rejects.toThrow(
@@ -457,7 +457,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization.id,
         name: 'Test Folder',
         departmentIds: [randomUUID(), randomUUID()],
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       await expect(createFolderUseCase.execute(params)).rejects.toThrow(
@@ -492,7 +492,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization.id,
         name: 'Test Folder',
         departmentIds: [department.id, randomUUID()],
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       await expect(createFolderUseCase.execute(params)).rejects.toThrow(
@@ -527,7 +527,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization.id,
         name: 'Test Folder',
         departmentIds: [department.id, department.id],
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       // Should throw error because of duplicate department IDs
@@ -558,7 +558,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization.id,
         name: 'Test Folder',
         departmentIds: [],
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       const result = await createFolderUseCase.execute(params);
@@ -607,7 +607,7 @@ describe('CreateFolderUseCase', () => {
         organizationId: organization.id,
         name: 'Level 6',
         parentFolderId: currentFolder.id,
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       const result = await createFolderUseCase.execute(params);
@@ -641,7 +641,7 @@ describe('CreateFolderUseCase', () => {
       const params = {
         organizationId: organization.id,
         name: longName,
-        createdByUserId: user.id,
+        creator: { userId: user.id },
       };
 
       const result = await createFolderUseCase.execute(params);

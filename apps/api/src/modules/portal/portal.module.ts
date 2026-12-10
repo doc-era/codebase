@@ -20,15 +20,30 @@ import { PortalDocumentsController } from './documents/portal-documents.controll
 import { ListPortalDocumentsUseCase } from './documents/list-portal-documents.useCase';
 import { GetPortalDocumentUseCase } from './documents/get-portal-document.useCase';
 import { GetPortalDocumentFileUseCase } from './documents/get-portal-document-file.useCase';
+import { CustomersModule } from '../organizations/modules/customers/customers.module';
+import { DocumentsModule } from '../organizations/modules/documents/documents.module';
+import { NotificationsModule } from '../organizations/modules/notifications/notifications.module';
+import { PortalRequestsController } from './requests/portal-requests.controller';
+import { ListPortalRequestsUseCase } from './requests/list-portal-requests.useCase';
+import { CreatePortalUploadUrlUseCase } from './requests/create-portal-upload-url.useCase';
+import { SubmitPortalRequestUseCase } from './requests/submit-portal-request.useCase';
 
 @Module({
   imports: [
     PassportModule,
     EmailModule,
     StorageModule,
+    // Request submit: client folder, documents and member notifications
+    CustomersModule,
+    DocumentsModule,
+    NotificationsModule,
     SequelizeModule.forFeature([Subscription]),
   ],
-  controllers: [PortalAuthController, PortalDocumentsController],
+  controllers: [
+    PortalAuthController,
+    PortalDocumentsController,
+    PortalRequestsController,
+  ],
   providers: [
     PortalJwtStrategy,
     PortalAuthGuard,
@@ -44,6 +59,9 @@ import { GetPortalDocumentFileUseCase } from './documents/get-portal-document-fi
     ListPortalDocumentsUseCase,
     GetPortalDocumentFileUseCase,
     GetPortalDocumentUseCase,
+    ListPortalRequestsUseCase,
+    CreatePortalUploadUrlUseCase,
+    SubmitPortalRequestUseCase,
   ],
   exports: [PortalAuthGuard],
 })

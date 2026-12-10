@@ -52,7 +52,7 @@ describe('Folder names in a parent folder', () => {
     const create = (folderName = name, parentFolderId = parent.id) =>
       module.get(CreateFolderUseCase).execute({
         organizationId: organization.id,
-        createdByUserId: user.id,
+        creator: { userId: user.id },
         name: folderName,
         parentFolderId,
       });
