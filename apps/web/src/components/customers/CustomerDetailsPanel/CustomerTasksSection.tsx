@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { CheckSquare, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import type { Locale as DateFnsLocale } from "date-fns";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Badge, Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine, buttonClass } from "@/components/de";
 import type { BadgeTone } from "@/components/de";
 import {
@@ -45,7 +46,7 @@ const RECURRENCE_CAPTION: Record<Exclude<CustomerTaskRecurrence, "none">, string
   yearly: "Repete todo ano",
 };
 
-const formatDueDate = (dueDate: string) => format(new Date(`${dueDate}T12:00:00`), "dd/MM/yyyy", { locale: ptBR });
+const formatDueDate = (dueDate: string, locale: DateFnsLocale) => format(new Date(`${dueDate}T12:00:00`), "P", { locale });
 
 // The API already returns "<cliente> (portal)" for customer completions.
 const completedByLabel = (task: CustomerTask) => task.completedBy?.name ?? null;
@@ -56,6 +57,7 @@ interface CustomerTasksSectionProps extends BaseSectionProps {
 
 /** Tasks the firm gives the client through the portal. */
 export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionProps) {
+  const dateLocale = useDateFnsLocale();
   const { hasPermission } = useOrganization();
   const canShare = hasPermission("customers.portal_share");
   const [dialog, setDialog] = useState<{ task: CustomerTask | null } | null>(null);
@@ -146,7 +148,7 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
                       </td>
                       <td className={`${tdClass} h-auto py-2.5 whitespace-nowrap text-de-ink-muted`}>
                         <div className="flex items-center gap-2">
-                          {formatDueDate(task.dueDate)}
+                          {formatDueDate(task.dueDate, dateLocale)}
                           {task.status === "open" && task.overdue && <Badge tone="danger">Atrasada</Badge>}
                         </div>
                       </td>

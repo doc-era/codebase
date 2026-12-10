@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { ChevronRight, Layers } from "lucide-react";
 import { Badge, Meter, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
 import { SignaturesShell, Pager, chipClass } from "@/components/signatures/SignaturesShell";
@@ -23,6 +23,7 @@ const FILTERS: { id: Status | "all"; label: string }[] = [
 ];
 
 export default function SignatureBatchesPage({ params }: Props) {
+  const dateLocale = useDateFnsLocale();
   const { orgId } = use(params);
   const [status, setStatus] = useState<Status | "all">("all");
   const [page, setPage] = useState(1);
@@ -98,7 +99,7 @@ export default function SignatureBatchesPage({ params }: Props) {
                       </p>
                       <p className="m-0 truncate text-xs leading-5 text-de-ink-subtle">
                         por {b.createdBy.firstName} {b.createdBy.lastName}{" "}
-                        {formatDistanceToNow(new Date(b.createdAt), { addSuffix: true, locale: ptBR })}
+                        {formatDistanceToNow(new Date(b.createdAt), { addSuffix: true, locale: dateLocale })}
                       </p>
                     </div>
                     <div className="hidden w-[180px] shrink-0 flex-col gap-1 sm:flex">

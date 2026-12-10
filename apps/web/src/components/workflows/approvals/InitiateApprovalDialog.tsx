@@ -22,7 +22,7 @@ import { useInitiateWorkflowMutation } from "@/hooks/api/workflows/approvals/use
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { ApprovalPolicy } from "@/types/approval-workflows";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 
 interface InitiateApprovalDialogProps {
   organizationId: string;
@@ -69,6 +69,7 @@ export function InitiateApprovalDialog({
   trigger,
   defaultVersionId = "",
 }: InitiateApprovalDialogProps) {
+  const dateLocale = useDateFnsLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const [selectedPolicyId, setSelectedPolicyId] = useState<string>("");
   const [selectedVersionId, setSelectedVersionId] = useState<string>(defaultVersionId);
@@ -187,9 +188,9 @@ export function InitiateApprovalDialog({
                         Versão {version.versionNumber} -{" "}
                         {format(
                           new Date(version.createdAt),
-                          "dd/MM/yyyy HH:mm",
+                          "P HH:mm",
                           {
-                            locale: ptBR,
+                            locale: dateLocale,
                           }
                         )}
                         {version.uploadNotes && ` - ${version.uploadNotes}`}

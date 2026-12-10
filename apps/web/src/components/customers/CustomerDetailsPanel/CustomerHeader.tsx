@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import Link from "next/link";
 import { FolderOpen, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import {
@@ -41,8 +41,9 @@ export function CustomerHeader({
   onFormDataChange,
   isSaving = false,
 }: CustomerHeaderProps) {
+  const dateLocale = useDateFnsLocale();
 
-  const since = format(new Date(customer.createdAt), "dd/MM/yyyy", { locale: ptBR });
+  const since = format(new Date(customer.createdAt), "P", { locale: dateLocale });
 
   return (
     <PageHeader

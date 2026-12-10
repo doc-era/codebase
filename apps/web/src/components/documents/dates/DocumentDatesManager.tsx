@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Pencil, Plus, X } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/de";
 import { parseDate } from "@/lib/baseUtils";
@@ -23,6 +23,7 @@ interface DocumentDatesManagerProps {
 }
 
 export function DocumentDatesManager({ dates, onChange, disabled = false }: DocumentDatesManagerProps) {
+  const dateLocale = useDateFnsLocale();
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newLabel, setNewLabel] = useState("");
@@ -136,7 +137,7 @@ export function DocumentDatesManager({ dates, onChange, disabled = false }: Docu
                 <div className="min-w-0 flex-1">
                   <p className="m-0 text-sm font-medium break-words">{date.label}</p>
                   <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted">
-                    {format(parseDate(date.date), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+                    {format(parseDate(date.date), "dd 'de' MMMM 'de' yyyy", { locale: dateLocale })}
                   </p>
                 </div>
                 <div className="flex gap-0.5">

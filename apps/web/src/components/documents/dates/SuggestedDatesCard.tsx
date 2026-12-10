@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Info, X } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge, InlineError, PanelSection, SkeletonLine } from "@/components/de";
 import type { BadgeTone } from "@/components/de";
@@ -31,6 +31,7 @@ function confidenceTone(score: number): BadgeTone {
 }
 
 export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDatesCardProps) {
+  const dateLocale = useDateFnsLocale();
   const [selectedDate, setSelectedDate] = useState<SuggestedDocumentDate | null>(null);
   const [acceptDialogOpen, setAcceptDialogOpen] = useState(false);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
@@ -129,7 +130,7 @@ export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDate
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-de-mono text-[13px] font-semibold text-de-ink tabular-nums">
-                      {format(new Date(date.suggestedDate), "dd/MM/yyyy", { locale: ptBR })}
+                      {format(new Date(date.suggestedDate), "P", { locale: dateLocale })}
                     </span>
                     <Badge tone="info" dot={false}>
                       {date.labelSuggestion}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +30,7 @@ export function RejectDateDialog({
   onConfirm,
   isLoading = false,
 }: RejectDateDialogProps) {
+  const dateLocale = useDateFnsLocale();
   const [reason, setReason] = useState("");
 
   // Reset reason when dialog opens
@@ -46,7 +47,7 @@ export function RejectDateDialog({
 
   if (!suggestedDate) return null;
 
-  const formattedDate = format(new Date(suggestedDate.suggestedDate), "dd/MM/yyyy", { locale: ptBR });
+  const formattedDate = format(new Date(suggestedDate.suggestedDate), "P", { locale: dateLocale });
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

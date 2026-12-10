@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +28,7 @@ export function CancelSubscriptionDialog({
   organizationId,
   currentPeriodEnd,
 }: CancelSubscriptionDialogProps) {
+  const dateLocale = useDateFnsLocale();
   const [open, setOpen] = useState(false);
   const cancelMutation = useCancelSubscriptionMutation();
 
@@ -50,7 +51,7 @@ export function CancelSubscriptionDialog({
 
   const formattedEndDate = currentPeriodEnd
     ? format(new Date(currentPeriodEnd), "dd 'de' MMMM 'de' yyyy", {
-        locale: ptBR,
+        locale: dateLocale,
       })
     : "data não disponível";
 

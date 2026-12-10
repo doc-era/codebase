@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, FileText, FolderOpen, Sparkles } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Badge, Button, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
 import { SearchDocumentResult, SearchDocumentsResponse } from "@/types/document";
 import { renderHighlightedSnippet } from "@/lib/safe-text";
@@ -114,6 +114,7 @@ function DocumentResultRow({
   onClick: () => void;
   searchedContent: boolean;
 }) {
+  const dateLocale = useDateFnsLocale();
   const ocrStatus = document.latestVersion?.ocrStatus;
 
   return (
@@ -139,7 +140,7 @@ function DocumentResultRow({
             )}
           </div>
           <span className="shrink-0 text-xs leading-4 whitespace-nowrap text-de-ink-subtle">
-            {formatDistanceToNow(new Date(document.updatedAt), { addSuffix: true, locale: ptBR })}
+            {formatDistanceToNow(new Date(document.updatedAt), { addSuffix: true, locale: dateLocale })}
           </span>
         </div>
 

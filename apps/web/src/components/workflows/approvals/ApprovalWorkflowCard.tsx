@@ -6,7 +6,7 @@ import {
 } from "@/types/approval-workflows";
 import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { useCancelWorkflowMutation } from "@/hooks/api/workflows/approvals/use-cancel-workflow.mutation";
 import { useState } from "react";
@@ -35,6 +35,7 @@ export function ApprovalWorkflowCard({
   showCancelButton = false,
   showApprovalActions = false,
 }: ApprovalWorkflowCardProps) {
+  const dateLocale = useDateFnsLocale();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [approvalAction, setApprovalAction] = useState<{
     action: "approve" | "reject";
@@ -78,7 +79,7 @@ export function ApprovalWorkflowCard({
 
         <p className="m-0 text-xs leading-4 text-de-ink-muted">
           {workflow.version && `Versão ${workflow.version.versionNumber} · `}
-          {format(new Date(workflow.createdAt), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+          {format(new Date(workflow.createdAt), "P HH:mm", { locale: dateLocale })}
           <br />
           Iniciado por {workflow.initiatedBy.name}
         </p>

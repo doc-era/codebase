@@ -4,6 +4,7 @@ import { type MouseEvent, useMemo, useState } from "react";
 import { useElementWidth } from "@/hooks/use-element-width";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { format } from "date-fns";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { ChevronRight, FileText, Folder, FolderPlus, MoreHorizontal, Pencil, Search, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge, Button } from "@/components/de";
@@ -46,11 +47,12 @@ function columnsFor(width: number): Columns {
 }
 
 function DeadlineCell({ node }: { node: TreeNode }) {
+  const dateLocale = useDateFnsLocale();
   const next = nextDeadline(node);
   if (!next) return <span className="text-[13px] text-de-ink-subtle">Sem prazo</span>;
   const tone = next.daysUntil < 0 ? "danger" : next.daysUntil <= 7 ? "warning" : "neutral";
   return (
-    <span title={`${next.date.label} · ${format(new Date(`${next.date.date}T00:00:00`), "dd/MM/yyyy")}`}>
+    <span title={`${next.date.label} · ${format(new Date(`${next.date.date}T00:00:00`), "P", { locale: dateLocale })}`}>
       <Badge tone={tone}>{describeDeadline(next.daysUntil)}</Badge>
     </span>
   );
@@ -190,6 +192,7 @@ function TableRow({
   columns: Columns;
 }) {
   const dnd = useRowDnd(node);
+  const dateLocale = useDateFnsLocale();
   const isFolder = node.type === "folder";
   return (
     <tr
@@ -214,7 +217,7 @@ function TableRow({
       <td className="px-4 whitespace-nowrap">{!isFolder && <DeadlineCell node={node} />}</td>
       {columns.updated && (
         <td className="px-4 text-[13px] whitespace-nowrap text-de-ink-muted tabular-nums">
-          {format(new Date(node.updatedAt), "dd/MM/yyyy")}
+          {format(new Date(node.updatedAt), "P", { locale: dateLocale })}
         </td>
       )}
       <td className="w-12 pr-3">

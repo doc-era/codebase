@@ -5,7 +5,7 @@ import { Receipt } from "lucide-react";
 import { useListPaymentsQuery } from "@/hooks/api/admin/payments/use-list-payments.query";
 import { PaymentStatus } from "@/types/subscription";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Badge, type BadgeTone, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
 import { NativeSelect, PageHeader, tdClass, thClass } from "@/components/customers/ui";
 import { Pager } from "@/components/signatures/SignaturesShell";
@@ -27,6 +27,7 @@ const statusLabels: Record<PaymentStatus, string> = {
 };
 
 export default function AdminPaymentsPage() {
+  const dateLocale = useDateFnsLocale();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string>("all");
 
@@ -90,8 +91,8 @@ export default function AdminPaymentsPage() {
                       </td>
                       <td className={`${tdClass} text-de-ink-muted`}>{payment.paymentMethod || payment.paymentProvider}</td>
                       <td className={`${tdClass} text-de-ink-muted`}>
-                        {format(new Date(payment.createdAt), "dd/MM/yyyy", {
-                          locale: ptBR,
+                        {format(new Date(payment.createdAt), "P", {
+                          locale: dateLocale,
                         })}
                       </td>
                     </tr>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { CalendarCheck, CalendarDays, Check, List, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getDocumentUrl, parseDate } from "@/lib/baseUtils";
@@ -25,6 +25,7 @@ function toneFor(daysUntil: number): BadgeTone {
 }
 
 function DeadlineRow({ orgId, item }: { orgId: string; item: ImportantDate }) {
+  const dateLocale = useDateFnsLocale();
   const queryClient = useQueryClient();
   const resolve = useResolveDocumentDateMutation({
     organizationId: orgId,
@@ -40,14 +41,14 @@ function DeadlineRow({ orgId, item }: { orgId: string; item: ImportantDate }) {
         className="flex w-11 shrink-0 flex-col items-center rounded-de-md border border-de-border bg-de-surface py-1"
       >
         <span className="text-[10px] leading-[14px] font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
-          {format(date, "MMM", { locale: ptBR }).replace(".", "")}
+          {format(date, "MMM", { locale: dateLocale }).replace(".", "")}
         </span>
         <span className="font-de-mono text-lg leading-[22px] font-semibold text-de-ink">{format(date, "dd")}</span>
       </div>
       <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-0.5">
         <span className="font-medium text-de-ink">
           {item.label}
-          <span className="sr-only">, {format(date, "d 'de' MMMM", { locale: ptBR })}</span>
+          <span className="sr-only">, {format(date, "d 'de' MMMM", { locale: dateLocale })}</span>
         </span>
         <span className="truncate text-[13px] leading-[18px] text-de-ink-muted">
           <Link
