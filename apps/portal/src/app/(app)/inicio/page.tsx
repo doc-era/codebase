@@ -155,7 +155,9 @@ export default function HomePage() {
                   </div>
                 </div>
                 <Button asChild variant="outline" className="w-full shrink-0 sm:w-auto">
-                  <Link href={item.href}>{item.action}</Link>
+                  <Link href={item.href} aria-label={`${item.action}: ${item.title}`}>
+                    {item.action}
+                  </Link>
                 </Button>
               </li>
             ))}
@@ -174,6 +176,10 @@ export default function HomePage() {
         </div>
         {documents.isLoading ? (
           <Skeleton className="h-36 w-full rounded-de-lg" />
+        ) : documents.isError ? (
+          <p className="m-0 rounded-de-md bg-de-danger-soft px-4 py-3 text-sm text-de-ink">
+            Não foi possível carregar os documentos.
+          </p>
         ) : recent.length === 0 ? (
           <p className="m-0 text-sm text-de-ink-muted">Nenhum documento compartilhado ainda.</p>
         ) : (

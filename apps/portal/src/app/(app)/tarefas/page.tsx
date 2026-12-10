@@ -2,7 +2,7 @@
 
 import axios from "axios";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ClipboardCheck, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,16 @@ function DueBadge({ task, today }: { task: PortalTask; today: string }) {
 
 function OpenCard({ task, today }: { task: PortalTask; today: string }) {
   const [confirming, setConfirming] = useState(false);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+
+  // The trigger unmounts while confirming: keep focus inside the card.
+  useEffect(() => {
+    if (confirming) confirmRef.current?.focus();
+    else if (wasConfirming.current) triggerRef.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
   const complete = useCompleteTask();
   const invalidate = useInvalidateTasks();
   const caption = RECURRENCE_CAPTION[task.recurrence];
@@ -83,7 +93,11 @@ function OpenCard({ task, today }: { task: PortalTask; today: string }) {
         )}
       </div>
       {confirming ? (
-        <div className="flex flex-col gap-2 rounded-de-md bg-de-surface-sunken p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="group"
+          aria-label={`Confirmar conclusão de ${task.title}`}
+          className="flex flex-col gap-2 rounded-de-md bg-de-surface-sunken p-3 sm:flex-row sm:items-center sm:justify-between"
+        >
           <p className="m-0 text-sm text-de-ink">
             Marcar como concluída?
             {task.recurrence !== "none" && " A próxima ocorrência será criada automaticamente."}
@@ -92,13 +106,13 @@ function OpenCard({ task, today }: { task: PortalTask; today: string }) {
             <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={complete.isPending}>
               Voltar
             </Button>
-            <Button size="sm" onClick={confirm} disabled={complete.isPending}>
+            <Button ref={confirmRef} size="sm" onClick={confirm} disabled={complete.isPending}>
               Confirmar
             </Button>
           </div>
         </div>
       ) : (
-        <Button className="w-full sm:w-auto sm:self-start" onClick={() => setConfirming(true)}>
+        <Button ref={triggerRef} className="w-full sm:w-auto sm:self-start" onClick={() => setConfirming(true)}>
           <CheckCircle2 />
           Marcar como concluída
         </Button>
