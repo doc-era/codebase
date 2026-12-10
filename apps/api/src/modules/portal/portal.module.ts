@@ -23,6 +23,13 @@ import { GetPortalDocumentFileUseCase } from './documents/get-portal-document-fi
 import { CustomersModule } from '../organizations/modules/customers/customers.module';
 import { DocumentsModule } from '../organizations/modules/documents/documents.module';
 import { NotificationsModule } from '../organizations/modules/notifications/notifications.module';
+import { DocumentSignerModule } from '../organizations/modules/document-signer/document-signer.module';
+import { AuditModule } from '../audit/audit.module';
+import { PortalSignaturesController } from './signatures/portal-signatures.controller';
+import { ListPortalSignaturesUseCase } from './signatures/list-portal-signatures.useCase';
+import { GetPortalSignatureUseCase } from './signatures/get-portal-signature.useCase';
+import { GetPortalSignatureFileUseCase } from './signatures/get-portal-signature-file.useCase';
+import { DeclinePortalSignatureUseCase } from './signatures/decline-portal-signature.useCase';
 import { PortalRequestsController } from './requests/portal-requests.controller';
 import { ListPortalRequestsUseCase } from './requests/list-portal-requests.useCase';
 import { CreatePortalUploadUrlUseCase } from './requests/create-portal-upload-url.useCase';
@@ -37,12 +44,16 @@ import { SubmitPortalRequestUseCase } from './requests/submit-portal-request.use
     CustomersModule,
     DocumentsModule,
     NotificationsModule,
+    // Signatures: decline reuses the signer's use case
+    DocumentSignerModule,
+    AuditModule,
     SequelizeModule.forFeature([Subscription]),
   ],
   controllers: [
     PortalAuthController,
     PortalDocumentsController,
     PortalRequestsController,
+    PortalSignaturesController,
   ],
   providers: [
     PortalJwtStrategy,
@@ -62,6 +73,10 @@ import { SubmitPortalRequestUseCase } from './requests/submit-portal-request.use
     ListPortalRequestsUseCase,
     CreatePortalUploadUrlUseCase,
     SubmitPortalRequestUseCase,
+    ListPortalSignaturesUseCase,
+    GetPortalSignatureUseCase,
+    GetPortalSignatureFileUseCase,
+    DeclinePortalSignatureUseCase,
   ],
   exports: [PortalAuthGuard],
 })

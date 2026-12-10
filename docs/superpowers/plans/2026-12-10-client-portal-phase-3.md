@@ -19,8 +19,9 @@ Update this block and the task checkboxes in the same commit as each task's work
 
 - Done: spec decisions for phase 3; this plan; Task 1 (external signing journey pinned, `cce0ecd`, `cd2eb0e`); Task 2 (`1ef53af`, `4efed30`; `SignatureCoreService` in `document-signer/services/signature-core.service.ts`, shared turn helper `services/signing-order.ts`; external flow now enforces turn, request/token expiry, `isExternal`, and publishes `document.signed`).
 - Task 3 done (`0126bb3`; migration `20261213100000-portal-signing.js`: `signers.customer_id`, `portal_session` auth method, `customer_documents.portal_signed_version_id`; label "Sessão do portal do cliente" in API + web).
-- Task 4 done (`SignerDto.customerId`, `services/signer-link.ts` `resolveSignerLink(signer, kind, transaction?, frontendUrl?)` used by the 4 email paths; web "Adicionar cliente" in `ClientSignerPicker.tsx`).
-- Next: Task 5 (portal API: list, view and decline).
+- Task 4 done (`b2fa1d2`, `dc3faa3`; `SignerDto.customerId`, `services/signer-link.ts` `resolveSignerLink(signer, kind, transaction?, frontendUrl?)` used by the 4 email paths; web "Adicionar cliente" in `ClientSignerPicker.tsx`).
+- Task 5 done (`portal/signatures/`: list, view, file, decline; `findPortalSignerOrFail`; decline audited in the use case with `customerAccountId`).
+- Next: Task 6 (portal API: biometric, signature image, sign).
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -119,8 +120,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Produces: `findPortalSignerOrFail(session: PortalSession, signerId: string, transaction?, lock?): Promise<SignatureRequestSigner>` — signer with `customerId = session.customerId`, request `organizationId = session.organizationId`; else 404 "Assinatura não encontrada".
 - Routes: `GET /portal/signatures` → `{ items: Array<{ signerId, requestId, documentName, requestedBy: string, message, status: 'pending'|'signed', createdAt, expiresAt, signedAt, canSignNow: boolean }> }` (pending first; excludes declined signers and cancelled/expired requests); `GET /portal/signatures/:signerId` → item + `flowType`, `biometricVerified: boolean`; `GET /portal/signatures/:signerId/file` → `{ url, expiresIn }` (presigned original version; signed version once completed); `POST /portal/signatures/:signerId/decline` body `{ reason: 1–500 }` → reuses `DeclineSignatureUseCase`.
 
-- [ ] **Step 1:** Failing tests incl. Review Focus #1 (other client's / other org's / untied signer → 404), filters, decline twice → 409/400 as the existing use case does.
-- [ ] **Step 2:** Implement. **Step 3:** Run portal specs + sweep + audit-routes → PASS. **Step 4: Commit** `feat(portal): list, view and decline signatures`.
+- [x] **Step 1:** Failing tests incl. Review Focus #1 (other client's / other org's / untied signer → 404), filters, decline twice → 409/400 as the existing use case does.
+- [x] **Step 2:** Implement. **Step 3:** Run portal specs + sweep + audit-routes → PASS. **Step 4: Commit** `feat(portal): list, view and decline signatures`.
 
 ### Task 6: Portal API — biometric, signature image, sign
 
