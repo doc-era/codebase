@@ -165,6 +165,12 @@ describe('Portal signing (biometric, signature image, sign)', () => {
       ...data,
     } as any);
 
+  const setCreatedAt = (v: BiometricVerification, at: Date) =>
+    BiometricVerification.sequelize!.query(
+      'UPDATE biometric_verifications SET created_at = :at WHERE id = :id',
+      { replacements: { at, id: v.id } },
+    );
+
   /** Gives the signer an attached, consumed biometric match (as the GET does). */
   async function attachMatch(signer: SignatureRequestSigner) {
     const v = await verification({
@@ -308,12 +314,15 @@ describe('Portal signing (biometric, signature image, sign)', () => {
 
     it('attaches the latest completed match once: consumes it and sets the signer', async () => {
       const { c, client } = await scenario();
-      await verification({
+      const older = await verification({
         signatureRequestSignerId: c.signer.id,
         verificationStatus: BiometricVerificationStatus.FAILED,
         isMatch: false,
       });
       const v = await verification({ signatureRequestSignerId: c.signer.id });
+      // Explicit, distinct creation times: "latest" does not rely on insert order
+      await setCreatedAt(older, new Date(Date.now() - 120_000));
+      await setCreatedAt(v, new Date(Date.now() - 60_000));
 
       const res = await client.get(`${base(c.signer.id)}/biometric`);
 
@@ -582,6 +591,32 @@ describe('Portal signing (biometric, signature image, sign)', () => {
         cpf: REPRESENTATIVE_CPF,
         onBehalfOf: 'Empresa Exemplo Ltda',
         representativeName: 'Rita Representante',
+      });
+    });
+
+    it('CNPJ client without a representative name: evidence has onBehalfOf only', async () => {
+      const { c, client } = await scenario({}, '11.222.333/0001-81');
+      await Customer.update(
+        { name: 'Empresa Exemplo Ltda' },
+        { where: { id: c.customer.id } },
+      );
+      await client.account.update({
+        representativeName: null,
+        representativeCpf: REPRESENTATIVE_CPF,
+      });
+      await attachMatch(c.signer);
+
+      const res = await client.post(`${base(c.signer.id)}/sign`, {
+        cpf: REPRESENTATIVE_CPF,
+      });
+
+      expect(res.status).toBe(200);
+      const signature = await Signature.findOne({
+        where: { signerId: c.signer.id },
+      });
+      expect(signature!.additionalValidation).toEqual({
+        cpf: REPRESENTATIVE_CPF,
+        onBehalfOf: 'Empresa Exemplo Ltda',
       });
     });
 

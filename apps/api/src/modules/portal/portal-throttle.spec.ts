@@ -49,7 +49,7 @@ describe('portal session throttling', () => {
     );
   });
 
-  it('limits sign and biometric start to 10 per minute per session', () => {
+  it('limits sign, biometric start and signature image to 10 per minute per session', () => {
     expect(PORTAL_SIGNING_THROTTLE.default).toMatchObject({
       limit: 10,
       ttl: 60_000,
@@ -59,6 +59,7 @@ describe('portal session throttling', () => {
     for (const handler of [
       PortalSignaturesController.prototype.sign,
       PortalSignaturesController.prototype.startBiometric,
+      PortalSignaturesController.prototype.signatureImage,
     ]) {
       expect(reflector.get('THROTTLER:LIMITdefault', handler)).toBe(10);
       expect(reflector.get('THROTTLER:TTLdefault', handler)).toBe(60_000);
