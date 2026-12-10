@@ -58,6 +58,10 @@ describe('Portal signing (biometric, signature image, sign)', () => {
     })
       .overrideModule(EmailModule)
       .useModule(MockEmailModule)
+      // PortalModule brings the real StorageModule; keep signature-image
+      // uploads off the network (CI has no MinIO).
+      .overrideProvider('S3_CLIENT')
+      .useValue({ send: jest.fn().mockResolvedValue({}) })
       .compile();
     app = module.createNestApplication();
     app.use(cookieParser());
