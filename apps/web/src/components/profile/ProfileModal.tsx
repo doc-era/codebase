@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@doc-era/i18n";
 import {
@@ -15,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useProfileQuery } from "@/hooks/api/auth/profile.query";
+import { useProfileQuery, type UserProfile } from "@/hooks/api/auth/profile.query";
 import { useUpdateProfileMutation } from "@/hooks/api/auth/update-profile.mutation";
 import { useChangePasswordMutation } from "@/hooks/api/auth/change-password.mutation";
 import { Loader2 } from "lucide-react";
@@ -32,6 +33,7 @@ interface ProfileModalProps {
 export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
   const t = useTranslations();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const currentLocale = useLocale();
   const [activeTab, setActiveTab] = useState("info");
 
@@ -121,6 +123,9 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
         onOpenChange(false);
         // Re-render the app in the new language (the root layout reads the cookie).
         if (saved.language && saved.language !== currentLocale) {
+          // Cache the saved language first: ProfileLocaleSync must not see the
+          // old one during the refresh and write it back to the cookie.
+          queryClient.setQueryData<UserProfile>(["profile"], (old) => (old ? { ...old, ...saved } : old));
           setLocaleCookie(saved.language);
           router.refresh();
         }
