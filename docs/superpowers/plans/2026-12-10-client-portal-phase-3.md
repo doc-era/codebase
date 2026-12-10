@@ -23,7 +23,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Task 5 done (`f821c9d`, `6483ca9`; `portal/signatures/`: list, view, file, decline; `findPortalSignerOrFail`; decline audited in the use case with `customerAccountId`).
 - Task 6 done (`5b9d647`, `8e58f2b`; `POST/GET /portal/signatures/:signerId/biometric`, `POST …/signature-image`, `POST …/sign`; `GenerateVerificationTokenUseCase` `{ signerId }` subject; `UpdateSignerBiometricVerificationUseCase.attachToSigner`; shared `document-signer/dto/signature-image-input.ts`; `PORTAL_SIGNING_THROTTLE` 10/min; CPF rule + "em nome de" evidence (`additionalValidation.onBehalfOf/representativeName`) printed on the manifest as "Representação: … em nome de …").
 - Task 7 done (`customers/events/signed-document-portal-share.listener.ts` on `signed-document.generated`, queue `signed-document-portal-share`; portal `portalFileOf` in `portal-shared-documents.ts`, `signed` flag in list/detail; `portalSignedVersionId` cleared by update-version, re-share and unshare).
-- Next: Task 8.
+- Task 8 done (portal `assinaturas/` list + `[signerId]` sign page, `signature-pad.tsx`, `biometric-step.tsx` (3 s visible-tab polling, link instead of QR: no QR lib), `use-portal-signatures.ts`; nav badge counts signable items; "Assinado" badge in Documentos; CPF label "representante legal" when `me.representativeName` is set).
+- Next: Task 9.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -161,10 +162,10 @@ Update this block and the task checkboxes in the same commit as each task's work
 **Interfaces:**
 - Consumes: Tasks 5–7 routes.
 
-- [ ] **Step 1:** List page per the canvas: "Aguardando você" (pending, with "Assinar"; "Aguardando outros signatários" when `canSignNow` is false) and "Assinados" (with "Baixar assinado" when available); empty state "Nenhuma assinatura pendente.".
-- [ ] **Step 2:** Sign page: PDF (reuse `PdfViewer`), steps panel — 1 "Verificação de identidade" (button opens `url` in a new tab on desktop with QR code text "Escaneie com o celular" and the link; on phones a same-tab link; polls `GET …/biometric` every 3 s while visible until `attached`), 2 "Sua assinatura" (`SignaturePad`: tabs "Digitar" / "Desenhar"), 3 "Confirme seu CPF" (masked input; for CNPJ clients the label says "CPF do representante legal"), consent checkbox "Li o documento e concordo em assiná-lo eletronicamente." and primary "Assinar documento"; "Recusar" opens a dialog (reason required). Server messages shown verbatim.
-- [ ] **Step 3: Verify** tsc + lint; headless at 1280/390 on the local stack (rebuild the API image + migrations first): list, sign with a seeded COMPLETED biometric (or a real one if feasible), see "Assinados", signed copy in Documentos with "Assinado".
-- [ ] **Step 4: Commit** `feat(portal): Assinaturas`.
+- [x] **Step 1:** List page per the canvas: "Aguardando você" (pending, with "Assinar"; "Aguardando outros signatários" when `canSignNow` is false) and "Assinados" (with "Baixar assinado" when available); empty state "Nenhuma assinatura pendente.".
+- [x] **Step 2:** Sign page: PDF (reuse `PdfViewer`), steps panel — 1 "Verificação de identidade" (button opens `url` in a new tab on desktop with QR code text "Escaneie com o celular" and the link; on phones a same-tab link; polls `GET …/biometric` every 3 s while visible until `attached`), 2 "Sua assinatura" (`SignaturePad`: tabs "Digitar" / "Desenhar"), 3 "Confirme seu CPF" (masked input; for CNPJ clients the label says "CPF do representante legal"), consent checkbox "Li o documento e concordo em assiná-lo eletronicamente." and primary "Assinar documento"; "Recusar" opens a dialog (reason required). Server messages shown verbatim.
+- [x] **Step 3: Verify** tsc + lint; headless at 1280/390 on the local stack (rebuild the API image + migrations first): list, sign with a seeded COMPLETED biometric (or a real one if feasible), see "Assinados", signed copy in Documentos with "Assinado".
+- [x] **Step 4: Commit** `feat(portal): Assinaturas`.
 
 ### Task 9: Docs and wrap-up
 

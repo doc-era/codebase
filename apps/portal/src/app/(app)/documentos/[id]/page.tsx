@@ -127,6 +127,11 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
               {doc ? (
                 <h1 className="m-0 font-de-display text-xl leading-7 font-semibold tracking-[-0.005em] break-words sm:text-2xl sm:leading-8">
                   {doc.name}
+                  {doc.signed && (
+                    <span className="ml-2 inline-block rounded-de-sm bg-de-success-soft px-2 py-0.5 align-middle font-de-sans text-xs leading-4 font-medium tracking-normal text-de-success">
+                      Assinado
+                    </span>
+                  )}
                 </h1>
               ) : (
                 <Skeleton className="h-8 w-72" />

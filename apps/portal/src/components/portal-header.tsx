@@ -10,16 +10,19 @@ import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { PortalMe } from "@/hooks/use-portal-me";
 import { usePendingRequestCount } from "@/hooks/use-portal-requests";
+import { usePendingSignatureCount } from "@/hooks/use-portal-signatures";
 
-// Phases 3-4 add Assinaturas and Tarefas here (see the design canvas).
+// Phase 4 adds Tarefas here (see the design canvas).
 const NAV = [
   { href: "/documentos", label: "Documentos" },
+  { href: "/assinaturas", label: "Assinaturas" },
   { href: "/solicitacoes", label: "Solicitações" },
 ];
 
 export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => void }) {
   const pathname = usePathname();
   const { data: pendingCount = 0 } = usePendingRequestCount();
+  const { data: signCount = 0 } = usePendingSignatureCount();
   const person = me?.representativeName || me?.customerName;
   const company = me?.representativeName ? me.customerName : null;
 
@@ -61,6 +64,14 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
                 )}
               >
                 {item.label}
+                {item.href === "/assinaturas" && signCount > 0 && (
+                  <span
+                    aria-label={`${signCount} aguardando sua assinatura`}
+                    className="ml-1.5 grid min-w-[18px] place-items-center rounded-full bg-de-brand px-1 text-[11px] leading-[18px] font-semibold text-de-on-brand"
+                  >
+                    {signCount}
+                  </span>
+                )}
                 {item.href === "/solicitacoes" && pendingCount > 0 && (
                   <span
                     aria-label={`${pendingCount} aguardando envio`}
