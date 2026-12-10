@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useMemo } from "react";
+import { createTranslator, useLocale, useMessages } from "next-intl";
 import type { MessageKey } from "@doc-era/i18n";
 import { Notification, NotificationSeverity } from "@/types/notification";
 import { getNotificationIcon, formatNotificationTime } from "@/lib/notifications";
@@ -14,20 +15,32 @@ const SEVERITY: Record<NotificationSeverity, { dot: string; icon: string }> = {
   [NotificationSeverity.ERROR]: { dot: "bg-de-danger", icon: "bg-de-danger-soft text-de-danger" },
 };
 
-type Translate = ReturnType<typeof useTranslations<never>>;
-
-/** The catalog text for the notification's messageKey, else what the API stored. */
-function notificationText(t: Translate, notification: Notification, part: "title" | "description"): string {
-  const stored = notification[part];
-  if (!notification.messageKey) return stored;
-  // Dynamic on purpose: the API stores the key (see notifications.* in the catalog).
-  const key = `${notification.messageKey}.${part}` as MessageKey;
-  if (!t.has(key)) return stored;
-  try {
-    return t(key, notification.messageParams ?? {});
-  } catch {
-    return stored;
-  }
+/**
+ * Translates a stored notification key without the app-wide error reporting.
+ * use-intl does not throw on a formatting error (e.g. an old row whose
+ * messageParams lack an argument the current message needs): it reports it to
+ * onError and returns the key path. This translator records the failure
+ * instead of logging it, so the caller can fall back to the stored text.
+ */
+function useQuietTranslate() {
+  const locale = useLocale();
+  const messages = useMessages();
+  return useMemo(() => {
+    const state = { failed: false };
+    const t = createTranslator({
+      locale,
+      messages,
+      onError: () => {
+        state.failed = true;
+      },
+    });
+    return (key: MessageKey, params: Record<string, string | number>): string | null => {
+      if (!t.has(key)) return null;
+      state.failed = false;
+      const text = t(key, params);
+      return state.failed || text === key ? null : text;
+    };
+  }, [locale, messages]);
 }
 
 interface NotificationItemProps {
@@ -41,9 +54,14 @@ export function NotificationItem({
   onClick,
   compact = false,
 }: NotificationItemProps) {
-  const t = useTranslations();
-  const title = notificationText(t, notification, "title");
-  const description = notificationText(t, notification, "description");
+  const translate = useQuietTranslate();
+  // The API stores a catalog key (notifications.*) whose .title/.description
+  // render in the viewer's language; old rows, unknown keys or params that no
+  // longer fit the message fall back to the text stored at creation.
+  const params = notification.messageParams ?? {};
+  const key = notification.messageKey;
+  const title = (key && translate(`${key}.title` as MessageKey, params)) || notification.title;
+  const description = (key && translate(`${key}.description` as MessageKey, params)) || notification.description;
   const Icon = getNotificationIcon(notification.type);
   const colors = SEVERITY[notification.severity] ?? SEVERITY[NotificationSeverity.INFO];
   const isUnread = !notification.readAt;
