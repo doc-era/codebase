@@ -160,4 +160,23 @@ describe('buildPortalFolderIndex', () => {
     idx = await buildPortalFolderIndex(s.organization.id, s.customer.id);
     expect(idx.rootFolderId).toBeNull();
   });
+
+  it('survives a parent_folder_id cycle without hanging', async () => {
+    const { s, c } = await withClientFolder();
+    const b = await folder(s, 'B', c.id);
+    const d = await folder(s, 'C', b.id);
+    const doc = await sharedDoc(s, d.id);
+    // corrupt data: the client folder's parent is its own grandchild
+    await DocumentFolder.update(
+      { parentFolderId: d.id },
+      { where: { id: c.id } },
+    );
+    const idx = await buildPortalFolderIndex(s.organization.id, s.customer.id);
+    expect(idx.rootFolderId).toBe(c.id);
+    expect(idx.folderOfDocument.get(doc)).toBe(d.id);
+    expect(portalBreadcrumb(idx, d.id).map((x) => x.name)).toEqual(['B', 'C']);
+    // a cyclic index handed to the breadcrumb walk is bounded too
+    idx.folders.get(b.id)!.parentId = d.id;
+    expect(portalBreadcrumb(idx, d.id).length).toBeLessThanOrEqual(2);
+  });
 });

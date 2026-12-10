@@ -15,6 +15,7 @@ import { createDocument } from '../../../../tests/factories/document.factory';
 import CustomerDocument from '../../../database/models/customer-document.model';
 import Customer from '../../../database/models/customer.model';
 import { createDocumentFolder } from '../../../../tests/factories/documentFolder.factory';
+import DocumentFolder from '../../../database/models/document-folder.model';
 import Document from '../../../database/models/document.model';
 import DocumentVersion from '../../../database/models/document-version.model';
 import { EmailModule } from '../../email/email.module';
@@ -470,6 +471,18 @@ describe('PortalDocumentsController (HTTP)', () => {
       // the doc linked from the sibling client's folder shows at the root
       const root = await f.get('/portal/documents');
       expect(root.body.items.map((i: any) => i.id)).toContain(d.document.id);
+    });
+
+    it('404s for a trashed subfolder', async () => {
+      const f = await folderSetup();
+      await f.shareIn(f.fiscal.id);
+      await DocumentFolder.update(
+        { deletedAt: new Date() },
+        { where: { id: f.fiscal.id } },
+      );
+      const res = await f.get(`/portal/documents?folderId=${f.fiscal.id}`);
+      expect(res.status).toBe(404);
+      expect(res.body.message).toBe('Pasta não encontrada');
     });
 
     it('search ignores folders and flattens all shared documents', async () => {

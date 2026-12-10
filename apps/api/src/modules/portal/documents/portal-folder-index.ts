@@ -21,8 +21,15 @@ export type PortalFolderIndex = {
   folderOfDocument: Map<string, string | null>;
 };
 
-type TreeRow = { id: string; name: string; parent_folder_id: string | null };
+type TreeRow = {
+  id: string;
+  name: string;
+  parent_folder_id: string | null;
+  depth: number;
+};
 
+// Folders nested deeper than this are not indexed: their documents fall back
+// to the root. Also bounds the CTE and every ancestor walk against cycles.
 const MAX_DEPTH = 50;
 
 /**
@@ -54,7 +61,7 @@ export async function buildPortalFolderIndex(
           AND f.deleted_at IS NULL
           AND t.depth < :maxDepth
      )
-     SELECT id, name, parent_folder_id FROM tree`,
+     SELECT id, name, parent_folder_id, depth FROM tree`,
     {
       type: QueryTypes.SELECT,
       replacements: { organizationId, customerId, maxDepth: MAX_DEPTH },
@@ -68,13 +75,15 @@ export async function buildPortalFolderIndex(
   const folderOfDocument = new Map<string, string | null>();
   const folders = new Map<string, PortalFolderNode>();
 
-  // The root is the only tree row whose parent is outside the tree.
-  const ids = new Set(rows.map((r) => r.id));
-  const root = rows.find(
-    (r) => !r.parent_folder_id || !ids.has(r.parent_folder_id),
-  );
+  // The root is the depth-0 row. With a corrupted parent cycle the same
+  // folder can come back deeper: keep its shallowest row.
+  const root = rows.find((r) => Number(r.depth) === 0);
   const rootFolderId = root?.id ?? null;
-  const byId = new Map(rows.map((r) => [r.id, r]));
+  const byId = new Map<string, TreeRow>();
+  for (const r of rows) {
+    const seen = byId.get(r.id);
+    if (!seen || Number(r.depth) < Number(seen.depth)) byId.set(r.id, r);
+  }
 
   for (const link of links) {
     const folderId = link.document.folderId;
@@ -82,13 +91,17 @@ export async function buildPortalFolderIndex(
     folderOfDocument.set(link.document.id, inTree ? folderId : null);
     // Count the document in its folder and every ancestor below the root.
     let cursor = inTree ? folderId : null;
-    while (cursor && cursor !== rootFolderId) {
+    const visited = new Set<string>();
+    while (cursor && cursor !== rootFolderId && !visited.has(cursor)) {
+      visited.add(cursor);
       const row = byId.get(cursor)!;
       const parentId =
-        row.parent_folder_id && row.parent_folder_id !== rootFolderId
+        row.parent_folder_id &&
+        row.parent_folder_id !== rootFolderId &&
+        byId.has(row.parent_folder_id)
           ? row.parent_folder_id
           : null;
-      const node = folders.get(cursor) ?? {
+      const node: PortalFolderNode = folders.get(cursor) ?? {
         id: row.id,
         name: row.name,
         parentId,
@@ -110,7 +123,9 @@ export function portalBreadcrumb(
 ): Array<{ id: string; name: string }> {
   const trail: Array<{ id: string; name: string }> = [];
   let cursor = folderId;
-  while (cursor) {
+  const visited = new Set<string>();
+  while (cursor && !visited.has(cursor)) {
+    visited.add(cursor);
     const node = index.folders.get(cursor);
     if (!node) break;
     trail.unshift({ id: node.id, name: node.name });
