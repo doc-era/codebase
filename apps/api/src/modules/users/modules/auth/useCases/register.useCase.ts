@@ -25,7 +25,10 @@ type Params = {
   firstName: string;
   lastName: string;
   invitationToken?: string;
-  /** UI/email language (from the request's Accept-Language); default pt-BR. */
+  /**
+   * UI/email language (from the request's Accept-Language), also the default
+   * language of the auto-created workspace; default pt-BR.
+   */
   language?: Locale;
 };
 
@@ -153,6 +156,8 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
           ),
           isActive: true,
           metadata: {},
+          // Org-wide content (customer/signer emails) in the registrant's language
+          ...(language && { defaultLanguage: language }),
         },
         { transaction },
       );

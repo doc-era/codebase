@@ -1,3 +1,4 @@
+import { locales } from '@doc-era/i18n';
 import {
   Controller,
   Get,
@@ -48,7 +49,7 @@ export class ProfileController {
         phone: { type: 'string', nullable: true },
         cpf: { type: 'string', nullable: true },
         isActive: { type: 'boolean' },
-        language: { type: 'string', enum: ['pt-BR', 'en'] },
+        language: { type: 'string', enum: [...locales] },
         lastLoginAt: { type: 'string', format: 'date-time', nullable: true },
         createdAt: { type: 'string', format: 'date-time' },
         updatedAt: { type: 'string', format: 'date-time' },
@@ -91,7 +92,7 @@ export class ProfileController {
         phone: { type: 'string', nullable: true },
         cpf: { type: 'string', nullable: true },
         isActive: { type: 'boolean' },
-        language: { type: 'string', enum: ['pt-BR', 'en'] },
+        language: { type: 'string', enum: [...locales] },
         updatedAt: { type: 'string', format: 'date-time' },
       },
     },
