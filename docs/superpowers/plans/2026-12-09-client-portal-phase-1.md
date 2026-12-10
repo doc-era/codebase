@@ -17,7 +17,8 @@ Update this block and the task checkboxes in the same commit as each task's work
 
 - Done: design (spec), this plan, **Task 1** (`b088f47`), **Task 2** (`a3de949`, `02c01a9`; review found CSRF pair chosen by cookie presence + iat precision bug — both fixed).
 - Done: **Task 3** (`0bfbd2b`, `1058614`; invite email failures are logged, not 500; disabling client folders also disables the portal).
-- Next: **Task 4** (Portal auth endpoints).
+- Done: **Task 4** (`7fb0759`; approved — 7 minor hardening items deferred to the final review: login/forgot timing, lockout reset after expiry, duplicate-document pick, reset active check).
+- Next: **Task 5** (Org side — share documents in the portal).
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
@@ -189,15 +190,15 @@ apps/web/      (org-side UI)
   - `POST /portal/auth/forgot-password { document }` → always 204; sends reset email to account email when account `active`.
   - `POST /portal/auth/reset-password { token, password }` → sets password, `last_password_changed_at`, consumes token, 204.
 
-- [ ] **Step 1: Failing specs**
+- [x] **Step 1: Failing specs**
   - resolve: unknown / disabled portal / product inactive all → identical 404.
   - login: correct → token with `aud=portal`, `org`, `cust`; **normalizes punctuation on both sides** (`customers.document='123.456.789-09'` + input `'12345678909'` and the reverse); wrong password → 401 `"CPF/CNPJ ou senha inválidos"`, `failed_login_count` +1; 5th failure sets `locked_until` ≈ now+15min and locked login → same 401; `invited` / `disabled` account → same 401; **same CPF in org A and org B**: logging in on B's slug with A's password → 401, with B's password → session for B's account; **CPF edited by the firm** after activation: old document → 401, new document → success.
   - activate: expired/used token → 400; success sets status and returns cookies; token reuse → 400.
   - forgot/reset: unknown document → 204 and no email; reset with token issued before a newer one still valid until used/expired (no cross-invalidation needed); reset sets `last_password_changed_at` so an older JWT fails `PortalJwtStrategy`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3: Implement.** Lookup: `Customer.findAll({ where: { organizationId } , attributes: ['id','document'] })` filtered in SQL by `regexp_replace(document, '\D', '', 'g') = :digits` (add a functional index `customers_org_document_digits_idx` on `(organization_id, regexp_replace(document,'\D','','g'))` in this task's migration `20261211100200-customers-document-digits-index.js`).
-- [ ] **Step 4:** Run → PASS.
-- [ ] **Step 5: Commit** `feat(api): portal login, activation and password reset`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3: Implement.** Lookup: `Customer.findAll({ where: { organizationId } , attributes: ['id','document'] })` filtered in SQL by `regexp_replace(document, '\D', '', 'g') = :digits` (add a functional index `customers_org_document_digits_idx` on `(organization_id, regexp_replace(document,'\D','','g'))` in this task's migration `20261211100200-customers-document-digits-index.js`).
+- [x] **Step 4:** Run → PASS.
+- [x] **Step 5: Commit** `feat(api): portal login, activation and password reset`.
 
 ### Task 5: Org side — share documents in the portal
 
