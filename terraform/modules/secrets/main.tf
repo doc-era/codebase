@@ -59,6 +59,8 @@ resource "aws_secretsmanager_secret_version" "api" {
     PLATFORM_CONTACT_EMAIL             = "contato@docera.com.br"
     FROM_EMAIL                         = "contato@docera.com.br"
     FRONTEND_URL                       = ""
+    # Parent domain of the client portal (<slug>.<this>), e.g. portal.<brand>.com.br; set per environment
+    PORTAL_BASE_DOMAIN                 = ""
 
     RABBITMQ_URI                      = ""
     ENABLE_REVOCATION_CHECK           = "false"

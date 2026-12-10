@@ -241,6 +241,10 @@ module "api_task_definition" {
       value_from = "${module.secrets.api_secret_arn}:FRONTEND_URL::"
     },
     {
+      name       = "PORTAL_BASE_DOMAIN"
+      value_from = "${module.secrets.api_secret_arn}:PORTAL_BASE_DOMAIN::"
+    },
+    {
       name       = "ENCRYPTION_KEY"
       value_from = "${module.secrets.api_secret_arn}:ENCRYPTION_KEY::"
     },

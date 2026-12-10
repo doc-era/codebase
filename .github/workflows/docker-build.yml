@@ -68,14 +68,28 @@ jobs:
       - name: Typecheck Web
         run: pnpm --filter web exec tsc --noEmit
 
+      - name: Typecheck Portal
+        run: pnpm --filter portal exec tsc --noEmit
+
       - name: Lint Web
         run: pnpm --filter web lint
+
+      - name: Lint Portal
+        run: pnpm --filter portal lint
+
+      - name: Check Portal slug parsing
+        run: pnpm --filter portal check:slug
 
       - name: Lint API
         run: pnpm --filter api lint:ci
 
       - name: Build Web
         run: pnpm --filter web build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Build Portal
+        run: pnpm --filter portal build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
