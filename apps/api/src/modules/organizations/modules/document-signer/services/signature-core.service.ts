@@ -83,10 +83,13 @@ export class SignatureCoreService {
     } = params;
     const signatureRequest = signer.signatureRequest;
 
-    // Programming error, not a user error: the evidence must carry the CPF
-    // the caller validated.
+    // Programming guards, not user errors: callers validate the CPF with
+    // their own rule (and answer 400); the evidence must carry those 11 digits.
+    if (!/^\d{11}$/.test(params.cpf)) {
+      throw new Error('signAsSigner: cpf must be 11 digits');
+    }
     if (additionalValidation.cpf !== params.cpf) {
-      throw new Error('additionalValidation.cpf must be the validated CPF');
+      throw new Error('signAsSigner: additionalValidation.cpf must be the cpf');
     }
 
     // Check if signer has biometric verification
@@ -106,25 +109,9 @@ export class SignatureCoreService {
       throw new BadRequestException('Assinatura foi recusada');
     }
 
-    // Check if signature request is cancelled or already completed
-    if (
-      signatureRequest.cancelledAt ||
-      signatureRequest.status === SignatureRequestStatus.CANCELLED
-    ) {
-      throw new BadRequestException('Solicitação de assinatura foi cancelada');
-    }
-
-    if (signatureRequest.status === SignatureRequestStatus.COMPLETED) {
-      throw new BadRequestException('Solicitação já foi concluída');
-    }
-
-    // Check if signature request is expired
-    if (
-      signatureRequest.status === SignatureRequestStatus.EXPIRED ||
-      (signatureRequest.expiresAt && new Date() > signatureRequest.expiresAt)
-    ) {
-      throw new BadRequestException('Esta solicitação de assinatura expirou');
-    }
+    // Checked on the loaded request first (cheap refusal), and again under
+    // the request lock below.
+    this.assertRequestOpen(signatureRequest);
 
     // In a sequential flow, every previous signer must have signed
     if (signatureRequest.flowType === SignatureFlowType.SEQUENTIAL) {
@@ -196,6 +183,14 @@ export class SignatureCoreService {
       { lock: transaction.LOCK.NO_KEY_UPDATE, transaction },
     );
 
+    // The request was read before this lock: a cancel (or completion /
+    // expiry) committed since then must still refuse. Throwing rolls back the
+    // signature created above.
+    if (!lockedRequest) {
+      throw new NotFoundException('Solicitação de assinatura não encontrada');
+    }
+    this.assertRequestOpen(lockedRequest);
+
     // Check if all signers have signed
     const allSigners = await this.signerModel.findAll({
       where: {
@@ -220,7 +215,7 @@ export class SignatureCoreService {
           transaction,
         },
       );
-    } else if (lockedRequest?.status === SignatureRequestStatus.PENDING) {
+    } else if (lockedRequest.status === SignatureRequestStatus.PENDING) {
       // Update to in_progress if not all signed yet
       await this.signatureRequestModel.update(
         {
@@ -264,5 +259,28 @@ export class SignatureCoreService {
     }
 
     return { signatureId: signature.id, requestCompleted: allSigned };
+  }
+
+  /** Refuses a cancelled, completed or expired request. */
+  private assertRequestOpen(signatureRequest: SignatureRequest): void {
+    // Check if signature request is cancelled or already completed
+    if (
+      signatureRequest.cancelledAt ||
+      signatureRequest.status === SignatureRequestStatus.CANCELLED
+    ) {
+      throw new BadRequestException('Solicitação de assinatura foi cancelada');
+    }
+
+    if (signatureRequest.status === SignatureRequestStatus.COMPLETED) {
+      throw new BadRequestException('Solicitação já foi concluída');
+    }
+
+    // Check if signature request is expired
+    if (
+      signatureRequest.status === SignatureRequestStatus.EXPIRED ||
+      (signatureRequest.expiresAt && new Date() > signatureRequest.expiresAt)
+    ) {
+      throw new BadRequestException('Esta solicitação de assinatura expirou');
+    }
   }
 }
