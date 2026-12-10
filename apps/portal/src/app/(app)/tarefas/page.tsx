@@ -43,11 +43,17 @@ function OpenCard({ task, today }: { task: PortalTask; today: string }) {
   const confirmRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
+  const skipRestore = useRef(false);
+
+  function focusHeading() {
+    document.getElementById("em-aberto")?.focus();
+  }
 
   // The trigger unmounts while confirming: keep focus inside the card.
   useEffect(() => {
     if (confirming) confirmRef.current?.focus();
-    else if (wasConfirming.current) triggerRef.current?.focus();
+    else if (wasConfirming.current && !skipRestore.current) triggerRef.current?.focus();
+    skipRestore.current = false;
     wasConfirming.current = confirming;
   }, [confirming]);
   const complete = useCompleteTask();
@@ -57,14 +63,21 @@ function OpenCard({ task, today }: { task: PortalTask; today: string }) {
   function confirm() {
     complete.mutate(task.id, {
       onSuccess: () => {
+        // The card leaves "Em aberto": park focus on the section heading, not on its own trigger.
+        skipRestore.current = true;
+        focusHeading();
         setConfirming(false);
         toast.success("Tarefa concluída.");
       },
       onError: (error) => {
         toast.error(getErrorMessage(error));
         if (axios.isAxiosError(error) && (error.response?.status === 409 || error.response?.status === 404)) {
+          skipRestore.current = true;
           setConfirming(false);
-          void invalidate();
+          void invalidate().then(() => {
+            if (triggerRef.current?.isConnected) triggerRef.current.focus();
+            else focusHeading();
+          });
         }
       },
     });
@@ -160,7 +173,7 @@ export default function TasksPage() {
       ) : (
         <>
           <section aria-labelledby="em-aberto" className="flex flex-col gap-3">
-            <h2 id="em-aberto" className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">
+            <h2 id="em-aberto" tabIndex={-1} className="m-0 outline-none font-de-display text-[15px] leading-[22px] font-semibold">
               Em aberto
             </h2>
             {open.length === 0 ? (
