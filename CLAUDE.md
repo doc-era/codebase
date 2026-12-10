@@ -43,9 +43,12 @@ organizations. The product UI and most docs are in Portuguese.
   disagree: fix the model, add a new migration, or allow-list it there with a reason.
 - Prefer running only the specs you touched, e.g.
   `cd apps/api && pnpm test src/modules/.../my.useCase.spec.ts`. CI runs the full suite
-  in 4 shards. A full local run is fine when useful: `pnpm test -- --max-workers=2`
-  (~95 s, ~1.1 GB peak on Node 22). If it gets heavy again, look for specs that import
-  `AppModule`.
+  in 4 shards. A full local run is fine when useful, from `apps/api`:
+  `NODE_OPTIONS=--max-old-space-size=4096 npx jest --maxWorkers=2` (a couple of minutes
+  on Node 22). Not `pnpm test -- --max-workers=2`: the script already passes
+  `--max-workers=50%`, so the extra flag does not cap the workers and they exhaust the
+  DB connections ("too many clients").
+  If it gets heavy again, look for specs that import `AppModule`.
 - Build test modules with `createTestModuleBuilder({ providers: [...] })` from
   `apps/api/tests/utils/createTestModule.ts` — never `imports: [AppModule]` (it reloads
   the whole app per spec file). It already provides config, the test DB with all models,
