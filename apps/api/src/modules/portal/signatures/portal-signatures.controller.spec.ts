@@ -175,6 +175,8 @@ describe('PortalSignaturesController (HTTP)', () => {
         expiresAt: expect.any(String),
         signedAt: null,
         canSignNow: true,
+        signedCopyAvailable: false,
+        requestCompleted: false,
       },
     ]);
   });
@@ -339,6 +341,43 @@ describe('PortalSignaturesController (HTTP)', () => {
       storageFileId: signedFile.id,
       disposition: 'inline',
     });
+
+    signedUrl.mockClear();
+    await client
+      .get(`/portal/signatures/${c.signer.id}/file?disposition=attachment`)
+      .expect(200);
+    expect(signedUrl).toHaveBeenCalledWith({
+      storageFileId: signedFile.id,
+      disposition: 'attachment',
+    });
+    await client
+      .get(`/portal/signatures/${c.signer.id}/file?disposition=evil`)
+      .expect(400);
+
+    // The list and the view say the signed copy is available
+    const list = await client.get('/portal/signatures');
+    expect(list.body.items[0].signedCopyAvailable).toBe(true);
+    const view = await client.get(`/portal/signatures/${c.signer.id}`);
+    expect(view.body.signedCopyAvailable).toBe(true);
+  });
+
+  it('signedCopyAvailable is false while the request is not completed, or completed without a generated PDF', async () => {
+    const { req, c, client } = await scenario();
+    await c.signer.update({
+      status: SignerStatus.SIGNED,
+      signedAt: new Date(),
+    });
+    await req.update({ status: SignatureRequestStatus.IN_PROGRESS });
+    let list = await client.get('/portal/signatures');
+    expect(list.body.items[0].status).toBe('signed');
+    expect(list.body.items[0].signedCopyAvailable).toBe(false);
+
+    await req.update({ status: SignatureRequestStatus.COMPLETED });
+    list = await client.get('/portal/signatures');
+    expect(list.body.items[0].signedCopyAvailable).toBe(false);
+    expect(list.body.items[0].requestCompleted).toBe(true);
+    const view = await client.get(`/portal/signatures/${c.signer.id}`);
+    expect(view.body.signedCopyAvailable).toBe(false);
   });
 
   it('declines with a reason; a second decline is 404 (declined signers are no longer visible)', async () => {

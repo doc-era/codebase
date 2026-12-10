@@ -8,13 +8,16 @@ import { cn } from "@/lib/utils";
 
 const WIDTH = 600;
 const HEIGHT = 200;
-const SCRIPT_FONT = "'Snell Roundhand', 'Segoe Script', 'Brush Script MT', 'Apple Chancery', cursive";
+const SCRIPT_FONT =
+  "'Snell Roundhand', 'Segoe Script', 'Brush Script MT', 'Apple Chancery', cursive";
 const INK = "#0f172a";
 
 type Mode = "type" | "draw";
 
 function toBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
+  return new Promise((resolve) =>
+    canvas.toBlob((b) => resolve(b), "image/png"),
+  );
 }
 
 /**
@@ -32,11 +35,17 @@ export function SignaturePad({
 }) {
   const [mode, setMode] = useState<Mode>("type");
   const [name, setName] = useState(defaultName);
+  const typed = useRef(false);
   const [hasDrawing, setHasDrawing] = useState(false);
   const typedRef = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
+
+  // The name can arrive after mount (profile still loading): fill it until the user types.
+  useEffect(() => {
+    if (!typed.current) setName(defaultName);
+  }, [defaultName]);
 
   // Typed signature: repaint and emit on every change.
   useEffect(() => {
@@ -139,7 +148,9 @@ export function SignaturePad({
       onClick={() => setMode(value)}
       className={cn(
         "h-9 flex-1 rounded-de-sm px-3 text-[13px] font-medium outline-none focus-visible:outline-2 focus-visible:outline-de-focus-ring",
-        mode === value ? "bg-de-surface text-de-ink shadow-sm" : "text-de-ink-muted hover:text-de-ink",
+        mode === value
+          ? "bg-de-surface text-de-ink shadow-sm"
+          : "text-de-ink-muted hover:text-de-ink",
       )}
     >
       {label}
@@ -148,50 +159,67 @@ export function SignaturePad({
 
   return (
     <div className="flex flex-col gap-3">
-      <div role="tablist" aria-label="Como assinar" className="flex gap-1 rounded-de-md bg-de-surface-sunken p-1">
+      <div
+        role="tablist"
+        aria-label="Como assinar"
+        className="flex gap-1 rounded-de-md bg-de-surface-sunken p-1"
+      >
         {tab("type", "Digitar")}
         {tab("draw", "Desenhar")}
       </div>
 
       {/* Both panels stay mounted so a drawing survives switching tabs. */}
       <div className={cn("flex flex-col gap-2", mode !== "type" && "hidden")}>
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Digite seu nome"
-            aria-label="Nome para a assinatura"
-            maxLength={80}
-            disabled={disabled}
-          />
-          <canvas
-            ref={typedRef}
-            width={WIDTH}
-            height={HEIGHT}
-            role="img"
-            aria-label={name.trim() ? `Prévia da assinatura: ${name.trim()}` : "Prévia da assinatura"}
-            className="aspect-[3/1] w-full rounded-de-md border border-de-border bg-white"
-          />
+        <Input
+          value={name}
+          onChange={(e) => {
+            typed.current = true;
+            setName(e.target.value);
+          }}
+          placeholder="Digite seu nome"
+          aria-label="Nome para a assinatura"
+          maxLength={80}
+          disabled={disabled}
+        />
+        <canvas
+          ref={typedRef}
+          width={WIDTH}
+          height={HEIGHT}
+          role="img"
+          aria-label={
+            name.trim()
+              ? `Prévia da assinatura: ${name.trim()}`
+              : "Prévia da assinatura"
+          }
+          className="aspect-[3/1] w-full rounded-de-md border border-de-border bg-white"
+        />
       </div>
       <div className={cn("flex flex-col gap-2", mode !== "draw" && "hidden")}>
-          <canvas
-            ref={drawRef}
-            width={WIDTH}
-            height={HEIGHT}
-            role="img"
-            aria-label="Área para desenhar a assinatura"
-            onPointerDown={onDown}
-            onPointerMove={onMove}
-            onPointerUp={onUp}
-            onPointerCancel={onUp}
-            className="aspect-[3/1] w-full cursor-crosshair touch-none rounded-de-md border border-de-border bg-white"
-          />
-          <div className="flex items-center justify-between gap-2 text-xs text-de-ink-subtle">
-            <span>Desenhe com o dedo, a caneta ou o mouse.</span>
-            <Button type="button" variant="ghost" size="sm" onClick={clearDrawing} disabled={!hasDrawing || disabled}>
-              <Eraser />
-              Limpar
-            </Button>
-          </div>
+        <canvas
+          ref={drawRef}
+          width={WIDTH}
+          height={HEIGHT}
+          role="img"
+          aria-label="Área para desenhar a assinatura"
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+          className="aspect-[3/1] w-full cursor-crosshair touch-none rounded-de-md border border-de-border bg-white"
+        />
+        <div className="flex items-center justify-between gap-2 text-xs text-de-ink-subtle">
+          <span>Desenhe com o dedo, a caneta ou o mouse.</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={clearDrawing}
+            disabled={!hasDrawing || disabled}
+          >
+            <Eraser />
+            Limpar
+          </Button>
+        </div>
       </div>
     </div>
   );

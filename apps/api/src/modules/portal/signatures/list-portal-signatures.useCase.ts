@@ -4,6 +4,7 @@ import { SignatureRequestSigner } from '../../../database/models/signature-reque
 import type { PortalSession } from '../auth/portal-jwt.strategy';
 import {
   PortalSignatureItem,
+  findRequestsWithSignedCopy,
   toPortalSignatureItem,
 } from './portal-signature-item';
 import { portalVisibleSignerQuery } from './portal-signer-access';
@@ -17,7 +18,8 @@ export class ListPortalSignaturesUseCase implements IUseCase<Params, Response> {
     const signers = await SignatureRequestSigner.findAll(
       portalVisibleSignerQuery(session),
     );
-    const items = signers.map(toPortalSignatureItem);
+    const withCopy = await findRequestsWithSignedCopy(signers);
+    const items = signers.map((s) => toPortalSignatureItem(s, withCopy));
     // Pending first, then newest first
     items.sort(
       (a, b) =>
