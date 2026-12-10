@@ -60,7 +60,11 @@ export class UnshareCustomerDocumentUseCase
       }
 
       await link.update(
-        { visibleInPortal: false, portalVersionId: null },
+        {
+          visibleInPortal: false,
+          portalVersionId: null,
+          portalSignedVersionId: null,
+        },
         { transaction },
       );
 

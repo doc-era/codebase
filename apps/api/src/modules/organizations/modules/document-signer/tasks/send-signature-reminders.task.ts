@@ -15,6 +15,7 @@ import User from '../../../../../database/models/user.model';
 import { ConfigService } from '@nestjs/config';
 import { SignerStatus } from '../../../../../database/models/signature-request-signer.model';
 import { SignatureReminderEmailUseCase } from '../../../../email/emails/signatureReminder.useCase';
+import { resolveSignerLink } from '../services/signer-link';
 
 @Injectable()
 export class SendSignatureRemindersTask {
@@ -244,7 +245,12 @@ export class SendSignatureRemindersTask {
     // Build sign link based on whether signer is external or internal
     let signLink: string;
     if (signer.isExternal && signer.accessToken) {
-      signLink = `${frontendUrl}/sign/${signer.accessToken}`;
+      signLink = await resolveSignerLink(
+        signer,
+        'sign',
+        undefined,
+        frontendUrl,
+      );
     } else {
       signLink = `${frontendUrl}/dashboard/${signatureRequest.organizationId}/documents?itemId=${signatureRequest.documentId}&itemType=document`;
     }

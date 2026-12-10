@@ -25,6 +25,7 @@ import {
 import User from '../../../../../database/models/user.model';
 import { DocumentSignedPublisher } from '../events/documentSigned.publisher';
 import { SignatureRequestCompletedPublisher } from '../events/signatureRequestCompleted.publisher';
+import { canSignerSignNow } from '../services/signing-order';
 import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certificates/useCases/get-decrypted-certificate.useCase';
 
 type Params = {
@@ -164,7 +165,7 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
 
     // Check if it's the signer's turn (for sequential flow)
     if (signatureRequest.flowType === SignatureFlowType.SEQUENTIAL) {
-      const canSign = await this.canSignerSignNow(signatureRequest, signer);
+      const canSign = canSignerSignNow(signatureRequest.signers!, signer);
 
       if (!canSign) {
         throw new BadRequestException(
@@ -366,21 +367,5 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
         completedAt,
       },
     };
-  }
-
-  private async canSignerSignNow(
-    signatureRequest: SignatureRequest,
-    signer: SignatureRequestSigner,
-  ): Promise<boolean> {
-    // For sequential flow, check if all previous signers have signed
-    const allSigners = signatureRequest.signers!;
-
-    for (const s of allSigners) {
-      if (s.order < signer.order && s.status !== SignerStatus.SIGNED) {
-        return false;
-      }
-    }
-
-    return true;
   }
 }

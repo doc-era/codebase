@@ -52,11 +52,15 @@ export class CancelSignatureRequestUseCase
     const { signatureRequestId, organizationId, cancelledByUserId, reason } =
       params;
 
+    // Locked like SignatureCoreService locks it to complete the request: a
+    // sign finishing concurrently commits first and the status read here is
+    // then COMPLETED, so a completed request is never overwritten.
     const signatureRequest = await this.signatureRequestModel.findOne({
       where: {
         id: signatureRequestId,
         organizationId,
       },
+      lock: transaction.LOCK.NO_KEY_UPDATE,
       transaction,
     });
 

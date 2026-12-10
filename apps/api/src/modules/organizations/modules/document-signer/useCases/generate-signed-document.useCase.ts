@@ -373,6 +373,15 @@ export class GenerateSignedDocumentUseCase
               geolocation: signer.signature!.geolocation,
               signatureMetadata: signer.signature!.metadata,
               cpf,
+              // Company client signed by its representative (client portal)
+              representation: representationOf(
+                signer.signature!.additionalValidation,
+              ),
+              // The portal account that signed ("Conta do portal")
+              portalAccountEmail: portalAccountEmailOf(
+                signer.signature!.authenticationMethod,
+                signer.signature!.metadata,
+              ),
               label: signer.label || null,
               biometricVerification: biometricData
                 ? {
@@ -681,4 +690,34 @@ export class GenerateSignedDocumentUseCase
       },
     };
   }
+}
+
+/**
+ * Email of the client portal account that signed (recorded at sign time),
+ * for portal session signatures only; null otherwise.
+ */
+function portalAccountEmailOf(
+  authenticationMethod: string,
+  metadata: Record<string, unknown> | null | undefined,
+): string | null {
+  if (authenticationMethod !== SignatureAuthMethod.PORTAL_SESSION) return null;
+  const email = metadata?.accountEmail;
+  return typeof email === 'string' && email ? email : null;
+}
+
+/**
+ * "<representativeName> em nome de <onBehalfOf>" evidence recorded when a
+ * company client signs through its representative; null otherwise.
+ */
+function representationOf(
+  additionalValidation: Record<string, unknown> | null | undefined,
+): { representativeName: string; onBehalfOf: string } | null {
+  const onBehalfOf = additionalValidation?.onBehalfOf;
+  const representativeName = additionalValidation?.representativeName;
+  if (typeof onBehalfOf !== 'string' || !onBehalfOf) return null;
+  return {
+    representativeName:
+      typeof representativeName === 'string' ? representativeName : '',
+    onBehalfOf,
+  };
 }

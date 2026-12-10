@@ -1,7 +1,9 @@
+import { Logger } from '@nestjs/common';
 import { Op, WhereOptions } from 'sequelize';
 import CustomerDocument from '../../../database/models/customer-document.model';
 import Document from '../../../database/models/document.model';
 import DocumentVersion from '../../../database/models/document-version.model';
+import SignedDocumentVersion from '../../../database/models/signed-document-version.model';
 import StorageFile from '../../../database/models/storage-file.model';
 
 /**
@@ -56,6 +58,21 @@ export function portalSharedDocumentsQuery(
           },
         ],
       },
+      {
+        // Set once the client signed: the portal then serves this file
+        model: SignedDocumentVersion,
+        as: 'portalSignedVersion',
+        required: false,
+        attributes: ['id', 'storageFileId'],
+        include: [
+          {
+            model: StorageFile,
+            as: 'storageFile',
+            required: true,
+            attributes: ['id', 'mimeType', 'size'],
+          },
+        ],
+      },
     ],
   };
 }
@@ -63,4 +80,31 @@ export function portalSharedDocumentsQuery(
 export type PortalSharedLink = CustomerDocument & {
   document: Document;
   portalVersion: DocumentVersion & { storageFile: StorageFile };
+  portalSignedVersion:
+    | (SignedDocumentVersion & { storageFile: StorageFile })
+    | null;
 };
+
+const logger = new Logger('PortalSharedDocuments');
+
+/** The file the client sees: the signed copy when there is one. */
+export function portalFileOf(link: PortalSharedLink): {
+  storageFileId: string;
+  mimeType: string;
+  size: number;
+  signed: boolean;
+} {
+  const signedFile = link.portalSignedVersion?.storageFile;
+  if (link.portalSignedVersionId && !signedFile) {
+    logger.warn(
+      `Signed version ${link.portalSignedVersionId} has no storage file; serving the pinned version`,
+    );
+  }
+  const file = signedFile ?? link.portalVersion.storageFile;
+  return {
+    storageFileId: file.id,
+    mimeType: file.mimeType,
+    size: Number(file.size),
+    signed: !!signedFile,
+  };
+}

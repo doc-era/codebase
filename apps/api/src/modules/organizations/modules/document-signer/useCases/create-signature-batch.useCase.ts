@@ -12,6 +12,7 @@ import { CreateSignatureRequestUseCase } from './create-signature-request.useCas
 
 type SignerInput = {
   userId?: string;
+  customerId?: string;
   email: string;
   name: string;
   isExternal: boolean;

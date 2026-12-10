@@ -67,7 +67,26 @@ export class UpdateSignerBiometricVerificationUseCase
       throw new BadRequestException('Token de assinatura expirado');
     }
 
-    // 2. Find the biometric verification record, locked so two concurrent
+    await this.attachToSigner(signer, biometricVerificationId, transaction);
+
+    return {
+      success: true,
+      signerId: signer.id,
+      biometricVerificationId,
+    };
+  }
+
+  /**
+   * Attaches a biometric verification to a signer the caller already
+   * authenticated (by token above, or by the client portal session): it must
+   * be bound to this signer, unconsumed, COMPLETED and a match. Consumes it.
+   */
+  public async attachToSigner(
+    signer: SignatureRequestSigner,
+    biometricVerificationId: string,
+    transaction: Transaction,
+  ): Promise<void> {
+    // Find the biometric verification record, locked so two concurrent
     // attaches cannot both consume it
     const verification = await this.biometricVerificationModel.findOne({
       where: { id: biometricVerificationId },
@@ -92,7 +111,7 @@ export class UpdateSignerBiometricVerificationUseCase
       );
     }
 
-    // 3. Validate verification status
+    // Validate verification status
     if (
       verification.verificationStatus !== BiometricVerificationStatus.COMPLETED
     ) {
@@ -107,18 +126,12 @@ export class UpdateSignerBiometricVerificationUseCase
       );
     }
 
-    // 4. Consume the verification and update the signer
+    // Consume the verification and update the signer
     await verification.update({ consumedAt: new Date() }, { transaction });
     await signer.update({ biometricVerificationId }, { transaction });
 
     this.logger.log(
       `Signer ${signer.id} updated with biometricVerificationId: ${biometricVerificationId}`,
     );
-
-    return {
-      success: true,
-      signerId: signer.id,
-      biometricVerificationId,
-    };
   }
 }

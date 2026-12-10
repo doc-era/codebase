@@ -12,6 +12,7 @@ import { SignatureInvitationEmailUseCase } from '../../../../email/emails/signat
 import { InternalSignatureInvitationEmailUseCase } from '../../../../email/emails/internalSignatureInvitation.useCase';
 import { ConfigService } from '@nestjs/config';
 import { OPEN_REQUEST_STATUSES } from './signatureRequestCreated.consumer';
+import { resolveSignerLink } from '../services/signer-link';
 
 /**
  * Consumer for document.signed events
@@ -148,7 +149,12 @@ export class DocumentSignedConsumer {
 
       if (nextSigner.isExternal) {
         // External user: send public signing link with code verification
-        const signLink = `${frontendUrl}/sign/${nextSigner.accessToken}`;
+        const signLink = await resolveSignerLink(
+          nextSigner,
+          'sign',
+          undefined,
+          frontendUrl,
+        );
 
         await this.signatureInvitationEmailUseCase.execute({
           to: nextSigner.email,

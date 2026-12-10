@@ -298,6 +298,22 @@ export class PdfSignatureRendererService {
           ...(typeof signature.additionalInfo.cpf === 'string' && {
             cpf: encodable(signature.additionalInfo.cpf),
           }),
+          ...(typeof signature.additionalInfo.portalAccountEmail ===
+            'string' && {
+            portalAccountEmail: encodable(
+              signature.additionalInfo.portalAccountEmail,
+            ),
+          }),
+          ...(isRepresentation(signature.additionalInfo.representation) && {
+            representation: {
+              representativeName: encodable(
+                signature.additionalInfo.representation.representativeName,
+              ),
+              onBehalfOf: encodable(
+                signature.additionalInfo.representation.onBehalfOf,
+              ),
+            },
+          }),
         },
       })),
     };
@@ -612,6 +628,20 @@ export class PdfSignatureRendererService {
       });
       currentY -= lineHeight;
 
+      // Client portal: the account that signed (the email above is the one
+      // the organization typed for the signer)
+      const portalAccountEmail = signature.additionalInfo?.portalAccountEmail;
+      if (typeof portalAccountEmail === 'string' && portalAccountEmail) {
+        page.drawText(`Conta do portal: ${portalAccountEmail}`, {
+          x: margin + 10,
+          y: currentY,
+          size: 10,
+          font: font,
+          color: darkGray,
+        });
+        currentY -= lineHeight;
+      }
+
       // CPF
       const cpf = (signature.additionalInfo?.cpf as string) || null;
       const formattedCPF = cpf ? this.formatCPF(cpf) : null;
@@ -623,6 +653,29 @@ export class PdfSignatureRendererService {
         color: darkGray,
       });
       currentY -= lineHeight;
+
+      // Company client signed by its representative
+      const representation = signature.additionalInfo?.representation;
+      if (isRepresentation(representation)) {
+        const text = representation.representativeName
+          ? `${representation.representativeName} em nome de ${representation.onBehalfOf}`
+          : `Em nome de ${representation.onBehalfOf}`;
+        for (const line of this.breakTextIntoLines(
+          `Representação: ${text}`,
+          width - 2 * margin - 20,
+          10,
+          font,
+        )) {
+          page.drawText(line, {
+            x: margin + 10,
+            y: currentY,
+            size: 10,
+            font: font,
+            color: darkGray,
+          });
+          currentY -= lineHeight;
+        }
+      }
 
       // Authentication method
       const authLabel = options.provider.getAuthMethodLabel(
@@ -917,4 +970,17 @@ export class PdfSignatureRendererService {
     }
     return signature.name;
   }
+}
+
+/** additionalInfo.representation: "<representativeName> em nome de <onBehalfOf>". */
+function isRepresentation(
+  value: unknown,
+): value is { representativeName: string; onBehalfOf: string } {
+  const v = value as { representativeName?: unknown; onBehalfOf?: unknown };
+  return (
+    !!v &&
+    typeof v.onBehalfOf === 'string' &&
+    !!v.onBehalfOf &&
+    typeof v.representativeName === 'string'
+  );
 }

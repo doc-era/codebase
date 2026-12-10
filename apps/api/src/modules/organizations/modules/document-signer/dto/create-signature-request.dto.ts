@@ -81,6 +81,15 @@ export class SignerDto {
   userId?: string;
 
   @ApiProperty({
+    description:
+      'Client (customer) of the organization signing as an external signer; signing emails link to the client portal when the client has an active account',
+    required: false,
+  })
+  @IsOptional()
+  @IsUUID('4', { message: 'ID do cliente deve ser um UUID válido' })
+  customerId?: string;
+
+  @ApiProperty({
     description: 'Email of the signer',
     example: 'john@example.com',
   })

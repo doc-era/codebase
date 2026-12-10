@@ -8,6 +8,7 @@ import {
 } from './portal-folder-index';
 import {
   portalSharedDocumentsQuery,
+  portalFileOf,
   PortalSharedLink,
 } from './portal-shared-documents';
 
@@ -26,6 +27,7 @@ type Response = {
     sharedAt: string;
     mimeType: string;
     size: number;
+    signed: boolean;
   }>;
   total: number;
   folders: Array<{ id: string; name: string; documentCount: number }>;
@@ -97,8 +99,9 @@ export class ListPortalDocumentsUseCase implements IUseCase<Params, Response> {
         id: link.document.id,
         name: link.document.name,
         sharedAt: (link.sharedAt ?? link.createdAt).toISOString(),
-        mimeType: link.portalVersion.storageFile.mimeType,
-        size: Number(link.portalVersion.storageFile.size),
+        mimeType: portalFileOf(link).mimeType,
+        size: portalFileOf(link).size,
+        signed: portalFileOf(link).signed,
       })),
       total: count,
       folders,

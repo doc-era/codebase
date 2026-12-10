@@ -16,6 +16,7 @@ import { createStorageFile } from '../../../../../../tests/factories/storageFile
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { createSignatureRequestScenario } from '../../../../../../tests/helpers/signature-request';
 
 describe('CancelSignatureRequestUseCase', () => {
   let module: TestingModule;
@@ -164,6 +165,50 @@ describe('CancelSignatureRequestUseCase', () => {
       const result = await cancelSignatureRequestUseCase.execute(params);
 
       expect(result.status).toBe(SignatureRequestStatus.CANCELLED);
+    });
+  });
+
+  describe('Concurrency', () => {
+    it('refuses when the last signature completes the request first; the request stays COMPLETED', async () => {
+      const request = await createSignatureRequestScenario({
+        request: { status: SignatureRequestStatus.IN_PROGRESS },
+      });
+
+      // The signing transaction holds the request lock (as SignatureCoreService
+      // does) and completes it while the cancel is in flight.
+      const signing = await sequelize.transaction();
+      await signatureRequestModel.findByPk(request.id, {
+        lock: signing.LOCK.NO_KEY_UPDATE,
+        transaction: signing,
+      });
+
+      const cancel = cancelSignatureRequestUseCase
+        .execute({
+          signatureRequestId: request.id,
+          organizationId: request.organizationId,
+          cancelledByUserId: request.requestedByUserId,
+          reason: 'Mudou de ideia',
+        })
+        .then(
+          () => null,
+          (error) => error,
+        );
+      // Let the cancel reach the database before the sign commits
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await signatureRequestModel.update(
+        { status: SignatureRequestStatus.COMPLETED, completedAt: new Date() },
+        { where: { id: request.id }, transaction: signing },
+      );
+      await signing.commit();
+
+      const error = await cancel;
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.message).toBe(
+        'Não é possível cancelar uma solicitação já concluída',
+      );
+      const reloaded = await signatureRequestModel.findByPk(request.id);
+      expect(reloaded!.status).toBe(SignatureRequestStatus.COMPLETED);
+      expect(reloaded!.cancelledAt).toBeNull();
     });
   });
 

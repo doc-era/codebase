@@ -21,12 +21,15 @@ import { QRCodeGeneratorService } from '../services/qr-code-generator.service';
 
 /**
  * Every verification is bound to the subject it is generated for, either an
- * external signer (identified by their signing access token) or the
+ * external signer (identified by their signing access token, or by id when
+ * the caller already authorized them, e.g. the client portal session) or the
  * authenticated user's membership in an organization. Only that subject can
  * later attach the verification.
  */
 type Params =
   | { signerToken: string }
+  /** The caller guarantees the signer belongs to the authenticated party. */
+  | { signerId: string }
   | { organizationId: string; userId: string };
 
 type Response = {
@@ -147,6 +150,27 @@ export class GenerateVerificationTokenUseCase
 
       if (signer.tokenExpiresAt && new Date() > signer.tokenExpiresAt) {
         throw new BadRequestException('Token de assinatura expirado');
+      }
+
+      if (signer.status !== SignerStatus.PENDING) {
+        throw new BadRequestException(
+          'Este assinante não pode mais realizar a verificação biométrica',
+        );
+      }
+
+      return {
+        signatureRequestSignerId: signer.id,
+        organizationMemberId: null,
+      };
+    }
+
+    if ('signerId' in params && params.signerId) {
+      const signer = await this.signerModel.findByPk(params.signerId, {
+        transaction,
+      });
+
+      if (!signer) {
+        throw new NotFoundException('Assinante não encontrado');
       }
 
       if (signer.status !== SignerStatus.PENDING) {

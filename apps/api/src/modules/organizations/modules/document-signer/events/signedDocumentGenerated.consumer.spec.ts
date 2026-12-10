@@ -14,6 +14,10 @@ import { SignatureRequestSigner } from '../../../../../database/models/signature
 import Organization from '../../../../../database/models/organization.model';
 import { SignedDocumentGeneratedConsumer } from './signedDocumentGenerated.consumer';
 import { SignedDocumentGeneratedPublisherParams } from './signedDocumentGenerated.publisher';
+import {
+  createClientSigner,
+  portalUrl,
+} from '../../../../../../tests/helpers/portal-signer';
 
 describe('SignedDocumentGeneratedConsumer', () => {
   let module: TestingModule;
@@ -167,5 +171,25 @@ describe('SignedDocumentGeneratedConsumer', () => {
 
       expect(sentTo(externalEmail)).toEqual([]);
     });
+  });
+
+  it('links a client with an active portal account to the portal documents, others to the token download', async () => {
+    const request = await createSignatureRequestScenario();
+    const { signer: client, slug } = await createClientSigner(request);
+    const plain = await createClientSigner(request, {
+      accountStatus: 'disabled',
+    });
+
+    await consumer.handleSignedDocumentGenerated(
+      eventFor(request, [client, plain.signer]),
+    );
+
+    const linkFor = (email: string) =>
+      externalEmail.mock.calls.find(([p]) => p.to === email)![0].data
+        .downloadLink;
+    expect(linkFor(client.email)).toBe(portalUrl(slug, '/documentos'));
+    expect(linkFor(plain.signer.email)).toBe(
+      `${process.env.FRONTEND_URL}/download/${plain.signer.accessToken}`,
+    );
   });
 });

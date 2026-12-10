@@ -20,6 +20,10 @@ import {
 } from '../../../../../database/models/signature-request-signer.model';
 import { SignatureRequestCreatedConsumer } from './signatureRequestCreated.consumer';
 import { SignatureRequestCreatedPublisherParams } from './signatureRequestCreated.publisher';
+import {
+  createClientSigner,
+  portalUrl,
+} from '../../../../../../tests/helpers/portal-signer';
 
 /** The message CreateSignatureRequestUseCase publishes after commit. */
 const eventFor = (
@@ -224,5 +228,27 @@ describe('SignatureRequestCreatedConsumer', () => {
       } as SignatureRequestCreatedPublisherParams),
     ).rejects.toThrow();
     expect(externalEmail).not.toHaveBeenCalled();
+  });
+
+  describe('client signers', () => {
+    it('invites a client with an active portal account to the portal, others by token link', async () => {
+      const request = await createSignatureRequestScenario();
+      const { signer: client, slug } = await createClientSigner(request);
+      const noAccount = await createClientSigner(request, {
+        accountStatus: null,
+      });
+
+      await consumer.handleSignatureRequestCreated(
+        eventFor(request, [client, noAccount.signer]),
+      );
+
+      const linkFor = (email: string) =>
+        externalEmail.mock.calls.find(([p]) => p.to === email)![0].data
+          .signLink;
+      expect(linkFor(client.email)).toBe(portalUrl(slug, '/assinaturas'));
+      expect(linkFor(noAccount.signer.email)).toBe(
+        `${process.env.FRONTEND_URL}/sign/${noAccount.signer.accessToken}`,
+      );
+    });
   });
 });

@@ -21,6 +21,7 @@ import DocumentVersion from '../../../../database/models/document-version.model'
 import User from '../../../../database/models/user.model';
 import Organization from '../../../../database/models/organization.model';
 import OrganizationMember from '../../../../database/models/organization-member.model';
+import Customer from '../../../../database/models/customer.model';
 import StorageFile from '../../../../database/models/storage-file.model';
 import BiometricVerification from '../../../../database/models/biometric-verification.model';
 import SignatureImage from '../../../../database/models/signature-image.model';
@@ -106,6 +107,7 @@ import { SignatureImageGeneratorService } from './services/signature-image-gener
 import { SignatureRequestCreatedPublisher } from './events/signatureRequestCreated.publisher';
 import { SignatureRequestCreatedConsumer } from './events/signatureRequestCreated.consumer';
 import { DocumentSignedPublisher } from './events/documentSigned.publisher';
+import { SignatureCoreService } from './services/signature-core.service';
 import { DocumentSignedConsumer } from './events/documentSigned.consumer';
 import { SignatureRequestCompletedPublisher } from './events/signatureRequestCompleted.publisher';
 import { SignatureRequestCompletedConsumer } from './events/signatureRequestCompleted.consumer';
@@ -128,6 +130,7 @@ import { StripeModule } from '../stripe/stripe.module';
       User,
       Organization,
       OrganizationMember,
+      Customer,
       StorageFile,
       BiometricVerification,
       SignatureImage,
@@ -216,6 +219,7 @@ import { StripeModule } from '../stripe/stripe.module';
     CertificateChainExtractorService,
     PadesLtvService,
     SignatureImageGeneratorService,
+    SignatureCoreService,
 
     // Events
     SignatureRequestCreatedPublisher,
@@ -235,6 +239,10 @@ import { StripeModule } from '../stripe/stripe.module';
     AuthenticateAndSignUseCase,
     DeclineSignatureUseCase,
     PdfSignatureExtractorService,
+    SignatureCoreService,
+    // Client portal: signature image and biometric attach for a session signer
+    CreateSignatureImageUseCase,
+    UpdateSignerBiometricVerificationUseCase,
   ],
 })
 export class DocumentSignerModule {}

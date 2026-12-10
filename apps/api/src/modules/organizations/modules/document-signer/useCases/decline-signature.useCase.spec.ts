@@ -20,6 +20,10 @@ import { createStorageFile } from '../../../../../../tests/factories/storageFile
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  createExternalSigner,
+  createSignatureRequestScenario,
+} from '../../../../../../tests/helpers/signature-request';
 
 describe('DeclineSignatureUseCase', () => {
   let module: TestingModule;
@@ -129,6 +133,48 @@ describe('DeclineSignatureUseCase', () => {
       expect(updatedSigner?.status).toBe(SignerStatus.DECLINED);
       expect(updatedSigner?.declinedAt).toBeDefined();
       expect(updatedSigner?.declineReason).toBe('Document has errors');
+    });
+  });
+
+  describe('Concurrency', () => {
+    it('refuses when the signer signs first; the signer stays SIGNED', async () => {
+      const request = await createSignatureRequestScenario({
+        request: { status: SignatureRequestStatus.IN_PROGRESS },
+      });
+      const signer = await createExternalSigner(request);
+
+      // The signing transaction holds the signer lock (as the sign flows do)
+      // and signs while the decline is in flight.
+      const signing = await sequelize.transaction();
+      await signerModel.findByPk(signer.id, {
+        lock: signing.LOCK.UPDATE,
+        transaction: signing,
+      });
+
+      const decline = declineSignatureUseCase
+        .execute({
+          signatureRequestId: request.id,
+          signerId: signer.id,
+          reason: 'Não concordo',
+        })
+        .then(
+          () => null,
+          (error) => error,
+        );
+      // Let the decline reach the database before the sign commits
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await signerModel.update(
+        { status: SignerStatus.SIGNED, signedAt: new Date() },
+        { where: { id: signer.id }, transaction: signing },
+      );
+      await signing.commit();
+
+      const error = await decline;
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.message).toBe('Você já assinou este documento');
+      const reloaded = await signerModel.findByPk(signer.id);
+      expect(reloaded!.status).toBe(SignerStatus.SIGNED);
+      expect(reloaded!.declinedAt).toBeNull();
     });
   });
 

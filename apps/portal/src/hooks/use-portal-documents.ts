@@ -7,6 +7,8 @@ export type PortalDocument = {
   sharedAt: string;
   mimeType: string;
   size: number;
+  /** The client signed it: the file served is the signed copy. */
+  signed: boolean;
 };
 
 export type PortalFolder = { id: string; name: string; documentCount: number };

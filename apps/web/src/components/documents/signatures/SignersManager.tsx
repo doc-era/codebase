@@ -27,6 +27,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { ClientSignerPicker, PortalSignerBadge } from "./ClientSignerPicker";
 
 // Color palette for signers
 const SIGNER_COLORS = [
@@ -44,6 +46,8 @@ const getSignerColor = (index: number) => SIGNER_COLORS[index % SIGNER_COLORS.le
 
 export interface SignerInput {
   userId?: string;
+  /** Client of the organization signing as an external signer. */
+  customerId?: string;
   email: string;
   name: string;
   isExternal: boolean;
@@ -67,6 +71,7 @@ interface SignersManagerProps {
   onChange: (signers: SignerInput[]) => void;
   flowType: SignatureFlowType;
   members: Member[];
+  organizationId: string;
 }
 
 export function SignersManager({
@@ -74,6 +79,7 @@ export function SignersManager({
   onChange,
   flowType,
   members,
+  organizationId,
 }: SignersManagerProps) {
   const [open, setOpen] = useState(false);
   const [externalDialogOpen, setExternalDialogOpen] = useState(false);
@@ -217,7 +223,7 @@ export function SignersManager({
       <div className="space-y-2">
         {signers.map((signer, index) => (
           <div
-            key={`${signer.userId || signer.email}-${index}`}
+            key={`${signer.userId || signer.customerId || signer.email}-${index}`}
             className="flex items-center gap-2 p-3 border rounded-md bg-card"
           >
             <Avatar className="h-8 w-8">
@@ -255,6 +261,14 @@ export function SignersManager({
               <p className="text-xs text-muted-foreground truncate">
                 {signer.email}
               </p>
+              {signer.customerId && (
+                <OrganizationPermissionGuard permission="customers.read">
+                  <PortalSignerBadge
+                    organizationId={organizationId}
+                    customerId={signer.customerId}
+                  />
+                </OrganizationPermissionGuard>
+              )}
             </div>
 
             {/* Position indicator */}
@@ -354,6 +368,29 @@ export function SignersManager({
           </Command>
         </PopoverContent>
       </Popover>
+
+      <OrganizationPermissionGuard permission="customers.read">
+        <ClientSignerPicker
+          organizationId={organizationId}
+          existingEmails={signers.map((s) => s.email.toLowerCase())}
+          existingCustomerIds={signers
+            .map((s) => s.customerId)
+            .filter((id): id is string => !!id)}
+          onSelect={(client) =>
+            onChange([
+              ...signers,
+              {
+                customerId: client.customerId,
+                email: client.email,
+                name: client.name,
+                isExternal: true,
+                order: signers.length,
+                label: client.label,
+              },
+            ])
+          }
+        />
+      </OrganizationPermissionGuard>
 
       <Button
         type="button"

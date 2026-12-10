@@ -17,6 +17,10 @@ import Document from '../../../../../database/models/document.model';
 import Organization from '../../../../../database/models/organization.model';
 import { SendSignatureRemindersConsumer } from '../../../../scheduled-jobs/consumers/send-signature-reminders.consumer';
 import { SendSignatureRemindersTask } from './send-signature-reminders.task';
+import {
+  createClientSigner,
+  portalUrl,
+} from '../../../../../../tests/helpers/portal-signer';
 
 /** Fake only Date: pg and Sequelize still need real timers. */
 const freezeTime = (iso: string) => {
@@ -48,6 +52,7 @@ const CRON_RUN = '2026-12-08T04:00:00.000Z';
  * The task scans every organization's pending signers, so assertions only
  * look at the signers / emails this file created.
  */
+
 describe('SendSignatureRemindersTask', () => {
   let module: TestingModule;
   let task: SendSignatureRemindersTask;
@@ -306,5 +311,24 @@ describe('SendSignatureRemindersTask', () => {
 
       expect(remindedEmails()).not.toContain(second.email);
     });
+  });
+
+  it('reminds a client with an active portal account through the portal, others by token link', async () => {
+    const request = await createSignatureRequestScenario({
+      request: { status: SignatureRequestStatus.IN_PROGRESS },
+    });
+    const { signer: client, slug } = await createClientSigner(request);
+    const other = await createClientSigner(request, {
+      accountStatus: 'invited',
+    });
+
+    await task.handleCron();
+
+    const linkFor = (email: string) =>
+      reminderEmail.mock.calls.find(([p]) => p.to === email)![0].data.signLink;
+    expect(linkFor(client.email)).toBe(portalUrl(slug, '/assinaturas'));
+    expect(linkFor(other.signer.email)).toBe(
+      `${process.env.FRONTEND_URL}/sign/${other.signer.accessToken}`,
+    );
   });
 });

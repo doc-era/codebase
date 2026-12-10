@@ -17,6 +17,7 @@ import { Document } from '../../../../../database/models/document.model';
 import Organization from '../../../../../database/models/organization.model';
 import User from '../../../../../database/models/user.model';
 import { ConfigService } from '@nestjs/config';
+import { resolveSignerLink } from '../services/signer-link';
 
 /** Requests whose signers may still be invited / notified. */
 export const OPEN_REQUEST_STATUSES: SignatureRequestStatus[] = [
@@ -143,7 +144,12 @@ export class SignatureRequestCreatedConsumer {
 
           if (signerData.isExternal) {
             // External user: send public signing link with code verification
-            const signLink = `${frontendUrl}/sign/${signerData.accessToken}`;
+            const signLink = await resolveSignerLink(
+              signer,
+              'sign',
+              undefined,
+              frontendUrl,
+            );
 
             await this.signatureInvitationEmailUseCase.execute({
               to: signerData.email,

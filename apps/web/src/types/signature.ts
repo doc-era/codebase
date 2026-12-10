@@ -20,6 +20,8 @@ export enum SignerStatus {
 export enum SignatureAuthMethod {
   EMAIL_PASSWORD = 'email_password',
   CERTIFICATE = 'certificate',
+  EXTERNAL_EMAIL_CODE = 'external_email_code',
+  PORTAL_SESSION = 'portal_session',
 }
 
 export interface SignatureRequestSigner {
@@ -119,6 +121,7 @@ export interface CreateSignatureRequestDto {
   flowType: SignatureFlowType;
   signers: {
     userId?: string;
+    customerId?: string;
     email: string;
     name: string;
     isExternal: boolean;
@@ -177,6 +180,7 @@ export interface CreateSignatureBatchDto {
   flowType: SignatureFlowType;
   signers: {
     userId?: string;
+    customerId?: string;
     email: string;
     name: string;
     isExternal: boolean;

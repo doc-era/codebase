@@ -81,3 +81,41 @@ Spec: `docs/superpowers/specs/2026-12-09-client-portal-design.md` (seção Fase 
 4. **Lifecycle**: aplique o Terraform do bucket (regra `expire-pending-portal-uploads` acima) e confira no console S3 que o filtro mostra prefixo **e** tag.
 5. **Rolling deploy**: enquanto tasks antigas e novas da API convivem, uma task antiga pode consumir o evento `document.created` de um envio do portal (documento com `createdByUserId` nulo), falhar e reprocessar até cair na dead-letter. Faça o deploy num horário em que não se esperam envios de clientes, ou aceite essas tentativas (o documento em si já foi gravado; só o processamento assíncrono daquele evento é afetado).
 6. **Teste de fumaça**: criar uma solicitação, enviar um PDF pelo portal (confere CORS + IAM + tag), aceitar no escritório, e verificar no S3 que o objeto ficou com `portal-upload=committed`.
+
+## Fase 3: assinatura no portal
+
+Spec: `docs/superpowers/specs/2026-12-09-client-portal-design.md` (seção Fase 3). Plano: `docs/superpowers/plans/2026-12-10-client-portal-phase-3.md`.
+
+### Lado do escritório
+
+- **Signatário "Cliente"**: ao adicionar signatários, o escritório pode escolher um cliente ativo da organização (`SignerDto.customerId`). Quando o cliente tem conta ativa e o portal está ligado, o signatário aparece com o selo "Assina pelo portal". Com conta ativa, o e-mail do signatário é o da conta do portal (preenchido e somente leitura, "E-mail da conta do portal do cliente"); sem conta ativa, o e-mail é editável.
+- **E-mails** (convite, lembrete, próximo na sequência, documento assinado pronto): `resolveSignerLink` (`document-signer/services/signer-link.ts`) aponta para `/assinaturas` ou `/documentos` do portal quando a conta do cliente está ativa **no momento do envio** e o e-mail do signatário é o e-mail da conta (comparação sem diferenciar maiúsculas e ignorando espaços nas pontas); caso contrário usa os links com token (um e-mail diferente só alcança o titular da conta pelo portal, então recebe o link público). Se `PORTAL_BASE_DOMAIN` não estiver definida, cai nos links com token e registra um aviso no log.
+
+### Núcleo de assinatura compartilhado
+
+`SignatureCoreService` (`document-signer/services/signature-core.service.ts`) concentra ordem de assinatura, expiração (reverificada depois do lock da solicitação) e a publicação de `document.signed` para **todas** as entradas (interna, externa e portal). Mudança de comportamento para signatários externos: assinar fora da vez ou com a solicitação expirada agora é recusado, e o próximo signatário é convidado depois de uma assinatura externa.
+
+### Fluxo no portal
+
+- **Listar, ver e recusar**: `GET /portal/signatures`, `GET .../:signerId`, `GET .../:signerId/file`, `POST .../:signerId/decline`. Uma única regra de visibilidade: o signatário pertence ao cliente e à organização da sessão, não recusou, a solicitação não está cancelada nem com status EXPIRED e o documento não está na lixeira; senão, 404. Uma solicitação que já passou de `expiresAt` mas ainda não foi marcada como EXPIRED continua visível, porém não pode ser assinada (`canSignNow` falso; assinar retorna 400 "Esta solicitação de assinatura expirou").
+- **Biometria**: o portal inicia uma verificação vinculada ao signatário (`POST .../:signerId/biometric`). O QR code é gerado pela API (`QRCodeGeneratorService`) e exibido no desktop; em celulares é um link na mesma aba. A captura acontece na página do app web `/biometric-verification/:token`. O portal consulta `GET .../:signerId/biometric` e anexa uma única vez a verificação COMPLETED com match.
+- **Imagem da assinatura**: digitada ou desenhada (`POST .../:signerId/signature-image`).
+- **Assinar** (`POST .../:signerId/sign`): o CPF informado deve ser igual ao CPF do cliente ou, para clientes CNPJ, ao CPF do representante cadastrado na conta. Evidência: "<representante> em nome de <empresa>" (sem nome do representante: "Em nome de <empresa>"). Método `SignatureAuthMethod.PORTAL_SESSION` ("Sessão do portal do cliente") com `accountId`, `customerId`, `accountEmail` e `accountName` (nome do representante ou do cliente) em `signatures.metadata`, IP e user agent. Cliente sem CPF no cadastro (cliente CPF sem `customers.document`, ou cliente CNPJ sem `representative_cpf` na conta) recebe 400 "Seu cadastro não tem CPF. Fale com o escritório para atualizar.". O e-mail do signatário diferente do da conta não impede a assinatura (o signatário é vinculado pelo cliente).
+- **Manifesto**: assinaturas `PORTAL_SESSION` ganham a linha "Conta do portal: <e-mail da conta>" logo abaixo de "Email:" (que é o e-mail digitado pelo escritório). A validação pública (`/validate`) continua mostrando só nome, data e método de cada assinatura, sem e-mails.
+- **Throttle**: 10 por minuto em início de biometria, imagem da assinatura e assinar.
+
+### Cópia assinada
+
+No evento `signed-document.generated`, cada signatário cliente com status SIGNED tem seu vínculo em `customer_documents` criado/atualizado como visível, fixado na versão da solicitação, com `portal_signed_version_id`. É idempotente; falhas são relançadas para retry/DLQ. "Atualizar no portal", recompartilhar e descompartilhar limpam o campo. O portal serve o arquivo assinado e mostra o selo "Assinado"; "Baixar assinado" só aparece com `signedCopyAvailable`. Em Assinaturas, depois que a solicitação é concluída, `GET /portal/signatures/:signerId/file` só serve o arquivo enquanto o documento estiver compartilhado com o cliente (`customer_documents.visible_in_portal`); descompartilhado (ou nunca compartilhado), o arquivo responde 404 "Assinatura não encontrada" e `signedCopyAvailable` é falso, mas o item continua listado. Enquanto pendente, o original é servido como antes. Cada compartilhamento automático da cópia assinada gera um registro de auditoria (SHARE no cliente, ator sistema, com `documentId`, `signatureRequestId` e `signedVersionId`).
+
+### Checklist de deploy da fase 3
+
+1. **Migration** `20261213100000-portal-signing` antes da API. O valor do enum `portal_session` é adicionado fora de transação e **não pode ser removido** no rollback.
+2. **`FRONTEND_URL`** da API deve apontar para o app web (a página `/biometric-verification/:token` fica lá).
+3. `PORTAL_BASE_DOMAIN` definida na API, senão os e-mails usam links com token.
+
+### Lacunas conhecidas
+
+- Pedir/verificar código de assinatura e iniciar a biometria não checam a vez nem a expiração; a recusa acontece no momento de assinar.
+- As rotas públicas por token (ver informações, pedir/verificar código, biometria, recusar) aceitam o token de um signatário interno (membro da organização), se ele tiver um; só a execução da assinatura (`execute-external-signature`) exige `isExternal` e recusa.
+- Se a solicitação completa mas o PDF assinado nunca é gerado, o portal mostra "Gerando documento assinado" até recarregar.

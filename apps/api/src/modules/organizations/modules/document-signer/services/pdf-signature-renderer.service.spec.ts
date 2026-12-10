@@ -156,6 +156,82 @@ describe('PdfSignatureRendererService', () => {
     expect(pages[1]).toContain('CPF: 123.456.789-01');
   });
 
+  it('prints "<representative> em nome de <company>" for a company client', async () => {
+    const out = await render(await createPdf(1), [
+      signature({
+        name: 'Rita Representante',
+        authenticationMethod: SignatureAuthMethod.PORTAL_SESSION,
+        additionalInfo: {
+          cpf: '39053344705',
+          representation: {
+            representativeName: 'Rita Representante',
+            onBehalfOf: 'Empresa Exemplo Ltda',
+          },
+        },
+      }),
+    ]);
+
+    const pages = await extractPageTexts(out);
+    expect(flat(pages[1])).toContain(
+      'Rita Representante em nome de Empresa Exemplo Ltda',
+    );
+    expect(pages[1]).toContain('CPF: 390.533.447-05');
+    expect(pages[1]).toContain('Sessão do portal do cliente');
+  });
+
+  it('prints "Em nome de <company>" when no representative name was recorded', async () => {
+    const out = await render(await createPdf(1), [
+      signature({
+        authenticationMethod: SignatureAuthMethod.PORTAL_SESSION,
+        additionalInfo: {
+          cpf: '39053344705',
+          representation: {
+            representativeName: '',
+            onBehalfOf: 'Empresa Exemplo Ltda',
+          },
+        },
+      }),
+    ]);
+
+    const page = flat((await extractPageTexts(out))[1]);
+    expect(page).toContain('Representação: Em nome de Empresa Exemplo Ltda');
+    expect(page).not.toContain(' em nome de ');
+  });
+
+  it('prints the portal account email under the signer email for a portal signature', async () => {
+    const out = await render(await createPdf(1), [
+      signature({
+        email: 'digitado.pelo.escritorio@example.com',
+        authenticationMethod: SignatureAuthMethod.PORTAL_SESSION,
+        additionalInfo: {
+          cpf: '39053344705',
+          portalAccountEmail: 'conta.real@example.com',
+        },
+      }),
+    ]);
+
+    const page = (await extractPageTexts(out))[1];
+    expect(page).toContain('Email: digitado.pelo.escritorio@example.com');
+    expect(page).toContain('Conta do portal: conta.real@example.com');
+    expect(page.indexOf('Conta do portal')).toBeGreaterThan(
+      page.indexOf('Email: digitado'),
+    );
+  });
+
+  it('prints no portal account line outside the portal', async () => {
+    const out = await render(await createPdf(1), [
+      signature({ additionalInfo: { cpf: '12345678901' } }),
+    ]);
+    expect((await extractPageTexts(out))[1]).not.toContain('Conta do portal');
+  });
+
+  it('prints no representation line for a person', async () => {
+    const out = await render(await createPdf(1), [
+      signature({ additionalInfo: { cpf: '12345678901' } }),
+    ]);
+    expect((await extractPageTexts(out))[1]).not.toContain('em nome de');
+  });
+
   it('wraps a very long name inside a narrow stamp instead of overflowing', async () => {
     const longName =
       'Maria Aparecida dos Santos Albuquerque de Vasconcelos Cavalcanti Pereira';

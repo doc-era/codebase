@@ -19,6 +19,10 @@ import {
   SignerStatus,
 } from '../../../../../database/models/signature-request-signer.model';
 import { DocumentSignedConsumer } from './documentSigned.consumer';
+import {
+  createClientSigner,
+  portalUrl,
+} from '../../../../../../tests/helpers/portal-signer';
 
 describe('DocumentSignedConsumer (next signer in a sequential flow)', () => {
   let module: TestingModule;
@@ -209,5 +213,45 @@ describe('DocumentSignedConsumer (next signer in a sequential flow)', () => {
     expect(
       (await SignatureRequestSigner.findByPk(second.id))?.notifiedAt,
     ).toBeInstanceOf(Date);
+  });
+
+  describe('sequential chain external -> portal client -> external', () => {
+    it('sends the portal link only to the client in the chain', async () => {
+      const { signatureRequest, first } = await firstSignerSigned();
+      const { signer: client, slug } = await createClientSigner(
+        signatureRequest,
+        { data: { order: 1 } },
+      );
+      const last = await createExternalSigner(signatureRequest, { order: 2 });
+
+      await consumer.handleDocumentSigned(eventFor(signatureRequest, first));
+      expect(externalEmail.mock.calls[0][0].data.signLink).toBe(
+        portalUrl(slug, '/assinaturas'),
+      );
+
+      await client.update({
+        status: SignerStatus.SIGNED,
+        signedAt: new Date(),
+      });
+      await consumer.handleDocumentSigned(eventFor(signatureRequest, client));
+      expect(externalEmail.mock.calls[1][0].to).toBe(last.email);
+      expect(externalEmail.mock.calls[1][0].data.signLink).toBe(
+        `${process.env.FRONTEND_URL}/sign/${last.accessToken}`,
+      );
+    });
+
+    it('uses the token link when the client has no active account', async () => {
+      const { signatureRequest, first } = await firstSignerSigned();
+      const { signer: client } = await createClientSigner(signatureRequest, {
+        accountStatus: 'invited',
+        data: { order: 1 },
+      });
+
+      await consumer.handleDocumentSigned(eventFor(signatureRequest, first));
+
+      expect(externalEmail.mock.calls[0][0].data.signLink).toBe(
+        `${process.env.FRONTEND_URL}/sign/${client.accessToken}`,
+      );
+    });
   });
 });

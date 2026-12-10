@@ -255,6 +255,13 @@ describe('ValidateSignedDocumentUseCase', () => {
                 authenticationMethod: 'external_email_code',
               },
             },
+            {
+              name: 'User 4',
+              signature: {
+                createdAt: new Date('2024-01-15T09:30:00Z'),
+                authenticationMethod: 'portal_session',
+              },
+            },
           ],
         },
       };
@@ -265,7 +272,8 @@ describe('ValidateSignedDocumentUseCase', () => {
       mockEmailPasswordProvider.getAuthMethodLabel
         .mockReturnValueOnce('Email e Senha')
         .mockReturnValueOnce('Certificado Digital')
-        .mockReturnValueOnce('Código de Acesso por Email');
+        .mockReturnValueOnce('Código de Acesso por Email')
+        .mockReturnValueOnce('Sessão do portal do cliente');
 
       // Act
       const result = await useCase.execute({
@@ -275,7 +283,10 @@ describe('ValidateSignedDocumentUseCase', () => {
       // Assert
       expect(
         mockEmailPasswordProvider.getAuthMethodLabel,
-      ).toHaveBeenCalledTimes(3);
+      ).toHaveBeenCalledTimes(4);
+      expect(mockEmailPasswordProvider.getAuthMethodLabel).toHaveBeenCalledWith(
+        'portal_session',
+      );
       expect(mockEmailPasswordProvider.getAuthMethodLabel).toHaveBeenCalledWith(
         'email_password',
       );
@@ -285,7 +296,10 @@ describe('ValidateSignedDocumentUseCase', () => {
       expect(mockEmailPasswordProvider.getAuthMethodLabel).toHaveBeenCalledWith(
         'external_email_code',
       );
-      expect(result.signatures).toHaveLength(3);
+      expect(result.signatures).toHaveLength(4);
+      expect(result.signatures[3].authenticationMethod).toBe(
+        'Sessão do portal do cliente',
+      );
       expect(result.signatures[0].authenticationMethod).toBe('Email e Senha');
       expect(result.signatures[1].authenticationMethod).toBe(
         'Certificado Digital',

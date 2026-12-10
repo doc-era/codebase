@@ -143,4 +143,55 @@ describe('UpdateSignerBiometricVerificationUseCase', () => {
       }),
     ).rejects.toThrow(BadRequestException);
   });
+
+  describe('attachToSigner (portal: signer already authorized by the caller)', () => {
+    it('attaches a completed match bound to the signer and consumes it', async () => {
+      const signer = await createExternalSigner(
+        await createSignatureRequestScenario(),
+      );
+      const verification = await completedVerification({
+        signatureRequestSignerId: signer.id,
+      });
+
+      await sequelize.transaction((t) =>
+        useCase.attachToSigner(signer, verification.id, t),
+      );
+
+      expect((await signer.reload()).biometricVerificationId).toBe(
+        verification.id,
+      );
+      expect((await verification.reload()).consumedAt).not.toBeNull();
+    });
+
+    it("applies the same rules: another signer's, consumed or failed verifications are refused", async () => {
+      const request = await createSignatureRequestScenario();
+      const signer = await createExternalSigner(request);
+      const other = await createExternalSigner(request);
+      const attach = (id: string) =>
+        sequelize.transaction((t) => useCase.attachToSigner(signer, id, t));
+
+      const foreign = await completedVerification({
+        signatureRequestSignerId: other.id,
+      });
+      await expect(attach(foreign.id)).rejects.toThrow(
+        'Esta verificação biométrica não pertence a este assinante',
+      );
+      const consumed = await completedVerification({
+        signatureRequestSignerId: signer.id,
+        consumedAt: new Date(),
+      });
+      await expect(attach(consumed.id)).rejects.toThrow(
+        'Esta verificação biométrica já foi utilizada',
+      );
+      const failed = await completedVerification({
+        signatureRequestSignerId: signer.id,
+        verificationStatus: BiometricVerificationStatus.FAILED,
+      });
+      await expect(attach(failed.id)).rejects.toThrow(
+        'A verificação biométrica ainda não foi concluída',
+      );
+      expect((await signer.reload()).biometricVerificationId).toBeNull();
+      expect((await foreign.reload()).consumedAt).toBeNull();
+    });
+  });
 });
