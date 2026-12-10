@@ -39,6 +39,9 @@ import { PortalRequestsController } from './requests/portal-requests.controller'
 import { ListPortalRequestsUseCase } from './requests/list-portal-requests.useCase';
 import { CreatePortalUploadUrlUseCase } from './requests/create-portal-upload-url.useCase';
 import { SubmitPortalRequestUseCase } from './requests/submit-portal-request.useCase';
+import { PortalTasksController } from './tasks/portal-tasks.controller';
+import { ListPortalTasksUseCase } from './tasks/list-portal-tasks.useCase';
+import { CompletePortalTaskUseCase } from './tasks/complete-portal-task.useCase';
 
 @Module({
   imports: [
@@ -60,6 +63,7 @@ import { SubmitPortalRequestUseCase } from './requests/submit-portal-request.use
     PortalAuthController,
     PortalDocumentsController,
     PortalRequestsController,
+    PortalTasksController,
     PortalSignaturesController,
   ],
   providers: [
@@ -80,6 +84,8 @@ import { SubmitPortalRequestUseCase } from './requests/submit-portal-request.use
     ListPortalRequestsUseCase,
     CreatePortalUploadUrlUseCase,
     SubmitPortalRequestUseCase,
+    ListPortalTasksUseCase,
+    CompletePortalTaskUseCase,
     ListPortalSignaturesUseCase,
     GetPortalSignatureUseCase,
     GetPortalSignatureFileUseCase,

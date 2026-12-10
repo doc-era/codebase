@@ -17,8 +17,8 @@
 Branch: `feat/client-portal-tasks` (from `dev` after #90). Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec decisions for phase 4; this plan; Task 1 (`c32dc18`, `a17b171`; schema and models); Task 2 (`c71e8eb`, `ca1929b`; date helpers); Task 3 (firm-side tasks API and "nova tarefa" email).
-- Next: Task 4.
+- Done: spec decisions for phase 4; this plan; Task 1 (`c32dc18`, `a17b171`; schema and models); Task 2 (`c71e8eb`, `ca1929b`; date helpers); Task 3 (`ada90cf`, `831974c`; firm-side tasks API and "nova tarefa" email); Task 4 (portal tasks API, TASK_COMPLETED notification and web link).
+- Next: Task 5.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -94,7 +94,7 @@ Update this block and the task checkboxes in the same commit as each task's work
 - `GET /portal/tasks` → `{ items: Array<{ id, title, description, dueDate, recurrence, status: 'open'|'done', overdue, document: {id,name}|null, completedAt }> }` — open first by due date, then done newest first (last 90 days of done). `document` only when visible in the portal for this client (else null).
 - `POST /portal/tasks/:taskId/complete` → `{ status: 'done' }`: open only (409 "Esta tarefa não está mais em aberto"), `completed_by_customer_account_id = session.accountId`, creates the next repeating task via `createNextTaskIfRepeating`, audit with `customerAccountId`; after commit, in-app `TASK_COMPLETED` notification to every member with `customers.portal_share` (`listMemberIdsWithPermission`; dedup key `task-completed:<taskId>:<memberId>`; title "<cliente> concluiu uma tarefa", description = task title, metadata `{ customerId, taskId }`).
 
-- [ ] **Step 1: Failing tests** incl. Review Focus #1 (other client / other org → 404, no change, no next task), repeating completion creates one next task, document hidden when not visible, notification recipients (permission holders only). **Step 2: Implement. Step 3:** Run portal specs + sweeps + audit-routes → PASS. **Step 4: Commit** `feat(portal): tasks`.
+- [x] **Step 1: Failing tests** incl. Review Focus #1 (other client / other org → 404, no change, no next task), repeating completion creates one next task, document hidden when not visible, notification recipients (permission holders only). **Step 2: Implement. Step 3:** Run portal specs + sweeps + audit-routes → PASS. **Step 4: Commit** `feat(portal): tasks`.
 
 ### Task 5: Daily reminder job
 

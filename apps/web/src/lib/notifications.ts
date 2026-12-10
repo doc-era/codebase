@@ -118,6 +118,10 @@ export function getNotificationLink(
     type === NotificationType.TASK_ASSIGNED ||
     type === NotificationType.TASK_COMPLETED
   ) {
+    // Client tasks (portal) open the client's page
+    if (metadata?.customerId) {
+      return `/dashboard/${organizationId}/customers/${metadata.customerId}`;
+    }
     if (metadata?.taskId) {
       return `/${organizationId}/tasks/${metadata.taskId}`;
     }
