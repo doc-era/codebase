@@ -15,6 +15,7 @@ import {
   SignatureRequestSigner,
   SignerStatus,
 } from '../../../../../database/models/signature-request-signer.model';
+import SignedDocumentVersion from '../../../../../database/models/signed-document-version.model';
 import { SignedDocumentGeneratedPublisherParams } from '../../document-signer/events/signedDocumentGenerated.publisher';
 
 /**
@@ -25,6 +26,12 @@ import { SignedDocumentGeneratedPublisherParams } from '../../document-signer/ev
  * link is created or updated, pinned to the version that was signed, with
  * `portalSignedVersionId` set so the portal serves the signed file.
  * Idempotent (upsert on customer + document), so redelivery is harmless.
+ *
+ * Rules: completion re-shares even if a member unshared the document earlier
+ * (adding the client as a signer is the member's decision), and the signed
+ * version replaces a newer pinned version by design. A failure for one client
+ * does not stop the others; after the loop the handler throws so the message
+ * is retried (and dead-lettered if it keeps failing).
  */
 @Injectable()
 export class SignedDocumentPortalShareListener
@@ -42,6 +49,8 @@ export class SignedDocumentPortalShareListener
     private readonly customerModel: typeof Customer,
     @InjectModel(CustomerDocument)
     private readonly customerDocumentModel: typeof CustomerDocument,
+    @InjectModel(SignedDocumentVersion)
+    private readonly signedVersionModel: typeof SignedDocumentVersion,
     @InjectModel(OrganizationMember)
     private readonly memberModel: typeof OrganizationMember,
   ) {}
@@ -61,6 +70,21 @@ export class SignedDocumentPortalShareListener
       },
     });
     if (!request || request.status !== SignatureRequestStatus.COMPLETED) {
+      return;
+    }
+
+    const signedVersion = await this.signedVersionModel.findOne({
+      where: {
+        id: event.signedDocumentVersionId,
+        signatureRequestId: request.id,
+        documentId: request.documentId,
+      },
+      attributes: ['id'],
+    });
+    if (!signedVersion) {
+      this.logger.warn(
+        `Signed version ${event.signedDocumentVersionId} does not belong to request ${request.id}; not shared with the portal`,
+      );
       return;
     }
 
@@ -99,6 +123,7 @@ export class SignedDocumentPortalShareListener
     });
 
     const now = new Date();
+    const failures: string[] = [];
     for (const customer of customers) {
       try {
         await this.sequelize.transaction(async (transaction) => {
@@ -129,10 +154,17 @@ export class SignedDocumentPortalShareListener
           }
         });
       } catch (error) {
+        const message = `customer ${customer.id}: ${(error as Error).message}`;
         this.logger.error(
-          `Failed to share signed copy of request ${request.id} with customer ${customer.id}: ${(error as Error).message}`,
+          `Failed to share signed copy of request ${request.id} with ${message}`,
         );
+        failures.push(message);
       }
+    }
+    if (failures.length > 0) {
+      throw new Error(
+        `Signed copy of request ${request.id} not shared with ${failures.length} client(s): ${failures.join('; ')}`,
+      );
     }
   }
 }
