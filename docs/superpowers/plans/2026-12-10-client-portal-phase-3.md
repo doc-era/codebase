@@ -17,14 +17,11 @@
 Branch: `feat/client-portal-phase-3` (from `feat/client-portal`; PR #88 `feat/client-portal` → `dev` is open). Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec decisions for phase 3; this plan; Task 1 (external signing journey pinned, `cce0ecd`, `cd2eb0e`); Task 2 (`1ef53af`, `4efed30`; `SignatureCoreService` in `document-signer/services/signature-core.service.ts`, shared turn helper `services/signing-order.ts`; external flow now enforces turn, request/token expiry, `isExternal`, and publishes `document.signed`).
-- Task 3 done (`0126bb3`; migration `20261213100000-portal-signing.js`: `signers.customer_id`, `portal_session` auth method, `customer_documents.portal_signed_version_id`; label "Sessão do portal do cliente" in API + web).
-- Task 4 done (`b2fa1d2`, `dc3faa3`; `SignerDto.customerId`, `services/signer-link.ts` `resolveSignerLink(signer, kind, transaction?, frontendUrl?)` used by the 4 email paths; web "Adicionar cliente" in `ClientSignerPicker.tsx`).
-- Task 5 done (`f821c9d`, `6483ca9`; `portal/signatures/`: list, view, file, decline; `findPortalSignerOrFail`; decline audited in the use case with `customerAccountId`).
-- Task 6 done (`5b9d647`, `8e58f2b`; `POST/GET /portal/signatures/:signerId/biometric`, `POST …/signature-image`, `POST …/sign`; `GenerateVerificationTokenUseCase` `{ signerId }` subject; `UpdateSignerBiometricVerificationUseCase.attachToSigner`; shared `document-signer/dto/signature-image-input.ts`; `PORTAL_SIGNING_THROTTLE` 10/min; CPF rule + "em nome de" evidence (`additionalValidation.onBehalfOf/representativeName`) printed on the manifest as "Representação: … em nome de …").
-- Task 7 done (`customers/events/signed-document-portal-share.listener.ts` on `signed-document.generated`, queue `signed-document-portal-share`; portal `portalFileOf` in `portal-shared-documents.ts`, `signed` flag in list/detail; `portalSignedVersionId` cleared by update-version, re-share and unshare).
-- Task 8 done (portal `assinaturas/` list + `[signerId]` sign page, `signature-pad.tsx`, `biometric-step.tsx` (3 s visible-tab polling, link instead of QR: no QR lib), `use-portal-signatures.ts`; nav badge counts signable items; "Assinado" badge in Documentos; CPF label "representante legal" when `me.representativeName` is set).
-- Next: Task 9.
+- Done: Tasks 1-9. Spec decisions for phase 3; this plan; Task 1 (external signing journey pinned, `cce0ecd`, `cd2eb0e`); Task 2 (`1ef53af`, `4efed30`; `SignatureCoreService` in `document-signer/services/signature-core.service.ts`, shared turn helper `services/signing-order.ts`; external flow now enforces turn, request/token expiry, `isExternal`, and publishes `document.signed`).
+- Task 3 done (`0126bb3`; migration `20261213100000-portal-signing.js`).
+- Task 4 done (`b2fa1d2`, `dc3faa3`). Task 5 done (`f821c9d`, `6483ca9`). Task 6 done (`5b9d647`, `8e58f2b`). Task 7 done (`847ba30`, `0205cb6`). Task 8 done (`39c860b`, `9c877df`). Task 9 done (docs `documentation/portal/README.md` "Fase 3", this commit `docs(portal): phase 3 notes`).
+- Next: final whole-branch review, then user validation.
+- Leftovers: dev DB seeded rows (signature requests `a8000000-0000-4000-8000-0000000000{01,11,21,31}` and their signers/biometric rows for customer 19054f3d); biometric with a real camera not exercised.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -172,4 +169,4 @@ Update this block and the task checkboxes in the same commit as each task's work
 **Files:**
 - Modify: `documentation/portal/README.md` ("Fase 3": signing flow, evidence, biometric via web page, CPF rules, emails), this plan's Status block; design canvas note if the canvas is updated later (not required).
 
-- [ ] **Step 1:** Docs. **Step 2:** Full API suite + api/web/portal tsc + lint green. **Step 3: Commit** `docs(portal): phase 3 notes`; then final whole-branch review per the execution skill.
+- [x] **Step 1:** Docs. **Step 2:** Full API suite + api/web/portal tsc + lint green. **Step 3: Commit** `docs(portal): phase 3 notes`; then final whole-branch review per the execution skill.
