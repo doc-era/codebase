@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
+import { usePermissionSetName } from "@/lib/permission-sets";
 import { useInviteUserMutation } from "@/hooks/api/organizations/use-invite-user.mutation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { InlineError } from "@/components/de";
@@ -64,6 +65,7 @@ export function InviteMemberDialog({
     refetch: refetchPermissionSets,
     isRefetching: isRefetchingPermissionSets,
   } = useOrganizationPermissionSetsQuery(orgId, open);
+  const permissionSetName = usePermissionSetName();
 
   const inviteMutation = useInviteUserMutation(orgId);
 
@@ -157,7 +159,7 @@ export function InviteMemberDialog({
                   {permissionSets?.map((set) => (
                     <SelectItem key={set.id} value={set.id}>
                       <div className="flex flex-col">
-                        <span className="font-medium">{set.name}</span>
+                        <span className="font-medium">{permissionSetName(set)}</span>
                         <span className="text-xs text-muted-foreground">
                           {set.description}
                         </span>

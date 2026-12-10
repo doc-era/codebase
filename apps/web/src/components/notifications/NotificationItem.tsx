@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { Notification, NotificationSeverity } from "@/types/notification";
 import { getNotificationIcon, formatNotificationTime } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
@@ -12,6 +14,22 @@ const SEVERITY: Record<NotificationSeverity, { dot: string; icon: string }> = {
   [NotificationSeverity.ERROR]: { dot: "bg-de-danger", icon: "bg-de-danger-soft text-de-danger" },
 };
 
+type Translate = ReturnType<typeof useTranslations<never>>;
+
+/** The catalog text for the notification's messageKey, else what the API stored. */
+function notificationText(t: Translate, notification: Notification, part: "title" | "description"): string {
+  const stored = notification[part];
+  if (!notification.messageKey) return stored;
+  // Dynamic on purpose: the API stores the key (see notifications.* in the catalog).
+  const key = `${notification.messageKey}.${part}` as MessageKey;
+  if (!t.has(key)) return stored;
+  try {
+    return t(key, notification.messageParams ?? {});
+  } catch {
+    return stored;
+  }
+}
+
 interface NotificationItemProps {
   notification: Notification;
   onClick?: () => void;
@@ -23,6 +41,9 @@ export function NotificationItem({
   onClick,
   compact = false,
 }: NotificationItemProps) {
+  const t = useTranslations();
+  const title = notificationText(t, notification, "title");
+  const description = notificationText(t, notification, "description");
   const Icon = getNotificationIcon(notification.type);
   const colors = SEVERITY[notification.severity] ?? SEVERITY[NotificationSeverity.INFO];
   const isUnread = !notification.readAt;
@@ -55,7 +76,7 @@ export function NotificationItem({
 
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={cn("flex items-center gap-2 font-medium", compact ? "text-xs leading-4" : "text-sm leading-5")}>
-          <span className="min-w-0 break-words">{notification.title}</span>
+          <span className="min-w-0 break-words">{title}</span>
           {isUnread && (
             <span className={cn("size-2 shrink-0 rounded-full", colors.dot)}>
               <span className="sr-only">Não lida</span>
@@ -69,7 +90,7 @@ export function NotificationItem({
             compact ? "line-clamp-1 text-xs leading-4" : "line-clamp-2 text-[13px] leading-[18px]"
           )}
         >
-          {notification.description}
+          {description}
         </span>
 
         <span className="flex min-w-0 items-center gap-1.5 text-xs leading-4 text-de-ink-subtle">

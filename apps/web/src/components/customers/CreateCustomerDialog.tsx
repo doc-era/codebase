@@ -1,9 +1,11 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { Locale } from "@doc-era/i18n";
 import {
   Dialog,
   DialogContent,
@@ -16,10 +18,12 @@ import { Button } from "@/components/de";
 import { FieldError } from "@/components/settings/SettingsSection";
 import { dialogClass, dialogTitleClass, inputClass, labelClass } from "./ui";
 import { useCreateCustomerMutation } from "@/hooks/api/customers/use-create-customer.mutation";
+import { LanguageSelect, isSupportedLocale } from "@/components/i18n/LanguageSelect";
 
 const createCustomerSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório").max(255, "Nome muito longo"),
   email: z.string().email("E-mail inválido").optional().or(z.literal("")),
+  language: z.custom<Locale>(isSupportedLocale).nullable(),
 });
 
 type CreateCustomerFormData = z.infer<typeof createCustomerSchema>;
@@ -35,13 +39,16 @@ export function CreateCustomerDialog({
   onOpenChange,
   organizationId,
 }: CreateCustomerDialogProps) {
+  const t = useTranslations();
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors },
     reset,
   } = useForm<CreateCustomerFormData>({
     resolver: zodResolver(createCustomerSchema),
+    defaultValues: { name: "", email: "", language: null },
   });
 
   const createMutation = useCreateCustomerMutation({ organizationId });
@@ -51,6 +58,7 @@ export function CreateCustomerDialog({
       {
         name: data.name,
         email: data.email || null,
+        language: data.language,
       },
       {
         onSuccess: () => {
@@ -110,6 +118,30 @@ export function CreateCustomerDialog({
               {...register("email")}
             />
             <FieldError id="email-error" message={errors.email?.message} />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="customer-language" className={labelClass}>
+              {t("settings.customer.language")}
+            </label>
+            <Controller
+              control={control}
+              name="language"
+              render={({ field }) => (
+                <LanguageSelect
+                  id="customer-language"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  defaultOptionLabel={t("settings.customer.languageDefault")}
+                  aria-describedby="customer-language-hint"
+                  className="max-w-none"
+                />
+              )}
+            />
+            <p id="customer-language-hint" className="m-0 text-xs text-de-ink-muted">
+              {t("settings.customer.languageHint")}
+            </p>
           </div>
 
           <DialogFooter>

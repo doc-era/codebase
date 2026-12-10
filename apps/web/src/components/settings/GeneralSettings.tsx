@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Check, Copy, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { Locale } from "@doc-era/i18n";
 import { Button, Panel } from "@/components/de";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useUpdateOrganizationMutation } from "@/hooks/api/organizations/use-update-organization.mutation";
@@ -12,6 +14,11 @@ import { isValidDocument, maskDocument, formatDocument } from "@/lib/validators/
 import { PortalAddressSettings } from "./PortalAddressSettings";
 import { useOrganizationProducts } from "@/hooks/use-product";
 import { FieldError, FormRow, SettingsHeader, deInputClass } from "./SettingsSection";
+import { LanguageSelect, isSupportedLocale } from "@/components/i18n/LanguageSelect";
+
+/** Organization defaults (same as the API's column defaults). */
+const DEFAULT_LANGUAGE: Locale = "pt-BR";
+const DEFAULT_TIMEZONE = "America/Sao_Paulo";
 
 const schema = z.object({
   name: z
@@ -24,6 +31,8 @@ const schema = z.object({
     .refine((val) => !val || isValidDocument(val), { message: "Confira o número: este CPF ou CNPJ não é válido." })
     .optional()
     .or(z.literal("")),
+  defaultLanguage: z.custom<Locale>(isSupportedLocale),
+  timezone: z.string().min(1),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -32,11 +41,23 @@ export function GeneralSettings() {
   const { currentOrganization } = useOrganization();
   const [documentValue, setDocumentValue] = useState("");
   const [copied, setCopied] = useState(false);
+  const t = useTranslations();
+
+  // The browser's IANA list, read after mount so server and client markup match.
+  const [timeZones, setTimeZones] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setTimeZones(Intl.supportedValuesOf("timeZone"));
+    } catch {
+      setTimeZones([]);
+    }
+  }, []);
 
   const updateMutation = useUpdateOrganizationMutation(currentOrganization?.id || "");
   const { hasProduct } = useOrganizationProducts(currentOrganization?.id || "");
 
   const {
+    control,
     register,
     handleSubmit,
     setValue,
@@ -48,6 +69,8 @@ export function GeneralSettings() {
       name: currentOrganization?.name || "",
       legalName: currentOrganization?.legalName || "",
       document: "",
+      defaultLanguage: currentOrganization?.defaultLanguage ?? DEFAULT_LANGUAGE,
+      timezone: currentOrganization?.timezone ?? DEFAULT_TIMEZONE,
     },
   });
 
@@ -56,10 +79,21 @@ export function GeneralSettings() {
   const savedName = currentOrganization?.name || "";
   const savedLegalName = currentOrganization?.legalName || "";
   const savedDocument = currentOrganization?.document ? formatDocument(currentOrganization.document) : "";
+  const savedLanguage = currentOrganization?.defaultLanguage ?? DEFAULT_LANGUAGE;
+  const savedTimezone = currentOrganization?.timezone ?? DEFAULT_TIMEZONE;
   const discard = useCallback(() => {
     setDocumentValue(savedDocument);
-    reset({ name: savedName, legalName: savedLegalName, document: savedDocument });
-  }, [reset, savedName, savedLegalName, savedDocument]);
+    reset({
+      name: savedName,
+      legalName: savedLegalName,
+      document: savedDocument,
+      defaultLanguage: savedLanguage,
+      timezone: savedTimezone,
+    });
+  }, [reset, savedName, savedLegalName, savedDocument, savedLanguage, savedTimezone]);
+
+  // The saved zone stays selectable even if this browser does not list it.
+  const timeZoneOptions = timeZones.includes(savedTimezone) ? timeZones : [savedTimezone, ...timeZones];
 
   useEffect(() => {
     discard();
@@ -73,7 +107,13 @@ export function GeneralSettings() {
 
   const onSubmit = (data: FormData) => {
     updateMutation.mutate(
-      { name: data.name, legalName: data.legalName || undefined, document: data.document || undefined },
+      {
+        name: data.name,
+        legalName: data.legalName || undefined,
+        document: data.document || undefined,
+        defaultLanguage: data.defaultLanguage,
+        timezone: data.timezone,
+      },
       { onSuccess: () => reset(data) }
     );
   };
@@ -133,6 +173,37 @@ export function GeneralSettings() {
                 {documentValue.length > 14 ? "CNPJ válido" : "CPF válido"}
               </p>
             )}
+          </FormRow>
+
+          <FormRow
+            label={t("settings.organization.language")}
+            htmlFor="defaultLanguage"
+            hint={t("settings.organization.languageHint")}
+          >
+            <Controller
+              control={control}
+              name="defaultLanguage"
+              render={({ field }) => (
+                <LanguageSelect id="defaultLanguage" value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
+              )}
+            />
+          </FormRow>
+
+          <FormRow label={t("settings.organization.timezone")} htmlFor="timezone" hint={t("settings.organization.timezoneHint")}>
+            {/* Controlled: the options arrive after mount, the value must survive that. */}
+            <Controller
+              control={control}
+              name="timezone"
+              render={({ field }) => (
+                <select id="timezone" className={`${deInputClass} de-select`} {...field}>
+                  {timeZoneOptions.map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zone.replaceAll("_", " ")}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
           </FormRow>
 
           <FormRow label="ID da organização" htmlFor="orgId" hint="Use ao falar com o suporte.">

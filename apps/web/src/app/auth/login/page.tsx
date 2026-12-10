@@ -14,6 +14,9 @@ import { setCurrentOrgId } from "@/lib/session";
 import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
 import { DocEraLogo } from "@/components/auth/DocEraLogo";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
+import { useLocale } from "next-intl";
+import { setLocaleCookie } from "@/i18n/locale-cookie";
+import { isSupportedLocale } from "@/components/i18n/LanguageSelect";
 
 const loginSchema = z.object({
   email: z.email("Digite um e-mail completo, como nome@empresa.com.br."),
@@ -51,6 +54,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
+  const locale = useLocale();
   const loginMutation = useLoginMutation();
   const {
     trackLoginStart,
@@ -75,6 +79,13 @@ export default function LoginPage() {
       onSuccess: (response) => {
         trackLoginSuccess();
 
+        // The account's language wins over this browser's. A client-side push
+        // keeps the root layout (and its messages), so load the page instead.
+        const accountLocale =
+          isSupportedLocale(response.language) && response.language !== locale ? response.language : null;
+        if (accountLocale) setLocaleCookie(accountLocale);
+        const go = (path: string) => (accountLocale ? window.location.assign(path) : router.push(path));
+
         // Back to where the person was sent from (e.g. an invitation link).
         // Only paths on this site: "/x" yes, "//other.com" or "https://…" no.
         const redirect = new URLSearchParams(window.location.search).get("redirect");
@@ -82,7 +93,7 @@ export default function LoginPage() {
           if (response.organizations.length > 0) {
             setCurrentOrgId(response.organizations[0].id);
           }
-          router.push(redirect);
+          go(redirect);
           return;
         }
 
@@ -91,10 +102,10 @@ export default function LoginPage() {
           const firstOrg = response.organizations[0];
           setCurrentOrgId(firstOrg.id);
 
-          router.push(`/dashboard/${firstOrg.id}`);
+          go(`/dashboard/${firstOrg.id}`);
         } else {
           // No organizations, redirect to a setup page or dashboard
-          router.push("/dashboard");
+          go("/dashboard");
         }
       },
       onError: (error: unknown) => {

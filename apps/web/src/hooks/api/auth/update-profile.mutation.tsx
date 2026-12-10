@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { Locale } from "@doc-era/i18n";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
 import { getStoredUser, setStoredUser } from "@/lib/session";
@@ -8,6 +9,7 @@ type UpdateProfileData = {
   lastName?: string;
   phone?: string;
   cpf?: string;
+  language?: Locale;
 };
 
 type UpdateProfileResponse = {
@@ -17,6 +19,7 @@ type UpdateProfileResponse = {
   lastName: string;
   phone: string | null;
   cpf: string | null;
+  language: Locale;
   isActive: boolean;
   updatedAt: string;
 };

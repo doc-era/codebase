@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import type { Locale } from "@doc-era/i18n";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +21,8 @@ import { useChangePasswordMutation } from "@/hooks/api/auth/change-password.muta
 import { Loader2 } from "lucide-react";
 import { InlineError } from "@/components/de";
 import { maskDocument, isValidCPF, formatCPF } from "@/lib/validators/document";
+import { LanguageSelect } from "@/components/i18n/LanguageSelect";
+import { setLocaleCookie } from "@/i18n/locale-cookie";
 
 interface ProfileModalProps {
   open: boolean;
@@ -25,6 +30,9 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
+  const t = useTranslations();
+  const router = useRouter();
+  const currentLocale = useLocale();
   const [activeTab, setActiveTab] = useState("info");
 
   // Profile info form state
@@ -33,6 +41,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
   const [phone, setPhone] = useState("");
   const [cpf, setCpf] = useState("");
   const [cpfError, setCpfError] = useState("");
+  const [language, setLanguage] = useState<Locale>(currentLocale);
 
   // Password form state
   const [currentPassword, setCurrentPassword] = useState("");
@@ -57,6 +66,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
       setLastName(profile.lastName);
       setPhone(profile.phone || "");
       setCpf(profile.cpf ? formatCPF(profile.cpf) : "");
+      setLanguage(profile.language);
       setCpfError("");
     }
   }, [profile]);
@@ -88,6 +98,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
       lastName: string;
       phone: string;
       cpf: string;
+      language: Locale;
     }> = {};
     if (firstName !== profile?.firstName) updates.firstName = firstName;
     if (lastName !== profile?.lastName) updates.lastName = lastName;
@@ -98,14 +109,21 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
       updates.cpf = cpf || "";
     }
 
+    if (profile && language !== profile.language) updates.language = language;
+
     if (Object.keys(updates).length === 0) {
       onOpenChange(false);
       return;
     }
 
     updateProfileMutation.mutate(updates, {
-      onSuccess: () => {
+      onSuccess: (saved) => {
         onOpenChange(false);
+        // Re-render the app in the new language (the root layout reads the cookie).
+        if (saved.language && saved.language !== currentLocale) {
+          setLocaleCookie(saved.language);
+          router.refresh();
+        }
       },
     });
   };
@@ -244,6 +262,19 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                   )}
                   <p className="text-xs text-muted-foreground">
                     CPF (opcional)
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="language">{t("settings.profile.language")}</Label>
+                  <LanguageSelect
+                    id="language"
+                    value={language}
+                    onChange={setLanguage}
+                    className="max-w-none"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t("settings.profile.languageHint")}
                   </p>
                 </div>
 
