@@ -180,7 +180,9 @@ export function VersionHistorySection({
                   version={version}
                   isCurrent={index === 0}
                   workflow={hasWorkflowsProduct ? versionWorkflowMap.get(version.id) : undefined}
-                  canDelete={!!currentUserId && version.uploadedBy.id === currentUserId}
+                  canDelete={
+                    !!currentUserId && version.uploadedBy?.type === "user" && version.uploadedBy.id === currentUserId
+                  }
                   isDownloading={downloadMutation.isPending}
                   isDeleting={deleteVersionMutation.isPending && deleteConfirmation?.versionId === version.id}
                   onPreview={preview}

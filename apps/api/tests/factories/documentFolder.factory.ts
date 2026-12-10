@@ -13,7 +13,8 @@ export const buildDocumentFolder = ({
     parentFolderId: data?.parentFolderId || null,
     name: data?.name || 'Test Folder',
     description: data?.description || 'Test folder description',
-    createdByUserId: data?.createdByUserId,
+    createdByUserId: data?.createdByUserId ?? null,
+    createdByCustomerAccountId: data?.createdByCustomerAccountId ?? null,
     resolvedDepartmentIds: data?.resolvedDepartmentIds || [],
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -29,4 +30,3 @@ export const createDocumentFolder = async ({
 }): Promise<DocumentFolder> => {
   return await buildDocumentFolder({ data }).save();
 };
-

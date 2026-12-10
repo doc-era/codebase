@@ -102,7 +102,7 @@ export function useFolderUpload({
               description: null,
               departments: [],
               children: nodes,
-              createdBy: { id: "", firstName: "", lastName: "", email: "" },
+              createdBy: null,
               createdAt: "",
               updatedAt: "",
             };

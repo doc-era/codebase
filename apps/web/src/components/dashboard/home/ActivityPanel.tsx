@@ -9,7 +9,7 @@ import { getDocumentUrl } from "@/lib/baseUtils";
 import { useRecentActivitiesQuery } from "@/hooks/api/dashboard/use-recent-activities.query";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import type { RecentActivity } from "@/types/dashboard";
-import { initialsOf } from "./format";
+import { contentCreatorInitials, contentCreatorName } from "@/lib/content-creator";
 
 function describe(activity: RecentActivity) {
   const meta = activity.metadata ?? {};
@@ -57,10 +57,10 @@ export function ActivityPanel({ orgId }: { orgId: string }) {
       ) : (
         <ul className="m-0 list-none p-0">
           {activities.map((activity) => {
-            const name = `${activity.user.firstName} ${activity.user.lastName}`.trim();
+            const name = contentCreatorName(activity.user);
             return (
               <li key={activity.id} className="flex gap-3 border-t border-de-border px-5 py-3 first:border-t-0">
-                <Avatar initials={initialsOf(activity.user.firstName, activity.user.lastName)} />
+                <Avatar initials={contentCreatorInitials(activity.user)} />
                 <div className="min-w-0 flex-1 text-[13px] leading-[18px] text-de-ink">
                   <p className="m-0">
                     <span className="font-semibold">{name}</span> {describe(activity)}{" "}

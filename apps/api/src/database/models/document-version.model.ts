@@ -20,13 +20,16 @@ import User from './user.model';
 import StorageFile from './storage-file.model';
 import DocumentContent from './document-content.model';
 import DocumentVersionExistingSignature from './document-version-existing-signature.model';
+import CustomerAccount from './customer-account.model';
 
 export interface DocumentVersionAttributes {
   id: string;
   documentId: string;
   versionNumber: number;
   storageFileId: string;
-  uploadedByUserId: string;
+  /** Null when a portal account uploaded it (then uploadedByCustomerAccountId is set). */
+  uploadedByUserId: string | null;
+  uploadedByCustomerAccountId: string | null;
   uploadNotes: string | null;
   isPasswordProtected: boolean | null;
   createdAt: Date;
@@ -53,6 +56,10 @@ export interface DocumentVersionAttributes {
     {
       fields: ['storage_file_id'],
       name: 'document_versions_storage_file_id_idx',
+    },
+    {
+      fields: ['uploaded_by_customer_account_id'],
+      name: 'document_versions_uploaded_by_customer_account_id_idx',
     },
     {
       fields: ['deleted_at'],
@@ -104,13 +111,22 @@ export class DocumentVersion extends Model<DocumentVersionAttributes> {
   })
   storageFileId!: string;
 
+  // Exactly one uploader: a user or a portal account (document_versions_uploader_one_chk).
   @ForeignKey(() => User)
-  @AllowNull(false)
+  @AllowNull(true)
   @Column({
     type: DataType.UUID,
     field: 'uploaded_by_user_id',
   })
-  uploadedByUserId!: string;
+  uploadedByUserId!: string | null;
+
+  @ForeignKey(() => CustomerAccount)
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'uploaded_by_customer_account_id',
+  })
+  uploadedByCustomerAccountId!: string | null;
 
   @AllowNull(true)
   @Column({
@@ -160,7 +176,13 @@ export class DocumentVersion extends Model<DocumentVersionAttributes> {
   document!: Document;
 
   @BelongsTo(() => User, 'uploadedByUserId')
-  uploadedBy!: User;
+  uploadedBy!: User | null;
+
+  @BelongsTo(() => CustomerAccount, {
+    foreignKey: 'uploadedByCustomerAccountId',
+    onDelete: 'SET NULL',
+  })
+  uploadedByCustomerAccount!: CustomerAccount | null;
 
   @BelongsTo(() => User, 'deletedByUserId')
   deletedBy!: User;

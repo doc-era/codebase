@@ -12,6 +12,7 @@ import { DocumentVersion } from "@/types/document";
 import { formatBytes } from "@/lib/baseUtils";
 import { cn } from "@/lib/utils";
 import { iconButtonClass } from "../ui";
+import { contentCreatorName } from "@/lib/content-creator";
 
 /** One row of the version history: number, badges, file info and row actions. */
 export function VersionItem({
@@ -138,7 +139,7 @@ export function VersionItem({
           {version.storageFile.mimeType} · {formatBytes(version.storageFile.size)}
         </p>
         <p className="m-0 text-xs leading-4 text-de-ink-muted">
-          Enviado por {version.uploadedBy.firstName} {version.uploadedBy.lastName} ·{" "}
+          Enviado por {contentCreatorName(version.uploadedBy)} ·{" "}
           {formatDistanceToNow(createdAt, { addSuffix: true, locale: ptBR })}{" "}
           <span className="tabular-nums text-de-ink-subtle">({format(createdAt, "dd/MM/yyyy HH:mm:ss")})</span>
         </p>

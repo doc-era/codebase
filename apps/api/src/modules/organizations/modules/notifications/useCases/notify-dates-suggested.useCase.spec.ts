@@ -13,6 +13,8 @@ import { generateUniqueOrgName } from '../../../../../../tests/helpers/organizat
 import { NotificationType } from '../../../../../database/enums/notification-type.enum';
 import { NotificationSeverity } from '../../../../../database/enums/notification-severity.enum';
 import { randomUUID } from 'node:crypto';
+import { createCustomer } from '../../../../../../tests/factories/customer.factory';
+import { createCustomerAccount } from '../../../../../../tests/factories/customerAccount.factory';
 
 describe('NotifyDatesSuggestedUseCase', () => {
   let module: TestingModule;
@@ -299,6 +301,46 @@ describe('NotifyDatesSuggestedUseCase', () => {
         await transaction.rollback();
         throw error;
       }
+    });
+  });
+
+  describe('Document a client sent through the portal', () => {
+    it('skips the notification (no member created it) instead of failing', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('member') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const customer = await createCustomer({
+        data: { organizationId: organization.id, createdByMemberId: member.id },
+      });
+      const account = await createCustomerAccount({
+        organizationId: organization.id,
+        customerId: customer.id,
+      });
+      const document = await documentModel.create({
+        organizationId: organization.id,
+        name: 'Enviado pelo cliente',
+        createdByCustomerAccountId: account.id,
+      } as any);
+
+      const result = await notifyDatesSuggestedUseCase.execute({
+        organizationId: organization.id,
+        documentId: document.id,
+        documentVersionId: randomUUID(),
+        datesCount: 2,
+      });
+
+      expect(result.notificationId).toBeNull();
+      expect(
+        await notificationModel.count({
+          where: { organizationId: organization.id },
+        }),
+      ).toBe(0);
     });
   });
 

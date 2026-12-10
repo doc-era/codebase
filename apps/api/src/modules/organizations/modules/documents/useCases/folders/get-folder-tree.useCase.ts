@@ -8,6 +8,11 @@ import OrganizationMember from '../../../../../../database/models/organization-m
 import User from '../../../../../../database/models/user.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../../database/models/storage-file.model';
+import {
+  ContentCreatorDto,
+  customerAccountCreatorInclude,
+  toContentCreator,
+} from '../../../../../../shared/utils/content-creator';
 
 interface GetFolderTreeParams {
   organizationId: string;
@@ -50,12 +55,7 @@ interface TreeNode {
     };
     createdAt: string;
   }>;
-  createdBy: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
+  createdBy: ContentCreatorDto | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -104,6 +104,7 @@ export class GetFolderTreeUseCase {
             as: 'createdBy',
             attributes: ['id', 'firstName', 'lastName', 'email'],
           },
+          customerAccountCreatorInclude('createdByCustomerAccount'),
         ],
         order: [['name', 'ASC']],
       }),
@@ -121,6 +122,7 @@ export class GetFolderTreeUseCase {
             as: 'createdBy',
             attributes: ['id', 'firstName', 'lastName', 'email'],
           },
+          customerAccountCreatorInclude('createdByCustomerAccount'),
           {
             model: DocumentVersion,
             as: 'versions',
@@ -203,12 +205,11 @@ export class GetFolderTreeUseCase {
             name: d.name,
           })),
           children: buildTree(folder.id),
-          createdBy: {
-            id: folder.createdBy.id,
-            firstName: folder.createdBy.firstName,
-            lastName: folder.createdBy.lastName,
-            email: folder.createdBy.email,
-          },
+          createdBy: toContentCreator(
+            folder.createdBy,
+            folder.createdByCustomerAccount,
+            { withEmail: true },
+          ),
           createdAt: folder.createdAt,
           updatedAt: folder.updatedAt,
         }));
@@ -260,12 +261,11 @@ export class GetFolderTreeUseCase {
             },
             createdAt: date.createdAt.toISOString(),
           })),
-          createdBy: {
-            id: document.createdBy.id,
-            firstName: document.createdBy.firstName,
-            lastName: document.createdBy.lastName,
-            email: document.createdBy.email,
-          },
+          createdBy: toContentCreator(
+            document.createdBy,
+            document.createdByCustomerAccount,
+            { withEmail: true },
+          ),
           createdAt: document.createdAt,
           updatedAt: document.updatedAt,
         }));

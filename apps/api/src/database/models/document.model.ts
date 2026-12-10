@@ -24,6 +24,7 @@ import DocumentDepartment from './document-department.model';
 import DocumentVersion from './document-version.model';
 import DocumentDate from './document-date.model';
 import OrganizationMember from './organization-member.model';
+import CustomerAccount from './customer-account.model';
 
 export interface DocumentAttributes {
   id: string;
@@ -31,7 +32,9 @@ export interface DocumentAttributes {
   folderId: string | null;
   name: string;
   description: string | null;
-  createdByUserId: string;
+  /** Null when a portal account created it (then createdByCustomerAccountId is set). */
+  createdByUserId: string | null;
+  createdByCustomerAccountId: string | null;
   resolvedDepartmentIds: string[];
   createdAt: Date;
   updatedAt: Date;
@@ -57,6 +60,10 @@ export interface DocumentAttributes {
     {
       fields: ['created_by_user_id'],
       name: 'documents_created_by_user_id_idx',
+    },
+    {
+      fields: ['created_by_customer_account_id'],
+      name: 'documents_created_by_customer_account_id_idx',
     },
     {
       fields: ['deleted_at'],
@@ -112,13 +119,22 @@ export class Document extends Model<DocumentAttributes> {
   @Column({ type: DataType.TEXT })
   description!: string | null;
 
+  // Exactly one creator: a user or a portal account (documents_creator_one_chk).
   @ForeignKey(() => User)
-  @AllowNull(false)
+  @AllowNull(true)
   @Column({
     type: DataType.UUID,
     field: 'created_by_user_id',
   })
-  createdByUserId!: string;
+  createdByUserId!: string | null;
+
+  @ForeignKey(() => CustomerAccount)
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'created_by_customer_account_id',
+  })
+  createdByCustomerAccountId!: string | null;
 
   @CreatedAt
   @Column({ type: DataType.DATE })
@@ -170,7 +186,13 @@ export class Document extends Model<DocumentAttributes> {
   organization!: Organization;
 
   @BelongsTo(() => User, 'createdByUserId')
-  createdBy!: User;
+  createdBy!: User | null;
+
+  @BelongsTo(() => CustomerAccount, {
+    foreignKey: 'createdByCustomerAccountId',
+    onDelete: 'SET NULL',
+  })
+  createdByCustomerAccount!: CustomerAccount | null;
 
   @BelongsTo(() => OrganizationMember, 'deletedByMemberId')
   deletedBy!: OrganizationMember;

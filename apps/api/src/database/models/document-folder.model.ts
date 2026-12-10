@@ -22,6 +22,7 @@ import OrganizationDepartment from './organization-department.model';
 import DocumentFolderDepartment from './document-folder-department.model';
 import Document from './document.model';
 import OrganizationMember from './organization-member.model';
+import CustomerAccount from './customer-account.model';
 
 export interface DocumentFolderAttributes {
   id: string;
@@ -29,7 +30,9 @@ export interface DocumentFolderAttributes {
   parentFolderId: string | null;
   name: string;
   description: string | null;
-  createdByUserId: string;
+  /** Null when a portal account created it (then createdByCustomerAccountId is set). */
+  createdByUserId: string | null;
+  createdByCustomerAccountId: string | null;
   resolvedDepartmentIds: string[];
   createdAt: Date;
   updatedAt: Date;
@@ -49,6 +52,10 @@ export interface DocumentFolderAttributes {
     {
       fields: ['parent_folder_id'],
       name: 'document_folders_parent_folder_id_idx',
+    },
+    {
+      fields: ['created_by_customer_account_id'],
+      name: 'document_folders_created_by_customer_account_id_idx',
     },
     {
       fields: ['name'],
@@ -106,13 +113,22 @@ export class DocumentFolder extends Model<DocumentFolderAttributes> {
   @Column({ type: DataType.TEXT })
   description!: string | null;
 
+  // Exactly one creator: a user or a portal account (document_folders_creator_one_chk).
   @ForeignKey(() => User)
-  @AllowNull(false)
+  @AllowNull(true)
   @Column({
     type: DataType.UUID,
     field: 'created_by_user_id',
   })
-  createdByUserId!: string;
+  createdByUserId!: string | null;
+
+  @ForeignKey(() => CustomerAccount)
+  @AllowNull(true)
+  @Column({
+    type: DataType.UUID,
+    field: 'created_by_customer_account_id',
+  })
+  createdByCustomerAccountId!: string | null;
 
   @CreatedAt
   @Column({ type: DataType.DATE })
@@ -148,7 +164,13 @@ export class DocumentFolder extends Model<DocumentFolderAttributes> {
   organization!: Organization;
 
   @BelongsTo(() => User, 'createdByUserId')
-  createdBy!: User;
+  createdBy!: User | null;
+
+  @BelongsTo(() => CustomerAccount, {
+    foreignKey: 'createdByCustomerAccountId',
+    onDelete: 'SET NULL',
+  })
+  createdByCustomerAccount!: CustomerAccount | null;
 
   @BelongsTo(() => OrganizationMember, 'deletedByMemberId')
   deletedBy!: OrganizationMember;

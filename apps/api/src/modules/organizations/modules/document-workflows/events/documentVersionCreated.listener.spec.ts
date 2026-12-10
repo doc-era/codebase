@@ -10,6 +10,8 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { createApprovalPolicy } from '../../../../../../tests/factories/approval-policy.factory';
 import { createApprovalPolicyStep } from '../../../../../../tests/factories/approval-policy-step.factory';
+import { createCustomer } from '../../../../../../tests/factories/customer.factory';
+import { createCustomerAccount } from '../../../../../../tests/factories/customerAccount.factory';
 import { createDocumentType } from '../../../../../../tests/factories/documentType.factory';
 import { createDocumentDocumentType } from '../../../../../../tests/factories/documentDocumentType.factory';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
@@ -131,6 +133,32 @@ describe('DocumentVersionCreatedListener (auto approval on upload)', () => {
       expect.objectContaining({ workflowId: workflows[0].id }),
       expect.anything(),
     );
+  });
+
+  it('does not start a workflow for a version a client uploaded through the portal', async () => {
+    const { organization, member, document, event } = await setup();
+    await createPolicy(organization.id, member.id);
+    const customer = await createCustomer({
+      data: { organizationId: organization.id, createdByMemberId: member.id },
+    });
+    const account = await createCustomerAccount({
+      organizationId: organization.id,
+      customerId: customer.id,
+    });
+    const portalVersion = await createDocumentVersion({
+      data: {
+        documentId: document.id,
+        storageFileId: event.storageFileId,
+        versionNumber: 2,
+        uploadedByCustomerAccountId: account.id,
+      },
+    });
+
+    await expect(
+      listener.execute({ ...event, documentVersionId: portalVersion.id }),
+    ).resolves.toBeUndefined();
+
+    expect(await workflowsFor(portalVersion.id)).toEqual([]);
   });
 
   it('ignores manual and inactive policies', async () => {

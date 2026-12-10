@@ -17,8 +17,8 @@
 Branch: `feat/client-portal`. Execution: not chosen yet.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (portal UI: folder navigation in Documentos).
-- Next: Task 6.
+- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (`e9df6c4`, portal UI: folder navigation in Documentos); Task 6 (schema for document requests and client-attributed uploads; creators are `{ type: 'user', … } | { type: 'customer', id, customerId, name: '<cliente> (portal)' }` in API responses).
+- Next: Task 7.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -180,10 +180,10 @@ expect(normalizeFolderTemplate([])).toEqual([]);
 - Produces: `NotificationType.DOCUMENT_REQUEST_SUBMITTED = 'document_request_submitted'` (+ `ALTER TYPE notification_type_enum ADD VALUE IF NOT EXISTS` outside the transaction).
 - Produces: model `CustomerDocumentRequest` with `CustomerDocumentRequestStatus` enum (`PENDING='pending'`, `SUBMITTED='submitted'`, `ACCEPTED='accepted'`, `CANCELLED='cancelled'`) and `CustomerDocumentRequestFile` model.
 
-- [ ] **Step 1:** Migration + models; schema-drift spec PASS.
-- [ ] **Step 2: Failing tests** for the Review Focus #5 consumers: a document created by a portal account appears in the org document list/detail/version history with creator `{ type: 'customer', name: '<customer name> (portal)' }` (or the shape those endpoints already use, extended — pick one and use it everywhere); the document-created notification listener does nothing (no throw) when `createdByUserId` is null; the check constraint rejects a document with both or neither creator.
-- [ ] **Step 3: Implement** the consumer changes (API) and the matching web renderers.
-- [ ] **Step 4: Run** touched specs + schema drift; `pnpm --filter web exec tsc --noEmit`. **Step 5: Commit** `feat(api): schema for portal requests and client-attributed uploads`.
+- [x] **Step 1:** Migration + models; schema-drift spec PASS.
+- [x] **Step 2: Failing tests** for the Review Focus #5 consumers: a document created by a portal account appears in the org document list/detail/version history with creator `{ type: 'customer', name: '<customer name> (portal)' }` (or the shape those endpoints already use, extended — pick one and use it everywhere); the document-created notification listener does nothing (no throw) when `createdByUserId` is null; the check constraint rejects a document with both or neither creator.
+- [x] **Step 3: Implement** the consumer changes (API) and the matching web renderers.
+- [x] **Step 4: Run** touched specs + schema drift; `pnpm --filter web exec tsc --noEmit`. **Step 5: Commit** `feat(api): schema for portal requests and client-attributed uploads`.
 
 ### Task 7: Org side — document requests API and emails
 

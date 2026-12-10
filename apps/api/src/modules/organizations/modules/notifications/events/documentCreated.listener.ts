@@ -47,6 +47,12 @@ export class DocumentCreatedListener
   ): Promise<Response> {
     const { documentId, organizationId, createdByUserId } = params;
 
+    // A client sent it through the portal: the document request flow
+    // notifies the members who handle portal sharing instead.
+    if (!createdByUserId) {
+      return;
+    }
+
     // Deleted (or moved to the trash) before the message was consumed:
     // nobody should be told about it. Ack instead of retrying into the DLQ.
     const document = await this.documentModel.findOne({

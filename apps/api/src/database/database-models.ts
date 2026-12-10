@@ -65,6 +65,8 @@ import Customer from './models/customer.model';
 import CustomerSettings from './models/customer-settings.model';
 import CustomerAccount from './models/customer-account.model';
 import CustomerAccountToken from './models/customer-account-token.model';
+import CustomerDocumentRequest from './models/customer-document-request.model';
+import CustomerDocumentRequestFile from './models/customer-document-request-file.model';
 import CustomerField from './models/customer-field.model';
 import CustomerDocument from './models/customer-document.model';
 import ServiceFlowStepDependency from './models/service-flow-step-dependency.model';
@@ -159,5 +161,7 @@ export const databaseModels: ModelCtor[] = [
   CustomerServiceFlowStep,
   CustomerServiceFlowStepDocument,
   CustomerServiceFlowFinancialEntry,
+  CustomerDocumentRequest,
+  CustomerDocumentRequestFile,
   OutboxEvent,
 ];

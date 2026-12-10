@@ -30,6 +30,7 @@ import { DocumentTypesSection } from "../DocumentDetailsPanel/DocumentTypesSecti
 import type { PreviewVersion } from "../DocumentDetailsPanel/types";
 import { fileKind, formatFileSize } from "./tree-utils";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { contentCreatorName } from "@/lib/content-creator";
 
 type Tab = "details" | "versions" | "signatures";
 type DocumentNode = TreeNode & { type: "document" };
@@ -279,7 +280,7 @@ export function DocumentPanel({
                 )}
                 <dt className="text-de-ink-muted">Criado por</dt>
                 <dd className="m-0 min-w-0 break-words">
-                  {node.createdBy.firstName} {node.createdBy.lastName}
+                  {contentCreatorName(node.createdBy)}
                 </dd>
                 <dt className="text-de-ink-muted">Criado em</dt>
                 <dd className="m-0 tabular-nums">{format(new Date(node.createdAt), "dd/MM/yyyy")}</dd>
