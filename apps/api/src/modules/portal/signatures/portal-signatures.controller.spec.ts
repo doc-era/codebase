@@ -24,6 +24,7 @@ import {
 } from '../../../database/models/signature-request-signer.model';
 import DocumentVersion from '../../../database/models/document-version.model';
 import AuditLog from '../../../database/models/audit-log.model';
+import Document from '../../../database/models/document.model';
 import User from '../../../database/models/user.model';
 import { signPortalAccessToken } from '../../../shared/auth/jwt-config';
 import { EmailModule } from '../../email/email.module';
@@ -180,9 +181,6 @@ describe('PortalSignaturesController (HTTP)', () => {
 
   it('lists pending first, then signed; hides declined signers and cancelled/expired requests', async () => {
     const { req, c, client } = await scenario();
-    const account = await CustomerAccount.findOne({
-      where: { customerId: c.customer.id },
-    });
     const mk = async (
       requestData: Partial<SignatureRequest['dataValues']>,
       signerData: Partial<SignatureRequestSigner['dataValues']>,
@@ -203,7 +201,6 @@ describe('PortalSignaturesController (HTTP)', () => {
     await mk({}, { status: SignerStatus.DECLINED, declinedAt: new Date() });
     await mk({ status: SignatureRequestStatus.CANCELLED }, {});
     await mk({ status: SignatureRequestStatus.EXPIRED }, {});
-    expect(account).toBeTruthy();
 
     const res = await client.get('/portal/signatures');
 
@@ -279,9 +276,14 @@ describe('PortalSignaturesController (HTTP)', () => {
       );
     }
     expect(signedUrl).not.toHaveBeenCalled();
+    expect(
+      await AuditLog.count({
+        where: { resourceId: mine.req.id, action: 'decline' },
+      }),
+    ).toBe(0);
   });
 
-  it('404 for a malformed id is a 400 (ParseUUIDPipe)', async () => {
+  it('a malformed signer id is refused with 400 (ParseUUIDPipe)', async () => {
     const { client } = await scenario();
     expect((await client.get('/portal/signatures/nope')).status).toBe(400);
   });
@@ -339,7 +341,7 @@ describe('PortalSignaturesController (HTTP)', () => {
     });
   });
 
-  it('declines with a reason; a second decline is refused like the existing use case (400)', async () => {
+  it('declines with a reason; a second decline is 404 (declined signers are no longer visible)', async () => {
     const { req, c, client } = await scenario();
 
     const res = await client.post(`/portal/signatures/${c.signer.id}/decline`, {
@@ -354,12 +356,18 @@ describe('PortalSignaturesController (HTTP)', () => {
     });
     const row = await SignatureRequestSigner.findByPk(c.signer.id);
     expect(row!.status).toBe(SignerStatus.DECLINED);
+    const account = await CustomerAccount.findOne({
+      where: { customerId: c.customer.id },
+    });
     const log = await AuditLog.findOne({
       where: { resourceId: c.signer.signatureRequestId, action: 'decline' },
     });
     expect(log).toMatchObject({
       organizationId: req.organizationId,
-      customerAccountId: expect.any(String),
+      customerAccountId: account!.id,
+      metadata: expect.objectContaining({
+        actor: expect.objectContaining({ type: 'external', id: account!.id }),
+      }),
     });
 
     const again = await client.post(
@@ -368,7 +376,66 @@ describe('PortalSignaturesController (HTTP)', () => {
         reason: 'De novo',
       },
     );
-    expect(again.status).toBe(400);
+    expect(again.status).toBe(404); // declined: no longer visible
+  });
+
+  it('canSignNow is false once the request expiry has passed', async () => {
+    const { client } = await scenario({
+      expiresAt: new Date(Date.now() - 1000),
+    });
+    const res = await client.get('/portal/signatures');
+    expect(res.body.items[0].canSignNow).toBe(false);
+  });
+
+  describe.each([
+    [
+      'a cancelled request',
+      { status: SignatureRequestStatus.CANCELLED, cancelledAt: new Date() },
+    ],
+    ['an expired-status request', { status: SignatureRequestStatus.EXPIRED }],
+    ['a cancelledAt request still marked pending', { cancelledAt: new Date() }],
+  ])('%s is invisible', (_name, requestData) => {
+    it('404 on list, view, file and decline; nothing changes, no audit, no URL', async () => {
+      const { req, c, client } = await scenario(requestData as any);
+      const base = `/portal/signatures/${c.signer.id}`;
+
+      expect((await client.get('/portal/signatures')).body.items).toEqual([]);
+      for (const res of [
+        await client.get(base),
+        await client.get(`${base}/file`),
+        await client.post(`${base}/decline`, { reason: 'x' }),
+      ]) {
+        expect(res.status).toBe(404);
+        expect(res.body.message).toBe('Assinatura não encontrada');
+      }
+      expect((await SignatureRequestSigner.findByPk(c.signer.id))!.status).toBe(
+        SignerStatus.PENDING,
+      );
+      expect(await AuditLog.count({ where: { resourceId: req.id } })).toBe(0);
+      expect(signedUrl).not.toHaveBeenCalled();
+    });
+  });
+
+  it('a trashed document hides the signature: 404 on list, view, file and decline', async () => {
+    const { req, c, client } = await scenario();
+    await Document.update(
+      { deletedAt: new Date() },
+      { where: { id: req.documentId } },
+    );
+    const base = `/portal/signatures/${c.signer.id}`;
+
+    expect((await client.get('/portal/signatures')).body.items).toEqual([]);
+    for (const res of [
+      await client.get(base),
+      await client.get(`${base}/file`),
+      await client.post(`${base}/decline`, { reason: 'x' }),
+    ]) {
+      expect(res.status).toBe(404);
+    }
+    expect((await SignatureRequestSigner.findByPk(c.signer.id))!.status).toBe(
+      SignerStatus.PENDING,
+    );
+    expect(signedUrl).not.toHaveBeenCalled();
   });
 
   it('decline of an already signed signature is refused and changes nothing', async () => {

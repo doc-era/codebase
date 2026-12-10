@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import DocumentVersion from '../../../database/models/document-version.model';
 import { SignedDocumentVersion } from '../../../database/models/signed-document-version.model';
-import { SignerStatus } from '../../../database/models/signature-request-signer.model';
 import { SignatureRequestStatus } from '../../../database/models/signature-request.model';
 import { GetSignedUrlUseCase } from '../../storage/useCases/getSignedUrl.useCase';
 import type { PortalSession } from '../auth/portal-jwt.strategy';
@@ -28,14 +27,6 @@ export class GetPortalSignatureFileUseCase
   }: Params): Promise<Response> {
     const signer = await findPortalSignerOrFail(session, signerId);
     const request = signer.signatureRequest;
-    if (
-      signer.status === SignerStatus.DECLINED ||
-      request.status === SignatureRequestStatus.CANCELLED ||
-      request.status === SignatureRequestStatus.EXPIRED
-    ) {
-      throw new NotFoundException('Assinatura não encontrada');
-    }
-
     let storageFileId: string | undefined;
     if (request.status === SignatureRequestStatus.COMPLETED) {
       const signed = await SignedDocumentVersion.findOne({
