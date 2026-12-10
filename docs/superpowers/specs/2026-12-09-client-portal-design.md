@@ -191,42 +191,83 @@ sweep spec must keep passing; add an equivalent sweep asserting every
 - `apps/portal` skeleton: login, activation, reset, document list/viewer, pt-BR,
   Shadcn/Tailwind, org name (and logo if one exists) in the header.
 
-### Phase 2 — document requests and uploads
+### Phase 2 — folders, document requests and uploads
+
+**Folder templates (decided 2026-12-10).** Doc Era has no firms using it yet, so
+there is no data on how firms organize client folders; we give them predictable
+structure through configuration instead of guessing:
+
+- **Pastas padrão do cliente**: an ordered list of folder names in the Clientes
+  settings (`customer_settings.client_folder_template`). Created inside a client's
+  folder when that folder is created.
+- **Pastas padrão do serviço**: an ordered list per serviço template
+  (`service_flows.folder_template`). Created inside a serviço's folder when that
+  serviço starts for a client.
+- Templates are **create-only**: they never rename, move or delete anything. A
+  name that already exists as a live child folder is skipped. Templates apply
+  when the client/serviço folder is created, and on an explicit "Aplicar às pastas
+  existentes" (settings), which creates the missing ones in every existing client
+  and serviço folder (reusing the client-folders backfill). They are not
+  re-applied on every upload, so a folder a firm deleted on purpose stays deleted.
+- Names: trimmed, non-empty, at most 120 characters, no `/`, unique ignoring case
+  within a list, at most 20 per list.
+
+**Portal folder browsing (decided 2026-12-10).** The client browses a *pruned*
+view of their own client folder:
+
+- Only folders that contain at least one document shared with this client (in
+  the folder or below) are shown. Empty or internal folders never appear.
+- Any depth, navigated like a file browser with a breadcrumb rooted at "Documentos".
+  The client folder itself is the root and is never named.
+- Shared documents whose folder is outside the client folder (linked from
+  elsewhere), or with no client folder at all, are listed at the root.
+- Search ignores folders and searches every shared document (as in phase 1).
+- A folder id the client is not allowed to see returns 404, like a document.
+
+**Document requests.**
 
 - New table `customer_document_requests`: `organization_id`, `customer_id`,
   `title`, `description`, `due_date` (optional), `status` (`pending` |
-  `submitted` | `accepted` | `rejected` | `cancelled`), `rejection_reason`,
-  optional `customer_service_flow_step_id` + `service_flow_step_document_id`,
-  `created_by_member_id`, `reviewed_by_member_id`, timestamps.
-- Firm creates requests manually from the client page, or from a service step's
-  missing expected document ("Solicitar ao cliente").
+  `submitted` | `accepted` | `cancelled`), `rejection_reason`,
+  `target_folder_id` (optional; must be the client folder or below it),
+  optional `customer_service_flow_id` + `customer_service_flow_step_id` +
+  `service_flow_step_document_id`, `created_by_member_id`,
+  `reviewed_by_member_id`, `submitted_at`, `reviewed_at`, timestamps.
+- Firm creates requests manually from the client page (choosing the target folder
+  among the client's folders; default: client folder root), or from a serviço
+  step's missing expected document ("Solicitar ao cliente"; default target: the
+  serviço's folder). The client is emailed on creation.
 - Client uploads one or more files against a pending request. *My call:* files go
-  **directly to S3** via short-lived presigned upload URLs issued by the API
+  **directly to S3** via short-lived presigned PUT URLs issued by the API
   (Vercel caps proxied request bodies at ~4.5 MB); the API then validates
-  type/size/content on a "complete upload" call and discards invalid objects. S3
-  CORS allows `https://*.<portal-domain>`. Documents are created
-  in the client's folder (client-folders feature; service subfolder when tied to
-  a step), linked to the client with `visible_in_portal = true`, and when tied to
-  a step, attached to the step as today. Request → `submitted`; members with
-  `customers.portal_share` are notified (in-app notification).
+  type/size/content on a "submit" call and deletes invalid objects. S3 CORS allows
+  `PUT` from `https://*.<portal-domain>`. *My call (2026-12-10):* allowed types are
+  PDF, JPG, PNG, DOC, DOCX, XLS, XLSX, CSV, TXT and XML; 50 MB per file; up to 20
+  files per submission; the type is checked against the file's first bytes, not
+  only the declared mime type. Documents are created in the request's target
+  folder (falling back to the client folder root if the target was trashed),
+  linked to the client with `visible_in_portal = true` and pinned to the uploaded
+  version, and when tied to a step, attached to the step as today. Request →
+  `submitted`; members with `customers.portal_share` get an in-app notification.
 - Member accepts or rejects. *My call:* rejection sends the request back to
   `pending` with `rejection_reason` (client notified by email; no terminal
-  `rejected` status — status set is `pending | submitted | accepted | cancelled`);
-  the rejected files get `visible_in_portal = false` but stay linked to the
-  client for the firm to keep or trash.
+  `rejected` status); the rejected files get `visible_in_portal = false` but stay
+  linked to the client for the firm to keep or trash. Cancelling a pending request
+  hides it from the client.
 - *My call:* enabling the portal requires client folders to be enabled
   (`client_folders_enabled`); the portal setting can't be turned on otherwise. If
   the client's folder is missing or trashed at upload time, it is ensured
   (recreated) with the existing client-folders logic.
-- Uploads reuse the existing upload validation (types/size) and count against
-  the org's storage. Client uploads only allowed against a pending request (no
-  free-form uploads in v1).
+- Uploads count against the org's storage. Client uploads only allowed against a
+  pending request (no free-form uploads in v1).
 - Schema (*my call*): every NOT NULL creator column a client upload touches
-  (`documents.created_by_user_id`, `document_versions.uploaded_by_user_id`, and
-  folder creator if the ensure creates one) becomes nullable with a sibling
+  (`documents.created_by_user_id`, `document_versions.uploaded_by_user_id`,
+  `document_folders.created_by_user_id`) becomes nullable with a sibling
   `*_customer_account_id` column and a check constraint that exactly one is set.
   Department-based member visibility of these documents follows the client
-  folder's departments, as for any document in that folder. `audit_logs` gets `customer_account_id` as actor.
+  folder's departments, as for any document in that folder. `audit_logs` gets
+  `customer_account_id` as actor. Member-facing screens show the uploader as the
+  client's name with "(portal)".
 
 ### Phase 3 — signing in the portal
 
