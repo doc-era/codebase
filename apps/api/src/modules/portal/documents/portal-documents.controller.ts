@@ -26,6 +26,7 @@ import {
   PORTAL_DEFAULT_LIMIT,
   PORTAL_MAX_LIMIT,
 } from './list-portal-documents.useCase';
+import { GetPortalDocumentUseCase } from './get-portal-document.useCase';
 import { GetPortalDocumentFileUseCase } from './get-portal-document-file.useCase';
 
 export class ListPortalDocumentsQueryDto {
@@ -62,6 +63,7 @@ export class PortalDocumentsController {
   constructor(
     private readonly listUseCase: ListPortalDocumentsUseCase,
     private readonly getFileUseCase: GetPortalDocumentFileUseCase,
+    private readonly getUseCase: GetPortalDocumentUseCase,
   ) {}
 
   @Get()
@@ -70,6 +72,14 @@ export class PortalDocumentsController {
     @Query() query: ListPortalDocumentsQueryDto,
   ) {
     return this.listUseCase.execute({ session, ...query });
+  }
+
+  @Get(':documentId')
+  detail(
+    @GetPortalSession() session: PortalSession,
+    @Param('documentId', new ParseUUIDPipe()) documentId: string,
+  ) {
+    return this.getUseCase.execute({ session, documentId });
   }
 
   @Get(':documentId/file')

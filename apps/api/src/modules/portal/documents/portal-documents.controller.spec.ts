@@ -297,4 +297,59 @@ describe('PortalDocumentsController (HTTP)', () => {
     expect(signed).not.toHaveBeenCalled();
     expect((await get('/portal/documents/not-a-uuid/file')).status).toBe(400);
   });
+
+  it('returns the metadata of one shared document and 404s on anything not visible', async () => {
+    const { s, get } = await portalClient();
+    const own = await linkNewDocument(s);
+    const notShared = await linkNewDocument(s);
+    await share(s, own.v1.id, own.document.id, new Date('2026-03-01'));
+
+    const ok = await get(`/portal/documents/${own.document.id}`);
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({
+      id: own.document.id,
+      name: own.document.name,
+      sharedAt: '2026-03-01T00:00:00.000Z',
+      mimeType: 'application/pdf',
+      size: 1024,
+    });
+
+    // another org
+    const s2 = await setupPortalOrg();
+    const foreign = await linkNewDocument(s2);
+    await share(s2, foreign.v1.id, foreign.document.id);
+
+    // another customer of the same org
+    const otherCustomer = await createCustomer({
+      data: {
+        organizationId: s.organization.id,
+        name: 'Outro cliente',
+        document: '11222333000181',
+        createdByMemberId: s.member.id,
+      },
+    });
+    const sameOrgOther = await createDocument({
+      data: { organizationId: s.organization.id, createdByUserId: s.user.id },
+    });
+    const sov = await addDocumentVersion(s, sameOrgOther.id, 1);
+    await CustomerDocument.create({
+      customerId: otherCustomer.id,
+      documentId: sameOrgOther.id,
+      linkedByMemberId: s.member.id,
+      visibleInPortal: true,
+      portalVersionId: sov.id,
+      sharedAt: new Date(),
+    } as any);
+
+    for (const id of [
+      notShared.document.id,
+      foreign.document.id,
+      sameOrgOther.id,
+    ]) {
+      const res = await get(`/portal/documents/${id}`);
+      expect(res.status).toBe(404);
+      expect(res.body.message).toBe('Documento não encontrado');
+    }
+    expect((await get('/portal/documents/not-a-uuid')).status).toBe(400);
+  });
 });

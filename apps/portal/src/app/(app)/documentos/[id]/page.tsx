@@ -7,7 +7,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchDocumentFileUrl, usePortalDocuments } from "@/hooks/use-portal-documents";
+import { fetchDocumentFileUrl, usePortalDocument } from "@/hooks/use-portal-documents";
 import { getErrorMessage, isNotFound } from "@/lib/api";
 
 // pdfjs touches browser APIs on import: load it only on the client.
@@ -18,9 +18,7 @@ const PdfViewer = dynamic(() => import("@/components/pdf-viewer").then((m) => m.
 
 export default function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  // The list is small and cached; it gives the name and type without a new endpoint.
-  const { data, isLoading } = usePortalDocuments({ page: 1, limit: 100, search: "" });
-  const doc = data?.items.find((d) => d.id === id);
+  const { data: doc, error: docError } = usePortalDocument(id);
   const isPdf = doc?.mimeType === "application/pdf";
 
   const [viewUrl, setViewUrl] = useState<string | null>(null);
@@ -52,7 +50,7 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
     }
   }
 
-  const notFound = missing || (!isLoading && data && !doc);
+  const notFound = missing || isNotFound(docError);
 
   return (
     <div className="space-y-6">

@@ -24,6 +24,13 @@ export function usePortalDocuments(params: { page: number; limit: number; search
   });
 }
 
+export function usePortalDocument(id: string) {
+  return useQuery({
+    queryKey: ["portal", "document", id],
+    queryFn: async () => (await api.get<PortalDocument>(`/documents/${id}`)).data,
+  });
+}
+
 export type FileDisposition = "inline" | "attachment";
 
 /** Presigned URL (short-lived), so always fetched fresh. */

@@ -17,6 +17,7 @@ import { GetPortalMeUseCase } from './auth/get-portal-me.useCase';
 import { StorageModule } from '../storage/storage.module';
 import { PortalDocumentsController } from './documents/portal-documents.controller';
 import { ListPortalDocumentsUseCase } from './documents/list-portal-documents.useCase';
+import { GetPortalDocumentUseCase } from './documents/get-portal-document.useCase';
 import { GetPortalDocumentFileUseCase } from './documents/get-portal-document-file.useCase';
 
 @Module({
@@ -40,6 +41,7 @@ import { GetPortalDocumentFileUseCase } from './documents/get-portal-document-fi
     GetPortalMeUseCase,
     ListPortalDocumentsUseCase,
     GetPortalDocumentFileUseCase,
+    GetPortalDocumentUseCase,
   ],
   exports: [PortalAuthGuard],
 })

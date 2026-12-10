@@ -2,11 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, getErrorMessage } from "@/lib/api";
+import { api } from "@/lib/api";
 import { usePortalMe } from "@/hooks/use-portal-me";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -17,10 +16,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   async function logout() {
     try {
       await api.post("/auth/logout");
+    } catch {
+      // A failed logout call (e.g. stale CSRF cookie) must not trap the user
+      // in the app: leave anyway; the session cookie expires on its own.
+    } finally {
       queryClient.clear();
       router.replace("/entrar");
-    } catch (error) {
-      toast.error(getErrorMessage(error));
     }
   }
 
