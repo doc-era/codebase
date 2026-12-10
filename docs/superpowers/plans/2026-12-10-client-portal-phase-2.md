@@ -17,8 +17,8 @@
 Branch: `feat/client-portal`. Execution: not chosen yet.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (`e9df6c4`, portal UI: folder navigation in Documentos); Task 6 (schema for document requests and client-attributed uploads; creators are `{ type: 'user', … } | { type: 'customer', id, customerId, name: '<cliente> (portal)' }` in API responses).
-- Next: Task 7.
+- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (`e9df6c4`, portal UI: folder navigation in Documentos); Task 6 (`42eac7e`, `9c68168`: schema for document requests and client-attributed uploads; creators are `{ type: 'user', … } | { type: 'customer', id, customerId, name: '<cliente> (portal)' }` in API responses); Task 7 (org side: document requests API `organizations/:orgId/customers/:customerId/document-requests` and the requested/rejected emails).
+- Next: Task 8.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -200,9 +200,9 @@ expect(normalizeFolderTemplate([])).toEqual([]);
 - Accept: only `submitted` → `accepted`. Reject: only `submitted` → `pending` with reason; each submitted file's `customer_documents.visible_in_portal = false`; email the client. Cancel: only `pending` → `cancelled`. Wrong state → 409 "Esta solicitação não está mais aguardando essa ação". Every action audited (`AuditResourceType.CUSTOMER`, details include request id).
 - Emails (sent after commit, failures logged like the invite): requested → subject "<org>: novo documento solicitado", link `buildPortalUrl(slug, '/solicitacoes')`; rejected → subject "<org>: envie o documento novamente", with the reason.
 
-- [ ] **Step 1: Failing tests** per use case covering the rules above, including: another org's / another client's request id → 404; target folder of another client → 400; step ids from another client's serviço → 400; state machine 409s; reject hides the files; emails sent with the right link (MockEmailModule).
-- [ ] **Step 2: Run, fail. Step 3: Implement. Step 4: Run** + org-guard route sweep → PASS.
-- [ ] **Step 5: Commit** `feat(customers): document requests (org side)`.
+- [x] **Step 1: Failing tests** per use case covering the rules above, including: another org's / another client's request id → 404; target folder of another client → 400; step ids from another client's serviço → 400; state machine 409s; reject hides the files; emails sent with the right link (MockEmailModule).
+- [x] **Step 2: Run, fail. Step 3: Implement. Step 4: Run** + org-guard route sweep → PASS.
+- [x] **Step 5: Commit** `feat(customers): document requests (org side)`.
 
 ### Task 8: Portal API — requests, presigned uploads and submit
 

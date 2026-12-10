@@ -11,6 +11,8 @@ import { OrganizationInvitationEmailUseCase } from '../../src/modules/email/emai
 import { PortalPasswordResetEmailUseCase } from '../../src/modules/email/emails/portalPasswordReset.useCase';
 import { PortalInvitationEmailUseCase } from '../../src/modules/email/emails/portalInvitation.useCase';
 import { PortalDocumentSharedEmailUseCase } from '../../src/modules/email/emails/portalDocumentShared.useCase';
+import { PortalDocumentRequestedEmailUseCase } from '../../src/modules/email/emails/portalDocumentRequested.useCase';
+import { PortalDocumentRequestRejectedEmailUseCase } from '../../src/modules/email/emails/portalDocumentRequestRejected.useCase';
 import { SignatureInvitationEmailUseCase } from '../../src/modules/email/emails/signatureInvitation.useCase';
 import { InternalSignatureInvitationEmailUseCase } from '../../src/modules/email/emails/internalSignatureInvitation.useCase';
 import { SigningAccessCodeEmailUseCase } from '../../src/modules/email/emails/signingAccessCode.useCase';
@@ -26,6 +28,8 @@ const emailUseCases = [
   OrganizationInvitationEmailUseCase,
   PortalInvitationEmailUseCase,
   PortalDocumentSharedEmailUseCase,
+  PortalDocumentRequestedEmailUseCase,
+  PortalDocumentRequestRejectedEmailUseCase,
   PortalPasswordResetEmailUseCase,
   SignatureInvitationEmailUseCase,
   InternalSignatureInvitationEmailUseCase,

@@ -1,0 +1,28 @@
+<h1>Novo documento solicitado</h1>
+
+<p>Olá, {{customerName}}!</p>
+
+<p>
+  <strong>{{organizationName}}</strong>
+  solicitou um documento para você pelo portal do cliente:
+  <strong>{{title}}</strong>.
+</p>
+
+{{#if description}}
+  <p>{{description}}</p>
+{{/if}}
+
+{{#if dueDate}}
+  <p><strong>Prazo:</strong> {{dueDate}}</p>
+{{/if}}
+
+<div class='button-container'>
+  <a href='{{{portalLink}}}' class='button'>Enviar documento</a>
+</div>
+
+<div class='divider'></div>
+
+<div class='info-box'>
+  <p><strong>Link alternativo:</strong></p>
+  <p class='link-alt'>{{{portalLink}}}</p>
+</div>

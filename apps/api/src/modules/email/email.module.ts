@@ -11,6 +11,8 @@ import { OrganizationInvitationEmailUseCase } from './emails/organizationInvitat
 import { PortalPasswordResetEmailUseCase } from './emails/portalPasswordReset.useCase';
 import { PortalInvitationEmailUseCase } from './emails/portalInvitation.useCase';
 import { PortalDocumentSharedEmailUseCase } from './emails/portalDocumentShared.useCase';
+import { PortalDocumentRequestedEmailUseCase } from './emails/portalDocumentRequested.useCase';
+import { PortalDocumentRequestRejectedEmailUseCase } from './emails/portalDocumentRequestRejected.useCase';
 import { SignatureInvitationEmailUseCase } from './emails/signatureInvitation.useCase';
 import { InternalSignatureInvitationEmailUseCase } from './emails/internalSignatureInvitation.useCase';
 import { SigningAccessCodeEmailUseCase } from './emails/signingAccessCode.useCase';
@@ -71,6 +73,8 @@ import { MailerModule } from '@nestjs-modules/mailer';
     OrganizationInvitationEmailUseCase,
     PortalInvitationEmailUseCase,
     PortalDocumentSharedEmailUseCase,
+    PortalDocumentRequestedEmailUseCase,
+    PortalDocumentRequestRejectedEmailUseCase,
     PortalPasswordResetEmailUseCase,
     SignatureInvitationEmailUseCase,
     InternalSignatureInvitationEmailUseCase,
@@ -87,6 +91,8 @@ import { MailerModule } from '@nestjs-modules/mailer';
     OrganizationInvitationEmailUseCase,
     PortalInvitationEmailUseCase,
     PortalDocumentSharedEmailUseCase,
+    PortalDocumentRequestedEmailUseCase,
+    PortalDocumentRequestRejectedEmailUseCase,
     PortalPasswordResetEmailUseCase,
     SignatureInvitationEmailUseCase,
     InternalSignatureInvitationEmailUseCase,

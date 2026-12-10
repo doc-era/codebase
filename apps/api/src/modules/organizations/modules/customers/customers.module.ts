@@ -58,6 +58,11 @@ import { GetCustomerPortalAccessUseCase } from './useCases/portal/get-customer-p
 import { ShareCustomerDocumentUseCase } from './useCases/portal/share-customer-document.useCase';
 import { UnshareCustomerDocumentUseCase } from './useCases/portal/unshare-customer-document.useCase';
 import { UpdateSharedDocumentVersionUseCase } from './useCases/portal/update-shared-document-version.useCase';
+import { CreateDocumentRequestUseCase } from './useCases/portal/requests/create-document-request.useCase';
+import { ListDocumentRequestsUseCase } from './useCases/portal/requests/list-document-requests.useCase';
+import { CancelDocumentRequestUseCase } from './useCases/portal/requests/cancel-document-request.useCase';
+import { AcceptDocumentRequestUseCase } from './useCases/portal/requests/accept-document-request.useCase';
+import { RejectDocumentRequestUseCase } from './useCases/portal/requests/reject-document-request.useCase';
 // Client Folders Use Cases
 import { EnsureCustomerFolderUseCase } from './useCases/folders/ensure-customer-folder.useCase';
 import { EnsureServiceFlowFolderUseCase } from './useCases/folders/ensure-service-flow-folder.useCase';
@@ -115,6 +120,7 @@ import { GetCustomerDocumentStatsController } from './controllers/get-customer-d
 // Portal Controllers
 import { CustomerPortalAccessController } from './controllers/portal/customer-portal-access.controller';
 import { CustomerDocumentSharingController } from './controllers/portal/customer-document-sharing.controller';
+import { CustomerDocumentRequestsController } from './controllers/portal/customer-document-requests.controller';
 // Settings Controllers
 import { CustomerSettingsController } from './controllers/customer-settings.controller';
 // Service Flows Controllers
@@ -166,6 +172,8 @@ import DocumentFolder from '../../../../database/models/document-folder.model';
 import CustomerAccount from '../../../../database/models/customer-account.model';
 import CustomerAccountToken from '../../../../database/models/customer-account-token.model';
 import Subscription from '../../../../database/models/subscription.model';
+import CustomerDocumentRequest from '../../../../database/models/customer-document-request.model';
+import CustomerDocumentRequestFile from '../../../../database/models/customer-document-request-file.model';
 
 @Module({
   imports: [
@@ -191,6 +199,8 @@ import Subscription from '../../../../database/models/subscription.model';
       DocumentFolder,
       CustomerAccount,
       CustomerAccountToken,
+      CustomerDocumentRequest,
+      CustomerDocumentRequestFile,
     ]),
     SharedModule,
     AuditModule,
@@ -205,6 +215,8 @@ import Subscription from '../../../../database/models/subscription.model';
     CustomerPortalAccessController,
     // Portal document sharing: customers/:customerId/documents/:documentId/portal
     CustomerDocumentSharingController,
+    // Document requests: customers/:customerId/document-requests
+    CustomerDocumentRequestsController,
     // Customer Fields controllers must be registered BEFORE customer controllers
     // to avoid route conflicts (e.g., /fields vs /:customerId)
     CreateCustomerFieldController,
@@ -323,6 +335,11 @@ import Subscription from '../../../../database/models/subscription.model';
     ShareCustomerDocumentUseCase,
     UnshareCustomerDocumentUseCase,
     UpdateSharedDocumentVersionUseCase,
+    CreateDocumentRequestUseCase,
+    ListDocumentRequestsUseCase,
+    CancelDocumentRequestUseCase,
+    AcceptDocumentRequestUseCase,
+    RejectDocumentRequestUseCase,
     EnsureCustomerFolderUseCase,
     EnsureServiceFlowFolderUseCase,
     ApplyFolderTemplateUseCase,

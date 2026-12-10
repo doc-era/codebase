@@ -1,0 +1,15 @@
+Novo documento solicitado
+
+Olá, {{customerName}}!
+
+{{organizationName}} solicitou um documento para você pelo portal do cliente: {{title}}.
+{{#if description}}
+{{description}}
+{{/if}}
+{{#if dueDate}}
+Prazo: {{dueDate}}
+{{/if}}
+
+Para enviar, acesse o link abaixo:
+
+{{{portalLink}}}
