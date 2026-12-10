@@ -17,8 +17,8 @@
 Branch: `feat/client-portal-tasks` (from `dev` after #90). Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec decisions for phase 4; this plan; Task 1 (`c32dc18`, `a17b171`; schema and models); Task 2 (`c71e8eb`, `ca1929b`; date helpers); Task 3 (`ada90cf`, `831974c`; firm-side tasks API and "nova tarefa" email); Task 4 (portal tasks API, TASK_COMPLETED notification and web link).
-- Next: Task 5.
+- Done: spec decisions for phase 4; this plan; Task 1 (`c32dc18`, `a17b171`; schema and models); Task 2 (`c71e8eb`, `ca1929b`; date helpers); Task 3 (`ada90cf`, `831974c`; firm-side tasks API and "nova tarefa" email); Task 4 (`6639d92`; portal tasks API, TASK_COMPLETED notification and web link); Task 5 (daily reminder job `send-customer-task-reminders` at 08:00 São Paulo, rolls overdue repeating tasks; firm-side cancel also cancels the open successors).
+- Next: Task 6.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -111,8 +111,8 @@ Update this block and the task checkboxes in the same commit as each task's work
   3. Reminders: open tasks with `due_date` in `{today, today+1, today+3}`, org active, portal enabled, client with an active account → kind by `daysUntil` (3 → `days_3`, 1 → `days_1`, 0 → `due_day`); per task: transaction → insert `customer_task_reminders_sent (task, kind, sent_at)` → send email → commit; unique violation → rollback and skip. Email subject "<org>: lembrete — <título> vence <em 3 dias|amanhã|hoje>", link `/tarefas`.
   Batch in pages of 200; one task's failure is logged and skipped; rethrow at the end if any failed (consumer → retry/DLQ).
 
-- [ ] **Step 1: Failing tests**: Review Focus #4 (run twice same day → one email per kind; `now = 2026-12-11T02:30Z` treats the São Paulo day 2026-12-10), exact kinds for due in 3/1/0 days and none for 2 days, no email without an active account / portal off / done task, overdue repeating task rolled once (rerun → no second next task), a completed-by-client roll from Task 4 isn't duplicated. Cron consumer entry gets the 4 standard tests.
-- [ ] **Step 2: Implement. Step 3:** Run customers + scheduled-jobs + events specs → PASS. **Step 4: Commit** `feat(customers): daily task reminders and repeating tasks`.
+- [x] **Step 1: Failing tests**: Review Focus #4 (run twice same day → one email per kind; `now = 2026-12-11T02:30Z` treats the São Paulo day 2026-12-10), exact kinds for due in 3/1/0 days and none for 2 days, no email without an active account / portal off / done task, overdue repeating task rolled once (rerun → no second next task), a completed-by-client roll from Task 4 isn't duplicated. Cron consumer entry gets the 4 standard tests.
+- [x] **Step 2: Implement. Step 3:** Run customers + scheduled-jobs + events specs → PASS. **Step 4: Commit** `feat(customers): daily task reminders and repeating tasks`.
 
 ### Task 6: Web — "Tarefas do cliente" on the client page
 

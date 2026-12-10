@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../../../database/models/customer.model';
@@ -29,7 +30,12 @@ type Params = {
   userId: string;
 };
 
-/** Cancels an open task; it ends the series (no next task is created). */
+/**
+ * Cancels an open task; it ends the series (no next task is created). When
+ * the task already has successors (the reminder job rolls an overdue
+ * repeating task forward and leaves it open), the open ones are cancelled
+ * too, so cancelling any open task of a series ends the repetition.
+ */
 @Injectable()
 export class CancelCustomerTaskUseCase
   implements IUseCase<Params, CustomerTaskResponse>
@@ -75,6 +81,10 @@ export class CancelCustomerTaskUseCase
         { status: CustomerTaskStatus.CANCELLED, cancelledAt: new Date() },
         { transaction },
       );
+      const cancelledNextTaskIds = await this.cancelOpenSuccessors(
+        task,
+        transaction,
+      );
 
       await this.auditService.log(
         {
@@ -85,7 +95,12 @@ export class CancelCustomerTaskUseCase
           resourceType: AuditResourceType.CUSTOMER,
           resourceId: customerId,
           metadata: {
-            details: { task: 'cancelled', taskId: task.id, title: task.title },
+            details: {
+              task: 'cancelled',
+              taskId: task.id,
+              title: task.title,
+              ...(cancelledNextTaskIds.length ? { cancelledNextTaskIds } : {}),
+            },
           },
         },
         transaction,
@@ -104,5 +119,37 @@ export class CancelCustomerTaskUseCase
       );
       return response;
     });
+  }
+
+  /** Follows `next_task_id` from `task`, cancelling each open successor (locked). */
+  private async cancelOpenSuccessors(
+    task: CustomerTask,
+    transaction: Transaction,
+  ): Promise<string[]> {
+    const cancelled: string[] = [];
+    const seen = new Set([task.id]);
+    let nextId = task.nextTaskId;
+    while (nextId && !seen.has(nextId)) {
+      seen.add(nextId);
+      const next = await this.taskModel.findOne({
+        where: {
+          id: nextId,
+          organizationId: task.organizationId,
+          customerId: task.customerId,
+        },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      if (!next) break;
+      if (next.status === CustomerTaskStatus.OPEN) {
+        await next.update(
+          { status: CustomerTaskStatus.CANCELLED, cancelledAt: new Date() },
+          { transaction },
+        );
+        cancelled.push(next.id);
+      }
+      nextId = next.nextTaskId;
+    }
+    return cancelled;
   }
 }

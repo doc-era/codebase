@@ -1164,6 +1164,9 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
   'POST /scheduled-jobs/send-signature-reminders': skip(
     'Each reminder is a notification, not a change.',
   ),
+  'POST /scheduled-jobs/send-customer-task-reminders': skip(
+    'Reminders are emails; the next task of a repeating series it creates is the scheduled continuation of a member-created series (linked by next_task_id), not a user action.',
+  ),
 };
 
 export function auditRouteKey(method: string, path: string) {

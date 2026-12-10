@@ -8,17 +8,20 @@ import { TriggerReportStoragePublisher } from './publishers/trigger-report-stora
 import { TriggerSendDateNotificationsPublisher } from './publishers/trigger-send-date-notifications.publisher';
 import { TriggerCleanupTrashPublisher } from './publishers/trigger-cleanup-trash.publisher';
 import { TriggerSendSignatureRemindersPublisher } from './publishers/trigger-send-signature-reminders.publisher';
+import { TriggerSendCustomerTaskRemindersPublisher } from './publishers/trigger-send-customer-task-reminders.publisher';
 
 // Consumers
 import { ReportStorageConsumer } from './consumers/report-storage.consumer';
 import { SendDateNotificationsConsumer } from './consumers/send-date-notifications.consumer';
 import { CleanupTrashConsumer } from './consumers/cleanup-trash.consumer';
 import { SendSignatureRemindersConsumer } from './consumers/send-signature-reminders.consumer';
+import { SendCustomerTaskRemindersConsumer } from './consumers/send-customer-task-reminders.consumer';
 
 // Jobs and Tasks from other modules
 import { SendDateNotificationsTask } from '../organizations/modules/documents/tasks/send-date-notifications.task';
 import { CleanupTrashTask } from '../organizations/modules/documents/tasks/cleanup-trash.task';
 import { SendSignatureRemindersTask } from '../organizations/modules/document-signer/tasks/send-signature-reminders.task';
+import { SendCustomerTaskRemindersTask } from '../organizations/modules/customers/tasks/send-customer-task-reminders.task';
 
 // Import required modules
 import { StorageModule } from '../storage/storage.module';
@@ -43,6 +46,11 @@ import StorageFile from '../../database/models/storage-file.model';
 import { SignatureRequest } from '../../database/models/signature-request.model';
 import { SignatureRequestSigner } from '../../database/models/signature-request-signer.model';
 import { SignatureReminderSent } from '../../database/models/signature-reminder-sent.model';
+import Customer from '../../database/models/customer.model';
+import CustomerAccount from '../../database/models/customer-account.model';
+import CustomerSettings from '../../database/models/customer-settings.model';
+import CustomerTask from '../../database/models/customer-task.model';
+import CustomerTaskReminderSent from '../../database/models/customer-task-reminder-sent.model';
 
 @Module({
   imports: [
@@ -62,6 +70,11 @@ import { SignatureReminderSent } from '../../database/models/signature-reminder-
       SignatureRequest,
       SignatureRequestSigner,
       SignatureReminderSent,
+      Customer,
+      CustomerAccount,
+      CustomerSettings,
+      CustomerTask,
+      CustomerTaskReminderSent,
     ]),
   ],
   controllers: [ScheduledJobsController],
@@ -74,17 +87,20 @@ import { SignatureReminderSent } from '../../database/models/signature-reminder-
     TriggerSendDateNotificationsPublisher,
     TriggerCleanupTrashPublisher,
     TriggerSendSignatureRemindersPublisher,
+    TriggerSendCustomerTaskRemindersPublisher,
 
     // Consumers
     ReportStorageConsumer,
     SendDateNotificationsConsumer,
     CleanupTrashConsumer,
     SendSignatureRemindersConsumer,
+    SendCustomerTaskRemindersConsumer,
 
     // Jobs/Tasks
     SendDateNotificationsTask,
     CleanupTrashTask,
     SendSignatureRemindersTask,
+    SendCustomerTaskRemindersTask,
 
     // Use Cases
     GetMembersWithDocumentAccessUseCase,

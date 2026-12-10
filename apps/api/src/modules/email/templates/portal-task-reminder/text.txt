@@ -1,0 +1,13 @@
+Lembrete de tarefa
+
+Olá, {{customerName}}!
+
+A tarefa {{title}}, de {{organizationName}}, vence {{dueLabel}}.
+{{#if description}}
+{{description}}
+{{/if}}
+Prazo: {{dueDate}}
+
+Para ver a tarefa, acesse o link abaixo:
+
+{{{portalLink}}}

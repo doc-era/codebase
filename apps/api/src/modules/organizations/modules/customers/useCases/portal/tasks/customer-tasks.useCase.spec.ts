@@ -197,6 +197,77 @@ describe('customer tasks: update, cancel, list', () => {
       });
     });
 
+    it('cancelling an old task the reminder job rolled forward also cancels its open successors', async () => {
+      const s = await setupTasksOrg();
+      const old = await mk(s, {
+        recurrence: 'monthly',
+        dueDate: '2000-01-05',
+      } as any);
+      // As left by the job: old stays open, successors linked by nextTaskId
+      const next = await mk(s, {
+        recurrence: 'monthly',
+        dueDate: '2000-02-05',
+        seriesId: old.seriesId,
+      } as any);
+      const last = await mk(s, {
+        recurrence: 'monthly',
+        dueDate: '2999-03-05',
+        seriesId: old.seriesId,
+      } as any);
+      await old.update({ nextTaskId: next.id });
+      await next.update({ nextTaskId: last.id });
+
+      await cancel.execute(taskParams(s, { taskId: old.id }));
+
+      const series = await CustomerTask.findAll({
+        where: { seriesId: old.seriesId },
+      });
+      expect(series).toHaveLength(3);
+      for (const t of series) {
+        expect(t.status).toBe('cancelled');
+        expect(t.cancelledAt).toBeInstanceOf(Date);
+      }
+      const log = await AuditLog.findOne({
+        where: { organizationId: s.organization.id, resourceId: s.customer.id },
+      });
+      expect(log?.metadata).toMatchObject({
+        details: {
+          task: 'cancelled',
+          taskId: old.id,
+          cancelledNextTaskIds: [next.id, last.id],
+        },
+      });
+    });
+
+    it('leaves a successor the client already completed, and cancels the open ones after it', async () => {
+      const s = await setupTasksOrg();
+      const old = await mk(s, {
+        recurrence: 'monthly',
+        dueDate: '2000-01-05',
+      } as any);
+      const done = await mk(s, {
+        recurrence: 'monthly',
+        dueDate: '2000-02-05',
+        seriesId: old.seriesId,
+        status: 'done',
+        completedAt: new Date(),
+        completedByMemberId: s.member.id,
+      } as any);
+      const open = await mk(s, {
+        recurrence: 'monthly',
+        dueDate: '2999-03-05',
+        seriesId: old.seriesId,
+      } as any);
+      await old.update({ nextTaskId: done.id });
+      await done.update({ nextTaskId: open.id });
+
+      await cancel.execute(taskParams(s, { taskId: old.id }));
+
+      expect((await CustomerTask.findByPk(old.id))?.status).toBe('cancelled');
+      expect((await CustomerTask.findByPk(done.id))?.status).toBe('done');
+      expect((await CustomerTask.findByPk(open.id))?.status).toBe('cancelled');
+    });
+
     it('409s when cancelled twice and 404s for another client', async () => {
       const s = await setupTasksOrg();
       const task = await mk(s);

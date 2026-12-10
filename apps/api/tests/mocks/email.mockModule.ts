@@ -13,6 +13,7 @@ import { PortalInvitationEmailUseCase } from '../../src/modules/email/emails/por
 import { PortalDocumentSharedEmailUseCase } from '../../src/modules/email/emails/portalDocumentShared.useCase';
 import { PortalDocumentRequestedEmailUseCase } from '../../src/modules/email/emails/portalDocumentRequested.useCase';
 import { PortalTaskCreatedEmailUseCase } from '../../src/modules/email/emails/portalTaskCreated.useCase';
+import { PortalTaskReminderEmailUseCase } from '../../src/modules/email/emails/portalTaskReminder.useCase';
 import { PortalDocumentRequestRejectedEmailUseCase } from '../../src/modules/email/emails/portalDocumentRequestRejected.useCase';
 import { SignatureInvitationEmailUseCase } from '../../src/modules/email/emails/signatureInvitation.useCase';
 import { InternalSignatureInvitationEmailUseCase } from '../../src/modules/email/emails/internalSignatureInvitation.useCase';
@@ -31,6 +32,7 @@ const emailUseCases = [
   PortalDocumentSharedEmailUseCase,
   PortalDocumentRequestedEmailUseCase,
   PortalTaskCreatedEmailUseCase,
+  PortalTaskReminderEmailUseCase,
   PortalDocumentRequestRejectedEmailUseCase,
   PortalPasswordResetEmailUseCase,
   SignatureInvitationEmailUseCase,

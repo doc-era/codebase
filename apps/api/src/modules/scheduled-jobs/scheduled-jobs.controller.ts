@@ -6,6 +6,7 @@ import { TriggerReportStoragePublisher } from './publishers/trigger-report-stora
 import { TriggerSendDateNotificationsPublisher } from './publishers/trigger-send-date-notifications.publisher';
 import { TriggerCleanupTrashPublisher } from './publishers/trigger-cleanup-trash.publisher';
 import { TriggerSendSignatureRemindersPublisher } from './publishers/trigger-send-signature-reminders.publisher';
+import { TriggerSendCustomerTaskRemindersPublisher } from './publishers/trigger-send-customer-task-reminders.publisher';
 
 @ApiTags('Scheduled Jobs')
 @SkipThrottle()
@@ -22,6 +23,7 @@ export class ScheduledJobsController {
     private readonly triggerSendDateNotificationsPublisher: TriggerSendDateNotificationsPublisher,
     private readonly triggerCleanupTrashPublisher: TriggerCleanupTrashPublisher,
     private readonly triggerSendSignatureRemindersPublisher: TriggerSendSignatureRemindersPublisher,
+    private readonly triggerSendCustomerTaskRemindersPublisher: TriggerSendCustomerTaskRemindersPublisher,
   ) {}
 
   @Post('report-storage')
@@ -152,6 +154,39 @@ export class ScheduledJobsController {
     return {
       success: true,
       job: 'send-signature-reminders',
+      queued: true,
+    };
+  }
+
+  @Post('send-customer-task-reminders')
+  @ApiOperation({
+    summary: 'Trigger send customer task reminders job',
+    description:
+      'Queues the send customer task reminders job to be executed asynchronously via RabbitMQ',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Job successfully queued',
+    schema: {
+      example: {
+        success: true,
+        job: 'send-customer-task-reminders',
+        queued: true,
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Invalid or missing cron secret',
+  })
+  async triggerSendCustomerTaskReminders() {
+    await this.triggerSendCustomerTaskRemindersPublisher.execute({
+      triggeredBy: 'eventbridge',
+    });
+
+    return {
+      success: true,
+      job: 'send-customer-task-reminders',
       queued: true,
     };
   }
