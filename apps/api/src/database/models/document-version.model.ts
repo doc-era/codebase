@@ -180,7 +180,8 @@ export class DocumentVersion extends Model<DocumentVersionAttributes> {
 
   @BelongsTo(() => CustomerAccount, {
     foreignKey: 'uploadedByCustomerAccountId',
-    onDelete: 'SET NULL',
+    // RESTRICT: the creator CHECK forbids nulling the only creator.
+    onDelete: 'RESTRICT',
   })
   uploadedByCustomerAccount!: CustomerAccount | null;
 

@@ -53,7 +53,9 @@ module.exports = {
             allowNull: true,
             references: { model: 'customer_accounts', key: 'id' },
             onUpdate: 'CASCADE',
-            onDelete: 'SET NULL',
+            // RESTRICT, not SET NULL: nulling the only creator would break
+            // the exactly-one CHECK below.
+            onDelete: 'RESTRICT',
           },
           { transaction },
         );
@@ -199,11 +201,22 @@ module.exports = {
       await queryInterface.removeColumn('audit_logs', 'customer_account_id', {
         transaction,
       });
+      // Rows created by a portal account have no user creator and cannot
+      // survive NOT NULL again; they must be handled before rolling back.
+      for (const [table, userColumn, accountColumn] of CREATOR_COLUMNS) {
+        const [[{ count }]] = await queryInterface.sequelize.query(
+          `SELECT COUNT(*)::int AS count FROM "${table}" WHERE "${accountColumn}" IS NOT NULL;`,
+          { transaction },
+        );
+        if (count > 0) {
+          throw new Error(
+            `Cannot roll back: ${count} row(s) in ${table} were created by a portal account (${accountColumn}) and have no ${userColumn}. Reassign or delete them first.`,
+          );
+        }
+      }
       for (const [table, userColumn, accountColumn, check] of [
         ...CREATOR_COLUMNS,
       ].reverse()) {
-        // Rows created by a portal account have no user creator and cannot
-        // survive NOT NULL again; they must be handled before rolling back.
         await queryInterface.sequelize.query(
           `ALTER TABLE "${table}" DROP CONSTRAINT "${check}";`,
           { transaction },

@@ -190,7 +190,8 @@ export class Document extends Model<DocumentAttributes> {
 
   @BelongsTo(() => CustomerAccount, {
     foreignKey: 'createdByCustomerAccountId',
-    onDelete: 'SET NULL',
+    // RESTRICT: the creator CHECK forbids nulling the only creator.
+    onDelete: 'RESTRICT',
   })
   createdByCustomerAccount!: CustomerAccount | null;
 

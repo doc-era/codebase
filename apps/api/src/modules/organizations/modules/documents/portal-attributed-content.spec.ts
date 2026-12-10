@@ -23,7 +23,9 @@ import { ListDocumentVersionsUseCase } from './useCases/documents/list-document-
 import { GetRecentActivitiesUseCase } from './useCases/dashboard/get-recent-activities.useCase';
 import { GetDocumentWorkflowsUseCase } from '../document-workflows/useCases/workflows/get-document-workflows.useCase';
 import { ApprovalWorkflowStatus } from '../../../../database/models/approval-workflow.model';
-import { CustomerDocumentRequestStatus } from '../../../../database/models/customer-document-request.model';
+import CustomerDocumentRequest, {
+  CustomerDocumentRequestStatus,
+} from '../../../../database/models/customer-document-request.model';
 import Document from '../../../../database/models/document.model';
 import DocumentFolder from '../../../../database/models/document-folder.model';
 import DocumentVersion from '../../../../database/models/document-version.model';
@@ -174,6 +176,11 @@ describe('Portal-attributed documents, versions and folders', () => {
       ).rejects.toThrow(/document_versions_uploader_one_chk/);
     });
 
+    it('refuses to hard-delete a portal account that still created documents (RESTRICT)', async () => {
+      const { account } = await setup();
+      await expect(account.destroy()).rejects.toThrow(/foreign key constraint/);
+    });
+
     it('accepts a user-created document (unchanged behavior)', async () => {
       const { organization, user } = await setup();
       const doc = await createDocument({
@@ -184,13 +191,18 @@ describe('Portal-attributed documents, versions and folders', () => {
 
     it('rejects a request status outside the four values', async () => {
       const { organization, customer } = await setup();
+      // validate: false skips the model's isIn so the DB CHECK is what rejects.
       await expect(
-        createCustomerDocumentRequest({
-          organizationId: organization.id,
-          customerId: customer.id,
-          data: { status: 'rejected' as CustomerDocumentRequestStatus },
-        }),
-      ).rejects.toThrow();
+        CustomerDocumentRequest.create(
+          {
+            organizationId: organization.id,
+            customerId: customer.id,
+            title: 'x',
+            status: 'rejected' as CustomerDocumentRequestStatus,
+          } as any,
+          { validate: false },
+        ),
+      ).rejects.toThrow(/customer_document_requests_status_chk/);
     });
 
     it('stores a request and the files a submission created', async () => {
