@@ -6,6 +6,17 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Badge, Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import type { BadgeTone } from "@/components/de";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { buttonClass } from "@/components/de";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useCustomerPortalAccess } from "@/hooks/api/customers/use-customer-portal-access.query";
 import {
@@ -20,7 +31,7 @@ import {
 import { buildDocumentUrl } from "@/utils/buildDocumentUrl";
 import { CreateDocumentRequestDialog } from "../CreateDocumentRequestDialog";
 import { RejectDocumentRequestDialog } from "../RejectDocumentRequestDialog";
-import { tdClass, thClass } from "../ui";
+import { dialogClass, dialogTitleClass, tdClass, thClass } from "../ui";
 import { BaseSectionProps } from "./types";
 
 const STATUS: Record<DocumentRequestStatus, { label: string; tone: BadgeTone }> = {
@@ -42,9 +53,10 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
   const canShare = hasPermission("customers.portal_share");
   const [createOpen, setCreateOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<CustomerDocumentRequest | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: "accept" | "cancel"; request: CustomerDocumentRequest } | null>(null);
   const [filesTarget, setFilesTarget] = useState<string | null>(null);
 
-  const { data: portalAccess } = useCustomerPortalAccess(orgId, customer.id, canShare);
+  const { data: portalAccess, isError: accessFailed } = useCustomerPortalAccess(orgId, customer.id, canShare);
   const { data: requests, isLoading, isError, refetch, isRefetching } = useCustomerDocumentRequests(
     orgId,
     customer.id,
@@ -56,6 +68,15 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
   if (!canShare) return null;
 
   const hasAccess = portalAccess?.status === "active";
+  const accessReason = accessFailed
+    ? "Não foi possível verificar o acesso do cliente ao portal."
+    : portalAccess && !hasAccess
+      ? portalAccess.status === "invited"
+        ? "O cliente foi convidado e ainda não ativou o acesso."
+        : portalAccess.status === "disabled"
+          ? "O acesso do cliente ao portal está desativado."
+          : "O cliente ainda não tem acesso ao portal. Convide-o em Acesso ao portal."
+      : null;
   const busy = cancelMutation.isPending || acceptMutation.isPending;
 
   return (
@@ -64,14 +85,17 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
         <PanelHeader
           title="Solicitações de documentos"
           actions={
-            <Button size="sm" onClick={() => setCreateOpen(true)} disabled={!hasAccess}>
+            <Button size="sm" onClick={() => setCreateOpen(true)} disabled={!hasAccess} aria-describedby={accessReason ? "document-requests-access-reason" : undefined}>
               Solicitar documento
             </Button>
           }
         />
-        {!hasAccess && portalAccess && (
-          <p className="m-0 border-b border-de-border px-4 py-2.5 text-xs text-de-ink-muted">
-            O cliente ainda não tem acesso ao portal. Convide-o para poder solicitar documentos.
+        {accessReason && (
+          <p
+            id="document-requests-access-reason"
+            className="m-0 border-b border-de-border px-4 py-2.5 text-xs text-de-ink-muted"
+          >
+            {accessReason}
           </p>
         )}
         {isLoading ? (
@@ -143,21 +167,39 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
                             <Button
                               size="sm"
                               variant="ghost"
+                              aria-label={`Ver arquivos de ${request.title}`}
                               aria-expanded={filesTarget === request.id}
                               onClick={() => setFilesTarget(filesTarget === request.id ? null : request.id)}
                             >
                               Ver arquivos
                             </Button>
-                            <Button size="sm" variant="primary" disabled={busy} onClick={() => acceptMutation.mutate(request.id)}>
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              aria-label={`Aceitar ${request.title}`}
+                              disabled={busy}
+                              onClick={() => setConfirm({ kind: "accept", request })}
+                            >
                               Aceitar
                             </Button>
-                            <Button size="sm" disabled={busy} onClick={() => setRejectTarget(request)}>
+                            <Button
+                              size="sm"
+                              aria-label={`Recusar ${request.title}`}
+                              disabled={busy}
+                              onClick={() => setRejectTarget(request)}
+                            >
                               Recusar
                             </Button>
                           </div>
                         )}
                         {request.status === "pending" && (
-                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => cancelMutation.mutate(request.id)}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Cancelar ${request.title}`}
+                            disabled={busy}
+                            onClick={() => setConfirm({ kind: "cancel", request })}
+                          >
                             Cancelar
                           </Button>
                         )}
@@ -178,6 +220,34 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
         customerId={customer.id}
         customerFolderId={customer.folderId}
       />
+
+      <AlertDialog open={!!confirm} onOpenChange={(open) => !open && setConfirm(null)}>
+        <AlertDialogContent className={dialogClass}>
+          <AlertDialogHeader>
+            <AlertDialogTitle className={dialogTitleClass}>
+              {confirm?.kind === "accept" ? "Aceitar os arquivos enviados?" : "Cancelar esta solicitação?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm?.kind === "accept"
+                ? "Os arquivos ficam na pasta do cliente e a solicitação é concluída."
+                : "O cliente deixa de ver o pedido no portal."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonClass({ variant: "primary" })}
+              onClick={() => {
+                if (!confirm) return;
+                if (confirm.kind === "accept") acceptMutation.mutate(confirm.request.id);
+                else cancelMutation.mutate(confirm.request.id);
+              }}
+            >
+              {confirm?.kind === "accept" ? "Aceitar" : "Cancelar solicitação"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {rejectTarget && (
         <RejectDocumentRequestDialog
