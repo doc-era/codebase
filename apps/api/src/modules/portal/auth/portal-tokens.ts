@@ -1,5 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { Transaction } from 'sequelize';
+import { BadRequestException } from '@nestjs/common';
+import { Op, type Transaction } from 'sequelize';
+import CustomerAccount, {
+  CustomerAccountStatus,
+} from '../../../database/models/customer-account.model';
 import CustomerAccountToken, {
   CustomerAccountTokenType,
 } from '../../../database/models/customer-account-token.model';
@@ -33,4 +37,46 @@ export async function createPortalToken(
     { transaction },
   );
   return rawToken;
+}
+
+export const INVALID_PORTAL_LINK_MESSAGE = 'Link inválido ou expirado';
+
+/**
+ * Validates and consumes a single-use token inside `transaction`: looked up by
+ * its hash with a row lock (so two concurrent requests cannot both use it),
+ * of the expected type, unused, not expired, and belonging to an account of
+ * `organizationId` in the expected status. Returns the locked account.
+ * Every failure is the same 400.
+ */
+export async function consumePortalToken(params: {
+  rawToken: string;
+  type: CustomerAccountTokenType;
+  organizationId: string;
+  accountStatus: CustomerAccountStatus;
+  transaction: Transaction;
+}): Promise<CustomerAccount> {
+  const { rawToken, type, organizationId, accountStatus, transaction } = params;
+  const invalid = () => new BadRequestException(INVALID_PORTAL_LINK_MESSAGE);
+
+  const token = await CustomerAccountToken.findOne({
+    where: {
+      tokenHash: hashPortalToken(rawToken),
+      type,
+      usedAt: null,
+      expiresAt: { [Op.gt]: new Date() },
+    },
+    lock: transaction.LOCK.UPDATE,
+    transaction,
+  });
+  if (!token) throw invalid();
+
+  const account = await CustomerAccount.findOne({
+    where: { id: token.customerAccountId, organizationId },
+    lock: transaction.LOCK.UPDATE,
+    transaction,
+  });
+  if (!account || account.status !== accountStatus) throw invalid();
+
+  await token.update({ usedAt: new Date() }, { transaction });
+  return account;
 }

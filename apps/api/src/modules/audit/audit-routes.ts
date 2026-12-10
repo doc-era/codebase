@@ -77,6 +77,23 @@ const wrongCode = {
 };
 
 export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
+  // ─── Client portal (customer-facing auth, no organization member) ──
+  'POST /portal/auth/activate': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
+  'POST /portal/auth/login': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
+  'POST /portal/auth/logout': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
+  'POST /portal/auth/forgot-password': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
+  'POST /portal/auth/reset-password': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
+
   // ─── Customers ──────────────────────────────────────────────────
   'POST /organizations/:orgId/customers': skip(
     'The use case records it, with before and after values',

@@ -8,6 +8,7 @@ import { BuildTextTemplateUseCase } from '../../src/modules/email/buildTextTempl
 import { EmailVerificationEmailUseCase } from '../../src/modules/email/emails/emailVerification.useCase';
 import { ResetPasswordEmailUseCase } from '../../src/modules/email/emails/resetPassword.useCase';
 import { OrganizationInvitationEmailUseCase } from '../../src/modules/email/emails/organizationInvitation.useCase';
+import { PortalPasswordResetEmailUseCase } from '../../src/modules/email/emails/portalPasswordReset.useCase';
 import { PortalInvitationEmailUseCase } from '../../src/modules/email/emails/portalInvitation.useCase';
 import { SignatureInvitationEmailUseCase } from '../../src/modules/email/emails/signatureInvitation.useCase';
 import { InternalSignatureInvitationEmailUseCase } from '../../src/modules/email/emails/internalSignatureInvitation.useCase';
@@ -23,6 +24,7 @@ const emailUseCases = [
   ResetPasswordEmailUseCase,
   OrganizationInvitationEmailUseCase,
   PortalInvitationEmailUseCase,
+  PortalPasswordResetEmailUseCase,
   SignatureInvitationEmailUseCase,
   InternalSignatureInvitationEmailUseCase,
   SigningAccessCodeEmailUseCase,

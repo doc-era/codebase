@@ -8,6 +8,7 @@ import { BuildTextTemplateUseCase } from './buildTextTemplate.useCase';
 import { EmailVerificationEmailUseCase } from './emails/emailVerification.useCase';
 import { ResetPasswordEmailUseCase } from './emails/resetPassword.useCase';
 import { OrganizationInvitationEmailUseCase } from './emails/organizationInvitation.useCase';
+import { PortalPasswordResetEmailUseCase } from './emails/portalPasswordReset.useCase';
 import { PortalInvitationEmailUseCase } from './emails/portalInvitation.useCase';
 import { SignatureInvitationEmailUseCase } from './emails/signatureInvitation.useCase';
 import { InternalSignatureInvitationEmailUseCase } from './emails/internalSignatureInvitation.useCase';
@@ -68,6 +69,7 @@ import { MailerModule } from '@nestjs-modules/mailer';
     ResetPasswordEmailUseCase,
     OrganizationInvitationEmailUseCase,
     PortalInvitationEmailUseCase,
+    PortalPasswordResetEmailUseCase,
     SignatureInvitationEmailUseCase,
     InternalSignatureInvitationEmailUseCase,
     SigningAccessCodeEmailUseCase,
@@ -82,6 +84,7 @@ import { MailerModule } from '@nestjs-modules/mailer';
     ResetPasswordEmailUseCase,
     OrganizationInvitationEmailUseCase,
     PortalInvitationEmailUseCase,
+    PortalPasswordResetEmailUseCase,
     SignatureInvitationEmailUseCase,
     InternalSignatureInvitationEmailUseCase,
     SigningAccessCodeEmailUseCase,

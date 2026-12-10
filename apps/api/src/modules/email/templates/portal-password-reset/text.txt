@@ -1,0 +1,11 @@
+Redefinição de senha do portal do cliente
+
+Olá, {{customerName}}!
+
+Recebemos uma solicitação para redefinir a senha do seu acesso ao portal de {{organizationName}}.
+
+Para criar uma nova senha, acesse o link abaixo:
+
+{{{resetLink}}}
+
+Este link é válido por 1 hora. Se você não fez esta solicitação, ignore este email com segurança: sua senha atual permanecerá inalterada.
