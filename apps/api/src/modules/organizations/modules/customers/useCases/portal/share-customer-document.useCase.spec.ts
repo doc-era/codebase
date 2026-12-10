@@ -1,0 +1,287 @@
+import { TestingModule } from '@nestjs/testing';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
+import { MockEmailModule } from '../../../../../../../tests/mocks/email.mockModule';
+import { createCustomerAccount } from '../../../../../../../tests/factories/customerAccount.factory';
+import {
+  addDocumentVersion,
+  linkNewDocument,
+  setupPortalOrg,
+} from '../../../../../../../tests/helpers/portal';
+import { createDocument } from '../../../../../../../tests/factories/document.factory';
+import { AuditService } from '../../../../../audit/audit.service';
+import { SecurityAlertService } from '../../../../../audit/services/security-alert.service';
+import { PortalDocumentSharedEmailUseCase } from '../../../../../email/emails/portalDocumentShared.useCase';
+import CustomerDocument from '../../../../../../database/models/customer-document.model';
+import Document from '../../../../../../database/models/document.model';
+import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
+import { ShareCustomerDocumentUseCase } from './share-customer-document.useCase';
+import { UnshareCustomerDocumentUseCase } from './unshare-customer-document.useCase';
+import { UpdateSharedDocumentVersionUseCase } from './update-shared-document-version.useCase';
+import { ListCustomerDocumentsUseCase } from '../list-customer-documents.useCase';
+import CustomerSettings from '../../../../../../database/models/customer-settings.model';
+
+describe('Client portal document sharing', () => {
+  let module: TestingModule;
+  let share: ShareCustomerDocumentUseCase;
+  let unshare: UnshareCustomerDocumentUseCase;
+  let updateVersion: UpdateSharedDocumentVersionUseCase;
+  let list: ListCustomerDocumentsUseCase;
+  let emailSpy: jest.SpyInstance;
+
+  beforeAll(async () => {
+    module = await createTestModuleBuilder({
+      imports: [MockEmailModule],
+      providers: [
+        ShareCustomerDocumentUseCase,
+        UnshareCustomerDocumentUseCase,
+        UpdateSharedDocumentVersionUseCase,
+        ListCustomerDocumentsUseCase,
+        GetCurrentMemberUseCase,
+        AuditService,
+        SecurityAlertService,
+      ],
+    }).compile();
+    share = module.get(ShareCustomerDocumentUseCase);
+    unshare = module.get(UnshareCustomerDocumentUseCase);
+    updateVersion = module.get(UpdateSharedDocumentVersionUseCase);
+    list = module.get(ListCustomerDocumentsUseCase);
+  });
+
+  beforeEach(() => {
+    emailSpy = jest
+      .spyOn(module.get(PortalDocumentSharedEmailUseCase), 'execute')
+      .mockResolvedValue();
+  });
+
+  afterEach(() => emailSpy.mockRestore());
+
+  afterAll(async () => {
+    await module.close();
+  });
+
+  const p = (
+    s: Awaited<ReturnType<typeof setupPortalOrg>>,
+    documentId: string,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    organizationId: s.organization.id,
+    customerId: s.customer.id,
+    documentId,
+    userId: s.user.id,
+    ...extra,
+  });
+
+  const row = (documentId: string, customerId: string) =>
+    CustomerDocument.findOne({ where: { documentId, customerId } });
+
+  describe('share', () => {
+    it('pins the latest version and records who shared', async () => {
+      const s = await setupPortalOrg();
+      const { document, v1 } = await linkNewDocument(s);
+      const v2 = await addDocumentVersion(s, document.id, 2);
+
+      await share.execute(p(s, document.id));
+
+      const link = await row(document.id, s.customer.id);
+      expect(link?.visibleInPortal).toBe(true);
+      expect(link?.portalVersionId).toBe(v2.id);
+      expect(link?.portalVersionId).not.toBe(v1.id);
+      expect(link?.sharedAt).toBeInstanceOf(Date);
+      expect(link?.sharedByMemberId).toBe(s.member.id);
+    });
+
+    it('404s when the document is not linked to that customer', async () => {
+      const s = await setupPortalOrg();
+      const other = await createDocument({
+        data: { organizationId: s.organization.id, createdByUserId: s.user.id },
+      });
+      await expect(share.execute(p(s, other.id))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('404s for a customer of another organization', async () => {
+      const s = await setupPortalOrg();
+      const s2 = await setupPortalOrg();
+      const { document } = await linkNewDocument(s2);
+      await expect(
+        share.execute({ ...p(s, document.id), customerId: s2.customer.id }),
+      ).rejects.toThrow(NotFoundException);
+      expect((await row(document.id, s2.customer.id))?.visibleInPortal).toBe(
+        false,
+      );
+    });
+
+    it('404s for a trashed document', async () => {
+      const s = await setupPortalOrg();
+      const { document } = await linkNewDocument(s);
+      await Document.update(
+        { deletedAt: new Date() },
+        { where: { id: document.id } },
+      );
+      await expect(share.execute(p(s, document.id))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('400s when the portal is disabled', async () => {
+      const s = await setupPortalOrg({ portalEnabled: false });
+      const { document } = await linkNewDocument(s);
+      await expect(share.execute(p(s, document.id))).rejects.toThrow(
+        new BadRequestException('O portal do cliente não está ativo'),
+      );
+    });
+
+    it('emails the client when notify is true and the account is active', async () => {
+      const s = await setupPortalOrg();
+      await createCustomerAccount({
+        organizationId: s.organization.id,
+        customerId: s.customer.id,
+        email: 'cliente@example.com',
+      });
+      const { document } = await linkNewDocument(s);
+
+      await share.execute(p(s, document.id, { notify: true }));
+
+      expect(emailSpy).toHaveBeenCalledTimes(1);
+      const arg = emailSpy.mock.calls[0][0];
+      expect(arg.to).toBe('cliente@example.com');
+      expect(arg.subject).toBe('Novo documento disponível no portal');
+      expect(arg.data.organizationName).toBe(s.organization.name);
+      expect(arg.data.portalLink).toMatch(/\/documentos$/);
+    });
+
+    it('does not email without notify, or when the account is not active', async () => {
+      const s = await setupPortalOrg();
+      await createCustomerAccount({
+        organizationId: s.organization.id,
+        customerId: s.customer.id,
+      });
+      const a = await linkNewDocument(s);
+      await share.execute(p(s, a.document.id));
+      expect(emailSpy).not.toHaveBeenCalled();
+
+      const s2 = await setupPortalOrg();
+      await createCustomerAccount({
+        organizationId: s2.organization.id,
+        customerId: s2.customer.id,
+        status: 'invited',
+        password: null,
+      });
+      const b = await linkNewDocument(s2);
+      await share.execute(p(s2, b.document.id, { notify: true }));
+      expect(emailSpy).not.toHaveBeenCalled();
+    });
+
+    it('still succeeds when the email fails', async () => {
+      const s = await setupPortalOrg();
+      await createCustomerAccount({
+        organizationId: s.organization.id,
+        customerId: s.customer.id,
+      });
+      const { document } = await linkNewDocument(s);
+      emailSpy.mockRejectedValue(new Error('smtp down'));
+      await share.execute(p(s, document.id, { notify: true }));
+      expect((await row(document.id, s.customer.id))?.visibleInPortal).toBe(
+        true,
+      );
+    });
+  });
+
+  describe('list and update-version', () => {
+    it('flags portalOutdated after a new version and update-version moves the pin', async () => {
+      const s = await setupPortalOrg();
+      const { document, v1 } = await linkNewDocument(s);
+      await share.execute(p(s, document.id));
+      const v2 = await addDocumentVersion(s, document.id, 2);
+
+      const listParams = {
+        organizationId: s.organization.id,
+        customerId: s.customer.id,
+        userId: s.user.id,
+      };
+      let item = (await list.execute(listParams)).data[0];
+      expect(item).toMatchObject({
+        visibleInPortal: true,
+        portalVersionId: v1.id,
+        latestVersionId: v2.id,
+        portalOutdated: true,
+      });
+
+      await updateVersion.execute(p(s, document.id));
+      item = (await list.execute(listParams)).data[0];
+      expect(item).toMatchObject({
+        portalVersionId: v2.id,
+        latestVersionId: v2.id,
+        portalOutdated: false,
+      });
+    });
+
+    it('lists unshared documents without portal flags set', async () => {
+      const s = await setupPortalOrg();
+      const { v1 } = await linkNewDocument(s);
+      const item = (
+        await list.execute({
+          organizationId: s.organization.id,
+          customerId: s.customer.id,
+          userId: s.user.id,
+        })
+      ).data[0];
+      expect(item).toMatchObject({
+        visibleInPortal: false,
+        portalVersionId: null,
+        latestVersionId: v1.id,
+        portalOutdated: false,
+      });
+    });
+
+    it('update-version rejects a document that is not shared', async () => {
+      const s = await setupPortalOrg();
+      const { document } = await linkNewDocument(s);
+      await expect(updateVersion.execute(p(s, document.id))).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('update-version requires the portal to be enabled', async () => {
+      const s = await setupPortalOrg();
+      const { document } = await linkNewDocument(s);
+      await share.execute(p(s, document.id));
+      await CustomerSettings.update(
+        { portalEnabled: false },
+        { where: { organizationId: s.organization.id } },
+      );
+      await expect(updateVersion.execute(p(s, document.id))).rejects.toThrow(
+        new BadRequestException('O portal do cliente não está ativo'),
+      );
+    });
+  });
+
+  describe('unshare', () => {
+    it('clears visibility and pinned version, even with the portal disabled', async () => {
+      const s = await setupPortalOrg();
+      const { document } = await linkNewDocument(s);
+      await share.execute(p(s, document.id));
+      await CustomerSettings.update(
+        { portalEnabled: false },
+        { where: { organizationId: s.organization.id } },
+      );
+
+      await unshare.execute(p(s, document.id));
+
+      const link = await row(document.id, s.customer.id);
+      expect(link?.visibleInPortal).toBe(false);
+      expect(link?.portalVersionId).toBeNull();
+    });
+
+    it('404s for a document not linked to the customer', async () => {
+      const s = await setupPortalOrg();
+      const s2 = await setupPortalOrg();
+      const { document } = await linkNewDocument(s2);
+      await expect(unshare.execute(p(s, document.id))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+});

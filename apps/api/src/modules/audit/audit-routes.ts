@@ -156,6 +156,15 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     'The use case records it (REMOVE on the customer)',
   ),
 
+  // ─── Client portal document sharing ─────────────────────────────
+  // The use cases record these (SHARE / REMOVE / EDIT on the customer).
+  'PUT /organizations/:orgId/customers/:customerId/documents/:documentId/portal':
+    skip('The use case records it (SHARE on the customer)'),
+  'DELETE /organizations/:orgId/customers/:customerId/documents/:documentId/portal':
+    skip('The use case records it (REMOVE on the customer)'),
+  'POST /organizations/:orgId/customers/:customerId/documents/:documentId/portal/update-version':
+    skip('The use case records it (EDIT on the customer)'),
+
   // ─── Service flow templates ─────────────────────────────────────
   'POST /organizations/:orgId/customers/service-flows': {
     action: A.CREATE,

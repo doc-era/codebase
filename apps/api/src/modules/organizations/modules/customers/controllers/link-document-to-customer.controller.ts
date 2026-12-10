@@ -11,8 +11,9 @@ import {
   ApiOperation,
   ApiTags,
   ApiProperty,
+  ApiPropertyOptional,
 } from '@nestjs/swagger';
-import { IsString, IsUUID } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, IsUUID } from 'class-validator';
 import { JwtAuthGuard } from '../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../../decorators/require-org-permission.decorator';
@@ -27,6 +28,13 @@ class LinkDocumentDto {
   @IsString({ message: 'DocumentId deve ser uma string' })
   @IsUUID('4', { message: 'DocumentId deve ser um UUID válido' })
   documentId!: string;
+
+  @ApiPropertyOptional({
+    description: 'Compartilhar o documento também no portal do cliente',
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'VisibleInPortal deve ser um booleano' })
+  visibleInPortal?: boolean;
 }
 
 @ApiTags('Organizations - Customers')
@@ -52,6 +60,7 @@ export class LinkDocumentToCustomerController {
       customerId,
       documentId: body.documentId,
       linkedByUserId: req.user.id,
+      visibleInPortal: body.visibleInPortal,
     });
   }
 }

@@ -55,6 +55,9 @@ import { InviteCustomerToPortalUseCase } from './useCases/portal/invite-customer
 import { ResendPortalInviteUseCase } from './useCases/portal/resend-portal-invite.useCase';
 import { RevokeCustomerPortalAccessUseCase } from './useCases/portal/revoke-customer-portal-access.useCase';
 import { GetCustomerPortalAccessUseCase } from './useCases/portal/get-customer-portal-access.useCase';
+import { ShareCustomerDocumentUseCase } from './useCases/portal/share-customer-document.useCase';
+import { UnshareCustomerDocumentUseCase } from './useCases/portal/unshare-customer-document.useCase';
+import { UpdateSharedDocumentVersionUseCase } from './useCases/portal/update-shared-document-version.useCase';
 // Client Folders Use Cases
 import { EnsureCustomerFolderUseCase } from './useCases/folders/ensure-customer-folder.useCase';
 import { EnsureServiceFlowFolderUseCase } from './useCases/folders/ensure-service-flow-folder.useCase';
@@ -109,6 +112,7 @@ import { GetCustomerStatsController } from './controllers/get-customer-stats.con
 import { GetCustomerDocumentStatsController } from './controllers/get-customer-document-stats.controller';
 // Portal Controllers
 import { CustomerPortalAccessController } from './controllers/portal/customer-portal-access.controller';
+import { CustomerDocumentSharingController } from './controllers/portal/customer-document-sharing.controller';
 // Settings Controllers
 import { CustomerSettingsController } from './controllers/customer-settings.controller';
 // Service Flows Controllers
@@ -197,6 +201,8 @@ import Subscription from '../../../../database/models/subscription.model';
     CustomerSettingsController,
     // Portal access lives under customers/:customerId/portal-access
     CustomerPortalAccessController,
+    // Portal document sharing: customers/:customerId/documents/:documentId/portal
+    CustomerDocumentSharingController,
     // Customer Fields controllers must be registered BEFORE customer controllers
     // to avoid route conflicts (e.g., /fields vs /:customerId)
     CreateCustomerFieldController,
@@ -312,6 +318,9 @@ import Subscription from '../../../../database/models/subscription.model';
     ResendPortalInviteUseCase,
     RevokeCustomerPortalAccessUseCase,
     GetCustomerPortalAccessUseCase,
+    ShareCustomerDocumentUseCase,
+    UnshareCustomerDocumentUseCase,
+    UpdateSharedDocumentVersionUseCase,
     EnsureCustomerFolderUseCase,
     EnsureServiceFlowFolderUseCase,
     UniqueFolderCreatorService,
