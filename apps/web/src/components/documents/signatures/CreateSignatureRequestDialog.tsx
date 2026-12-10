@@ -363,6 +363,7 @@ export function CreateSignatureRequestDialog({
                   onChange={(newSigners) => setValue("signers", newSigners)}
                   flowType={flowType}
                   members={members}
+                  organizationId={organizationId}
                 />
               </>
             )}

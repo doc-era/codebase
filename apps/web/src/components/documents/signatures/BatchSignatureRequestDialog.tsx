@@ -106,6 +106,7 @@ export function BatchSignatureRequestDialog({
         flowType: data.flowType,
         signers: data.signers.map((signer) => ({
           userId: signer.userId,
+          customerId: signer.customerId,
           email: signer.email,
           name: signer.name,
           isExternal: signer.isExternal,
@@ -179,6 +180,7 @@ export function BatchSignatureRequestDialog({
 
             <SignersManager
               members={members}
+              organizationId={organizationId}
               signers={signers}
               onChange={(newSigners) => setValue("signers", newSigners)}
               flowType={flowType}

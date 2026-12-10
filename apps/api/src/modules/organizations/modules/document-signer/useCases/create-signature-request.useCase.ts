@@ -22,12 +22,14 @@ import Document from '../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../database/models/document-version.model';
 import User from '../../../../../database/models/user.model';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
+import Customer from '../../../../../database/models/customer.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
 import { SignatureRequestCreatedPublisher } from '../events/signatureRequestCreated.publisher';
 import { DecryptProtectedPdfUseCase } from './decrypt-protected-pdf.useCase';
 
 type SignerInput = {
   userId?: string;
+  customerId?: string;
   email: string;
   name: string;
   isExternal: boolean;
@@ -97,6 +99,8 @@ export class CreateSignatureRequestUseCase
     private readonly userModel: typeof User,
     @InjectModel(OrganizationMember)
     private readonly memberModel: typeof OrganizationMember,
+    @InjectModel(Customer)
+    private readonly customerModel: typeof Customer,
     private readonly sequelize: Sequelize,
     private readonly signatureRequestCreatedPublisher: SignatureRequestCreatedPublisher,
     private readonly decryptProtectedPdfUseCase: DecryptProtectedPdfUseCase,
@@ -205,6 +209,26 @@ export class CreateSignatureRequestUseCase
           throw new BadRequestException(
             `Usuário ${signer.email} não é membro desta organização`,
           );
+        }
+      }
+
+      // A client signs as an external signer; it must be an active client of
+      // this organization (never trust the id from the body).
+      if (signer.customerId) {
+        if (signer.userId || !signer.isExternal) {
+          throw new BadRequestException('Cliente inválido');
+        }
+        const customer = await this.customerModel.findOne({
+          where: {
+            id: signer.customerId,
+            organizationId,
+            isActive: true,
+          },
+          attributes: ['id'],
+          transaction,
+        });
+        if (!customer) {
+          throw new BadRequestException('Cliente inválido');
         }
       }
     }
@@ -318,6 +342,7 @@ export class CreateSignatureRequestUseCase
           {
             signatureRequestId: signatureRequest.id,
             userId: signer.userId || null,
+            customerId: signer.customerId || null,
             email: signer.email,
             name: signer.name,
             isExternal: signer.isExternal,
