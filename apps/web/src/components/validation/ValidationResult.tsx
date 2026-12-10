@@ -9,6 +9,8 @@ import type { SignedDocumentValidation } from "@/types/validation";
 const AUTH_METHOD: Record<string, string> = {
   email_password: "Código por e-mail",
   certificate: "Certificado digital",
+  external_email_code: "Código por e-mail",
+  portal_session: "Sessão do portal do cliente",
 };
 
 export function ValidationResult({ result }: { result: SignedDocumentValidation }) {

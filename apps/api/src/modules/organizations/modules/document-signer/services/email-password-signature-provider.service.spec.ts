@@ -23,6 +23,7 @@ describe('EmailPasswordSignatureProvider', () => {
     [SignatureAuthMethod.EMAIL_PASSWORD, 'Email e Senha'],
     [SignatureAuthMethod.CERTIFICATE, 'Certificado Digital'],
     [SignatureAuthMethod.EXTERNAL_EMAIL_CODE, 'Código por Email'],
+    [SignatureAuthMethod.PORTAL_SESSION, 'Sessão do portal do cliente'],
     ['something-else' as SignatureAuthMethod, 'Desconhecido'],
   ])('labels %s as "%s"', (method, label) => {
     expect(provider.getAuthMethodLabel(method)).toBe(label);

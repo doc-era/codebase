@@ -14,6 +14,7 @@ import Customer from './customer.model';
 import Document from './document.model';
 import OrganizationMember from './organization-member.model';
 import DocumentVersion from './document-version.model';
+import SignedDocumentVersion from './signed-document-version.model';
 
 export interface CustomerDocumentAttributes {
   id: string;
@@ -22,6 +23,7 @@ export interface CustomerDocumentAttributes {
   linkedByMemberId: string;
   visibleInPortal?: boolean;
   portalVersionId?: string | null;
+  portalSignedVersionId?: string | null;
   sharedAt?: Date | null;
   sharedByMemberId?: string | null;
   createdAt: Date;
@@ -83,6 +85,12 @@ export class CustomerDocument extends Model<CustomerDocumentAttributes> {
   @Column({ type: DataType.UUID, field: 'portal_version_id' })
   portalVersionId!: string | null;
 
+  /** Signed copy the client sees once the request they signed completes. */
+  @ForeignKey(() => SignedDocumentVersion)
+  @AllowNull(true)
+  @Column({ type: DataType.UUID, field: 'portal_signed_version_id' })
+  portalSignedVersionId!: string | null;
+
   @AllowNull(true)
   @Column({ type: DataType.DATE, field: 'shared_at' })
   sharedAt!: Date | null;
@@ -111,6 +119,12 @@ export class CustomerDocument extends Model<CustomerDocumentAttributes> {
     onDelete: 'SET NULL',
   })
   portalVersion!: DocumentVersion | null;
+
+  @BelongsTo(() => SignedDocumentVersion, {
+    foreignKey: 'portalSignedVersionId',
+    onDelete: 'SET NULL',
+  })
+  portalSignedVersion!: SignedDocumentVersion | null;
 
   @BelongsTo(() => OrganizationMember, {
     foreignKey: 'sharedByMemberId',
