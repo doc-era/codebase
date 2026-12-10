@@ -12,6 +12,8 @@ import {
   CSRF_HEADER,
   hasAuthCookie,
   readCsrfCookie,
+  readPortalAuthCookie,
+  readPortalCsrfCookie,
 } from '../auth/auth-cookies';
 
 export const SKIP_CSRF_KEY = 'skipCsrf';
@@ -58,16 +60,24 @@ export class CsrfGuard implements CanActivate {
     // cross-origin after a CORS preflight, which the allow-list rejects.
     if (/^Bearer\s+\S/i.test(req.headers.authorization ?? '')) return true;
 
-    if (!hasAuthCookie(req)) return true;
+    // The portal session has its own CSRF cookie; the user's de_csrf must not
+    // satisfy a portal request (and the other way round). When a browser sends
+    // both sessions (same API host), a valid pair for either one is enough:
+    // each cookie only authenticates its own strategy.
+    const portalSession = !!readPortalAuthCookie(req);
+    const appSession = hasAuthCookie(req);
+    if (!portalSession && !appSession) return true;
 
-    const cookie = readCsrfCookie(req);
     const header = req.headers[CSRF_HEADER];
-    if (
-      !cookie ||
-      typeof header !== 'string' ||
-      !header ||
-      !safeEqual(cookie, header)
-    ) {
+    const pairs: (string | null)[] = [];
+    if (portalSession) pairs.push(readPortalCsrfCookie(req));
+    if (appSession) pairs.push(readCsrfCookie(req));
+
+    const valid =
+      typeof header === 'string' &&
+      !!header &&
+      pairs.some((cookie) => !!cookie && safeEqual(cookie, header));
+    if (!valid) {
       throw new ForbiddenException(
         'Token CSRF ausente ou inválido. Recarregue a página e tente novamente.',
       );

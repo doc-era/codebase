@@ -155,4 +155,37 @@ describe('CsrfGuard', () => {
       );
     }
   });
+
+  describe('portal session', () => {
+    const PORTAL_CSRF = 'b'.repeat(64);
+    const portal = { de_portal_at: 'jwt', de_portal_csrf: PORTAL_CSRF };
+
+    it('rejects a portal write without the header', () => {
+      expect(() => guard.canActivate(contextFor({ cookies: portal }))).toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('accepts a portal write with the matching portal csrf cookie', () => {
+      expect(
+        guard.canActivate(
+          contextFor({
+            cookies: portal,
+            headers: { 'x-csrf-token': PORTAL_CSRF },
+          }),
+        ),
+      ).toBe(true);
+    });
+
+    it('does not accept the user csrf value for a portal request', () => {
+      expect(() =>
+        guard.canActivate(
+          contextFor({
+            cookies: { ...portal, de_csrf: CSRF },
+            headers: { 'x-csrf-token': CSRF },
+          }),
+        ),
+      ).toThrow(ForbiddenException);
+    });
+  });
 });

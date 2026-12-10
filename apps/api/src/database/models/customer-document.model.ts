@@ -13,12 +13,17 @@ import {
 import Customer from './customer.model';
 import Document from './document.model';
 import OrganizationMember from './organization-member.model';
+import DocumentVersion from './document-version.model';
 
 export interface CustomerDocumentAttributes {
   id: string;
   customerId: string;
   documentId: string;
   linkedByMemberId: string;
+  visibleInPortal?: boolean;
+  portalVersionId?: string | null;
+  sharedAt?: Date | null;
+  sharedByMemberId?: string | null;
   createdAt: Date;
 }
 
@@ -67,6 +72,26 @@ export class CustomerDocument extends Model<CustomerDocumentAttributes> {
   })
   linkedByMemberId!: string;
 
+  @AllowNull(false)
+  @Default(false)
+  @Column({ type: DataType.BOOLEAN, field: 'visible_in_portal' })
+  visibleInPortal!: boolean;
+
+  /** Version the client sees (pinned at share time, never "latest"). */
+  @ForeignKey(() => DocumentVersion)
+  @AllowNull(true)
+  @Column({ type: DataType.UUID, field: 'portal_version_id' })
+  portalVersionId!: string | null;
+
+  @AllowNull(true)
+  @Column({ type: DataType.DATE, field: 'shared_at' })
+  sharedAt!: Date | null;
+
+  @ForeignKey(() => OrganizationMember)
+  @AllowNull(true)
+  @Column({ type: DataType.UUID, field: 'shared_by_member_id' })
+  sharedByMemberId!: string | null;
+
   @CreatedAt
   @Column({ type: DataType.DATE, field: 'created_at' })
   createdAt!: Date;
@@ -80,6 +105,18 @@ export class CustomerDocument extends Model<CustomerDocumentAttributes> {
 
   @BelongsTo(() => OrganizationMember, 'linkedByMemberId')
   linkedByMember!: OrganizationMember;
+
+  @BelongsTo(() => DocumentVersion, {
+    foreignKey: 'portalVersionId',
+    onDelete: 'SET NULL',
+  })
+  portalVersion!: DocumentVersion | null;
+
+  @BelongsTo(() => OrganizationMember, {
+    foreignKey: 'sharedByMemberId',
+    onDelete: 'SET NULL',
+  })
+  sharedByMember!: OrganizationMember | null;
 }
 
 export default CustomerDocument;

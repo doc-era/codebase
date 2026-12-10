@@ -103,3 +103,44 @@ export function clearAuthCookies(
     res.clearCookie(CSRF_COOKIE, { ...options, httpOnly: false });
   }
 }
+
+/**
+ * Client portal session. Separate cookies from user/admin, and host-only (no
+ * Domain attribute) even when COOKIE_DOMAIN is set: the portal is served from
+ * its own host and must not share cookies with the app's subdomains.
+ */
+export const PORTAL_AUTH_COOKIE = 'de_portal_at';
+export const PORTAL_CSRF_COOKIE = 'de_portal_csrf';
+
+function portalOptions(): CookieOptions {
+  return { secure: true, sameSite: 'lax', path: '/' };
+}
+
+export function readPortalAuthCookie(req: Request): string | null {
+  return readCookie(req, PORTAL_AUTH_COOKIE);
+}
+
+export function readPortalCsrfCookie(req: Request): string | null {
+  return readCookie(req, PORTAL_CSRF_COOKIE);
+}
+
+export function setPortalAuthCookies(
+  req: Request,
+  res: Response,
+  accessToken: string,
+): void {
+  const options = { ...portalOptions(), maxAge: ACCESS_TOKEN_MAX_AGE_MS };
+
+  res.cookie(PORTAL_AUTH_COOKIE, accessToken, { ...options, httpOnly: true });
+  res.cookie(
+    PORTAL_CSRF_COOKIE,
+    readPortalCsrfCookie(req) ?? randomBytes(32).toString('hex'),
+    { ...options, httpOnly: false },
+  );
+}
+
+export function clearPortalAuthCookies(res: Response): void {
+  const options = portalOptions();
+  res.clearCookie(PORTAL_AUTH_COOKIE, { ...options, httpOnly: true });
+  res.clearCookie(PORTAL_CSRF_COOKIE, { ...options, httpOnly: false });
+}

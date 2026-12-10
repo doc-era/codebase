@@ -2,6 +2,7 @@ import * as jwt from 'jsonwebtoken';
 import {
   getJwtSecret,
   signAdminAccessToken,
+  signPortalAccessToken,
   signUserAccessToken,
   verifyUserAccessToken,
 } from './jwt-config';
@@ -101,6 +102,26 @@ describe('jwt-config', () => {
       await expect(
         authenticate(new AdminJwtStrategy(), userToken),
       ).resolves.toMatchObject({ kind: 'fail' });
+    });
+  });
+
+  describe('portal tokens', () => {
+    it('are rejected by verifyUserAccessToken and the user strategy', async () => {
+      const token = signPortalAccessToken({ sub: 'a', org: 'o', cust: 'c' });
+      expect(() => verifyUserAccessToken(token)).toThrow();
+      const outcome = await authenticate(new JwtStrategy(), token);
+      expect(outcome.kind).toBe('fail');
+    });
+
+    it('carry the portal audience and claims', () => {
+      const token = signPortalAccessToken({ sub: 'a', org: 'o', cust: 'c' });
+      const payload = jwt.decode(token) as jwt.JwtPayload;
+      expect(payload).toMatchObject({
+        aud: 'portal',
+        sub: 'a',
+        org: 'o',
+        cust: 'c',
+      });
     });
   });
 });
