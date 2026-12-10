@@ -148,7 +148,7 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
                     onClick={() => applyMutation.mutate()}
                     disabled={applyMutation.isPending || dirty}
                   >
-                    Aplicar às pastas existentes
+                    {applyMutation.isPending ? "Aplicando…" : "Aplicar às pastas existentes"}
                   </Button>
                 )}
                 {storedEnabled && (

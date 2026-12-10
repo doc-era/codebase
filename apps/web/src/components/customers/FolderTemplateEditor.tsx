@@ -116,6 +116,10 @@ export function FolderTemplateEditor({ value, onChange, disabled, helperText, id
                 add();
               }
             }}
+            onBlur={() => {
+              // Commit a pending valid name so Save never drops it; keep an invalid one and show why
+              if (draft.trim()) add();
+            }}
             placeholder="Nome da pasta"
             aria-label="Nome da nova pasta"
             aria-invalid={error ? true : undefined}

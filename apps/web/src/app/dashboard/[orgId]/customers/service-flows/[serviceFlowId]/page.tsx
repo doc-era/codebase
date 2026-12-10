@@ -117,6 +117,16 @@ export default function ServiceFlowDetailPage({ params }: Props) {
     );
   }
 
+  const closeInfo = () => {
+    if (serviceFlow) {
+      setName(serviceFlow.name);
+      setDescription(serviceFlow.description || "");
+      setIsActive(serviceFlow.isActive);
+      setFolderTemplate(serviceFlow.folderTemplate ?? []);
+    }
+    setIsInfoOpen(false);
+  };
+
   const saveInfo = () => {
     const data = { name, description: description || undefined, isActive, folderTemplate };
     if (isNew) {
@@ -275,7 +285,7 @@ export default function ServiceFlowDetailPage({ params }: Props) {
           <ServiceFlowVisualEditor organizationId={orgId} serviceFlowId={serviceFlowId} initialSteps={steps} />
         ))}
 
-      <Dialog open={isInfoOpen} onOpenChange={setIsInfoOpen}>
+      <Dialog open={isInfoOpen} onOpenChange={(open) => (open ? setIsInfoOpen(true) : closeInfo())}>
         <DialogContent className={dialogClass}>
           <DialogHeader>
             <DialogTitle className={dialogTitleClass}>Informações do serviço</DialogTitle>
@@ -283,7 +293,7 @@ export default function ServiceFlowDetailPage({ params }: Props) {
           </DialogHeader>
           {infoFields}
           <DialogFooter>
-            <Button onClick={() => setIsInfoOpen(false)}>Cancelar</Button>
+            <Button onClick={closeInfo}>Cancelar</Button>
             {canUpdate && (
               <Button variant="primary" onClick={saveInfo} disabled={saving}>
                 {saving ? "Salvando..." : "Salvar serviço"}
