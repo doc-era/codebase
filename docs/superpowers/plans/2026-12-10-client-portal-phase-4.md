@@ -17,8 +17,8 @@
 Branch: `feat/client-portal-tasks` (from `dev` after #90). Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec decisions for phase 4; this plan.
-- Next: Task 1.
+- Done: spec decisions for phase 4; this plan; Task 1 (schema and models; `task_completed` already in notification_type_enum).
+- Next: Task 2.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -53,7 +53,7 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Produces models `CustomerTask` (enums `CustomerTaskStatus`, `CustomerTaskRecurrence`) and `CustomerTaskReminderSent` (enum `CustomerTaskReminderKind`).
 - Verify the Postgres `notification_type_enum` already contains `task_completed`; if not, add it in this migration outside the transaction.
 
-- [ ] **Step 1:** Migration + models + factory; migrate down/up on the test DB; `schema-drift.spec.ts` PASS; a spec asserting the completed-by CHECK and the reminder unique index reject bad rows (assert constraint names). **Step 2: Commit** `feat(customers): schema for client tasks`.
+- [x] **Step 1:** Migration + models + factory; migrate down/up on the test DB; `schema-drift.spec.ts` PASS; a spec asserting the completed-by CHECK and the reminder unique index reject bad rows (assert constraint names). **Step 2: Commit** `feat(customers): schema for client tasks`.
 
 ### Task 2: Date helpers for tasks
 
