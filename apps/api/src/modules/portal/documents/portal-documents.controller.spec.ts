@@ -244,7 +244,46 @@ describe('PortalDocumentsController (HTTP)', () => {
     const foreign = await linkNewDocument(s2);
     await share(s2, foreign.v1.id, foreign.document.id);
 
+    // shared and pinned, but to ANOTHER customer of the SAME org
+    const otherCustomer = await createCustomer({
+      data: {
+        organizationId: s.organization.id,
+        name: 'Outro cliente',
+        document: '11222333000181',
+        createdByMemberId: s.member.id,
+      },
+    });
+    const sameOrgOther = await createDocument({
+      data: { organizationId: s.organization.id, createdByUserId: s.user.id },
+    });
+    const sov = await addDocumentVersion(s, sameOrgOther.id, 1);
+    await CustomerDocument.create({
+      customerId: otherCustomer.id,
+      documentId: sameOrgOther.id,
+      linkedByMemberId: s.member.id,
+      visibleInPortal: true,
+      portalVersionId: sov.id,
+      sharedAt: new Date(),
+    } as any);
+
+    // unshared (visible=false) but still holding a pinned version
+    const hidden = await linkNewDocument(s);
+    await share(s, hidden.v1.id, hidden.document.id);
+    await CustomerDocument.update(
+      { visibleInPortal: false },
+      { where: { id: hidden.link.id } },
+    );
+    const list = await get('/portal/documents');
+    expect(list.body.items.map((i: any) => i.id)).not.toContain(
+      hidden.document.id,
+    );
+    expect(list.body.items.map((i: any) => i.id)).not.toContain(
+      sameOrgOther.id,
+    );
+
     for (const id of [
+      sameOrgOther.id,
+      hidden.document.id,
       notShared.document.id,
       trashed.document.id,
       unlinked.document.id,
