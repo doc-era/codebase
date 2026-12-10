@@ -1,4 +1,6 @@
 import 'dotenv/config';
+// Sentry first: it has to patch modules before they are loaded
+import './instrument';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';

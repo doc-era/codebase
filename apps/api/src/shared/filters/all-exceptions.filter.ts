@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { SentryExceptionCaptured } from '@sentry/nestjs';
 import { getClientIp } from '../utils/get-client-ip';
 import { AuditService } from '../../modules/audit/audit.service';
 import { AuditLookupService } from '../../modules/audit/services/audit-lookup.service';
@@ -65,6 +66,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     });
   }
 
+  // Reports unexpected errors to Sentry; HttpExceptions (4xx/expected) are skipped.
+  @SentryExceptionCaptured()
   catch(exception: unknown, host: ArgumentsHost) {
     // RabbitMQ handlers (and any other non-HTTP context) have no response to
     // write: rethrow so the dead-letter retry logic sees the real error.

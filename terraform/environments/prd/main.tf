@@ -199,6 +199,11 @@ module "api_task_definition" {
 
     # Session/CSRF cookies are shared by the web (www.) and API (api.) hosts.
     COOKIE_DOMAIN = "docera.com.br"
+
+    # Sentry (docera-r0/docera-api). The DSN only allows sending events, so it
+    # is not a secret. SENTRY_RELEASE is baked into the image at build time.
+    SENTRY_DSN         = "https://c47631cf526ad0a094659b2cc5e83e31@o4512577638563840.ingest.us.sentry.io/4512577655668736"
+    SENTRY_ENVIRONMENT = "production"
   }
 
   secrets = [

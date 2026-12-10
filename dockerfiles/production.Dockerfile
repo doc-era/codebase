@@ -121,6 +121,10 @@ RUN chmod 1777 /tmp
 # Make entrypoint executable
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
+# Sentry release (the commit SHA, set by CI). Last, so it does not bust the cache above.
+ARG SENTRY_RELEASE
+ENV SENTRY_RELEASE=${SENTRY_RELEASE}
+
 # Use non-root user
 USER node
 

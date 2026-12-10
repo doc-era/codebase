@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import path from "path";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   // Dev server: allow loading the app from the Mac's LAN name (phones on the same
@@ -138,4 +139,13 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: "docera-r0",
+  project: "docera-web",
+  // Source maps upload only when SENTRY_AUTH_TOKEN is set (Vercel builds).
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  // Never serve client source maps publicly once they are uploaded.
+  sourcemaps: { delete: true },
+  widenClientFileUpload: true,
+  silent: !process.env.CI,
+});
