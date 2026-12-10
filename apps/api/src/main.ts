@@ -4,6 +4,7 @@ import './instrument';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import { validationExceptionFactory } from './shared/i18n/validation-exception.factory';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { isSwaggerEnabled, setupSwagger } from './swagger';
@@ -64,6 +65,7 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      exceptionFactory: validationExceptionFactory,
     }),
   );
 

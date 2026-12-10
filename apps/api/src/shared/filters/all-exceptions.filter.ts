@@ -7,6 +7,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { I18nService } from '../i18n/i18n.service';
+import { AppException } from '../i18n/app.exception';
+import { requestLocale } from '../i18n/request-locale';
+import { ValidationIssue } from '../i18n/validation-exception.factory';
 import { SentryExceptionCaptured } from '@sentry/nestjs';
 import { getClientIp } from '../utils/get-client-ip';
 import { AuditService } from '../../modules/audit/audit.service';
@@ -22,6 +26,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
   constructor(
     private readonly auditService: AuditService,
     private readonly auditLookup: AuditLookupService,
+    private readonly i18n: I18nService,
   ) {}
 
   /**
@@ -66,6 +71,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
     });
   }
 
+  private validationIssues(exception: HttpException): ValidationIssue[] | null {
+    const body = exception.getResponse();
+    if (
+      exception.getStatus() === HttpStatus.BAD_REQUEST &&
+      body !== null &&
+      typeof body === 'object' &&
+      Array.isArray((body as any).validation)
+    ) {
+      return (body as any).validation as ValidationIssue[];
+    }
+    return null;
+  }
+
   // Reports unexpected errors to Sentry; HttpExceptions (4xx/expected) are skipped.
   @SentryExceptionCaptured()
   catch(exception: unknown, host: ArgumentsHost) {
@@ -82,10 +100,35 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ? exception.getStatus()
         : HttpStatus.INTERNAL_SERVER_ERROR;
 
-    const message =
+    let message =
       exception instanceof HttpException
         ? exception.message
         : 'Internal server error';
+    // Plain text for logs/audit stays as is; the client body is translated.
+    let clientMessage = message;
+    let code: string | undefined;
+    let errors: string[] | undefined;
+
+    if (exception instanceof AppException) {
+      code = exception.code;
+      clientMessage = this.i18n.t(
+        requestLocale(request),
+        exception.code,
+        exception.params,
+      );
+    } else if (exception instanceof HttpException) {
+      const issues = this.validationIssues(exception);
+      if (issues) {
+        const locale = requestLocale(request);
+        errors = issues.map((issue) =>
+          this.i18n.has(issue.key)
+            ? this.i18n.t(locale, issue.key, issue.params)
+            : issue.key,
+        );
+        clientMessage = errors[0] ?? message;
+        message = clientMessage;
+      }
+    }
 
     const requestId = (request as any).requestId || 'unknown';
 
@@ -111,7 +154,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // Send error response
     response.status(status).json({
       statusCode: status,
-      message,
+      ...(code ? { code } : {}),
+      message: clientMessage,
+      ...(errors ? { errors } : {}),
       timestamp: new Date().toISOString(),
       path: request.url,
       requestId,
