@@ -49,6 +49,8 @@ export class EmailPasswordSignatureProvider implements ISignatureProvider {
         return 'Certificado Digital';
       case SignatureAuthMethod.EXTERNAL_EMAIL_CODE:
         return 'Código por Email';
+      case SignatureAuthMethod.PORTAL_SESSION:
+        return 'Sessão do portal do cliente';
       default:
         return 'Desconhecido';
     }

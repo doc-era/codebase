@@ -20,6 +20,8 @@ export enum SignerStatus {
 export enum SignatureAuthMethod {
   EMAIL_PASSWORD = 'email_password',
   CERTIFICATE = 'certificate',
+  EXTERNAL_EMAIL_CODE = 'external_email_code',
+  PORTAL_SESSION = 'portal_session',
 }
 
 export interface SignatureRequestSigner {

@@ -17,8 +17,9 @@
 Branch: `feat/client-portal-phase-3` (from `feat/client-portal`; PR #88 `feat/client-portal` → `dev` is open). Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec decisions for phase 3; this plan; Task 1 (external signing journey pinned, `cce0ecd`, `cd2eb0e`); Task 2 (`SignatureCoreService` in `document-signer/services/signature-core.service.ts`, shared turn helper `services/signing-order.ts`; external flow now enforces turn, request/token expiry, `isExternal`, and publishes `document.signed`).
-- Next: Task 3 (schema for portal signing: `portal_session` auth method, labels).
+- Done: spec decisions for phase 3; this plan; Task 1 (external signing journey pinned, `cce0ecd`, `cd2eb0e`); Task 2 (`1ef53af`, `4efed30`; `SignatureCoreService` in `document-signer/services/signature-core.service.ts`, shared turn helper `services/signing-order.ts`; external flow now enforces turn, request/token expiry, `isExternal`, and publishes `document.signed`).
+- Task 3 done (migration `20261213100000-portal-signing.js`: `signers.customer_id`, `portal_session` auth method, `customer_documents.portal_signed_version_id`; label "Sessão do portal do cliente" in API + web).
+- Next: Task 4 (firm side: pick a client as signer; links in emails).
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -90,7 +91,7 @@ Update this block and the task checkboxes in the same commit as each task's work
 - Produces: `signature_request_signers.customer_id` (UUID nullable, FK `customers` `SET NULL`, index); `ALTER TYPE signature_auth_method ADD VALUE IF NOT EXISTS 'portal_session'` (outside the transaction); `customer_documents.portal_signed_version_id` (UUID nullable, FK `signed_document_versions` `SET NULL`). Model attrs `customerId`, `portalSignedVersionId`; enum `SignatureAuthMethod.PORTAL_SESSION`.
 - Label "Sessão do portal do cliente" everywhere auth methods are labeled (API switch, web enum + `AUTH_METHOD` map).
 
-- [ ] **Step 1:** Failing label tests (`email-password-signature-provider.service.spec.ts`, `validate-signed-document.useCase.spec.ts`). **Step 2:** Migration + models + labels; schema-drift PASS. **Step 3: Commit** `feat(signing): schema for portal signing`.
+- [x] **Step 1:** Failing label tests (`email-password-signature-provider.service.spec.ts`, `validate-signed-document.useCase.spec.ts`). **Step 2:** Migration + models + labels; schema-drift PASS. **Step 3: Commit** `feat(signing): schema for portal signing`.
 
 ### Task 4: Firm side — pick a client as signer; links in emails
 
