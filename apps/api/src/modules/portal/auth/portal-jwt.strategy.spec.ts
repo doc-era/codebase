@@ -161,11 +161,69 @@ describe('PortalJwtStrategy', () => {
     expectRejected(await attempt());
   });
 
-  it('rejects a token issued before the last password change', async () => {
-    const t = token();
-    await account.update({
-      lastPasswordChangedAt: new Date(Date.now() + 60_000),
+  describe('password change vs iat', () => {
+    const tokenAt = (iat?: number) =>
+      jwt.sign(
+        {
+          sub: account.id,
+          org: organizationId,
+          cust: customer.id,
+          ...(iat === undefined ? {} : { iat }),
+        },
+        getJwtSecret(),
+        {
+          algorithm: JWT_ALGORITHM,
+          audience: 'portal',
+          expiresIn: '1h',
+          noTimestamp: iat === undefined,
+        },
+      );
+
+    it('accepts a token issued in the same second as the change', async () => {
+      const changedAt = new Date('2026-12-10T12:00:00.900Z');
+      await account.update({ lastPasswordChangedAt: changedAt });
+      const iat = Math.floor(changedAt.getTime() / 1000);
+      // exp must be in the future: token is old, so give it a real exp
+      const t = jwt.sign(
+        {
+          sub: account.id,
+          org: organizationId,
+          cust: customer.id,
+          iat,
+          exp: iat + 10 * 365 * 86400,
+        },
+        getJwtSecret(),
+        { algorithm: JWT_ALGORITHM, audience: 'portal' },
+      );
+      expect((await attempt(t)).kind).toBe('success');
     });
-    expectRejected(await attempt(t));
+
+    it('rejects a token from the previous second', async () => {
+      const changedAt = new Date('2026-12-10T12:00:00.100Z');
+      await account.update({ lastPasswordChangedAt: changedAt });
+      const iat = Math.floor(changedAt.getTime() / 1000) - 1;
+      const t = jwt.sign(
+        {
+          sub: account.id,
+          org: organizationId,
+          cust: customer.id,
+          iat,
+          exp: iat + 10 * 365 * 86400,
+        },
+        getJwtSecret(),
+        { algorithm: JWT_ALGORITHM, audience: 'portal' },
+      );
+      expectRejected(await attempt(t));
+    });
+
+    it('rejects a token without iat when a password change is recorded', async () => {
+      await account.update({ lastPasswordChangedAt: new Date() });
+      expectRejected(await attempt(tokenAt()));
+    });
+  });
+
+  it('accepts a fresh token when the password was changed just before', async () => {
+    await account.update({ lastPasswordChangedAt: new Date() });
+    expect((await attempt()).kind).toBe('success');
   });
 });

@@ -10,15 +10,16 @@ const CSRF = 'a'.repeat(64);
 
 type FakeRequest = {
   method?: string;
+  url?: string;
   cookies?: Record<string, string>;
   headers?: Record<string, string>;
 };
 
 function contextFor(
-  { method = 'POST', cookies = {}, headers = {} }: FakeRequest,
+  { method = 'POST', cookies = {}, headers = {}, url = '/x' }: FakeRequest,
   type = 'http',
 ): ExecutionContext {
-  const req = { method, cookies, headers };
+  const req = { method, cookies, headers, url, originalUrl: url };
   return {
     getType: () => type,
     getHandler: () => function handler() {},
@@ -159,11 +160,13 @@ describe('CsrfGuard', () => {
   describe('portal session', () => {
     const PORTAL_CSRF = 'b'.repeat(64);
     const portal = { de_portal_at: 'jwt', de_portal_csrf: PORTAL_CSRF };
+    const both = { ...portal, de_at: 'garbage', de_csrf: CSRF };
+    const url = '/portal/documents/x/share';
 
     it('rejects a portal write without the header', () => {
-      expect(() => guard.canActivate(contextFor({ cookies: portal }))).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        guard.canActivate(contextFor({ cookies: portal, url })),
+      ).toThrow(ForbiddenException);
     });
 
     it('accepts a portal write with the matching portal csrf cookie', () => {
@@ -171,21 +174,60 @@ describe('CsrfGuard', () => {
         guard.canActivate(
           contextFor({
             cookies: portal,
+            url,
             headers: { 'x-csrf-token': PORTAL_CSRF },
           }),
         ),
       ).toBe(true);
     });
 
-    it('does not accept the user csrf value for a portal request', () => {
+    it('both cookies: header = de_csrf on a portal route is rejected', () => {
+      expect(() =>
+        guard.canActivate(
+          contextFor({ cookies: both, url, headers: { 'x-csrf-token': CSRF } }),
+        ),
+      ).toThrow(ForbiddenException);
+    });
+
+    it('both cookies: header = de_portal_csrf on a portal route passes', () => {
+      expect(
+        guard.canActivate(
+          contextFor({
+            cookies: both,
+            url,
+            headers: { 'x-csrf-token': PORTAL_CSRF },
+          }),
+        ),
+      ).toBe(true);
+    });
+
+    it('header = de_portal_csrf on a member route with de_at is rejected', () => {
       expect(() =>
         guard.canActivate(
           contextFor({
-            cookies: { ...portal, de_csrf: CSRF },
-            headers: { 'x-csrf-token': CSRF },
+            cookies: both,
+            url: '/organizations/o/documents',
+            headers: { 'x-csrf-token': PORTAL_CSRF },
           }),
         ),
       ).toThrow(ForbiddenException);
+    });
+
+    it('strips ROUTE_PREFIX when detecting portal routes', () => {
+      process.env.ROUTE_PREFIX = 'api';
+      try {
+        expect(() =>
+          guard.canActivate(
+            contextFor({
+              cookies: both,
+              url: '/api/portal/x?y=1',
+              headers: { 'x-csrf-token': CSRF },
+            }),
+          ),
+        ).toThrow(ForbiddenException);
+      } finally {
+        delete process.env.ROUTE_PREFIX;
+      }
     });
   });
 });

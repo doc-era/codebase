@@ -69,9 +69,14 @@ export class PortalJwtStrategy extends PassportStrategy(
       throw new UnauthorizedException(UNAUTHORIZED_MESSAGE);
     }
 
-    if (account.lastPasswordChangedAt && payload.iat) {
-      const issuedAt = new Date(payload.iat * 1000);
-      if (issuedAt < account.lastPasswordChangedAt) {
+    // iat has whole-second precision, lastPasswordChangedAt has milliseconds:
+    // compare in seconds so a session issued in the same request that set the
+    // password (activation/reset) is accepted. A missing iat is rejected.
+    if (account.lastPasswordChangedAt) {
+      const changedAtSeconds = Math.floor(
+        account.lastPasswordChangedAt.getTime() / 1000,
+      );
+      if (typeof payload.iat !== 'number' || payload.iat < changedAtSeconds) {
         throw new UnauthorizedException(UNAUTHORIZED_MESSAGE);
       }
     }
