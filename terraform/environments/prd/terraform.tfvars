@@ -56,6 +56,9 @@ acm_certificate_arn = "arn:aws:acm:us-east-1:590184035915:certificate/e11dd86a-f
 s3_bucket_name       = "docera-prd-storage"
 cors_allowed_origins = ["https://www.docera.com.br"]
 
+# Portal client uploads (PUT). Fill with the portal wildcard host to enable them.
+# portal_cors_allowed_origins = ["https://*.portal.<brand>.com.br"]
+
 # ============================================================================
 # RDS DATABASE
 # ============================================================================

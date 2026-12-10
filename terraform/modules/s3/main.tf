@@ -72,6 +72,21 @@ resource "aws_s3_bucket_cors_configuration" "storage" {
     expose_headers  = ["ETag"]
     max_age_seconds = 3000
   }
+
+  # Portal client uploads: the browser PUTs straight to a presigned URL that
+  # signs Content-Type and x-amz-tagging. Origins are wildcard hosts such as
+  # "https://*.portal.<brand>.com.br" (S3 accepts one "*" per origin).
+  dynamic "cors_rule" {
+    for_each = length(var.portal_cors_allowed_origins) > 0 ? [1] : []
+
+    content {
+      allowed_headers = ["Content-Type", "x-amz-tagging"]
+      allowed_methods = ["PUT"]
+      allowed_origins = var.portal_cors_allowed_origins
+      expose_headers  = ["ETag"]
+      max_age_seconds = 3000
+    }
+  }
 }
 
 # Lifecycle Rules
@@ -109,5 +124,31 @@ resource "aws_s3_bucket_lifecycle_configuration" "storage" {
       noncurrent_days = 365
     }
   }
-}
 
+  # Portal uploads are tagged portal-upload=pending by the presigned PUT and
+  # retagged "committed" when a request submit accepts them. Expire ONLY the
+  # pending ones (never submitted). Do NOT make this a prefix-only rule:
+  # committed objects live under the same prefix and are client documents.
+  rule {
+    id     = "expire-pending-portal-uploads"
+    status = "Enabled"
+
+    filter {
+      and {
+        prefix = "portal-uploads/"
+
+        tags = {
+          "portal-upload" = "pending"
+        }
+      }
+    }
+
+    expiration {
+      days = 1
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 1
+    }
+  }
+}

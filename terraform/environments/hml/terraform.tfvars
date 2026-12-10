@@ -55,6 +55,9 @@ acm_certificate_arn = "arn:aws:acm:us-east-1:590184035915:certificate/26cbc990-4
 s3_bucket_name       = "docera-hml-storage"
 cors_allowed_origins = ["https://hml.docera.kairala.com.br", "https://codebase-*-kairala.vercel.app"]
 
+# Portal client uploads (PUT). Fill with the portal wildcard host to enable them.
+# portal_cors_allowed_origins = ["https://*.portal.<brand>.com.br"]
+
 # ============================================================================
 # RDS DATABASE
 # ============================================================================

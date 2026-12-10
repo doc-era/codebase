@@ -19,6 +19,12 @@ variable "cors_allowed_origins" {
   default     = ["*"]
 }
 
+variable "portal_cors_allowed_origins" {
+  description = "Portal origins allowed to PUT client uploads, e.g. [\"https://*.portal.example.com.br\"]. Empty disables the rule."
+  type        = list(string)
+  default     = []
+}
+
 variable "tags" {
   description = "Additional tags"
   type        = map(string)

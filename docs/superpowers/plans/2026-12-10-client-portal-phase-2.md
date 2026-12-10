@@ -17,10 +17,9 @@
 Branch: `feat/client-portal`. Execution: not chosen yet.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (`e9df6c4`, portal UI: folder navigation in Documentos); Task 6 (`42eac7e`, `9c68168`: schema for document requests and client-attributed uploads; creators are `{ type: 'user', … } | { type: 'customer', id, customerId, name: '<cliente> (portal)' }` in API responses); Task 7 (`98cf9bc`, org side: document requests API `organizations/:orgId/customers/:customerId/document-requests` and the requested/rejected emails); Task 8 (`f3681a7`, `6ac1a6c`; portal API: `GET /portal/requests`, presigned `upload-url`, validating `submit`; `FolderCreator`, `StorageQuotaService`, `listMemberIdsWithPermission`).
-- Done also: Task 9 (`9d82a81`, `de6e9a3`; web: "Solicitações de documentos" section, create/reject dialogs, "Solicitar ao cliente" in the serviço timeline, `document_request_submitted` notification link).
-- Done also: Task 10 (portal UI: `/solicitacoes`, direct-to-S3 uploads via XHR, nav badge). Local MinIO accepts the browser PUT from the portal origin; no compose change needed.
-- Next: Task 11.
+- Done: spec updated for phase 2; this plan; Tasks 1-11. Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (`e9df6c4`, portal UI: folders in Documentos); Task 6 (`42eac7e`, `9c68168`: schema for document requests and client-attributed uploads; creators are `{ type: 'user', ... } | { type: 'customer', id, customerId, name: '<cliente> (portal)' }`); Task 7 (`98cf9bc`, org side document requests API and emails); Task 8 (`f3681a7`, `6ac1a6c`; portal API: requests, presigned `upload-url`, validating `submit`); Task 9 (`9d82a81`, `de6e9a3`; web: request management UI); Task 10 (`2a081d5`, `23543b6`; portal UI: `/solicitacoes`, direct-to-S3 uploads; local MinIO accepts the PUT, no compose change); Task 11 (this commit, `docs(portal): phase 2 deploy notes`: terraform lifecycle rule for pending uploads (prefix + tag), portal PUT CORS variable, `s3:PutObjectTagging` in the API IAM policy, README "Fase 2" section and checklist).
+- Next: final whole-branch review, then user validation.
+- Known leftovers: dev DB has test requests "[teste T10]" x2 and "[teste T10b]" for customer 19054f3d; firm-side accept/reject not clicked through in the web UI yet.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -263,6 +262,6 @@ expect(normalizeFolderTemplate([])).toEqual([]);
 **Files:**
 - Modify: `documentation/portal/README.md` (S3 CORS now needs `PUT` + `Content-Type` header from `https://*.<portal-domain>`; `portal-uploads/` prefix; lifecycle rule deleting `portal-uploads/` objects older than 1 day that never became `storage_files` is a follow-up, note it), `terraform/` S3 CORS placeholder, this plan's Status block, `CLAUDE.md` portal line if behavior changed.
 
-- [ ] **Step 1:** Docs + terraform placeholder.
-- [ ] **Step 2:** Full API suite (command in Global Constraints) green; web + portal tsc/lint green.
-- [ ] **Step 3: Commit** `docs(portal): phase 2 deploy notes`; then final whole-branch review per the execution skill.
+- [x] **Step 1:** Docs + terraform placeholder.
+- [x] **Step 2:** Full API suite (command in Global Constraints) green; web + portal tsc/lint green.
+- [x] **Step 3: Commit** `docs(portal): phase 2 deploy notes`; then final whole-branch review per the execution skill.

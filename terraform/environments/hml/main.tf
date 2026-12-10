@@ -71,6 +71,8 @@ module "s3" {
   bucket_name          = var.s3_bucket_name
   cors_allowed_origins = var.cors_allowed_origins
   tags                 = var.tags
+
+  portal_cors_allowed_origins = var.portal_cors_allowed_origins
 }
 
 # RDS PostgreSQL
