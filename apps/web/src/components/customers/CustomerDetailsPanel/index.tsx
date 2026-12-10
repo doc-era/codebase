@@ -9,9 +9,11 @@ import * as z from "zod";
 import { EmptyState } from "./EmptyState";
 import { CustomerHeader } from "./CustomerHeader";
 import { CustomerBasicInfoSection } from "./CustomerBasicInfoSection";
+import { CustomerPortalAccessSection } from "./CustomerPortalAccessSection";
 import { CustomerMetadataSection } from "./CustomerMetadataSection";
 import { CustomerDocumentsSection } from "./CustomerDocumentsSection";
 import { CustomerServiceFlowsSection } from "./CustomerServiceFlowsSection";
+import { useCustomerSettingsQuery } from "@/hooks/api/customers/use-customer-settings.query";
 import { DeleteCustomerDialog } from "../DeleteCustomerDialog";
 import { Panel, PanelError, SkeletonLine } from "@/components/de";
 
@@ -41,6 +43,7 @@ export function CustomerDetailsPanel({
 }: CustomerDetailsPanelProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const { data: customerSettings } = useCustomerSettingsQuery(orgId);
 
   const { data: customer, isLoading, isError, refetch, isRefetching } = useCustomerQuery(
     orgId,
@@ -210,6 +213,7 @@ export function CustomerDetailsPanel({
             formData={{ email: formData.email, phone: formData.phone, document: formData.document }}
             onFormDataChange={handleFormDataChange}
           />
+          {customerSettings?.portalEnabled && <CustomerPortalAccessSection customer={customer} orgId={orgId} />}
           <CustomerMetadataSection
             customer={customer}
             orgId={orgId}

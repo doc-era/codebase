@@ -9,6 +9,8 @@ import { Button, Panel } from "@/components/de";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useUpdateOrganizationMutation } from "@/hooks/api/organizations/use-update-organization.mutation";
 import { isValidDocument, maskDocument, formatDocument } from "@/lib/validators/document";
+import { PortalAddressSettings } from "./PortalAddressSettings";
+import { useOrganizationProducts } from "@/hooks/use-product";
 import { FieldError, FormRow, SettingsHeader, deInputClass } from "./SettingsSection";
 
 const schema = z.object({
@@ -32,6 +34,7 @@ export function GeneralSettings() {
   const [copied, setCopied] = useState(false);
 
   const updateMutation = useUpdateOrganizationMutation(currentOrganization?.id || "");
+  const { hasProduct } = useOrganizationProducts(currentOrganization?.id || "");
 
   const {
     register,
@@ -168,6 +171,8 @@ export function GeneralSettings() {
           </div>
         </form>
       </Panel>
+
+      {hasProduct("customer-management") && <PortalAddressSettings />}
     </div>
   );
 }

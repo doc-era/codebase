@@ -4,6 +4,7 @@ import { useAxios } from "../useAxios";
 export type CustomerSettings = {
   clientFoldersEnabled: boolean;
   clientFoldersParentFolder: { id: string; name: string } | null;
+  portalEnabled: boolean;
 };
 
 export const buildCustomerSettingsQueryKey = (organizationId: string) => [

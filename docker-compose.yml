@@ -190,6 +190,8 @@ services:
       - WATCHPACK_POLLING=false
       - CHOKIDAR_USEPOLLING=false
       - NEXT_PUBLIC_API_URL=https://${DEV_HOST:-localhost}:3030
+      - NEXT_PUBLIC_PORTAL_BASE_DOMAIN=portal.localhost
+      - NEXT_PUBLIC_PORTAL_URL_TEMPLATE=https://{slug}.{domain}:3002
       - DEV_HOST=${DEV_HOST:-localhost}
       - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_51Uhv4zBkzYMDTU4y4Z8AX40yqQmbx5bwNpWPnH2s7JExodylkdBiPBEGI9Z46aF2mhkqxa5j1rpifBvCw11ipid800xp1NYBNC
     healthcheck:

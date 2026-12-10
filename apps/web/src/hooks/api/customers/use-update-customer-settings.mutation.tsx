@@ -11,6 +11,7 @@ import {
 export type UpdateCustomerSettingsData = {
   clientFoldersEnabled: boolean;
   clientFoldersParentFolderId?: string | null;
+  portalEnabled?: boolean;
 };
 
 export const useUpdateCustomerSettingsMutation = (organizationId: string) => {

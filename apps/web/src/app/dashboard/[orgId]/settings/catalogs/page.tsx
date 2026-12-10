@@ -5,6 +5,7 @@ import { SettingsHeader } from "@/components/settings/SettingsSection";
 import { DocumentTypesCard } from "@/components/settings/catalogs/DocumentTypesCard";
 import { CustomerFieldsCard } from "@/components/settings/catalogs/CustomerFieldsCard";
 import { CustomerFoldersCard } from "@/components/settings/catalogs/CustomerFoldersCard";
+import { ClientPortalCard } from "@/components/settings/catalogs/ClientPortalCard";
 import { PoliciesManagement } from "@/components/workflows/policies/PoliciesManagement";
 import { RolesManagement } from "@/components/workflows/roles/RolesManagement";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
@@ -54,6 +55,7 @@ export default function CatalogsPage({ params }: Props) {
       {hasProduct("customer-management") && (
         <OrganizationPermissionGuard permission="customers.read">
           <CustomerFoldersCard orgId={orgId} />
+          <ClientPortalCard orgId={orgId} />
         </OrganizationPermissionGuard>
       )}
     </div>

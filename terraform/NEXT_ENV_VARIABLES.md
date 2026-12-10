@@ -81,12 +81,14 @@ module "ecs_task_definition_web" {
 ```hcl
 NEXT_PUBLIC_API_URL                    = "https://api-hml.docera.com"
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY     = "pk_test_XXXXXXXXXXXXXXXX"
+NEXT_PUBLIC_PORTAL_BASE_DOMAIN         = "portal-hml.docera.com"
 ```
 
 ### PRD (Produção)
 ```hcl
 NEXT_PUBLIC_API_URL                    = "https://api.docera.com"
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY     = "pk_live_XXXXXXXXXXXXXXXX"
+NEXT_PUBLIC_PORTAL_BASE_DOMAIN         = "portal.docera.com.br"
 ```
 
 ## Vantagens Dessa Abordagem

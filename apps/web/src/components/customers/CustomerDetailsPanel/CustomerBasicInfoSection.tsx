@@ -2,7 +2,8 @@
 
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Panel, PanelHeader } from "@/components/de";
+import { Callout, Panel, PanelHeader } from "@/components/de";
+import { useCustomerPortalAccess } from "@/hooks/api/customers/use-customer-portal-access.query";
 import { inputClass } from "../ui";
 import { BaseSectionProps } from "./types";
 
@@ -22,10 +23,14 @@ interface CustomerBasicInfoSectionProps extends BaseSectionProps {
 
 export function CustomerBasicInfoSection({
   customer,
+  orgId,
   isEditing,
   formData,
   onFormDataChange,
 }: CustomerBasicInfoSectionProps) {
+  // Only looked up while editing: the client signs in to the portal with this CPF/CNPJ.
+  const { data: portalAccess } = useCustomerPortalAccess(orgId, customer.id, isEditing);
+  const documentLoginWarning = isEditing && portalAccess?.status === "active";
 
   const fields = [
     { key: "email" as const, label: "E-mail", type: "email", placeholder: "email@exemplo.com" },
@@ -58,6 +63,11 @@ export function CustomerBasicInfoSection({
             </dd>
           </div>
         ))}
+        {documentLoginWarning && (
+          <Callout tone="warning" className="col-span-2">
+            Este cliente acessa o portal com este CPF/CNPJ
+          </Callout>
+        )}
         <dt className="text-de-ink-muted">Atualizado</dt>
         <dd className="m-0">{formatDistanceToNow(new Date(customer.updatedAt), { addSuffix: true, locale: ptBR })}</dd>
       </dl>

@@ -9,6 +9,14 @@ import { useCustomerDocumentsQuery } from "@/hooks/api/customers/use-customer-do
 import { useUnlinkDocumentMutation } from "@/hooks/api/customers/use-unlink-document.mutation";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useOrganization } from "@/contexts/OrganizationContext";
+import { Switch } from "@/components/ui/switch";
+import { useCustomerSettingsQuery } from "@/hooks/api/customers/use-customer-settings.query";
+import { useCustomerPortalAccess } from "@/hooks/api/customers/use-customer-portal-access.query";
+import {
+  useUnshareCustomerDocument,
+  useUpdateSharedDocumentVersion,
+} from "@/hooks/api/customers/use-share-customer-document.mutation";
+import { ShareDocumentDialog } from "../ShareDocumentDialog";
 import { LinkDocumentDialog } from "../LinkDocumentDialog";
 import { UploadCustomerDocumentDialog } from "../UploadCustomerDocumentDialog";
 import { buildDocumentUrl } from "../../../utils/buildDocumentUrl";
@@ -27,6 +35,14 @@ export function CustomerDocumentsSection({
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const { hasPermission } = useOrganization();
   const canUpload = hasPermission("customers.link_documents") && hasPermission("documents.create");
+
+  const [shareTarget, setShareTarget] = useState<{ documentId: string; documentName: string } | null>(null);
+  const canShare = hasPermission("customers.portal_share");
+  const { data: customerSettings } = useCustomerSettingsQuery(orgId);
+  const showPortal = !!customerSettings?.portalEnabled;
+  const { data: portalAccess } = useCustomerPortalAccess(orgId, customer.id, showPortal);
+  const unshareMutation = useUnshareCustomerDocument(orgId, customer.id);
+  const updateVersionMutation = useUpdateSharedDocumentVersion(orgId, customer.id);
 
   const { data: documentsData, isLoading, isError, refetch, isRefetching } = useCustomerDocumentsQuery(
     orgId,
@@ -90,6 +106,7 @@ export function CustomerDocumentsSection({
                 <tr>
                   <th className={thClass}>Nome</th>
                   <th className={thClass}>Vinculado em</th>
+                  {showPortal && <th className={thClass}>Visível no portal</th>}
                   <th className={thClass}>
                     <span className="sr-only">Ações</span>
                   </th>
@@ -102,6 +119,34 @@ export function CustomerDocumentsSection({
                     <td className={`${tdClass} text-de-ink-muted`}>
                       {format(new Date(customerDoc.linkedAt), "dd/MM/yyyy", { locale: ptBR })}
                     </td>
+                    {showPortal && (
+                      <td className={`${tdClass} whitespace-nowrap`}>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            aria-label={`Visível no portal: ${customerDoc.documentName}`}
+                            checked={customerDoc.visibleInPortal}
+                            disabled={!canShare || unshareMutation.isPending}
+                            onCheckedChange={(checked) =>
+                              checked
+                                ? setShareTarget({
+                                    documentId: customerDoc.documentId,
+                                    documentName: customerDoc.documentName,
+                                  })
+                                : unshareMutation.mutate(customerDoc.documentId)
+                            }
+                          />
+                          {canShare && customerDoc.visibleInPortal && customerDoc.portalOutdated && (
+                            <Button
+                              size="sm"
+                              onClick={() => updateVersionMutation.mutate(customerDoc.documentId)}
+                              disabled={updateVersionMutation.isPending}
+                            >
+                              Atualizar no portal
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    )}
                     <td className={`${tdClass} text-right whitespace-nowrap`}>
                       <button
                         type="button"
@@ -138,6 +183,18 @@ export function CustomerDocumentsSection({
           organizationId={orgId}
           customerId={customer.id}
           customerFolderId={customer.folderId}
+        />
+      )}
+
+      {shareTarget && (
+        <ShareDocumentDialog
+          open
+          onOpenChange={(open) => !open && setShareTarget(null)}
+          organizationId={orgId}
+          customerId={customer.id}
+          documentId={shareTarget.documentId}
+          documentName={shareTarget.documentName}
+          canNotify={portalAccess?.status === "active"}
         />
       )}
 
