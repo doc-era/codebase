@@ -172,11 +172,11 @@ RUN CXXFLAGS="-include cstdint" pnpm install --frozen-lockfile
 # ============================================
 # Client portal (apps/portal). Production runs on Vercel, like the web app.
 # These stages back the `portal.docera.local` service in docker-compose.yml
-# (target: portal-deps), which runs `next dev`. No native modules, so it builds
-# straight on `base` (no portal-base needed).
+# (target: portal-deps), which runs `next dev`. pdfjs-dist pulls the optional
+# native `canvas` module, so it builds on web-base (Alpine toolchain + cairo).
 
 # Portal dependencies stage - install all dependencies
-FROM base AS portal-deps
+FROM web-base AS portal-deps
 
 WORKDIR /app
 
@@ -187,4 +187,5 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/portal/package.json ./apps/portal/
 
-RUN pnpm install --frozen-lockfile
+# canvas@3.2.0 omits <cstdint>, which newer Alpine GCC requires
+RUN CXXFLAGS="-include cstdint" pnpm install --frozen-lockfile
