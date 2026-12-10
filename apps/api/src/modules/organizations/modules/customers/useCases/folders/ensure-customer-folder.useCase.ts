@@ -8,6 +8,7 @@ import CustomerSettings from '../../../../../../database/models/customer-setting
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
 import { customerFolderBaseName } from '../../services/customer-folder-name';
 import { UniqueFolderCreatorService } from '../../services/unique-folder-creator.service';
+import { ApplyFolderTemplateUseCase } from './apply-folder-template.useCase';
 
 type Params = {
   organizationId: string;
@@ -35,6 +36,7 @@ export class EnsureCustomerFolderUseCase implements IUseCase<Params, Response> {
     private readonly folderModel: typeof DocumentFolder,
     private readonly sequelize: Sequelize,
     private readonly uniqueFolderCreator: UniqueFolderCreatorService,
+    private readonly applyFolderTemplateUseCase: ApplyFolderTemplateUseCase,
   ) {}
 
   public async execute(
@@ -103,6 +105,18 @@ export class EnsureCustomerFolderUseCase implements IUseCase<Params, Response> {
     );
 
     await customer.update({ folderId }, { transaction });
+
+    // Only for a folder created now: later edits to the template (or a
+    // template folder the firm deleted) are not re-applied here.
+    await this.applyFolderTemplateUseCase.execute(
+      {
+        organizationId,
+        parentFolderId: folderId,
+        names: settings.clientFolderTemplate ?? [],
+        userId,
+      },
+      transaction,
+    );
     return folderId;
   }
 }

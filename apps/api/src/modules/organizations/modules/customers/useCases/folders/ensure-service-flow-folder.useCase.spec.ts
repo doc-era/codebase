@@ -17,6 +17,7 @@ import DocumentFolder from '../../../../../../database/models/document-folder.mo
 import { CreateFolderUseCase } from '../../../documents/useCases/folders/create-folder.useCase';
 import { RecalculateFolderDepartmentsPublisher } from '../../../documents/events/recalculate-folder-departments.publisher';
 import { UniqueFolderCreatorService } from '../../services/unique-folder-creator.service';
+import { ApplyFolderTemplateUseCase } from './apply-folder-template.useCase';
 import { EnsureCustomerFolderUseCase } from './ensure-customer-folder.useCase';
 import { EnsureServiceFlowFolderUseCase } from './ensure-service-flow-folder.useCase';
 
@@ -30,6 +31,7 @@ describe('EnsureServiceFlowFolderUseCase', () => {
         EnsureServiceFlowFolderUseCase,
         EnsureCustomerFolderUseCase,
         UniqueFolderCreatorService,
+        ApplyFolderTemplateUseCase,
         CreateFolderUseCase,
         RecalculateFolderDepartmentsPublisher,
       ],
@@ -82,7 +84,15 @@ describe('EnsureServiceFlowFolderUseCase', () => {
         data: { customerId: customer.id, serviceFlowId: serviceFlow.id, name },
       });
     const flow = await addService('Inventário 2026');
-    return { organization, user, parent, customer, flow, addService };
+    return {
+      organization,
+      user,
+      parent,
+      customer,
+      flow,
+      addService,
+      serviceFlow,
+    };
   };
 
   const paramsFor = (
@@ -203,5 +213,63 @@ describe('EnsureServiceFlowFolderUseCase', () => {
     expect(
       (await CustomerServiceFlow.findByPk(other.flow.id))?.folderId,
     ).toBeNull();
+  });
+
+  describe('folder template', () => {
+    const live = (parentFolderId: string) =>
+      DocumentFolder.findAll({
+        where: { parentFolderId },
+        order: [['createdAt', 'ASC']],
+      });
+
+    it('creates the serviço template inside the new service folder, and the client template inside the client folder', async () => {
+      const { organization, user, customer, flow, serviceFlow } = await setup();
+      await serviceFlow.update({ folderTemplate: ['Petições', 'Provas'] });
+      await CustomerSettings.update(
+        { clientFolderTemplate: ['Fiscal'] },
+        { where: { organizationId: organization.id } },
+      );
+
+      const folderId = await useCase.execute(
+        paramsFor(organization.id, user.id, flow.id),
+      );
+
+      expect((await live(folderId!)).map((f) => f.name)).toEqual([
+        'Petições',
+        'Provas',
+      ]);
+      const clientFolderId = (await Customer.findByPk(customer.id))?.folderId;
+      expect((await live(clientFolderId!)).map((f) => f.name).sort()).toEqual([
+        'Fiscal',
+        'Inventário 2026',
+      ]);
+    });
+
+    it('does not apply the template to an existing service folder', async () => {
+      const { organization, user, flow, serviceFlow } = await setup();
+      const folderId = await useCase.execute(
+        paramsFor(organization.id, user.id, flow.id),
+      );
+      await serviceFlow.update({ folderTemplate: ['Petições'] });
+
+      expect(
+        await useCase.execute(paramsFor(organization.id, user.id, flow.id)),
+      ).toBe(folderId);
+
+      expect(await live(folderId!)).toEqual([]);
+    });
+
+    it('creates nothing when client folders are off', async () => {
+      const { organization, user, flow, serviceFlow, parent } = await setup({
+        enabled: false,
+      });
+      await serviceFlow.update({ folderTemplate: ['Petições'] });
+
+      expect(
+        await useCase.execute(paramsFor(organization.id, user.id, flow.id)),
+      ).toBeNull();
+
+      expect(await live(parent.id)).toEqual([]);
+    });
   });
 });

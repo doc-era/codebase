@@ -14,6 +14,7 @@ import DocumentFolder from '../../../../../../database/models/document-folder.mo
 import { CreateFolderUseCase } from '../../../documents/useCases/folders/create-folder.useCase';
 import { RecalculateFolderDepartmentsPublisher } from '../../../documents/events/recalculate-folder-departments.publisher';
 import { UniqueFolderCreatorService } from '../../services/unique-folder-creator.service';
+import { ApplyFolderTemplateUseCase } from './apply-folder-template.useCase';
 import { EnsureCustomerFolderUseCase } from './ensure-customer-folder.useCase';
 
 describe('EnsureCustomerFolderUseCase', () => {
@@ -26,6 +27,7 @@ describe('EnsureCustomerFolderUseCase', () => {
       providers: [
         EnsureCustomerFolderUseCase,
         UniqueFolderCreatorService,
+        ApplyFolderTemplateUseCase,
         CreateFolderUseCase,
         RecalculateFolderDepartmentsPublisher,
       ],
@@ -286,5 +288,56 @@ describe('EnsureCustomerFolderUseCase', () => {
       useCase.execute({ ...params, customerId: other.customer.id }),
     ).rejects.toThrow(NotFoundException);
     expect(await childrenOf(other.parent.id)).toEqual([]);
+  });
+
+  describe('folder template', () => {
+    const setTemplate = (organizationId: string, template: string[]) =>
+      CustomerSettings.update(
+        { clientFolderTemplate: template },
+        { where: { organizationId } },
+      );
+
+    it('creates the template folders inside a newly created client folder', async () => {
+      const { params, organization, user } = await setup();
+      await setTemplate(organization.id, ['Fiscal', 'Contábil']);
+
+      const folderId = await useCase.execute(params);
+
+      const children = await childrenOf(folderId!);
+      expect(children.map((c) => c.name)).toEqual(['Fiscal', 'Contábil']);
+      expect(children.every((c) => c.createdByUserId === user.id)).toBe(true);
+    });
+
+    it('does not apply the template to an existing client folder', async () => {
+      const { params, organization } = await setup();
+      const folderId = await useCase.execute(params); // no template yet
+      await setTemplate(organization.id, ['Fiscal']);
+
+      expect(await useCase.execute(params)).toBe(folderId);
+
+      expect(await childrenOf(folderId!)).toEqual([]);
+    });
+
+    it('keeps a template folder deleted after the first creation', async () => {
+      const { params, organization } = await setup();
+      await setTemplate(organization.id, ['Fiscal']);
+      const folderId = await useCase.execute(params);
+      await DocumentFolder.destroy({ where: { parentFolderId: folderId } });
+
+      await useCase.execute(params);
+
+      expect(
+        await DocumentFolder.count({ where: { parentFolderId: folderId } }),
+      ).toBe(0);
+    });
+
+    it('creates nothing when client folders are off', async () => {
+      const { params, organization, parent } = await setup({ enabled: false });
+      await setTemplate(organization.id, ['Fiscal']);
+
+      expect(await useCase.execute(params)).toBeNull();
+
+      expect(await childrenOf(parent.id)).toEqual([]);
+    });
   });
 });

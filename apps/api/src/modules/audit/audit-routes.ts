@@ -142,6 +142,12 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     id: 'orgId',
     details: () => ({ rebuildClientFolders: true }),
   },
+  'POST /organizations/:orgId/customer-settings/apply-folder-templates': {
+    action: A.EDIT,
+    resource: R.CUSTOMER,
+    id: 'orgId',
+    details: () => ({ applyFolderTemplates: true }),
+  },
 
   // ─── Client portal access ───────────────────────────────────────
   // The use cases record these (INVITE / REMOVE on the customer, with the

@@ -19,6 +19,7 @@ import DocumentFolder from '../../../../../database/models/document-folder.model
 import { CreateFolderUseCase } from '../../documents/useCases/folders/create-folder.useCase';
 import { RecalculateFolderDepartmentsPublisher } from '../../documents/events/recalculate-folder-departments.publisher';
 import { UniqueFolderCreatorService } from '../services/unique-folder-creator.service';
+import { ApplyFolderTemplateUseCase } from '../useCases/folders/apply-folder-template.useCase';
 import { EnsureCustomerFolderUseCase } from '../useCases/folders/ensure-customer-folder.useCase';
 import { EnsureServiceFlowFolderUseCase } from '../useCases/folders/ensure-service-flow-folder.useCase';
 import { CustomerFoldersBackfillListener } from './customer-folders-backfill.listener';
@@ -34,6 +35,7 @@ describe('CustomerFoldersBackfillListener', () => {
         EnsureCustomerFolderUseCase,
         EnsureServiceFlowFolderUseCase,
         UniqueFolderCreatorService,
+        ApplyFolderTemplateUseCase,
         CreateFolderUseCase,
         RecalculateFolderDepartmentsPublisher,
       ],
@@ -95,6 +97,7 @@ describe('CustomerFoldersBackfillListener', () => {
       requestedByUserId: user.id,
     };
     return {
+      serviceFlow,
       organization,
       user,
       member,
@@ -263,4 +266,74 @@ describe('CustomerFoldersBackfillListener', () => {
       }),
     ).toBe(0);
   }, 120000);
+
+  describe('applyTemplates', () => {
+    const names = async (parentFolderId: string) =>
+      (await DocumentFolder.findAll({ where: { parentFolderId } }))
+        .map((f) => f.name)
+        .sort();
+
+    const prepare = async () => {
+      const ctx = await setup();
+      const maria = await ctx.addCustomer('Maria Souza');
+      const service = await ctx.addService(maria.id, 'Inventário 2026');
+      // Folders exist before the templates do
+      await listener.execute(ctx.message);
+      await CustomerSettings.update(
+        { clientFolderTemplate: ['Fiscal', 'Contábil'] },
+        { where: { organizationId: ctx.organization.id } },
+      );
+      await ctx.serviceFlow.update({ folderTemplate: ['Petições'] });
+      const clientFolderId = (await Customer.findByPk(maria.id))!.folderId!;
+      const serviceFolderId = (await CustomerServiceFlow.findByPk(service.id))!
+        .folderId!;
+      return { ...ctx, clientFolderId, serviceFolderId };
+    };
+
+    it('adds the missing template folders to existing client and service folders, idempotently', async () => {
+      const { message, clientFolderId, serviceFolderId, user } =
+        await prepare();
+      const withTemplates = { ...message, applyTemplates: true };
+
+      await listener.execute(withTemplates);
+      await listener.execute(withTemplates);
+
+      expect(await names(clientFolderId)).toEqual([
+        'Contábil',
+        'Fiscal',
+        'Inventário 2026',
+      ]);
+      expect(await names(serviceFolderId)).toEqual(['Petições']);
+      const fiscal = await DocumentFolder.findOne({
+        where: { parentFolderId: clientFolderId, name: 'Fiscal' },
+      });
+      expect(fiscal?.createdByUserId).toBe(user.id);
+    });
+
+    it('does not apply templates when the flag is absent', async () => {
+      const { message, clientFolderId, serviceFolderId } = await prepare();
+
+      await listener.execute(message);
+
+      expect(await names(clientFolderId)).toEqual(['Inventário 2026']);
+      expect(await names(serviceFolderId)).toEqual([]);
+    });
+
+    it('skips a trashed client folder without failing', async () => {
+      const { message, clientFolderId } = await prepare();
+      await DocumentFolder.update(
+        { deletedAt: new Date() },
+        { where: { id: clientFolderId } },
+      );
+
+      await expect(
+        listener.execute({ ...message, applyTemplates: true }),
+      ).resolves.toBeUndefined();
+
+      const children = await DocumentFolder.scope('withDeleted').findAll({
+        where: { parentFolderId: clientFolderId },
+      });
+      expect(children.map((f) => f.name)).toEqual(['Inventário 2026']);
+    });
+  });
 });

@@ -7,6 +7,8 @@ import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 export type CustomerFoldersBackfillRequestedPublisherParams = {
   organizationId: string;
   requestedByUserId: string;
+  /** Also add missing template folders to existing client/serviço folders. */
+  applyTemplates?: boolean;
 };
 
 type Response = void;

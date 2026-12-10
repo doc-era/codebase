@@ -61,6 +61,8 @@ import { UpdateSharedDocumentVersionUseCase } from './useCases/portal/update-sha
 // Client Folders Use Cases
 import { EnsureCustomerFolderUseCase } from './useCases/folders/ensure-customer-folder.useCase';
 import { EnsureServiceFlowFolderUseCase } from './useCases/folders/ensure-service-flow-folder.useCase';
+import { ApplyFolderTemplateUseCase } from './useCases/folders/apply-folder-template.useCase';
+import { RequestApplyFolderTemplatesUseCase } from './useCases/settings/request-apply-folder-templates.useCase';
 // Service Flows Use Cases
 import { CreateServiceFlowUseCase } from './useCases/service-flows/create-service-flow.useCase';
 import { ListServiceFlowsUseCase } from './useCases/service-flows/list-service-flows.useCase';
@@ -323,6 +325,8 @@ import Subscription from '../../../../database/models/subscription.model';
     UpdateSharedDocumentVersionUseCase,
     EnsureCustomerFolderUseCase,
     EnsureServiceFlowFolderUseCase,
+    ApplyFolderTemplateUseCase,
+    RequestApplyFolderTemplatesUseCase,
     UniqueFolderCreatorService,
     CustomerFoldersBackfillRequestedPublisher,
     CustomerFoldersBackfillListener,

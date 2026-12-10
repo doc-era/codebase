@@ -17,8 +17,8 @@
 Branch: `feat/client-portal`. Execution: not chosen yet.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec updated for phase 2; this plan; Task 1 (folder templates: schema, normalization, settings and service flow APIs).
-- Next: Task 2.
+- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`).
+- Next: Task 3.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -92,15 +92,15 @@ expect(normalizeFolderTemplate([])).toEqual([]);
 - Produces: backfill event payload gains `applyTemplates?: boolean` (default false). With it, the listener applies the client template to every client folder and each serviço's `serviceFlow.folderTemplate` to its folder, after ensuring them.
 - Produces: `POST .../customer-settings/apply-folder-templates` → 202, `settings.edit`; 400 "Ative as pastas de clientes primeiro" when client folders are off.
 
-- [ ] **Step 1: Failing tests for `ApplyFolderTemplateUseCase`**: creates `Fiscal` and `Contábil` under the parent in order; a live `fiscal` child → only `Contábil` created; a trashed `Fiscal` child → a live `Fiscal` created and the trashed one untouched; running twice creates nothing the second time; returns created ids.
-- [ ] **Step 2: Run, see them fail.**
-- [ ] **Step 3: Implement** it; register in `customers.module.ts`.
-- [ ] **Step 4: Failing tests in the ensure use cases**: creating a new client folder creates the template folders inside it; an **existing** client folder does not get templates applied (so a deleted template folder stays deleted); same for serviço folders with `serviceFlow.folderTemplate`; with client folders off nothing is created.
-- [ ] **Step 5: Implement** — call `ApplyFolderTemplateUseCase` in the same transaction right after each folder is created (only in the "created now" branch).
-- [ ] **Step 6: Failing tests for the backfill + endpoint**: `applyTemplates: true` adds missing template folders to existing client and serviço folders and is idempotent; `applyTemplates` absent behaves exactly as before; endpoint publishes `{ organizationId, requestedByUserId, applyTemplates: true }`, 400 when client folders are off, 403 without `settings.edit`.
-- [ ] **Step 7: Implement**; add the new route to the org-guard route sweep expectations if the sweep lists routes explicitly.
-- [ ] **Step 8: Run** touched specs + `src/modules/organizations/guards/organization-permissions.guard.spec.ts` → PASS.
-- [ ] **Step 9: Commit** `feat(customers): apply folder templates on creation and on demand`.
+- [x] **Step 1: Failing tests for `ApplyFolderTemplateUseCase`**: creates `Fiscal` and `Contábil` under the parent in order; a live `fiscal` child → only `Contábil` created; a trashed `Fiscal` child → a live `Fiscal` created and the trashed one untouched; running twice creates nothing the second time; returns created ids.
+- [x] **Step 2: Run, see them fail.**
+- [x] **Step 3: Implement** it; register in `customers.module.ts`.
+- [x] **Step 4: Failing tests in the ensure use cases**: creating a new client folder creates the template folders inside it; an **existing** client folder does not get templates applied (so a deleted template folder stays deleted); same for serviço folders with `serviceFlow.folderTemplate`; with client folders off nothing is created.
+- [x] **Step 5: Implement** — call `ApplyFolderTemplateUseCase` in the same transaction right after each folder is created (only in the "created now" branch).
+- [x] **Step 6: Failing tests for the backfill + endpoint**: `applyTemplates: true` adds missing template folders to existing client and serviço folders and is idempotent; `applyTemplates` absent behaves exactly as before; endpoint publishes `{ organizationId, requestedByUserId, applyTemplates: true }`, 400 when client folders are off, 403 without `settings.edit`.
+- [x] **Step 7: Implement**; add the new route to the org-guard route sweep expectations if the sweep lists routes explicitly.
+- [x] **Step 8: Run** touched specs + `src/modules/organizations/guards/organization-permissions.guard.spec.ts` → PASS.
+- [x] **Step 9: Commit** `feat(customers): apply folder templates on creation and on demand`.
 
 ### Task 3: Web — edit folder templates
 

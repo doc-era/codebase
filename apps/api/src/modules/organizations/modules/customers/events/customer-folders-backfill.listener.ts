@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Op } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { DoceraSubscribe } from '../../../../events/docera-subscribe.decorator';
@@ -8,6 +8,9 @@ import { CUSTOMER_EXCHANGE } from '../../../../events/exchanges';
 import Customer from '../../../../../database/models/customer.model';
 import CustomerServiceFlow from '../../../../../database/models/customer-service-flow.model';
 import CustomerSettings from '../../../../../database/models/customer-settings.model';
+import ServiceFlow from '../../../../../database/models/service-flow.model';
+import DocumentFolder from '../../../../../database/models/document-folder.model';
+import { ApplyFolderTemplateUseCase } from '../useCases/folders/apply-folder-template.useCase';
 import { EnsureCustomerFolderUseCase } from '../useCases/folders/ensure-customer-folder.useCase';
 import { EnsureServiceFlowFolderUseCase } from '../useCases/folders/ensure-service-flow-folder.useCase';
 import { CustomerFoldersBackfillRequestedPublisherParams } from './customer-folders-backfill-requested.publisher';
@@ -21,7 +24,8 @@ const BATCH_SIZE = 200;
  *
  * Creates the client folder (and one folder per service) for every existing
  * client of the organization. Folders only: documents are never moved or
- * linked. Idempotent, so redelivery is harmless. A client that fails is
+ * linked. With `applyTemplates`, also adds the missing template folders to
+ * the client and serviço folders. Idempotent, so redelivery is harmless. A client that fails is
  * logged and skipped so it cannot block the rest.
  */
 @Injectable()
@@ -34,6 +38,9 @@ export class CustomerFoldersBackfillListener
     private readonly sequelize: Sequelize,
     private readonly ensureCustomerFolderUseCase: EnsureCustomerFolderUseCase,
     private readonly ensureServiceFlowFolderUseCase: EnsureServiceFlowFolderUseCase,
+    private readonly applyFolderTemplateUseCase: ApplyFolderTemplateUseCase,
+    @InjectModel(DocumentFolder)
+    private readonly folderModel: typeof DocumentFolder,
     @InjectModel(Customer)
     private readonly customerModel: typeof Customer,
     @InjectModel(CustomerServiceFlow)
@@ -50,7 +57,11 @@ export class CustomerFoldersBackfillListener
   public async execute(
     params: CustomerFoldersBackfillRequestedPublisherParams,
   ): Promise<Response> {
-    const { organizationId, requestedByUserId } = params;
+    const {
+      organizationId,
+      requestedByUserId,
+      applyTemplates = false,
+    } = params;
 
     // Re-read: the option may have been turned off before delivery
     const settings = await this.settingsModel.findByPk(organizationId);
@@ -87,6 +98,7 @@ export class CustomerFoldersBackfillListener
             organizationId,
             customer.id,
             requestedByUserId,
+            applyTemplates ? (settings.clientFolderTemplate ?? []) : null,
           );
           processed++;
         } catch (error) {
@@ -111,25 +123,71 @@ export class CustomerFoldersBackfillListener
     organizationId: string,
     customerId: string,
     userId: string,
+    /** Client template to apply, or null when templates are not applied. */
+    clientTemplate: string[] | null,
   ): Promise<void> {
     await this.sequelize.transaction(async (transaction) => {
-      await this.ensureCustomerFolderUseCase.execute(
+      const clientFolderId = await this.ensureCustomerFolderUseCase.execute(
         { organizationId, customerId, userId },
         transaction,
       );
+      if (clientTemplate) {
+        await this.applyTo(
+          organizationId,
+          clientFolderId,
+          clientTemplate,
+          userId,
+          transaction,
+        );
+      }
 
       const flows = await this.customerServiceFlowModel.findAll({
         where: { customerId },
         attributes: ['id'],
+        include: clientTemplate
+          ? [{ model: ServiceFlow, attributes: ['id', 'folderTemplate'] }]
+          : [],
         order: [['id', 'ASC']],
         transaction,
       });
       for (const flow of flows) {
-        await this.ensureServiceFlowFolderUseCase.execute(
-          { organizationId, customerServiceFlowId: flow.id, userId },
-          transaction,
-        );
+        const serviceFolderId =
+          await this.ensureServiceFlowFolderUseCase.execute(
+            { organizationId, customerServiceFlowId: flow.id, userId },
+            transaction,
+          );
+        if (clientTemplate) {
+          await this.applyTo(
+            organizationId,
+            serviceFolderId,
+            flow.serviceFlow?.folderTemplate ?? [],
+            userId,
+            transaction,
+          );
+        }
       }
     });
+  }
+
+  /** Adds the template's missing folders to a live folder (skips trashed ones). */
+  private async applyTo(
+    organizationId: string,
+    folderId: string | null,
+    names: string[],
+    userId: string,
+    transaction: Transaction,
+  ): Promise<void> {
+    if (!folderId || names.length === 0) return;
+    // Default scope leaves out trashed folders
+    const folder = await this.folderModel.findOne({
+      where: { id: folderId, organizationId },
+      attributes: ['id'],
+      transaction,
+    });
+    if (!folder) return;
+    await this.applyFolderTemplateUseCase.execute(
+      { organizationId, parentFolderId: folder.id, names, userId },
+      transaction,
+    );
   }
 }
