@@ -41,7 +41,7 @@ Veja a seção **Portal do cliente (local)** do `README.md` da raiz (certificado
 4. **Projeto Vercel novo para `apps/portal`** (mesmo time do web):
    - Root Directory: `apps/portal`; Framework: Next.js; marque "Include source files outside of the Root Directory" (monorepo pnpm/Turbo).
    - Install command: `pnpm install --frozen-lockfile` (a Vercel roda a partir da raiz do workspace); Build command: `pnpm --filter portal build` (ou `turbo run build --filter=portal`); Node 22.x.
-   - Seguir o `apps/web/vercel.json` (que desliga deploy da branch `dev` ao desativar `git.deploymentEnabled.dev`): se o web usa esse padrão, replique em `apps/portal/vercel.json`; hoje o portal não tem esse arquivo.
+   - `apps/web/vercel.json` só desliga o deploy automático da branch `dev` (`git.deploymentEnabled.dev: false`). Se o portal deve seguir o mesmo comportamento, crie um `apps/portal/vercel.json` igual (hoje não existe).
    - Variáveis (Production/Preview): `PORTAL_BASE_DOMAIN`, `API_INTERNAL_URL`.
    - Domínios: adicione `portal.<marca>.com.br` e `*.portal.<marca>.com.br` ao projeto.
 5. **Web (Vercel).** Defina `NEXT_PUBLIC_PORTAL_BASE_DOMAIN` (e o template, se usar) e faça redeploy.
