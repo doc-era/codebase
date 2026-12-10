@@ -72,3 +72,46 @@ export function uploadSizeMessage(size: number): string {
   const mb = Math.ceil((size / (1024 * 1024)) * 10) / 10;
   return `O arquivo tem ${mb.toLocaleString('pt-BR')} MB e o limite é 50 MB`;
 }
+
+/** Longest base name kept (the extension is added after it). */
+export const PORTAL_FILENAME_MAX_BASE = 200;
+const FALLBACK_BASE = 'arquivo';
+
+/**
+ * The name a client's upload is stored and later downloaded under. The
+ * client chooses the name, but only the key's type was checked, so the name
+ * always ends in that type's extension (`ext`, e.g. '.txt'):
+ *
+ * - only the last path segment is kept (`/` and `\` are separators), control
+ *   characters are dropped, and whitespace and dots are trimmed from both ends;
+ * - the last extension (a dot plus 1–10 letters/digits, at least one letter)
+ *   is dropped, whatever it is; when what is left then ends in `ext`, that is
+ *   dropped too, so `a.pdf` stays `a.pdf` and `a.PDF` becomes `a.pdf`;
+ * - the base is capped at 200 characters, `arquivo` when nothing is left,
+ *   and `ext` is appended.
+ *
+ * So `x.js` on a `.txt` key is `x.txt`, `Nota fiscal.pdf.js` on a `.txt` key
+ * is `Nota fiscal.pdf.txt` (only the last extension is replaced: the name
+ * still ends in the checked type), and `../../a.pdf` is `a.pdf`.
+ */
+export function portalUploadFilename(filename: string, ext: string): string {
+  const trimEnds = (s: string) => s.replace(/^[\s.]+|[\s.]+$/g, '');
+  const segments = filename
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .split(/[/\\]/);
+  // Trailing dots and spaces only: a leading dot may start the extension.
+  let base = segments[segments.length - 1].replace(/[\s.]+$/, '');
+
+  const lastExt = /\.([A-Za-z0-9]{1,10})$/.exec(base);
+  if (lastExt && /[A-Za-z]/.test(lastExt[1])) {
+    base = base.slice(0, lastExt.index);
+  }
+  base = trimEnds(base);
+  if (base.toLowerCase().endsWith(ext.toLowerCase())) {
+    base = trimEnds(base.slice(0, base.length - ext.length));
+  }
+
+  base = trimEnds(Array.from(base).slice(0, PORTAL_FILENAME_MAX_BASE).join(''));
+  return `${base || FALLBACK_BASE}${ext}`;
+}

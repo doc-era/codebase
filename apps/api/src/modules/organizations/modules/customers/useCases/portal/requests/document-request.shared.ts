@@ -10,6 +10,8 @@ import CustomerDocument from '../../../../../../../database/models/customer-docu
 import CustomerDocumentRequest from '../../../../../../../database/models/customer-document-request.model';
 import CustomerDocumentRequestFile from '../../../../../../../database/models/customer-document-request-file.model';
 import CustomerServiceFlow from '../../../../../../../database/models/customer-service-flow.model';
+import CustomerServiceFlowStep from '../../../../../../../database/models/customer-service-flow-step.model';
+import CustomerServiceFlowStepDocument from '../../../../../../../database/models/customer-service-flow-step-document.model';
 import Document from '../../../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../../../database/models/document-folder.model';
 import Organization from '../../../../../../../database/models/organization.model';
@@ -130,6 +132,47 @@ export async function isClientFolder(
     current = folder.parentFolderId;
   }
   return false;
+}
+
+/**
+ * The portal submit records a request's first file as what satisfies the
+ * serviço step's expected document. Once that submission is rejected (or the
+ * request is cancelled with files from a rejected submission), it no longer
+ * does: drop the step links that point at this request's files, only on this
+ * client's serviço steps (the customer is already checked to be the org's).
+ */
+export async function unlinkRequestFilesFromServiceSteps(
+  fileModel: typeof CustomerDocumentRequestFile,
+  customerId: string,
+  requestId: string,
+  transaction: Transaction,
+): Promise<void> {
+  const files = await fileModel.findAll({
+    where: { requestId },
+    attributes: ['documentId'],
+    transaction,
+  });
+  if (files.length === 0) return;
+  const steps = await CustomerServiceFlowStep.findAll({
+    attributes: ['id'],
+    include: [
+      {
+        model: CustomerServiceFlow,
+        where: { customerId },
+        attributes: [],
+        required: true,
+      },
+    ],
+    transaction,
+  });
+  if (steps.length === 0) return;
+  await CustomerServiceFlowStepDocument.destroy({
+    where: {
+      documentId: files.map((f) => f.documentId),
+      customerServiceFlowStepId: steps.map((s) => s.id),
+    },
+    transaction,
+  });
 }
 
 /** Active portal account of the client (its email is where mails go). */

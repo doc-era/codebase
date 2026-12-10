@@ -27,6 +27,7 @@ import {
   getOrganizationOrFail,
   lockRequestOrFail,
   serializeRequests,
+  unlinkRequestFilesFromServiceSteps,
 } from './document-request.shared';
 
 type Params = {
@@ -146,6 +147,12 @@ export class RejectDocumentRequestUseCase
         },
       );
     }
+    await unlinkRequestFilesFromServiceSteps(
+      this.fileModel,
+      customerId,
+      requestId,
+      transaction,
+    );
 
     await this.auditService.log(
       {

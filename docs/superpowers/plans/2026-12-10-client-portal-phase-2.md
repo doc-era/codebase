@@ -14,11 +14,12 @@
 
 ## Status (keep current — next session starts here)
 
-Branch: `feat/client-portal`. Execution: not chosen yet.
+Branch: `feat/client-portal`. Execution: subagent-driven.
 Update this block and the task checkboxes in the same commit as each task's work.
 
 - Done: spec updated for phase 2; this plan; Tasks 1-11. Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (`e9df6c4`, portal UI: folders in Documentos); Task 6 (`42eac7e`, `9c68168`: schema for document requests and client-attributed uploads; creators are `{ type: 'user', ... } | { type: 'customer', id, customerId, name: '<cliente> (portal)' }`); Task 7 (`98cf9bc`, org side document requests API and emails); Task 8 (`f3681a7`, `6ac1a6c`; portal API: requests, presigned `upload-url`, validating `submit`); Task 9 (`9d82a81`, `de6e9a3`; web: request management UI); Task 10 (`2a081d5`, `23543b6`; portal UI: `/solicitacoes`, direct-to-S3 uploads; local MinIO accepts the PUT, no compose change); Task 11 (this commit, `docs(portal): phase 2 deploy notes`: terraform lifecycle rule for pending uploads (prefix + tag), portal PUT CORS variable, `s3:PutObjectTagging` in the API IAM policy, README "Fase 2" section and checklist).
-- Next: final whole-branch review, then user validation.
+- Done: final whole-branch review; final review fix wave (this commit, `fix(portal): final review fix wave`: client filenames forced to the checked type's extension, neutral quota error for the client + firm notification, rejected/cancelled requests unlink the serviço step's expected document, request target folder re-checked against the client's folder, retag-before-commit comment, README rolling-deploy and CORS notes).
+- Next: user validation: click through firm accept/reject in the web UI; decide the AUTO_ON_UPLOAD approval policy for client uploads; delete the dev test requests "[teste T10]" x2 and "[teste T10b]".
 - Known leftovers: dev DB has test requests "[teste T10]" x2 and "[teste T10b]" for customer 19054f3d; firm-side accept/reject not clicked through in the web UI yet.
 - Blockers / open questions: none.
 

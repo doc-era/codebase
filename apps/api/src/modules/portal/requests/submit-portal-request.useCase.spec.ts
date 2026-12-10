@@ -15,6 +15,7 @@ import { createCustomer } from '../../../../tests/factories/customer.factory';
 import { createCustomerDocumentRequest } from '../../../../tests/factories/customerDocumentRequest.factory';
 import { createUser } from '../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../tests/factories/organizationMember.factory';
+import { createDocumentFolder } from '../../../../tests/factories/documentFolder.factory';
 import { createStorageFile } from '../../../../tests/factories/storageFile.factory';
 import { createServiceFlow } from '../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../tests/factories/service-flow-step.factory';
@@ -282,6 +283,55 @@ describe('SubmitPortalRequestUseCase', () => {
     expect((await rowsFor(s)).status).toBe('submitted');
   });
 
+  describe('filenames', () => {
+    const TXT_UUID = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
+    it.each<[string, string, string]>([
+      ['x.js', '.txt', 'x.txt'],
+      ['Nota fiscal.pdf.js', '.txt', 'Nota fiscal.pdf.txt'],
+      ['Nota fiscal.pdf.hta', '.pdf', 'Nota fiscal.pdf'],
+      ['extrato.pdf', '.pdf', 'extrato.pdf'],
+      ['EXTRATO.PDF', '.pdf', 'EXTRATO.pdf'],
+      ['../../a.pdf', '.pdf', 'a.pdf'],
+      ['..\\..\\b.pdf', '.pdf', 'b.pdf'],
+      ['pagina.html', '.txt', 'pagina.txt'],
+      ['relatorio 2024', '.txt', 'relatorio 2024.txt'],
+      ['  \u0000a\u001fb\u007f.pdf  ', '.pdf', 'ab.pdf'],
+      ['..', '.pdf', 'arquivo.pdf'],
+      ['.js', '.txt', 'arquivo.txt'],
+    ])('%j on a %s key is stored as %j', async (filename, ext, expected) => {
+      const s = await setupPortalRequest();
+      const k = key(s, ext, TXT_UUID);
+      if (ext === '.txt') s3.put(k, Buffer.from('a,b\n1,2\n'), 'text/plain');
+      else s3.put(k, SAMPLES.pdf, 'application/pdf');
+
+      await useCase.execute({
+        session: s.session,
+        requestId: s.request.id,
+        files: [{ key: k, filename }],
+      });
+
+      const storage = await StorageFile.findOne({ where: { key: k } });
+      expect(storage!.originalFilename).toBe(expected);
+      const doc = await Document.findOne({
+        where: { createdByCustomerAccountId: s.account.id },
+      });
+      expect(doc!.name).toBe(expected);
+    });
+
+    it('caps a very long name, keeping the extension', async () => {
+      const s = await setupPortalRequest();
+      const k = key(s, '.pdf', TXT_UUID);
+      s3.put(k, SAMPLES.pdf, 'application/pdf');
+      await useCase.execute({
+        session: s.session,
+        requestId: s.request.id,
+        files: [{ key: k, filename: `${'a'.repeat(500)}.pdf` }],
+      });
+      const storage = await StorageFile.findOne({ where: { key: k } });
+      expect(storage!.originalFilename).toBe(`${'a'.repeat(200)}.pdf`);
+    });
+  });
+
   describe('keys', () => {
     type KeySetup = Setup & { otherRequestId: string; otherOrgId: string };
     it.each<[string, (s: KeySetup) => string]>([
@@ -479,6 +529,29 @@ describe('SubmitPortalRequestUseCase', () => {
       ]);
     });
 
+    it("a target folder moved under another client's folder → this client's folder root", async () => {
+      const s = await setupPortalRequest();
+      const otherClient = await createDocumentFolder({
+        data: {
+          organizationId: s.organization.id,
+          name: 'Outro Cliente',
+          parentFolderId: s.clients.id,
+          createdByUserId: s.user.id,
+        },
+      });
+      await s.target.update({ parentFolderId: otherClient.id });
+
+      await useCase.execute(uploaded(s));
+
+      const docs = await Document.findAll({
+        where: { createdByCustomerAccountId: s.account.id },
+      });
+      expect(docs.map((d) => d.folderId)).toEqual([
+        s.clientFolder.id,
+        s.clientFolder.id,
+      ]);
+    });
+
     it('creates the missing client folder, attributed to the portal account', async () => {
       const s = await setupPortalRequest({ targetFolderId: null });
       await Customer.update(
@@ -647,7 +720,7 @@ describe('SubmitPortalRequestUseCase', () => {
       expect(await rowsFor(s)).toEqual(nothingCreated);
     });
 
-    it('storage quota exceeded → 400, nothing created', async () => {
+    it('storage quota exceeded → neutral 400 (no firm billing), nothing created, the firm is notified', async () => {
       const s = await setupPortalRequest();
       // 20 bytes under the 40 GiB trial limit
       for (let i = 0; i < 20; i++)
@@ -656,12 +729,33 @@ describe('SubmitPortalRequestUseCase', () => {
         });
 
       const params = uploaded(s);
-      await expect(useCase.execute(params)).rejects.toThrow(/limite de 40GB/);
+      const error = await useCase.execute(params).catch((e) => e);
+      expect(error).toEqual(
+        new BadRequestException(
+          'O escritório não pode receber arquivos no momento. Entre em contato com o escritório.',
+        ),
+      );
+      const body = JSON.stringify(error.getResponse());
+      expect(body).not.toMatch(/40GB|trial|assinatura/i);
       expect(await rowsFor(s)).toEqual(nothingCreated);
       // Not committed: left pending for the expiry rule
       for (const f of params.files) {
         expect(s3.tagsOf(f.key)).toBe('portal-upload=pending');
       }
+
+      const notifications = await Notification.findAll({
+        where: { organizationId: s.organization.id },
+      });
+      expect(notifications.map((n) => n.targetMemberId)).toEqual([s.member.id]);
+      expect(notifications[0]).toMatchObject({
+        type: NotificationType.SYSTEM_ANNOUNCEMENT,
+        description:
+          'Um cliente tentou enviar documentos, mas o limite de armazenamento foi atingido.',
+      });
+      expect(notifications[0].metadata).toMatchObject({
+        customerId: s.customer.id,
+        requestId: s.request.id,
+      });
     });
   });
 });

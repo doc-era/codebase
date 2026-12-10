@@ -31,10 +31,12 @@ import ServiceFlowStepDocument from '../../../database/models/service-flow-step-
 import StorageFile from '../../../database/models/storage-file.model';
 import { AuditAction } from '../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../database/enums/audit-resource-type.enum';
+import { NotificationSeverity } from '../../../database/enums/notification-severity.enum';
 import { NotificationType } from '../../../database/enums/notification-type.enum';
 import { portalCreatorName } from '../../../shared/utils/content-creator';
 import { AuditService } from '../../audit/audit.service';
 import { listMemberIdsWithPermission } from '../../organizations/guards/list-member-ids-with-permission';
+import { isClientFolder } from '../../organizations/modules/customers/useCases/portal/requests/document-request.shared';
 import { EnsureCustomerFolderUseCase } from '../../organizations/modules/customers/useCases/folders/ensure-customer-folder.useCase';
 import { CreateDocumentUseCase } from '../../organizations/modules/documents/useCases/documents/create-document.useCase';
 import { CreateNotificationUseCase } from '../../organizations/modules/notifications/useCases/create-notification.useCase';
@@ -55,6 +57,7 @@ import {
   detectContent,
   PORTAL_UPLOAD_MAX_BYTES,
   PORTAL_UPLOAD_MAX_FILES,
+  portalUploadFilename,
   uploadSizeMessage,
 } from './upload-content-check';
 
@@ -67,11 +70,22 @@ type Params = {
 type Response = { status: 'submitted' };
 
 const INVALID_FILE = 'Arquivo inválido';
+const QUOTA_BLOCKED_CLIENT_MESSAGE =
+  'O escritório não pode receber arquivos no momento. Entre em contato com o escritório.';
+const QUOTA_BLOCKED_FIRM_MESSAGE =
+  'Um cliente tentou enviar documentos, mas o limite de armazenamento foi atingido.';
 const UUID_V4 =
   '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const ALLOWED_EXTENSIONS = new Set(
   Object.values(ALLOWED_UPLOAD_TYPES).map((t) => t.ext),
 );
+
+type Submitted = {
+  requestId: string;
+  title: string;
+  submittedAt: Date;
+  customerName: string;
+};
 
 type CheckedFile = {
   key: string;
@@ -91,7 +105,8 @@ type CheckedFile = {
  * portal account, in the request's folder or the client's), shared with the
  * client and pinned to that version, the request files and the request moved
  * to `submitted`. Members holding `customers.portal_share` are notified after
- * commit.
+ * commit. Over the storage limit, the client gets a neutral 400 (the limit is
+ * the firm's billing) and those members are notified after the rollback.
  */
 @Injectable()
 export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
@@ -109,14 +124,26 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
   ) {}
 
   public async execute(params: Params): Promise<Response> {
-    const submitted = await this.sequelize.transaction((transaction) =>
-      this.submit(params, transaction),
-    );
+    let submitted: Submitted;
+    try {
+      submitted = await this.sequelize.transaction((transaction) =>
+        this.submit(params, transaction),
+      );
+    } catch (error) {
+      if (error instanceof StorageQuotaBlockedException) {
+        // Rolled back: tell the firm, outside the failed transaction
+        await this.notifyQuotaBlocked(params.session, params.requestId);
+      }
+      throw error;
+    }
     await this.notifyMembers(params.session, submitted);
     return { status: 'submitted' };
   }
 
-  private async submit(params: Params, transaction: Transaction) {
+  private async submit(
+    params: Params,
+    transaction: Transaction,
+  ): Promise<Submitted> {
     const { session, requestId } = params;
 
     // Locked: a concurrent submit waits, then finds it no longer pending
@@ -149,11 +176,22 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
       checked.push(await this.checkObject(file));
     }
 
-    await this.storageQuotaService.assertCanStore(
-      session.organizationId,
-      checked.reduce((sum, f) => sum + f.size, 0),
-      transaction,
-    );
+    // The quota message speaks of the firm's plan and billing: the client
+    // gets a neutral one and the firm is notified after the rollback. The
+    // objects are left as they are (tagged pending, so the expiry rule
+    // removes them), as for every failure that is not about their content.
+    try {
+      await this.storageQuotaService.assertCanStore(
+        session.organizationId,
+        checked.reduce((sum, f) => sum + f.size, 0),
+        transaction,
+      );
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw new StorageQuotaBlockedException();
+      }
+      throw error;
+    }
 
     const customer = (await Customer.findOne({
       where: { id: session.customerId, organizationId: session.organizationId },
@@ -251,6 +289,13 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
     // Last step before commit: a failure here rolls the submit back. Objects
     // tagged committed are kept by the pending-upload expiry rule (see
     // PORTAL_UPLOAD_TAG).
+    //
+    // Retagging before the commit means a rollback after some (or all)
+    // retags succeeded — a later retag or the COMMIT itself failing — leaves
+    // objects tagged committed that no row points at: orphans the expiry rule
+    // never removes. That is a storage leak, never data loss. The other order
+    // (commit, then retag) would risk the opposite: committed documents whose
+    // objects are still tagged pending and get expired, i.e. lost files.
     for (const file of checked) {
       await this.s3Client.send(
         new PutObjectTaggingCommand({
@@ -292,9 +337,13 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
         throw new BadRequestException(INVALID_FILE);
       }
       seen.add(key);
-      const name = filename.trim();
-      if (!name) throw new BadRequestException(INVALID_FILE);
-      return { key, filename: name, ext: match[1] };
+      // The stored (and downloaded) name always ends in the key's checked
+      // type: never the extension the client typed (see portalUploadFilename)
+      return {
+        key,
+        filename: portalUploadFilename(filename, match[1]),
+        ext: match[1],
+      };
     });
   }
 
@@ -358,8 +407,10 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
   }
 
   /**
-   * The request's folder when it is still live; else the client's folder
-   * (created now, attributed to the portal account, when missing); else none.
+   * The request's folder when it is still live and still inside this client's
+   * folder (it may have been moved since the request was made); else the
+   * client's folder (created now, attributed to the portal account, when
+   * missing); else none.
    */
   private async resolveFolder(
     request: CustomerDocumentRequest,
@@ -377,8 +428,27 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
           )?.id ?? null)
         : null;
 
-    const target = await liveFolder(request.targetFolderId);
-    if (target) return target;
+    if (request.targetFolderId) {
+      const owner = await Customer.findOne({
+        where: {
+          id: session.customerId,
+          organizationId: session.organizationId,
+        },
+        attributes: ['folderId'],
+        transaction,
+      });
+      if (
+        await isClientFolder(
+          DocumentFolder,
+          session.organizationId,
+          owner?.folderId ?? null,
+          request.targetFolderId,
+          transaction,
+        )
+      ) {
+        return request.targetFolderId;
+      }
+    }
 
     const ensured = await this.ensureClientFolder(session, transaction);
     const clientFolder = await liveFolder(ensured);
@@ -530,12 +600,7 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
   /** In-app notification to the members who handle portal sharing. */
   private async notifyMembers(
     session: PortalSession,
-    submitted: {
-      requestId: string;
-      title: string;
-      submittedAt: Date;
-      customerName: string;
-    },
+    submitted: Submitted,
   ): Promise<void> {
     // Committed: a notification failure must not turn the submit into a 500
     let memberIds: string[] = [];
@@ -570,11 +635,56 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
     }
   }
 
+  /**
+   * In-app notification, to the members who handle portal sharing, that a
+   * client's upload was refused for the storage limit (at most one per
+   * request, member and day).
+   */
+  private async notifyQuotaBlocked(
+    session: PortalSession,
+    requestId: string,
+  ): Promise<void> {
+    try {
+      const memberIds = await listMemberIdsWithPermission(
+        session.organizationId,
+        'customers.portal_share',
+      );
+      const day = new Date().toISOString().slice(0, 10);
+      for (const memberId of memberIds) {
+        try {
+          await this.createNotificationUseCase.execute({
+            organizationId: session.organizationId,
+            // No dedicated type: a generic one avoids an enum migration
+            type: NotificationType.SYSTEM_ANNOUNCEMENT,
+            severity: NotificationSeverity.WARNING,
+            title: 'Envio do cliente bloqueado',
+            description: QUOTA_BLOCKED_FIRM_MESSAGE,
+            metadata: { customerId: session.customerId, requestId },
+            targetMemberId: memberId,
+            isSystem: true,
+            dedupKey: `request-quota-blocked:${requestId}:${day}:${memberId}`,
+          });
+        } catch (error) {
+          this.logNotifyError(requestId, error);
+        }
+      }
+    } catch (error) {
+      this.logNotifyError(requestId, error);
+    }
+  }
+
   private logNotifyError(requestId: string, error: unknown) {
     this.logger.error(
-      `Failed to notify members of submitted request ${requestId}`,
+      `Failed to notify members about portal request ${requestId}`,
       error instanceof Error ? error.stack : '',
     );
+  }
+}
+
+/** The storage limit refused a client's upload; the message names no plan. */
+class StorageQuotaBlockedException extends BadRequestException {
+  constructor() {
+    super(QUOTA_BLOCKED_CLIENT_MESSAGE);
   }
 }
 

@@ -21,6 +21,7 @@ import {
   findCustomerOrFail,
   lockRequestOrFail,
   serializeRequests,
+  unlinkRequestFilesFromServiceSteps,
 } from './document-request.shared';
 
 type Params = {
@@ -79,6 +80,14 @@ export class CancelDocumentRequestUseCase
           status: CustomerDocumentRequestStatus.CANCELLED,
         },
         { transaction },
+      );
+      // Files from an earlier, rejected submission no longer satisfy the
+      // serviço step (rejections before this was done may have left links).
+      await unlinkRequestFilesFromServiceSteps(
+        this.fileModel,
+        customerId,
+        requestId,
+        transaction,
       );
 
       await this.auditService.log(

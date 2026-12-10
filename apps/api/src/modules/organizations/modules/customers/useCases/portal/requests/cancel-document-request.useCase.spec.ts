@@ -2,7 +2,12 @@ import { TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../../../tests/mocks/email.mockModule';
-import { setupRequest, params } from './requests-test-setup';
+import {
+  setupRequest,
+  params,
+  linkRequestToServiceStep,
+} from './requests-test-setup';
+import CustomerServiceFlowStepDocument from '../../../../../../../database/models/customer-service-flow-step-document.model';
 import { AuditService } from '../../../../../../audit/audit.service';
 import { SecurityAlertService } from '../../../../../../audit/services/security-alert.service';
 import { PortalDocumentRequestRejectedEmailUseCase } from '../../../../../../email/emails/portalDocumentRequestRejected.useCase';
@@ -83,5 +88,18 @@ describe('CancelDocumentRequestUseCase', () => {
     });
     expect(link?.visibleInPortal).toBe(true);
     expect(emailSpy).not.toHaveBeenCalled();
+  });
+
+  it('a pending request with files from a rejected submission: the serviço step no longer counts them', async () => {
+    const s = await setupRequest('pending');
+    const { link, otherLink } = await linkRequestToServiceStep(s);
+
+    await useCase.execute(params(s));
+
+    expect(await CustomerServiceFlowStepDocument.findByPk(link.id)).toBeNull();
+    // Another expected document of the same step is untouched
+    expect(
+      await CustomerServiceFlowStepDocument.findByPk(otherLink.id),
+    ).not.toBeNull();
   });
 });
