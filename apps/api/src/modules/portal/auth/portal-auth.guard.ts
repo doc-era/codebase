@@ -7,9 +7,9 @@ import { AuthGuard } from '@nestjs/passport';
 import type { PortalSession } from './portal-jwt.strategy';
 
 /**
- * Authenticates the portal session cookie. When a middleware resolved the
- * portal's organization from the address (req.portalOrganizationId), the
- * session must belong to that same organization.
+ * Authenticates the portal session cookie. The session must belong to the
+ * organization the middleware resolved from the address
+ * (req.portalOrganizationId); without one the request is refused.
  */
 @Injectable()
 export class PortalAuthGuard extends AuthGuard('portal-jwt') {
@@ -21,8 +21,9 @@ export class PortalAuthGuard extends AuthGuard('portal-jwt') {
       user?: PortalSession;
       portalOrganizationId?: string;
     }>();
+    // Fail closed: a portal route without a resolved organization is refused
     if (
-      req.portalOrganizationId &&
+      !req.portalOrganizationId ||
       req.user?.organizationId !== req.portalOrganizationId
     ) {
       throw new UnauthorizedException('Sessão inválida. Faça login novamente.');

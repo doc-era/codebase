@@ -85,6 +85,10 @@ export class InviteCustomerToPortalUseCase
       if (!customer) {
         throw new NotFoundException('Cliente não encontrado');
       }
+      // The portal login skips inactive customers: an invite could never be used
+      if (!customer.isActive) {
+        throw new BadRequestException('Cliente inativo não pode ser convidado');
+      }
 
       const settings = await this.settingsModel.findByPk(organizationId, {
         transaction,

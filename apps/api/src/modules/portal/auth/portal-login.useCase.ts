@@ -41,20 +41,27 @@ export class PortalLoginUseCase implements IUseCase<Params, Response> {
           await bcrypt.compare(password, DUMMY_HASH);
           return null;
         }
-        if (account.lockedUntil && account.lockedUntil > new Date()) {
+        const now = new Date();
+        if (account.lockedUntil && account.lockedUntil > now) {
+          // Same bcrypt cost as a real check: timing must not reveal the lock
+          await bcrypt.compare(password, DUMMY_HASH);
           return null;
         }
+        // A lock that ran out starts a fresh count (otherwise the next single
+        // failure would lock the account again)
+        const lockExpired = !!account.lockedUntil && account.lockedUntil <= now;
 
         const valid = await bcrypt.compare(password, account.passwordHash);
         if (!valid) {
-          const failedLoginCount = account.failedLoginCount + 1;
+          const failedLoginCount =
+            (lockExpired ? 0 : account.failedLoginCount) + 1;
           await account.update(
             {
               failedLoginCount,
               lockedUntil:
                 failedLoginCount >= PORTAL_MAX_FAILED_LOGINS
                   ? new Date(Date.now() + PORTAL_LOCK_MS)
-                  : account.lockedUntil,
+                  : null,
             },
             { transaction },
           );

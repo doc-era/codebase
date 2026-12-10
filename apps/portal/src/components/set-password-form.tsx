@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -37,7 +38,16 @@ export function SetPasswordForm({
 }: {
   mode: "activate" | "reset";
 }) {
-  const token = useSearchParams().get("token") ?? "";
+  const searchParams = useSearchParams();
+  // Read once and kept in state: the token is then removed from the address
+  // bar (history, Referer, shoulder surfing), which also clears searchParams
+  const [token] = useState(() => searchParams.get("token") ?? "");
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("token")) return;
+    url.searchParams.delete("token");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { password: "", confirmPassword: "" },

@@ -34,6 +34,14 @@ describe('PortalAuthGuard', () => {
     await expect(guard.canActivate(contextFor(req))).resolves.toBe(true);
   });
 
+  it('rejects when no portal organization was resolved (fail closed)', async () => {
+    authenticated();
+    const req = { user: session };
+    await expect(guard.canActivate(contextFor(req))).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
   it('does not check the org when authentication fails', async () => {
     jest
       .spyOn(AuthGuard('portal-jwt').prototype, 'canActivate')

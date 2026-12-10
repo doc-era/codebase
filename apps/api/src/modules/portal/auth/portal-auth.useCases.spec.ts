@@ -22,6 +22,20 @@ const INVALID = 'CPF/CNPJ ou senha inválidos';
 const BAD_LINK = 'Link inválido ou expirado';
 const PASSWORD = 'Senha@12345';
 
+/** Retries an assertion until it passes (work started in the background). */
+async function eventually(assertion: () => void, timeoutMs = 10_000) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      assertion();
+      return;
+    } catch (error) {
+      if (Date.now() > deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  }
+}
+
 describe('portal auth use cases', () => {
   let module: TestingModule;
   let login: PortalLoginUseCase;
@@ -167,6 +181,50 @@ describe('portal auth use cases', () => {
       await account.reload();
       expect(account.failedLoginCount).toBe(0);
       expect(account.lockedUntil).toBeNull();
+    });
+
+    it('a failure after an expired lock starts a fresh count instead of re-locking', async () => {
+      const { organization, customer } = await setupPortalOrg();
+      const account = await createCustomerAccount({
+        organizationId: organization.id,
+        customerId: customer.id,
+      });
+      await account.update({
+        failedLoginCount: 5,
+        lockedUntil: new Date(Date.now() - 1000),
+      });
+
+      await expect(
+        login.execute({
+          organizationId: organization.id,
+          document: VALID_CPF,
+          password: 'errada-123',
+        }),
+      ).rejects.toThrow(INVALID);
+      await account.reload();
+      expect(account.failedLoginCount).toBe(1);
+      expect(account.lockedUntil).toBeNull();
+
+      // still locked accounts: compared against the dummy hash, not counted
+      await account.update({
+        failedLoginCount: 5,
+        lockedUntil: new Date(Date.now() + 60_000),
+      });
+      // The CommonJS exports object (the `import * as` namespace is frozen);
+      // the use case reads bcrypt.compare from it at call time
+      const bcryptExports = require('bcrypt') as typeof bcrypt;
+      const compare = jest.spyOn(bcryptExports, 'compare');
+      await expect(
+        login.execute({
+          organizationId: organization.id,
+          document: VALID_CPF,
+          password: PASSWORD,
+        }),
+      ).rejects.toThrow(INVALID);
+      expect(compare).toHaveBeenCalledTimes(1);
+      compare.mockRestore();
+      await account.reload();
+      expect(account.failedLoginCount).toBe(5);
     });
 
     it.each(['invited', 'disabled'] as const)(
@@ -422,7 +480,8 @@ describe('portal auth use cases', () => {
         document: '529.982.247-25',
       });
 
-      expect(send).toHaveBeenCalledTimes(1);
+      // the email goes out in the background, after the response
+      await eventually(() => expect(send).toHaveBeenCalledTimes(1));
       const arg = send.mock.calls[0][0] as any;
       expect(arg.to).toBe('cliente@example.com');
       expect(arg.text).toContain(organization.slug);
@@ -448,6 +507,27 @@ describe('portal auth use cases', () => {
           document: VALID_CPF,
         }),
       ).resolves.toBeUndefined();
+      await eventually(() => expect(send).toHaveBeenCalledTimes(1));
+    });
+
+    it('does not wait for the email to be sent (same timing as an unknown document)', async () => {
+      const { organization, customer } = await setupPortalOrg();
+      await createCustomerAccount({
+        organizationId: organization.id,
+        customerId: customer.id,
+      });
+      let release!: () => void;
+      send.mockImplementationOnce(
+        () => new Promise<void>((resolve) => (release = resolve)),
+      );
+      await expect(
+        forgot.execute({
+          organizationId: organization.id,
+          document: VALID_CPF,
+        }),
+      ).resolves.toBeUndefined();
+      await eventually(() => expect(send).toHaveBeenCalledTimes(1));
+      release();
     });
 
     it('reset sets the password and last_password_changed_at; older JWTs die, tokens are single use; two outstanding tokens are both valid until used', async () => {

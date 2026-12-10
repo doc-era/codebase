@@ -74,6 +74,18 @@ describe('InviteCustomerToPortalUseCase', () => {
     );
   });
 
+  it('rejects an inactive customer (no account created, no email)', async () => {
+    const s = await setupPortalOrg();
+    await s.customer.update({ isActive: false });
+    await expect(useCase.execute(params(s))).rejects.toThrow(
+      new BadRequestException('Cliente inativo não pode ser convidado'),
+    );
+    expect(
+      await CustomerAccount.count({ where: { customerId: s.customer.id } }),
+    ).toBe(0);
+    expect(sendSpy).not.toHaveBeenCalled();
+  });
+
   it('rejects a customer without a document', async () => {
     const s = await setupPortalOrg({ document: null });
     await expect(useCase.execute(params(s))).rejects.toThrow(

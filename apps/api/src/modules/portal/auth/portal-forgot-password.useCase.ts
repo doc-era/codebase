@@ -36,22 +36,32 @@ export class PortalForgotPasswordUseCase implements IUseCase<Params, void> {
       createPortalToken(account.id, 'reset', PORTAL_RESET_TTL_MS, transaction),
     );
 
+    // Not awaited: the response must take the same time whether or not the
+    // document has an active account
+    void this.sendResetEmail(account.email, account.id, {
+      organizationName: organization.name,
+      customerName: customer.name,
+      resetLink: buildPortalUrl(
+        organization.slug,
+        `/redefinir-senha?token=${rawToken}`,
+      ),
+    });
+  }
+
+  private async sendResetEmail(
+    to: string,
+    accountId: string,
+    data: { organizationName: string; customerName: string; resetLink: string },
+  ): Promise<void> {
     try {
       await this.portalPasswordResetEmailUseCase.execute({
-        to: account.email,
-        subject: `Redefinição de senha do portal de ${organization.name}`,
-        data: {
-          organizationName: organization.name,
-          customerName: customer.name,
-          resetLink: buildPortalUrl(
-            organization.slug,
-            `/redefinir-senha?token=${rawToken}`,
-          ),
-        },
+        to,
+        subject: `Redefinição de senha do portal de ${data.organizationName}`,
+        data,
       });
     } catch (error) {
       this.logger.error(
-        `Failed to send portal password reset email (account ${account.id})`,
+        `Failed to send portal password reset email (account ${accountId})`,
         error instanceof Error ? error.stack : '',
       );
     }
