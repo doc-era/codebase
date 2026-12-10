@@ -12,6 +12,7 @@ import DocumentFolder from '../../../../../../database/models/document-folder.mo
 import { AuditService } from '../../../../../audit/audit.service';
 import { AuditAction } from '../../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../../database/enums/audit-resource-type.enum';
+import { UpdatePortalSettingsUseCase } from '../portal/update-portal-settings.useCase';
 import { CustomerFoldersBackfillRequestedPublisher } from '../../events/customer-folders-backfill-requested.publisher';
 import {
   CustomerSettingsResponse,
@@ -24,6 +25,8 @@ type Params = {
   clientFoldersEnabled: boolean;
   // undefined keeps the stored parent (only allowed when disabling)
   clientFoldersParentFolderId?: string | null;
+  // undefined keeps the stored value; turned off whenever client folders are
+  portalEnabled?: boolean;
 };
 
 @Injectable()
@@ -38,6 +41,7 @@ export class UpdateCustomerSettingsUseCase
     private readonly sequelize: Sequelize,
     private readonly auditService: AuditService,
     private readonly getCustomerSettingsUseCase: GetCustomerSettingsUseCase,
+    private readonly updatePortalSettingsUseCase: UpdatePortalSettingsUseCase,
     private readonly backfillRequestedPublisher: CustomerFoldersBackfillRequestedPublisher,
   ) {}
 
@@ -56,6 +60,7 @@ export class UpdateCustomerSettingsUseCase
       userId,
       clientFoldersEnabled,
       clientFoldersParentFolderId,
+      portalEnabled,
     } = params;
 
     if (clientFoldersEnabled && !clientFoldersParentFolderId) {
@@ -128,6 +133,17 @@ export class UpdateCustomerSettingsUseCase
       },
       transaction,
     );
+
+    // The portal can't outlive client folders; the row is already locked above.
+    // Enabling it without folders is rejected by UpdatePortalSettingsUseCase.
+    const nextPortalEnabled =
+      portalEnabled === true || clientFoldersEnabled ? portalEnabled : false;
+    if (nextPortalEnabled !== undefined) {
+      await this.updatePortalSettingsUseCase.execute(
+        { organizationId, userId, portalEnabled: nextPortalEnabled },
+        transaction,
+      );
+    }
 
     if (clientFoldersEnabled && !wasEnabled) {
       await this.backfillRequestedPublisher.execute(

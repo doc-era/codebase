@@ -12,6 +12,7 @@ type Params = {
 export type CustomerSettingsResponse = {
   clientFoldersEnabled: boolean;
   clientFoldersParentFolder: { id: string; name: string } | null;
+  portalEnabled: boolean;
 };
 
 @Injectable()
@@ -35,7 +36,11 @@ export class GetCustomerSettingsUseCase
       transaction,
     });
     if (!settings) {
-      return { clientFoldersEnabled: false, clientFoldersParentFolder: null };
+      return {
+        clientFoldersEnabled: false,
+        clientFoldersParentFolder: null,
+        portalEnabled: false,
+      };
     }
 
     // The default scope hides trashed folders, so a trashed parent reads as none.
@@ -55,6 +60,7 @@ export class GetCustomerSettingsUseCase
       clientFoldersParentFolder: parent
         ? { id: parent.id, name: parent.name }
         : null,
+      portalEnabled: settings.portalEnabled,
     };
   }
 }

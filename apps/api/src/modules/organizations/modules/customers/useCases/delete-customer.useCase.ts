@@ -9,6 +9,8 @@ import { AuditAction } from '../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { CustomerDeletedPublisher } from '../events/customer-deleted.publisher';
+import CustomerAccount from '../../../../../database/models/customer-account.model';
+import CustomerAccountToken from '../../../../../database/models/customer-account-token.model';
 
 type Params = {
   organizationId: string;
@@ -25,6 +27,10 @@ export class DeleteCustomerUseCase implements IUseCase<Params, Response> {
   constructor(
     @InjectModel(Customer)
     private readonly customerModel: typeof Customer,
+    @InjectModel(CustomerAccount)
+    private readonly accountModel: typeof CustomerAccount,
+    @InjectModel(CustomerAccountToken)
+    private readonly accountTokenModel: typeof CustomerAccountToken,
     private readonly sequelize: Sequelize,
     private readonly auditService: AuditService,
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
@@ -80,6 +86,21 @@ export class DeleteCustomerUseCase implements IUseCase<Params, Response> {
       },
       { transaction },
     );
+
+    // The client can no longer sign in; pending invite/reset links die too
+    const account = await this.accountModel.findOne({
+      where: { customerId: customer.id, organizationId },
+      transaction,
+    });
+    if (account && account.status !== 'disabled') {
+      await account.update({ status: 'disabled' }, { transaction });
+    }
+    if (account) {
+      await this.accountTokenModel.update(
+        { usedAt: new Date() },
+        { where: { customerAccountId: account.id, usedAt: null }, transaction },
+      );
+    }
 
     // Audit log
     await this.auditService.log(

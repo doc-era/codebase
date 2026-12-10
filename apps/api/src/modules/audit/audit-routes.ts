@@ -126,6 +126,19 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     details: () => ({ rebuildClientFolders: true }),
   },
 
+  // ─── Client portal access ───────────────────────────────────────
+  // The use cases record these (INVITE / REMOVE on the customer, with the
+  // email only; the representative CPF is never logged).
+  'POST /organizations/:orgId/customers/:customerId/portal-access': skip(
+    'The use case records it (INVITE on the customer)',
+  ),
+  'POST /organizations/:orgId/customers/:customerId/portal-access/resend': skip(
+    'The use case records it (INVITE on the customer)',
+  ),
+  'DELETE /organizations/:orgId/customers/:customerId/portal-access': skip(
+    'The use case records it (REMOVE on the customer)',
+  ),
+
   // ─── Service flow templates ─────────────────────────────────────
   'POST /organizations/:orgId/customers/service-flows': {
     action: A.CREATE,

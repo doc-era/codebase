@@ -18,6 +18,7 @@ import OrganizationMember from '../../../../database/models/organization-member.
 import Document from '../../../../database/models/document.model';
 import { SharedModule } from '../../../../shared/shared.module';
 import { AuditModule } from '../../../audit/audit.module';
+import { EmailModule } from '../../../email/email.module';
 import { OrganizationProductsModule } from '../products/products.module';
 import { DocumentsModule } from '../documents/documents.module';
 
@@ -48,6 +49,12 @@ import { GetCustomerDocumentStatsUseCase } from './useCases/get-customer-documen
 import { GetCustomerSettingsUseCase } from './useCases/settings/get-customer-settings.useCase';
 import { UpdateCustomerSettingsUseCase } from './useCases/settings/update-customer-settings.useCase';
 import { RequestCustomerFoldersBackfillUseCase } from './useCases/settings/request-customer-folders-backfill.useCase';
+// Portal Use Cases
+import { UpdatePortalSettingsUseCase } from './useCases/portal/update-portal-settings.useCase';
+import { InviteCustomerToPortalUseCase } from './useCases/portal/invite-customer-to-portal.useCase';
+import { ResendPortalInviteUseCase } from './useCases/portal/resend-portal-invite.useCase';
+import { RevokeCustomerPortalAccessUseCase } from './useCases/portal/revoke-customer-portal-access.useCase';
+import { GetCustomerPortalAccessUseCase } from './useCases/portal/get-customer-portal-access.useCase';
 // Client Folders Use Cases
 import { EnsureCustomerFolderUseCase } from './useCases/folders/ensure-customer-folder.useCase';
 import { EnsureServiceFlowFolderUseCase } from './useCases/folders/ensure-service-flow-folder.useCase';
@@ -100,6 +107,8 @@ import { ListCustomerDocumentsController } from './controllers/list-customer-doc
 import { ListDocumentCustomersController } from './controllers/list-document-customers.controller';
 import { GetCustomerStatsController } from './controllers/get-customer-stats.controller';
 import { GetCustomerDocumentStatsController } from './controllers/get-customer-document-stats.controller';
+// Portal Controllers
+import { CustomerPortalAccessController } from './controllers/portal/customer-portal-access.controller';
 // Settings Controllers
 import { CustomerSettingsController } from './controllers/customer-settings.controller';
 // Service Flows Controllers
@@ -148,6 +157,8 @@ import { CustomerDocumentUnlinkedPublisher } from './events/customer-document-un
 import { CustomerProductGuard } from './guards/customer-product.guard';
 import CustomerSettings from '../../../../database/models/customer-settings.model';
 import DocumentFolder from '../../../../database/models/document-folder.model';
+import CustomerAccount from '../../../../database/models/customer-account.model';
+import CustomerAccountToken from '../../../../database/models/customer-account-token.model';
 import Subscription from '../../../../database/models/subscription.model';
 
 @Module({
@@ -172,15 +183,20 @@ import Subscription from '../../../../database/models/subscription.model';
       Subscription,
       CustomerSettings,
       DocumentFolder,
+      CustomerAccount,
+      CustomerAccountToken,
     ]),
     SharedModule,
     AuditModule,
+    EmailModule,
     OrganizationProductsModule,
     DocumentsModule,
   ],
   controllers: [
     // Settings controller lives on its own path (customer-settings)
     CustomerSettingsController,
+    // Portal access lives under customers/:customerId/portal-access
+    CustomerPortalAccessController,
     // Customer Fields controllers must be registered BEFORE customer controllers
     // to avoid route conflicts (e.g., /fields vs /:customerId)
     CreateCustomerFieldController,
@@ -291,6 +307,11 @@ import Subscription from '../../../../database/models/subscription.model';
     GetCustomerSettingsUseCase,
     UpdateCustomerSettingsUseCase,
     RequestCustomerFoldersBackfillUseCase,
+    UpdatePortalSettingsUseCase,
+    InviteCustomerToPortalUseCase,
+    ResendPortalInviteUseCase,
+    RevokeCustomerPortalAccessUseCase,
+    GetCustomerPortalAccessUseCase,
     EnsureCustomerFolderUseCase,
     EnsureServiceFlowFolderUseCase,
     UniqueFolderCreatorService,

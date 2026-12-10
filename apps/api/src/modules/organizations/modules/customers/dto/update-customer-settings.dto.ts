@@ -19,4 +19,13 @@ export class UpdateCustomerSettingsDto {
     message: 'clientFoldersParentFolderId deve ser um UUID válido',
   })
   clientFoldersParentFolderId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Ativar o portal do cliente (exige as pastas de clientes ativas)',
+    example: true,
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'portalEnabled deve ser verdadeiro ou falso' })
+  portalEnabled?: boolean;
 }
