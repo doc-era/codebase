@@ -12,6 +12,7 @@ import { CustomerBasicInfoSection } from "./CustomerBasicInfoSection";
 import { CustomerPortalAccessSection } from "./CustomerPortalAccessSection";
 import { CustomerMetadataSection } from "./CustomerMetadataSection";
 import { CustomerDocumentsSection } from "./CustomerDocumentsSection";
+import { CustomerDocumentRequestsSection } from "./CustomerDocumentRequestsSection";
 import { CustomerServiceFlowsSection } from "./CustomerServiceFlowsSection";
 import { useCustomerSettingsQuery } from "@/hooks/api/customers/use-customer-settings.query";
 import { DeleteCustomerDialog } from "../DeleteCustomerDialog";
@@ -204,6 +205,7 @@ export function CustomerDetailsPanel({
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
           <CustomerServiceFlowsSection customer={customer} orgId={orgId} />
           <CustomerDocumentsSection customer={customer} orgId={orgId} />
+          {customerSettings?.portalEnabled && <CustomerDocumentRequestsSection customer={customer} orgId={orgId} />}
         </div>
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 lg:max-w-[360px]">
           <CustomerBasicInfoSection

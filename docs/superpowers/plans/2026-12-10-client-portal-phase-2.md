@@ -17,8 +17,9 @@
 Branch: `feat/client-portal`. Execution: not chosen yet.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (`e9df6c4`, portal UI: folder navigation in Documentos); Task 6 (`42eac7e`, `9c68168`: schema for document requests and client-attributed uploads; creators are `{ type: 'user', … } | { type: 'customer', id, customerId, name: '<cliente> (portal)' }` in API responses); Task 7 (`98cf9bc`, org side: document requests API `organizations/:orgId/customers/:customerId/document-requests` and the requested/rejected emails); Task 8 (portal API: `GET /portal/requests`, presigned `upload-url`, validating `submit`; `FolderCreator`, `StorageQuotaService`, `listMemberIdsWithPermission`).
-- Next: Task 9.
+- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (`b484bd1`, `70b2b9c`: portal API: browse shared documents by folder); Task 5 (`e9df6c4`, portal UI: folder navigation in Documentos); Task 6 (`42eac7e`, `9c68168`: schema for document requests and client-attributed uploads; creators are `{ type: 'user', … } | { type: 'customer', id, customerId, name: '<cliente> (portal)' }` in API responses); Task 7 (`98cf9bc`, org side: document requests API `organizations/:orgId/customers/:customerId/document-requests` and the requested/rejected emails); Task 8 (`f3681a7`, `6ac1a6c`; portal API: `GET /portal/requests`, presigned `upload-url`, validating `submit`; `FolderCreator`, `StorageQuotaService`, `listMemberIdsWithPermission`).
+- Done also: Task 9 (web: "Solicitações de documentos" section, create/reject dialogs, "Solicitar ao cliente" in the serviço timeline, `document_request_submitted` notification link).
+- Next: Task 10.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -236,11 +237,11 @@ expect(normalizeFolderTemplate([])).toEqual([]);
 **Interfaces:**
 - Consumes: Task 7 routes. `FolderPicker` restricted to the client's folder subtree for the target.
 
-- [ ] **Step 1:** Section "Solicitações de documentos": table (title, prazo, status badge — Aguardando envio / Enviado / Aceito / Cancelado; rejected-and-pending shows "Recusado: <motivo>" under the title), actions by status (submitted: Ver arquivos, Aceitar, Recusar; pending: Cancelar). Hidden without `customers.portal_share`; disabled state with reason when the client has no active portal access.
-- [ ] **Step 2:** Create dialog (Título, Descrição, Prazo, Pasta de destino) and reject dialog (Motivo, required).
-- [ ] **Step 3:** "Solicitar ao cliente" from the serviço timeline.
-- [ ] **Step 4: Verify** tsc + lint; local stack: create, upload from portal (after Task 10), accept/reject round trip.
-- [ ] **Step 5: Commit** `feat(web): request documents from clients`.
+- [x] **Step 1:** Section "Solicitações de documentos": table (title, prazo, status badge — Aguardando envio / Enviado / Aceito / Cancelado; rejected-and-pending shows "Recusado: <motivo>" under the title), actions by status (submitted: Ver arquivos, Aceitar, Recusar; pending: Cancelar). Hidden without `customers.portal_share`; disabled state with reason when the client has no active portal access.
+- [x] **Step 2:** Create dialog (Título, Descrição, Prazo, Pasta de destino) and reject dialog (Motivo, required).
+- [x] **Step 3:** "Solicitar ao cliente" from the serviço timeline.
+- [ ] **Step 4: Verify** tsc + lint (done); NOT done: local round trip (API container lacks Tasks 6–8; do it with Task 10); local stack: create, upload from portal (after Task 10), accept/reject round trip.
+- [x] **Step 5: Commit** `feat(web): request documents from clients`.
 
 ### Task 10: Portal UI — Solicitações
 
