@@ -143,6 +143,15 @@ describe('CreateCustomerTaskUseCase', () => {
     );
   });
 
+  it('rejects an inactive client, who cannot open the portal', async () => {
+    const s = await setupTasksOrg();
+    await s.customer.update({ isActive: false });
+    await expect(create.execute(input(s))).rejects.toThrow(
+      'O cliente ainda não tem acesso ao portal',
+    );
+    expect(emailSpy).not.toHaveBeenCalled();
+  });
+
   it('404s for a client of another organization', async () => {
     const s = await setupTasksOrg();
     const other = await setupTasksOrg();

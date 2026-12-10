@@ -127,7 +127,8 @@ export class CreateCustomerTaskUseCase
       customerId,
       transaction,
     );
-    if (!account) badRequest(NO_PORTAL_ACCESS);
+    // The portal rejects inactive clients, so a task would never be seen
+    if (!account || !customer.isActive) badRequest(NO_PORTAL_ACCESS);
 
     if (!isValidCalendarDay(params.dueDate)) badRequest('Prazo inválido');
     if (params.dueDate < todayForTasks()) {

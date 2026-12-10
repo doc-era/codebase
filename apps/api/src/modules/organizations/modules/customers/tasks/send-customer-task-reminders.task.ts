@@ -16,6 +16,7 @@ import Organization from '../../../../../database/models/organization.model';
 import { addDays } from '../../../../../shared/utils/calendar-date';
 import { PortalTaskReminderEmailUseCase } from '../../../../email/emails/portalTaskReminder.useCase';
 import { buildPortalUrl } from '../../../../portal/portal-url';
+import { CheckCustomerProductActiveUseCase } from '../useCases/check-customer-product-active.useCase';
 import { daysUntil, todayForTasks } from '../services/task-dates';
 import { createNextTaskIfRepeating } from '../useCases/portal/tasks/customer-task.shared';
 
@@ -69,6 +70,7 @@ export class SendCustomerTaskRemindersTask {
     private readonly accountModel: typeof CustomerAccount,
     private readonly sequelize: Sequelize,
     private readonly reminderEmail: PortalTaskReminderEmailUseCase,
+    private readonly checkProductActive: CheckCustomerProductActiveUseCase,
   ) {}
 
   async handleCron(
@@ -184,7 +186,8 @@ export class SendCustomerTaskRemindersTask {
           {
             model: Customer,
             required: true,
-            where: { deletedAt: null },
+            // The portal login rejects inactive clients
+            where: { deletedAt: null, isActive: true },
             attributes: ['id', 'name'],
           },
         ],
@@ -211,7 +214,10 @@ export class SendCustomerTaskRemindersTask {
     return { sent, skipped, failed };
   }
 
-  /** Task id → recipient, for clients with an active account and the portal on. */
+  /**
+   * Task id → recipient, for clients who can open the portal: active account,
+   * portal and client folders on, Clientes product active.
+   */
   private async recipientsOf(
     tasks: CustomerTask[],
   ): Promise<Map<string, Recipient>> {
@@ -219,7 +225,11 @@ export class SendCustomerTaskRemindersTask {
     const customerIds = [...new Set(tasks.map((t) => t.customerId))];
     const [settings, accounts] = await Promise.all([
       this.settingsModel.findAll({
-        where: { organizationId: organizationIds, portalEnabled: true },
+        where: {
+          organizationId: organizationIds,
+          portalEnabled: true,
+          clientFoldersEnabled: true,
+        },
         attributes: ['organizationId'],
       }),
       this.accountModel.findAll({
@@ -231,7 +241,16 @@ export class SendCustomerTaskRemindersTask {
         attributes: ['organizationId', 'customerId', 'email'],
       }),
     ]);
-    const portalOn = new Set(settings.map((s) => s.organizationId));
+    const portalOn = new Set<string>();
+    for (const s of settings) {
+      if (
+        await this.checkProductActive.execute({
+          organizationId: s.organizationId,
+        })
+      ) {
+        portalOn.add(s.organizationId);
+      }
+    }
     const emailOf = new Map(
       accounts.map((a) => [`${a.organizationId}:${a.customerId}`, a.email]),
     );
@@ -261,6 +280,23 @@ export class SendCustomerTaskRemindersTask {
 
     const transaction = await this.sequelize.transaction();
     try {
+      // Re-check under lock: it may have been closed since the page was read
+      const current = await this.taskModel.findOne({
+        where: {
+          id: task.id,
+          organizationId: task.organizationId,
+          customerId: task.customerId,
+          status: CustomerTaskStatus.OPEN,
+          dueDate: task.dueDate,
+        },
+        attributes: ['id'],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      if (!current) {
+        await transaction.rollback();
+        return 'skipped';
+      }
       await this.reminderSentModel.create(
         { customerTaskId: task.id, kind: reminder.kind, sentAt: new Date() },
         { transaction },

@@ -5,6 +5,7 @@ import { IUseCase } from '../../../../../../../shared/useCases/use_case.interfac
 import Customer from '../../../../../../../database/models/customer.model';
 import CustomerDocument from '../../../../../../../database/models/customer-document.model';
 import CustomerSettings from '../../../../../../../database/models/customer-settings.model';
+import CustomerTaskReminderSent from '../../../../../../../database/models/customer-task-reminder-sent.model';
 import CustomerTask, {
   CustomerTaskRecurrence,
 } from '../../../../../../../database/models/customer-task.model';
@@ -104,6 +105,11 @@ export class UpdateCustomerTaskUseCase
           badRequest('O prazo não pode estar no passado');
         }
         changes.dueDate = params.dueDate;
+        // A new date starts the reminder cycle over (days_3, days_1, due_day)
+        await CustomerTaskReminderSent.destroy({
+          where: { customerTaskId: task.id },
+          transaction,
+        });
       }
       if (params.recurrence !== undefined) {
         changes.recurrence = params.recurrence as CustomerTaskRecurrence;

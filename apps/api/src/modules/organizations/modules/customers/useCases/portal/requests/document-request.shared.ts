@@ -58,7 +58,7 @@ export async function findCustomerOrFail(
 ): Promise<Customer> {
   const customer = await customerModel.findOne({
     where: { id: customerId, organizationId },
-    attributes: ['id', 'name', 'folderId'],
+    attributes: ['id', 'name', 'folderId', 'isActive'],
     transaction,
   });
   if (!customer) {

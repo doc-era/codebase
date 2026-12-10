@@ -18,7 +18,8 @@ Branch: `feat/client-portal-tasks` (from `dev` after #90). Execution: subagent-d
 Update this block and the task checkboxes in the same commit as each task's work.
 
 - Done: spec decisions for phase 4; this plan; Tasks 1-8: Task 1 (`c32dc18`, `a17b171`), Task 2 (`c71e8eb`, `ca1929b`), Task 3 (`ada90cf`, `831974c`), Task 4 (`6639d92`), Task 5 (`85d487a`, `03acba3`), Task 6 (`e4f8ae3`, `6c38bcb`), Task 7 (`73c613b`, `0573223`, `3dc7b72`), Task 8 (docs, this commit).
-- Next: final whole-branch review, then user validation.
+- Final whole-branch review done; fix wave (reminders re-armed on due-date change, reminders and new-task email only for clients who can open the portal, reminder re-check under lock, confirm copy, docs) committed as the commit(s) after this status update.
+- Next: user validation, then PR to `dev`.
 - Leftovers (dev DB): seeded tasks (`d5695c3a-...`, `716db42c-...` + successors, `cb4be6b3-...`), request `6b9bb141-...`, signature request `a8000000-...0031` expiry moved.
 - Blockers / open questions: none.
 

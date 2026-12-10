@@ -130,7 +130,9 @@ Spec: `docs/superpowers/specs/2026-12-09-client-portal-design.md` (seção Fase 
 - Exige conta do portal ativa. O prazo deve ser hoje ou depois (dia de São Paulo).
 - Anexar documento: precisa ser um documento do próprio cliente; ele é compartilhado no portal (se já estava compartilhado, a versão fixada é mantida).
 - Criar uma tarefa envia o e-mail "nova tarefa" ao cliente.
-- Editar e cancelar uma tarefa também exigem o portal ligado para o cliente.
+- Editar, concluir e cancelar uma tarefa também exigem o portal ligado para o cliente.
+- Mudar o prazo de uma tarefa reinicia os lembretes: os de 3 dias, 1 dia e do dia voltam a ser enviados para a nova data.
+- Lembretes e o e-mail de nova tarefa só chegam a clientes que conseguem abrir o portal: cliente ativo, portal ligado, pastas de clientes e produto Clientes ativos.
 
 ### Repetição
 

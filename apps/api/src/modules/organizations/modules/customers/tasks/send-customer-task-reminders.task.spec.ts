@@ -20,6 +20,14 @@ import { AuditService } from '../../../../audit/audit.service';
 import { SecurityAlertService } from '../../../../audit/services/security-alert.service';
 import { CreateNotificationUseCase } from '../../notifications/useCases/create-notification.useCase';
 import { CompletePortalTaskUseCase } from '../../../../portal/tasks/complete-portal-task.useCase';
+import Subscription from '../../../../../database/models/subscription.model';
+import { SubscriptionStatus } from '../../../../../database/enums/SubscriptionStatus';
+import { GetCurrentMemberUseCase } from '../useCases/get-current-member.useCase';
+import { CheckDocumentAccessUseCase } from '../../documents/useCases/check-document-access.useCase';
+import { CheckCustomerProductActiveUseCase } from '../useCases/check-customer-product-active.useCase';
+import { ShareCustomerDocumentUseCase } from '../useCases/portal/share-customer-document.useCase';
+import { UpdateCustomerTaskUseCase } from '../useCases/portal/tasks/update-customer-task.useCase';
+import * as taskDates from '../services/task-dates';
 import { SendCustomerTaskRemindersTask } from './send-customer-task-reminders.task';
 
 /*
@@ -46,6 +54,11 @@ describe('SendCustomerTaskRemindersTask', () => {
       providers: [
         SendCustomerTaskRemindersTask,
         CompletePortalTaskUseCase,
+        CheckCustomerProductActiveUseCase,
+        UpdateCustomerTaskUseCase,
+        ShareCustomerDocumentUseCase,
+        GetCurrentMemberUseCase,
+        CheckDocumentAccessUseCase,
         CreateNotificationUseCase,
         AuditService,
         SecurityAlertService,
@@ -208,8 +221,23 @@ describe('SendCustomerTaskRemindersTask', () => {
       );
       const deleted = await setup();
       const closed = await setup();
+      const inactiveClient = await setup();
+      await inactiveClient.customer.update({ isActive: false });
+      const foldersOff = await setup();
+      await CustomerSettings.update(
+        { clientFoldersEnabled: false },
+        { where: { organizationId: foldersOff.organization.id } },
+      );
+      const productLapsed = await setup();
+      await Subscription.update(
+        { status: SubscriptionStatus.CANCELED },
+        { where: { organizationId: productLapsed.organization.id } },
+      );
 
       const tasks = [
+        await mk(inactiveClient, { dueDate: '2026-12-10' }),
+        await mk(foldersOff, { dueDate: '2026-12-10' }),
+        await mk(productLapsed, { dueDate: '2026-12-10' }),
         await mk(invited, { dueDate: '2026-12-10' }),
         await mk(disabled, { dueDate: '2026-12-10' }),
         await mk(none, { dueDate: '2026-12-10' }),
@@ -240,12 +268,72 @@ describe('SendCustomerTaskRemindersTask', () => {
         inactive,
         deleted,
         closed,
+        inactiveClient,
+        foldersOff,
+        productLapsed,
       ]) {
         expect(mailsTo(s.to)).toEqual([]);
       }
       for (const t of tasks) {
         expect(await remindersOf(t.id)).toEqual([]);
       }
+    });
+
+    it('re-arms the reminders when the due date moves', async () => {
+      const s = await setup();
+      const task = await mk(s, { dueDate: '2026-12-13' });
+      await job.handleCron(NOW);
+      expect(mailsTo(s.to)).toHaveLength(1);
+
+      // The update use case validates against "today": pin it to the job's day
+      jest.spyOn(taskDates, 'todayForTasks').mockReturnValue('2026-12-10');
+      await module.get(UpdateCustomerTaskUseCase).execute({
+        organizationId: s.organization.id,
+        customerId: s.customer.id,
+        taskId: task.id,
+        userId: s.user.id,
+        dueDate: '2026-12-20',
+      });
+      expect(await remindersOf(task.id)).toEqual([]);
+      jest.spyOn(taskDates, 'todayForTasks').mockRestore();
+
+      await job.handleCron(new Date('2026-12-17T15:00:00Z'));
+      expect(mailsTo(s.to)).toHaveLength(2);
+      expect(mailsTo(s.to)[1].data.dueDate).toBe('20/12/2026');
+      expect((await remindersOf(task.id)).map((r) => r.kind)).toEqual([
+        CustomerTaskReminderKind.DAYS_3,
+      ]);
+    });
+
+    it('does not email a task completed after the page was fetched', async () => {
+      const s = await setup();
+      const task = await mk(s, { dueDate: '2026-12-10' });
+      // Closed between the page query and the send: the page still has it open
+      const realFindAll = CustomerTask.findAll.bind(CustomerTask);
+      jest
+        .spyOn(CustomerTask, 'findAll')
+        .mockImplementation(async (...args) => {
+          const rows = await (realFindAll as any)(...args);
+          if (
+            Array.isArray(rows) &&
+            rows.some((r: CustomerTask) => r.id === task.id)
+          ) {
+            await CustomerTask.update(
+              {
+                status: CustomerTaskStatus.DONE,
+                completedAt: new Date(),
+                completedByMemberId: s.member.id,
+              },
+              { where: { id: task.id } },
+            );
+          }
+          return rows;
+        });
+
+      await job.handleCron(NOW);
+
+      expect(mailsTo(s.to)).toEqual([]);
+      expect(await remindersOf(task.id)).toEqual([]);
     });
 
     it('a failed email is not recorded, does not stop the others, fails the run and is retried', async () => {

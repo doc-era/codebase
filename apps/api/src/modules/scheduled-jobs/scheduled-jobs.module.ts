@@ -30,6 +30,7 @@ import { EmailModule } from '../email/email.module';
 // Use Cases
 import { GetMembersWithDocumentAccessUseCase } from '../organizations/modules/documents/useCases/get-members-with-document-access.useCase';
 import { CheckDocumentAccessUseCase } from '../organizations/modules/documents/useCases/check-document-access.useCase';
+import { CheckCustomerProductActiveUseCase } from '../organizations/modules/customers/useCases/check-customer-product-active.useCase';
 import { PermanentDeleteUseCase } from '../organizations/modules/documents/useCases/trash/permanent-delete.useCase';
 
 // Models needed by the tasks
@@ -46,6 +47,8 @@ import StorageFile from '../../database/models/storage-file.model';
 import { SignatureRequest } from '../../database/models/signature-request.model';
 import { SignatureRequestSigner } from '../../database/models/signature-request-signer.model';
 import { SignatureReminderSent } from '../../database/models/signature-reminder-sent.model';
+import Subscription from '../../database/models/subscription.model';
+import Product from '../../database/models/product.model';
 import Customer from '../../database/models/customer.model';
 import CustomerAccount from '../../database/models/customer-account.model';
 import CustomerSettings from '../../database/models/customer-settings.model';
@@ -75,6 +78,8 @@ import CustomerTaskReminderSent from '../../database/models/customer-task-remind
       CustomerSettings,
       CustomerTask,
       CustomerTaskReminderSent,
+      Subscription,
+      Product,
     ]),
   ],
   controllers: [ScheduledJobsController],
@@ -106,6 +111,7 @@ import CustomerTaskReminderSent from '../../database/models/customer-task-remind
     GetMembersWithDocumentAccessUseCase,
     CheckDocumentAccessUseCase,
     PermanentDeleteUseCase,
+    CheckCustomerProductActiveUseCase,
   ],
   exports: [],
 })

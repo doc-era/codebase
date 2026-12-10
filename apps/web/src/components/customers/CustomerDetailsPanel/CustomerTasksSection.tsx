@@ -230,7 +230,9 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
             <AlertDialogDescription>
               {confirm?.kind === "complete"
                 ? repeats
-                  ? "A próxima ocorrência é criada automaticamente."
+                  ? confirm.task.nextTaskId
+                    ? "A próxima ocorrência já foi criada."
+                    : "A próxima ocorrência é criada automaticamente."
                   : "A tarefa passa a constar como concluída."
                 : repeats
                   ? "Cancelar encerra a repetição: as próximas ocorrências também serão canceladas."
