@@ -1,4 +1,7 @@
 import { promises as fs } from 'fs';
+import * as path from 'path';
+import { I18N_MESSAGES, I18nService } from '../../shared/i18n/i18n.service';
+import { compiledTemplate } from './template-cache';
 import { BuildHtmlTemplateUseCase } from './buildHtmlTemplate.useCase';
 import { BuildTextTemplateUseCase } from './buildTextTemplate.useCase';
 import { BuildTemplatesUseCase } from './buildTemplates.useCase';
@@ -111,5 +114,89 @@ describe('BuildTemplatesUseCase', () => {
 
       expect(html).toContain('Este é um email automático');
     });
+  });
+});
+
+describe('{{t}} helper in content templates', () => {
+  const fixtureName = '__t-fixture__';
+  const fixtureDir = path.join(__dirname, 'templates', fixtureName);
+  const catalogs: Record<string, any> = {
+    'pt-BR': { fixture: { hello: 'Olá, {name}!' } },
+    en: { fixture: { hello: 'Hello, {name}!' } },
+  };
+  let module: TestingModule;
+  let useCase: BuildTemplatesUseCase;
+  let i18n: I18nService;
+
+  beforeAll(async () => {
+    await fs.mkdir(fixtureDir, { recursive: true });
+    await fs.writeFile(
+      path.join(fixtureDir, 'html.hbs'),
+      '<p>{{t "fixture.hello" name=userName}}</p>',
+    );
+    await fs.writeFile(
+      path.join(fixtureDir, 'text.txt'),
+      '{{t "fixture.hello" name=userName}}',
+    );
+    module = await createTestModuleBuilder({
+      providers: [
+        BuildTemplatesUseCase,
+        BuildHtmlTemplateUseCase,
+        BuildTextTemplateUseCase,
+      ],
+    })
+      .overrideProvider(I18N_MESSAGES)
+      .useValue((locale: string) => catalogs[locale])
+      .compile();
+    useCase = module.get(BuildTemplatesUseCase);
+    i18n = module.get(I18nService);
+  });
+
+  afterAll(async () => {
+    await module.close();
+    await fs.rm(fixtureDir, { recursive: true, force: true });
+  });
+
+  it('translates inside the per-email html and text templates', async () => {
+    const en = await useCase.execute({
+      templateName: fixtureName,
+      data: { userName: 'Ana' },
+      locale: 'en',
+    });
+    expect(en.html).toContain('<p>Hello, Ana!</p>');
+    expect(en.text).toBe('Hello, Ana!');
+
+    const pt = await useCase.execute({
+      templateName: fixtureName,
+      data: { userName: 'Ana' },
+    });
+    expect(pt.html).toContain('<p>Olá, Ana!</p>');
+  });
+
+  it('does not let data override the reserved keys', async () => {
+    const { html } = await useCase.execute({
+      templateName: fixtureName,
+      data: { userName: 'Ana', __locale: 'pt-BR', __i18n: undefined },
+      locale: 'en',
+    });
+    expect(html).toContain('<p>Hello, Ana!</p>');
+  });
+
+  it('escapes html in params', async () => {
+    const { html } = await useCase.execute({
+      templateName: fixtureName,
+      data: { userName: '<b>x</b>' },
+      locale: 'en',
+    });
+    expect(html).toContain('Hello, &lt;b&gt;x&lt;/b&gt;!');
+    expect(html).not.toContain('<b>x</b>');
+  });
+
+  it('returns the key when no translator is in the render data', async () => {
+    const template = await compiledTemplate(path.join(fixtureDir, 'html.hbs'));
+    expect(template({ userName: 'Ana' })).toBe('<p>fixture.hello</p>');
+    expect(template({ userName: 'Ana', __locale: 'en', __i18n: i18n })).toBe(
+      '<p>Hello, Ana!</p>',
+    );
   });
 });
