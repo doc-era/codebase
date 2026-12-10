@@ -13,6 +13,9 @@ describe('task-dates', () => {
       ['2026-11-30', CustomerTaskRecurrence.QUARTERLY, 30, '2027-02-28'],
       ['2027-12-15', CustomerTaskRecurrence.YEARLY, 15, '2028-12-15'],
       ['2028-02-29', CustomerTaskRecurrence.YEARLY, 29, '2029-02-28'],
+      ['2027-03-10', CustomerTaskRecurrence.MONTHLY, 31, '2027-04-10'],
+      ['2027-03-20', CustomerTaskRecurrence.MONTHLY, 10, '2027-04-20'],
+      ['2026-12-31', CustomerTaskRecurrence.QUARTERLY, 31, '2027-03-31'],
     ] as const)('%s %s anchor %s -> %s', (due, rec, anchor, expected) => {
       expect(nextDueDate(due, rec, anchor)).toBe(expected);
     });
@@ -21,6 +24,12 @@ describe('task-dates', () => {
       expect(nextDueDate('2027-02-28', CustomerTaskRecurrence.MONTHLY)).toBe(
         '2027-03-28',
       );
+    });
+
+    it.each([NaN, 0, 32, 1.5])('throws on invalid anchorDay %s', (anchor) => {
+      expect(() =>
+        nextDueDate('2027-01-31', CustomerTaskRecurrence.MONTHLY, anchor),
+      ).toThrow();
     });
 
     it('rolls over the year', () => {

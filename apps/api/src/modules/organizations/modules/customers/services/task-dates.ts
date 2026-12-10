@@ -37,7 +37,7 @@ const pad = (n: number, size = 2) => String(n).padStart(size, '0');
  * The next due date of a repeating task: `dueDate` plus 1, 3 or 12 months.
  * When the target month is shorter the day is clamped to its last day;
  * `anchorDay` (the series' original day of month) restores the intended day
- * when the month allows it (31/01 -> 28/02 -> 31/03). Without it the day of
+ * when `dueDate` is the last day of its month and the target month allows it (31/01 -> 28/02 -> 31/03). Without it the day of
  * `dueDate` is kept (28/02 -> 28/03).
  */
 export function nextDueDate(
@@ -47,12 +47,23 @@ export function nextDueDate(
 ): string {
   const months = MONTHS_PER_RECURRENCE[recurrence];
   if (!months) throw new Error(`Invalid recurrence: ${recurrence}`);
+  if (
+    anchorDay !== undefined &&
+    (!Number.isInteger(anchorDay) || anchorDay < 1 || anchorDay > 31)
+  ) {
+    throw new Error(`Invalid anchor day: ${anchorDay}`);
+  }
   const { year, month, day } = parseDay(dueDate);
 
   const index = year * 12 + (month - 1) + months;
   const targetYear = Math.floor(index / 12);
   const targetMonth = (index % 12) + 1;
-  const wanted = anchorDay !== undefined ? Math.max(anchorDay, day) : day;
+  // The anchor only applies when the current day may have been clamped (last
+  // day of its month); otherwise a member's edit of the day is respected.
+  const wanted =
+    anchorDay !== undefined && day === daysInMonth(year, month)
+      ? Math.max(anchorDay, day)
+      : day;
   const targetDay = Math.min(wanted, daysInMonth(targetYear, targetMonth));
 
   return `${pad(targetYear, 4)}-${pad(targetMonth)}-${pad(targetDay)}`;
