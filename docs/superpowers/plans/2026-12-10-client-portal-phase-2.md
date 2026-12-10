@@ -17,8 +17,8 @@
 Branch: `feat/client-portal`. Execution: not chosen yet.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (web editors for client and serviço folder templates).
-- Next: Task 4.
+- Done: spec updated for phase 2; this plan; Task 1 (`fa74a33`, folder templates: schema, normalization, settings and service flow APIs); Task 2 (`ad1c300`, `1edd32b`: templates applied on folder creation and on demand: `POST customer-settings/apply-folder-templates`); Task 3 (`19d015b`, `afe779b`: web editors for client and serviço folder templates); Task 4 (portal API: browse shared documents by folder).
+- Next: Task 5.
 - Blockers / open questions: none.
 
 ## Global Constraints
@@ -145,11 +145,11 @@ expect(normalizeFolderTemplate([])).toEqual([]);
   With `search`, `folderId` is ignored, `folders` and `breadcrumb` are `[]`, and items come from all shared documents (phase-1 behavior). A `folderId` not in the index → 404 "Pasta não encontrada".
 - Produces: `GET /portal/documents/:documentId` adds `breadcrumb: Array<{ id: string; name: string }>` (the document's visible folder path).
 
-- [ ] **Step 1: Failing tests for `buildPortalFolderIndex`**: client folder `C` with `C/Fiscal/2026/doc1` shared and `C/Interno/doc2` not shared → index has `Fiscal` (parentId null, sharedCount 1) and `2026` (parentId Fiscal), no `Interno`; a shared doc in a folder outside `C` → root; trashed subfolder excluded; another client's folder never included even if a doc there is shared with this client by link (→ root); no client folder → `rootFolderId` null, all docs at root.
-- [ ] **Step 2: Run, see them fail. Step 3: Implement.**
-- [ ] **Step 4: Failing controller/use-case tests**: root lists root docs + `Fiscal`; `?folderId=<Fiscal>` lists `2026` and breadcrumb `[Fiscal]`; `?folderId=<Interno>` → 404; `?folderId=<sibling client's folder>` → 404; search ignores folders; detail returns breadcrumb `[Fiscal, 2026]`.
-- [ ] **Step 5: Implement**; pagination and ordering of `items` unchanged.
-- [ ] **Step 6: Run** portal specs → PASS. **Step 7: Commit** `feat(portal): browse shared documents by folder`.
+- [x] **Step 1: Failing tests for `buildPortalFolderIndex`**: client folder `C` with `C/Fiscal/2026/doc1` shared and `C/Interno/doc2` not shared → index has `Fiscal` (parentId null, sharedCount 1) and `2026` (parentId Fiscal), no `Interno`; a shared doc in a folder outside `C` → root; trashed subfolder excluded; another client's folder never included even if a doc there is shared with this client by link (→ root); no client folder → `rootFolderId` null, all docs at root.
+- [x] **Step 2: Run, see them fail. Step 3: Implement.**
+- [x] **Step 4: Failing controller/use-case tests**: root lists root docs + `Fiscal`; `?folderId=<Fiscal>` lists `2026` and breadcrumb `[Fiscal]`; `?folderId=<Interno>` → 404; `?folderId=<sibling client's folder>` → 404; search ignores folders; detail returns breadcrumb `[Fiscal, 2026]`.
+- [x] **Step 5: Implement**; pagination and ordering of `items` unchanged.
+- [x] **Step 6: Run** portal specs → PASS. **Step 7: Commit** `feat(portal): browse shared documents by folder`.
 
 ### Task 5: Portal UI — folders in Documentos
 

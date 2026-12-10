@@ -12,7 +12,7 @@ import StorageFile from '../../../database/models/storage-file.model';
 export function portalSharedDocumentsQuery(
   organizationId: string,
   customerId: string,
-  extra: { documentId?: string; search?: string } = {},
+  extra: { documentId?: string; documentIds?: string[]; search?: string } = {},
 ) {
   const documentWhere: WhereOptions = {
     organizationId,
@@ -29,6 +29,8 @@ export function portalSharedDocumentsQuery(
     portalVersionId: { [Op.ne]: null },
   };
   if (extra.documentId) Object.assign(where, { documentId: extra.documentId });
+  if (extra.documentIds)
+    Object.assign(where, { documentId: { [Op.in]: extra.documentIds } });
   return {
     where,
     include: [
@@ -36,7 +38,7 @@ export function portalSharedDocumentsQuery(
         model: Document,
         as: 'document',
         required: true,
-        attributes: ['id', 'name'],
+        attributes: ['id', 'name', 'folderId'],
         where: documentWhere,
       },
       {

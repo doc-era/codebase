@@ -3,6 +3,10 @@ import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import CustomerDocument from '../../../database/models/customer-document.model';
 import type { PortalSession } from '../auth/portal-jwt.strategy';
 import {
+  buildPortalFolderIndex,
+  portalBreadcrumb,
+} from './portal-folder-index';
+import {
   portalSharedDocumentsQuery,
   PortalSharedLink,
 } from './portal-shared-documents';
@@ -15,6 +19,7 @@ type Response = {
   sharedAt: string;
   mimeType: string;
   size: number;
+  breadcrumb: Array<{ id: string; name: string }>;
 };
 
 @Injectable()
@@ -27,12 +32,20 @@ export class GetPortalDocumentUseCase implements IUseCase<Params, Response> {
     )) as PortalSharedLink | null;
     if (!link) throw new NotFoundException('Documento não encontrado');
 
+    const index = await buildPortalFolderIndex(
+      session.organizationId,
+      session.customerId,
+    );
     return {
       id: link.document.id,
       name: link.document.name,
       sharedAt: (link.sharedAt ?? link.createdAt).toISOString(),
       mimeType: link.portalVersion.storageFile.mimeType,
       size: Number(link.portalVersion.storageFile.size),
+      breadcrumb: portalBreadcrumb(
+        index,
+        index.folderOfDocument.get(link.document.id) ?? null,
+      ),
     };
   }
 }

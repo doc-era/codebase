@@ -13,6 +13,8 @@ import { createCustomerAccount } from '../../../../tests/factories/customerAccou
 import { createCustomer } from '../../../../tests/factories/customer.factory';
 import { createDocument } from '../../../../tests/factories/document.factory';
 import CustomerDocument from '../../../database/models/customer-document.model';
+import Customer from '../../../database/models/customer.model';
+import { createDocumentFolder } from '../../../../tests/factories/documentFolder.factory';
 import Document from '../../../database/models/document.model';
 import DocumentVersion from '../../../database/models/document-version.model';
 import { EmailModule } from '../../email/email.module';
@@ -170,7 +172,12 @@ describe('PortalDocumentsController (HTTP)', () => {
       { where: { id: a.v1.id } },
     );
     const list = await get('/portal/documents');
-    expect(list.body).toEqual({ items: [], total: 0 });
+    expect(list.body).toEqual({
+      items: [],
+      total: 0,
+      folders: [],
+      breadcrumb: [],
+    });
     const file = await get(`/portal/documents/${a.document.id}/file`);
     expect(file.status).toBe(404);
     expect(file.body.message).toBe('Documento não encontrado');
@@ -312,6 +319,7 @@ describe('PortalDocumentsController (HTTP)', () => {
       sharedAt: '2026-03-01T00:00:00.000Z',
       mimeType: 'application/pdf',
       size: 1024,
+      breadcrumb: [],
     });
 
     // another org
@@ -351,5 +359,154 @@ describe('PortalDocumentsController (HTTP)', () => {
       expect(res.body.message).toBe('Documento não encontrado');
     }
     expect((await get('/portal/documents/not-a-uuid')).status).toBe(400);
+  });
+
+  describe('folders', () => {
+    async function folderSetup() {
+      const { s, get } = await portalClient();
+      const mk = (name: string, parentFolderId: string | null) =>
+        createDocumentFolder({
+          data: {
+            organizationId: s.organization.id,
+            createdByUserId: s.user.id,
+            name,
+            parentFolderId,
+          },
+        });
+      const root = await mk('Cliente', null);
+      await Customer.update(
+        { folderId: root.id },
+        { where: { id: s.customer.id } },
+      );
+      const fiscal = await mk('Fiscal', root.id);
+      const y2026 = await mk('2026', fiscal.id);
+      const interno = await mk('Interno', root.id);
+      const shareIn = async (folderId: string | null) => {
+        const d = await linkNewDocument(s);
+        await Document.update({ folderId }, { where: { id: d.document.id } });
+        await share(s, d.v1.id, d.document.id);
+        return d.document.id;
+      };
+      return { s, get, mk, root, fiscal, y2026, interno, shareIn };
+    }
+
+    it('lists root documents and first-level folders, then drills down with a breadcrumb', async () => {
+      const f = await folderSetup();
+      const atRoot = await f.shareIn(f.root.id);
+      const inFiscal = await f.shareIn(f.fiscal.id);
+      const in2026 = await f.shareIn(f.y2026.id);
+      const hidden = await f.mk('Vazia', f.root.id);
+      expect(hidden).toBeTruthy();
+
+      const rootRes = await f.get('/portal/documents');
+      expect(rootRes.status).toBe(200);
+      expect(rootRes.body.items.map((i: any) => i.id)).toEqual([atRoot]);
+      expect(rootRes.body.total).toBe(1);
+      expect(rootRes.body.folders).toEqual([
+        { id: f.fiscal.id, name: 'Fiscal', documentCount: 2 },
+      ]);
+      expect(rootRes.body.breadcrumb).toEqual([]);
+
+      const fiscalRes = await f.get(
+        `/portal/documents?folderId=${f.fiscal.id}`,
+      );
+      expect(fiscalRes.body.items.map((i: any) => i.id)).toEqual([inFiscal]);
+      expect(fiscalRes.body.total).toBe(1);
+      expect(fiscalRes.body.folders).toEqual([
+        { id: f.y2026.id, name: '2026', documentCount: 1 },
+      ]);
+      expect(fiscalRes.body.breadcrumb).toEqual([
+        { id: f.fiscal.id, name: 'Fiscal' },
+      ]);
+
+      const yRes = await f.get(`/portal/documents?folderId=${f.y2026.id}`);
+      expect(yRes.body.items.map((i: any) => i.id)).toEqual([in2026]);
+      expect(yRes.body.folders).toEqual([]);
+      expect(yRes.body.breadcrumb.map((b: any) => b.name)).toEqual([
+        'Fiscal',
+        '2026',
+      ]);
+    });
+
+    it('sorts folders by name in pt-BR collation', async () => {
+      const f = await folderSetup();
+      const names = ['Zeta', 'Água', 'Beta'];
+      for (const n of names) {
+        const folder = await f.mk(n, f.root.id);
+        await f.shareIn(folder.id);
+      }
+      const res = await f.get('/portal/documents');
+      expect(res.body.folders.map((x: any) => x.name)).toEqual([
+        'Água',
+        'Beta',
+        'Zeta',
+      ]);
+    });
+
+    it('404s for folders the client cannot see', async () => {
+      const f = await folderSetup();
+      await f.shareIn(f.fiscal.id);
+      const sibling = await f.mk('Cliente B', null);
+      const secret = await f.mk('Segredo', sibling.id);
+      const d = await linkNewDocument(f.s);
+      await Document.update(
+        { folderId: secret.id },
+        { where: { id: d.document.id } },
+      );
+      await share(f.s, d.v1.id, d.document.id);
+
+      for (const id of [
+        f.interno.id,
+        sibling.id,
+        secret.id,
+        f.root.id,
+        '00000000-0000-4000-8000-000000000000',
+      ]) {
+        const res = await f.get(`/portal/documents?folderId=${id}`);
+        expect(res.status).toBe(404);
+        expect(res.body.message).toBe('Pasta não encontrada');
+      }
+      expect((await f.get('/portal/documents?folderId=nope')).status).toBe(400);
+      // the doc linked from the sibling client's folder shows at the root
+      const root = await f.get('/portal/documents');
+      expect(root.body.items.map((i: any) => i.id)).toContain(d.document.id);
+    });
+
+    it('search ignores folders and flattens all shared documents', async () => {
+      const f = await folderSetup();
+      const id = await f.shareIn(f.y2026.id);
+      await Document.update({ name: 'Balanço' }, { where: { id } });
+      const res = await f.get(
+        `/portal/documents?search=Balan&folderId=${f.interno.id}`,
+      );
+      expect(res.status).toBe(200);
+      expect(res.body.items.map((i: any) => i.id)).toEqual([id]);
+      expect(res.body.folders).toEqual([]);
+      expect(res.body.breadcrumb).toEqual([]);
+    });
+
+    it('paginates within a folder with a consistent total', async () => {
+      const f = await folderSetup();
+      for (let i = 0; i < 3; i++) await f.shareIn(f.fiscal.id);
+      await f.shareIn(f.root.id);
+      const res = await f.get(
+        `/portal/documents?folderId=${f.fiscal.id}&limit=2&page=2`,
+      );
+      expect(res.body.total).toBe(3);
+      expect(res.body.items).toHaveLength(1);
+    });
+
+    it('detail returns the visible folder path', async () => {
+      const f = await folderSetup();
+      const inY = await f.shareIn(f.y2026.id);
+      const atRoot = await f.shareIn(null);
+      const res = await f.get(`/portal/documents/${inY}`);
+      expect(res.body.breadcrumb.map((b: any) => b.name)).toEqual([
+        'Fiscal',
+        '2026',
+      ]);
+      const r2 = await f.get(`/portal/documents/${atRoot}`);
+      expect(r2.body.breadcrumb).toEqual([]);
+    });
   });
 });

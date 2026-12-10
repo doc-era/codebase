@@ -13,6 +13,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -47,6 +48,10 @@ export class ListPortalDocumentsQueryDto {
   @IsString()
   @MaxLength(200)
   search?: string;
+
+  @IsOptional()
+  @IsUUID()
+  folderId?: string;
 }
 
 export class PortalDocumentFileQueryDto {
