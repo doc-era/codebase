@@ -10,7 +10,7 @@ import {
   CustomerField,
 } from "@/hooks/api/customers/use-customer-fields.query";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { FieldInput } from "./CustomerMetadataFields/FieldInput";
 
 type MetadataValue = string | number | boolean | string[] | null | undefined;
@@ -28,6 +28,7 @@ export function CustomerMetadataSection({
   formData,
   onFormDataChange,
 }: CustomerMetadataSectionProps) {
+  const dateLocale = useDateFnsLocale();
   const { data: fieldsData, isError, refetch, isRefetching } = useCustomerFieldsQuery(orgId);
 
   const activeFields = useMemo(() => {
@@ -46,7 +47,7 @@ export function CustomerMetadataSection({
       case "date":
         try {
           if (typeof value === "string" || typeof value === "number") {
-            return format(new Date(value), "dd/MM/yyyy", { locale: ptBR });
+            return format(new Date(value), "P", { locale: dateLocale });
           }
           return String(value);
         } catch {

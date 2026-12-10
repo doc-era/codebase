@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Badge, PanelError, SkeletonLine } from "@/components/de";
@@ -37,6 +37,7 @@ const sectionTitle = "m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] 
 
 /** Side panel with everything recorded for one audit entry. */
 export function AuditLogDetailsDialog({ organizationId, logId, open, onOpenChange }: AuditLogDetailsDialogProps) {
+  const dateLocale = useDateFnsLocale();
   const { data: log, isLoading, isError, refetch, isRefetching } = useAuditLogDetailsQuery({
     organizationId,
     logId,
@@ -52,7 +53,7 @@ export function AuditLogDetailsDialog({ organizationId, logId, open, onOpenChang
               {log ? `${actorName(log)} ${describeAction(log)}` : "Registro de auditoria"}
             </SheetTitle>
             <SheetDescription className="m-0 text-[13px] text-de-ink-muted">
-              {log ? format(new Date(log.createdAt), "EEEE, dd 'de' MMMM 'de' yyyy 'às' HH:mm:ss", { locale: ptBR }) : " "}
+              {log ? format(new Date(log.createdAt), "EEEE, dd 'de' MMMM 'de' yyyy 'às' HH:mm:ss", { locale: dateLocale }) : " "}
             </SheetDescription>
           </div>
           <button

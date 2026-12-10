@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { History } from "lucide-react";
 import { Avatar, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import { getDocumentUrl } from "@/lib/baseUtils";
@@ -25,6 +25,7 @@ function describe(activity: RecentActivity) {
 }
 
 export function ActivityPanel({ orgId }: { orgId: string }) {
+  const dateLocale = useDateFnsLocale();
   const { data, isLoading, isError, refetch, isRefetching } = useRecentActivitiesQuery({ organizationId: orgId, limit: 6 });
   const activities = data?.activities ?? [];
 
@@ -72,7 +73,7 @@ export function ActivityPanel({ orgId }: { orgId: string }) {
                     </Link>
                   </p>
                   <time dateTime={activity.timestamp} className="mt-0.5 block text-xs leading-4 text-de-ink-subtle">
-                    {formatDistanceToNow(new Date(activity.timestamp), { addSuffix: true, locale: ptBR })}
+                    {formatDistanceToNow(new Date(activity.timestamp), { addSuffix: true, locale: dateLocale })}
                   </time>
                 </div>
               </li>

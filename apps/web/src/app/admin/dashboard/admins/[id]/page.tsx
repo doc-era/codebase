@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Edit2, Trash2, Key, Save } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button, Panel, PanelHeader, SkeletonLine } from "@/components/de";
 import { ActiveBadge, inputClass, PageHeader } from "@/components/customers/ui";
@@ -57,6 +57,7 @@ export default function AdminDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const dateLocale = useDateFnsLocale();
   const { id } = use(params);
   const router = useRouter();
   const { hasPermission, isLoading: permissionsLoading } =
@@ -175,7 +176,7 @@ export default function AdminDetailPage({
     JSON.stringify([...originalPermissionSetIds].sort());
 
   const lastLogin = admin.lastLoginAt
-    ? format(new Date(admin.lastLoginAt), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })
+    ? format(new Date(admin.lastLoginAt), "dd/MM/yyyy 'às' HH:mm", { locale: dateLocale })
     : null;
 
   return (
@@ -316,7 +317,7 @@ export default function AdminDetailPage({
                 </DetailRow>
                 <DetailRow label="Último Login">{lastLogin ?? "Nunca"}</DetailRow>
                 <DetailRow label="Criado em">
-                  {format(new Date(admin.createdAt), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                  {format(new Date(admin.createdAt), "dd/MM/yyyy 'às' HH:mm", { locale: dateLocale })}
                 </DetailRow>
               </dl>
             )}

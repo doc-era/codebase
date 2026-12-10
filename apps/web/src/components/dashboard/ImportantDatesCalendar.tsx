@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { format, startOfMonth, endOfMonth } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import {
   Tooltip,
@@ -30,6 +30,7 @@ type Props = {
 };
 
 export const ImportantDatesCalendar = ({ orgId }: Props) => {
+  const dateLocale = useDateFnsLocale();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const router = useRouter();
@@ -221,7 +222,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                         <div className="space-y-2">
                           <p className="font-semibold text-sm">
                             {format(day.date, "dd 'de' MMMM 'de' yyyy", {
-                              locale: ptBR,
+                              locale: dateLocale,
                             })}
                           </p>
                           <div className="space-y-2">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { CheckCircle2, FileText } from "lucide-react";
 import { Badge, buttonClass, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import { getDocumentUrl } from "@/lib/baseUtils";
@@ -11,6 +11,7 @@ import { usePendingApprovalsQuery } from "@/hooks/api/workflows/approvals/use-pe
 const VISIBLE_ROWS = 3;
 
 export function ApprovalsPanel({ orgId }: { orgId: string }) {
+  const dateLocale = useDateFnsLocale();
   const { data, isLoading, isError, refetch, isRefetching } = usePendingApprovalsQuery({ orgId });
   const workflows = data?.workflows ?? [];
   const total = data?.pagination?.total ?? workflows.length;
@@ -59,10 +60,10 @@ export function ApprovalsPanel({ orgId }: { orgId: string }) {
                       {" · "}
                       {overdue ? (
                         <span className="font-medium text-de-danger">
-                          prazo vencido {formatDistanceToNow(new Date(step!.dueAt!), { addSuffix: true, locale: ptBR })}
+                          prazo vencido {formatDistanceToNow(new Date(step!.dueAt!), { addSuffix: true, locale: dateLocale })}
                         </span>
                       ) : (
-                        formatDistanceToNow(new Date(workflow.createdAt), { addSuffix: true, locale: ptBR })
+                        formatDistanceToNow(new Date(workflow.createdAt), { addSuffix: true, locale: dateLocale })
                       )}
                     </div>
                   </div>

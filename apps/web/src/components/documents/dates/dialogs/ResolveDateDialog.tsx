@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Info, Loader2 } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +28,7 @@ interface ResolveDateDialogProps {
 }
 
 export function ResolveDateDialog({ open, onOpenChange, date, organizationId, documentId }: ResolveDateDialogProps) {
+  const dateLocale = useDateFnsLocale();
   const [resolved, setResolved] = useState(false);
   const [resolutionNotes, setResolutionNotes] = useState("");
 
@@ -62,7 +63,7 @@ export function ResolveDateDialog({ open, onOpenChange, date, organizationId, do
 
   if (!date) return null;
 
-  const formattedDate = format(parseDate(date.date), "PPP", { locale: ptBR });
+  const formattedDate = format(parseDate(date.date), "PPP", { locale: dateLocale });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -121,7 +122,7 @@ export function ResolveDateDialog({ open, onOpenChange, date, organizationId, do
                 <strong className="font-semibold">Resolvida anteriormente por:</strong> {date.resolvedBy.firstName}{" "}
                 {date.resolvedBy.lastName}
                 {date.resolvedAt && (
-                  <> em {format(new Date(date.resolvedAt), "PPP 'às' HH:mm", { locale: ptBR })}</>
+                  <> em {format(new Date(date.resolvedAt), "PPP 'às' HH:mm", { locale: dateLocale })}</>
                 )}
               </p>
             </div>

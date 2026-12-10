@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { FolderPlus, Upload } from "lucide-react";
 import { Button } from "@/components/de";
 import { CreateFolderDialog } from "@/components/documents/folders";
@@ -16,6 +16,7 @@ function greetingFor(hour: number) {
 }
 
 export function HomeHeader({ orgId, orgName }: { orgId: string; orgName?: string }) {
+  const dateLocale = useDateFnsLocale();
   const [createFolderOpen, setCreateFolderOpen] = useState(false);
   const [createDocumentOpen, setCreateDocumentOpen] = useState(false);
   // Greeting and date depend on the browser's local time: computed after
@@ -27,9 +28,9 @@ export function HomeHeader({ orgId, orgName }: { orgId: string; orgName?: string
     const now = new Date();
     setGreeting({
       salutation: greetingFor(now.getHours()),
-      date: format(now, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR }),
+      date: format(now, "EEEE, d 'de' MMMM 'de' yyyy", { locale: dateLocale }),
     });
-  }, []);
+  }, [dateLocale]);
 
   const title = greeting
     ? firstName

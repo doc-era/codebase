@@ -10,7 +10,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 
 interface DocumentTypesBadgesProps {
   documentTypes: DocumentDocumentType[];
@@ -21,6 +21,7 @@ export function DocumentTypesBadges({
   documentTypes,
   maxDisplay = 3,
 }: DocumentTypesBadgesProps) {
+  const dateLocale = useDateFnsLocale();
   if (!documentTypes || documentTypes.length === 0) {
     return null;
   }
@@ -48,7 +49,7 @@ export function DocumentTypesBadges({
                 <p>
                   <strong>Data:</strong>{" "}
                   {format(new Date(docType.assignedAt), "dd MMM yyyy, HH:mm", {
-                    locale: ptBR,
+                    locale: dateLocale,
                   })}
                 </p>
               </div>

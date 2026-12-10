@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Callout } from "@/components/de";
 
 interface CancellationPendingAlertProps {
@@ -11,9 +11,10 @@ interface CancellationPendingAlertProps {
 export function CancellationPendingAlert({
   currentPeriodEnd,
 }: CancellationPendingAlertProps) {
+  const dateLocale = useDateFnsLocale();
   const formattedEndDate = currentPeriodEnd
     ? format(new Date(currentPeriodEnd), "dd 'de' MMMM 'de' yyyy", {
-        locale: ptBR,
+        locale: dateLocale,
       })
     : "data não disponível";
 

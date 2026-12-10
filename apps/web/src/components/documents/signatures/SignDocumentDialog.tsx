@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Loader2, FileSignature, FileKey, Shield } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import {
   Dialog,
   DialogContent,
@@ -72,6 +72,7 @@ export function SignDocumentDialog({
   signerId,
   documentName,
 }: SignDocumentDialogProps) {
+  const dateLocale = useDateFnsLocale();
   const signMutation = useSignDocumentMutation({
     organizationId,
     signatureRequestId,
@@ -268,9 +269,9 @@ export function SignDocumentDialog({
                                 Válido até{" "}
                                 {format(
                                   new Date(cert.validUntil),
-                                  "dd/MM/yyyy",
+                                  "P",
                                   {
-                                    locale: ptBR,
+                                    locale: dateLocale,
                                   }
                                 )}
                               </span>
