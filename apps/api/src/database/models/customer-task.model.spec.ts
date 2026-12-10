@@ -1,6 +1,8 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../tests/utils/createTestModule';
 import { setupPortalOrg } from '../../../tests/helpers/portal';
+import { createUser } from '../../../tests/factories/user.factory';
+import { createOrganizationMember } from '../../../tests/factories/organizationMember.factory';
 import { createCustomerAccount } from '../../../tests/factories/customerAccount.factory';
 import { createCustomerTask } from '../../../tests/factories/customerTask.factory';
 import CustomerTask, { CustomerTaskStatus } from './customer-task.model';
@@ -123,6 +125,30 @@ describe('customer_tasks schema', () => {
     expect(constraintOf(await rejection(raw('recurrence', 'weekly')))).toBe(
       'customer_tasks_recurrence_chk',
     );
+  });
+
+  it('refuses deleting a member who completed a task (FK RESTRICT)', async () => {
+    const s = await setup();
+    // a member that only completed the task (not the customer's creator)
+    const user = await createUser({});
+    const completer = await createOrganizationMember({
+      data: { organizationId: s.organization.id, userId: user.id },
+    });
+    await createCustomerTask({
+      ...s.base,
+      data: {
+        status: CustomerTaskStatus.DONE,
+        completedAt: new Date(),
+        completedByMemberId: completer.id,
+      },
+    });
+    const err = await rejection(
+      CustomerTask.sequelize!.query(
+        'DELETE FROM organization_members WHERE id = :id',
+        { replacements: { id: completer.id } },
+      ),
+    );
+    expect(constraintOf(err)).toMatch(/completed_by_member_id_fkey/);
   });
 
   it('lets a task roll into only one next task (next_task_id unique)', async () => {

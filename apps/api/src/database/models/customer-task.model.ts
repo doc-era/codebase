@@ -69,6 +69,10 @@ export interface CustomerTaskAttributes {
       name: 'customer_tasks_org_customer_status_due_idx',
     },
     {
+      fields: ['series_id'],
+      name: 'customer_tasks_series_id_idx',
+    },
+    {
       fields: ['status', 'due_date'],
       name: 'customer_tasks_status_due_idx',
     },
@@ -182,7 +186,7 @@ export class CustomerTask extends Model<CustomerTaskAttributes> {
 
   @BelongsTo(() => OrganizationMember, {
     foreignKey: 'completedByMemberId',
-    onDelete: 'SET NULL',
+    onDelete: 'RESTRICT',
   })
   completedByMember!: OrganizationMember | null;
 

@@ -57,7 +57,8 @@ module.exports = {
           series_id: { type: Sequelize.UUID, allowNull: false },
           next_task_id: fk('customer_tasks', 'SET NULL'),
           completed_at: { type: Sequelize.DATE, allowNull: true },
-          completed_by_member_id: fk('organization_members', 'SET NULL'),
+          // RESTRICT: nulling it on a done task would break the CHECK below.
+          completed_by_member_id: fk('organization_members', 'RESTRICT'),
           // RESTRICT: nulling it would break customer_tasks_completed_by_chk.
           completed_by_customer_account_id: fk('customer_accounts', 'RESTRICT'),
           cancelled_at: { type: Sequelize.DATE, allowNull: true },
@@ -89,6 +90,10 @@ module.exports = {
         ['organization_id', 'customer_id', 'status', 'due_date'],
         { name: 'customer_tasks_org_customer_status_due_idx', transaction },
       );
+      await queryInterface.addIndex('customer_tasks', ['series_id'], {
+        name: 'customer_tasks_series_id_idx',
+        transaction,
+      });
       await queryInterface.addIndex('customer_tasks', ['status', 'due_date'], {
         name: 'customer_tasks_status_due_idx',
         transaction,
