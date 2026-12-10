@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { PublicEnvScript } from "next-runtime-env";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { GoogleMarketingTools } from "../components/marketing/google";
 import { Toaster } from "../components/ui/sonner";
 
@@ -93,13 +95,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Resolved in src/i18n/request.ts (NEXT_LOCALE cookie, then Accept-Language).
+  // The API client sends this <html lang> as Accept-Language.
+  const locale = await getLocale();
+
   return (
-    <html lang="pt-BR" className="overflow-x-hidden">
+    <html lang={locale} className="overflow-x-hidden">
       <head>
         <PublicEnvScript />
       </head>
@@ -108,9 +114,11 @@ export default function RootLayout({
       >
         <GoogleMarketingTools />
 
-        <Providers>{children}</Providers>
+        <NextIntlClientProvider>
+          <Providers>{children}</Providers>
 
-        <Toaster />
+          <Toaster />
+        </NextIntlClientProvider>
       </body>
     </html>
   );
