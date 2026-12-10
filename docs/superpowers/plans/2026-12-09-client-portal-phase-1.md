@@ -15,12 +15,13 @@
 Branch: `feat/client-portal` (from `dev`). Execution: subagent-driven, one task at a time.
 Update this block and the task checkboxes in the same commit as each task's work.
 
-- Done: design (spec), this plan, **Task 1** (`b088f47`, reviewed: approved).
-- Next: **Task 2** (Portal schema, session primitives and guard).
+- Done: design (spec), this plan, **Task 1** (`b088f47`), **Task 2** (`a3de949`, `02c01a9`; review found CSRF pair chosen by cookie presence + iat precision bug — both fixed).
+- Next: **Task 3** (Org side — enable portal and manage client accounts).
 - Blockers / open questions: none. Portal domain still undecided (spec recommends a delegated `portal.<brand>.com.br` zone); needed only by Task 11 / deploy.
 - Notes for next session:
   - Rulings so far: `buildPortalUrl` lives in `apps/api/src/modules/portal/portal-url.ts`; if schema-drift flags Task 4's functional index, allow-list it with a reason; the controller updates this Status block in a separate commit after each task's review.
   - Follow-up (minor, from Task 1 review): signup without invitation names the org `Workspace`, so slugs probe `workspace`, `workspace-2`, … sequentially, and two concurrent signups can race into an unmapped `UniqueConstraintError` (500). Fix with a random suffix or retry-on-conflict, either in Task 2 or a small follow-up PR.
+  - Task 2 additions later tasks must use: `@PortalRoute()` decorator (CSRF guard picks the portal pair by route) — every portal controller must carry it; Task 7's sweep should assert it.
   - Local tests: compose Postgres (`database.docera.local`) runs under amd64 emulation and is slow; under the full suite with 2 workers, 8 suites timed out but pass in isolation.
 
 ## Global Constraints
@@ -130,17 +131,17 @@ apps/web/      (org-side UI)
   - `@GetPortalSession(): PortalSession`.
   - Factory `createCustomerAccount({ organizationId, customerId, status?, password?, email? })`.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
   - `tax-id.spec.ts`: `normalizeTaxId('123.456.789-09') === '12345678909'`; `isCnpj('11222333000181') === true`; `isValidCpf('11111111111') === false`.
   - `auth-cookies` spec: portal cookie set without `domain` even when `COOKIE_DOMAIN` is set; httpOnly true for `de_portal_at`, false for `de_portal_csrf`.
   - `csrf.guard.spec.ts`: POST with `de_portal_at` and no header → 403; with matching `de_portal_csrf`/header → passes; user `de_csrf` value does not satisfy a portal request.
   - `portal-jwt.strategy.spec.ts` (real DB): valid token → session; user-audience token → 401; account `disabled` → 401; account `invited` → 401; customer soft-deleted → 401; customer `isActive=false` → 401; `portal_enabled=false` → 401; token `iat` before `last_password_changed_at` → 401.
   - jwt-config spec: user strategy options reject a portal token (audience).
-- [ ] **Step 2:** Run the four specs → FAIL.
-- [ ] **Step 3: Migration + models + factory.** Migration `down` drops in reverse order and deletes the two permissions.
-- [ ] **Step 4: Implement tax-id, jwt-config, auth-cookies, csrf, strategy, guard, decorator, `PortalModule`.**
-- [ ] **Step 5:** `pnpm test src/shared src/modules/portal src/database/schema-drift.spec.ts` → PASS.
-- [ ] **Step 6: Commit** `feat(api): portal accounts schema, portal session and guard`.
+- [x] **Step 2:** Run the four specs → FAIL.
+- [x] **Step 3: Migration + models + factory.** Migration `down` drops in reverse order and deletes the two permissions.
+- [x] **Step 4: Implement tax-id, jwt-config, auth-cookies, csrf, strategy, guard, decorator, `PortalModule`.**
+- [x] **Step 5:** `pnpm test src/shared src/modules/portal src/database/schema-drift.spec.ts` → PASS.
+- [x] **Step 6: Commit** `feat(api): portal accounts schema, portal session and guard`.
 
 ### Task 3: Org side — enable portal and manage client accounts
 
