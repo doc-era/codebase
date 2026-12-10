@@ -5,7 +5,8 @@ import { AlertCircle, CheckCircle2, FileText, RotateCcw, UploadCloud, X } from "
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { createUploadUrl, putToStorage, useSubmitRequest, type PortalRequest } from "@/hooks/use-portal-requests";
+import axios from "axios";
+import { createUploadUrl, putToStorage, useInvalidateRequests, useSubmitRequest, type PortalRequest } from "@/hooks/use-portal-requests";
 import { getErrorMessage } from "@/lib/api";
 import {
   formatFileSize,
@@ -25,6 +26,8 @@ type Item = {
   progress: number;
   key?: string;
   error?: string;
+  /** The server refused these bytes: retrying cannot help, only removing. */
+  final?: boolean;
 };
 
 function dueBadge(dueDate: string | null) {
@@ -45,6 +48,9 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const aborts = useRef(new Map<string, () => void>());
+  const ctrls = useRef(new Map<string, AbortController>());
+  const invalidate = useInvalidateRequests();
+  const [announcement, setAnnouncement] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [problems, setProblems] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -55,7 +61,11 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
   // Cancel in-flight uploads when the card goes away.
   useEffect(() => {
     const running = aborts.current;
-    return () => running.forEach((abort) => abort());
+    const controllers = ctrls.current;
+    return () => {
+      controllers.forEach((c) => c.abort());
+      running.forEach((abort) => abort());
+    };
   }, []);
 
   function patch(id: string, change: Partial<Item>) {
@@ -63,24 +73,35 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
   }
 
   async function upload(item: Item) {
-    patch(item.id, { status: "uploading", progress: 0, error: undefined, key: undefined });
+    ctrls.current.get(item.id)?.abort();
+    const ctrl = new AbortController();
+    ctrls.current.set(item.id, ctrl);
+    patch(item.id, { status: "uploading", progress: 0, error: undefined, key: undefined, final: false });
     try {
-      const target = await createUploadUrl(request.id, {
-        filename: item.file.name,
-        mimeType: item.mimeType,
-        size: item.file.size,
-      });
+      const target = await createUploadUrl(
+        request.id,
+        { filename: item.file.name, mimeType: item.mimeType, size: item.file.size },
+        ctrl.signal,
+      );
+      if (ctrl.signal.aborted) return;
       const put = putToStorage(target, item.file, (progress) => patch(item.id, { progress }));
       aborts.current.set(item.id, put.abort);
       await put.promise;
+      if (ctrl.signal.aborted) return;
       patch(item.id, { status: "done", progress: 100, key: target.key });
+      setAnnouncement(`${item.file.name} pronto`);
     } catch (error) {
-      if (error instanceof Error && error.message === "aborted") return;
-      patch(item.id, {
-        status: "error",
-        error: error instanceof Error && !("isAxiosError" in error) ? error.message : getErrorMessage(error),
-      });
+      if (ctrl.signal.aborted || (error instanceof Error && error.message === "aborted")) return;
+      const http = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const message = axios.isAxiosError(error) ? getErrorMessage(error) : error instanceof Error ? error.message : getErrorMessage(error);
+      patch(item.id, { status: "error", error: message, final: http === 400 });
+      setAnnouncement(`${item.file.name}: ${message}`);
+      if (http === 409) {
+        toast.error(message);
+        void invalidate();
+      }
     } finally {
+      if (ctrls.current.get(item.id) === ctrl) ctrls.current.delete(item.id);
       aborts.current.delete(item.id);
     }
   }
@@ -109,6 +130,8 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
   }
 
   function remove(id: string) {
+    ctrls.current.get(id)?.abort();
+    ctrls.current.delete(id);
     aborts.current.get(id)?.();
     aborts.current.delete(id);
     setItems((list) => list.filter((it) => it.id !== id));
@@ -129,7 +152,14 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
           setSubmitError(message);
           // "<arquivo>: o conteúdo ..." names the file; the server deleted it, so it must be sent again.
           const culprit = items.find((it) => message.startsWith(`${it.file.name}:`));
-          if (culprit) patch(culprit.id, { status: "error", error: message.slice(culprit.file.name.length + 1).trim(), key: undefined });
+          if (culprit) {
+            patch(culprit.id, { status: "error", error: message.slice(culprit.file.name.length + 1).trim(), key: undefined, final: true });
+            setAnnouncement(message);
+          }
+          if (axios.isAxiosError(error) && error.response?.status === 409) {
+            toast.error(message);
+            void invalidate();
+          }
         },
       },
     );
@@ -186,6 +216,8 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
           ref={inputRef}
           id={inputId}
           type="file"
+          tabIndex={-1}
+          aria-hidden="true"
           multiple
           accept={UPLOAD_ACCEPT}
           className="sr-only"
@@ -223,7 +255,7 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
                 </span>
                 {it.status === "done" && <CheckCircle2 className="size-4 shrink-0 text-de-success" aria-hidden="true" />}
                 {it.status === "uploading" && <Spinner className="text-de-ink-subtle" aria-label="Enviando" />}
-                {it.status === "error" && (
+                {it.status === "error" && !it.final && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => void upload(it)} disabled={submit.isPending}>
                     <RotateCcw />
                     Tentar de novo
@@ -264,6 +296,7 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
           Enviar para o escritório
         </Button>
       </div>
+      <div aria-live="polite" className="sr-only">{announcement}</div>
       {busy && <p className="m-0 text-right text-xs text-de-ink-subtle">Aguarde o fim dos envios para continuar.</p>}
     </section>
   );

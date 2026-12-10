@@ -38,8 +38,9 @@ type UploadUrl = { key: string; url: string; headers: Record<string, string>; ex
 export async function createUploadUrl(
   requestId: string,
   file: { filename: string; mimeType: string; size: number },
+  signal?: AbortSignal,
 ): Promise<UploadUrl> {
-  return (await api.post<UploadUrl>(`/requests/${requestId}/upload-url`, file)).data;
+  return (await api.post<UploadUrl>(`/requests/${requestId}/upload-url`, file, { signal })).data;
 }
 
 /**
@@ -68,6 +69,11 @@ export function putToStorage(
     xhr.send(file);
   });
   return { promise, abort: () => xhr.abort() };
+}
+
+export function useInvalidateRequests() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
 }
 
 export function useSubmitRequest(requestId: string) {
