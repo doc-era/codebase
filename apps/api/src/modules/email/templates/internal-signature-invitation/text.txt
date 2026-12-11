@@ -1,26 +1,25 @@
-📝 VOCÊ TEM UM NOVO DOCUMENTO PARA ASSINAR
+📝 {{{tUpper "emails.signing.shared.invitationHeading"}}}
 
-Olá {{signerName}},
+{{{t "emails.signing.shared.greeting" name=signerName}}}
 
-{{requesterName}} solicitou sua assinatura para o documento "{{documentName}}" da organização "{{organizationName}}".
+{{{t "emails.signing.internalSignatureInvitation.introText" requesterName=requesterName documentName=documentName organizationName=organizationName}}}
 
 {{#if message}}
-MENSAGEM DO SOLICITANTE:
-{{message}}
+{{{tUpper "emails.signing.shared.requesterMessage"}}}
+{{{message}}}
 
 {{/if}}
-Para visualizar e assinar o documento, acesse a plataforma:
+{{{t "emails.signing.internalSignatureInvitation.promptText"}}}
 
 {{{platformLink}}}
 
-🔒 COMO ASSINAR:
+🔒 {{{tUpper "emails.signing.internalSignatureInvitation.howToTitle"}}}
 
-1. Clique no link acima para acessar a plataforma
-2. Faça login com suas credenciais (se necessário)
-3. Você será direcionado para a página do documento
-4. Revise o documento e proceda com a assinatura
+1. {{{t "emails.signing.shared.platformStepOpen"}}}
+2. {{{t "emails.signing.shared.platformStepLogin"}}}
+3. {{{t "emails.signing.shared.platformStepDocument"}}}
+4. {{{t "emails.signing.internalSignatureInvitation.stepReview"}}}
 
 ---
 
-Se você não esperava esta solicitação de assinatura, por favor ignore este email ou entre em contato com {{requesterName}}.
-
+{{{t "emails.signing.shared.ignoreRequest" requesterName=requesterName}}}

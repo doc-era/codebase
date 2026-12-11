@@ -1,5 +1,4 @@
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { Sequelize } from 'sequelize-typescript';
 import * as crypto from 'crypto';
@@ -124,7 +123,7 @@ describe('SignatureCoreService', () => {
 
   const expectRefused = async (
     signerId: string,
-    error: new (...args: never[]) => Error,
+    error: number | (new (...args: never[]) => Error),
     message: string,
     overrides: Partial<Omit<SignAsSignerParams, 'signer'>> = {},
     afterLoad?: () => Promise<unknown>,
@@ -132,7 +131,11 @@ describe('SignatureCoreService', () => {
     const before = bus.published.length;
     const signer = await SignatureRequestSigner.findByPk(signerId);
     const promise = signAs(signerId, overrides, afterLoad);
-    await expect(promise).rejects.toThrow(error);
+    if (typeof error === 'number') {
+      await expect(promise).rejects.toMatchObject({ status: error });
+    } else {
+      await expect(promise).rejects.toThrow(error);
+    }
     await expect(promise).rejects.toThrow(message);
     expect(await Signature.count({ where: { signerId } })).toBe(0);
     const after = await SignatureRequestSigner.findByPk(signerId);
@@ -162,7 +165,7 @@ describe('SignatureCoreService', () => {
       await expectRequestUnchanged(signers[0].id, () =>
         expectRefused(
           signers[0].id,
-          BadRequestException,
+          400,
           'Validação biométrica obrigatória. Por favor, valide sua identidade antes de assinar.',
         ),
       );
@@ -172,11 +175,7 @@ describe('SignatureCoreService', () => {
       const { signers } = await scenario(1);
       await signers[0].update({ status: SignerStatus.SIGNED });
       await expectRequestUnchanged(signers[0].id, () =>
-        expectRefused(
-          signers[0].id,
-          BadRequestException,
-          'Documento já foi assinado',
-        ),
+        expectRefused(signers[0].id, 400, 'Documento já foi assinado'),
       );
     });
 
@@ -184,11 +183,7 @@ describe('SignatureCoreService', () => {
       const { signers } = await scenario(1);
       await signers[0].update({ status: SignerStatus.DECLINED });
       await expectRequestUnchanged(signers[0].id, () =>
-        expectRefused(
-          signers[0].id,
-          BadRequestException,
-          'Assinatura foi recusada',
-        ),
+        expectRefused(signers[0].id, 400, 'Assinatura foi recusada'),
       );
     });
 
@@ -197,7 +192,7 @@ describe('SignatureCoreService', () => {
       await expectRequestUnchanged(signers[0].id, () =>
         expectRefused(
           signers[0].id,
-          BadRequestException,
+          400,
           'Solicitação de assinatura foi cancelada',
         ),
       );
@@ -210,7 +205,7 @@ describe('SignatureCoreService', () => {
       await expectRequestUnchanged(signers[0].id, () =>
         expectRefused(
           signers[0].id,
-          BadRequestException,
+          400,
           'Solicitação de assinatura foi cancelada',
         ),
       );
@@ -221,11 +216,7 @@ describe('SignatureCoreService', () => {
         status: SignatureRequestStatus.COMPLETED,
       });
       await expectRequestUnchanged(signers[0].id, () =>
-        expectRefused(
-          signers[0].id,
-          BadRequestException,
-          'Solicitação já foi concluída',
-        ),
+        expectRefused(signers[0].id, 400, 'Solicitação já foi concluída'),
       );
     });
 
@@ -236,7 +227,7 @@ describe('SignatureCoreService', () => {
       await expectRequestUnchanged(signers[0].id, () =>
         expectRefused(
           signers[0].id,
-          BadRequestException,
+          400,
           'Esta solicitação de assinatura expirou',
         ),
       );
@@ -249,7 +240,7 @@ describe('SignatureCoreService', () => {
       await expectRequestUnchanged(signers[0].id, () =>
         expectRefused(
           signers[0].id,
-          BadRequestException,
+          400,
           'Esta solicitação de assinatura expirou',
         ),
       );
@@ -260,11 +251,7 @@ describe('SignatureCoreService', () => {
         flowType: SignatureFlowType.SEQUENTIAL,
       });
       await expectRequestUnchanged(signers[1].id, () =>
-        expectRefused(
-          signers[1].id,
-          BadRequestException,
-          'Ainda não é a sua vez de assinar',
-        ),
+        expectRefused(signers[1].id, 400, 'Ainda não é a sua vez de assinar'),
       );
     });
 
@@ -282,7 +269,7 @@ describe('SignatureCoreService', () => {
       await expectRequestUnchanged(signers[0].id, () =>
         expectRefused(
           signers[0].id,
-          NotFoundException,
+          404,
           'Imagem de assinatura não encontrada',
           { signatureImageId: othersImage.id },
         ),
@@ -293,7 +280,7 @@ describe('SignatureCoreService', () => {
       const { signatureRequest, signers } = await scenario(1);
       const request = await expectRefused(
         signers[0].id,
-        BadRequestException,
+        400,
         'Solicitação de assinatura foi cancelada',
         {},
         () =>
@@ -313,7 +300,7 @@ describe('SignatureCoreService', () => {
       const { signatureRequest, signers } = await scenario(2);
       const request = await expectRefused(
         signers[0].id,
-        BadRequestException,
+        400,
         'Esta solicitação de assinatura expirou',
         {},
         () =>

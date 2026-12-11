@@ -1,6 +1,5 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
-import { BadRequestException } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 import * as crypto from 'crypto';
 import { UpdateSignerBiometricVerificationUseCase } from './update-signer-biometric-verification.useCase';
@@ -103,7 +102,7 @@ describe('UpdateSignerBiometricVerificationUseCase', () => {
         token: signer.accessToken!,
         biometricVerificationId: verification.id,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ status: 400, code: 'errors.biometric.notOwned' });
   });
 
   it('should reject a verification that was already consumed', async () => {
@@ -141,7 +140,7 @@ describe('UpdateSignerBiometricVerificationUseCase', () => {
         token: signer.accessToken!,
         biometricVerificationId: verification.id,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ status: 400, code: 'errors.biometric.noMatch' });
   });
 
   describe('attachToSigner (portal: signer already authorized by the caller)', () => {

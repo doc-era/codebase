@@ -29,6 +29,43 @@ environment.registerHelper(
 );
 
 /**
+ * `{{tStrong "key" name=value}}`: like `t`, but every param is HTML-escaped and
+ * wrapped in `<strong>`, and the result is marked safe. This keeps markup out
+ * of the catalog strings while letting a sentence bold its values, in the
+ * word order of each language. Only for the HTML templates.
+ */
+environment.registerHelper(
+  'tStrong',
+  function (key: string, options: Handlebars.HelperOptions) {
+    const root = options.data?.root ?? {};
+    const i18n: TemplateTranslator | undefined = root.__i18n;
+    if (!i18n) return key;
+    const locale: Locale = root.__locale ?? defaultLocale;
+    const params = Object.fromEntries(
+      Object.entries(options.hash).map(([name, value]) => [
+        name,
+        `<strong>${Handlebars.escapeExpression(String(value ?? ''))}</strong>`,
+      ]),
+    );
+    return new Handlebars.SafeString(i18n.t(locale, key as MessageKey, params));
+  },
+);
+
+/** `{{tUpper "key"}}`: `t` in capitals, for the headings of text emails. */
+environment.registerHelper(
+  'tUpper',
+  function (key: string, options: Handlebars.HelperOptions): string {
+    const root = options.data?.root ?? {};
+    const i18n: TemplateTranslator | undefined = root.__i18n;
+    if (!i18n) return key;
+    const locale: Locale = root.__locale ?? defaultLocale;
+    return i18n
+      .t(locale, key as MessageKey, options.hash)
+      .toLocaleUpperCase(locale);
+  },
+);
+
+/**
  * Compiled Handlebars templates by file path. Templates ship with the build
  * and never change while the process runs, so each one is read and compiled
  * once. A failed read is not cached, so the next call tries again.

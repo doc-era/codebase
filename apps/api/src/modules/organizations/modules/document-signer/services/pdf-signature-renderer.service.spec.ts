@@ -1,8 +1,10 @@
 import { createCanvas } from 'canvas';
 import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
+import type { Locale } from '@doc-era/i18n';
 import {
   createPdf,
   extractPageTexts,
+  stubI18n,
 } from '../../../../../../tests/fixtures/signing';
 import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
 import { EmailPasswordSignatureProvider } from './email-password-signature-provider.service';
@@ -15,8 +17,9 @@ import { SignatureInfo } from './signature-provider.interface';
  * text that was drawn on each page.
  */
 describe('PdfSignatureRendererService', () => {
-  const renderer = new PdfSignatureRendererService();
-  const provider = new EmailPasswordSignatureProvider();
+  const i18n = stubI18n();
+  const renderer = new PdfSignatureRendererService(i18n);
+  const provider = new EmailPasswordSignatureProvider(i18n);
   const HASH = 'a'.repeat(64);
 
   const signature = (
@@ -29,8 +32,16 @@ describe('PdfSignatureRendererService', () => {
     ...overrides,
   });
 
-  const render = (pdf: Buffer, signatures: SignatureInfo[]) =>
+  const render = (
+    pdf: Buffer,
+    signatures: SignatureInfo[],
+    format: { locale: Locale; timeZone: string } = {
+      locale: 'pt-BR',
+      timeZone: 'America/Sao_Paulo',
+    },
+  ) =>
     renderer.addSignaturesToPdf(pdf, {
+      ...format,
       signatures,
       provider,
       documentHash: HASH,
@@ -312,6 +323,140 @@ describe('PdfSignatureRendererService', () => {
       const [firstPage] = await extractPageTexts(out);
       expect(await imageCount(out, 0)).toBe(0);
       expect(firstPage).toContain('Autenticação: Email e Senha');
+    });
+  });
+
+  describe('in English, in the organization time zone', () => {
+    const en = { locale: 'en' as const, timeZone: 'America/New_York' };
+
+    it('draws the stamp and the validation page in English with New York times', async () => {
+      const out = await render(
+        await createPdf(1),
+        [
+          signature({
+            additionalInfo: { cpf: '12345678901' },
+            position: { page: 1, x: 50, y: 50, width: 220, height: 80 },
+          }),
+        ],
+        en,
+      );
+
+      const [stamp, validation] = (await extractPageTexts(out)).map(flat);
+      expect(stamp).toContain('Signed by: Maria Silva');
+      // 15:30 UTC on 2026-03-10 is 11:30 EDT.
+      expect(stamp).toContain('Date/Time: 03/10/2026, 11:30:00 AM');
+      expect(stamp).toContain('Authentication: Email and password');
+      expect(validation).toContain('Digitally Signed Document');
+      expect(validation).toContain(
+        'To validate this document, go to: https://app.docera.com.br/validate',
+      );
+      expect(validation).toContain('Created on: 03/09/2026, 08:00:00 AM');
+      expect(validation).toContain('Total signers: 1');
+      expect(validation).toContain('Signer 1');
+      expect(validation).toContain('Name: Maria Silva');
+      expect(validation).toContain('Signed on: 03/10/2026, 11:30:00 AM');
+      expect(validation).toContain('Signing History');
+      expect(validation).toContain('Signature request created');
+      expect(validation).toContain(
+        'Maria Silva (maria@example.com) signed the document',
+      );
+      expect(validation).toContain(
+        'This document was digitally signed and is legally valid.',
+      );
+      expect(validation).not.toContain('Assinante');
+      expect(validation).not.toContain('Assinado');
+    });
+
+    it('translates the placeholders, representation and biometric block', async () => {
+      const out = await render(
+        await createPdf(1),
+        [
+          signature({
+            authenticationMethod: SignatureAuthMethod.PORTAL_SESSION,
+            additionalInfo: {
+              representation: {
+                representativeName: 'Rita Representante',
+                onBehalfOf: 'Acme Ltd',
+              },
+              biometricVerification: {
+                verificationStatus: 'completed',
+                similarityScore: 98.5,
+                confidenceScore: 99,
+                createdAt: new Date('2026-03-10T15:00:00Z'),
+                ipAddress: null,
+              },
+            },
+          }),
+        ],
+        en,
+      );
+
+      const validation = flat((await extractPageTexts(out))[1]);
+      expect(validation).toContain('CPF: Not provided');
+      expect(validation).toContain('IP: Not available');
+      expect(validation).toContain(
+        'Representation: Rita Representante on behalf of Acme Ltd',
+      );
+      expect(validation).toContain(
+        'Authentication method: Client portal session',
+      );
+      expect(validation).toContain('Biometric verification: Approved');
+      expect(validation).toContain('Similarity score: 98.50%');
+      expect(validation).toContain('Confidence: 99.00%');
+      expect(validation).toContain('Verified on: 03/10/2026, 11:00:00 AM');
+    });
+  });
+
+  describe('in Portuguese', () => {
+    it('keeps the labels and the Sao Paulo time of today', async () => {
+      const out = await render(await createPdf(1), [
+        signature({
+          additionalInfo: {
+            biometricVerification: {
+              verificationStatus: 'completed',
+              similarityScore: 98.5,
+              confidenceScore: 99,
+              createdAt: new Date('2026-03-10T15:00:00Z'),
+              ipAddress: '203.0.113.7',
+            },
+          },
+          position: { page: 1, x: 50, y: 50, width: 220, height: 80 },
+        }),
+      ]);
+
+      const [stamp, validation] = (await extractPageTexts(out)).map(flat);
+      expect(stamp).toContain('Assinado por: Maria Silva');
+      expect(stamp).toContain('Data/Hora: 10/03/2026, 12:30:00');
+      expect(validation).toContain('Informações da Solicitação');
+      expect(validation).toContain('Data de Criação: 09/03/2026, 09:00:00');
+      expect(validation).toContain('CPF: Não informado');
+      expect(validation).toContain('IP: 203.0.113.7');
+      expect(validation).toContain('Método de Autenticação: Email e Senha');
+      expect(validation).toContain('Data/Hora da Assinatura: 10/03/2026');
+      expect(validation).toContain('Verificação Biométrica: Aprovada');
+      expect(validation).toContain('Score de Similaridade: 98.50%');
+      expect(validation).toContain('Data da Verificação: 10/03/2026, 12:00:00');
+      expect(validation).toContain(
+        'Maria Silva (maria@example.com) assinou o documento',
+      );
+    });
+
+    it('prints an unknown biometric status as it is', async () => {
+      const out = await render(await createPdf(1), [
+        signature({
+          additionalInfo: {
+            biometricVerification: {
+              verificationStatus: 'weird',
+              similarityScore: null,
+              confidenceScore: null,
+              createdAt: new Date('2026-03-10T15:00:00Z'),
+            },
+          },
+        }),
+      ]);
+      expect(flat((await extractPageTexts(out))[1])).toContain(
+        'Verificação Biométrica: weird',
+      );
     });
   });
 

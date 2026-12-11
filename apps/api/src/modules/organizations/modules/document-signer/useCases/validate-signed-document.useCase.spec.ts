@@ -1,7 +1,6 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { getModelToken } from '@nestjs/sequelize';
-import { NotFoundException } from '@nestjs/common';
 import { ValidateSignedDocumentUseCase } from './validate-signed-document.useCase';
 import { SignedDocumentVersion } from '../../../../../database/models/signed-document-version.model';
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
@@ -10,6 +9,7 @@ import { Signature } from '../../../../../database/models/signature.model';
 import { Document } from '../../../../../database/models/document.model';
 import { Organization } from '../../../../../database/models/organization.model';
 import { EmailPasswordSignatureProvider } from '../services/email-password-signature-provider.service';
+import { stubI18n } from '../../../../../../tests/fixtures/signing';
 
 describe('ValidateSignedDocumentUseCase', () => {
   let useCase: ValidateSignedDocumentUseCase;
@@ -172,11 +172,14 @@ describe('ValidateSignedDocumentUseCase', () => {
       // Act & Assert
       await expect(
         useCase.execute({ visualDocumentHash: 'invalid-hash' }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.validateDocumentNotFound',
+      });
       await expect(
         useCase.execute({ visualDocumentHash: 'invalid-hash' }),
       ).rejects.toThrow(
-        'Document not found. The provided hash does not match any signed document in our system.',
+        'Documento não encontrado. O hash informado não corresponde a nenhum documento assinado em nosso sistema.',
       );
     });
 
@@ -186,9 +189,10 @@ describe('ValidateSignedDocumentUseCase', () => {
       jest.spyOn(signedDocumentVersionModel, 'findOne').mockResolvedValue(null);
 
       // Act & Assert
-      await expect(useCase.execute({ fileBuffer })).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(useCase.execute({ fileBuffer })).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.validateDocumentNotFound',
+      });
     });
 
     it('should throw error when neither visualDocumentHash nor fileBuffer is provided', async () => {
@@ -286,15 +290,19 @@ describe('ValidateSignedDocumentUseCase', () => {
       ).toHaveBeenCalledTimes(4);
       expect(mockEmailPasswordProvider.getAuthMethodLabel).toHaveBeenCalledWith(
         'portal_session',
+        undefined,
       );
       expect(mockEmailPasswordProvider.getAuthMethodLabel).toHaveBeenCalledWith(
         'email_password',
+        undefined,
       );
       expect(mockEmailPasswordProvider.getAuthMethodLabel).toHaveBeenCalledWith(
         'certificate',
+        undefined,
       );
       expect(mockEmailPasswordProvider.getAuthMethodLabel).toHaveBeenCalledWith(
         'external_email_code',
+        undefined,
       );
       expect(result.signatures).toHaveLength(4);
       expect(result.signatures[3].authenticationMethod).toBe(
@@ -461,6 +469,51 @@ describe('ValidateSignedDocumentUseCase', () => {
         expect.objectContaining({
           subQuery: false,
         }),
+      );
+    });
+  });
+
+  describe('authentication method label locale', () => {
+    const version = {
+      createdAt: new Date('2024-01-15T10:00:00Z'),
+      visualDocumentHash: 'h',
+      signaturesCount: 1,
+      signatureRequest: {
+        document: { name: 'Contract.pdf', organization: { name: 'Acme' } },
+        signers: [
+          {
+            name: 'John Doe',
+            signature: {
+              createdAt: new Date('2024-01-15T09:00:00Z'),
+              authenticationMethod: 'certificate',
+            },
+          },
+        ],
+      },
+    };
+
+    const run = async (locale?: 'en' | 'pt-BR') => {
+      const model = { findOne: jest.fn().mockResolvedValue(version) };
+      const real = new ValidateSignedDocumentUseCase(
+        model as any,
+        new EmailPasswordSignatureProvider(stubI18n()),
+      );
+      return real.execute({ visualDocumentHash: 'h', locale });
+    };
+
+    it('labels the method in English when the request locale is en', async () => {
+      const result = await run('en');
+      expect(result.signatures[0].authenticationMethod).toBe(
+        'Digital certificate',
+      );
+    });
+
+    it('labels the method in Portuguese for pt-BR and by default', async () => {
+      expect((await run('pt-BR')).signatures[0].authenticationMethod).toBe(
+        'Certificado Digital',
+      );
+      expect((await run()).signatures[0].authenticationMethod).toBe(
+        'Certificado Digital',
       );
     });
   });

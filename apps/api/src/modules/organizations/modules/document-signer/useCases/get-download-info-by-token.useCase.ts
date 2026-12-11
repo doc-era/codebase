@@ -1,10 +1,11 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
 import { Document } from '../../../../../database/models/document.model';
 import { Organization } from '../../../../../database/models/organization.model';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   token: string;
@@ -51,7 +52,10 @@ export class GetDownloadInfoByTokenUseCase
     });
 
     if (!signer) {
-      throw new NotFoundException('Token de download inválido');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.downloadTokenInvalid',
+      );
     }
 
     return {

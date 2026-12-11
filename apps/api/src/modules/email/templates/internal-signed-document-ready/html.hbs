@@ -1,39 +1,38 @@
-<h1>Documento Assinado com Sucesso</h1>
+<h1>{{t "emails.signing.shared.signedHeading"}}</h1>
 
-<p>Olá <strong>{{signerName}}</strong>,</p>
+<p>{{tStrong "emails.signing.shared.greeting" name=signerName}}</p>
 
 <p>
-  O documento <strong>{{documentName}}</strong> da organização
-  <strong>{{organizationName}}</strong> foi assinado por todos os signatários.
+  {{tStrong "emails.signing.shared.signedIntro" documentName=documentName organizationName=organizationName}}
 </p>
 
-<p>O documento assinado já está disponível para visualização e download na plataforma.</p>
+<p>{{t "emails.signing.internalSignedDocumentReady.available"}}</p>
 
 <div class='button-container'>
-  <a href='{{{platformLink}}}' class='button'>Acessar Plataforma</a>
+  <a href='{{{platformLink}}}' class='button'>{{t "emails.signing.shared.platformButton"}}</a>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box callout-info'>
-  <p><strong>Como Acessar:</strong></p>
+  <p><strong>{{t "emails.signing.internalSignedDocumentReady.howToTitle"}}</strong></p>
   <ol>
-    <li>Clique no link acima para acessar a plataforma</li>
-    <li>Faça login com suas credenciais (se necessário)</li>
-    <li>Você será direcionado para a página do documento</li>
-    <li>Faça o download do documento assinado quando desejar</li>
+    <li>{{t "emails.signing.shared.platformStepOpen"}}</li>
+    <li>{{t "emails.signing.shared.platformStepLogin"}}</li>
+    <li>{{t "emails.signing.shared.platformStepDocument"}}</li>
+    <li>{{t "emails.signing.internalSignedDocumentReady.stepDownload"}}</li>
   </ol>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box'>
-  <p><strong>Link alternativo:</strong></p>
+  <p><strong>{{t "emails.signing.shared.altLink"}}</strong></p>
   <p class='link-alt'>
     {{{platformLink}}}
   </p>
 </div>
 
 <p class='muted'>
-  Este documento foi assinado digitalmente e possui validade jurídica.
+  {{t "emails.signing.shared.legalValidity"}}
 </p>

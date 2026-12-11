@@ -1,5 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { Locale, MessageKey } from '@doc-era/i18n';
+import { formatDate } from '@doc-era/i18n/format';
 import { PDFDocument, PDFFont, rgb, StandardFonts } from 'pdf-lib';
+import { BiometricVerificationStatus } from '../../../../../database/models/biometric-verification.model';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import {
   ISignatureProvider,
   SignatureInfo,
@@ -16,7 +20,43 @@ const STROKED_LETTERS: Record<string, string> = {
   ı: 'i',
 };
 
+/** Biometric status values drawn on the validation page. */
+const BIOMETRIC_STATUS_KEYS: Record<BiometricVerificationStatus, MessageKey> = {
+  [BiometricVerificationStatus.PENDING]: 'pdf.biometric.status.pending',
+  [BiometricVerificationStatus.COMPLETED]: 'pdf.biometric.status.completed',
+  [BiometricVerificationStatus.EXPIRED]: 'pdf.biometric.status.expired',
+  [BiometricVerificationStatus.FAILED]: 'pdf.biometric.status.failed',
+};
+
+/**
+ * The standard fonts only encode WinAnsi; drawing any other character
+ * (tab, newline, emoji, "Ł", "ễ", ...) throws and would abort the whole
+ * signed document. Replace such characters: accented letters fall back to
+ * their base letter, anything else to "?". Applied to user-provided text and
+ * to every translated string.
+ */
+const createEncodable = (font: PDFFont) => {
+  const supported = new Set(font.getCharacterSet());
+  return (text: string): string =>
+    Array.from(String(text ?? '').replace(/\s/g, ' '))
+      .map((char) => {
+        if (supported.has(char.codePointAt(0)!)) return char;
+        const base =
+          STROKED_LETTERS[char] ??
+          char.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const baseIsEncodable =
+          base.length > 0 &&
+          Array.from(base).every((c) => supported.has(c.codePointAt(0)!));
+        return baseIsEncodable ? base : '?';
+      })
+      .join('');
+};
+
 export interface SignatureRenderOptions {
+  /** Language of the stamp and validation page (the organization's). */
+  locale: Locale;
+  /** IANA time zone the dates are drawn in (the organization's). */
+  timeZone: string;
   signatures: SignatureInfo[];
   provider: ISignatureProvider;
   documentHash: string;
@@ -30,6 +70,8 @@ export interface SignatureRenderOptions {
 @Injectable()
 export class PdfSignatureRendererService {
   private readonly logger = new Logger(PdfSignatureRendererService.name);
+
+  constructor(private readonly i18n: I18nService) {}
 
   /**
    * Add visual signatures to PDF document
@@ -47,6 +89,9 @@ export class PdfSignatureRendererService {
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     const options = this.toEncodableOptions(renderOptions, font);
+    const encodable = createEncodable(font);
+    const tr = (key: MessageKey, params?: Record<string, unknown>) =>
+      encodable(this.i18n.t(options.locale, key, params));
 
     const defaultFontSize = 8;
     const color = rgb(0.3, 0.3, 0.3);
@@ -119,7 +164,7 @@ export class PdfSignatureRendererService {
 
           // Draw header text below image if there's space
           const displayName = this.formatSignerName(signature);
-          const headerText = `Assinado por: ${displayName}`;
+          const headerText = tr('pdf.stamp.signedBy', { name: displayName });
           const textY = imageY - 15;
 
           if (textY > posY + 5) {
@@ -159,9 +204,14 @@ export class PdfSignatureRendererService {
       // If no image or image rendering failed, render text (fallback)
       if (!imageRendered) {
         // Prepare text content
-        const signatureLines = options.provider.renderSignatureInfo(signature);
+        const signatureLines = options.provider
+          .renderSignatureInfo(signature, {
+            locale: options.locale,
+            timeZone: options.timeZone,
+          })
+          .map(encodable);
         const displayName = this.formatSignerName(signature);
-        const headerText = `Assinado por: ${displayName}`;
+        const headerText = tr('pdf.stamp.signedBy', { name: displayName });
 
         // Calculate available space
         const availableWidth = posWidth - 10; // Padding
@@ -258,29 +308,14 @@ export class PdfSignatureRendererService {
   }
 
   /**
-   * The standard fonts only encode WinAnsi; drawing any other character
-   * (tab, newline, emoji, "Ł", "ễ", ...) throws and would abort the whole
-   * signed document. Replace such characters in user-provided text: accented
-   * letters fall back to their base letter, anything else to "?".
+   * Makes user-provided text encodable by the standard fonts (see
+   * createEncodable).
    */
   private toEncodableOptions(
     options: SignatureRenderOptions,
     font: PDFFont,
   ): SignatureRenderOptions {
-    const supported = new Set(font.getCharacterSet());
-    const encodable = (text: string): string =>
-      Array.from(String(text ?? '').replace(/\s/g, ' '))
-        .map((char) => {
-          if (supported.has(char.codePointAt(0)!)) return char;
-          const base =
-            STROKED_LETTERS[char] ??
-            char.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-          const baseIsEncodable =
-            base.length > 0 &&
-            Array.from(base).every((c) => supported.has(c.codePointAt(0)!));
-          return baseIsEncodable ? base : '?';
-        })
-        .join('');
+    const encodable = createEncodable(font);
 
     return {
       ...options,
@@ -444,6 +479,11 @@ export class PdfSignatureRendererService {
   ): Promise<void> {
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const encodable = createEncodable(font);
+    const tr = (key: MessageKey, params?: Record<string, unknown>) =>
+      encodable(this.i18n.t(options.locale, key, params));
+    const fmtDate = (date: Date) =>
+      encodable(this.formatDate(date, options.locale, options.timeZone));
 
     // Add new page at the end
     let page = pdfDoc.addPage();
@@ -471,7 +511,7 @@ export class PdfSignatureRendererService {
     currentY -= 35;
 
     // Title
-    page.drawText('Documento Assinado Digitalmente', {
+    page.drawText(tr('pdf.validation.title'), {
       x: margin,
       y: currentY,
       size: 16,
@@ -482,7 +522,7 @@ export class PdfSignatureRendererService {
 
     // Validation URL
     const validationUrl = `${options.frontendUrl}/validate`;
-    page.drawText(`Para validar este documento, acesse: ${validationUrl}`, {
+    page.drawText(tr('pdf.validation.validateAt', { url: validationUrl }), {
       x: margin,
       y: currentY,
       size: 10,
@@ -501,7 +541,7 @@ export class PdfSignatureRendererService {
     currentY -= sectionSpacing;
 
     // ========== SECTION 2: REQUEST INFORMATION ==========
-    page.drawText('Informações da Solicitação', {
+    page.drawText(tr('pdf.validation.requestInfo'), {
       x: margin,
       y: currentY,
       size: 12,
@@ -511,30 +551,34 @@ export class PdfSignatureRendererService {
     currentY -= lineHeight + 5;
 
     // Format request creation date
-    const createdAtFormatted = this.formatDate(
-      options.signatureRequestCreatedAt,
-    );
+    const createdAtFormatted = fmtDate(options.signatureRequestCreatedAt);
 
-    page.drawText(`Data de Criação: ${createdAtFormatted}`, {
-      x: margin + 10,
-      y: currentY,
-      size: 10,
-      font: font,
-      color: darkGray,
-    });
+    page.drawText(
+      tr('pdf.validation.createdAt', { date: createdAtFormatted }),
+      {
+        x: margin + 10,
+        y: currentY,
+        size: 10,
+        font: font,
+        color: darkGray,
+      },
+    );
     currentY -= lineHeight;
 
-    page.drawText(`Total de Assinantes: ${options.signatures.length}`, {
-      x: margin + 10,
-      y: currentY,
-      size: 10,
-      font: font,
-      color: darkGray,
-    });
+    page.drawText(
+      tr('pdf.validation.totalSigners', { count: options.signatures.length }),
+      {
+        x: margin + 10,
+        y: currentY,
+        size: 10,
+        font: font,
+        color: darkGray,
+      },
+    );
     currentY -= lineHeight + 5;
 
     // Document Hash
-    page.drawText(`Hash do Documento (SHA-256):`, {
+    page.drawText(tr('pdf.validation.documentHash'), {
       x: margin + 10,
       y: currentY,
       size: 10,
@@ -562,7 +606,7 @@ export class PdfSignatureRendererService {
     currentY -= sectionSpacing;
 
     // ========== SECTION 3: SIGNERS LIST ==========
-    page.drawText('Lista de Assinantes', {
+    page.drawText(tr('pdf.validation.signersList'), {
       x: margin,
       y: currentY,
       size: 12,
@@ -598,7 +642,7 @@ export class PdfSignatureRendererService {
       currentY -= boxTopPadding;
 
       // Signer number (positioned inside the box)
-      page.drawText(`Assinante ${i + 1}`, {
+      page.drawText(tr('pdf.validation.signerNumber', { number: i + 1 }), {
         x: margin + 10,
         y: currentY,
         size: 11,
@@ -609,7 +653,7 @@ export class PdfSignatureRendererService {
 
       // Name
       const displayName = this.formatSignerName(signature);
-      page.drawText(`Nome: ${displayName}`, {
+      page.drawText(tr('pdf.validation.name', { name: displayName }), {
         x: margin + 10,
         y: currentY,
         size: 10,
@@ -619,7 +663,7 @@ export class PdfSignatureRendererService {
       currentY -= lineHeight;
 
       // Email
-      page.drawText(`Email: ${signature.email}`, {
+      page.drawText(tr('pdf.validation.email', { email: signature.email }), {
         x: margin + 10,
         y: currentY,
         size: 10,
@@ -632,36 +676,49 @@ export class PdfSignatureRendererService {
       // the organization typed for the signer)
       const portalAccountEmail = signature.additionalInfo?.portalAccountEmail;
       if (typeof portalAccountEmail === 'string' && portalAccountEmail) {
-        page.drawText(`Conta do portal: ${portalAccountEmail}`, {
-          x: margin + 10,
-          y: currentY,
-          size: 10,
-          font: font,
-          color: darkGray,
-        });
+        page.drawText(
+          tr('pdf.validation.portalAccount', { email: portalAccountEmail }),
+          {
+            x: margin + 10,
+            y: currentY,
+            size: 10,
+            font: font,
+            color: darkGray,
+          },
+        );
         currentY -= lineHeight;
       }
 
       // CPF
       const cpf = (signature.additionalInfo?.cpf as string) || null;
       const formattedCPF = cpf ? this.formatCPF(cpf) : null;
-      page.drawText(`CPF: ${formattedCPF || 'Não informado'}`, {
-        x: margin + 10,
-        y: currentY,
-        size: 10,
-        font: font,
-        color: darkGray,
-      });
+      page.drawText(
+        tr('pdf.validation.cpf', {
+          value: formattedCPF || tr('pdf.common.notProvided'),
+        }),
+        {
+          x: margin + 10,
+          y: currentY,
+          size: 10,
+          font: font,
+          color: darkGray,
+        },
+      );
       currentY -= lineHeight;
 
       // Company client signed by its representative
       const representation = signature.additionalInfo?.representation;
       if (isRepresentation(representation)) {
         const text = representation.representativeName
-          ? `${representation.representativeName} em nome de ${representation.onBehalfOf}`
-          : `Em nome de ${representation.onBehalfOf}`;
+          ? tr('pdf.validation.representedBy', {
+              representative: representation.representativeName,
+              company: representation.onBehalfOf,
+            })
+          : tr('pdf.validation.representedOnly', {
+              company: representation.onBehalfOf,
+            });
         for (const line of this.breakTextIntoLines(
-          `Representação: ${text}`,
+          tr('pdf.validation.representation', { text }),
           width - 2 * margin - 20,
           10,
           font,
@@ -678,10 +735,13 @@ export class PdfSignatureRendererService {
       }
 
       // Authentication method
-      const authLabel = options.provider.getAuthMethodLabel(
-        signature.authenticationMethod as any,
+      const authLabel = encodable(
+        options.provider.getAuthMethodLabel(
+          signature.authenticationMethod as any,
+          options.locale,
+        ),
       );
-      page.drawText(`Método de Autenticação: ${authLabel}`, {
+      page.drawText(tr('pdf.validation.authMethod', { method: authLabel }), {
         x: margin + 10,
         y: currentY,
         size: 10,
@@ -693,8 +753,8 @@ export class PdfSignatureRendererService {
       // IP Address
       const ipAddress =
         ((signature.additionalInfo?.biometricVerification as any)
-          ?.ipAddress as string) || 'Não disponível';
-      page.drawText(`IP: ${ipAddress}`, {
+          ?.ipAddress as string) || tr('pdf.common.notAvailable');
+      page.drawText(tr('pdf.validation.ip', { ip: encodable(ipAddress) }), {
         x: margin + 10,
         y: currentY,
         size: 10,
@@ -704,23 +764,34 @@ export class PdfSignatureRendererService {
       currentY -= lineHeight;
 
       // Signed at
-      const signedAtFormatted = this.formatDate(signature.signedAt);
+      const signedAtFormatted = fmtDate(signature.signedAt);
 
-      page.drawText(`Data/Hora da Assinatura: ${signedAtFormatted}`, {
-        x: margin + 10,
-        y: currentY,
-        size: 10,
-        font: font,
-        color: darkGray,
-      });
+      page.drawText(
+        tr('pdf.validation.signedAt', { date: signedAtFormatted }),
+        {
+          x: margin + 10,
+          y: currentY,
+          size: 10,
+          font: font,
+          color: darkGray,
+        },
+      );
       currentY -= lineHeight;
 
       // Add biometric verification info if available
       const biometricData = signature.additionalInfo
         ?.biometricVerification as any;
       if (biometricData) {
+        const biometricStatusKey =
+          BIOMETRIC_STATUS_KEYS[
+            biometricData.verificationStatus as BiometricVerificationStatus
+          ];
         page.drawText(
-          `Verificação Biométrica: ${biometricData.verificationStatus === 'completed' ? 'Aprovada' : biometricData.verificationStatus}`,
+          tr('pdf.validation.biometricVerification', {
+            status: biometricStatusKey
+              ? tr(biometricStatusKey)
+              : encodable(biometricData.verificationStatus),
+          }),
           {
             x: margin + 10,
             y: currentY,
@@ -733,7 +804,7 @@ export class PdfSignatureRendererService {
 
         if (biometricData.similarityScore !== null) {
           page.drawText(
-            `  Score de Similaridade: ${Number(biometricData.similarityScore).toFixed(2)}%`,
+            `  ${tr('pdf.validation.similarityScore', { score: Number(biometricData.similarityScore).toFixed(2) })}`,
             {
               x: margin + 10,
               y: currentY,
@@ -747,7 +818,7 @@ export class PdfSignatureRendererService {
 
         if (biometricData.confidenceScore !== null) {
           page.drawText(
-            `  Confiança: ${Number(biometricData.confidenceScore).toFixed(2)}%`,
+            `  ${tr('pdf.validation.confidence', { score: Number(biometricData.confidenceScore).toFixed(2) })}`,
             {
               x: margin + 10,
               y: currentY,
@@ -759,16 +830,17 @@ export class PdfSignatureRendererService {
           currentY -= lineHeight;
         }
 
-        const verificationDate = this.formatDate(
-          new Date(biometricData.createdAt),
+        const verificationDate = fmtDate(new Date(biometricData.createdAt));
+        page.drawText(
+          `  ${tr('pdf.validation.verifiedAt', { date: verificationDate })}`,
+          {
+            x: margin + 10,
+            y: currentY,
+            size: 9,
+            font: font,
+            color: darkGray,
+          },
         );
-        page.drawText(`  Data da Verificação: ${verificationDate}`, {
-          x: margin + 10,
-          y: currentY,
-          size: 9,
-          font: font,
-          color: darkGray,
-        });
         currentY -= lineHeight;
       }
 
@@ -851,7 +923,7 @@ export class PdfSignatureRendererService {
     currentY -= sectionSpacing;
 
     // ========== SECTION 4: SIGNATURE HISTORY/LOGS ==========
-    page.drawText('Histórico de Assinatura', {
+    page.drawText(tr('pdf.validation.history'), {
       x: margin,
       y: currentY,
       size: 12,
@@ -871,7 +943,7 @@ export class PdfSignatureRendererService {
     // Add request creation event
     timeline.push({
       date: options.signatureRequestCreatedAt,
-      description: 'Solicitação de assinatura criada',
+      description: tr('pdf.events.requestCreated'),
     });
 
     // Add signature events
@@ -879,7 +951,10 @@ export class PdfSignatureRendererService {
       const displayName = this.formatSignerName(signature);
       timeline.push({
         date: signature.signedAt,
-        description: `${displayName} (${signature.email}) assinou o documento`,
+        description: tr('pdf.events.signed', {
+          name: displayName,
+          email: signature.email,
+        }),
       });
     }
 
@@ -894,7 +969,7 @@ export class PdfSignatureRendererService {
         currentY = height - margin;
       }
 
-      const eventDateFormatted = this.formatDate(event.date);
+      const eventDateFormatted = fmtDate(event.date);
 
       // Event time
       page.drawText(`• ${eventDateFormatted}`, {
@@ -919,27 +994,24 @@ export class PdfSignatureRendererService {
 
     // Footer note
     currentY -= 10;
-    page.drawText(
-      'Este documento foi assinado digitalmente e possui validade jurídica.',
-      {
-        x: margin,
-        y: currentY,
-        size: 9,
-        font: fontBold,
-        color: darkGray,
-      },
-    );
+    page.drawText(tr('pdf.validation.footer'), {
+      x: margin,
+      y: currentY,
+      size: 9,
+      font: fontBold,
+      color: darkGray,
+    });
   }
 
-  private formatDate(date: Date): string {
-    return date.toLocaleString('pt-BR', {
+  private formatDate(date: Date, locale: Locale, timeZone: string): string {
+    return formatDate(date, locale, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-      timeZone: 'America/Sao_Paulo',
+      timeZone,
     });
   }
 

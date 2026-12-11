@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { HttpService } from '@nestjs/axios';
-import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
@@ -15,6 +14,7 @@ import {
 } from '../../../../../../tests/fixtures/signing';
 import { createDocument } from '../../../../../../tests/factories/document.factory';
 import { createDocumentVersion } from '../../../../../../tests/factories/documentVersion.factory';
+import { OrganizationAttributes } from '../../../../../database/models/organization.model';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
@@ -27,6 +27,7 @@ import {
   SignatureRequestStatus,
 } from '../../../../../database/models/signature-request.model';
 import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
+import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import { SignedDocumentVersion } from '../../../../../database/models/signed-document-version.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
 import { GetFileUseCase } from '../../../../storage/useCases/getFile.useCase';
@@ -152,10 +153,13 @@ describe('Signing journey (create → sign → generate → validate)', () => {
   });
 
   /** Org with a requester, a signer (member with password) and a 2-page PDF. */
-  const setupScenario = async (signerName: string) => {
+  const setupScenario = async (
+    signerName: string,
+    organizationData: Partial<OrganizationAttributes> = {},
+  ) => {
     const password = 'SenhaForte123!';
     const organization = await createOrganization({
-      data: { name: generateUniqueOrgName() },
+      data: { name: generateUniqueOrgName(), ...organizationData },
     });
     const requester = await createUser({
       data: { email: generateUniqueEmail('requester') },
@@ -311,9 +315,12 @@ describe('Signing journey (create → sign → generate → validate)', () => {
     const tampered = Buffer.from(pdf);
     tampered[200] ^= 0x01;
     expect(verifyPdfSignatures(tampered)[0].digestMatches).toBe(false);
-    await expect(validate.execute({ fileBuffer: tampered })).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(
+      validate.execute({ fileBuffer: tampered }),
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.signing.validateDocumentNotFound',
+    });
 
     // Generation is idempotent (event redelivery).
     const again = await module
@@ -383,5 +390,51 @@ describe('Signing journey (create → sign → generate → validate)', () => {
         },
       ],
     });
+  });
+
+  it("generates the PDF in the organization's language and zone whatever the signer's language", async () => {
+    // Organization in Portuguese; the signer asked for English on the signing page.
+    const { signer, password, request } = await setupScenario('Maria Silva', {
+      defaultLanguage: 'pt-BR',
+      timezone: 'America/Sao_Paulo',
+    });
+    await SignatureRequestSigner.update(
+      { language: 'en' },
+      { where: { id: request.signers[0].id } },
+    );
+    await module.get(AuthenticateAndSignUseCase).execute({
+      signatureRequestId: request.id,
+      signerId: request.signers[0].id,
+      email: signer.email,
+      password,
+    });
+
+    const { pdf } = await generateAndDownload(request.id);
+
+    const pages = await extractPageTexts(pdf);
+    expect(pages[1]).toContain('Assinado por: Maria Silva');
+    expect(pages[2]).toContain('Documento Assinado Digitalmente');
+    expect(pages[2]).not.toContain('Digitally Signed Document');
+  });
+
+  it('generates an English PDF in the organization time zone', async () => {
+    const { signer, password, request } = await setupScenario('Maria Silva', {
+      defaultLanguage: 'en',
+      timezone: 'America/New_York',
+    });
+    await module.get(AuthenticateAndSignUseCase).execute({
+      signatureRequestId: request.id,
+      signerId: request.signers[0].id,
+      email: signer.email,
+      password,
+    });
+
+    const { pdf } = await generateAndDownload(request.id);
+
+    const pages = await extractPageTexts(pdf);
+    expect(pages[1]).toContain('Signed by: Maria Silva');
+    expect(pages[2]).toContain('Digitally Signed Document');
+    expect(pages[2]).toContain('Signing History');
+    expect(pages[2]).not.toContain('Assinado');
   });
 });

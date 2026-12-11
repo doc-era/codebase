@@ -1,3 +1,4 @@
+import { createUser } from '../../../../../../tests/factories/user.factory';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
@@ -330,5 +331,60 @@ describe('SendSignatureRemindersTask', () => {
     expect(linkFor(other.signer.email)).toBe(
       `${process.env.FRONTEND_URL}/sign/${other.signer.accessToken}`,
     );
+  });
+
+  describe('language', () => {
+    const reminderFor = (email: string) =>
+      reminderEmail.mock.calls.find(([p]) => p.to === email)![0];
+
+    it('a signer who switched to English after the request was created gets an English reminder', async () => {
+      const request = await createSignatureRequestScenario({
+        request: { status: SignatureRequestStatus.IN_PROGRESS },
+      });
+      const signer = await createExternalSigner(request, {
+        language: 'pt-BR',
+      } as any);
+      // Switched on the signing page after the request (and its queued
+      // invitation) was created
+      await signer.update({ language: 'en' } as any);
+
+      await task.handleCron();
+
+      const params = reminderFor(signer.email);
+      expect(params.locale).toBe('en');
+      expect(params.subject).toBe(
+        'Reminder: document awaiting signature - Test Document',
+      );
+    });
+
+    it('a signer with no language follows the organization default', async () => {
+      const request = await createSignatureRequestScenario({
+        request: { status: SignatureRequestStatus.IN_PROGRESS },
+      });
+      await Organization.update({ defaultLanguage: 'en' } as any, {
+        where: { id: request.organizationId },
+      });
+      const signer = await createExternalSigner(request);
+
+      await task.handleCron();
+
+      expect(reminderFor(signer.email).locale).toBe('en');
+    });
+
+    it("an internal signer is reminded in their user's language", async () => {
+      const request = await createSignatureRequestScenario({
+        request: { status: SignatureRequestStatus.IN_PROGRESS },
+      });
+      const user = await createUser({ data: { language: 'en' } as any });
+      const signer = await createExternalSigner(request, {
+        isExternal: false,
+        userId: user.id,
+        email: user.email,
+      });
+
+      await task.handleCron();
+
+      expect(reminderFor(signer.email).locale).toBe('en');
+    });
   });
 });

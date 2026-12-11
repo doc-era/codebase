@@ -8,7 +8,7 @@ type EmailData = {
   signerName: string;
   documentName: string;
   accessCode: string;
-  expiresIn: string;
+  expiresInMinutes: number;
 };
 
 @Injectable()
@@ -24,6 +24,7 @@ export class SigningAccessCodeEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'signing-access-code',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

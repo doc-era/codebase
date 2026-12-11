@@ -432,13 +432,18 @@ describe('Portal signing (biometric, signature image, sign)', () => {
         .multipart(`${base(c.signer.id)}/signature-image`)
         .field('type', 'text');
       expect(res.status).toBe(400);
-      expect(res.body.message).toBe('textData is required for text type');
+      // No AllExceptionsFilter in this app: the body carries the pt-BR text.
+      expect(res.body.message).toBe(
+        'Os dados do texto são obrigatórios para o tipo texto',
+      );
 
       const upload = await client
         .multipart(`${base(c.signer.id)}/signature-image`)
         .field('type', 'upload');
       expect(upload.status).toBe(400);
-      expect(upload.body.message).toBe('imageFile is required for upload type');
+      expect(upload.body.message).toBe(
+        'O arquivo de imagem é obrigatório para o tipo upload',
+      );
     });
 
     it('refuses a signer that already signed', async () => {

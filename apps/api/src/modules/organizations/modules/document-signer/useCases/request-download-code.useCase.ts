@@ -1,12 +1,5 @@
 import * as crypto from 'crypto';
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  BadRequestException,
-  HttpException,
-  HttpStatus,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op, Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -19,10 +12,16 @@ import {
 import { Document } from '../../../../../database/models/document.model';
 import { DownloadAccessCodeEmailUseCase } from '../../../../email/emails/downloadAccessCode.useCase';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../shared/i18n/app.exception';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { defaultLocale, Locale } from '@doc-era/i18n';
+
+const DOWNLOAD_CODE_TTL_MINUTES = 10;
 
 type Params = {
   token: string;
   email: string;
+  locale?: Locale;
 };
 
 type Response = {
@@ -44,15 +43,16 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
     private readonly accessCodeModel: typeof SignatureAccessCode,
     private readonly downloadAccessCodeEmailUseCase: DownloadAccessCodeEmailUseCase,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
-    { token, email }: Params,
+    { token, email, locale = defaultLocale }: Params,
     transaction?: Transaction,
   ): Promise<Response> {
     if (!transaction) {
       return this.sequelize.transaction(async (transaction) => {
-        return this.execute({ token, email }, transaction);
+        return this.execute({ token, email, locale }, transaction);
       });
     }
 
@@ -73,12 +73,18 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
     });
 
     if (!signer) {
-      throw new NotFoundException('Token de download inválido');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.downloadTokenInvalid',
+      );
     }
 
     // Verify email matches
     if (signer.email.toLowerCase() !== email.toLowerCase()) {
-      throw new BadRequestException('Email não corresponde ao assinante');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.emailMismatchForDownload',
+      );
     }
 
     // Rate limiting: max 3 codes per hour per signer
@@ -93,9 +99,9 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
     });
 
     if (recentCodes >= 3) {
-      throw new HttpException(
-        'Muitas solicitações de código. Tente novamente em uma hora.',
+      throw new AppException(
         HttpStatus.TOO_MANY_REQUESTS,
+        'errors.signing.downloadCodeRateLimit',
       );
     }
 
@@ -121,7 +127,9 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
 
     // Generate 6-digit code
     const code = crypto.randomInt(100000, 1000000).toString();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes validity
+    const expiresAt = new Date(
+      Date.now() + DOWNLOAD_CODE_TTL_MINUTES * 60 * 1000,
+    );
 
     // Save code to database
     await this.accessCodeModel.create(
@@ -134,21 +142,30 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
       { transaction },
     );
 
+    // The email goes to the signer in their language; `locale` is the
+    // language of the request that asked for it
+    const emailLocale = await this.i18n.localeForSigner(signer.id, transaction);
+
     transaction.afterCommit(async () => {
       await this.downloadAccessCodeEmailUseCase.execute({
         to: signer.email,
-        subject: `Código de acesso para download - ${signer.signatureRequest.document.name}`,
+        subject: this.i18n.t(
+          emailLocale,
+          'emails.signing.downloadAccessCode.subject',
+          { documentName: signer.signatureRequest.document.name },
+        ),
+        locale: emailLocale,
         data: {
           signerName: signer.name,
           documentName: signer.signatureRequest.document.name,
           accessCode: code,
-          expiresInMinutes: 10,
+          expiresInMinutes: DOWNLOAD_CODE_TTL_MINUTES,
         },
       });
     });
 
     this.logger.debug(`Download code sent to ${signer.email}`);
 
-    return { message: 'Código de acesso enviado para seu email.' };
+    return { message: this.i18n.t(locale, 'common.signing.downloadCodeSent') };
   }
 }

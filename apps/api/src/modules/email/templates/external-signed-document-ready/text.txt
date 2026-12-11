@@ -1,28 +1,21 @@
-✅ DOCUMENTO ASSINADO COM SUCESSO
+✅ {{{tUpper "emails.signing.shared.signedHeading"}}}
 
-Olá {{signerName}},
+{{{t "emails.signing.shared.greeting" name=signerName}}}
 
-O documento "{{documentName}}" da organização "{{organizationName}}" foi assinado por todos os signatários.
+{{{t "emails.signing.shared.signedIntroText" documentName=documentName organizationName=organizationName}}}
 
-Clique no link abaixo para fazer o download do documento assinado:
+{{{t "emails.signing.externalSignedDocumentReady.promptText"}}}
 
 {{{downloadLink}}}
 
-🔒 PROCESSO SEGURO DE DOWNLOAD:
+🔒 {{{tUpper "emails.signing.externalSignedDocumentReady.secureDownloadTitle"}}}
 
-1. Ao clicar no link, você será levado para uma página segura
-2. Solicite um código de acesso que será enviado para este email
-3. Insira o código para confirmar sua identidade
-4. Faça o download do documento assinado
+1. {{{t "emails.signing.shared.secureStepLink"}}}
+2. {{{t "emails.signing.shared.secureStepRequestCode"}}}
+3. {{{t "emails.signing.externalSignedDocumentReady.stepConfirmCode"}}}
+4. {{{t "emails.signing.externalSignedDocumentReady.stepDownload"}}}
 
 ---
 
-Este link é pessoal e intransferível. Não o compartilhe.
-Este documento foi assinado digitalmente e possui validade jurídica.
-
-
-
-
-
-
-
+{{{t "emails.signing.externalSignedDocumentReady.personalLink"}}}
+{{{t "emails.signing.shared.legalValidity"}}}

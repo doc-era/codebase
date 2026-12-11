@@ -6,7 +6,7 @@ export class DeclineSignatureDto {
     description: 'Reason for declining the signature',
     example: 'Documento necessita revisão antes da assinatura',
   })
-  @IsNotEmpty({ message: 'Motivo é obrigatório' })
-  @IsString({ message: 'Motivo deve ser uma string' })
+  @IsNotEmpty({ message: 'validation.signing.reasonRequired' })
+  @IsString({ message: 'validation.signing.reasonString' })
   reason!: string;
 }

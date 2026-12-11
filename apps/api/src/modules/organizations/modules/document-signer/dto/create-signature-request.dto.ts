@@ -12,9 +12,11 @@ import {
   IsUUID,
   IsNumber,
   MaxLength,
+  IsIn,
 } from 'class-validator';
+import { locales, type Locale } from '@doc-era/i18n';
 import { Type } from 'class-transformer';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SignatureFlowType } from '../../../../../database/models/signature-request.model';
 
 export class SignaturePositionDto {
@@ -131,6 +133,15 @@ export class SignerDto {
   @IsString({ message: 'Label deve ser uma string' })
   @MaxLength(255, { message: 'Label deve ter no máximo 255 caracteres' })
   label?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Language of the signing page and emails for this signer; omitted = the client language (client signers) or the organization default',
+    enum: locales,
+  })
+  @IsOptional()
+  @IsIn(locales, { message: 'validation.invalidLanguage' })
+  language?: Locale;
 
   @ApiProperty({
     description:

@@ -1,37 +1,34 @@
-<h1>Código de Acesso para Download</h1>
+<h1>{{t "emails.signing.downloadAccessCode.heading"}}</h1>
 
-<p>Olá <strong>{{signerName}}</strong>,</p>
+<p>{{tStrong "emails.signing.shared.greeting" name=signerName}}</p>
 
 <p>
-  Use o código abaixo para fazer o download do documento assinado
-  <strong>{{documentName}}</strong>:
+  {{tStrong "emails.signing.downloadAccessCode.intro" documentName=documentName}}
 </p>
 
 <div class='code-box'>
-  <p class='code-label'>Código de acesso</p>
+  <p class='code-label'>{{t "emails.signing.downloadAccessCode.codeLabel"}}</p>
   <p class='code'>{{accessCode}}</p>
 </div>
 
 <div class='info-box callout-warning'>
-  <p><strong>Atenção:</strong></p>
+  <p><strong>{{t "emails.signing.shared.attention"}}</strong></p>
   <p>
-    Este código expira em
-    <strong>{{expiresInMinutes}} minutos</strong>. Use-o imediatamente para
-    fazer o download do documento.
+    {{tStrong "emails.signing.downloadAccessCode.validity" duration=(t "emails.signing.shared.minutes" minutes=expiresInMinutes)}}
   </p>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box'>
-  <p><strong>Segurança:</strong></p>
+  <p><strong>{{t "emails.signing.downloadAccessCode.securityTitle"}}</strong></p>
   <ul>
-    <li>Este código é de uso único</li>
-    <li>Não compartilhe este código com ninguém</li>
-    <li>Após o uso, o código será invalidado automaticamente</li>
+    <li>{{t "emails.signing.downloadAccessCode.securitySingleUse"}}</li>
+    <li>{{t "emails.signing.downloadAccessCode.securityDontShare"}}</li>
+    <li>{{t "emails.signing.downloadAccessCode.securityInvalidated"}}</li>
   </ul>
 </div>
 
 <p class='muted'>
-  Se você não solicitou este código, ignore este email.
+  {{t "emails.signing.downloadAccessCode.ignore"}}
 </p>

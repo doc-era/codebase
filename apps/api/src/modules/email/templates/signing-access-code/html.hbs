@@ -1,41 +1,37 @@
-<h1>Seu código de acesso para assinatura</h1>
+<h1>{{t "emails.signing.signingAccessCode.heading"}}</h1>
 
-<p>Olá <strong>{{signerName}}</strong>,</p>
+<p>{{tStrong "emails.signing.shared.greeting" name=signerName}}</p>
 
 <p>
-  Você solicitou acesso para visualizar e assinar o documento
-  <strong>{{documentName}}</strong>.
+  {{tStrong "emails.signing.signingAccessCode.intro" documentName=documentName}}
 </p>
 
-<p>Use o código abaixo para continuar:</p>
+<p>{{t "emails.signing.signingAccessCode.prompt"}}</p>
 
 <div class='code-box'>
-  <p class='code-label'>Código de acesso</p>
+  <p class='code-label'>{{t "emails.signing.signingAccessCode.codeLabel"}}</p>
   <p class='code'>{{accessCode}}</p>
 </div>
 
 <div class='info-box callout-warning'>
-  <p><strong>Atenção:</strong></p>
+  <p><strong>{{t "emails.signing.shared.attention"}}</strong></p>
   <p>
-    Este código é válido por
-    <strong>{{expiresIn}}</strong>
-    e pode ser usado apenas uma vez.
+    {{tStrong "emails.signing.signingAccessCode.validity" duration=(t "emails.signing.shared.minutes" minutes=expiresInMinutes)}}
   </p>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box'>
-  <p><strong>Próximos passos:</strong></p>
+  <p><strong>{{t "emails.signing.signingAccessCode.nextStepsTitle"}}</strong></p>
   <ol>
-    <li>Insira o código na página de assinatura</li>
-    <li>Visualize o documento</li>
-    <li>Confirme sua identidade com CPF</li>
-    <li>Assine o documento</li>
+    <li>{{t "emails.signing.signingAccessCode.stepEnterCode"}}</li>
+    <li>{{t "emails.signing.signingAccessCode.stepView"}}</li>
+    <li>{{t "emails.signing.signingAccessCode.stepIdentity"}}</li>
+    <li>{{t "emails.signing.signingAccessCode.stepSign"}}</li>
   </ol>
 </div>
 
 <p class='muted'>
-  Se você não solicitou este código, ignore este email. O código expirará
-  automaticamente.
+  {{t "emails.signing.signingAccessCode.ignore"}}
 </p>

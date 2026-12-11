@@ -11,7 +11,6 @@ import { SignatureRequestStatus } from '../../../../../database/models/signature
 import { SignerStatus } from '../../../../../database/models/signature-request-signer.model';
 import { createSignatureRequest } from '../../../../../../tests/factories/signature-request.factory';
 import { createSignatureRequestSigner } from '../../../../../../tests/factories/signature-request-signer.factory';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('GetDownloadInfoByTokenUseCase', () => {
@@ -163,7 +162,10 @@ describe('GetDownloadInfoByTokenUseCase', () => {
         useCase.execute({
           token: 'invalid-token',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.downloadTokenInvalid',
+      });
       await expect(
         useCase.execute({
           token: 'invalid-token',
@@ -221,7 +223,10 @@ describe('GetDownloadInfoByTokenUseCase', () => {
         useCase.execute({
           token: signer.accessToken,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.downloadTokenInvalid',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,
@@ -279,7 +284,10 @@ describe('GetDownloadInfoByTokenUseCase', () => {
         useCase.execute({
           token: signer.accessToken,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.downloadTokenInvalid',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,
@@ -337,7 +345,10 @@ describe('GetDownloadInfoByTokenUseCase', () => {
         useCase.execute({
           token: signer.accessToken,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.downloadTokenInvalid',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,

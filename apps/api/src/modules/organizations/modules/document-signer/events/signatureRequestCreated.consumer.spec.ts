@@ -1,3 +1,4 @@
+import Organization from '../../../../../database/models/organization.model';
 import { TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
@@ -248,6 +249,63 @@ describe('SignatureRequestCreatedConsumer', () => {
       expect(linkFor(client.email)).toBe(portalUrl(slug, '/assinaturas'));
       expect(linkFor(noAccount.signer.email)).toBe(
         `${process.env.FRONTEND_URL}/sign/${noAccount.signer.accessToken}`,
+      );
+    });
+  });
+
+  describe('language', () => {
+    const setOrgLanguage = (request: SignatureRequest, language: string) =>
+      Organization.update({ defaultLanguage: language } as any, {
+        where: { id: request.organizationId },
+      });
+
+    it('a signer with no language in an organization whose default is en gets English', async () => {
+      const request = await createSignatureRequestScenario();
+      await setOrgLanguage(request, 'en');
+      const signer = await createExternalSigner(request);
+
+      await consumer.handleSignatureRequestCreated(eventFor(request, [signer]));
+
+      const [params] = externalEmail.mock.calls[0];
+      expect(params.locale).toBe('en');
+      expect(params.subject).toBe(
+        'You have a new document to sign - Test Document',
+      );
+    });
+
+    it("the signer's own language wins over the organization default", async () => {
+      const request = await createSignatureRequestScenario();
+      await setOrgLanguage(request, 'en');
+      const signer = await createExternalSigner(request, {
+        language: 'pt-BR',
+      } as any);
+
+      await consumer.handleSignatureRequestCreated(eventFor(request, [signer]));
+
+      const [params] = externalEmail.mock.calls[0];
+      expect(params.locale).toBe('pt-BR');
+      expect(params.subject).toBe(
+        'Você tem um novo documento para assinar - Test Document',
+      );
+    });
+
+    it("an internal signer gets the email in their user's language", async () => {
+      const request = await createSignatureRequestScenario();
+      const user = await createUser({ data: { language: 'en' } as any });
+      const internal = await createExternalSigner(request, {
+        isExternal: false,
+        userId: user.id,
+        email: user.email,
+      });
+
+      await consumer.handleSignatureRequestCreated(
+        eventFor(request, [internal]),
+      );
+
+      const [params] = internalEmail.mock.calls[0];
+      expect(params.locale).toBe('en');
+      expect(params.subject).toBe(
+        'You have a new document to sign - Test Document',
       );
     });
   });

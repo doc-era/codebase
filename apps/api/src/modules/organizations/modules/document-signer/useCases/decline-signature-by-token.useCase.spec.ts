@@ -1,7 +1,7 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { DeclineSignatureUseCase } from './decline-signature.useCase';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { DeclineSignatureByTokenUseCase } from './decline-signature-by-token.useCase';
 import {
@@ -107,7 +107,10 @@ describe('DeclineSignatureByTokenUseCase', () => {
 
     await expect(
       useCase.execute({ token: randomUUID(), reason: 'nope' }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.signing.signerLinkInvalidOrNotFound',
+    });
 
     await signer.reload();
     expect(signer.status).toBe(SignerStatus.PENDING);
@@ -120,7 +123,10 @@ describe('DeclineSignatureByTokenUseCase', () => {
 
     await expect(
       useCase.execute({ token: signer.accessToken, reason: 'late' }),
-    ).rejects.toThrow(new BadRequestException('Token de assinatura expirado'));
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.signing.tokenExpired',
+    });
 
     await signer.reload();
     expect(signer.status).toBe(SignerStatus.PENDING);

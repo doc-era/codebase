@@ -1,5 +1,4 @@
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
-import { BadRequestException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { S3Client } from '@aws-sdk/client-s3';
 import * as crypto from 'crypto';
@@ -287,7 +286,10 @@ describe('Journey: external signing (token + e-mail code) over the event bus', (
         ipAddress: '200.100.50.4',
         userAgent: 'jest',
       });
-      await expect(attempt).rejects.toThrow(BadRequestException);
+      await expect(attempt).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.notYourTurn',
+      });
       await expect(attempt).rejects.toThrow('Ainda não é a sua vez de assinar');
 
       for (const signer of signers) {

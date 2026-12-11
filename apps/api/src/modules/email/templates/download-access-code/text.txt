@@ -1,22 +1,22 @@
-🔐 CÓDIGO DE ACESSO PARA DOWNLOAD
+🔐 {{{tUpper "emails.signing.downloadAccessCode.heading"}}}
 
-Olá {{signerName}},
+{{{t "emails.signing.shared.greeting" name=signerName}}}
 
-Use o código abaixo para fazer o download do documento assinado "{{documentName}}":
+{{{t "emails.signing.downloadAccessCode.introText" documentName=documentName}}}
 
 ═══════════════════════════
-  CÓDIGO DE ACESSO
+  {{{tUpper "emails.signing.downloadAccessCode.codeLabel"}}}
   {{accessCode}}
 ═══════════════════════════
 
-⏰ ATENÇÃO:
-Este código expira em {{expiresInMinutes}} minutos. Use-o imediatamente para fazer o download do documento.
+⏰ {{{tUpper "emails.signing.shared.attention"}}}
+{{{t "emails.signing.downloadAccessCode.validity" duration=(t "emails.signing.shared.minutes" minutes=expiresInMinutes)}}}
 
-🔒 SEGURANÇA:
-- Este código é de uso único
-- Não compartilhe este código com ninguém
-- Após o uso, o código será invalidado automaticamente
+🔒 {{{tUpper "emails.signing.downloadAccessCode.securityTitle"}}}
+- {{{t "emails.signing.downloadAccessCode.securitySingleUse"}}}
+- {{{t "emails.signing.downloadAccessCode.securityDontShare"}}}
+- {{{t "emails.signing.downloadAccessCode.securityInvalidated"}}}
 
 ---
 
-Se você não solicitou este código, ignore este email.
+{{{t "emails.signing.downloadAccessCode.ignore"}}}

@@ -8,8 +8,8 @@ export class UpdateSignerBiometricVerificationDto {
     format: 'uuid',
   })
   @IsUUID('4', {
-    message: 'ID de verificação biométrica deve ser um UUID válido',
+    message: 'validation.signing.biometricIdUuid',
   })
-  @IsNotEmpty({ message: 'ID de verificação biométrica é obrigatório' })
+  @IsNotEmpty({ message: 'validation.signing.biometricIdRequired' })
   biometricVerificationId!: string;
 }

@@ -22,6 +22,7 @@ import Document from '../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../database/models/document-version.model';
 import User from '../../../../../database/models/user.model';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
+import { Locale } from '@doc-era/i18n';
 import Customer from '../../../../../database/models/customer.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
 import { SignatureRequestCreatedPublisher } from '../events/signatureRequestCreated.publisher';
@@ -35,6 +36,7 @@ type SignerInput = {
   isExternal: boolean;
   order: number;
   label?: string;
+  language?: Locale;
   signaturePosition?: {
     pageNumber: number;
     x: number;
@@ -193,6 +195,9 @@ export class CreateSignatureRequestUseCase
       );
     }
 
+    // Language of client signers defaults to their customer's own language
+    const customerLanguages = new Map<string, Locale | null>();
+
     // Validate signers
     for (const signer of signers) {
       // If signer has userId, validate they are a member
@@ -224,12 +229,13 @@ export class CreateSignatureRequestUseCase
             organizationId,
             isActive: true,
           },
-          attributes: ['id'],
+          attributes: ['id', 'language'],
           transaction,
         });
         if (!customer) {
           throw new BadRequestException('Cliente inválido');
         }
+        customerLanguages.set(customer.id, customer.language ?? null);
       }
     }
 
@@ -348,6 +354,12 @@ export class CreateSignatureRequestUseCase
             isExternal: signer.isExternal,
             order: signer.order,
             label: signer.label || null,
+            language:
+              signer.language ??
+              (signer.customerId
+                ? customerLanguages.get(signer.customerId)
+                : null) ??
+              null,
             status: SignerStatus.PENDING,
             accessToken,
             tokenExpiresAt,

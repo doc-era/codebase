@@ -29,6 +29,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { ClientSignerPicker, PortalSignerBadge } from "./ClientSignerPicker";
+import { useTranslations } from "next-intl";
+import type { Locale } from "@doc-era/i18n";
+import { LanguageSelect } from "@/components/i18n/LanguageSelect";
 
 // Color palette for signers
 const SIGNER_COLORS = [
@@ -53,6 +56,8 @@ export interface SignerInput {
   isExternal: boolean;
   order: number;
   label?: string;
+  /** Omitted = the signer inherits the customer's / organization's language. */
+  language?: Locale;
   signaturePosition?: SignaturePosition;
 }
 
@@ -81,7 +86,9 @@ export function SignersManager({
   members,
   organizationId,
 }: SignersManagerProps) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
+  const [externalUserLanguage, setExternalUserLanguage] = useState<Locale | null>(null);
   const [externalDialogOpen, setExternalDialogOpen] = useState(false);
   const [externalUserName, setExternalUserName] = useState("");
   const [externalUserEmail, setExternalUserEmail] = useState("");
@@ -157,6 +164,7 @@ export function SignersManager({
       isExternal: true,
       order: signers.length,
       label: externalUserLabel.trim() || undefined,
+      ...(externalUserLanguage ? { language: externalUserLanguage } : {}),
     };
     onChange([...signers, newSigner]);
 
@@ -164,6 +172,7 @@ export function SignersManager({
     setExternalUserName("");
     setExternalUserEmail("");
     setExternalUserLabel("");
+    setExternalUserLanguage(null);
     setEmailError("");
     setExternalDialogOpen(false);
   };
@@ -172,6 +181,7 @@ export function SignersManager({
     setExternalUserName("");
     setExternalUserEmail("");
     setExternalUserLabel("");
+    setExternalUserLanguage(null);
     setEmailError("");
     setExternalDialogOpen(true);
   };
@@ -386,6 +396,7 @@ export function SignersManager({
                 isExternal: true,
                 order: signers.length,
                 label: client.label,
+                ...(client.language ? { language: client.language } : {}),
               },
             ])
           }
@@ -508,6 +519,15 @@ export function SignersManager({
                 <p className="text-xs text-muted-foreground">
                   Identifique o papel do assinante neste documento
                 </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="external-language">{t("signing.sender.languageLabel")}</Label>
+                <LanguageSelect
+                  id="external-language"
+                  value={externalUserLanguage}
+                  onChange={setExternalUserLanguage}
+                  defaultOptionLabel={t("signing.sender.languageDefault")}
+                />
               </div>
             </div>
             <DialogFooter>

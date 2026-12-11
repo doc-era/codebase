@@ -1,0 +1,317 @@
+{
+  "shell": {
+    "label": "Assinatura de documento"
+  },
+  "link": {
+    "checking": "Conferindo o link…",
+    "invalid": {
+      "title": "Este link não é mais válido",
+      "description": "Ele pode ter expirado, sido cancelado ou estar incompleto. Peça um novo link a quem solicitou a sua assinatura."
+    },
+    "signed": {
+      "title": "Você já assinou este documento",
+      "description": "{documentName} já tem a sua assinatura. Quando todos assinarem, você recebe o link para baixar a versão assinada por e-mail.",
+      "descriptionNoName": "O documento já tem a sua assinatura. Quando todos assinarem, você recebe o link para baixar a versão assinada por e-mail."
+    },
+    "declined": {
+      "title": "Assinatura recusada",
+      "description": "A assinatura deste documento foi recusada. Se foi um engano, fale com quem enviou o pedido."
+    }
+  },
+  "loading": "Carregando…",
+  "errors": {
+    "requestCode": "Erro ao solicitar código. Tente novamente.",
+    "verifyCode": "Código inválido ou expirado. Tente novamente.",
+    "execute": "Erro ao executar assinatura. Tente novamente.",
+    "createSignature": "Erro ao criar assinatura. Tente novamente.",
+    "biometricUpdate": "Erro ao atualizar verificação biométrica",
+    "pdfLoad": "Erro ao carregar PDF. Tente novamente.",
+    "signerStatus": "Não foi possível carregar os dados da assinatura."
+  },
+  "toast": {
+    "signatureCreated": "Assinatura criada com sucesso!",
+    "identityValidated": "Identidade validada com sucesso!",
+    "pngOnly": "Por favor, selecione apenas arquivos PNG."
+  },
+  "info": {
+    "title": "Você foi convidado a assinar um documento",
+    "description": "{requesterName}, de {organizationName}, pediu a sua assinatura.",
+    "document": "Documento",
+    "signer": "Assinante",
+    "deadline": "Prazo",
+    "emailLabel": "Confirme o seu e-mail",
+    "emailHint": "Use o e-mail em que você recebeu este convite. Vamos enviar um código de 6 dígitos para ele.",
+    "emailPlaceholder": "nome@empresa.com.br",
+    "sending": "Enviando código…",
+    "sendCode": "Enviar código"
+  },
+  "verifyCode": {
+    "title": "Digite o código",
+    "description": "Enviamos um código de 6 dígitos para <strong>{email}</strong>. Ele vale por 15 minutos.",
+    "checking": "Conferindo…",
+    "continue": "Continuar",
+    "changeEmail": "Trocar e-mail",
+    "resend": "Não recebi o código",
+    "spamHint": "Confira a caixa de spam. Não compartilhe este código com ninguém."
+  },
+  "configure": {
+    "title": "Como vai ficar a sua assinatura",
+    "description": "Escreva o seu nome, desenhe com o dedo ou o mouse, ou envie uma imagem. Ela aparece no documento assinado.",
+    "tabWrite": "Escrever",
+    "tabDraw": "Desenhar",
+    "tabUpload": "Enviar imagem",
+    "ready": "Assinatura pronta.",
+    "continue": "Continuar para o documento",
+    "back": "Voltar"
+  },
+  "document": {
+    "label": "Documento",
+    "readTitle": "Leia o documento",
+    "readHint": "Confira o conteúdo antes de assinar."
+  },
+  "viewer": {
+    "previous": "Anterior",
+    "next": "Próxima",
+    "page": "Página {page} de {total}"
+  },
+  "identity": {
+    "title": "Confirme sua identidade",
+    "description": "Antes de assinar, precisamos de uma foto do seu documento e de uma selfie. Leva cerca de um minuto.",
+    "start": "Começar"
+  },
+  "signatureReady": {
+    "label": "Sua assinatura está pronta",
+    "change": "Alterar"
+  },
+  "confirm": {
+    "title": "Assinar",
+    "description": "Informe o seu CPF para confirmar que é você.",
+    "cpfLabel": "CPF",
+    "cpfInvalid": "Este CPF não é válido. Confira os números.",
+    "consent": "Ao assinar, você declara que leu o documento e concorda com o conteúdo dele.",
+    "signing": "Assinando…",
+    "submit": "Assinar documento"
+  },
+  "success": {
+    "title": "Documento assinado",
+    "description": "Sua assinatura foi registrada. Você já pode fechar esta página.",
+    "note": "Quando todas as pessoas tiverem assinado, você recebe por e-mail um link para baixar o documento assinado."
+  },
+  "tabs": {
+    "nameLabel": "Nome",
+    "namePlaceholder": "Digite seu nome",
+    "fontLabel": "Fonte",
+    "preview": "Preview",
+    "creating": "Criando...",
+    "create": "Criar assinatura",
+    "drawLabel": "Desenhe sua assinatura",
+    "clear": "Limpar",
+    "uploadLabel": "Selecionar imagem PNG",
+    "uploadHint": "Apenas arquivos PNG são aceitos (máx. 2MB)"
+  },
+  "settings": {
+    "createTitle": "Criar nova assinatura",
+    "createDescription": "Escolha um método para criar sua assinatura.",
+    "tabText": "Texto",
+    "tabUpload": "Enviar imagem",
+    "tabDraw": "Desenhar",
+    "typeText": "Texto",
+    "typeUpload": "Imagem",
+    "typeDraw": "Desenho",
+    "active": "Ativa",
+    "createdOn": "Criada em {date}",
+    "activate": "Ativar",
+    "delete": "Excluir assinatura",
+    "imageAlt": "Assinatura",
+    "imageFailed": "Não foi possível carregar a imagem.",
+    "listTitle": "Suas assinaturas",
+    "listDescription": "Gerencie suas assinaturas criadas.",
+    "loadingList": "Carregando assinaturas",
+    "emptyTitle": "Nenhuma assinatura criada ainda",
+    "emptyDescription": "Crie uma assinatura ao lado para usá-la nos documentos."
+  },
+  "download": {
+    "shell": "Download de documento assinado",
+    "invalid": {
+      "title": "Este link não é válido",
+      "description": "O documento ainda não foi assinado por todos, ou o link está incompleto. Fale com quem enviou o documento para receber um novo link."
+    },
+    "ready": {
+      "title": "O documento assinado está pronto",
+      "description": "Todas as pessoas assinaram. Para baixar, confirme que é você com um código enviado por e-mail.",
+      "document": "Documento",
+      "organization": "Organização",
+      "codeGoesTo": "Código vai para",
+      "sending": "Enviando código…",
+      "send": "Enviar código"
+    },
+    "code": {
+      "title": "Digite o código",
+      "description": "Enviamos um código de 6 dígitos para <strong>{email}</strong>. Ele vale por 10 minutos.",
+      "checking": "Conferindo…",
+      "submit": "Baixar documento",
+      "back": "Voltar",
+      "resend": "Enviar outro código",
+      "spamHint": "Confira a caixa de spam. Não compartilhe este código."
+    },
+    "preparing": "Preparando o arquivo…",
+    "started": {
+      "title": "Download iniciado",
+      "description": "O arquivo <strong>{fileName}</strong> deve começar a baixar sozinho.",
+      "retry": "Não começou? Baixar de novo",
+      "note": "Precisa baixar outra vez mais tarde? Abra o link do e-mail de novo e peça um novo código."
+    },
+    "toast": {
+      "codeSent": "Código de acesso enviado com sucesso!"
+    },
+    "errors": {
+      "generateUrl": "Erro ao gerar link de download. Tente novamente."
+    }
+  },
+  "validate": {
+    "shell": "Validação de documento",
+    "toast": {
+      "pdfOnly": "Envie o arquivo em PDF.",
+      "tooLarge": "O arquivo precisa ter até 10 MB."
+    },
+    "card": {
+      "title": "Validar um documento assinado",
+      "description": "Confira se um PDF foi assinado pelo Doc Era e quem assinou. Você não precisa de conta."
+    },
+    "notFound": "Não encontramos este documento entre os assinados pelo Doc Era. Confira se é o arquivo assinado (não o original) ou se o código foi copiado inteiro.",
+    "tabsLabel": "Como validar",
+    "tabs": {
+      "file": "Enviar o PDF",
+      "hash": "Digitar o código"
+    },
+    "dropzone": {
+      "prompt": "Arraste o PDF assinado ou clique para escolher",
+      "limit": "PDF de até 10 MB"
+    },
+    "validating": "Validando…",
+    "submit": "Validar",
+    "another": "Validar outro documento",
+    "hash": {
+      "label": "Código de verificação",
+      "help": "Os 64 caracteres que aparecem como “Hash do Documento (SHA-256)” na página de assinaturas do PDF.",
+      "placeholder": "ex.: 3f7a…"
+    }
+  },
+  "validation": {
+    "copied": "Código do documento copiado",
+    "title": "Documento autêntico",
+    "description": "Este documento foi assinado pelo Doc Era e não foi alterado depois da assinatura.",
+    "document": "Documento",
+    "organization": "Organização",
+    "signedAt": "Assinado em",
+    "hashLabel": "Código de verificação (SHA-256)",
+    "copy": "Copiar código",
+    "signatures": "Assinaturas · {count}"
+  },
+  "biometric": {
+    "shell": "Verificação de identidade",
+    "page": {
+      "incomplete": "Este link de verificação está incompleto.",
+      "invalid": "Este link de verificação não é válido. Confira se ele foi copiado inteiro.",
+      "title": "Link inválido",
+      "hint": "{error} Volte à tela onde estava assinando e gere uma nova verificação."
+    },
+    "steps": {
+      "label": "Etapas da verificação",
+      "document": "Documento",
+      "selfie": "Selfie",
+      "review": "Revisão",
+      "done": "concluída"
+    },
+    "flow": {
+      "bothPhotos": "Por favor, capture ambas as fotos",
+      "approved": "Verificação biométrica aprovada!",
+      "rejected": "Verificação biométrica reprovada",
+      "error": "Erro: {message}",
+      "unknownError": "Erro desconhecido",
+      "welcome": {
+        "title": "Confirme sua identidade",
+        "description": "Antes de assinar, precisamos confirmar que é você. Leva cerca de um minuto e usa a câmera deste aparelho.",
+        "documentTitle": "Foto do documento",
+        "documentText": "RG, CNH ou outro documento oficial com foto.",
+        "selfieTitle": "Uma selfie",
+        "selfieText": "Para comparar com a foto do documento.",
+        "notice": "Procure um lugar bem iluminado e tire o documento da capa plástica para evitar reflexos.",
+        "start": "Começar"
+      },
+      "document": {
+        "title": "Foto do documento",
+        "description": "Enquadre a frente do documento inteiro, com a foto e os dados legíveis."
+      },
+      "selfie": {
+        "title": "Selfie",
+        "description": "Olhe para a câmera com o rosto inteiro dentro da moldura, sem óculos escuros ou boné."
+      },
+      "processing": {
+        "title": "Comparando as fotos",
+        "description": "Isso costuma levar alguns segundos. Não feche esta página."
+      }
+    },
+    "camera": {
+      "denied": "Permissão de câmera negada. Por favor, permita o acesso à câmera nas configurações do navegador.",
+      "notFound": "Nenhuma câmera encontrada no dispositivo.",
+      "inUse": "Câmera já está em uso por outro aplicativo. Feche outros aplicativos que possam estar usando a câmera.",
+      "generic": "Erro ao acessar a câmera: {message}",
+      "processImage": "Erro ao processar imagem",
+      "switch": "Trocar câmera",
+      "shoot": "Tirar foto",
+      "documentAlt": "Foto do documento",
+      "selfieAlt": "Selfie",
+      "documentCheck": "Os dados e a foto do documento estão legíveis, sem reflexo?",
+      "selfieCheck": "Seu rosto aparece inteiro, nítido e iluminado?",
+      "retake": "Tirar outra",
+      "use": "Usar esta foto",
+      "back": "Voltar"
+    },
+    "preview": {
+      "title": "Confira as fotos",
+      "description": "Se alguma estiver tremida, escura ou cortada, refaça antes de enviar.",
+      "document": "Documento",
+      "selfie": "Selfie",
+      "retake": "Refazer",
+      "notice": "Cada link de verificação pode ser enviado uma única vez.",
+      "submit": "Enviar para verificação"
+    },
+    "result": {
+      "successTitle": "Identidade confirmada",
+      "failTitle": "Não foi possível confirmar sua identidade",
+      "successText": "Pronto. Você já pode fechar esta página e voltar para a tela onde estava assinando: ela segue sozinha.",
+      "failText": "A selfie não correspondeu à foto do documento. Este link já foi usado; para tentar de novo, volte à tela onde estava assinando e gere uma nova verificação. Use um lugar bem iluminado e um documento sem reflexos.",
+      "similarity": "Semelhança entre as fotos: {score}%"
+    },
+    "modal": {
+      "approved": "Verificação biométrica aprovada!",
+      "failedToast": "Verificação biométrica falhou. Tente novamente.",
+      "expiredToast": "Token de verificação expirou. Gere um novo QR code.",
+      "generateError": "Erro ao gerar QR code. Tente novamente.",
+      "qrFailed": "Não foi possível gerar o QR Code.",
+      "generating": "Gerando QR Code...",
+      "approvedTitle": "Verificação Aprovada!",
+      "approvedText": "Sua identidade foi confirmada com sucesso.",
+      "expiredTitle": "QR code expirado",
+      "failedTitle": "Verificação Falhou",
+      "expiredText": "O QR code expirou. Por favor, gere um novo.",
+      "failedText": "Não foi possível confirmar sua identidade. Tente novamente.",
+      "retry": "Tentar novamente",
+      "qrAlt": "QR Code para verificação biométrica",
+      "scan": "Escaneie o QR Code com seu celular",
+      "scanHint": "Você será redirecionado para capturar suas fotos",
+      "statusError": "Não foi possível consultar o status da verificação.",
+      "title": "Validação Biométrica",
+      "description": "Complete a verificação biométrica para confirmar sua identidade"
+    }
+  },
+  "language": {
+    "saveError": "Não foi possível salvar o seu idioma. Ele vale só nesta página; os próximos e-mails podem chegar no idioma anterior."
+  },
+  "sender": {
+    "languageLabel": "Idioma do assinante",
+    "languageDefault": "Padrão da organização",
+    "languageCustomerDefault": "Idioma do cliente"
+  }
+}

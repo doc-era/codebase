@@ -1,14 +1,11 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import { DeclineSignatureUseCase } from './decline-signature.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   token: string;
@@ -53,13 +50,17 @@ export class DeclineSignatureByTokenUseCase
     });
 
     if (!signer) {
-      throw new NotFoundException(
-        'Token de assinatura inválido ou não encontrado',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.signerLinkInvalidOrNotFound',
       );
     }
 
     if (signer.tokenExpiresAt && new Date() > signer.tokenExpiresAt) {
-      throw new BadRequestException('Token de assinatura expirado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.tokenExpired',
+      );
     }
 
     return this.declineSignatureUseCase.execute(

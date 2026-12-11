@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op, Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -17,6 +12,7 @@ import {
   AccessCodeType,
 } from '../../../../../database/models/signature-access-code.model';
 import { GetSignedUrlUseCase } from '../../../../storage/useCases/getSignedUrl.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   token: string; // sessionToken from verify-code
@@ -83,8 +79,9 @@ export class GenerateDownloadUrlUseCase implements IUseCase<Params, Response> {
     });
 
     if (!sessionTokenRecord) {
-      throw new UnauthorizedException(
-        'Sessão de download inválida ou expirada.',
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        'errors.signing.downloadSessionInvalid',
       );
     }
 
@@ -101,7 +98,10 @@ export class GenerateDownloadUrlUseCase implements IUseCase<Params, Response> {
     );
 
     if (!signedDocumentVersion) {
-      throw new NotFoundException('Documento assinado não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.signedDocumentNotFound',
+      );
     }
 
     // Mark the session token as used for audit purposes

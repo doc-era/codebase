@@ -24,6 +24,7 @@ export class DownloadAccessCodeEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'download-access-code',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

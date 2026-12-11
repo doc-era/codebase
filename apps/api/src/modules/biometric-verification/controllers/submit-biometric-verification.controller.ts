@@ -6,7 +6,6 @@ import {
   HttpStatus,
   UseInterceptors,
   UploadedFiles,
-  BadRequestException,
   Req,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
@@ -19,6 +18,8 @@ import {
 import { SubmitBiometricVerificationUseCase } from '../useCases/submit-biometric-verification.useCase';
 import { SubmitBiometricVerificationDto } from '../dto/submit-biometric-verification.dto';
 import { Request } from 'express';
+import { AppException } from '../../../shared/i18n/app.exception';
+import { requestLocale } from '../../../shared/i18n/request-locale';
 import { getClientIp } from '../../../shared/utils/get-client-ip';
 
 @ApiTags('Biometric Verification')
@@ -81,11 +82,17 @@ export class SubmitBiometricVerificationController {
   ) {
     // Validate uploaded files
     if (!files?.documentPhoto || !files.documentPhoto[0]) {
-      throw new BadRequestException('Foto do documento é obrigatória');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.documentPhotoRequired',
+      );
     }
 
     if (!files?.selfiePhoto || !files.selfiePhoto[0]) {
-      throw new BadRequestException('Foto de selfie é obrigatória');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.selfiePhotoRequired',
+      );
     }
 
     // Extract IP and user agent
@@ -99,6 +106,7 @@ export class SubmitBiometricVerificationController {
       selfiePhoto: files.selfiePhoto[0],
       ipAddress,
       userAgent,
+      locale: requestLocale(req),
     });
   }
 }

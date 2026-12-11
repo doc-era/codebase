@@ -2,8 +2,9 @@ import {
   Controller,
   Post,
   UploadedFile,
+  Req,
   UseInterceptors,
-  BadRequestException,
+  HttpStatus,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
@@ -14,6 +15,9 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { ValidateSignedDocumentUseCase } from '../useCases/validate-signed-document.useCase';
 
 @ApiTags('Public - Document Validation')
@@ -32,7 +36,10 @@ export class ValidateDocumentByFileController {
       },
       fileFilter: (req, file, cb) => {
         if (file.mimetype !== 'application/pdf') {
-          cb(new BadRequestException('Only PDF files are allowed'), false);
+          cb(
+            new AppException(HttpStatus.BAD_REQUEST, 'errors.signing.onlyPdf'),
+            false,
+          );
         } else {
           cb(null, true);
         }
@@ -105,13 +112,20 @@ export class ValidateDocumentByFileController {
     status: 429,
     description: 'Too many requests',
   })
-  async validate(@UploadedFile() file: Express.Multer.File) {
+  async validate(
+    @UploadedFile() file: Express.Multer.File,
+    @Req() req: Request,
+  ) {
     if (!file) {
-      throw new BadRequestException('No file uploaded');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.noFileUploaded',
+      );
     }
 
     return this.validateSignedDocumentUseCase.execute({
       fileBuffer: file.buffer,
+      locale: requestLocale(req),
     });
   }
 }

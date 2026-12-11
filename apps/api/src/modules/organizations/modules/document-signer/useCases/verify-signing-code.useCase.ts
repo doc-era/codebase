@@ -1,10 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-  Inject,
-} from '@nestjs/common';
+import { Injectable, Logger, Inject, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { ConfigService } from '@nestjs/config';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
@@ -20,6 +14,7 @@ import { SignatureRequest } from '../../../../../database/models/signature-reque
 import { DocumentVersion } from '../../../../../database/models/document-version.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
 import { checkAccessCodeAttempt } from '../services/access-code-attempts';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   token: string;
@@ -78,7 +73,10 @@ export class VerifySigningCodeUseCase implements IUseCase<Params, Response> {
     });
 
     if (!signer) {
-      throw new NotFoundException('Token de assinatura não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.tokenNotFound',
+      );
     }
 
     // Find the signer's active code (requesting a new code invalidates the
@@ -93,14 +91,18 @@ export class VerifySigningCodeUseCase implements IUseCase<Params, Response> {
     });
 
     if (!accessCodeRecord) {
-      throw new BadRequestException(
-        'Código de acesso inválido ou já utilizado. Solicite um novo código.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.codeInvalidOrUsed',
       );
     }
 
     // Check if code is expired
     if (new Date() > accessCodeRecord.expiresAt) {
-      throw new BadRequestException('Código expirado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.codeExpired',
+      );
     }
 
     // Spends one of the limited attempts; throws on a wrong code
@@ -108,11 +110,14 @@ export class VerifySigningCodeUseCase implements IUseCase<Params, Response> {
 
     // Check if can sign
     if (signer.status === 'signed') {
-      throw new BadRequestException('Documento já foi assinado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.alreadySigned',
+      );
     }
 
     if (signer.status === 'declined') {
-      throw new BadRequestException('Assinatura foi recusada');
+      throw new AppException(HttpStatus.BAD_REQUEST, 'errors.signing.declined');
     }
 
     // Generate session token

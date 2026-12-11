@@ -22,7 +22,6 @@ import {
   SignatureAccessCode,
   AccessCodeType,
 } from '../../../../../database/models/signature-access-code.model';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { SigningAccessCodeEmailUseCase } from '../../../../email/emails/signingAccessCode.useCase';
 import * as crypto from 'crypto';
 
@@ -152,13 +151,83 @@ describe('RequestSigningCodeUseCase', () => {
       expect(signingAccessCodeEmailUseCase.execute).toHaveBeenCalledWith({
         to: signerEmail,
         subject: `Código de acesso para assinar ${document.name}`,
+        locale: 'pt-BR',
         data: {
           signerName: 'External Signer',
           documentName: document.name,
           accessCode: accessCode?.accessCode,
-          expiresIn: '15 minutos',
+          expiresInMinutes: 15,
         },
       });
+    });
+
+    it("sends the code email in the signer's language, not the request's", async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const requester = await createUser({
+        data: { email: generateUniqueEmail('requester') },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: requester.id },
+      });
+      const storageFile = await createStorageFile({
+        data: { originalFilename: 'test.pdf' },
+      });
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: requester.id,
+        },
+      });
+      const version = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          versionNumber: 1,
+          storageFileId: storageFile.id,
+          uploadedByUserId: requester.id,
+        },
+      });
+      const signatureRequest = await signatureRequestModel.create({
+        organizationId: organization.id,
+        documentId: document.id,
+        documentVersionId: version.id,
+        requestedByUserId: requester.id,
+        status: SignatureRequestStatus.PENDING,
+        flowType: SignatureFlowType.PARALLEL,
+      });
+      const accessToken = crypto.randomBytes(32).toString('hex');
+      const signerEmail = generateUniqueEmail('signer');
+      await signerModel.create({
+        signatureRequestId: signatureRequest.id,
+        userId: null,
+        email: signerEmail,
+        name: 'External Signer',
+        isExternal: true,
+        order: 0,
+        status: SignerStatus.PENDING,
+        accessToken,
+        tokenExpiresAt: new Date(Date.now() + 86400000),
+        language: 'en',
+      } as any);
+      jest
+        .spyOn(signingAccessCodeEmailUseCase, 'execute')
+        .mockResolvedValue(undefined);
+
+      await requestSigningCodeUseCase.execute({
+        token: accessToken,
+        email: signerEmail,
+        locale: 'pt-BR',
+      });
+
+      expect(signingAccessCodeEmailUseCase.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: 'Access code to sign Test Document',
+          locale: 'en',
+          data: expect.objectContaining({ expiresInMinutes: 15 }),
+        }),
+      );
     });
   });
 
@@ -169,7 +238,10 @@ describe('RequestSigningCodeUseCase', () => {
           token: 'invalid-token',
           email: 'test@test.com',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.tokenNotFound',
+      });
     });
 
     it('should throw error if email does not match', async () => {
@@ -233,7 +305,10 @@ describe('RequestSigningCodeUseCase', () => {
           token: accessToken,
           email: 'wrong@email.com',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.emailMismatchSigner',
+      });
     });
 
     it('should throw error if document is already signed', async () => {
@@ -298,7 +373,10 @@ describe('RequestSigningCodeUseCase', () => {
           token: accessToken,
           email: signerEmail,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.alreadySigned',
+      });
     });
 
     it('should throw error if rate limit exceeded', async () => {
@@ -378,7 +456,10 @@ describe('RequestSigningCodeUseCase', () => {
           token: accessToken,
           email: signerEmail,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.codeRequestLimit',
+      });
     });
   });
 });

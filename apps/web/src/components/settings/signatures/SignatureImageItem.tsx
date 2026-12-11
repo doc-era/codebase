@@ -1,15 +1,19 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Trash2 } from "lucide-react";
+import type { MessageKey } from "@doc-era/i18n";
+import { format } from "date-fns";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
 import { Badge, Button, InlineError } from "@/components/de";
 import { iconButtonClass } from "@/components/customers/ui";
 import { signaturePreviewClass } from "./constants";
 
-const TYPE_LABELS: Record<string, string> = {
-  text: "Texto",
-  upload: "Imagem",
-  draw: "Desenho",
+const TYPE_LABELS: Record<"text" | "upload" | "draw", MessageKey> = {
+  text: "signing.settings.typeText",
+  upload: "signing.settings.typeUpload",
+  draw: "signing.settings.typeDraw",
 };
 
 interface SignatureImageItemProps {
@@ -33,6 +37,8 @@ export function SignatureImageItem({
   isSettingActive,
   isDeleting,
 }: SignatureImageItemProps) {
+  const t = useTranslations();
+  const dateLocale = useDateFnsLocale();
   const {
     data: signedUrlData,
     isError: imageFailed,
@@ -48,21 +54,23 @@ export function SignatureImageItem({
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{TYPE_LABELS[signature.type] ?? signature.type}</span>
-            {signature.isActive && <Badge tone="success">Ativa</Badge>}
+            <span className="font-medium">{TYPE_LABELS[signature.type] ? t(TYPE_LABELS[signature.type]) : signature.type}</span>
+            {signature.isActive && <Badge tone="success">{t("signing.settings.active")}</Badge>}
           </div>
           <p className="m-0 text-xs leading-4 text-de-ink-subtle">
-            Criada em {new Date(signature.createdAt).toLocaleDateString("pt-BR")}
+            {t("signing.settings.createdOn", {
+              date: format(new Date(signature.createdAt), "P", { locale: dateLocale }),
+            })}
           </p>
         </div>
         {!signature.isActive && (
           <Button size="sm" onClick={() => onSetActive(signature.id)} disabled={isSettingActive}>
-            Ativar
+            {t("signing.settings.activate")}
           </Button>
         )}
         <button
           type="button"
-          aria-label="Excluir assinatura"
+          aria-label={t("signing.settings.delete")}
           className={iconButtonClass}
           onClick={() => onDelete(signature.id)}
           disabled={isDeleting}
@@ -73,12 +81,12 @@ export function SignatureImageItem({
       {signedUrlData?.url && (
         <div className={signaturePreviewClass}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={signedUrlData.url} alt="Assinatura" className="h-auto max-h-32 max-w-full" />
+          <img src={signedUrlData.url} alt={t("signing.settings.imageAlt")} className="h-auto max-h-32 max-w-full" />
         </div>
       )}
       {imageFailed && !signedUrlData && (
         <InlineError onRetry={() => refetchImage()} retrying={isRefetchingImage}>
-          Não foi possível carregar a imagem.
+          {t("signing.settings.imageFailed")}
         </InlineError>
       )}
     </li>

@@ -13,7 +13,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { MockStorageModule } from '../../../../../../../tests/mocks/storage.mockModule';
 import { randomUUID } from 'node:crypto';
 
@@ -288,7 +287,33 @@ describe('CreateSignatureImageUseCase', () => {
   });
 
   describe('Validation Cases', () => {
-    it('should throw NotFoundException if member does not exist', async () => {
+    it.each([
+      [{}, 'memberOrSignerRequired'],
+      [
+        { memberId: randomUUID(), signerId: randomUUID() },
+        'onlyOneOfMemberSigner',
+      ],
+      [{ memberId: randomUUID() }, 'organizationIdRequired'],
+      [
+        { memberId: randomUUID(), organizationId: randomUUID() },
+        'userIdRequired',
+      ],
+      [{ signerId: randomUUID() }, 'externalSignerNotFound'],
+    ])('should answer with a code for %j', async (extra, key) => {
+      const params = {
+        type: SignatureImageType.TEXT,
+        textData: { name: 'John Doe', font: 'Arial' },
+        ...extra,
+      };
+
+      await expect(
+        createSignatureImageUseCase.execute(params as any),
+      ).rejects.toMatchObject({
+        code: `errors.signing.signatureImage.${key}`,
+      });
+    });
+
+    it('should answer 404 with a code if member does not exist', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
       });
@@ -308,12 +333,15 @@ describe('CreateSignatureImageUseCase', () => {
         userId: user.id,
       };
 
-      await expect(createSignatureImageUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        createSignatureImageUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureImage.memberNotFound',
+      });
     });
 
-    it('should throw NotFoundException if member belongs to different organization', async () => {
+    it('should answer 404 with a code if member belongs to different organization', async () => {
       const organization1 = await createOrganization({
         data: { name: generateUniqueOrgName() },
       });
@@ -344,12 +372,15 @@ describe('CreateSignatureImageUseCase', () => {
         userId: user.id,
       };
 
-      await expect(createSignatureImageUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        createSignatureImageUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureImage.memberNotFound',
+      });
     });
 
-    it('should throw NotFoundException if member is inactive', async () => {
+    it('should answer 404 with a code if member is inactive', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
       });
@@ -377,9 +408,12 @@ describe('CreateSignatureImageUseCase', () => {
         userId: user.id,
       };
 
-      await expect(createSignatureImageUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        createSignatureImageUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureImage.memberNotFound',
+      });
     });
   });
 });

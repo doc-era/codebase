@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import Webcam from "react-webcam";
 import { Camera, Check, RotateCcw, SwitchCamera } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ export function CameraCapture({
   useFrontCamera = false,
   inModal = false,
 }: CameraCaptureProps) {
+  const t = useTranslations();
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -56,24 +58,22 @@ export function CameraCapture({
         error.name === "NotAllowedError" ||
         error.name === "PermissionDeniedError"
       ) {
-        setCameraError(
-          "Permissão de câmera negada. Por favor, permita o acesso à câmera nas configurações do navegador."
-        );
+        setCameraError(t("signing.biometric.camera.denied"));
       } else if (
         error.name === "NotFoundError" ||
         error.name === "DevicesNotFoundError"
       ) {
-        setCameraError("Nenhuma câmera encontrada no dispositivo.");
+        setCameraError(t("signing.biometric.camera.notFound"));
       } else if (
         error.name === "NotReadableError" ||
         error.name === "TrackStartError"
       ) {
-        setCameraError(
-          "Câmera já está em uso por outro aplicativo. Feche outros aplicativos que possam estar usando a câmera."
-        );
+        setCameraError(t("signing.biometric.camera.inUse"));
       } else {
         setCameraError(
-          `Erro ao acessar a câmera: ${error.message || "Erro desconhecido"}`
+          t("signing.biometric.camera.generic", {
+            message: error.message || t("signing.biometric.flow.unknownError"),
+          })
         );
       }
     }
@@ -107,7 +107,7 @@ export function CameraCapture({
 
       onCapture(file);
     } catch {
-      setError("Erro ao processar imagem");
+      setError(t("signing.biometric.camera.processImage"));
     }
   };
 
@@ -144,7 +144,7 @@ export function CameraCapture({
           <button
             type="button"
             onClick={toggleCamera}
-            aria-label="Trocar câmera"
+            aria-label={t("signing.biometric.camera.switch")}
             className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <SwitchCamera className="size-5" strokeWidth={1.75} />
@@ -152,7 +152,7 @@ export function CameraCapture({
           <button
             type="button"
             onClick={handleWebcamCapture}
-            aria-label="Tirar foto"
+            aria-label={t("signing.biometric.camera.shoot")}
             className="absolute bottom-4 left-1/2 grid size-16 -translate-x-1/2 place-items-center rounded-full border-4 border-white/60 bg-white text-de-brand shadow-de-lg transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Camera className="size-7" strokeWidth={1.75} />
@@ -164,30 +164,30 @@ export function CameraCapture({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={capturedImage}
-              alt={kind === "document" ? "Foto do documento" : "Selfie"}
+              alt={kind === "document" ? t("signing.biometric.camera.documentAlt") : t("signing.biometric.camera.selfieAlt")}
               className="block w-full"
             />
           </div>
           <p className="m-0 text-[13px] text-de-ink-muted">
             {kind === "document"
-              ? "Os dados e a foto do documento estão legíveis, sem reflexo?"
-              : "Seu rosto aparece inteiro, nítido e iluminado?"}
+              ? t("signing.biometric.camera.documentCheck")
+              : t("signing.biometric.camera.selfieCheck")}
           </p>
           <div className="flex gap-3">
             <Button variant="secondary" size="lg" className="flex-1" onClick={handleRetake}>
               <RotateCcw strokeWidth={1.75} aria-hidden="true" />
-              Tirar outra
+              {t("signing.biometric.camera.retake")}
             </Button>
             <Button variant="primary" size="lg" className="flex-1" onClick={handleConfirm}>
               <Check strokeWidth={1.75} aria-hidden="true" />
-              Usar esta foto
+              {t("signing.biometric.camera.use")}
             </Button>
           </div>
         </>
       )}
 
       <Button variant="ghost" className="self-center" onClick={onCancel}>
-        Voltar
+        {t("signing.biometric.camera.back")}
       </Button>
     </StepFrame>
   );

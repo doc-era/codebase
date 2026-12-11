@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/de";
 import { publicInputClass } from "@/components/public/PublicShell";
@@ -11,6 +12,7 @@ interface SignatureConfirmFormProps {
 }
 
 export function SignatureConfirmForm({ cpf, setCpf, onExecuteSignature, isLoading }: SignatureConfirmFormProps) {
+  const t = useTranslations();
   const complete = cpf.replace(/\D/g, "").length === 11;
   const valid = validateCPF(cpf);
   return (
@@ -26,13 +28,13 @@ export function SignatureConfirmForm({ cpf, setCpf, onExecuteSignature, isLoadin
           <ShieldCheck className="size-[18px]" strokeWidth={1.75} />
         </span>
         <div>
-          <h2 className="m-0 font-de-display text-base leading-6 font-semibold">Assinar</h2>
-          <p className="m-0 text-[13px] text-de-ink-muted">Informe o seu CPF para confirmar que é você.</p>
+          <h2 className="m-0 font-de-display text-base leading-6 font-semibold">{t("signing.confirm.title")}</h2>
+          <p className="m-0 text-[13px] text-de-ink-muted">{t("signing.confirm.description")}</p>
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="signer-cpf" className="font-medium">
-          CPF
+          {t("signing.confirm.cpfLabel")}
         </label>
         <input
           id="signer-cpf"
@@ -48,14 +50,14 @@ export function SignatureConfirmForm({ cpf, setCpf, onExecuteSignature, isLoadin
           className={publicInputClass}
         />
         <p id="cpf-error" className="m-0 min-h-4 text-xs text-de-danger" aria-live="polite">
-          {complete && !valid ? "Este CPF não é válido. Confira os números." : ""}
+          {complete && !valid ? t("signing.confirm.cpfInvalid") : ""}
         </p>
       </div>
       <p className="m-0 rounded-de-md bg-de-surface-sunken px-3 py-2.5 text-[13px] text-de-ink-muted">
-        Ao assinar, você declara que leu o documento e concorda com o conteúdo dele.
+        {t("signing.confirm.consent")}
       </p>
       <Button type="submit" variant="primary" size="lg" className="w-full" disabled={!valid || isLoading}>
-        {isLoading ? "Assinando…" : "Assinar documento"}
+        {isLoading ? t("signing.confirm.signing") : t("signing.confirm.submit")}
       </Button>
     </form>
   );

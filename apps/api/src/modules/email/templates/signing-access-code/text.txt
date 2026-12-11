@@ -1,25 +1,24 @@
-SEU CÓDIGO DE ACESSO PARA ASSINATURA
+{{{tUpper "emails.signing.signingAccessCode.heading"}}}
 
-Olá {{signerName}},
+{{{t "emails.signing.shared.greeting" name=signerName}}}
 
-Você solicitou acesso para visualizar e assinar o documento "{{documentName}}".
+{{{t "emails.signing.signingAccessCode.introText" documentName=documentName}}}
 
-CÓDIGO DE ACESSO:
+{{{tUpper "emails.signing.signingAccessCode.codeLabel"}}}:
 {{accessCode}}
 
-ATENÇÃO:
-Este código é válido por {{expiresIn}} e pode ser usado apenas uma vez.
+{{{tUpper "emails.signing.shared.attention"}}}
+{{{t "emails.signing.signingAccessCode.validity" duration=(t "emails.signing.shared.minutes" minutes=expiresInMinutes)}}}
 
-PRÓXIMOS PASSOS:
-1. Insira o código na página de assinatura
-2. Visualize o documento
-3. Confirme sua identidade com CPF
-4. Assine o documento
+{{{tUpper "emails.signing.signingAccessCode.nextStepsTitle"}}}
+1. {{{t "emails.signing.signingAccessCode.stepEnterCode"}}}
+2. {{{t "emails.signing.signingAccessCode.stepView"}}}
+3. {{{t "emails.signing.signingAccessCode.stepIdentity"}}}
+4. {{{t "emails.signing.signingAccessCode.stepSign"}}}
 
-Se você não solicitou este código, ignore este email. O código expirará automaticamente.
+{{{t "emails.signing.signingAccessCode.ignore"}}}
 
 ---
 
-Este é um email automático, por favor não responda a esta mensagem.
-© 2025 Doc Era. Todos os direitos reservados.
-
+{{{t "emails.base.automatedNotice"}}}
+{{{t "emails.base.rights" year=year}}}

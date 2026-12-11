@@ -8,6 +8,14 @@ import i18next from "eslint-plugin-i18next";
 const MIGRATED_I18N_DIRS = [
   "src/components/i18n/**",
   "src/i18n/**",
+  "src/app/sign/**",
+  "src/components/external-signature/**",
+  "src/components/settings/signatures/**",
+  "src/app/validate/**",
+  "src/app/download/**",
+  "src/app/biometric-verification/**",
+  "src/components/validation/**",
+  "src/components/biometric-verification/**",
 ];
 
 const __filename = fileURLToPath(import.meta.url);

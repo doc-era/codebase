@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { usePublicAxios } from "../../usePublicAxios";
+import type { Locale } from "@doc-era/i18n";
 
 interface SignatureInfoResponse {
   signerName: string;
@@ -10,6 +11,7 @@ interface SignatureInfoResponse {
   status: "pending" | "signed" | "declined";
   expiresAt: string | null;
   message: string | null;
+  language: Locale;
 }
 
 interface UseSignatureInfoProps {

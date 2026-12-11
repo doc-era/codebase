@@ -5,5 +5,11 @@
   },
   "languageSwitcher": {
     "label": "Language"
+  },
+  "signing": {
+    "documentSigned": "Document signed successfully",
+    "codeSent": "Access code sent to your email",
+    "downloadCodeSent": "Access code sent to your email.",
+    "codeVerified": "Code verified successfully."
   }
 }

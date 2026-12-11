@@ -1,6 +1,11 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useUpdateSignerLanguageMutation } from "@/hooks/api/signatures/external/use-update-signer-language.mutation";
+import { PublicLanguageSwitcher } from "@/components/i18n/PublicLanguageSwitcher";
+import { LOCALE_COOKIE, setLocaleCookie } from "@/i18n/locale-cookie";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { PublicCard, PublicShell } from "@/components/public/PublicShell";
 import { useSignatureInfo } from "@/hooks/api/signatures/external/use-signature-info.query";
@@ -35,6 +40,9 @@ interface Props {
 
 export default function SignaturePage({ params }: Props) {
   const { token } = use(params);
+  const t = useTranslations();
+  const locale = useLocale();
+  const router = useRouter();
   const [step, setStep] = useState<FlowStep>("loading");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -57,8 +65,7 @@ export default function SignaturePage({ params }: Props) {
     },
     onError: (error) => {
       toast.error(
-        error.response?.data?.message ||
-          "Erro ao solicitar código. Tente novamente."
+        error.response?.data?.message || t("signing.errors.requestCode")
       );
     },
   });
@@ -71,8 +78,7 @@ export default function SignaturePage({ params }: Props) {
     },
     onError: (error) => {
       toast.error(
-        error.response?.data?.message ||
-          "Código inválido ou expirado. Tente novamente."
+        error.response?.data?.message || t("signing.errors.verifyCode")
       );
     },
   });
@@ -127,8 +133,7 @@ export default function SignaturePage({ params }: Props) {
     },
     onError: (error) => {
       toast.error(
-        error.response?.data?.message ||
-          "Erro ao executar assinatura. Tente novamente."
+        error.response?.data?.message || t("signing.errors.execute")
       );
     },
   });
@@ -139,6 +144,25 @@ export default function SignaturePage({ params }: Props) {
   useEffect(() => {
     if (step === "loading" && linkState === "ok") setStep("info");
   }, [step, linkState]);
+
+  // First visit without a language choice: follow the signer's language once.
+  const signerLanguage = signatureInfo?.language;
+  useEffect(() => {
+    if (!signerLanguage || signerLanguage === locale) return;
+    if (document.cookie.split("; ").some((c) => c.startsWith(`${LOCALE_COOKIE}=`))) return;
+    setLocaleCookie(signerLanguage);
+    router.refresh();
+  }, [signerLanguage, locale, router]);
+
+  const updateLanguageMutation = useUpdateSignerLanguageMutation({
+    token,
+    onError: () => toast.error(t("signing.language.saveError")),
+  });
+  const languageSwitcher = (
+    <PublicLanguageSwitcher
+      onChange={(next) => updateLanguageMutation.mutate({ language: next })}
+    />
+  );
 
   const handleRequestCode = async () => {
     if (!email) return;
@@ -174,36 +198,40 @@ export default function SignaturePage({ params }: Props) {
 
   if (step === "loading") {
     return (
-      <PublicShell label="Assinatura de documento">
+      <PublicShell label={t("signing.shell.label")} actions={languageSwitcher}>
         {linkState === "invalid" ? (
           <PublicCard
             tone="danger"
             icon={<XCircle strokeWidth={1.75} />}
-            title="Este link não é mais válido"
-            description="Ele pode ter expirado, sido cancelado ou estar incompleto. Peça um novo link a quem solicitou a sua assinatura."
+            title={t("signing.link.invalid.title")}
+            description={t("signing.link.invalid.description")}
           />
         ) : linkState === "signed" ? (
           <PublicCard
             tone="success"
             icon={<CheckCircle2 strokeWidth={1.75} />}
-            title="Você já assinou este documento"
-            description={`${signatureInfo?.documentName ?? "O documento"} já tem a sua assinatura. Quando todos assinarem, você recebe o link para baixar a versão assinada por e-mail.`}
+            title={t("signing.link.signed.title")}
+            description={
+              signatureInfo?.documentName
+                ? t("signing.link.signed.description", { documentName: signatureInfo.documentName })
+                : t("signing.link.signed.descriptionNoName")
+            }
           />
         ) : linkState === "declined" ? (
           <PublicCard
             icon={<XCircle strokeWidth={1.75} />}
-            title="Assinatura recusada"
-            description="A assinatura deste documento foi recusada. Se foi um engano, fale com quem enviou o pedido."
+            title={t("signing.link.declined.title")}
+            description={t("signing.link.declined.description")}
           />
         ) : (
-          <SignatureLoadingState message="Conferindo o link…" />
+          <SignatureLoadingState message={t("signing.link.checking")} />
         )}
       </PublicShell>
     );
   }
 
   return (
-    <PublicShell label="Assinatura de documento" width={step === "view-document" ? "full" : "narrow"}>
+    <PublicShell label={t("signing.shell.label")} actions={languageSwitcher} width={step === "view-document" ? "full" : "narrow"}>
       <>
         {step === "info" && signatureInfo && (
           <SignatureInfoStep

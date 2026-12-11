@@ -3,6 +3,7 @@
 import { useState } from "react";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
+import { useTranslations } from "next-intl";
 import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -26,6 +27,7 @@ const PageManager = ({
   goToPrevPage: () => void;
   goToNextPage: () => void;
 }) => {
+  const t = useTranslations();
   if (numPages <= 1) return null;
   return (
     <div className="flex items-center justify-center gap-2 sm:gap-4 bg-muted px-3 py-2 rounded-lg">
@@ -37,11 +39,11 @@ const PageManager = ({
         className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3"
       >
         <ChevronLeft className="h-4 w-4" />
-        <span className="hidden sm:inline ml-1">Anterior</span>
+        <span className="hidden sm:inline ml-1">{t("signing.viewer.previous")}</span>
       </Button>
 
       <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
-        Página {pageNumber} de {numPages}
+        {t("signing.viewer.page", { page: pageNumber, total: numPages })}
       </span>
 
       <Button
@@ -51,7 +53,7 @@ const PageManager = ({
         disabled={pageNumber >= numPages}
         className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3"
       >
-        <span className="hidden sm:inline mr-1">Próxima</span>
+        <span className="hidden sm:inline mr-1">{t("signing.viewer.next")}</span>
         <ChevronRight className="h-4 w-4" />
       </Button>
     </div>
@@ -59,6 +61,7 @@ const PageManager = ({
 };
 
 export function SimplePdfViewerClient({ url }: SimplePdfViewerClientProps) {
+  const t = useTranslations();
   const [numPages, setNumPages] = useState<number>(0);
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [pageWidth, setPageWidth] = useState<number>(0);
@@ -126,7 +129,7 @@ export function SimplePdfViewerClient({ url }: SimplePdfViewerClientProps) {
         error={
           <Alert variant="destructive" className="mx-4">
             <AlertDescription>
-              Erro ao carregar PDF. Tente novamente.
+              {t("signing.errors.pdfLoad")}
             </AlertDescription>
           </Alert>
         }

@@ -14,6 +14,8 @@ import {
   getSignaturePolicyInfo,
 } from '../types/signature-policy.types';
 import { getConfigFlag } from '../../../../../shared/utils/config-flag';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { defaultLocale, type Locale } from '@doc-era/i18n';
 
 /**
  * Service for digitally signing PDF documents with a certificate
@@ -27,6 +29,7 @@ export class PdfDigitalSignatureService {
     private readonly configService: ConfigService,
     private readonly certificateRevocationChecker: CertificateRevocationCheckerService,
     private readonly certificateChainExtractor: CertificateChainExtractorService,
+    private readonly i18n: I18nService,
   ) {}
 
   /**
@@ -97,6 +100,8 @@ export class PdfDigitalSignatureService {
       signerName?: string;
       signerEmail?: string;
     },
+    /** Language of the signature's reason/location (the organization's). */
+    locale: Locale = defaultLocale,
   ): Promise<{
     signedPdf: Buffer;
     revocationStatus: RevocationStatus;
@@ -115,8 +120,9 @@ export class PdfDigitalSignatureService {
       // Use provided user certificate
       certificateBuffer = certificateData.certificateBuffer;
       certificatePassword = certificateData.password;
-      signerName = certificateData.signerName || 'Usuário';
-      signerEmail = certificateData.signerEmail || 'Usuário';
+      const defaultSigner = this.i18n.t(locale, 'pdf.pades.defaultSigner');
+      signerName = certificateData.signerName || defaultSigner;
+      signerEmail = certificateData.signerEmail || defaultSigner;
     } else {
       // Load platform certificate
       // Priority 1: Base64 from environment (for containers)
@@ -221,8 +227,8 @@ export class PdfDigitalSignatureService {
 
     const pdfWithPlaceholder = plainAddPlaceholder({
       pdfBuffer,
-      reason: 'Documento assinado digitalmente pela plataforma',
-      location: 'Brasil/Brazil',
+      reason: this.i18n.t(locale, 'pdf.pades.reason'),
+      location: this.i18n.t(locale, 'pdf.pades.location'),
       contactInfo: toPlaceholderText(signerEmail),
       name: toPlaceholderText(signerName),
       appName: toPdfName(

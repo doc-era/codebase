@@ -1,3 +1,6 @@
+import { format } from "date-fns";
+import { useTranslations } from "next-intl";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { FileSignature, Mail } from "lucide-react";
 import { Button } from "@/components/de";
 import { FactList, PublicCard, publicInputClass } from "@/components/public/PublicShell";
@@ -21,18 +24,23 @@ interface SignatureInfoStepProps {
 }
 
 export function SignatureInfoStep({ signatureInfo, email, setEmail, onRequestCode, isLoading }: SignatureInfoStepProps) {
+  const t = useTranslations();
+  const dateLocale = useDateFnsLocale();
   return (
     <PublicCard
       icon={<FileSignature strokeWidth={1.75} />}
-      title="Você foi convidado a assinar um documento"
-      description={`${signatureInfo.requesterName}, de ${signatureInfo.organizationName}, pediu a sua assinatura.`}
+      title={t("signing.info.title")}
+      description={t("signing.info.description", {
+        requesterName: signatureInfo.requesterName,
+        organizationName: signatureInfo.organizationName,
+      })}
     >
       <FactList
         items={[
-          { label: "Documento", value: signatureInfo.documentName },
-          { label: "Assinante", value: signatureInfo.signerName },
+          { label: t("signing.info.document"), value: signatureInfo.documentName },
+          { label: t("signing.info.signer"), value: signatureInfo.signerName },
           ...(signatureInfo.expiresAt
-            ? [{ label: "Prazo", value: new Date(signatureInfo.expiresAt).toLocaleDateString("pt-BR") }]
+            ? [{ label: t("signing.info.deadline"), value: format(new Date(signatureInfo.expiresAt), "P", { locale: dateLocale }) }]
             : []),
         ]}
       />
@@ -51,17 +59,17 @@ export function SignatureInfoStep({ signatureInfo, email, setEmail, onRequestCod
         }}
       >
         <label htmlFor="signer-email" className="font-medium">
-          Confirme o seu e-mail
+          {t("signing.info.emailLabel")}
         </label>
         <p className="m-0 text-[13px] text-de-ink-muted">
-          Use o e-mail em que você recebeu este convite. Vamos enviar um código de 6 dígitos para ele.
+          {t("signing.info.emailHint")}
         </p>
         <input
           id="signer-email"
           type="email"
           autoComplete="email"
           inputMode="email"
-          placeholder="nome@empresa.com.br"
+          placeholder={t("signing.info.emailPlaceholder")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           disabled={isLoading}
@@ -69,7 +77,7 @@ export function SignatureInfoStep({ signatureInfo, email, setEmail, onRequestCod
         />
         <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={!email || isLoading}>
           <Mail strokeWidth={1.75} aria-hidden="true" />
-          {isLoading ? "Enviando código…" : "Enviar código"}
+          {isLoading ? t("signing.info.sending") : t("signing.info.sendCode")}
         </Button>
       </form>
     </PublicCard>

@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -17,6 +12,7 @@ import { SignatureRequest } from '../../../../../../database/models/signature-re
 import { SignatureImageGeneratorService } from '../../services/signature-image-generator.service';
 import { UploadFileUseCase } from '../../../../../storage/useCases/uploadFile.useCase';
 import { randomUUID } from 'crypto';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 
 export type CreateSignatureImageUseCaseParams = {
   organizationId?: string;
@@ -78,11 +74,15 @@ export class CreateSignatureImageUseCase
 
     // Validate that either memberId or signerId is provided, but not both
     if (!memberId && !signerId) {
-      throw new BadRequestException('memberId ou signerId deve ser fornecido');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.signatureImage.memberOrSignerRequired',
+      );
     }
     if (memberId && signerId) {
-      throw new BadRequestException(
-        'Apenas memberId ou signerId deve ser fornecido, não ambos',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.signatureImage.onlyOneOfMemberSigner',
       );
     }
 
@@ -92,13 +92,15 @@ export class CreateSignatureImageUseCase
     // Handle organization member case
     if (memberId) {
       if (!organizationId) {
-        throw new BadRequestException(
-          'organizationId é obrigatório quando memberId é fornecido',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.signatureImage.organizationIdRequired',
         );
       }
       if (!userId) {
-        throw new BadRequestException(
-          'userId é obrigatório quando memberId é fornecido',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.signatureImage.userIdRequired',
         );
       }
 
@@ -113,7 +115,10 @@ export class CreateSignatureImageUseCase
       });
 
       if (!member) {
-        throw new NotFoundException('Membro não encontrado na organização');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.signing.signatureImage.memberNotFound',
+        );
       }
 
       finalOrganizationId = organizationId;
@@ -134,7 +139,10 @@ export class CreateSignatureImageUseCase
       });
 
       if (!signer) {
-        throw new NotFoundException('Signatário externo não encontrado');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.signing.signatureImage.externalSignerNotFound',
+        );
       }
 
       finalOrganizationId = signer.signatureRequest?.organizationId;

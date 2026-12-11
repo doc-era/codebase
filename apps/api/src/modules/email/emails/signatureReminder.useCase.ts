@@ -27,6 +27,7 @@ export class SignatureReminderEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'signature-reminder',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

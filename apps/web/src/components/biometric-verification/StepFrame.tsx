@@ -1,10 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const VERIFICATION_STEPS = ["Documento", "Selfie", "Revisão"] as const;
+export const VERIFICATION_STEPS = [
+  "signing.biometric.steps.document",
+  "signing.biometric.steps.selfie",
+  "signing.biometric.steps.review",
+] as const satisfies readonly MessageKey[];
 
 /** 1-based position in VERIFICATION_STEPS; omit for screens outside the steps. */
 export function StepFrame({
@@ -22,6 +28,7 @@ export function StepFrame({
   wide?: boolean;
   children: ReactNode;
 }) {
+  const t = useTranslations();
   return (
     <div
       className={cn(
@@ -30,7 +37,7 @@ export function StepFrame({
       )}
     >
       {step !== undefined && (
-        <ol aria-label="Etapas da verificação" className="m-0 flex list-none items-center gap-2 p-0">
+        <ol aria-label={t("signing.biometric.steps.label")} className="m-0 flex list-none items-center gap-2 p-0">
           {VERIFICATION_STEPS.map((label, i) => {
             const n = i + 1;
             const done = n < step;
@@ -45,7 +52,7 @@ export function StepFrame({
                     !done && !current && "border border-de-border-strong text-de-ink-subtle"
                   )}
                 >
-                  {done ? <Check className="size-3.5" strokeWidth={2.5} aria-label="concluída" /> : n}
+                  {done ? <Check className="size-3.5" strokeWidth={2.5} aria-label={t("signing.biometric.steps.done")} /> : n}
                 </span>
                 <span
                   className={cn(
@@ -54,7 +61,7 @@ export function StepFrame({
                     !current && "max-[380px]:sr-only"
                   )}
                 >
-                  {label}
+                  {t(label)}
                 </span>
                 {n < VERIFICATION_STEPS.length && (
                   <span aria-hidden="true" className={cn("h-px flex-1", done ? "bg-de-brand" : "bg-de-border")} />

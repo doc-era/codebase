@@ -26,6 +26,7 @@ export class InternalSignatureInvitationEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'internal-signature-invitation',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

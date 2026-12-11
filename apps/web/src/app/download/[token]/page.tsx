@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { CheckCircle2, Download, FileCheck2, KeyRound, Mail, XCircle } from "lucide-react";
 import { Button } from "@/components/de";
+import { PublicLanguageSwitcher } from "@/components/i18n/PublicLanguageSwitcher";
 import { CodeInput } from "@/components/ui/CodeInput";
 import { FactList, PublicCard, PublicShell } from "@/components/public/PublicShell";
 import { SignatureLoadingState } from "@/components/external-signature";
@@ -27,6 +29,7 @@ function startDownload(url: string, fileName: string) {
 
 /** Signed-document download for external signers (link sent by email when everyone has signed). */
 export default function DownloadPage() {
+  const t = useTranslations();
   const params = useParams();
   const token = params.token as string;
 
@@ -65,44 +68,42 @@ export default function DownloadPage() {
   const sendCode = () => info?.signerEmail && requestCode.mutate({ token, email: info.signerEmail });
 
   return (
-    <PublicShell label="Download de documento assinado">
+    <PublicShell label={t("signing.download.shell")} actions={<PublicLanguageSwitcher />}>
       {isLoading ? (
-        <SignatureLoadingState message="Conferindo o link…" />
+        <SignatureLoadingState message={t("signing.link.checking")} />
       ) : error || !info ? (
         <PublicCard
           tone="danger"
           icon={<XCircle strokeWidth={1.75} />}
-          title="Este link não é válido"
-          description="O documento ainda não foi assinado por todos, ou o link está incompleto. Fale com quem enviou o documento para receber um novo link."
+          title={t("signing.download.invalid.title")}
+          description={t("signing.download.invalid.description")}
         />
       ) : step === "info" ? (
         <PublicCard
           icon={<FileCheck2 strokeWidth={1.75} />}
-          title="O documento assinado está pronto"
-          description="Todas as pessoas assinaram. Para baixar, confirme que é você com um código enviado por e-mail."
+          title={t("signing.download.ready.title")}
+          description={t("signing.download.ready.description")}
         >
           <FactList
             items={[
-              { label: "Documento", value: info.documentName },
-              { label: "Organização", value: info.organizationName },
-              { label: "Código vai para", value: <span className="break-all">{info.signerEmail}</span> },
+              { label: t("signing.download.ready.document"), value: info.documentName },
+              { label: t("signing.download.ready.organization"), value: info.organizationName },
+              { label: t("signing.download.ready.codeGoesTo"), value: <span className="break-all">{info.signerEmail}</span> },
             ]}
           />
           <Button variant="primary" size="lg" className="w-full" onClick={sendCode} disabled={requestCode.isPending}>
             <Mail strokeWidth={1.75} aria-hidden="true" />
-            {requestCode.isPending ? "Enviando código…" : "Enviar código"}
+            {requestCode.isPending ? t("signing.download.ready.sending") : t("signing.download.ready.send")}
           </Button>
         </PublicCard>
       ) : step === "verify-code" ? (
         <PublicCard
           icon={<KeyRound strokeWidth={1.75} />}
-          title="Digite o código"
-          description={
-            <>
-              Enviamos um código de 6 dígitos para <strong className="text-de-ink">{info.signerEmail}</strong>. Ele vale
-              por 10 minutos.
-            </>
-          }
+          title={t("signing.download.code.title")}
+          description={t.rich("signing.download.code.description", {
+            email: info.signerEmail,
+            strong: (chunks) => <strong className="text-de-ink">{chunks}</strong>,
+          })}
         >
           <form
             className="flex flex-col gap-4"
@@ -113,7 +114,7 @@ export default function DownloadPage() {
           >
             <CodeInput length={6} value={code} onChange={setCode} disabled={verifyCode.isPending} />
             <Button type="submit" variant="primary" size="lg" className="w-full" disabled={code.length !== 6 || verifyCode.isPending}>
-              {verifyCode.isPending ? "Conferindo…" : "Baixar documento"}
+              {verifyCode.isPending ? t("signing.download.code.checking") : t("signing.download.code.submit")}
             </Button>
           </form>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -126,37 +127,38 @@ export default function DownloadPage() {
               }}
               disabled={verifyCode.isPending}
             >
-              Voltar
+              {t("signing.download.code.back")}
             </Button>
             <Button variant="ghost" size="sm" onClick={sendCode} disabled={requestCode.isPending}>
-              Enviar outro código
+              {t("signing.download.code.resend")}
             </Button>
           </div>
-          <p className="m-0 text-xs text-de-ink-subtle">Confira a caixa de spam. Não compartilhe este código.</p>
+          <p className="m-0 text-xs text-de-ink-subtle">{t("signing.download.code.spamHint")}</p>
         </PublicCard>
       ) : step === "downloading" ? (
-        <SignatureLoadingState message="Preparando o arquivo…" />
+        <SignatureLoadingState message={t("signing.download.preparing")} />
       ) : (
         <PublicCard
           tone="success"
           icon={<CheckCircle2 strokeWidth={1.75} />}
-          title="Download iniciado"
+          title={t("signing.download.started.title")}
           description={
-            file ? (
-              <>
-                O arquivo <strong className="break-words text-de-ink">{file.name}</strong> deve começar a baixar sozinho.
-              </>
-            ) : null
+            file
+              ? t.rich("signing.download.started.description", {
+                  fileName: file.name,
+                  strong: (chunks) => <strong className="break-words text-de-ink">{chunks}</strong>,
+                })
+              : null
           }
         >
           {file && (
             <Button variant="secondary" className="w-full" onClick={() => startDownload(file.url, file.name)}>
               <Download strokeWidth={1.75} aria-hidden="true" />
-              Não começou? Baixar de novo
+              {t("signing.download.started.retry")}
             </Button>
           )}
           <p className="m-0 text-xs text-de-ink-subtle">
-            Precisa baixar outra vez mais tarde? Abra o link do e-mail de novo e peça um novo código.
+            {t("signing.download.started.note")}
           </p>
         </PublicCard>
       )}

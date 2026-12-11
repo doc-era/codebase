@@ -1,0 +1,317 @@
+{
+  "shell": {
+    "label": "Document signing"
+  },
+  "link": {
+    "checking": "Checking your link…",
+    "invalid": {
+      "title": "This link is no longer valid",
+      "description": "It may have expired, been canceled or be incomplete. Ask the person who requested your signature for a new link."
+    },
+    "signed": {
+      "title": "You have already signed this document",
+      "description": "{documentName} already has your signature. Once everyone has signed, you will get an email with a link to download the signed version.",
+      "descriptionNoName": "The document already has your signature. Once everyone has signed, you will get an email with a link to download the signed version."
+    },
+    "declined": {
+      "title": "Signature declined",
+      "description": "The signature for this document was declined. If this was a mistake, contact the person who sent the request."
+    }
+  },
+  "loading": "Loading…",
+  "errors": {
+    "requestCode": "Could not request the code. Please try again.",
+    "verifyCode": "The code is invalid or has expired. Please try again.",
+    "execute": "Could not complete the signature. Please try again.",
+    "createSignature": "Could not create the signature. Please try again.",
+    "biometricUpdate": "Could not update the identity verification",
+    "pdfLoad": "Could not load the PDF. Please try again.",
+    "signerStatus": "We could not load the signature details."
+  },
+  "toast": {
+    "signatureCreated": "Signature created successfully!",
+    "identityValidated": "Identity verified successfully!",
+    "pngOnly": "Please select a PNG file."
+  },
+  "info": {
+    "title": "You have been invited to sign a document",
+    "description": "{requesterName} from {organizationName} has asked for your signature.",
+    "document": "Document",
+    "signer": "Signer",
+    "deadline": "Deadline",
+    "emailLabel": "Confirm your email",
+    "emailHint": "Use the email address where you received this invitation. We will send a 6-digit code to it.",
+    "emailPlaceholder": "name@company.com",
+    "sending": "Sending code…",
+    "sendCode": "Send code"
+  },
+  "verifyCode": {
+    "title": "Enter the code",
+    "description": "We sent a 6-digit code to <strong>{email}</strong>. It is valid for 15 minutes.",
+    "checking": "Checking…",
+    "continue": "Continue",
+    "changeEmail": "Change email",
+    "resend": "I didn't get the code",
+    "spamHint": "Check your spam folder. Do not share this code with anyone."
+  },
+  "configure": {
+    "title": "How your signature will look",
+    "description": "Type your name, draw with your finger or mouse, or upload an image. It will appear on the signed document.",
+    "tabWrite": "Type",
+    "tabDraw": "Draw",
+    "tabUpload": "Upload image",
+    "ready": "Signature ready.",
+    "continue": "Continue to the document",
+    "back": "Back"
+  },
+  "document": {
+    "label": "Document",
+    "readTitle": "Read the document",
+    "readHint": "Review the content before you sign."
+  },
+  "viewer": {
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {total}"
+  },
+  "identity": {
+    "title": "Confirm your identity",
+    "description": "Before you sign, we need a photo of your ID document and a selfie. It takes about a minute.",
+    "start": "Get started"
+  },
+  "signatureReady": {
+    "label": "Your signature is ready",
+    "change": "Change"
+  },
+  "confirm": {
+    "title": "Sign",
+    "description": "Enter your CPF (Brazilian taxpayer ID) to confirm it is you.",
+    "cpfLabel": "CPF",
+    "cpfInvalid": "This CPF is not valid. Please check the digits.",
+    "consent": "By signing, you declare that you have read the document and agree to its contents.",
+    "signing": "Signing…",
+    "submit": "Sign document"
+  },
+  "success": {
+    "title": "Document signed",
+    "description": "Your signature has been recorded. You can close this page now.",
+    "note": "Once everyone has signed, you will receive an email with a link to download the signed document."
+  },
+  "tabs": {
+    "nameLabel": "Name",
+    "namePlaceholder": "Type your name",
+    "fontLabel": "Font",
+    "preview": "Preview",
+    "creating": "Creating...",
+    "create": "Create signature",
+    "drawLabel": "Draw your signature",
+    "clear": "Clear",
+    "uploadLabel": "Select a PNG image",
+    "uploadHint": "Only PNG files are accepted (max. 2 MB)"
+  },
+  "settings": {
+    "createTitle": "Create a new signature",
+    "createDescription": "Choose a method to create your signature.",
+    "tabText": "Text",
+    "tabUpload": "Upload image",
+    "tabDraw": "Draw",
+    "typeText": "Text",
+    "typeUpload": "Image",
+    "typeDraw": "Drawing",
+    "active": "Active",
+    "createdOn": "Created on {date}",
+    "activate": "Activate",
+    "delete": "Delete signature",
+    "imageAlt": "Signature",
+    "imageFailed": "Could not load the image.",
+    "listTitle": "Your signatures",
+    "listDescription": "Manage the signatures you have created.",
+    "loadingList": "Loading signatures",
+    "emptyTitle": "No signatures yet",
+    "emptyDescription": "Create a signature next to this panel to use it on your documents."
+  },
+  "download": {
+    "shell": "Signed document download",
+    "invalid": {
+      "title": "This link isn't valid",
+      "description": "Not everyone has signed the document yet, or the link is incomplete. Contact whoever sent you the document to get a new link."
+    },
+    "ready": {
+      "title": "Your signed document is ready",
+      "description": "Everyone has signed. To download it, confirm it's you with a code we'll send by email.",
+      "document": "Document",
+      "organization": "Organization",
+      "codeGoesTo": "Code is sent to",
+      "sending": "Sending code…",
+      "send": "Send code"
+    },
+    "code": {
+      "title": "Enter the code",
+      "description": "We sent a 6-digit code to <strong>{email}</strong>. It's valid for 10 minutes.",
+      "checking": "Checking…",
+      "submit": "Download document",
+      "back": "Back",
+      "resend": "Send another code",
+      "spamHint": "Check your spam folder. Don't share this code with anyone."
+    },
+    "preparing": "Preparing your file…",
+    "started": {
+      "title": "Download started",
+      "description": "The file <strong>{fileName}</strong> should start downloading on its own.",
+      "retry": "Didn't start? Download again",
+      "note": "Need to download it again later? Open the link in your email again and request a new code."
+    },
+    "toast": {
+      "codeSent": "Access code sent successfully!"
+    },
+    "errors": {
+      "generateUrl": "Couldn't create the download link. Please try again."
+    }
+  },
+  "validate": {
+    "shell": "Document validation",
+    "toast": {
+      "pdfOnly": "Please upload a PDF file.",
+      "tooLarge": "The file must be 10 MB or smaller."
+    },
+    "card": {
+      "title": "Validate a signed document",
+      "description": "Check whether a PDF was signed with Doc Era and who signed it. No account needed."
+    },
+    "notFound": "We couldn't find this document among those signed with Doc Era. Make sure it's the signed file (not the original) and that the code was copied in full.",
+    "tabsLabel": "How to validate",
+    "tabs": {
+      "file": "Upload the PDF",
+      "hash": "Enter the code"
+    },
+    "dropzone": {
+      "prompt": "Drag the signed PDF here or click to choose",
+      "limit": "PDF up to 10 MB"
+    },
+    "validating": "Validating…",
+    "submit": "Validate",
+    "another": "Validate another document",
+    "hash": {
+      "label": "Verification code",
+      "help": "The 64 characters shown as “Document Hash (SHA-256)” on the signatures page of the PDF.",
+      "placeholder": "e.g. 3f7a…"
+    }
+  },
+  "validation": {
+    "copied": "Document code copied",
+    "title": "Authentic document",
+    "description": "This document was signed with Doc Era and has not been altered since it was signed.",
+    "document": "Document",
+    "organization": "Organization",
+    "signedAt": "Signed on",
+    "hashLabel": "Verification code (SHA-256)",
+    "copy": "Copy code",
+    "signatures": "Signatures · {count}"
+  },
+  "biometric": {
+    "shell": "Identity verification",
+    "page": {
+      "incomplete": "This verification link is incomplete.",
+      "invalid": "This verification link isn't valid. Make sure it was copied in full.",
+      "title": "Invalid link",
+      "hint": "{error} Go back to the screen where you were signing and start a new verification."
+    },
+    "steps": {
+      "label": "Verification steps",
+      "document": "Document",
+      "selfie": "Selfie",
+      "review": "Review",
+      "done": "completed"
+    },
+    "flow": {
+      "bothPhotos": "Please take both photos",
+      "approved": "Identity check passed!",
+      "rejected": "Identity check failed",
+      "error": "Error: {message}",
+      "unknownError": "Unknown error",
+      "welcome": {
+        "title": "Confirm your identity",
+        "description": "Before you sign, we need to confirm it's you. It takes about a minute and uses this device's camera.",
+        "documentTitle": "Photo of your ID",
+        "documentText": "A national ID, driver's license, passport or other official photo ID.",
+        "selfieTitle": "A selfie",
+        "selfieText": "To compare with the photo on your ID.",
+        "notice": "Find a well-lit spot and take your ID out of its plastic sleeve to avoid glare.",
+        "start": "Get started"
+      },
+      "document": {
+        "title": "Photo of your ID",
+        "description": "Frame the front of the whole ID, with the photo and details clearly readable."
+      },
+      "selfie": {
+        "title": "Selfie",
+        "description": "Look at the camera with your whole face inside the frame, without sunglasses or a hat."
+      },
+      "processing": {
+        "title": "Comparing the photos",
+        "description": "This usually takes a few seconds. Please don't close this page."
+      }
+    },
+    "camera": {
+      "denied": "Camera permission denied. Please allow camera access in your browser settings.",
+      "notFound": "No camera found on this device.",
+      "inUse": "The camera is already in use by another app. Close any other apps that might be using it.",
+      "generic": "Couldn't access the camera: {message}",
+      "processImage": "Couldn't process the image",
+      "switch": "Switch camera",
+      "shoot": "Take photo",
+      "documentAlt": "Photo of your ID",
+      "selfieAlt": "Selfie",
+      "documentCheck": "Are the details and photo on the ID readable, without glare?",
+      "selfieCheck": "Is your whole face visible, sharp and well lit?",
+      "retake": "Retake",
+      "use": "Use this photo",
+      "back": "Back"
+    },
+    "preview": {
+      "title": "Review your photos",
+      "description": "If either one is blurry, dark or cropped, retake it before sending.",
+      "document": "ID",
+      "selfie": "Selfie",
+      "retake": "Retake",
+      "notice": "Each verification link can only be submitted once.",
+      "submit": "Send for verification"
+    },
+    "result": {
+      "successTitle": "Identity confirmed",
+      "failTitle": "We couldn't confirm your identity",
+      "successText": "All set. You can close this page and go back to the screen where you were signing: it will continue on its own.",
+      "failText": "The selfie didn't match the photo on the ID. This link has already been used; to try again, go back to the screen where you were signing and start a new verification. Use a well-lit spot and an ID without glare.",
+      "similarity": "Similarity between the photos: {score}%"
+    },
+    "modal": {
+      "approved": "Identity check passed!",
+      "failedToast": "Identity check failed. Please try again.",
+      "expiredToast": "The verification token has expired. Generate a new QR code.",
+      "generateError": "Couldn't generate the QR code. Please try again.",
+      "qrFailed": "Couldn't generate the QR code.",
+      "generating": "Generating QR code...",
+      "approvedTitle": "Verification passed!",
+      "approvedText": "Your identity was confirmed.",
+      "expiredTitle": "QR code expired",
+      "failedTitle": "Verification failed",
+      "expiredText": "The QR code has expired. Please generate a new one.",
+      "failedText": "We couldn't confirm your identity. Please try again.",
+      "retry": "Try again",
+      "qrAlt": "QR code for identity verification",
+      "scan": "Scan the QR code with your phone",
+      "scanHint": "You'll be taken to a page to take your photos",
+      "statusError": "Couldn't check the verification status.",
+      "title": "Identity verification",
+      "description": "Complete the identity check to confirm who you are"
+    }
+  },
+  "language": {
+    "saveError": "Couldn't save your language. It only applies to this page; upcoming emails may arrive in your previous language."
+  },
+  "sender": {
+    "languageLabel": "Signer's language",
+    "languageDefault": "Organization default",
+    "languageCustomerDefault": "Client's language"
+  }
+}

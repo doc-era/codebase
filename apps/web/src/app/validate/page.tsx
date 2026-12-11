@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { FileSearch, Hash, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/de";
+import { PublicLanguageSwitcher } from "@/components/i18n/PublicLanguageSwitcher";
 import { PublicCard, PublicShell, publicInputClass } from "@/components/public/PublicShell";
 import { ValidationResult } from "@/components/validation/ValidationResult";
 import { useValidateDocumentByHash } from "@/hooks/api/validation/use-validate-document-by-hash.mutation";
@@ -12,8 +15,14 @@ import { useValidateDocumentByFile } from "@/hooks/api/validation/use-validate-d
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
+const TABS: readonly (readonly ["file" | "hash", MessageKey, typeof Upload])[] = [
+  ["file", "signing.validate.tabs.file", Upload],
+  ["hash", "signing.validate.tabs.hash", Hash],
+];
+
 /** Public page: anyone can check whether a PDF was signed through Doc Era. */
 export default function ValidatePage() {
+  const t = useTranslations();
   const [mode, setMode] = useState<"file" | "hash">("file");
   const [hash, setHash] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -27,16 +36,16 @@ export default function ValidatePage() {
 
   const pick = (f: File | null) => {
     if (!f) return;
-    if (f.type !== "application/pdf") return void toast.error("Envie o arquivo em PDF.");
-    if (f.size > MAX_BYTES) return void toast.error("O arquivo precisa ter até 10 MB.");
+    if (f.type !== "application/pdf") return void toast.error(t("signing.validate.toast.pdfOnly"));
+    if (f.size > MAX_BYTES) return void toast.error(t("signing.validate.toast.tooLarge"));
     setFile(f);
   };
 
-  const onDrop = useCallback((e: React.DragEvent) => {
+  const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
     pick(e.dataTransfer.files?.[0] ?? null);
-  }, []);
+  };
 
   const reset = () => {
     byHash.reset();
@@ -46,37 +55,29 @@ export default function ValidatePage() {
   };
 
   return (
-    <PublicShell label="Validação de documento" width="wide">
+    <PublicShell label={t("signing.validate.shell")} actions={<PublicLanguageSwitcher />} width="wide">
       {result ? (
         <>
           <ValidationResult result={result} />
           <Button variant="secondary" className="self-center" onClick={reset}>
-            Validar outro documento
+            {t("signing.validate.another")}
           </Button>
         </>
       ) : (
         <PublicCard
           icon={<FileSearch strokeWidth={1.75} />}
-          title="Validar um documento assinado"
-          description="Confira se um PDF foi assinado pelo Doc Era e quem assinou. Você não precisa de conta."
+          title={t("signing.validate.card.title")}
+          description={t("signing.validate.card.description")}
         >
           {failed && (
             <div role="alert" className="flex items-start gap-2.5 rounded-de-md bg-de-danger-soft px-3.5 py-3 text-[13px] text-de-danger">
               <XCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span>
-                Não encontramos este documento entre os assinados pelo Doc Era. Confira se é o arquivo assinado (não o
-                original) ou se o código foi copiado inteiro.
-              </span>
+              <span>{t("signing.validate.notFound")}</span>
             </div>
           )}
 
-          <div role="tablist" aria-label="Como validar" className="flex gap-1 rounded-de-md bg-de-surface-sunken p-1">
-            {(
-              [
-                ["file", "Enviar o PDF", Upload],
-                ["hash", "Digitar o código", Hash],
-              ] as const
-            ).map(([id, label, Icon]) => (
+          <div role="tablist" aria-label={t("signing.validate.tabsLabel")} className="flex gap-1 rounded-de-md bg-de-surface-sunken p-1">
+            {TABS.map(([id, label, Icon]) => (
               <button
                 key={id}
                 type="button"
@@ -89,7 +90,7 @@ export default function ValidatePage() {
                 )}
               >
                 <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
@@ -111,8 +112,8 @@ export default function ValidatePage() {
                 )}
               >
                 <Upload className="size-6 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
-                <span className="font-medium">{file ? file.name : "Arraste o PDF assinado ou clique para escolher"}</span>
-                <span className="text-xs text-de-ink-subtle">PDF de até 10 MB</span>
+                <span className="font-medium">{file ? file.name : t("signing.validate.dropzone.prompt")}</span>
+                <span className="text-xs text-de-ink-subtle">{t("signing.validate.dropzone.limit")}</span>
                 <input
                   id="validate-file"
                   type="file"
@@ -123,7 +124,7 @@ export default function ValidatePage() {
                 />
               </label>
               <Button variant="primary" size="lg" className="w-full" disabled={!file || isLoading} onClick={() => file && byFile.mutate(file)}>
-                {isLoading ? "Validando…" : "Validar"}
+                {isLoading ? t("signing.validate.validating") : t("signing.validate.submit")}
               </Button>
             </div>
           ) : (
@@ -135,16 +136,16 @@ export default function ValidatePage() {
               }}
             >
               <label htmlFor="validate-hash" className="font-medium">
-                Código de verificação
+                {t("signing.validate.hash.label")}
               </label>
               <p className="m-0 text-[13px] text-de-ink-muted">
-                Os 64 caracteres que aparecem como “Hash do Documento (SHA-256)” na página de assinaturas do PDF.
+                {t("signing.validate.hash.help")}
               </p>
               <input
                 id="validate-hash"
                 value={hash}
                 onChange={(e) => setHash(e.target.value.replace(/\s/g, ""))}
-                placeholder="ex.: 3f7a…"
+                placeholder={t("signing.validate.hash.placeholder")}
                 spellCheck={false}
                 autoComplete="off"
                 className={cn(publicInputClass, "font-de-mono text-[13px]")}
@@ -152,7 +153,7 @@ export default function ValidatePage() {
               />
               <span className="text-xs text-de-ink-subtle tabular-nums">{hash.length}/64</span>
               <Button type="submit" variant="primary" size="lg" className="mt-1 w-full" disabled={hash.length !== 64 || isLoading}>
-                {isLoading ? "Validando…" : "Validar"}
+                {isLoading ? t("signing.validate.validating") : t("signing.validate.submit")}
               </Button>
             </form>
           )}

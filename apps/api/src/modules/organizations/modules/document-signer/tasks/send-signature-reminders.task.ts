@@ -16,6 +16,8 @@ import { ConfigService } from '@nestjs/config';
 import { SignerStatus } from '../../../../../database/models/signature-request-signer.model';
 import { SignatureReminderEmailUseCase } from '../../../../email/emails/signatureReminder.useCase';
 import { resolveSignerLink } from '../services/signer-link';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { localeForSignerEmail } from '../services/signer-locale';
 
 @Injectable()
 export class SendSignatureRemindersTask {
@@ -34,6 +36,7 @@ export class SendSignatureRemindersTask {
     private readonly organizationModel: typeof Organization,
     private readonly configService: ConfigService,
     private readonly signatureReminderEmailUseCase: SignatureReminderEmailUseCase,
+    private readonly i18n: I18nService,
   ) {}
 
   async handleCron() {
@@ -255,11 +258,19 @@ export class SendSignatureRemindersTask {
       signLink = `${frontendUrl}/dashboard/${signatureRequest.organizationId}/documents?itemId=${signatureRequest.documentId}&itemType=document`;
     }
 
-    const subject = `Lembrete: Documento pendente de assinatura - ${document.name}`;
+    // Resolved at send time: a language picked since the request was created
+    // applies to the next reminder
+    const locale = await localeForSignerEmail(this.i18n, signer);
+    const subject = this.i18n.t(
+      locale,
+      'emails.signing.signatureReminder.subject',
+      { documentName: document.name },
+    );
 
     await this.signatureReminderEmailUseCase.execute({
       to: signer.email,
       subject,
+      locale,
       data: {
         signerName,
         requesterName,

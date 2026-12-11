@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { Button } from "@/components/de";
 import { inputClass, labelClass } from "@/components/customers/ui";
 import { cn } from "@/lib/utils";
@@ -17,6 +19,7 @@ export function UploadSignatureTab({
   onCreate,
   isCreating,
 }: UploadSignatureTabProps) {
+  const t = useTranslations();
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploadPreview, setUploadPreview] = useState<string | null>(null);
 
@@ -30,7 +33,7 @@ export function UploadSignatureTab({
       };
       reader.readAsDataURL(file);
     } else {
-      alert("Por favor, selecione apenas arquivos PNG.");
+      toast.error(t("signing.toast.pngOnly"));
     }
   };
 
@@ -50,7 +53,7 @@ export function UploadSignatureTab({
     <TabsContent value="upload" className="flex flex-col gap-4 font-de-sans text-de-ink">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="upload-input" className={labelClass}>
-          Selecionar imagem PNG
+          {t("signing.tabs.uploadLabel")}
         </label>
         <input
           id="upload-input"
@@ -63,17 +66,17 @@ export function UploadSignatureTab({
           )}
         />
         <p className="m-0 text-xs leading-4 text-de-ink-muted">
-          Apenas arquivos PNG são aceitos (máx. 2MB)
+          {t("signing.tabs.uploadHint")}
         </p>
       </div>
       {uploadPreview && (
         <div className="flex flex-col gap-1.5">
-          <span className={labelClass}>Preview</span>
+          <span className={labelClass}>{t("signing.tabs.preview")}</span>
           <div className={signaturePreviewClass}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={uploadPreview}
-              alt="Preview"
+              alt={t("signing.tabs.preview")}
               className="max-w-full h-auto"
             />
           </div>
@@ -88,10 +91,10 @@ export function UploadSignatureTab({
         {isCreating ? (
           <>
             <Loader2 className="animate-spin" aria-hidden="true" />
-            Criando...
+            {t("signing.tabs.creating")}
           </>
         ) : (
-          "Criar assinatura"
+          t("signing.tabs.create")
         )}
       </Button>
     </TabsContent>

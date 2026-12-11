@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -16,6 +12,9 @@ import { SignatureRequest } from '../../../../../database/models/signature-reque
 import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
 import { SignatureCoreService } from '../services/signature-core.service';
 import { isValidCpf } from '../../../../../shared/utils/tax-id';
+import { AppException } from '../../../../../shared/i18n/app.exception';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { defaultLocale, Locale } from '@doc-era/i18n';
 
 type Params = {
   token: string;
@@ -24,6 +23,7 @@ type Params = {
   signatureImageId?: string;
   ipAddress?: string;
   userAgent?: string;
+  locale?: Locale;
 };
 
 type Response = {
@@ -48,6 +48,7 @@ export class ExecuteExternalSignatureUseCase
     private readonly signerModel: typeof SignatureRequestSigner,
     private readonly signatureCoreService: SignatureCoreService,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(params: Params): Promise<Response> {
@@ -60,8 +61,15 @@ export class ExecuteExternalSignatureUseCase
     params: Params,
     transaction: Transaction,
   ): Promise<Response> {
-    const { token, sessionToken, cpf, signatureImageId, ipAddress, userAgent } =
-      params;
+    const {
+      token,
+      sessionToken,
+      cpf,
+      signatureImageId,
+      ipAddress,
+      userAgent,
+      locale = defaultLocale,
+    } = params;
 
     // Find the external signer by access token. Locked so two concurrent
     // requests for the same signer cannot both sign.
@@ -81,12 +89,18 @@ export class ExecuteExternalSignatureUseCase
     });
 
     if (!signer) {
-      throw new NotFoundException('Token de assinatura não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.tokenNotFound',
+      );
     }
 
     // Check if token is expired
     if (signer.tokenExpiresAt && new Date() > signer.tokenExpiresAt) {
-      throw new BadRequestException('Token de assinatura expirado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.tokenExpired',
+      );
     }
 
     // Find access code with session token. Locked so the same session token
@@ -102,12 +116,18 @@ export class ExecuteExternalSignatureUseCase
     });
 
     if (!accessCodeRecord) {
-      throw new BadRequestException('Token de sessão inválido');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.sessionInvalid',
+      );
     }
 
     // Check if session token was already used
     if (accessCodeRecord.sessionUsedAt) {
-      throw new BadRequestException('Token de sessão já foi utilizado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.sessionUsed',
+      );
     }
 
     // Check if session token is expired
@@ -115,12 +135,18 @@ export class ExecuteExternalSignatureUseCase
       accessCodeRecord.sessionExpiresAt &&
       new Date() > accessCodeRecord.sessionExpiresAt
     ) {
-      throw new BadRequestException('Token de sessão expirado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.sessionExpired',
+      );
     }
 
     // Validate CPF format (an external signer has no CPF on record)
     if (!isValidCpf(cpf)) {
-      throw new BadRequestException('CPF inválido');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.invalidCpf',
+      );
     }
 
     // Mark session token as used (rolled back if the core refuses)
@@ -153,7 +179,7 @@ export class ExecuteExternalSignatureUseCase
 
     return {
       success: true,
-      message: 'Documento assinado com sucesso',
+      message: this.i18n.t(locale, 'common.signing.documentSigned'),
       signatureId,
     };
   }

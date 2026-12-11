@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { KeyRound } from "lucide-react";
 import { Button } from "@/components/de";
 import { CodeInput } from "@/components/ui/CodeInput";
@@ -22,15 +23,15 @@ export function SignatureVerifyCodeStep({
   onResendCode,
   isLoading,
 }: SignatureVerifyCodeStepProps) {
+  const t = useTranslations();
   return (
     <PublicCard
       icon={<KeyRound strokeWidth={1.75} />}
-      title="Digite o código"
-      description={
-        <>
-          Enviamos um código de 6 dígitos para <strong className="text-de-ink">{email}</strong>. Ele vale por 15 minutos.
-        </>
-      }
+      title={t("signing.verifyCode.title")}
+      description={t.rich("signing.verifyCode.description", {
+        email,
+        strong: (chunks) => <strong className="text-de-ink">{chunks}</strong>,
+      })}
     >
       <form
         className="flex flex-col gap-4"
@@ -41,19 +42,19 @@ export function SignatureVerifyCodeStep({
       >
         <CodeInput length={6} value={code} onChange={setCode} disabled={isLoading} />
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={code.length !== 6 || isLoading}>
-          {isLoading ? "Conferindo…" : "Continuar"}
+          {isLoading ? t("signing.verifyCode.checking") : t("signing.verifyCode.continue")}
         </Button>
       </form>
       <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
         <Button variant="ghost" size="sm" onClick={onBack} disabled={isLoading}>
-          Trocar e-mail
+          {t("signing.verifyCode.changeEmail")}
         </Button>
         <Button variant="ghost" size="sm" onClick={onResendCode} disabled={isLoading}>
-          Não recebi o código
+          {t("signing.verifyCode.resend")}
         </Button>
       </div>
       <p className="m-0 text-xs text-de-ink-subtle">
-        Confira a caixa de spam. Não compartilhe este código com ninguém.
+        {t("signing.verifyCode.spamHint")}
       </p>
     </PublicCard>
   );

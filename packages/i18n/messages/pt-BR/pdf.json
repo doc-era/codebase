@@ -1,0 +1,61 @@
+{
+  "common": {
+    "notProvided": "Não informado",
+    "notAvailable": "Não disponível"
+  },
+  "stamp": {
+    "signedBy": "Assinado por: {name}",
+    "dateTime": "Data/Hora: {date}",
+    "authentication": "Autenticação: {method}"
+  },
+  "authMethods": {
+    "emailPassword": "Email e Senha",
+    "certificate": "Certificado Digital",
+    "externalEmailCode": "Código por Email",
+    "portalSession": "Sessão do portal do cliente",
+    "unknown": "Desconhecido"
+  },
+  "biometric": {
+    "status": {
+      "pending": "Pendente",
+      "completed": "Aprovada",
+      "expired": "Expirada",
+      "failed": "Reprovada"
+    }
+  },
+  "validation": {
+    "title": "Documento Assinado Digitalmente",
+    "validateAt": "Para validar este documento, acesse: {url}",
+    "requestInfo": "Informações da Solicitação",
+    "createdAt": "Data de Criação: {date}",
+    "totalSigners": "Total de Assinantes: {count}",
+    "documentHash": "Hash do Documento (SHA-256):",
+    "signersList": "Lista de Assinantes",
+    "signerNumber": "Assinante {number}",
+    "name": "Nome: {name}",
+    "email": "Email: {email}",
+    "portalAccount": "Conta do portal: {email}",
+    "cpf": "CPF: {value}",
+    "representation": "Representação: {text}",
+    "representedBy": "{representative} em nome de {company}",
+    "representedOnly": "Em nome de {company}",
+    "authMethod": "Método de Autenticação: {method}",
+    "ip": "IP: {ip}",
+    "signedAt": "Data/Hora da Assinatura: {date}",
+    "biometricVerification": "Verificação Biométrica: {status}",
+    "similarityScore": "Score de Similaridade: {score}%",
+    "confidence": "Confiança: {score}%",
+    "verifiedAt": "Data da Verificação: {date}",
+    "history": "Histórico de Assinatura",
+    "footer": "Este documento foi assinado digitalmente e possui validade jurídica."
+  },
+  "events": {
+    "requestCreated": "Solicitação de assinatura criada",
+    "signed": "{name} ({email}) assinou o documento"
+  },
+  "pades": {
+    "reason": "Documento assinado digitalmente pela plataforma",
+    "location": "Brasil/Brazil",
+    "defaultSigner": "Usuário"
+  }
+}

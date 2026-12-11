@@ -26,6 +26,7 @@ export class SignatureInvitationEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'signature-invitation',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

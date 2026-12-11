@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { RotateCcw, Send } from "lucide-react";
 import { Button } from "@/components/de";
 import { Notice, StepFrame } from "./StepFrame";
@@ -30,6 +31,7 @@ function usePreview(file: File | null) {
 }
 
 function Shot({ label, src, onRetake }: { label: string; src: string | null; onRetake: () => void }) {
+  const t = useTranslations();
   return (
     <figure className="m-0 flex min-w-0 flex-col gap-2">
       <div className="aspect-[4/3] overflow-hidden rounded-de-md border border-de-border bg-de-surface-sunken">
@@ -42,7 +44,7 @@ function Shot({ label, src, onRetake }: { label: string; src: string | null; onR
         <span className="text-[13px] font-medium">{label}</span>
         <Button variant="ghost" size="sm" onClick={onRetake}>
           <RotateCcw strokeWidth={1.75} aria-hidden="true" />
-          Refazer
+          {t("signing.biometric.preview.retake")}
         </Button>
       </figcaption>
     </figure>
@@ -58,6 +60,7 @@ export function PhotoPreview({
   error,
   inModal = false,
 }: PhotoPreviewProps) {
+  const t = useTranslations();
   const documentPreview = usePreview(documentPhoto);
   const selfiePreview = usePreview(selfiePhoto);
 
@@ -66,21 +69,21 @@ export function PhotoPreview({
       step={3}
       inModal={inModal}
       wide
-      title="Confira as fotos"
-      description="Se alguma estiver tremida, escura ou cortada, refaça antes de enviar."
+      title={t("signing.biometric.preview.title")}
+      description={t("signing.biometric.preview.description")}
     >
       {error && <Notice tone="danger">{error}</Notice>}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Shot label="Documento" src={documentPreview} onRetake={onRetakeDocument} />
-        <Shot label="Selfie" src={selfiePreview} onRetake={onRetakeSelfie} />
+        <Shot label={t("signing.biometric.preview.document")} src={documentPreview} onRetake={onRetakeDocument} />
+        <Shot label={t("signing.biometric.preview.selfie")} src={selfiePreview} onRetake={onRetakeSelfie} />
       </div>
 
-      <Notice>Cada link de verificação pode ser enviado uma única vez.</Notice>
+      <Notice>{t("signing.biometric.preview.notice")}</Notice>
 
       <Button variant="primary" size="lg" className="w-full" onClick={onSubmit} disabled={!documentPhoto || !selfiePhoto}>
         <Send strokeWidth={1.75} aria-hidden="true" />
-        Enviar para verificação
+        {t("signing.biometric.preview.submit")}
       </Button>
     </StepFrame>
   );

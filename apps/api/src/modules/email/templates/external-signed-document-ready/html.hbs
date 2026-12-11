@@ -1,40 +1,39 @@
-<h1>Documento Assinado com Sucesso</h1>
+<h1>{{t "emails.signing.shared.signedHeading"}}</h1>
 
-<p>Olá <strong>{{signerName}}</strong>,</p>
+<p>{{tStrong "emails.signing.shared.greeting" name=signerName}}</p>
 
 <p>
-  O documento <strong>{{documentName}}</strong> da organização
-  <strong>{{organizationName}}</strong> foi assinado por todos os signatários.
+  {{tStrong "emails.signing.shared.signedIntro" documentName=documentName organizationName=organizationName}}
 </p>
 
-<p>Clique no botão abaixo para fazer o download do documento assinado:</p>
+<p>{{t "emails.signing.externalSignedDocumentReady.prompt"}}</p>
 
 <div class='button-container'>
-  <a href='{{{downloadLink}}}' class='button'>Baixar Documento Assinado</a>
+  <a href='{{{downloadLink}}}' class='button'>{{t "emails.signing.externalSignedDocumentReady.button"}}</a>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box callout-info'>
-  <p><strong>Processo Seguro de Download:</strong></p>
+  <p><strong>{{t "emails.signing.externalSignedDocumentReady.secureDownloadTitle"}}</strong></p>
   <ol>
-    <li>Ao clicar no link, você será levado para uma página segura</li>
-    <li>Solicite um código de acesso que será enviado para este email</li>
-    <li>Insira o código para confirmar sua identidade</li>
-    <li>Faça o download do documento assinado</li>
+    <li>{{t "emails.signing.shared.secureStepLink"}}</li>
+    <li>{{t "emails.signing.shared.secureStepRequestCode"}}</li>
+    <li>{{t "emails.signing.externalSignedDocumentReady.stepConfirmCode"}}</li>
+    <li>{{t "emails.signing.externalSignedDocumentReady.stepDownload"}}</li>
   </ol>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box'>
-  <p><strong>Link alternativo:</strong></p>
+  <p><strong>{{t "emails.signing.shared.altLink"}}</strong></p>
   <p class='link-alt'>
     {{{downloadLink}}}
   </p>
 </div>
 
 <p class='muted'>
-  Este link é pessoal e intransferível. Não o compartilhe.<br />
-  Este documento foi assinado digitalmente e possui validade jurídica.
+  {{t "emails.signing.externalSignedDocumentReady.personalLink"}}<br />
+  {{t "emails.signing.shared.legalValidity"}}
 </p>

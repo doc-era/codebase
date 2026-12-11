@@ -1,13 +1,11 @@
-import { BadRequestException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
 import { Op, literal } from 'sequelize';
 import * as crypto from 'crypto';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { SignatureAccessCode } from '../../../../../database/models/signature-access-code.model';
 
 /** Wrong guesses allowed per emailed code before it is invalidated. */
 export const MAX_ACCESS_CODE_ATTEMPTS = 5;
-
-export const TOO_MANY_ATTEMPTS_MESSAGE =
-  'Número máximo de tentativas excedido. Solicite um novo código.';
 
 /**
  * Checks `code` against the signer's active emailed code, spending one of its
@@ -19,7 +17,7 @@ export const TOO_MANY_ATTEMPTS_MESSAGE =
  * caller transaction on purpose: the caller throws on a wrong code, and a
  * rollback would otherwise undo the counter.
  *
- * Throws BadRequestException when the code is wrong or the attempts are used
+ * Throws a 400 AppException when the code is wrong or the attempts are used
  * up. On success the reserved attempt is released (the caller consumes the
  * code).
  */
@@ -41,7 +39,10 @@ export async function checkAccessCodeAttempt(
 
   if (reserved === 0) {
     await invalidate(accessCodeModel, record.id);
-    throw new BadRequestException(TOO_MANY_ATTEMPTS_MESSAGE);
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.signing.tooManyAttempts',
+    );
   }
 
   if (codesMatch(record.accessCode, code)) {
@@ -61,13 +62,16 @@ export async function checkAccessCodeAttempt(
 
   if (remaining <= 0) {
     await invalidate(accessCodeModel, record.id);
-    throw new BadRequestException(
-      `Código de acesso inválido. ${TOO_MANY_ATTEMPTS_MESSAGE}`,
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.signing.invalidCodeTooManyAttempts',
     );
   }
 
-  throw new BadRequestException(
-    `Código de acesso inválido. ${remaining} ${remaining === 1 ? 'tentativa restante' : 'tentativas restantes'}.`,
+  throw new AppException(
+    HttpStatus.BAD_REQUEST,
+    'errors.signing.invalidCodeAttemptsLeft',
+    { remaining },
   );
 }
 
