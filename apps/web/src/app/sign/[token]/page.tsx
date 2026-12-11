@@ -154,7 +154,10 @@ export default function SignaturePage({ params }: Props) {
     router.refresh();
   }, [signerLanguage, locale, router]);
 
-  const updateLanguageMutation = useUpdateSignerLanguageMutation({ token });
+  const updateLanguageMutation = useUpdateSignerLanguageMutation({
+    token,
+    onError: () => toast.error(t("signing.language.saveError")),
+  });
   const languageSwitcher = (
     <PublicLanguageSwitcher
       onChange={(next) => updateLanguageMutation.mutate({ language: next })}

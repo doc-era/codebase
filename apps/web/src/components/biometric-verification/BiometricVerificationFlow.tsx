@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { CameraCapture } from "./CameraCapture";
 import { PhotoPreview } from "./PhotoPreview";
 import { VerificationResult } from "./VerificationResult";
@@ -29,6 +30,7 @@ export function BiometricVerificationFlow({
   onComplete,
   inModal = false,
 }: BiometricVerificationFlowProps) {
+  const t = useTranslations();
   const [step, setStep] = useState<Step>("welcome");
   const [documentPhoto, setDocumentPhoto] = useState<File | null>(null);
   const [selfiePhoto, setSelfiePhoto] = useState<File | null>(null);
@@ -64,8 +66,9 @@ export function BiometricVerificationFlow({
 
   const handleSubmit = async () => {
     if (!documentPhoto || !selfiePhoto) {
-      setError("Por favor, capture ambas as fotos");
-      toast.error("Por favor, capture ambas as fotos");
+      const message = t("signing.biometric.flow.bothPhotos");
+      setError(message);
+      toast.error(message);
       return;
     }
 
@@ -83,20 +86,20 @@ export function BiometricVerificationFlow({
       setStep("result");
 
       if (data.isMatch) {
-        toast.success("Verificação biométrica aprovada!");
+        toast.success(t("signing.biometric.flow.approved"));
         // If onComplete callback is provided (modal context), call it
         if (onComplete) {
           onComplete(data.verificationId);
         }
       } else {
-        toast.error("Verificação biométrica reprovada");
+        toast.error(t("signing.biometric.flow.rejected"));
       }
     } catch (err) {
       const errorMessage =
-        err instanceof Error ? err.message : "Erro desconhecido";
+        err instanceof Error ? err.message : t("signing.biometric.flow.unknownError");
       setError(errorMessage);
       setStep("preview");
-      toast.error(`Erro: ${errorMessage}`);
+      toast.error(t("signing.biometric.flow.error", { message: errorMessage }));
     }
   };
 
@@ -104,15 +107,15 @@ export function BiometricVerificationFlow({
     return (
       <StepFrame
         inModal={inModal}
-        title="Confirme sua identidade"
-        description="Antes de assinar, precisamos confirmar que é você. Leva cerca de um minuto e usa a câmera deste aparelho."
+        title={t("signing.biometric.flow.welcome.title")}
+        description={t("signing.biometric.flow.welcome.description")}
       >
         <ol className="m-0 flex list-none flex-col gap-3 p-0">
           {[
-            { icon: IdCard, title: "Foto do documento", text: "RG, CNH ou outro documento oficial com foto." },
-            { icon: ScanFace, title: "Uma selfie", text: "Para comparar com a foto do documento." },
+            { icon: IdCard, title: t("signing.biometric.flow.welcome.documentTitle"), text: t("signing.biometric.flow.welcome.documentText") },
+            { icon: ScanFace, title: t("signing.biometric.flow.welcome.selfieTitle"), text: t("signing.biometric.flow.welcome.selfieText") },
           ].map(({ icon: Icon, title, text }, i) => (
-            <li key={title} className="flex items-start gap-3">
+            <li key={i} className="flex items-start gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-de-md bg-de-brand-soft text-de-brand-ink">
                 <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
               </span>
@@ -126,10 +129,10 @@ export function BiometricVerificationFlow({
           ))}
         </ol>
 
-        <Notice>Procure um lugar bem iluminado e tire o documento da capa plástica para evitar reflexos.</Notice>
+        <Notice>{t("signing.biometric.flow.welcome.notice")}</Notice>
 
         <Button variant="primary" size="lg" className="w-full" onClick={() => setStep("document")}>
-          Começar
+          {t("signing.biometric.flow.welcome.start")}
         </Button>
       </StepFrame>
     );
@@ -140,8 +143,8 @@ export function BiometricVerificationFlow({
       <CameraCapture
         step={1}
         kind="document"
-        title="Foto do documento"
-        description="Enquadre a frente do documento inteiro, com a foto e os dados legíveis."
+        title={t("signing.biometric.flow.document.title")}
+        description={t("signing.biometric.flow.document.description")}
         onCapture={handleDocumentCapture}
         onCancel={() => setStep("welcome")}
         inModal={inModal}
@@ -154,8 +157,8 @@ export function BiometricVerificationFlow({
       <CameraCapture
         step={2}
         kind="selfie"
-        title="Selfie"
-        description="Olhe para a câmera com o rosto inteiro dentro da moldura, sem óculos escuros ou boné."
+        title={t("signing.biometric.flow.selfie.title")}
+        description={t("signing.biometric.flow.selfie.description")}
         onCapture={handleSelfieCapture}
         onCancel={handleRetakeDocument}
         useFrontCamera
@@ -180,10 +183,10 @@ export function BiometricVerificationFlow({
 
   if (step === "processing") {
     return (
-      <StepFrame step={3} inModal={inModal} title="Comparando as fotos">
+      <StepFrame step={3} inModal={inModal} title={t("signing.biometric.flow.processing.title")}>
         <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
           <Loader2 className="size-8 animate-spin text-de-brand" aria-hidden="true" />
-          <p className="m-0 text-de-ink-muted">Isso costuma levar alguns segundos. Não feche esta página.</p>
+          <p className="m-0 text-de-ink-muted">{t("signing.biometric.flow.processing.description")}</p>
         </div>
       </StepFrame>
     );

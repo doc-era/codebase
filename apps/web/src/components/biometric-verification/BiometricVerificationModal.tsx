@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +37,7 @@ export function BiometricVerificationModal({
   organizationId,
   signerToken,
 }: BiometricVerificationModalProps) {
+  const t = useTranslations();
   const [token, setToken] = useState<string | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [hasCompleted, setHasCompleted] = useState(false);
@@ -74,16 +76,16 @@ export function BiometricVerificationModal({
 
     if (status === "completed" && isMatch) {
       setHasCompleted(true);
-      toast.success("Verificação biométrica aprovada!");
+      toast.success(t("signing.biometric.modal.approved"));
       onSuccess(id);
     } else if (status === "failed") {
       setHasCompleted(true);
-      toast.error("Verificação biométrica falhou. Tente novamente.");
+      toast.error(t("signing.biometric.modal.failedToast"));
     } else if (status === "expired") {
       setHasCompleted(true);
-      toast.error("Token de verificação expirou. Gere um novo QR code.");
+      toast.error(t("signing.biometric.modal.expiredToast"));
     }
-  }, [statusQuery.data, hasCompleted, onSuccess]);
+  }, [statusQuery.data, hasCompleted, onSuccess, t]);
 
   const handleGenerateToken = async () => {
     try {
@@ -99,7 +101,7 @@ export function BiometricVerificationModal({
       setToken(data.token);
       setQrCodeDataUrl(data.qrCodeDataUrl);
     } catch (error) {
-      toast.error("Erro ao gerar QR code. Tente novamente.");
+      toast.error(t("signing.biometric.modal.generateError"));
       console.error("Error generating token:", error);
     }
   };
@@ -131,7 +133,7 @@ export function BiometricVerificationModal({
     if (generateTokenMutation.isError && !qrCodeDataUrl && !generateTokenMutation.isPending) {
       return (
         <div className="py-4">
-          <InlineError onRetry={handleTryAgain}>Não foi possível gerar o QR Code.</InlineError>
+          <InlineError onRetry={handleTryAgain}>{t("signing.biometric.modal.qrFailed")}</InlineError>
         </div>
       );
     }
@@ -141,7 +143,7 @@ export function BiometricVerificationModal({
       return (
         <div className="flex flex-col items-center justify-center space-y-4 py-8">
           <Loader2 className="h-12 w-12 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Gerando QR Code...</p>
+          <p className="text-sm text-muted-foreground">{t("signing.biometric.modal.generating")}</p>
         </div>
       );
     }
@@ -156,10 +158,10 @@ export function BiometricVerificationModal({
         <div className="flex flex-col items-center justify-center space-y-4 py-8">
           <CheckCircle2 className="h-16 w-16 text-de-success" />
           <h3 className="text-lg font-semibold text-de-success">
-            Verificação Aprovada!
+            {t("signing.biometric.modal.approvedTitle")}
           </h3>
           <p className="text-center text-sm text-muted-foreground">
-            Sua identidade foi confirmada com sucesso.
+            {t("signing.biometric.modal.approvedText")}
           </p>
         </div>
       );
@@ -176,16 +178,16 @@ export function BiometricVerificationModal({
           <XCircle className="h-16 w-16 text-de-danger" />
           <h3 className="text-lg font-semibold text-de-danger">
             {statusQuery.data?.status === "expired"
-              ? "QR code expirado"
-              : "Verificação Falhou"}
+              ? t("signing.biometric.modal.expiredTitle")
+              : t("signing.biometric.modal.failedTitle")}
           </h3>
           <p className="text-center text-sm text-muted-foreground">
             {statusQuery.data?.status === "expired"
-              ? "O QR code expirou. Por favor, gere um novo."
-              : "Não foi possível confirmar sua identidade. Tente novamente."}
+              ? t("signing.biometric.modal.expiredText")
+              : t("signing.biometric.modal.failedText")}
           </p>
           <Button onClick={handleTryAgain} className="mt-4">
-            Tentar novamente
+            {t("signing.biometric.modal.retry")}
           </Button>
         </div>
       );
@@ -199,16 +201,16 @@ export function BiometricVerificationModal({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qrCodeDataUrl}
-              alt="QR Code para verificação biométrica"
+              alt={t("signing.biometric.modal.qrAlt")}
               className="h-64 w-64"
             />
           </div>
           <div className="text-center space-y-2">
             <p className="text-sm font-medium">
-              Escaneie o QR Code com seu celular
+              {t("signing.biometric.modal.scan")}
             </p>
             <p className="text-xs text-muted-foreground">
-              Você será redirecionado para capturar suas fotos
+              {t("signing.biometric.modal.scanHint")}
             </p>
           </div>
           {statusQuery.isError && (
@@ -217,7 +219,7 @@ export function BiometricVerificationModal({
               onRetry={() => statusQuery.refetch()}
               retrying={statusQuery.isRefetching}
             >
-              Não foi possível consultar o status da verificação.
+              {t("signing.biometric.modal.statusError")}
             </InlineError>
           )}
         </div>
@@ -240,10 +242,10 @@ export function BiometricVerificationModal({
           <DialogHeader>
             <DialogTitle className="flex items-center space-x-2">
               <QrCode className="h-5 w-5" />
-              <span>Validação Biométrica</span>
+              <span>{t("signing.biometric.modal.title")}</span>
             </DialogTitle>
             <DialogDescription>
-              Complete a verificação biométrica para confirmar sua identidade
+              {t("signing.biometric.modal.description")}
             </DialogDescription>
           </DialogHeader>
         )}

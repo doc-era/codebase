@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { usePublicAxios } from "../../usePublicAxios";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
 
@@ -29,6 +30,7 @@ export const useRequestDownloadCode = ({
   onError,
 }: UseRequestDownloadCodeMutationProps = {}) => {
   const axios = usePublicAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async ({
@@ -42,13 +44,13 @@ export const useRequestDownloadCode = ({
       return response.data;
     },
     onSuccess: (data, variables, context) => {
-      toast.success(data.message || "Código de acesso enviado com sucesso!");
+      toast.success(data.message || t("signing.download.toast.codeSent"));
       onSuccess?.(data, variables, context);
     },
     onError: (error: AxiosError<{ message?: string }>, variables, context) => {
       toast.error(
         error.response?.data?.message ||
-          "Erro ao solicitar código. Tente novamente."
+          t("signing.errors.requestCode")
       );
       onError?.(error, variables, context);
     },

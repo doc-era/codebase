@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { usePublicAxios } from "../../usePublicAxios";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
 
@@ -30,6 +31,7 @@ export const useVerifyDownloadCode = ({
   onError,
 }: UseVerifyDownloadCodeMutationProps = {}) => {
   const axios = usePublicAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async ({
@@ -48,7 +50,7 @@ export const useVerifyDownloadCode = ({
     onError: (error: AxiosError<{ message?: string }>, variables, context) => {
       toast.error(
         error.response?.data?.message ||
-          "Código inválido ou expirado. Tente novamente."
+          t("signing.errors.verifyCode")
       );
       onError?.(error, variables, context);
     },

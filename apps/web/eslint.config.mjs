@@ -11,6 +11,11 @@ const MIGRATED_I18N_DIRS = [
   "src/app/sign/**",
   "src/components/external-signature/**",
   "src/components/settings/signatures/**",
+  "src/app/validate/**",
+  "src/app/download/**",
+  "src/app/biometric-verification/**",
+  "src/components/validation/**",
+  "src/components/biometric-verification/**",
 ];
 
 const __filename = fileURLToPath(import.meta.url);

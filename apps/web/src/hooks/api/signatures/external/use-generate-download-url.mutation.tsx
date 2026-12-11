@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { usePublicAxios } from "../../usePublicAxios";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
 
@@ -27,6 +28,7 @@ export const useGenerateDownloadUrl = ({
   onError,
 }: UseGenerateDownloadUrlMutationProps = {}) => {
   const axios = usePublicAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async ({ sessionToken }: { sessionToken: string }) => {
@@ -41,7 +43,7 @@ export const useGenerateDownloadUrl = ({
     onError: (error: AxiosError<{ message?: string }>, variables, context) => {
       toast.error(
         error.response?.data?.message ||
-          "Erro ao gerar link de download. Tente novamente."
+          t("signing.download.errors.generateUrl")
       );
       onError?.(error, variables, context);
     },

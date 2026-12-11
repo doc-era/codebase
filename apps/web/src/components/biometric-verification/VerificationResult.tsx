@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StepFrame } from "./StepFrame";
@@ -15,11 +16,12 @@ interface VerificationResultProps {
 }
 
 export function VerificationResult({ result, inModal = false }: VerificationResultProps) {
+  const t = useTranslations();
   const { isMatch, similarityScore } = result;
   const Icon = isMatch ? CheckCircle2 : XCircle;
 
   return (
-    <StepFrame inModal={inModal} title={isMatch ? "Identidade confirmada" : "Não foi possível confirmar sua identidade"}>
+    <StepFrame inModal={inModal} title={isMatch ? t("signing.biometric.result.successTitle") : t("signing.biometric.result.failTitle")}>
       <div className="flex flex-col items-center gap-4 text-center">
         <span
           className={cn(
@@ -32,20 +34,17 @@ export function VerificationResult({ result, inModal = false }: VerificationResu
 
         {isMatch ? (
           <p className="m-0 max-w-[40ch] text-de-ink-muted">
-            Pronto. Você já pode fechar esta página e voltar para a tela onde estava assinando: ela segue
-            sozinha.
+            {t("signing.biometric.result.successText")}
           </p>
         ) : (
           <p className="m-0 max-w-[44ch] text-de-ink-muted">
-            A selfie não correspondeu à foto do documento. Este link já foi usado; para tentar de novo, volte à
-            tela onde estava assinando e gere uma nova verificação. Use um lugar bem iluminado e um documento
-            sem reflexos.
+            {t("signing.biometric.result.failText")}
           </p>
         )}
 
         {isMatch && similarityScore !== null && (
           <p className="m-0 text-xs text-de-ink-subtle tabular-nums">
-            Semelhança entre as fotos: {similarityScore.toFixed(1)}%
+            {t("signing.biometric.result.similarity", { score: similarityScore.toFixed(1) })}
           </p>
         )}
       </div>
