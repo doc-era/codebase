@@ -2,6 +2,9 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
+import { LocalizedDate } from "@/components/i18n/LocalizedDate";
 import {
   flexRender,
   getCoreRowModel,
@@ -33,35 +36,36 @@ type Props = {
   params: Promise<{ orgId: string }>;
 };
 
-const columns = [
+const createColumns = (t: Translate) => [
   {
     accessorKey: "name",
-    header: "Serviço",
+    header: t("customers.serviceFlows.list.columns.name"),
     cell: ({ row }: { row: Row<ServiceFlow> }) => (
       <div className="min-w-[240px] py-1">
         <button type="button" className={`${linkClass} text-left`}>
           {row.original.name}
         </button>
-        <p className="m-0 text-xs leading-4 text-de-ink-subtle">{row.original.description || "Sem descrição"}</p>
+        <p className="m-0 text-xs leading-4 text-de-ink-subtle">{row.original.description || t("customers.serviceFlows.list.noDescription")}</p>
       </div>
     ),
   },
   {
     accessorKey: "isActive",
-    header: "Status",
+    header: t("customers.columns.status"),
     cell: ({ row }: { row: Row<ServiceFlow> }) => <ActiveBadge active={row.original.isActive} />,
   },
   {
     accessorKey: "createdAt",
-    header: "Criado em",
+    header: t("customers.columns.createdAt"),
     cell: ({ row }: { row: Row<ServiceFlow> }) => (
-      <span className="text-de-ink-muted">{new Date(row.original.createdAt).toLocaleDateString("pt-BR")}</span>
+      <span className="text-de-ink-muted"><LocalizedDate value={row.original.createdAt} /></span>
     ),
   },
 ];
 
 export default function ServiceFlowsPage({ params }: Props) {
   const { orgId } = use(params);
+  const t = useTranslations();
   const router = useRouter();
   const { hasPermission } = useOrganization();
   const {
@@ -124,7 +128,7 @@ export default function ServiceFlowsPage({ params }: Props) {
 
   const table = useReactTable({
     data: data?.data || [],
-    columns,
+    columns: createColumns(t),
     getCoreRowModel: getCoreRowModel(),
     manualPagination: true,
     manualSorting: true,
@@ -155,74 +159,74 @@ export default function ServiceFlowsPage({ params }: Props) {
   return (
     <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
       <PageHeader
-        title="Serviços"
-        description="Os modelos de etapas que você contrata para cada cliente."
+        title={t("customers.serviceFlows.list.title")}
+        description={t("customers.serviceFlows.list.description")}
         actions={
           canCreateServiceFlows && (
             <Button variant="primary" onClick={create}>
               <Plus strokeWidth={1.75} aria-hidden="true" />
-              Novo serviço
+              {t("customers.serviceFlows.list.new")}
             </Button>
           )
         }
       />
 
-      <Panel aria-label="Lista de serviços">
+      <Panel aria-label={t("customers.serviceFlows.list.panelAria")}>
         <div className="flex flex-wrap items-center gap-2 border-b border-de-border px-4 py-3">
           <SearchField
             value={searchInput}
             onChange={setSearchInput}
-            label="Buscar serviços"
-            placeholder="Buscar por nome ou descrição"
+            label={t("customers.serviceFlows.list.searchLabel")}
+            placeholder={t("customers.serviceFlows.list.searchPlaceholder")}
           />
           <NativeSelect
-            aria-label="Filtrar por status"
+            aria-label={t("customers.filters.statusAria")}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
           >
-            <option value="all">Status: todos</option>
-            <option value="active">Ativos</option>
-            <option value="inactive">Inativos</option>
+            <option value="all">{t("customers.filters.statusAll")}</option>
+            <option value="active">{t("customers.filters.active")}</option>
+            <option value="inactive">{t("customers.filters.inactive")}</option>
           </NativeSelect>
           {filtering && (
-            <button type="button" onClick={handleClearFilters} aria-label="Limpar filtros" className={iconButtonClass}>
+            <button type="button" onClick={handleClearFilters} aria-label={t("customers.filters.clear")} className={iconButtonClass}>
               <X />
             </button>
           )}
           {!serviceFlowsLoading && !(isError && !data) && (
             <span className="ml-auto font-de-mono text-xs text-de-ink-muted">
-              {total} {total === 1 ? "serviço" : "serviços"}
+              {t("customers.serviceFlows.list.count", { count: total })}
             </span>
           )}
         </div>
 
         {serviceFlowsLoading ? (
-          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando serviços">
+          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label={t("customers.serviceFlows.list.loadingAria")}>
             {[0, 1, 2].map((i) => (
               <SkeletonLine key={i} className="h-11 w-full" />
             ))}
           </div>
         ) : isError && !data ? (
-          <PanelError title="Não foi possível carregar os serviços" error={error} onRetry={refetch} retrying={isRefetching} />
+          <PanelError title={t("customers.serviceFlows.list.loadError")} error={error} onRetry={refetch} retrying={isRefetching} />
         ) : rows.length === 0 ? (
           filtering ? (
-            <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Nenhum serviço encontrado">
-              Ajuste a busca ou o filtro de status.
+            <PanelEmpty icon={<Search strokeWidth={1.75} />} title={t("customers.serviceFlows.list.noResults")}>
+              {t("customers.serviceFlows.list.noResultsHint")}
             </PanelEmpty>
           ) : (
             <PanelEmpty
               icon={<Briefcase strokeWidth={1.75} />}
-              title="Nenhum serviço ainda"
+              title={t("customers.serviceFlows.list.empty")}
               action={
                 canCreateServiceFlows && (
                   <Button size="sm" onClick={create}>
                     <Plus strokeWidth={1.75} aria-hidden="true" />
-                    Criar o primeiro
+                    {t("customers.serviceFlows.list.emptyAction")}
                   </Button>
                 )
               }
             >
-              Monte as etapas de um serviço para contratá-lo para seus clientes.
+              {t("customers.serviceFlows.list.emptyHint")}
             </PanelEmpty>
           )
         ) : (

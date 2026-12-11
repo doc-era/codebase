@@ -9,7 +9,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('CreateServiceFlowUseCase', () => {
@@ -233,12 +232,12 @@ describe('CreateServiceFlowUseCase', () => {
         createdByUserId: user.id,
       };
 
-      await expect(createServiceFlowUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
-      await expect(createServiceFlowUseCase.execute(params)).rejects.toThrow(
-        'Organização não encontrada',
-      );
+      await expect(
+        createServiceFlowUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.portal.requests.organizationNotFound',
+      });
     });
   });
 });

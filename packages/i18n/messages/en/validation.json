@@ -330,6 +330,7 @@
     "notifyBoolean": "Notify must be true or false",
     "documentIdString": "DocumentId must be a string",
     "documentIdUuid": "DocumentId must be a valid UUID",
-    "visibleInPortalBoolean": "VisibleInPortal must be true or false"
+    "visibleInPortalBoolean": "VisibleInPortal must be true or false",
+    "folderTemplateArray": "folderTemplate must be a list"
   }
 }

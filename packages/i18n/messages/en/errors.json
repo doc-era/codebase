@@ -394,6 +394,32 @@
     "stepRequired": "Enter the step of the expected document",
     "stepInvalid": "Invalid step for this customer",
     "expectedDocumentInvalid": "Invalid expected document for this step",
-    "requestTitleRequired": "Enter the request title"
+    "requestTitleRequired": "Enter the request title",
+    "serviceFlows": {
+      "notFound": "Service flow not found",
+      "stepNotFound": "Step not found",
+      "predecessorNotFound": "Predecessor step not found",
+      "selfDependency": "A step cannot depend on itself",
+      "dependencyExists": "Dependency already exists",
+      "dependencyNotFound": "Dependency not found",
+      "duplicateOrderIds": "Duplicate IDs are not allowed in the order",
+      "stepsNotInFlow": "One or more steps do not belong to this service flow",
+      "entryNotFound": "Financial entry not found",
+      "entryTypeInvalid": "Invalid type. Use: {types}",
+      "entryDateFormat": "Entry date must be in YYYY-MM-DD format",
+      "customerFlowStepNotFound": "Step not found",
+      "stepDocumentNotInStep": "Step document not found or does not belong to the step",
+      "customerStepNotStarted": "Customer step not found. The step must be started first.",
+      "versionNotInDocument": "Document version not found or does not belong to the document",
+      "documentAlreadyLinked": "Document is already linked to this customer step",
+      "flowNotFoundOrInactive": "Service flow not found or inactive",
+      "flowNoSteps": "The service flow has no steps configured",
+      "noInitialStep": "Could not find an initial step. All steps have dependencies.",
+      "noCurrentStep": "There is no current step to finish. The flow is already completed.",
+      "currentStepNotFound": "Current step not found",
+      "customerStepNotFound": "Customer step not found",
+      "missingRequiredDocuments": "Cannot advance. Required documents are missing: {names}",
+      "customerServiceNotFound": "Customer service not found"
+    }
   }
 }

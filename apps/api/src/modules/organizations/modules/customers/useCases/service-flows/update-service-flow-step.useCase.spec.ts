@@ -9,7 +9,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { randomUUID } from 'node:crypto';
@@ -167,7 +166,10 @@ describe('UpdateServiceFlowStepUseCase', () => {
           name: 'New Name',
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.notFound',
+      });
     });
 
     it('should throw NotFoundException when step does not exist', async () => {
@@ -202,16 +204,10 @@ describe('UpdateServiceFlowStepUseCase', () => {
           name: 'New Name',
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        updateServiceFlowStepUseCase.execute({
-          organizationId: organization.id,
-          serviceFlowId: serviceFlow.id,
-          stepId: randomUUID(),
-          name: 'New Name',
-          updatedByUserId: user.id,
-        }),
-      ).rejects.toThrow('Passo não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.stepNotFound',
+      });
     });
   });
 });

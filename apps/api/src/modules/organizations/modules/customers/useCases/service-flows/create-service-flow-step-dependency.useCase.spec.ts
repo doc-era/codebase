@@ -9,7 +9,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { randomUUID } from 'node:crypto';
@@ -149,16 +148,10 @@ describe('CreateServiceFlowStepDependencyUseCase', () => {
           dependsOnStepId: step.id,
           createdByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
-      await expect(
-        createServiceFlowStepDependencyUseCase.execute({
-          organizationId: organization.id,
-          serviceFlowId: serviceFlow.id,
-          stepId: step.id,
-          dependsOnStepId: step.id,
-          createdByUserId: user.id,
-        }),
-      ).rejects.toThrow('Um passo não pode depender de si mesmo');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.serviceFlows.selfDependency',
+      });
     });
 
     it('should throw NotFoundException when service flow does not exist', async () => {
@@ -185,7 +178,10 @@ describe('CreateServiceFlowStepDependencyUseCase', () => {
           dependsOnStepId: randomUUID(),
           createdByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.notFound',
+      });
     });
 
     it('should throw NotFoundException when step does not exist', async () => {
@@ -229,7 +225,10 @@ describe('CreateServiceFlowStepDependencyUseCase', () => {
           dependsOnStepId: step1.id,
           createdByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.stepNotFound',
+      });
     });
 
     it('should throw BadRequestException when dependency already exists', async () => {
@@ -290,16 +289,10 @@ describe('CreateServiceFlowStepDependencyUseCase', () => {
           dependsOnStepId: step1.id,
           createdByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
-      await expect(
-        createServiceFlowStepDependencyUseCase.execute({
-          organizationId: organization.id,
-          serviceFlowId: serviceFlow.id,
-          stepId: step2.id,
-          dependsOnStepId: step1.id,
-          createdByUserId: user.id,
-        }),
-      ).rejects.toThrow('Dependência já existe');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.serviceFlows.dependencyExists',
+      });
     });
   });
 });

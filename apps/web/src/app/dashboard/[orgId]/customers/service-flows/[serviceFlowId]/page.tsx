@@ -2,6 +2,7 @@
 
 import { use, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useServiceFlowQuery } from "@/hooks/api/service-flows/use-service-flow.query";
 import { useUpdateServiceFlowMutation } from "@/hooks/api/service-flows/use-update-service-flow.mutation";
 import { useCreateServiceFlowMutation } from "@/hooks/api/service-flows/use-create-service-flow.mutation";
@@ -35,8 +36,36 @@ type Props = {
   params: Promise<{ orgId: string; serviceFlowId: string }>;
 };
 
+function ActiveCheckbox({
+  id,
+  checked,
+  onChange,
+  disabled,
+}: {
+  id: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  disabled?: boolean;
+}) {
+  const t = useTranslations();
+  return (
+    <label htmlFor={id} className="flex items-center gap-2 text-sm">
+      <input
+        id={id}
+        type="checkbox"
+        className="size-4 accent-[var(--de-brand)]"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      {t("customers.serviceFlows.detail.fields.active")}
+    </label>
+  );
+}
+
 export default function ServiceFlowDetailPage({ params }: Props) {
   const { orgId, serviceFlowId } = use(params);
+  const t = useTranslations();
   const router = useRouter();
   const { hasPermission } = useOrganization();
   const {
@@ -102,7 +131,7 @@ export default function ServiceFlowDetailPage({ params }: Props) {
 
   if (!isNew && isLoading) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando serviço">
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label={t("customers.serviceFlows.detail.loadingAria")}>
         <SkeletonLine className="h-16 w-full" />
         <SkeletonLine className="h-96 w-full" />
       </div>
@@ -112,7 +141,7 @@ export default function ServiceFlowDetailPage({ params }: Props) {
   if (!isNew && isError) {
     return (
       <Panel>
-        <PanelError title="Não foi possível carregar o serviço" onRetry={refetch} retrying={isRefetching} />
+        <PanelError title={t("customers.serviceFlows.detail.loadError")} onRetry={refetch} retrying={isRefetching} />
       </Panel>
     );
   }
@@ -160,89 +189,75 @@ export default function ServiceFlowDetailPage({ params }: Props) {
   const saving = isNew ? createMutation.isPending : updateMutation.isPending;
   const steps = serviceFlow?.steps ?? [];
 
-  const checkbox = (id: string, checked: boolean, onChange: (value: boolean) => void, disabled?: boolean) => (
-    <label htmlFor={id} className="flex items-center gap-2 text-sm">
-      <input
-        id={id}
-        type="checkbox"
-        className="size-4 accent-[var(--de-brand)]"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      Ativo
-    </label>
-  );
-
   const infoFields = (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="name" className={labelClass}>
-          Nome
+          {t("customers.serviceFlows.detail.fields.name")}
         </label>
         <input
           id="name"
           className={inputClass}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Ex: Regularização de obra"
+          placeholder={t("customers.serviceFlows.detail.fields.namePlaceholder")}
           disabled={!isNew && !canUpdate}
         />
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="description" className={labelClass}>
-          Descrição <span className="font-normal text-de-ink-subtle">(opcional)</span>
+          {t("customers.serviceFlows.detail.fields.description")} <span className="font-normal text-de-ink-subtle">{t("customers.serviceFlows.detail.fields.optional")}</span>
         </label>
         <textarea
           id="description"
           className={textareaClass}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Descreva o serviço"
+          placeholder={t("customers.serviceFlows.detail.fields.descriptionPlaceholder")}
           disabled={!isNew && !canUpdate}
           rows={3}
         />
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="service-folder-template" className={labelClass}>
-          Pastas padrão do serviço
+          {t("customers.serviceFlows.detail.fields.folderTemplate")}
         </label>
         <FolderTemplateEditor
           id="service-folder-template"
           value={folderTemplate}
           onChange={setFolderTemplate}
           disabled={!isNew && !canUpdate}
-          helperText="Criadas dentro da pasta do serviço quando ele começa para um cliente."
+          helperText={t("customers.serviceFlows.detail.fields.folderTemplateHelper")}
         />
       </div>
-      {checkbox("isActive", isActive, setIsActive, !isNew && !canUpdate)}
+      <ActiveCheckbox id="isActive" checked={isActive} onChange={setIsActive} disabled={!isNew && !canUpdate} />
     </div>
   );
 
   const crumbs = [
-    { label: "Serviços", href: `/dashboard/${orgId}/customers/service-flows` },
-    { label: isNew ? "Novo serviço" : serviceFlow?.name || "Serviço" },
+    { label: t("customers.serviceFlows.list.title"), href: `/dashboard/${orgId}/customers/service-flows` },
+    { label: isNew ? t("customers.serviceFlows.list.new") : serviceFlow?.name || t("customers.serviceFlows.detail.fallbackName") },
   ];
 
   return (
     <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
       <PageHeader
         crumbs={crumbs}
-        title={isNew ? "Novo serviço" : serviceFlow?.name || "Serviço"}
+        title={isNew ? t("customers.serviceFlows.list.new") : serviceFlow?.name || t("customers.serviceFlows.detail.fallbackName")}
         badge={!isNew && serviceFlow && <ActiveBadge active={serviceFlow.isActive} />}
         description={
           isNew
-            ? "Dê um nome ao serviço. As etapas vêm em seguida."
-            : `${steps.length} ${steps.length === 1 ? "etapa" : "etapas"} · arraste de uma etapa a outra para criar uma dependência`
+            ? t("customers.serviceFlows.detail.newDescription")
+            : t("customers.serviceFlows.detail.description", { count: steps.length })
         }
         actions={
           !isNew && (
             <>
-              <Button onClick={() => setIsInfoOpen(true)}>{canUpdate ? "Editar informações" : "Ver informações"}</Button>
+              <Button onClick={() => setIsInfoOpen(true)}>{canUpdate ? t("customers.serviceFlows.detail.editInfo") : t("customers.serviceFlows.detail.viewInfo")}</Button>
               {canUpdate && (
                 <Button variant="primary" onClick={() => setIsCreateStepDialogOpen(true)}>
                   <Plus strokeWidth={1.75} aria-hidden="true" />
-                  Adicionar etapa
+                  {t("customers.serviceFlows.detail.addStep")}
                 </Button>
               )}
             </>
@@ -252,11 +267,11 @@ export default function ServiceFlowDetailPage({ params }: Props) {
 
       {isNew && (
         <Panel className="max-w-[720px]">
-          <PanelHeader title="Informações" size="sm" />
+          <PanelHeader title={t("customers.serviceFlows.detail.infoTitle")} size="sm" />
           <div className="p-5">{infoFields}</div>
           <div className="flex justify-end border-t border-de-border px-5 py-3">
             <Button variant="primary" onClick={saveInfo} disabled={saving}>
-              {saving ? "Criando..." : "Criar serviço"}
+              {saving ? t("customers.serviceFlows.detail.creating") : t("customers.serviceFlows.detail.create")}
             </Button>
           </div>
         </Panel>
@@ -268,17 +283,17 @@ export default function ServiceFlowDetailPage({ params }: Props) {
           <Panel>
             <PanelEmpty
               icon={<Workflow strokeWidth={1.75} />}
-              title="Nenhuma etapa ainda"
+              title={t("customers.serviceFlows.detail.noStepsTitle")}
               action={
                 canUpdate && (
                   <Button size="sm" onClick={() => setIsCreateStepDialogOpen(true)}>
                     <Plus strokeWidth={1.75} aria-hidden="true" />
-                    Adicionar a primeira
+                    {t("customers.serviceFlows.detail.addFirstStep")}
                   </Button>
                 )
               }
             >
-              Adicione a primeira etapa deste serviço.
+              {t("customers.serviceFlows.detail.noStepsHint")}
             </PanelEmpty>
           </Panel>
         ) : (
@@ -288,15 +303,15 @@ export default function ServiceFlowDetailPage({ params }: Props) {
       <Dialog open={isInfoOpen} onOpenChange={(open) => (open ? setIsInfoOpen(true) : closeInfo())}>
         <DialogContent className={dialogClass}>
           <DialogHeader>
-            <DialogTitle className={dialogTitleClass}>Informações do serviço</DialogTitle>
-            <DialogDescription>Nome, descrição e se pode ser contratado.</DialogDescription>
+            <DialogTitle className={dialogTitleClass}>{t("customers.serviceFlows.detail.infoDialog.title")}</DialogTitle>
+            <DialogDescription>{t("customers.serviceFlows.detail.infoDialog.description")}</DialogDescription>
           </DialogHeader>
           {infoFields}
           <DialogFooter>
-            <Button onClick={closeInfo}>Cancelar</Button>
+            <Button onClick={closeInfo}>{t("customers.serviceFlows.detail.infoDialog.cancel")}</Button>
             {canUpdate && (
               <Button variant="primary" onClick={saveInfo} disabled={saving}>
-                {saving ? "Salvando..." : "Salvar serviço"}
+                {saving ? t("customers.serviceFlows.detail.infoDialog.saving") : t("customers.serviceFlows.detail.infoDialog.save")}
               </Button>
             )}
           </DialogFooter>
@@ -306,36 +321,36 @@ export default function ServiceFlowDetailPage({ params }: Props) {
       <Dialog open={isCreateStepDialogOpen} onOpenChange={setIsCreateStepDialogOpen}>
         <DialogContent className={dialogClass}>
           <DialogHeader>
-            <DialogTitle className={dialogTitleClass}>Nova etapa</DialogTitle>
-            <DialogDescription>Adicione uma etapa a este serviço.</DialogDescription>
+            <DialogTitle className={dialogTitleClass}>{t("customers.serviceFlows.detail.stepDialog.title")}</DialogTitle>
+            <DialogDescription>{t("customers.serviceFlows.detail.stepDialog.description")}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="stepName" className={labelClass}>
-                Nome da etapa
+                {t("customers.serviceFlows.detail.stepDialog.name")}
               </label>
               <input
                 id="stepName"
                 className={inputClass}
                 value={stepName}
                 onChange={(e) => setStepName(e.target.value)}
-                placeholder="Ex: Coleta de documentos"
+                placeholder={t("customers.serviceFlows.detail.stepDialog.namePlaceholder")}
               />
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="stepDescription" className={labelClass}>
-                Descrição <span className="font-normal text-de-ink-subtle">(opcional)</span>
+                {t("customers.serviceFlows.detail.fields.description")} <span className="font-normal text-de-ink-subtle">{t("customers.serviceFlows.detail.fields.optional")}</span>
               </label>
               <textarea
                 id="stepDescription"
                 className={textareaClass}
                 value={stepDescription}
                 onChange={(e) => setStepDescription(e.target.value)}
-                placeholder="O que acontece nesta etapa"
+                placeholder={t("customers.serviceFlows.detail.stepDialog.descriptionPlaceholder")}
                 rows={3}
               />
             </div>
-            {checkbox("stepIsActive", stepIsActive, setStepIsActive)}
+            <ActiveCheckbox id="stepIsActive" checked={stepIsActive} onChange={setStepIsActive} />
           </div>
           <DialogFooter>
             <Button
@@ -344,10 +359,10 @@ export default function ServiceFlowDetailPage({ params }: Props) {
                 resetStep();
               }}
             >
-              Cancelar
+              {t("customers.serviceFlows.detail.stepDialog.cancel")}
             </Button>
             <Button variant="primary" onClick={createStep} disabled={createStepMutation.isPending || !stepName.trim()}>
-              {createStepMutation.isPending ? "Criando..." : "Criar etapa"}
+              {createStepMutation.isPending ? t("customers.serviceFlows.detail.stepDialog.creating") : t("customers.serviceFlows.detail.stepDialog.create")}
             </Button>
           </DialogFooter>
         </DialogContent>

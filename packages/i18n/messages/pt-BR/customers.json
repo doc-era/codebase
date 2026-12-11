@@ -468,5 +468,238 @@
       "rebuild": "Recriação das pastas iniciada. Pode levar alguns instantes.",
       "rebuildError": "Erro ao recriar as pastas"
     }
+  },
+  "serviceFlows": {
+    "list": {
+      "title": "Serviços",
+      "description": "Os modelos de etapas que você contrata para cada cliente.",
+      "new": "Novo serviço",
+      "panelAria": "Lista de serviços",
+      "searchLabel": "Buscar serviços",
+      "searchPlaceholder": "Buscar por nome ou descrição",
+      "count": "{count} {count, plural, =1 {serviço} other {serviços}}",
+      "loadingAria": "Carregando serviços",
+      "loadError": "Não foi possível carregar os serviços",
+      "noResults": "Nenhum serviço encontrado",
+      "noResultsHint": "Ajuste a busca ou o filtro de status.",
+      "empty": "Nenhum serviço ainda",
+      "emptyAction": "Criar o primeiro",
+      "emptyHint": "Monte as etapas de um serviço para contratá-lo para seus clientes.",
+      "columns": {
+        "name": "Serviço"
+      },
+      "noDescription": "Sem descrição"
+    },
+    "detail": {
+      "loadingAria": "Carregando serviço",
+      "loadError": "Não foi possível carregar o serviço",
+      "fallbackName": "Serviço",
+      "newDescription": "Dê um nome ao serviço. As etapas vêm em seguida.",
+      "description": "{count, plural, =1 {# etapa} other {# etapas}} · arraste de uma etapa a outra para criar uma dependência",
+      "editInfo": "Editar informações",
+      "viewInfo": "Ver informações",
+      "addStep": "Adicionar etapa",
+      "infoTitle": "Informações",
+      "create": "Criar serviço",
+      "creating": "Criando...",
+      "noStepsTitle": "Nenhuma etapa ainda",
+      "addFirstStep": "Adicionar a primeira",
+      "noStepsHint": "Adicione a primeira etapa deste serviço.",
+      "infoDialog": {
+        "title": "Informações do serviço",
+        "description": "Nome, descrição e se pode ser contratado.",
+        "cancel": "Cancelar",
+        "saving": "Salvando...",
+        "save": "Salvar serviço"
+      },
+      "fields": {
+        "name": "Nome",
+        "namePlaceholder": "Ex: Regularização de obra",
+        "description": "Descrição",
+        "optional": "(opcional)",
+        "descriptionPlaceholder": "Descreva o serviço",
+        "folderTemplate": "Pastas padrão do serviço",
+        "folderTemplateHelper": "Criadas dentro da pasta do serviço quando ele começa para um cliente.",
+        "active": "Ativo"
+      },
+      "stepDialog": {
+        "title": "Nova etapa",
+        "description": "Adicione uma etapa a este serviço.",
+        "name": "Nome da etapa",
+        "namePlaceholder": "Ex: Coleta de documentos",
+        "descriptionPlaceholder": "O que acontece nesta etapa",
+        "cancel": "Cancelar",
+        "creating": "Criando...",
+        "create": "Criar etapa"
+      }
+    },
+    "editor": {
+      "stepsAria": "Etapas e dependências",
+      "selectedAria": "Etapa selecionada",
+      "selectTitle": "Selecione uma etapa",
+      "selectHint": "Os documentos exigidos por ela aparecem aqui.",
+      "deleteTitle": "Excluir etapa?",
+      "deleteDescription": "A etapa \"{name}\" e as dependências ligadas a ela serão removidas. Não é possível desfazer.",
+      "cancel": "Cancelar",
+      "deleting": "Excluindo...",
+      "delete": "Excluir etapa"
+    },
+    "node": {
+      "noDocuments": "Sem documentos exigidos",
+      "summary": "{docs, plural, =1 {# documento} other {# documentos}} · {required, plural, =1 {# obrigatório} other {# obrigatórios}}"
+    },
+    "docs": {
+      "selected": "Etapa selecionada",
+      "required": "Documentos exigidos",
+      "add": "Adicionar",
+      "loadError": "Não foi possível carregar os documentos da etapa.",
+      "empty": "Nenhum documento exigido.",
+      "requiredBadge": "Obrigatório",
+      "optionalBadge": "Opcional",
+      "editAria": "Editar {name}",
+      "removeAria": "Remover {name}",
+      "deleteStep": "Excluir etapa",
+      "confirmRemove": "Tem certeza que deseja remover este documento?",
+      "dialog": {
+        "editTitle": "Editar documento",
+        "addTitle": "Adicionar documento",
+        "description": "Documento exigido na etapa \"{step}\".",
+        "name": "Nome do documento",
+        "namePlaceholder": "Ex: RG do cliente",
+        "cancel": "Cancelar",
+        "save": "Salvar documento"
+      }
+    },
+    "toast": {
+      "created": "Fluxo de serviço criado com sucesso",
+      "createError": "Erro ao criar fluxo de serviço",
+      "updated": "Fluxo de serviço atualizado com sucesso",
+      "updateError": "Erro ao atualizar fluxo de serviço",
+      "stepCreated": "Passo criado com sucesso",
+      "stepCreateError": "Erro ao criar passo",
+      "stepDeleted": "Passo deletado com sucesso",
+      "stepDeleteError": "Erro ao deletar passo",
+      "depCreated": "Dependência criada com sucesso",
+      "depCreateError": "Erro ao criar dependência",
+      "depDeleted": "Dependência removida com sucesso",
+      "depDeleteError": "Erro ao remover dependência",
+      "docLinked": "Documento vinculado com sucesso",
+      "docLinkError": "Erro ao vincular documento",
+      "docRemoved": "Documento removido com sucesso",
+      "docRemoveError": "Erro ao remover documento",
+      "docUpdated": "Documento atualizado com sucesso",
+      "docUpdateError": "Erro ao atualizar documento"
+    }
+  },
+  "customerFlows": {
+    "section": {
+      "title": "Serviços contratados",
+      "hire": "Contratar serviço",
+      "loadError": "Não foi possível carregar os serviços contratados",
+      "emptyTitle": "Nenhum serviço contratado",
+      "emptyHint": "Contrate um serviço para acompanhar as etapas e os lançamentos deste cliente.",
+      "currentStep": "Etapa atual: {name}",
+      "progress": "{done} de {total, plural, =1 {# etapa concluída} other {# etapas concluídas}}",
+      "hide": "Ocultar etapas",
+      "show": "Ver etapas",
+      "stepsError": "Não foi possível carregar as etapas deste serviço."
+    },
+    "createDialog": {
+      "title": "Contratar serviço",
+      "description": "Selecione um serviço para contratar para este cliente",
+      "service": "Serviço",
+      "servicePlaceholder": "Selecione um serviço",
+      "servicesError": "Não foi possível carregar os serviços.",
+      "name": "Nome da contratação",
+      "namePlaceholder": "Nome personalizado (opcional)",
+      "cancel": "Cancelar",
+      "hiring": "Contratando...",
+      "hire": "Contratar",
+      "serviceRequired": "Selecione um serviço"
+    },
+    "timeline": {
+      "aria": "Etapas do serviço",
+      "done": "Concluída",
+      "current": "Etapa atual",
+      "summary": "{sent} de {total, plural, =1 {# documento enviado} other {# documentos enviados}}",
+      "sent": "Enviado",
+      "missing": "Falta enviar",
+      "open": "Abrir",
+      "requestFromCustomer": "Solicitar ao cliente",
+      "send": "Enviar",
+      "complete": "Concluir etapa",
+      "sendToComplete": "Envie {names} para concluir."
+    },
+    "entries": {
+      "title": "Lançamentos financeiros",
+      "add": "Adicionar lançamento",
+      "loadError": "Não foi possível carregar os lançamentos.",
+      "empty": "Nenhum lançamento. Adicione receitas ou custos desta contratação.",
+      "columns": {
+        "type": "Tipo",
+        "amount": "Valor",
+        "date": "Data",
+        "description": "Descrição",
+        "actions": "Ações"
+      },
+      "revenue": "Receita",
+      "cost": "Custo",
+      "balance": "Saldo",
+      "editAria": "Editar lançamento",
+      "deleteAria": "Excluir lançamento",
+      "deleteTitle": "Excluir lançamento",
+      "deleteDescription": "Tem certeza que deseja excluir este lançamento? Esta ação não pode ser desfeita.",
+      "cancel": "Cancelar",
+      "deleting": "Excluindo...",
+      "delete": "Excluir"
+    },
+    "entryDialog": {
+      "editTitle": "Editar lançamento",
+      "addTitle": "Adicionar lançamento",
+      "editDescription": "Altere os dados do lançamento financeiro.",
+      "addDescription": "Registre um recebimento ou custo desta contratação.",
+      "amountPlaceholder": "0,00",
+      "currency": "Moeda",
+      "description": "Descrição (opcional)",
+      "descriptionPlaceholder": "Ex: Pagamento parcela 1",
+      "reference": "Referência (opcional)",
+      "referencePlaceholder": "Ex: Fatura, centro de custo",
+      "cancel": "Cancelar",
+      "saving": "Salvando...",
+      "save": "Salvar",
+      "add": "Adicionar",
+      "validation": {
+        "amountRequired": "Informe o valor",
+        "amountInvalid": "Valor inválido",
+        "currencyLength": "Use o código de 3 letras (ex: BRL)",
+        "dateFormat": "Data no formato YYYY-MM-DD"
+      }
+    },
+    "stepUpload": {
+      "title": "Vincular documento: {name}",
+      "description": "Vincule um documento existente ou faça upload de um novo documento para esta etapa do serviço",
+      "tabLink": "Vincular existente",
+      "tabUpload": "Enviar novo",
+      "pickVersion": "Selecione a versão",
+      "changeDocument": "Trocar documento",
+      "versionsError": "Não foi possível carregar as versões.",
+      "version": "Versão {number}",
+      "noVersions": "Nenhuma versão encontrada",
+      "folderSelected": "Pasta selecionada",
+      "savedNotLinked": "O documento foi salvo, mas não foi possível vinculá-lo a esta etapa. Tente novamente."
+    },
+    "toast": {
+      "created": "Serviço contratado com sucesso",
+      "createError": "Erro ao contratar serviço",
+      "advanced": "Step finalizado. Avançando para o próximo step.",
+      "completed": "Parabéns! Todos os steps foram concluídos.",
+      "advanceError": "Erro ao avançar para o próximo step",
+      "entryAdded": "Lançamento adicionado",
+      "entryAddError": "Erro ao adicionar lançamento",
+      "entryUpdated": "Lançamento atualizado",
+      "entryUpdateError": "Erro ao atualizar lançamento",
+      "entryDeleted": "Lançamento excluído",
+      "entryDeleteError": "Erro ao excluir lançamento"
+    }
   }
 }

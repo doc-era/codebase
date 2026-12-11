@@ -7,7 +7,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { createCustomer } from '../../../../../../../tests/factories/customer.factory';
@@ -268,10 +267,10 @@ describe('GetCustomerServiceFlowUseCase', () => {
 
       await expect(
         getCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        getCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow('Cliente não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
 
     it('should throw NotFoundException when customer service flow does not exist', async () => {
@@ -307,10 +306,10 @@ describe('GetCustomerServiceFlowUseCase', () => {
 
       await expect(
         getCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        getCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow('Contratação de serviço não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlowNotFound',
+      });
     });
   });
 });

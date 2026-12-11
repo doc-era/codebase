@@ -330,6 +330,7 @@
     "notifyBoolean": "Notify deve ser um booleano",
     "documentIdString": "DocumentId deve ser uma string",
     "documentIdUuid": "DocumentId deve ser um UUID válido",
-    "visibleInPortalBoolean": "VisibleInPortal deve ser um booleano"
+    "visibleInPortalBoolean": "VisibleInPortal deve ser um booleano",
+    "folderTemplateArray": "folderTemplate deve ser uma lista"
   }
 }

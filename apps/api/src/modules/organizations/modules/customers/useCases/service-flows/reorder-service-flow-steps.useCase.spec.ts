@@ -11,7 +11,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { BadRequestException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -190,17 +189,10 @@ describe('ReorderServiceFlowStepsUseCase', () => {
           stepIds: [step.id, randomUUID()],
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
-      await expect(
-        reorderServiceFlowStepsUseCase.execute({
-          organizationId: organization.id,
-          serviceFlowId: serviceFlow.id,
-          stepIds: [step.id, randomUUID()],
-          updatedByUserId: user.id,
-        }),
-      ).rejects.toThrow(
-        'Um ou mais passos não pertencem a este fluxo de serviço',
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.serviceFlows.stepsNotInFlow',
+      });
     });
 
     it('should throw BadRequestException when there are duplicate IDs', async () => {
@@ -252,15 +244,10 @@ describe('ReorderServiceFlowStepsUseCase', () => {
           stepIds: [step1.id, step1.id, step2.id],
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
-      await expect(
-        reorderServiceFlowStepsUseCase.execute({
-          organizationId: organization.id,
-          serviceFlowId: serviceFlow.id,
-          stepIds: [step1.id, step1.id, step2.id],
-          updatedByUserId: user.id,
-        }),
-      ).rejects.toThrow('Não é permitido ter IDs duplicados na ordem');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.serviceFlows.duplicateOrderIds',
+      });
     });
   });
 });

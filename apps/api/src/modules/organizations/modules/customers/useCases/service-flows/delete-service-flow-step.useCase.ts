@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -60,7 +61,10 @@ export class DeleteServiceFlowStepUseCase
     });
 
     if (!serviceFlow) {
-      throw new NotFoundException('Fluxo de serviço não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.notFound',
+      );
     }
 
     // Find step
@@ -74,7 +78,10 @@ export class DeleteServiceFlowStepUseCase
     });
 
     if (!step) {
-      throw new NotFoundException('Passo não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.stepNotFound',
+      );
     }
 
     // Soft delete

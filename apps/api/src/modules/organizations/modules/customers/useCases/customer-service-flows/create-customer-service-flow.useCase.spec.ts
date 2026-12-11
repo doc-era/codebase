@@ -10,7 +10,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { createServiceFlowStepDependency } from '../../../../../../../tests/factories/service-flow-step-dependency.factory';
@@ -375,10 +374,10 @@ describe('CreateCustomerServiceFlowUseCase', () => {
 
       await expect(
         createCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        createCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow('Cliente não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
 
     it('should throw NotFoundException when service flow does not exist', async () => {
@@ -414,10 +413,10 @@ describe('CreateCustomerServiceFlowUseCase', () => {
 
       await expect(
         createCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        createCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow('Fluxo de serviço não encontrado ou inativo');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.flowNotFoundOrInactive',
+      });
     });
 
     it('should throw NotFoundException when service flow has no steps', async () => {
@@ -461,10 +460,10 @@ describe('CreateCustomerServiceFlowUseCase', () => {
 
       await expect(
         createCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        createCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow('O fluxo de serviço não possui steps configurados');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.flowNoSteps',
+      });
     });
 
     it('should throw NotFoundException when all steps have dependencies', async () => {
@@ -542,12 +541,10 @@ describe('CreateCustomerServiceFlowUseCase', () => {
 
       await expect(
         createCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        createCustomerServiceFlowUseCase.execute(params),
-      ).rejects.toThrow(
-        'Não foi possível encontrar um step inicial. Todos os steps possuem dependências.',
-      );
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.noInitialStep',
+      });
     });
   });
 });

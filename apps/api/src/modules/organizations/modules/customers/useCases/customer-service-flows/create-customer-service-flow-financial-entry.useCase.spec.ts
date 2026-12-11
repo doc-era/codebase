@@ -9,7 +9,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { createCustomer } from '../../../../../../../tests/factories/customer.factory';
@@ -271,12 +270,12 @@ describe('CreateCustomerServiceFlowFinancialEntryUseCase', () => {
         entryDate: '2026-02-11',
       };
 
-      await expect(createFinancialEntryUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
-      await expect(createFinancialEntryUseCase.execute(params)).rejects.toThrow(
-        'Cliente não encontrado',
-      );
+      await expect(
+        createFinancialEntryUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
 
     it('should throw NotFoundException when customer service flow does not exist', async () => {
@@ -314,12 +313,12 @@ describe('CreateCustomerServiceFlowFinancialEntryUseCase', () => {
         entryDate: '2026-02-11',
       };
 
-      await expect(createFinancialEntryUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
-      await expect(createFinancialEntryUseCase.execute(params)).rejects.toThrow(
-        'Contratação de serviço não encontrada',
-      );
+      await expect(
+        createFinancialEntryUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlowNotFound',
+      });
     });
 
     it('should throw BadRequestException when type is invalid', async () => {
@@ -383,12 +382,13 @@ describe('CreateCustomerServiceFlowFinancialEntryUseCase', () => {
         entryDate: '2026-02-11',
       };
 
-      await expect(createFinancialEntryUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
-      await expect(createFinancialEntryUseCase.execute(params)).rejects.toThrow(
-        'Tipo inválido. Use: revenue, cost',
-      );
+      await expect(
+        createFinancialEntryUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.serviceFlows.entryTypeInvalid',
+        params: { types: 'revenue, cost' },
+      });
     });
 
     it('should throw BadRequestException when entryDate format is invalid', async () => {
@@ -452,12 +452,12 @@ describe('CreateCustomerServiceFlowFinancialEntryUseCase', () => {
         entryDate: '11/02/2026',
       };
 
-      await expect(createFinancialEntryUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
-      await expect(createFinancialEntryUseCase.execute(params)).rejects.toThrow(
-        'Data do lançamento deve estar no formato YYYY-MM-DD',
-      );
+      await expect(
+        createFinancialEntryUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.serviceFlows.entryDateFormat',
+      });
     });
   });
 });

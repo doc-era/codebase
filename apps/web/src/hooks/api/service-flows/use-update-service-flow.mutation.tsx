@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import { ServiceFlow } from "./use-service-flows-list.query";
 
@@ -20,6 +21,7 @@ export const useUpdateServiceFlowMutation = ({
   organizationId,
   serviceFlowId,
 }: UseUpdateServiceFlowMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -38,12 +40,12 @@ export const useUpdateServiceFlowMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["service-flows", "detail", organizationId, serviceFlowId],
       });
-      toast.success("Fluxo de serviço atualizado com sucesso");
+      toast.success(t("customers.serviceFlows.toast.updated"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao atualizar fluxo de serviço"
+        axiosError.response?.data?.message || t("customers.serviceFlows.toast.updateError")
       );
     },
   });

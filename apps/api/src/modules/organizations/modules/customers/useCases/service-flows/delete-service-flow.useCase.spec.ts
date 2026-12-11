@@ -9,7 +9,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -101,14 +100,10 @@ describe('DeleteServiceFlowUseCase', () => {
           serviceFlowId: randomUUID(),
           deletedByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        deleteServiceFlowUseCase.execute({
-          organizationId: organization.id,
-          serviceFlowId: randomUUID(),
-          deletedByUserId: user.id,
-        }),
-      ).rejects.toThrow('Fluxo de serviço não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.notFound',
+      });
     });
   });
 });

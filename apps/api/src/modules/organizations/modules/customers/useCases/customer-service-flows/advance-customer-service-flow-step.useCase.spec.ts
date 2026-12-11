@@ -9,7 +9,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { BadRequestException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { createServiceFlowStepDocument } from '../../../../../../../tests/factories/service-flow-step-document.factory';
@@ -324,7 +323,11 @@ describe('AdvanceCustomerServiceFlowStepUseCase', () => {
 
       await expect(
         advanceCustomerServiceFlowStepUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.serviceFlows.missingRequiredDocuments',
+        params: { names: 'Required Document' },
+      });
     });
 
     it('should throw BadRequestException when flow is already completed', async () => {
@@ -377,12 +380,10 @@ describe('AdvanceCustomerServiceFlowStepUseCase', () => {
 
       await expect(
         advanceCustomerServiceFlowStepUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
-      await expect(
-        advanceCustomerServiceFlowStepUseCase.execute(params),
-      ).rejects.toThrow(
-        'Não há step atual para finalizar. O fluxo já foi concluído.',
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.serviceFlows.noCurrentStep',
+      });
     });
   });
 });

@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -93,7 +94,7 @@ export class GetCustomerServiceFlowUseCase
     });
 
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     // Get customer service flow with service flow and steps
@@ -134,7 +135,10 @@ export class GetCustomerServiceFlowUseCase
     });
 
     if (!customerServiceFlow) {
-      throw new NotFoundException('Contratação de serviço não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlowNotFound',
+      );
     }
 
     // Get all customer service flow steps for this flow

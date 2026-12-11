@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../../database/models/customer.model';
@@ -78,7 +75,7 @@ export class CreateCustomerServiceFlowFinancialEntryUseCase
       },
     });
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     const customerServiceFlow = await this.customerServiceFlowModel.findOne({
@@ -89,19 +86,25 @@ export class CreateCustomerServiceFlowFinancialEntryUseCase
       },
     });
     if (!customerServiceFlow) {
-      throw new NotFoundException('Contratação de serviço não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlowNotFound',
+      );
     }
 
     if (!ENTRY_TYPES.includes(type)) {
-      throw new BadRequestException(
-        `Tipo inválido. Use: ${ENTRY_TYPES.join(', ')}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.serviceFlows.entryTypeInvalid',
+        { types: ENTRY_TYPES.join(', ') },
       );
     }
 
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
     if (!dateRegex.test(entryDate)) {
-      throw new BadRequestException(
-        'Data do lançamento deve estar no formato YYYY-MM-DD',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.serviceFlows.entryDateFormat',
       );
     }
 

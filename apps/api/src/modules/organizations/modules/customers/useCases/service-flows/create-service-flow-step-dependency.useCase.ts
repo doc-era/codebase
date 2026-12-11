@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -82,12 +78,18 @@ export class CreateServiceFlowStepDependencyUseCase
     });
 
     if (!serviceFlow) {
-      throw new NotFoundException('Fluxo de serviço não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.notFound',
+      );
     }
 
     // Prevent self-dependency
     if (stepId === dependsOnStepId) {
-      throw new BadRequestException('Um passo não pode depender de si mesmo');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.serviceFlows.selfDependency',
+      );
     }
 
     // Verify both steps exist and belong to the service flow
@@ -111,11 +113,17 @@ export class CreateServiceFlowStepDependencyUseCase
     ]);
 
     if (!step) {
-      throw new NotFoundException('Passo não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.stepNotFound',
+      );
     }
 
     if (!dependsOnStep) {
-      throw new NotFoundException('Passo predecessor não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.predecessorNotFound',
+      );
     }
 
     // Check if dependency already exists
@@ -129,7 +137,10 @@ export class CreateServiceFlowStepDependencyUseCase
       });
 
     if (existingDependency) {
-      throw new BadRequestException('Dependência já existe');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.serviceFlows.dependencyExists',
+      );
     }
 
     // Create dependency

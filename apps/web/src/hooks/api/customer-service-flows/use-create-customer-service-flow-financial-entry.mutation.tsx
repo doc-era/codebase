@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import type { CustomerServiceFlowFinancialEntry } from "./use-customer-service-flow-financial-entries.query";
 
@@ -24,6 +25,7 @@ export const useCreateCustomerServiceFlowFinancialEntryMutation = ({
   customerId,
   customerServiceFlowId,
 }: UseCreateCustomerServiceFlowFinancialEntryMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -48,12 +50,12 @@ export const useCreateCustomerServiceFlowFinancialEntryMutation = ({
           customerServiceFlowId,
         ],
       });
-      toast.success("Lançamento adicionado");
+      toast.success(t("customers.customerFlows.toast.entryAdded"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao adicionar lançamento"
+        axiosError.response?.data?.message || t("customers.customerFlows.toast.entryAddError")
       );
     },
   });

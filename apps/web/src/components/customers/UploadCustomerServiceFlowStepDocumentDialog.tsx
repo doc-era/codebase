@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import {
@@ -58,6 +59,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
   serviceFlowStepDocumentId,
   documentName,
 }: UploadCustomerServiceFlowStepDocumentDialogProps) {
+  const t = useTranslations();
   const [activeTab, setActiveTab] = useState<"link" | "upload">("link");
   // Linking the upload to the client is decided by the server (customers.link_documents)
   const { hasPermission } = useOrganization();
@@ -175,7 +177,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
             onOpenChange(false);
           },
           onError: (error) => {
-            toast.error(stepDocumentLinkErrorMessage(error));
+            toast.error(stepDocumentLinkErrorMessage(error, t("customers.serviceFlows.toast.docLinkError")));
           },
         }
       );
@@ -217,9 +219,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
             onOpenChange(false);
           },
           onError: () => {
-            toast.error(
-              "O documento foi salvo, mas não foi possível vinculá-lo a esta etapa. Tente novamente."
-            );
+            toast.error(t("customers.customerFlows.stepUpload.savedNotLinked"));
           },
         }
       );
@@ -248,11 +248,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${dialogClass} sm:max-w-[600px] max-h-[90vh] flex flex-col gap-0 p-0`}>
         <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
-          <DialogTitle className={dialogTitleClass}>Vincular documento: {documentName}
+          <DialogTitle className={dialogTitleClass}>{t("customers.customerFlows.stepUpload.title", { name: documentName })}
           </DialogTitle>
           <DialogDescription>
-            Vincule um documento existente ou faça upload de um novo documento
-            para esta etapa do serviço
+            {t("customers.customerFlows.stepUpload.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -264,8 +263,8 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
           >
             <div className="px-6 pt-4 flex-shrink-0">
               <TabsList className={`grid w-full ${canUpload ? "grid-cols-2" : "grid-cols-1"}`}>
-                <TabsTrigger value="link">Vincular existente</TabsTrigger>
-                {canUpload && <TabsTrigger value="upload">Enviar novo</TabsTrigger>}
+                <TabsTrigger value="link">{t("customers.customerFlows.stepUpload.tabLink")}</TabsTrigger>
+                {canUpload && <TabsTrigger value="upload">{t("customers.customerFlows.stepUpload.tabUpload")}</TabsTrigger>}
               </TabsList>
             </div>
 
@@ -274,10 +273,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
               className="flex-1 flex flex-col overflow-hidden mt-4 px-6 pb-4"
             >
               <div className="space-y-2 flex-shrink-0">
-                <Label>Buscar documento</Label>
+                <Label>{t("customers.linkDialog.search")}</Label>
                 <Input
  className={inputClass}
-                  placeholder="Digite o nome do documento..."
+                  placeholder={t("customers.linkDialog.searchPlaceholder")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   disabled={isPending}
@@ -288,7 +287,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                 {selectedDocumentId ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between flex-shrink-0">
-                      <Label>Selecione a versão</Label>
+                      <Label>{t("customers.customerFlows.stepUpload.pickVersion")}</Label>
                       <Button
                         type="button"
                         variant="ghost"
@@ -299,7 +298,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                         }}
                         disabled={isPending}
                       >
-                        Trocar documento
+                        {t("customers.customerFlows.stepUpload.changeDocument")}
                       </Button>
                     </div>
                     <div className="max-h-full overflow-y-auto space-y-2 border rounded-md p-2">
@@ -310,7 +309,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                         </div>
                       ) : versionsFailed ? (
                         <InlineError onRetry={retryVersions} retrying={isRetryingVersions}>
-                          Não foi possível carregar as versões.
+                          {t("customers.customerFlows.stepUpload.versionsError")}
                         </InlineError>
                       ) : versions.length > 0 ? (
                         versions.map((version) => (
@@ -324,7 +323,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                             onClick={() => setSelectedVersionId(version.id)}
                           >
                             <p className="font-medium text-sm">
-                              Versão {version.versionNumber}
+                              {t("customers.customerFlows.stepUpload.version", { number: version.versionNumber })}
                             </p>
                             <p className="text-xs text-de-ink-muted">
                               {version.storageFile?.mimeType || "—"}
@@ -333,7 +332,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                         ))
                       ) : (
                         <p className="text-sm text-de-ink-muted text-center py-4">
-                          Nenhuma versão encontrada
+                          {t("customers.customerFlows.stepUpload.noVersions")}
                         </p>
                       )}
                     </div>
@@ -347,7 +346,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                       </div>
                     ) : search.length >= 3 && documentsFailed ? (
                       <InlineError onRetry={retryDocuments} retrying={isRetryingDocuments}>
-                        Não foi possível buscar os documentos.
+                        {t("customers.linkDialog.searchError")}
                       </InlineError>
                     ) : search.length >= 3 && documents.length > 0 ? (
                       documents.map((doc) => (
@@ -369,10 +368,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                     ) : (
                       <p className="text-sm text-de-ink-muted text-center py-4">
                         {search.length > 0 && search.length < 3
-                          ? "Digite pelo menos 3 caracteres para buscar"
+                          ? t("customers.linkDialog.minChars")
                           : search.length >= 3
-                            ? "Nenhum documento encontrado"
-                            : "Digite para buscar documentos"}
+                            ? t("customers.linkDialog.noResults")
+                            : t("customers.linkDialog.prompt")}
                       </p>
                     )}
                   </div>
@@ -388,7 +387,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                 {showFolderPicker && (
                   <div className="space-y-2 flex-shrink-0">
                     <Label>
-                      Selecionar pasta <span className="text-de-danger">*</span>
+                      {t("customers.uploadDialog.selectFolder")} <span className="text-de-danger">*</span>
                     </Label>
                     <div className="border rounded-md p-2 max-h-[200px] overflow-y-auto">
                       {folderTreeData ? (
@@ -399,7 +398,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                         />
                       ) : foldersFailed ? (
                         <InlineError onRetry={retryFolders} retrying={isRetryingFolders}>
-                          Não foi possível carregar as pastas.
+                          {t("customers.uploadDialog.foldersError")}
                         </InlineError>
                       ) : (
                         <Skeleton className="h-32 w-full" />
@@ -407,7 +406,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                     </div>
                     {selectedFolderId && (
                       <p className="text-xs text-de-ink-muted">
-                        Pasta selecionada
+                        {t("customers.customerFlows.stepUpload.folderSelected")}
                       </p>
                     )}
                   </div>
@@ -415,7 +414,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
 
                 <div className={`space-y-2 flex-shrink-0 ${showFolderPicker ? "mt-4" : ""}`}>
                   <Label>
-                    Arquivo <span className="text-de-danger">*</span>
+                    {t("customers.uploadDialog.file")} <span className="text-de-danger">*</span>
                   </Label>
                   <DocumentUploadDropzone
                     file={selectedFile}
@@ -429,12 +428,12 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
 
                 <div className="space-y-2 flex-shrink-0 mt-4">
                   <Label htmlFor="upload-name">
-                    Nome <span className="text-de-danger">*</span>
+                    {t("customers.uploadDialog.name")} <span className="text-de-danger">*</span>
                   </Label>
                   <Input
    className={inputClass}
                     id="upload-name"
-                    placeholder="Nome do documento"
+                    placeholder={t("customers.uploadDialog.namePlaceholder")}
                     value={documentNameInput}
                     onChange={(e) => setDocumentNameInput(e.target.value)}
                     disabled={isPending}
@@ -442,10 +441,10 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
                 </div>
 
                 <div className="space-y-2 flex-shrink-0 mt-4">
-                  <Label htmlFor="upload-description">Descrição</Label>
+                  <Label htmlFor="upload-description">{t("customers.uploadDialog.descriptionLabel")}</Label>
                   <Textarea
                     id="upload-description"
-                    placeholder="Descreva o conteúdo deste documento (opcional)"
+                    placeholder={t("customers.uploadDialog.descriptionPlaceholder")}
                     rows={3}
                     value={documentDescription}
                     onChange={(e) => setDocumentDescription(e.target.value)}
@@ -464,7 +463,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
             onClick={handleClose}
             disabled={isPending}
           >
-            Cancelar
+            {t("customers.uploadDialog.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -479,7 +478,7 @@ export function UploadCustomerServiceFlowStepDocumentDialog({
             }
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {activeTab === "link" ? "Vincular" : "Enviar e vincular"}
+            {activeTab === "link" ? t("customers.linkDialog.submit") : t("customers.uploadDialog.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

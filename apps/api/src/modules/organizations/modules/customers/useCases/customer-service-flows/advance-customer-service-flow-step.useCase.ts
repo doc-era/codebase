@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -89,12 +85,16 @@ export class AdvanceCustomerServiceFlowStepUseCase
     });
 
     if (!customerServiceFlow) {
-      throw new NotFoundException('Contratação de serviço não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlowNotFound',
+      );
     }
 
     if (!customerServiceFlow.currentStepId) {
-      throw new BadRequestException(
-        'Não há step atual para finalizar. O fluxo já foi concluído.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.serviceFlows.noCurrentStep',
       );
     }
 
@@ -110,7 +110,10 @@ export class AdvanceCustomerServiceFlowStepUseCase
     });
 
     if (!currentStep) {
-      throw new NotFoundException('Step atual não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.currentStepNotFound',
+      );
     }
 
     // Verify customer service flow step exists
@@ -126,7 +129,10 @@ export class AdvanceCustomerServiceFlowStepUseCase
     );
 
     if (!currentCustomerStep) {
-      throw new NotFoundException('Step do cliente não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.customerStepNotFound',
+      );
     }
 
     // Get all required documents for current step
@@ -157,8 +163,10 @@ export class AdvanceCustomerServiceFlowStepUseCase
     );
 
     if (missingRequiredDocuments.length > 0) {
-      throw new BadRequestException(
-        `Não é possível avançar. Faltam documentos obrigatórios: ${missingRequiredDocuments.map((d) => d.name).join(', ')}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.serviceFlows.missingRequiredDocuments',
+        { names: missingRequiredDocuments.map((d) => d.name).join(', ') },
       );
     }
 

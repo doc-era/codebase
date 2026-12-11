@@ -9,7 +9,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { createCustomer } from '../../../../../../../tests/factories/customer.factory';
@@ -182,16 +181,10 @@ describe('DeleteCustomerServiceFlowFinancialEntryUseCase', () => {
           entryId: entry.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        deleteFinancialEntryUseCase.execute({
-          organizationId: organization.id,
-          customerId: randomUUID(),
-          customerServiceFlowId: customerServiceFlow.id,
-          entryId: entry.id,
-          userId: user.id,
-        }),
-      ).rejects.toThrow('Cliente não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
 
     it('should throw NotFoundException when customer service flow does not exist', async () => {
@@ -260,16 +253,10 @@ describe('DeleteCustomerServiceFlowFinancialEntryUseCase', () => {
           entryId: entry.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        deleteFinancialEntryUseCase.execute({
-          organizationId: organization.id,
-          customerId: customer.id,
-          customerServiceFlowId: randomUUID(),
-          entryId: entry.id,
-          userId: user.id,
-        }),
-      ).rejects.toThrow('Contratação de serviço não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlowNotFound',
+      });
     });
 
     it('should throw NotFoundException when financial entry does not exist', async () => {
@@ -330,16 +317,10 @@ describe('DeleteCustomerServiceFlowFinancialEntryUseCase', () => {
           entryId: randomUUID(),
           userId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        deleteFinancialEntryUseCase.execute({
-          organizationId: organization.id,
-          customerId: customer.id,
-          customerServiceFlowId: customerServiceFlow.id,
-          entryId: randomUUID(),
-          userId: user.id,
-        }),
-      ).rejects.toThrow('Lançamento financeiro não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.entryNotFound',
+      });
     });
   });
 });

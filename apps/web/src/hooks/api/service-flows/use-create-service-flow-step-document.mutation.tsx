@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 type CreateServiceFlowStepDocumentData = {
@@ -28,6 +29,7 @@ export const useCreateServiceFlowStepDocumentMutation = ({
   serviceFlowId,
   stepId,
 }: UseCreateServiceFlowStepDocumentMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -46,12 +48,12 @@ export const useCreateServiceFlowStepDocumentMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["service-flows", "step-documents", organizationId, serviceFlowId, stepId],
       });
-      toast.success("Documento vinculado com sucesso");
+      toast.success(t("customers.serviceFlows.toast.docLinked"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao vincular documento"
+        axiosError.response?.data?.message || t("customers.serviceFlows.toast.docLinkError")
       );
     },
   });

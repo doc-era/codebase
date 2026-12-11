@@ -10,7 +10,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException, ConflictException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { createServiceFlowStepDocument } from '../../../../../../../tests/factories/service-flow-step-document.factory';
@@ -298,7 +297,10 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
           documentId: other.params.documentId,
           versionId: other.params.versionId,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlowNotFound',
+      });
       expect(
         await CustomerDocument.count({ where: { customerId: customer.id } }),
       ).toBe(0);
@@ -335,10 +337,10 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
 
       await expect(
         createCustomerServiceFlowStepDocumentUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        createCustomerServiceFlowStepDocumentUseCase.execute(params),
-      ).rejects.toThrow('Contratação de serviço não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlowNotFound',
+      });
     });
 
     it('should throw ConflictException when document is already linked', async () => {
@@ -461,10 +463,10 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
 
       await expect(
         createCustomerServiceFlowStepDocumentUseCase.execute(params),
-      ).rejects.toThrow(ConflictException);
-      await expect(
-        createCustomerServiceFlowStepDocumentUseCase.execute(params),
-      ).rejects.toThrow('Documento já está vinculado a este step do cliente');
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.customers.serviceFlows.documentAlreadyLinked',
+      });
     });
   });
 });

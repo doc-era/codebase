@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ReactFlow,
   Background,
@@ -61,6 +62,7 @@ export function ServiceFlowVisualEditor({
   serviceFlowId,
   initialSteps,
 }: Props) {
+  const t = useTranslations();
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [stepToDelete, setStepToDelete] = useState<{
     id: string;
@@ -231,7 +233,7 @@ export function ServiceFlowVisualEditor({
   return (
     <>
       <div className="flex flex-wrap items-stretch gap-4">
-        <Panel aria-label="Etapas e dependências" className="h-[600px] min-w-0 flex-[999_1_560px]">
+        <Panel aria-label={t("customers.serviceFlows.editor.stepsAria")} className="h-[600px] min-w-0 flex-[999_1_560px]">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -249,7 +251,7 @@ export function ServiceFlowVisualEditor({
           </ReactFlow>
         </Panel>
 
-        <Panel aria-label="Etapa selecionada" className="flex min-w-0 flex-[1_1_340px] flex-col lg:max-w-[400px]">
+        <Panel aria-label={t("customers.serviceFlows.editor.selectedAria")} className="flex min-w-0 flex-[1_1_340px] flex-col lg:max-w-[400px]">
           {selectedStep ? (
             <ServiceFlowStepDocumentsPanel
               key={selectedStep.id}
@@ -261,8 +263,8 @@ export function ServiceFlowVisualEditor({
               onDeleteStep={() => handleDeleteStep(selectedStep.id)}
             />
           ) : (
-            <PanelEmpty icon={<MousePointerClick strokeWidth={1.75} />} title="Selecione uma etapa">
-              Os documentos exigidos por ela aparecem aqui.
+            <PanelEmpty icon={<MousePointerClick strokeWidth={1.75} />} title={t("customers.serviceFlows.editor.selectTitle")}>
+              {t("customers.serviceFlows.editor.selectHint")}
             </PanelEmpty>
           )}
         </Panel>
@@ -272,20 +274,19 @@ export function ServiceFlowVisualEditor({
       <AlertDialog open={!!stepToDelete} onOpenChange={(open) => !open && setStepToDelete(null)}>
         <AlertDialogContent className={dialogClass}>
           <AlertDialogHeader>
-            <AlertDialogTitle className={dialogTitleClass}>Excluir etapa?</AlertDialogTitle>
+            <AlertDialogTitle className={dialogTitleClass}>{t("customers.serviceFlows.editor.deleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              A etapa &quot;{stepToDelete?.name}&quot; e as dependências ligadas a ela serão removidas. Não é
-              possível desfazer.
+              {t("customers.serviceFlows.editor.deleteDescription", { name: stepToDelete?.name ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteStepMutation.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteStepMutation.isPending}>{t("customers.serviceFlows.editor.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDeleteStep}
               disabled={deleteStepMutation.isPending}
               className={buttonClass({ variant: "danger" })}
             >
-              {deleteStepMutation.isPending ? "Excluindo..." : "Excluir etapa"}
+              {deleteStepMutation.isPending ? t("customers.serviceFlows.editor.deleting") : t("customers.serviceFlows.editor.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

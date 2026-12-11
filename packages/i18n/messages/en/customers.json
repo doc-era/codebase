@@ -468,5 +468,238 @@
       "rebuild": "Folder rebuild started. It may take a few moments.",
       "rebuildError": "Error rebuilding the folders"
     }
+  },
+  "serviceFlows": {
+    "list": {
+      "title": "Services",
+      "description": "The step templates you hire for each customer.",
+      "new": "New service",
+      "panelAria": "Service list",
+      "searchLabel": "Search services",
+      "searchPlaceholder": "Search by name or description",
+      "count": "{count} {count, plural, =1 {service} other {services}}",
+      "loadingAria": "Loading services",
+      "loadError": "Could not load the services",
+      "noResults": "No services found",
+      "noResultsHint": "Adjust the search or the status filter.",
+      "empty": "No services yet",
+      "emptyAction": "Create the first one",
+      "emptyHint": "Build the steps of a service to hire it for your customers.",
+      "columns": {
+        "name": "Service"
+      },
+      "noDescription": "No description"
+    },
+    "detail": {
+      "loadingAria": "Loading service",
+      "loadError": "Could not load the service",
+      "fallbackName": "Service",
+      "newDescription": "Name the service. The steps come next.",
+      "description": "{count, plural, =1 {# step} other {# steps}} · drag from one step to another to create a dependency",
+      "editInfo": "Edit details",
+      "viewInfo": "View details",
+      "addStep": "Add step",
+      "infoTitle": "Details",
+      "create": "Create service",
+      "creating": "Creating...",
+      "noStepsTitle": "No steps yet",
+      "addFirstStep": "Add the first one",
+      "noStepsHint": "Add the first step of this service.",
+      "infoDialog": {
+        "title": "Service details",
+        "description": "Name, description and whether it can be hired.",
+        "cancel": "Cancel",
+        "saving": "Saving...",
+        "save": "Save service"
+      },
+      "fields": {
+        "name": "Name",
+        "namePlaceholder": "E.g. Construction permit regularization",
+        "description": "Description",
+        "optional": "(optional)",
+        "descriptionPlaceholder": "Describe the service",
+        "folderTemplate": "Default service folders",
+        "folderTemplateHelper": "Created inside the service folder when it starts for a customer.",
+        "active": "Active"
+      },
+      "stepDialog": {
+        "title": "New step",
+        "description": "Add a step to this service.",
+        "name": "Step name",
+        "namePlaceholder": "E.g. Document collection",
+        "descriptionPlaceholder": "What happens in this step",
+        "cancel": "Cancel",
+        "creating": "Creating...",
+        "create": "Create step"
+      }
+    },
+    "editor": {
+      "stepsAria": "Steps and dependencies",
+      "selectedAria": "Selected step",
+      "selectTitle": "Select a step",
+      "selectHint": "The documents it requires appear here.",
+      "deleteTitle": "Delete step?",
+      "deleteDescription": "The step \"{name}\" and the dependencies linked to it will be removed. This cannot be undone.",
+      "cancel": "Cancel",
+      "deleting": "Deleting...",
+      "delete": "Delete step"
+    },
+    "node": {
+      "noDocuments": "No required documents",
+      "summary": "{docs, plural, =1 {# document} other {# documents}} · {required} required"
+    },
+    "docs": {
+      "selected": "Selected step",
+      "required": "Required documents",
+      "add": "Add",
+      "loadError": "Could not load the step documents.",
+      "empty": "No required documents.",
+      "requiredBadge": "Required",
+      "optionalBadge": "Optional",
+      "editAria": "Edit {name}",
+      "removeAria": "Remove {name}",
+      "deleteStep": "Delete step",
+      "confirmRemove": "Are you sure you want to remove this document?",
+      "dialog": {
+        "editTitle": "Edit document",
+        "addTitle": "Add document",
+        "description": "Document required in the step \"{step}\".",
+        "name": "Document name",
+        "namePlaceholder": "E.g. Customer ID card",
+        "cancel": "Cancel",
+        "save": "Save document"
+      }
+    },
+    "toast": {
+      "created": "Service flow created successfully",
+      "createError": "Error creating service flow",
+      "updated": "Service flow updated successfully",
+      "updateError": "Error updating service flow",
+      "stepCreated": "Step created successfully",
+      "stepCreateError": "Error creating step",
+      "stepDeleted": "Step deleted successfully",
+      "stepDeleteError": "Error deleting step",
+      "depCreated": "Dependency created successfully",
+      "depCreateError": "Error creating dependency",
+      "depDeleted": "Dependency removed successfully",
+      "depDeleteError": "Error removing dependency",
+      "docLinked": "Document linked successfully",
+      "docLinkError": "Error linking document",
+      "docRemoved": "Document removed successfully",
+      "docRemoveError": "Error removing document",
+      "docUpdated": "Document updated successfully",
+      "docUpdateError": "Error updating document"
+    }
+  },
+  "customerFlows": {
+    "section": {
+      "title": "Hired services",
+      "hire": "Hire service",
+      "loadError": "Could not load the hired services",
+      "emptyTitle": "No hired services",
+      "emptyHint": "Hire a service to track the steps and entries of this customer.",
+      "currentStep": "Current step: {name}",
+      "progress": "{done} of {total, plural, =1 {# step} other {# steps}} completed",
+      "hide": "Hide steps",
+      "show": "View steps",
+      "stepsError": "Could not load the steps of this service."
+    },
+    "createDialog": {
+      "title": "Hire service",
+      "description": "Select a service to hire for this customer",
+      "service": "Service",
+      "servicePlaceholder": "Select a service",
+      "servicesError": "Could not load the services.",
+      "name": "Contract name",
+      "namePlaceholder": "Custom name (optional)",
+      "cancel": "Cancel",
+      "hiring": "Hiring...",
+      "hire": "Hire",
+      "serviceRequired": "Select a service"
+    },
+    "timeline": {
+      "aria": "Service steps",
+      "done": "Completed",
+      "current": "Current step",
+      "summary": "{sent} of {total, plural, =1 {# document} other {# documents}} sent",
+      "sent": "Sent",
+      "missing": "Not sent yet",
+      "open": "Open",
+      "requestFromCustomer": "Request from customer",
+      "send": "Send",
+      "complete": "Complete step",
+      "sendToComplete": "Send {names} to complete."
+    },
+    "entries": {
+      "title": "Financial entries",
+      "add": "Add entry",
+      "loadError": "Could not load the entries.",
+      "empty": "No entries. Add revenue or costs for this contract.",
+      "columns": {
+        "type": "Type",
+        "amount": "Amount",
+        "date": "Date",
+        "description": "Description",
+        "actions": "Actions"
+      },
+      "revenue": "Revenue",
+      "cost": "Cost",
+      "balance": "Balance",
+      "editAria": "Edit entry",
+      "deleteAria": "Delete entry",
+      "deleteTitle": "Delete entry",
+      "deleteDescription": "Are you sure you want to delete this entry? This action cannot be undone.",
+      "cancel": "Cancel",
+      "deleting": "Deleting...",
+      "delete": "Delete"
+    },
+    "entryDialog": {
+      "editTitle": "Edit entry",
+      "addTitle": "Add entry",
+      "editDescription": "Change the financial entry details.",
+      "addDescription": "Record a payment received or a cost for this contract.",
+      "amountPlaceholder": "0.00",
+      "currency": "Currency",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "E.g. Installment 1 payment",
+      "reference": "Reference (optional)",
+      "referencePlaceholder": "E.g. Invoice, cost center",
+      "cancel": "Cancel",
+      "saving": "Saving...",
+      "save": "Save",
+      "add": "Add",
+      "validation": {
+        "amountRequired": "Enter the amount",
+        "amountInvalid": "Invalid amount",
+        "currencyLength": "Use the 3-letter code (e.g. BRL)",
+        "dateFormat": "Date in YYYY-MM-DD format"
+      }
+    },
+    "stepUpload": {
+      "title": "Link document: {name}",
+      "description": "Link an existing document or upload a new one for this service step",
+      "tabLink": "Link existing",
+      "tabUpload": "Upload new",
+      "pickVersion": "Select the version",
+      "changeDocument": "Change document",
+      "versionsError": "Could not load the versions.",
+      "version": "Version {number}",
+      "noVersions": "No versions found",
+      "folderSelected": "Folder selected",
+      "savedNotLinked": "The document was saved, but it could not be linked to this step. Try again."
+    },
+    "toast": {
+      "created": "Service hired successfully",
+      "createError": "Error hiring service",
+      "advanced": "Step completed. Moving on to the next step.",
+      "completed": "Congratulations! All steps have been completed.",
+      "advanceError": "Error moving on to the next step",
+      "entryAdded": "Entry added",
+      "entryAddError": "Error adding entry",
+      "entryUpdated": "Entry updated",
+      "entryUpdateError": "Error updating entry",
+      "entryDeleted": "Entry deleted",
+      "entryDeleteError": "Error deleting entry"
+    }
   }
 }

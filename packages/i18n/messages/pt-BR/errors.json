@@ -394,6 +394,32 @@
     "stepRequired": "Informe a etapa do documento esperado",
     "stepInvalid": "Etapa inválida para este cliente",
     "expectedDocumentInvalid": "Documento esperado inválido para esta etapa",
-    "requestTitleRequired": "Informe o título da solicitação"
+    "requestTitleRequired": "Informe o título da solicitação",
+    "serviceFlows": {
+      "notFound": "Fluxo de serviço não encontrado",
+      "stepNotFound": "Passo não encontrado",
+      "predecessorNotFound": "Passo predecessor não encontrado",
+      "selfDependency": "Um passo não pode depender de si mesmo",
+      "dependencyExists": "Dependência já existe",
+      "dependencyNotFound": "Dependência não encontrada",
+      "duplicateOrderIds": "Não é permitido ter IDs duplicados na ordem",
+      "stepsNotInFlow": "Um ou mais passos não pertencem a este fluxo de serviço",
+      "entryNotFound": "Lançamento financeiro não encontrado",
+      "entryTypeInvalid": "Tipo inválido. Use: {types}",
+      "entryDateFormat": "Data do lançamento deve estar no formato YYYY-MM-DD",
+      "customerFlowStepNotFound": "Step não encontrado",
+      "stepDocumentNotInStep": "Documento do step não encontrado ou não pertence ao step",
+      "customerStepNotStarted": "Step do cliente não encontrado. O step precisa ser iniciado primeiro.",
+      "versionNotInDocument": "Versão do documento não encontrada ou não pertence ao documento",
+      "documentAlreadyLinked": "Documento já está vinculado a este step do cliente",
+      "flowNotFoundOrInactive": "Fluxo de serviço não encontrado ou inativo",
+      "flowNoSteps": "O fluxo de serviço não possui steps configurados",
+      "noInitialStep": "Não foi possível encontrar um step inicial. Todos os steps possuem dependências.",
+      "noCurrentStep": "Não há step atual para finalizar. O fluxo já foi concluído.",
+      "currentStepNotFound": "Step atual não encontrado",
+      "customerStepNotFound": "Step do cliente não encontrado",
+      "missingRequiredDocuments": "Não é possível avançar. Faltam documentos obrigatórios: {names}",
+      "customerServiceNotFound": "Serviço do cliente não encontrado"
+    }
   }
 }
