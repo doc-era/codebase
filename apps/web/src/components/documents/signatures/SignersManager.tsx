@@ -140,6 +140,9 @@ export function SignersManager({
 
   const handleAddExternalUser = (e: React.FormEvent) => {
     e.preventDefault();
+    // The dialog is portaled, but React still bubbles submit through the component
+    // tree to the parent signature-request form, which would submit it (#106).
+    e.stopPropagation();
     setEmailError("");
 
     // Validate email format
