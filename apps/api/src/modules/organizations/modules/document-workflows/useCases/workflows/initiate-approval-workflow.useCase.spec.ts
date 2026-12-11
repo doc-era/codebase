@@ -1,6 +1,5 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { InitiateApprovalWorkflowUseCase } from './initiate-approval-workflow.useCase';
 import { ApprovalWorkflowCreatedPublisher } from '../../events/approvalWorkflowCreated.publisher';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
@@ -211,7 +210,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: nonExistentUserId,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({ status: 404 });
       await expect(
         useCase.execute({
           documentId: document.id,
@@ -220,7 +219,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: nonExistentUserId,
         }),
-      ).rejects.toThrow('Membro da organização não encontrado');
+      ).rejects.toMatchObject({ code: 'errors.workflows.memberNotFound' });
     });
 
     it('should throw NotFoundException when document is not found', async () => {
@@ -253,7 +252,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({ status: 404 });
       await expect(
         useCase.execute({
           documentId: nonExistentDocId,
@@ -262,7 +261,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: user.id,
         }),
-      ).rejects.toThrow('Documento não encontrado');
+      ).rejects.toMatchObject({ code: 'errors.documents.notFound' });
     });
 
     it('should throw BadRequestException when document already has an active workflow', async () => {
@@ -335,7 +334,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({ status: 400 });
       await expect(
         useCase.execute({
           documentId: document.id,
@@ -344,9 +343,9 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(
-        'Esta versão do documento já possui um workflow de aprovação ativo',
-      );
+      ).rejects.toMatchObject({
+        code: 'errors.workflows.activeWorkflowExists',
+      });
     });
 
     it('should allow creating workflow when previous workflow is completed', async () => {
@@ -480,7 +479,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({ status: 404 });
       await expect(
         useCase.execute({
           documentId: document.id,
@@ -489,7 +488,9 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: user.id,
         }),
-      ).rejects.toThrow('Política de aprovação não encontrada ou inativa');
+      ).rejects.toMatchObject({
+        code: 'errors.workflows.policyNotFoundOrInactive',
+      });
     });
 
     it('should throw NotFoundException when policy is inactive', async () => {
@@ -550,7 +551,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({ status: 404 });
       await expect(
         useCase.execute({
           documentId: document.id,
@@ -559,7 +560,9 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: user.id,
         }),
-      ).rejects.toThrow('Política de aprovação não encontrada ou inativa');
+      ).rejects.toMatchObject({
+        code: 'errors.workflows.policyNotFoundOrInactive',
+      });
     });
 
     it('should throw BadRequestException when policy has no steps', async () => {
@@ -610,7 +613,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({ status: 400 });
       await expect(
         useCase.execute({
           documentId: document.id,
@@ -619,9 +622,7 @@ describe('InitiateApprovalWorkflowUseCase', () => {
           organizationId: org.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(
-        'A política de aprovação não possui etapas configuradas',
-      );
+      ).rejects.toMatchObject({ code: 'errors.workflows.policyHasNoSteps' });
     });
 
     it('should correctly calculate dueAt based on SLA hours', async () => {

@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -93,25 +89,32 @@ export class RejectStepUseCase implements IUseCase<Params, Response> {
     });
 
     if (!workflow) {
-      throw new NotFoundException('Workflow de aprovação não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.workflows.notFound');
     }
 
     // Validate workflow is in progress
     if (workflow.status !== ApprovalWorkflowStatus.IN_PROGRESS) {
-      throw new BadRequestException(
-        'O workflow não está em andamento e não pode ser rejeitado',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.notInProgressToReject',
       );
     }
 
     // Get the specific step
     const step = workflow.steps.find((s) => s.id === stepId);
     if (!step) {
-      throw new NotFoundException('Etapa de aprovação não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.stepNotFound',
+      );
     }
 
     // Validate step is pending
     if (step.status !== ApprovalWorkflowStepStatus.PENDING) {
-      throw new BadRequestException('Esta etapa já foi processada');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.stepAlreadyProcessed',
+      );
     }
 
     // Get member with roles
@@ -127,7 +130,10 @@ export class RejectStepUseCase implements IUseCase<Params, Response> {
     });
 
     if (!member) {
-      throw new NotFoundException('Membro da organização não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.memberNotFound',
+      );
     }
 
     // Check if member has any of the required roles for this step
@@ -137,8 +143,9 @@ export class RejectStepUseCase implements IUseCase<Params, Response> {
     );
 
     if (!hasRequiredRole) {
-      throw new ForbiddenException(
-        'Você não tem permissão para rejeitar esta etapa',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.workflows.cannotRejectStep',
       );
     }
 
@@ -152,7 +159,10 @@ export class RejectStepUseCase implements IUseCase<Params, Response> {
     });
 
     if (existingAction) {
-      throw new BadRequestException('Você já registrou uma ação nesta etapa');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.alreadyActed',
+      );
     }
 
     // Create rejection action

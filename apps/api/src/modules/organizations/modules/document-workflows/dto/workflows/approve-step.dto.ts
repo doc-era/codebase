@@ -7,8 +7,8 @@ export class ApproveStepDto {
     example: 'Documento revisado e aprovado',
     required: false,
   })
-  @IsString({ message: 'Comentário deve ser uma string' })
+  @IsString({ message: 'validation.workflows.commentString' })
   @IsOptional()
-  @MaxLength(5000, { message: 'Comentário deve ter no máximo 5000 caracteres' })
+  @MaxLength(5000, { message: 'validation.workflows.commentMax' })
   comment?: string;
 }

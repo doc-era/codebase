@@ -1,11 +1,6 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { CancelApprovalWorkflowUseCase } from './cancel-approval-workflow.useCase';
-import {
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -265,9 +260,10 @@ describe('CancelApprovalWorkflowUseCase', () => {
           organizationId: organization.id,
           memberId: member.id,
         }),
-      ).rejects.toThrow(
-        new NotFoundException('Workflow de aprovação não encontrado'),
-      );
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.notFound',
+      });
     });
 
     it('should throw BadRequestException if workflow is already completed', async () => {
@@ -327,11 +323,10 @@ describe('CancelApprovalWorkflowUseCase', () => {
           organizationId: organization.id,
           memberId: member.id,
         }),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Apenas workflows pendentes ou em andamento podem ser cancelados',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.onlyActiveCanBeCancelled',
+      });
     });
 
     it('should throw BadRequestException if workflow is already rejected', async () => {
@@ -391,11 +386,10 @@ describe('CancelApprovalWorkflowUseCase', () => {
           organizationId: organization.id,
           memberId: member.id,
         }),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Apenas workflows pendentes ou em andamento podem ser cancelados',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.onlyActiveCanBeCancelled',
+      });
     });
 
     it('should throw BadRequestException if workflow is already cancelled', async () => {
@@ -455,11 +449,10 @@ describe('CancelApprovalWorkflowUseCase', () => {
           organizationId: organization.id,
           memberId: member.id,
         }),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Apenas workflows pendentes ou em andamento podem ser cancelados',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.onlyActiveCanBeCancelled',
+      });
     });
 
     it('should throw ForbiddenException if member did not initiate and has no manage permission', async () => {
@@ -524,11 +517,10 @@ describe('CancelApprovalWorkflowUseCase', () => {
           memberId: member2.id,
           hasWorkflowsManagePermission: false,
         }),
-      ).rejects.toThrow(
-        new ForbiddenException(
-          'Você não tem permissão para cancelar este workflow',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.workflows.cannotCancel',
+      });
     });
 
     it('should throw NotFoundException when the workflow belongs to another organization', async () => {
@@ -547,9 +539,10 @@ describe('CancelApprovalWorkflowUseCase', () => {
           memberId: attackerMember.id,
           hasWorkflowsManagePermission: true,
         }),
-      ).rejects.toThrow(
-        new NotFoundException('Workflow de aprovação não encontrado'),
-      );
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.notFound',
+      });
 
       await workflow.reload();
       expect(workflow.status).toBe(ApprovalWorkflowStatus.IN_PROGRESS);

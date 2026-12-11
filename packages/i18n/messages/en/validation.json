@@ -207,5 +207,12 @@
     "resolutionNotesMax": "Resolution notes must be at most 1000 characters",
     "reasonString": "Reason must be a string",
     "reasonMax": "Reason must be at most 500 characters"
+  },
+  "workflows": {
+    "commentString": "Comment must be a string",
+    "commentMax": "Comment must be at most 5000 characters",
+    "commentRequiredToReject": "A comment is required when rejecting",
+    "policyIdUuid": "Policy ID must be a valid UUID",
+    "policyIdRequired": "Policy ID is required"
   }
 }

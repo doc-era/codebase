@@ -1,0 +1,141 @@
+{
+  "approvals": {
+    "status": {
+      "pending": "Pending",
+      "in_progress": "In progress",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled",
+      "skipped": "Skipped"
+    },
+    "steps": {
+      "stepTitle": "Step {order}:",
+      "required": "Required",
+      "current": "Current step",
+      "due": "Due: {date}",
+      "actions": "Actions"
+    },
+    "card": {
+      "version": "Version {version}",
+      "initiatedBy": "Started by {name}",
+      "progress": "Progress",
+      "stepsProgress": "{completed} of {total} {total, plural, =1 {step} other {steps}}",
+      "progressLabel": "Approval progress",
+      "approve": "Approve",
+      "reject": "Reject",
+      "cancel": "Cancel approval",
+      "cancelDialog": {
+        "title": "Cancel approval workflow",
+        "description": "Are you sure you want to cancel this approval workflow? This can't be undone.",
+        "back": "Go back",
+        "confirm": "Cancel approval workflow"
+      }
+    },
+    "decision": {
+      "approveTitle": "Approve this step?",
+      "rejectTitle": "Reject this step?",
+      "approveDescription": "Your approval is recorded on this step of the workflow, along with your comment, if any.",
+      "rejectRequiredDescription": "This step is required: rejecting it ends the workflow and the document is marked as rejected.",
+      "rejectDescription": "The rejection is recorded with your comment.",
+      "step": "Step",
+      "stepName": "{order}. {name}",
+      "commentRequired": "Comment (required)",
+      "commentOptional": "Comment (optional)",
+      "approvePlaceholder": "Anything the sender should know",
+      "rejectPlaceholder": "Explain what needs to change",
+      "historyNote": "Your comment is saved in the approval history.",
+      "cancel": "Cancel",
+      "submitting": "Sending…",
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "initiate": {
+      "title": "Start approval workflow",
+      "description": "Choose an approval workflow to start the approval process for the document <strong>{name}</strong>.",
+      "versionLabel": "Document version",
+      "versionPlaceholder": "Select a version",
+      "loading": "Loading...",
+      "versionsError": "Couldn't load the versions",
+      "versionsEmpty": "No versions found",
+      "versionOption": "Version {version} - {date}",
+      "versionOptionWithNotes": "Version {version} - {date} - {notes}",
+      "versionsLoadFailed": "Couldn't load the document versions.",
+      "versionHint": "Choose which version of the document should be approved",
+      "policyLabel": "Approval workflow",
+      "policyPlaceholder": "Select a workflow",
+      "policiesError": "Couldn't load the workflows",
+      "policiesEmpty": "No active workflows found",
+      "policiesLoadFailed": "Couldn't load the approval workflows.",
+      "policyDescription": "Description:",
+      "noDescription": "No description",
+      "policySteps": "Steps ({count}):",
+      "cancel": "Cancel",
+      "submitting": "Starting...",
+      "submit": "Start workflow"
+    },
+    "pending": {
+      "title": "Approvals",
+      "subtitle": "Documents waiting for your approval. Steps assigned to a role you hold show up here.",
+      "panelLabel": "Approvals waiting for you",
+      "panelTitle": "Waiting for you",
+      "count": "{total} {total, plural, =1 {document} other {documents}}",
+      "overdue": "{overdue} overdue on this page",
+      "loadError": "Couldn't load the approvals. Try again in a moment.",
+      "loading": "Loading approvals",
+      "emptyTitle": "Nothing waiting for you",
+      "emptyHint": "When a document reaches a step assigned to one of your roles, it shows up here.",
+      "currentStep": "Step {order}: {name}",
+      "currentStepFallback": "Current step",
+      "someone": "someone",
+      "metaWithPolicy": "{step} · {policy} · sent by {sender} {when}",
+      "metaWithoutPolicy": "{step} · sent by {sender} {when}",
+      "reject": "Reject",
+      "approve": "Approve",
+      "page": "Page {page} of {totalPages}",
+      "previous": "Previous",
+      "next": "Next",
+      "due": {
+        "yesterday": "Was due yesterday",
+        "daysAgo": "Was due {days} days ago",
+        "today": "Due today",
+        "tomorrow": "Due tomorrow",
+        "inDays": "Due in {days} days"
+      }
+    },
+    "sheet": {
+      "title": "Approval of version {version}",
+      "description": "Approval workflow details for this version of the document",
+      "infoTitle": "Workflow information",
+      "policy": "Workflow",
+      "version": "Version",
+      "uploadedBy": "uploaded by {name}",
+      "initiatedBy": "Started by",
+      "startedAt": "Start date",
+      "completedAt": "Completion date",
+      "progressTitle": "Progress",
+      "stepsDone": "Completed steps",
+      "stepsDoneCount": "{completed} of {total}",
+      "stepsDoneLabel": "{completed} of {total} {total, plural, =1 {step} other {steps}} completed",
+      "percentDone": "{percent}% complete",
+      "stepsTitle": "Approval steps",
+      "versionShort": "v{version}"
+    },
+    "version": {
+      "title": "Approvals",
+      "start": "Start",
+      "loadFailed": "Couldn't load the approvals.",
+      "empty": "No approvals started",
+      "startApproval": "Start approval"
+    },
+    "toasts": {
+      "approveSuccess": "Step approved",
+      "approveError": "Couldn't approve the step",
+      "rejectSuccess": "Step rejected",
+      "rejectError": "Couldn't reject the step",
+      "cancelSuccess": "Approval workflow cancelled",
+      "cancelError": "Couldn't cancel the workflow",
+      "initiateSuccess": "Approval workflow started",
+      "initiateError": "Couldn't start the approval workflow"
+    }
+  }
+}

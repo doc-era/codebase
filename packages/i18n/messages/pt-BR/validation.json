@@ -207,5 +207,12 @@
     "resolutionNotesMax": "Notas de resolução devem ter no máximo 1000 caracteres",
     "reasonString": "Motivo deve ser uma string",
     "reasonMax": "Motivo deve ter no máximo 500 caracteres"
+  },
+  "workflows": {
+    "commentString": "Comentário deve ser uma string",
+    "commentMax": "Comentário deve ter no máximo 5000 caracteres",
+    "commentRequiredToReject": "O comentário é obrigatório para rejeições",
+    "policyIdUuid": "ID da política deve ser um UUID válido",
+    "policyIdRequired": "ID da política é obrigatório"
   }
 }

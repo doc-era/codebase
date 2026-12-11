@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button, InlineError, SectionAction } from "@/components/de";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { WorkflowsFeatureGate } from "@/components/workflows/WorkflowsFeatureGate";
@@ -32,6 +33,7 @@ export function VersionApprovals({
   onRetry: () => void;
   onInitiateApproval?: (versionId: string) => void;
 }) {
+  const t = useTranslations();
   const contentId = `version-approvals-${versionId}`;
 
   return (
@@ -51,7 +53,7 @@ export function VersionApprovals({
                 strokeWidth={2}
                 aria-hidden="true"
               />
-              Aprovações
+              {t("workflows.approvals.version.title")}
               {workflows.length > 0 && (
                 <span className="font-de-mono text-xs text-de-ink-subtle">{workflows.length}</span>
               )}
@@ -59,7 +61,7 @@ export function VersionApprovals({
             <OrganizationPermissionGuard permission="workflows.create">
               <SectionAction onClick={() => onInitiateApproval?.(versionId)}>
                 <Plus strokeWidth={2} aria-hidden="true" />
-                Iniciar
+                {t("workflows.approvals.version.start")}
               </SectionAction>
             </OrganizationPermissionGuard>
           </div>
@@ -68,15 +70,15 @@ export function VersionApprovals({
             <div id={contentId} className="flex flex-col gap-2">
               {failed ? (
                 <InlineError onRetry={onRetry} retrying={retrying}>
-                  Não foi possível carregar as aprovações.
+                  {t("workflows.approvals.version.loadFailed")}
                 </InlineError>
               ) : workflows.length === 0 ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-de-md bg-de-surface-sunken px-3 py-2.5 text-[13px] text-de-ink-muted">
-                  <span>Sem aprovações iniciadas</span>
+                  <span>{t("workflows.approvals.version.empty")}</span>
                   <OrganizationPermissionGuard permission="workflows.create">
                     <Button size="sm" onClick={() => onInitiateApproval?.(versionId)}>
                       <Plus strokeWidth={2} aria-hidden="true" />
-                      Iniciar aprovação
+                      {t("workflows.approvals.version.startApproval")}
                     </Button>
                   </OrganizationPermissionGuard>
                 </div>

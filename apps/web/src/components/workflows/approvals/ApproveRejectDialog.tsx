@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +35,7 @@ export function ApproveRejectDialog({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: ApproveRejectDialogProps) {
+  const t = useTranslations();
   const [internalOpen, setInternalOpen] = useState(false);
   const [comment, setComment] = useState("");
 
@@ -92,38 +94,41 @@ export function ApproveRejectDialog({
       <DialogContent className="font-de-sans">
         <DialogHeader>
           <DialogTitle className="font-de-display">
-            {isApprove ? "Aprovar esta etapa?" : "Rejeitar esta etapa?"}
+            {isApprove
+              ? t("workflows.approvals.decision.approveTitle")
+              : t("workflows.approvals.decision.rejectTitle")}
           </DialogTitle>
           <DialogDescription>
             {isApprove
-              ? "Sua aprovação fica registrada nesta etapa do fluxo, com o comentário, se houver."
+              ? t("workflows.approvals.decision.approveDescription")
               : step.isRequired
-                ? "Esta etapa é obrigatória: rejeitá-la encerra o fluxo e o documento fica rejeitado."
-                : "A rejeição fica registrada com o seu comentário."}
+                ? t("workflows.approvals.decision.rejectRequiredDescription")
+                : t("workflows.approvals.decision.rejectDescription")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <div className="text-sm">
-              <p className="font-medium">Etapa</p>
+              <p className="font-medium">{t("workflows.approvals.decision.step")}</p>
               <p className="text-muted-foreground">
-                {step.stepOrder}. {step.stepName}
+                {t("workflows.approvals.decision.stepName", { order: step.stepOrder, name: step.stepName })}
               </p>
             </div>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="comment">
-              Comentário
-              {isCommentRequired ? " (obrigatório)" : " (opcional)"}
+              {isCommentRequired
+                ? t("workflows.approvals.decision.commentRequired")
+                : t("workflows.approvals.decision.commentOptional")}
             </Label>
             <Textarea
               id="comment"
               placeholder={
                 isApprove
-                  ? "Algo que quem enviou deva saber"
-                  : "Explique o que precisa mudar"
+                  ? t("workflows.approvals.decision.approvePlaceholder")
+                  : t("workflows.approvals.decision.rejectPlaceholder")
               }
               value={comment}
               onChange={(e) => setComment(e.target.value)}
@@ -131,7 +136,7 @@ export function ApproveRejectDialog({
               className="resize-none"
             />
             {isCommentRequired && (
-              <p className="text-xs text-de-ink-subtle">O comentário fica registrado no histórico da aprovação.</p>
+              <p className="text-xs text-de-ink-subtle">{t("workflows.approvals.decision.historyNote")}</p>
             )}
           </div>
         </div>
@@ -142,14 +147,18 @@ export function ApproveRejectDialog({
             onClick={() => setOpen(false)}
             disabled={mutation.isPending}
           >
-            Cancelar
+            {t("workflows.approvals.decision.cancel")}
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={!canSubmit || mutation.isPending}
             variant={isApprove ? "primary" : "danger"}
           >
-            {mutation.isPending ? "Enviando…" : isApprove ? "Aprovar" : "Rejeitar"}
+            {mutation.isPending
+              ? t("workflows.approvals.decision.submitting")
+              : isApprove
+                ? t("workflows.approvals.decision.approve")
+                : t("workflows.approvals.decision.reject")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -270,5 +270,22 @@
     "notFound": "Document type not found.",
     "nameRequired": "Document type name is required.",
     "nameConflict": "A document type with this name already exists."
+  },
+  "workflows": {
+    "notFound": "Approval workflow not found.",
+    "stepNotFound": "Approval step not found.",
+    "stepAlreadyProcessed": "This step has already been processed.",
+    "memberNotFound": "Organization member not found.",
+    "alreadyActed": "You have already acted on this step.",
+    "notInProgressToApprove": "The workflow isn't in progress and can't be approved.",
+    "notInProgressToReject": "The workflow isn't in progress and can't be rejected.",
+    "cannotApproveStep": "You don't have permission to approve this step.",
+    "cannotRejectStep": "You don't have permission to reject this step.",
+    "onlyActiveCanBeCancelled": "Only pending or in-progress workflows can be cancelled.",
+    "cannotCancel": "You don't have permission to cancel this workflow.",
+    "versionNotFound": "Document version not found, or it doesn't belong to this document.",
+    "activeWorkflowExists": "This document version already has an active approval workflow.",
+    "policyNotFoundOrInactive": "Approval policy not found or inactive.",
+    "policyHasNoSteps": "The approval policy has no steps configured."
   }
 }

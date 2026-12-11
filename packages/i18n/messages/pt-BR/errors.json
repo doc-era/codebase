@@ -270,5 +270,22 @@
     "notFound": "Tipo de documento não encontrado",
     "nameRequired": "Nome do tipo de documento é obrigatório",
     "nameConflict": "Já existe um tipo de documento com este nome"
+  },
+  "workflows": {
+    "notFound": "Workflow de aprovação não encontrado",
+    "stepNotFound": "Etapa de aprovação não encontrada",
+    "stepAlreadyProcessed": "Esta etapa já foi processada",
+    "memberNotFound": "Membro da organização não encontrado",
+    "alreadyActed": "Você já registrou uma ação nesta etapa",
+    "notInProgressToApprove": "O workflow não está em andamento e não pode ser aprovado",
+    "notInProgressToReject": "O workflow não está em andamento e não pode ser rejeitado",
+    "cannotApproveStep": "Você não tem permissão para aprovar esta etapa",
+    "cannotRejectStep": "Você não tem permissão para rejeitar esta etapa",
+    "onlyActiveCanBeCancelled": "Apenas workflows pendentes ou em andamento podem ser cancelados",
+    "cannotCancel": "Você não tem permissão para cancelar este workflow",
+    "versionNotFound": "Versão do documento não encontrada ou não pertence a este documento",
+    "activeWorkflowExists": "Esta versão do documento já possui um workflow de aprovação ativo",
+    "policyNotFoundOrInactive": "Política de aprovação não encontrada ou inativa",
+    "policyHasNoSteps": "A política de aprovação não possui etapas configuradas"
   }
 }

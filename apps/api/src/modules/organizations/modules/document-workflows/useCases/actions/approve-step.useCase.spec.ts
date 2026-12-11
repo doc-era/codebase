@@ -3,11 +3,6 @@ import { createTestModuleBuilder } from '../../../../../../../tests/utils/create
 import { ApprovalStepCompletedPublisher } from '../../events/approvalStepCompleted.publisher';
 import { ApprovalWorkflowCompletedPublisher } from '../../events/approvalWorkflowCompleted.publisher';
 import { ApproveStepUseCase } from './approve-step.useCase';
-import {
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -278,9 +273,10 @@ describe('ApproveStepUseCase', () => {
           memberId: member.id,
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(
-        new NotFoundException('Workflow de aprovação não encontrado'),
-      );
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.notFound',
+      });
     });
 
     it('should throw BadRequestException if workflow is not in progress', async () => {
@@ -340,11 +336,10 @@ describe('ApproveStepUseCase', () => {
           memberId: member.id,
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'O workflow não está em andamento e não pode ser aprovado',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.notInProgressToApprove',
+      });
     });
 
     it('should throw NotFoundException if step is not found', async () => {
@@ -404,9 +399,10 @@ describe('ApproveStepUseCase', () => {
           memberId: member.id,
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(
-        new NotFoundException('Etapa de aprovação não encontrada'),
-      );
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.stepNotFound',
+      });
     });
 
     it('should throw BadRequestException if step is already processed', async () => {
@@ -493,9 +489,10 @@ describe('ApproveStepUseCase', () => {
           memberId: member.id,
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(
-        new BadRequestException('Esta etapa já foi processada'),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.stepAlreadyProcessed',
+      });
     });
 
     it('should throw NotFoundException if member is not found', async () => {
@@ -582,9 +579,10 @@ describe('ApproveStepUseCase', () => {
           memberId: randomUUID(),
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(
-        new NotFoundException('Membro da organização não encontrado'),
-      );
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.memberNotFound',
+      });
     });
 
     it('should throw ForbiddenException if member does not have required role', async () => {
@@ -684,11 +682,10 @@ describe('ApproveStepUseCase', () => {
           memberId: member.id,
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(
-        new ForbiddenException(
-          'Você não tem permissão para aprovar esta etapa',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.workflows.cannotApproveStep',
+      });
     });
 
     it('should throw BadRequestException if member already took action', async () => {
@@ -793,9 +790,10 @@ describe('ApproveStepUseCase', () => {
           memberId: member.id,
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(
-        new BadRequestException('Você já registrou uma ação nesta etapa'),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.alreadyActed',
+      });
     });
   });
 
@@ -878,9 +876,10 @@ describe('ApproveStepUseCase', () => {
           organizationId: orgB.id,
           comment: 'cross-org',
         }),
-      ).rejects.toThrow(
-        new NotFoundException('Workflow de aprovação não encontrado'),
-      );
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.notFound',
+      });
 
       await workflowStep.reload();
       expect(workflowStep.status).toBe(ApprovalWorkflowStepStatus.PENDING);

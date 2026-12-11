@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import type { AxiosError } from "axios";
 import { RejectStepDto } from "../../../../types/approval-workflows";
 
 type RejectStepParams = {
@@ -26,9 +28,10 @@ type RejectStepResponse = {
 
 export const useRejectStepMutation = () => {
   const axios = useAxios();
+  const t = useTranslations();
   const queryClient = useQueryClient();
 
-  return useMutation<RejectStepResponse, Error, RejectStepParams>({
+  return useMutation<RejectStepResponse, AxiosError<{ message?: string }>, RejectStepParams>({
     mutationFn: async ({ orgId, workflowId, stepId, data }) => {
       const response = await axios.post(
         `/organizations/${orgId}/approval-workflows/${workflowId}/steps/${stepId}/reject`,
@@ -44,10 +47,10 @@ export const useRejectStepMutation = () => {
       queryClient.invalidateQueries({
         queryKey: ["organizations", orgId, "documents"],
       });
-      toast.success("Etapa rejeitada com sucesso");
+      toast.success(t("workflows.approvals.toasts.rejectSuccess"));
     },
-    onError: (error) => {
-      toast.error(error.message || "Erro ao rejeitar etapa");
+    onError: (error: AxiosError<{ message?: string }>) => {
+      toast.error(error?.response?.data?.message || t("workflows.approvals.toasts.rejectError"));
     },
   });
 };

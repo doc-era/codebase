@@ -1,0 +1,141 @@
+{
+  "approvals": {
+    "status": {
+      "pending": "Pendente",
+      "in_progress": "Em Andamento",
+      "approved": "Aprovado",
+      "rejected": "Rejeitado",
+      "cancelled": "Cancelado",
+      "skipped": "Pulado"
+    },
+    "steps": {
+      "stepTitle": "Etapa {order}:",
+      "required": "Obrigatória",
+      "current": "Etapa atual",
+      "due": "Prazo: {date}",
+      "actions": "Ações"
+    },
+    "card": {
+      "version": "Versão {version}",
+      "initiatedBy": "Iniciado por {name}",
+      "progress": "Progresso",
+      "stepsProgress": "{completed} de {total} {total, plural, =1 {etapa} other {etapas}}",
+      "progressLabel": "Progresso da aprovação",
+      "approve": "Aprovar",
+      "reject": "Rejeitar",
+      "cancel": "Cancelar aprovação",
+      "cancelDialog": {
+        "title": "Cancelar fluxo de aprovação",
+        "description": "Tem certeza que deseja cancelar este workflow de aprovação? Esta ação não pode ser desfeita.",
+        "back": "Voltar",
+        "confirm": "Cancelar fluxo de aprovação"
+      }
+    },
+    "decision": {
+      "approveTitle": "Aprovar esta etapa?",
+      "rejectTitle": "Rejeitar esta etapa?",
+      "approveDescription": "Sua aprovação fica registrada nesta etapa do fluxo, com o comentário, se houver.",
+      "rejectRequiredDescription": "Esta etapa é obrigatória: rejeitá-la encerra o fluxo e o documento fica rejeitado.",
+      "rejectDescription": "A rejeição fica registrada com o seu comentário.",
+      "step": "Etapa",
+      "stepName": "{order}. {name}",
+      "commentRequired": "Comentário (obrigatório)",
+      "commentOptional": "Comentário (opcional)",
+      "approvePlaceholder": "Algo que quem enviou deva saber",
+      "rejectPlaceholder": "Explique o que precisa mudar",
+      "historyNote": "O comentário fica registrado no histórico da aprovação.",
+      "cancel": "Cancelar",
+      "submitting": "Enviando…",
+      "approve": "Aprovar",
+      "reject": "Rejeitar"
+    },
+    "initiate": {
+      "title": "Iniciar fluxo de aprovação",
+      "description": "Selecione um fluxo de aprovação para iniciar o processo de aprovação do documento <strong>{name}</strong>.",
+      "versionLabel": "Versão do Documento",
+      "versionPlaceholder": "Selecione uma versão",
+      "loading": "Carregando...",
+      "versionsError": "Erro ao carregar as versões",
+      "versionsEmpty": "Nenhuma versão encontrada",
+      "versionOption": "Versão {version} - {date}",
+      "versionOptionWithNotes": "Versão {version} - {date} - {notes}",
+      "versionsLoadFailed": "Não foi possível carregar as versões do documento.",
+      "versionHint": "Selecione qual versão do documento deve ser aprovada",
+      "policyLabel": "Fluxo de aprovação",
+      "policyPlaceholder": "Selecione um fluxo",
+      "policiesError": "Erro ao carregar os fluxos",
+      "policiesEmpty": "Nenhum fluxo ativo encontrado",
+      "policiesLoadFailed": "Não foi possível carregar os fluxos de aprovação.",
+      "policyDescription": "Descrição:",
+      "noDescription": "Sem descrição",
+      "policySteps": "Etapas ({count}):",
+      "cancel": "Cancelar",
+      "submitting": "Iniciando...",
+      "submit": "Iniciar fluxo"
+    },
+    "pending": {
+      "title": "Aprovações",
+      "subtitle": "Documentos esperando a sua aprovação. Aparecem aqui as etapas atribuídas a um cargo que você tem.",
+      "panelLabel": "Aprovações aguardando você",
+      "panelTitle": "Aguardando você",
+      "count": "{total} {total, plural, =1 {documento} other {documentos}}",
+      "overdue": "{overdue} com prazo vencido nesta página",
+      "loadError": "Não foi possível carregar as aprovações. Tente novamente em instantes.",
+      "loading": "Carregando aprovações",
+      "emptyTitle": "Nada esperando você",
+      "emptyHint": "Quando um documento chegar a uma etapa de um cargo seu, ele aparece aqui.",
+      "currentStep": "Etapa {order}: {name}",
+      "currentStepFallback": "Etapa atual",
+      "someone": "alguém",
+      "metaWithPolicy": "{step} · {policy} · enviado por {sender} {when}",
+      "metaWithoutPolicy": "{step} · enviado por {sender} {when}",
+      "reject": "Rejeitar",
+      "approve": "Aprovar",
+      "page": "Página {page} de {totalPages}",
+      "previous": "Anterior",
+      "next": "Próxima",
+      "due": {
+        "yesterday": "Venceu ontem",
+        "daysAgo": "Venceu há {days} dias",
+        "today": "Vence hoje",
+        "tomorrow": "Vence amanhã",
+        "inDays": "Vence em {days} dias"
+      }
+    },
+    "sheet": {
+      "title": "Aprovação da versão {version}",
+      "description": "Detalhes do workflow de aprovação para esta versão do documento",
+      "infoTitle": "Informações do workflow",
+      "policy": "Fluxo",
+      "version": "Versão",
+      "uploadedBy": "enviado por {name}",
+      "initiatedBy": "Iniciado por",
+      "startedAt": "Data de início",
+      "completedAt": "Data de conclusão",
+      "progressTitle": "Progresso",
+      "stepsDone": "Etapas concluídas",
+      "stepsDoneCount": "{completed} de {total}",
+      "stepsDoneLabel": "{completed} de {total} etapas concluídas",
+      "percentDone": "{percent}% concluído",
+      "stepsTitle": "Etapas de aprovação",
+      "versionShort": "v{version}"
+    },
+    "version": {
+      "title": "Aprovações",
+      "start": "Iniciar",
+      "loadFailed": "Não foi possível carregar as aprovações.",
+      "empty": "Sem aprovações iniciadas",
+      "startApproval": "Iniciar aprovação"
+    },
+    "toasts": {
+      "approveSuccess": "Etapa aprovada com sucesso",
+      "approveError": "Erro ao aprovar etapa",
+      "rejectSuccess": "Etapa rejeitada com sucesso",
+      "rejectError": "Erro ao rejeitar etapa",
+      "cancelSuccess": "Fluxo de aprovação cancelado com sucesso",
+      "cancelError": "Erro ao cancelar workflow",
+      "initiateSuccess": "Fluxo de aprovação iniciado com sucesso",
+      "initiateError": "Erro ao iniciar workflow de aprovação"
+    }
+  }
+}
