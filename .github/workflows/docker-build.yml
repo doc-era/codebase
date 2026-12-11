@@ -62,6 +62,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Test i18n package
+        run: pnpm --filter @doc-era/i18n test
+
+      - name: Check i18n catalogs
+        run: pnpm --filter @doc-era/i18n check
+
       - name: Typecheck API
         run: pnpm --filter api exec tsc --noEmit -p tsconfig.json
 
