@@ -52,7 +52,7 @@ O script instala o mkcert (via Homebrew, no macOS) se necessário, adiciona a CA
 **Com Docker** (`docker compose up -d --build`):
 
 - Frontend: https://localhost:3000 (servido pelo proxy Caddy `https-proxy.docera.local`, configurado em `dockerfiles/Caddyfile.local`)
-- API: https://localhost:3030 (HTTPS nativo do NestJS com `ENABLE_HTTPS=true`)
+- API: https://localhost:3030 (HTTPS nativo do NestJS com `ENABLE_HTTPS=true`). Roda em modo watch (`nest start --watch`) sobre o código montado, então edições em `apps/api/src` recarregam a API sem rebuild. Mudanças nos catálogos de `packages/i18n` valem no próximo reload (ou `docker compose restart api.docera.local`). Depois de mudar dependências, recrie com `docker compose up -d --build -V api.docera.local`.
 
 **Sem Docker** (`pnpm dev`):
 
