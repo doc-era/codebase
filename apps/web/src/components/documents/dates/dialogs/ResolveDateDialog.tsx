@@ -125,7 +125,7 @@ export function ResolveDateDialog({ open, onOpenChange, date, organizationId, do
                 {date.resolvedAt
                   ? t("documents.dates.resolveDialog.previouslyByAt", {
                       name: `${date.resolvedBy.firstName} ${date.resolvedBy.lastName}`,
-                      when: format(new Date(date.resolvedAt), "PPp", { locale: dateLocale }),
+                      when: format(new Date(date.resolvedAt), "PPPp", { locale: dateLocale }),
                     })
                   : t("documents.dates.resolveDialog.previouslyBy", {
                       name: `${date.resolvedBy.firstName} ${date.resolvedBy.lastName}`,
