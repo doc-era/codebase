@@ -1,3 +1,4 @@
+import { I18nModule } from '../../shared/i18n/i18n.module';
 import { AmqpConnection, RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
 import { Injectable } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
@@ -56,6 +57,7 @@ describeWithBroker('global guards and filter on RabbitMQ handlers', () => {
   beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [
+        I18nModule,
         ThrottlerModule.forRoot(buildThrottlerOptions()),
         RabbitMQModule.forRoot({
           uri: uri!,
