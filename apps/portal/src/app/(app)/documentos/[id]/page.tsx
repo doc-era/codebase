@@ -201,9 +201,11 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
                     <span className="font-de-mono text-[13px]">{formatFileSize(doc.size)}</span>
                   </Detail>
                   <Detail label={t("portal.document.shared")}>{sharedAt}</Detail>
-                  {pageCount && <Detail label={t("portal.document.pagesLabel")}>
-      <span className="font-de-mono text-[13px]">{formatNumber(pageCount)}</span>
-    </Detail>}
+                  {pageCount && (
+                    <Detail label={t("portal.document.pagesLabel")}>
+                      <span className="font-de-mono text-[13px]">{formatNumber(pageCount)}</span>
+                    </Detail>
+                  )}
                 </dl>
               ) : (
                 <div className="space-y-3 px-6 py-4">

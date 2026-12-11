@@ -78,12 +78,12 @@ export default function HomePage() {
 
   const pending: Pending[] = [
     ...(tasks.data ?? [])
-      .filter((t) => t.status === "open")
-      .map<Pending>((t) => ({
-        key: `task-${t.id}`,
+      .filter((task) => task.status === "open")
+      .map<Pending>((task) => ({
+        key: `task-${task.id}`,
         kind: "task",
-        title: t.title,
-        due: t.dueDate,
+        title: task.title,
+        due: task.dueDate,
         href: "/tarefas",
         icon: ClipboardCheck,
       })),

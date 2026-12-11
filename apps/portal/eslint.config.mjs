@@ -29,6 +29,10 @@ const MIGRATED_I18N_DIRS = [
   "src/app/(app)/documentos/**",
   "src/app/(app)/tarefas/**",
   "src/app/(app)/solicitacoes/**",
+  "src/app/(app)/assinaturas/**",
+  "src/components/biometric-step.tsx",
+  "src/components/signature-pad.tsx",
+  "src/components/pdf-viewer.tsx",
 ];
 
 const __filename = fileURLToPath(import.meta.url);

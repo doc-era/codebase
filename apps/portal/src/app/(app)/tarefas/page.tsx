@@ -148,10 +148,10 @@ export default function TasksPage() {
   const firmArgs = usePortalFirm();
   const { data, isLoading, isError } = usePortalTasks();
   const today = todayInZone();
-  const open = (data?.filter((t) => t.status === "open") ?? []).sort(
+  const open = (data?.filter((task) => task.status === "open") ?? []).sort(
     (a, b) => Number(b.overdue) - Number(a.overdue) || a.dueDate.localeCompare(b.dueDate),
   );
-  const done = data?.filter((t) => t.status === "done") ?? [];
+  const done = data?.filter((task) => task.status === "done") ?? [];
 
   return (
     <div className="flex flex-col gap-6">

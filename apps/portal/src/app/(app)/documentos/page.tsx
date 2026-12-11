@@ -41,11 +41,11 @@ function Documents({ folderId }: { folderId?: string }) {
   const fileTypeLabel = useFileTypeLabel();
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       setSearch(searchInput.trim());
       setPage(1);
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [searchInput]);
 
   async function download(id: string) {
