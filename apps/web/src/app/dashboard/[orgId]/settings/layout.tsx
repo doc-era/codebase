@@ -4,15 +4,18 @@ import { use } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { Building2, CreditCard, KeyRound, Layers, PenLine, ShieldCheck, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useOrganization } from "@/contexts/OrganizationContext";
+import { usePermissionSetName } from "@/lib/permission-sets";
 import { OrganizationProductSlugs, useOrganizationProducts } from "../../../../hooks/use-product";
 
 type Section = {
   id: string;
-  label: string;
+  label: MessageKey;
   icon: LucideIcon;
   permission: string | null;
   productSlug?: OrganizationProductSlugs;
@@ -20,16 +23,16 @@ type Section = {
   anyOf?: { permission: string; productSlug?: OrganizationProductSlugs }[];
 };
 
-const GROUPS: { label: string; sections: Section[] }[] = [
+const GROUPS: { label: MessageKey; sections: Section[] }[] = [
   {
-    label: "Organização",
+    label: "org.settingsNav.groups.organization",
     sections: [
-      { id: "general", label: "Geral", icon: Building2, permission: null },
-      { id: "members", label: "Membros", icon: Users, permission: "members.view" },
-      { id: "permissions", label: "Permissões", icon: ShieldCheck, permission: "permissions.manage" },
+      { id: "general", label: "org.settingsNav.sections.general", icon: Building2, permission: null },
+      { id: "members", label: "org.settingsNav.sections.members", icon: Users, permission: "members.view" },
+      { id: "permissions", label: "org.settingsNav.sections.permissions", icon: ShieldCheck, permission: "permissions.manage" },
       {
         id: "catalogs",
-        label: "Cadastros",
+        label: "org.settingsNav.sections.catalogs",
         icon: Layers,
         permission: null,
         anyOf: [
@@ -41,15 +44,15 @@ const GROUPS: { label: string; sections: Section[] }[] = [
     ],
   },
   {
-    label: "Sua conta",
+    label: "org.settingsNav.groups.account",
     sections: [
-      { id: "signatures", label: "Minha assinatura", icon: PenLine, permission: null },
-      { id: "certificates", label: "Certificados digitais", icon: KeyRound, permission: null },
+      { id: "signatures", label: "org.settingsNav.sections.signatures", icon: PenLine, permission: null },
+      { id: "certificates", label: "org.settingsNav.sections.certificates", icon: KeyRound, permission: null },
     ],
   },
   {
-    label: "Cobrança",
-    sections: [{ id: "subscription", label: "Plano e cobrança", icon: CreditCard, permission: "billing.view" }],
+    label: "org.settingsNav.groups.billing",
+    sections: [{ id: "subscription", label: "org.settingsNav.sections.subscription", icon: CreditCard, permission: "billing.view" }],
   },
 ];
 
@@ -61,6 +64,8 @@ type Props = {
 export default function SettingsLayout({ children, params }: Props) {
   const { orgId } = use(params);
   const pathname = usePathname();
+  const t = useTranslations();
+  const permissionSetName = usePermissionSetName();
   const { productStatus } = useOrganizationProducts(orgId);
   // If the plan failed to load, keep the section reachable: its page shows the error and a retry.
   const hasProduct = (slug: OrganizationProductSlugs) => {
@@ -68,7 +73,8 @@ export default function SettingsLayout({ children, params }: Props) {
     return status === "active" || status === "error";
   };
   const { currentOrganization, hasPermission } = useOrganization();
-  const role = currentOrganization?.permissionSets?.[0]?.name;
+  const roleSet = currentOrganization?.permissionSets?.[0];
+  const role = roleSet ? permissionSetName(roleSet) : undefined;
 
   const visible = (s: Section) =>
     s.anyOf
@@ -91,17 +97,18 @@ export default function SettingsLayout({ children, params }: Props) {
   return (
     <div className="flex flex-col gap-6 font-de-sans text-sm text-de-ink">
       <div className="flex flex-col gap-1">
-        <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">Configurações</h1>
+        <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">{t("org.settingsNav.title")}</h1>
         {currentOrganization && (
           <p className="m-0 text-de-ink-muted">
-            {currentOrganization.name}
-            {role && ` · você é ${role}`}
+            {role
+              ? t("org.settingsNav.organizationAndRole", { name: currentOrganization.name, role })
+              : currentOrganization.name}
           </p>
         )}
       </div>
 
       {/* Below lg: horizontal chips */}
-      <nav aria-label="Seções de configuração" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:hidden">
+      <nav aria-label={t("org.settingsNav.sectionsAria")} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:hidden">
         {GROUPS.flatMap((g) => g.sections)
           .filter(visible)
           .map((s) =>
@@ -113,21 +120,21 @@ export default function SettingsLayout({ children, params }: Props) {
                 aria-current={isActive(s.id) ? "page" : undefined}
                 className="shrink-0 rounded-full border border-de-border bg-de-surface px-3 py-1.5 text-[13px] leading-[18px] font-medium whitespace-nowrap text-de-ink-muted hover:text-de-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring aria-[current=page]:border-de-ink aria-[current=page]:bg-de-ink aria-[current=page]:text-de-surface"
               >
-                {s.label}
+                {t(s.label)}
               </Link>
             )
           )}
       </nav>
 
       <div className="flex items-start gap-8">
-        <nav aria-label="Seções de configuração" className="-mt-3.5 hidden w-[232px] shrink-0 lg:block">
+        <nav aria-label={t("org.settingsNav.sectionsAria")} className="-mt-3.5 hidden w-[232px] shrink-0 lg:block">
           {GROUPS.map((group) => {
             const sections = group.sections.filter(visible);
             if (sections.length === 0) return null;
             return (
               <div key={group.label} className="flex flex-col gap-0.5">
                 <div className="px-2.5 pt-3.5 pb-1.5 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-subtle uppercase">
-                  {group.label}
+                  {t(group.label)}
                 </div>
                 {sections.map((s) => {
                   const active = isActive(s.id);
@@ -143,7 +150,7 @@ export default function SettingsLayout({ children, params }: Props) {
                       )}
                     >
                       <s.icon className={cn("size-4 shrink-0", active && "text-de-brand-ink")} strokeWidth={1.75} aria-hidden="true" />
-                      {s.label}
+                      {t(s.label)}
                     </Link>
                   );
                 })}

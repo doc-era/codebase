@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import {
   Dialog,
   DialogContent,
@@ -26,16 +28,17 @@ import {
 import { useUpdateDepartmentMutation } from "@/hooks/api/organizations/departments/update-department.mutation";
 import { Department } from "@/types/department";
 
-const editDepartmentSchema = z.object({
-  name: z
-    .string()
-    .min(2, "Nome deve ter no mínimo 2 caracteres")
-    .max(100)
-    .optional(),
-  description: z.string().max(500).optional(),
-});
+const editDepartmentSchema = (t: Translate) =>
+  z.object({
+    name: z
+      .string()
+      .min(2, t("org.departments.form.nameMin"))
+      .max(100, t("org.departments.form.nameMax"))
+      .optional(),
+    description: z.string().max(500, t("org.departments.form.descriptionMax")).optional(),
+  });
 
-type EditDepartmentFormData = z.infer<typeof editDepartmentSchema>;
+type EditDepartmentFormData = z.infer<ReturnType<typeof editDepartmentSchema>>;
 
 interface EditDepartmentDialogProps {
   organizationId: string;
@@ -50,13 +53,15 @@ export function EditDepartmentDialog({
   open,
   onOpenChange,
 }: EditDepartmentDialogProps) {
+  const t = useTranslations();
+  const schema = useMemo(() => editDepartmentSchema(t), [t]);
   const updateMutation = useUpdateDepartmentMutation({
     organizationId,
     departmentId: department?.id || "",
   });
 
   const form = useForm<EditDepartmentFormData>({
-    resolver: zodResolver(editDepartmentSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: "",
       description: "",
@@ -86,10 +91,8 @@ export function EditDepartmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="font-de-sans">
         <DialogHeader>
-          <DialogTitle className="font-de-display">Editar departamento</DialogTitle>
-          <DialogDescription>
-            Atualize as informações do departamento.
-          </DialogDescription>
+          <DialogTitle className="font-de-display">{t("org.departments.edit.title")}</DialogTitle>
+          <DialogDescription>{t("org.departments.edit.description")}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -98,9 +101,9 @@ export function EditDepartmentDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome</FormLabel>
+                  <FormLabel>{t("org.departments.form.nameLabel")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ex: Tecnologia" {...field} />
+                    <Input placeholder={t("org.departments.form.namePlaceholder")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -111,10 +114,10 @@ export function EditDepartmentDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Descrição (opcional)</FormLabel>
+                  <FormLabel>{t("org.departments.form.descriptionLabel")}</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Descreva o propósito deste departamento..."
+                      placeholder={t("org.departments.form.descriptionPlaceholder")}
                       rows={3}
                       {...field}
                     />
@@ -129,10 +132,10 @@ export function EditDepartmentDialog({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Cancelar
+                {t("org.departments.form.cancel")}
               </Button>
               <Button type="submit" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? "Salvando..." : "Salvar"}
+                {updateMutation.isPending ? t("org.departments.edit.submitting") : t("org.departments.edit.submit")}
               </Button>
             </DialogFooter>
           </form>
@@ -141,15 +144,3 @@ export function EditDepartmentDialog({
     </Dialog>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-

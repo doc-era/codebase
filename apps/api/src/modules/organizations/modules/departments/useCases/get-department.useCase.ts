@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
@@ -62,7 +63,10 @@ export class GetDepartmentUseCase implements IUseCase<Params, Response> {
     });
 
     if (!department) {
-      throw new NotFoundException('Departamento não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.departments.notFound',
+      );
     }
 
     const members: MemberItem[] = department.members.map((member) => ({

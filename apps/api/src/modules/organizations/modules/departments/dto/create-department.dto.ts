@@ -8,9 +8,9 @@ export class CreateDepartmentDto {
     minLength: 2,
     maxLength: 100,
   })
-  @IsString({ message: 'Nome deve ser uma string' })
-  @MinLength(2, { message: 'Nome deve ter pelo menos 2 caracteres' })
-  @MaxLength(100, { message: 'Nome deve ter no máximo 100 caracteres' })
+  @IsString({ message: 'validation.organizations.nameMustBeString' })
+  @MinLength(2, { message: 'validation.organizations.nameMin' })
+  @MaxLength(100, { message: 'validation.organizations.nameMax' })
   name!: string;
 
   @ApiPropertyOptional({
@@ -19,7 +19,7 @@ export class CreateDepartmentDto {
     maxLength: 500,
   })
   @IsOptional()
-  @IsString({ message: 'Descrição deve ser uma string' })
-  @MaxLength(500, { message: 'Descrição deve ter no máximo 500 caracteres' })
+  @IsString({ message: 'validation.organizations.descriptionMustBeString' })
+  @MaxLength(500, { message: 'validation.departments.descriptionMax500' })
   description?: string;
 }

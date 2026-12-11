@@ -219,7 +219,13 @@
       "cannotRenameDefault": "Cannot rename the default permission set: {name}",
       "someNotFound": "One or more permission sets were not found"
     },
-    "memberNotInOrganization": "Member not found in this organization"
+    "memberNotInOrganization": "Member not found in this organization",
+    "departments": {
+      "notFound": "Department not found",
+      "nameExists": "A department with this name already exists in this organization",
+      "hasExclusiveItems": "This department still restricts documents or folders. Change their restriction before deleting it.",
+      "someNotFound": "One or more departments were not found in this organization"
+    }
   },
   "documents": {
     "notFound": "Document not found.",
@@ -434,5 +440,17 @@
       "missingRequiredDocuments": "Cannot advance. Required documents are missing: {names}",
       "customerServiceNotFound": "Customer service not found"
     }
+  },
+  "certificates": {
+    "notFound": "Certificate not found",
+    "accessDenied": "You do not have permission to access this certificate",
+    "expired": "This certificate has expired",
+    "deleteDenied": "You do not have permission to delete this certificate",
+    "invalid": "Invalid certificate",
+    "noneInFile": "No certificate found in the P12/PFX file",
+    "corrupt": "Invalid or corrupted certificate",
+    "wrongPassword": "Incorrect certificate password",
+    "fileCorrupt": "Invalid or corrupted certificate file",
+    "validationFailed": "Error validating certificate: {detail}"
   }
 }

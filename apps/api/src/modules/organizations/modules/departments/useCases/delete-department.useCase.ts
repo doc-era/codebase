@@ -1,8 +1,5 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -51,7 +48,10 @@ export class DeleteDepartmentUseCase implements IUseCase<Params, Response> {
     });
 
     if (!department) {
-      throw new NotFoundException('Departamento não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.departments.notFound',
+      );
     }
 
     // Refuse while some document or folder is restricted to this department
@@ -62,13 +62,10 @@ export class DeleteDepartmentUseCase implements IUseCase<Params, Response> {
       transaction,
     );
     if (exclusive.total > 0) {
-      throw new ConflictException({
-        message:
-          'Este departamento ainda restringe documentos ou pastas. Mude a restrição deles antes de excluí-lo.',
-        code: 'DEPARTMENT_HAS_EXCLUSIVE_ITEMS',
-        items: exclusive.items.slice(0, 50),
-        total: exclusive.total,
-      });
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'errors.organizations.departments.hasExclusiveItems',
+      );
     }
 
     // Remover todas as associações de membros com este departamento

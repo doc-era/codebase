@@ -356,5 +356,23 @@
     "documentIdUuid": "DocumentId deve ser um UUID válido",
     "visibleInPortalBoolean": "VisibleInPortal deve ser um booleano",
     "folderTemplateArray": "folderTemplate deve ser uma lista"
+  },
+  "departments": {
+    "idsArray": "IDs de departamentos deve ser um array",
+    "idEachUuid": "Cada ID de departamento deve ser um UUID válido",
+    "descriptionMax500": "Descrição deve ter no máximo 500 caracteres",
+    "pageInt": "Página deve ser um número inteiro",
+    "limitInt": "Limite deve ser um número inteiro",
+    "searchTermString": "Termo de busca deve ser uma string"
+  },
+  "certificates": {
+    "fileString": "Arquivo do certificado deve ser uma string",
+    "fileRequired": "Arquivo do certificado é obrigatório",
+    "passwordString": "Senha deve ser uma string",
+    "passwordRequired": "Senha é obrigatória",
+    "nameString": "Nome deve ser uma string",
+    "nameRequired": "Nome é obrigatório",
+    "nameMin": "Nome deve ter pelo menos 1 caractere",
+    "nameMax": "Nome deve ter no máximo 255 caracteres"
   }
 }

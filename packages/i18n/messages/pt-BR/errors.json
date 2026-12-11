@@ -219,7 +219,13 @@
       "cannotRenameDefault": "Não é possível renomear o conjunto de permissões padrão: {name}",
       "someNotFound": "Um ou mais conjuntos de permissões não encontrados"
     },
-    "memberNotInOrganization": "Membro não encontrado nesta organização"
+    "memberNotInOrganization": "Membro não encontrado nesta organização",
+    "departments": {
+      "notFound": "Departamento não encontrado",
+      "nameExists": "Já existe um departamento com este nome nesta organização",
+      "hasExclusiveItems": "Este departamento ainda restringe documentos ou pastas. Mude a restrição deles antes de excluí-lo.",
+      "someNotFound": "Um ou mais departamentos não foram encontrados nesta organização"
+    }
   },
   "documents": {
     "notFound": "Documento não encontrado",
@@ -434,5 +440,17 @@
       "missingRequiredDocuments": "Não é possível avançar. Faltam documentos obrigatórios: {names}",
       "customerServiceNotFound": "Serviço do cliente não encontrado"
     }
+  },
+  "certificates": {
+    "notFound": "Certificado não encontrado",
+    "accessDenied": "Você não tem permissão para acessar este certificado",
+    "expired": "Este certificado está expirado",
+    "deleteDenied": "Você não tem permissão para deletar este certificado",
+    "invalid": "Certificado inválido",
+    "noneInFile": "Nenhum certificado encontrado no arquivo P12/PFX",
+    "corrupt": "Certificado inválido ou corrompido",
+    "wrongPassword": "Senha do certificado incorreta",
+    "fileCorrupt": "Arquivo de certificado inválido ou corrompido",
+    "validationFailed": "Erro ao validar certificado: {detail}"
   }
 }

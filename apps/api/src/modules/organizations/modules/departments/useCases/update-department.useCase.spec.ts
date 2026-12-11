@@ -7,7 +7,6 @@ import { createOrganization } from '../../../../../../tests/factories/organizati
 import { createOrganizationDepartment } from '../../../../../../tests/factories/organizationDepartment.factory';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { generateUniqueDepartmentName } from '../../../../../../tests/helpers/organization';
-import { NotFoundException, ConflictException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('UpdateDepartmentUseCase', () => {
@@ -312,9 +311,12 @@ describe('UpdateDepartmentUseCase', () => {
         name: generateUniqueDepartmentName(),
       };
 
-      await expect(updateDepartmentUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Departamento não encontrado'),
-      );
+      await expect(
+        updateDepartmentUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.departments.notFound',
+      });
     });
 
     it('should throw error when department not in organization', async () => {
@@ -338,9 +340,12 @@ describe('UpdateDepartmentUseCase', () => {
         name: generateUniqueDepartmentName(),
       };
 
-      await expect(updateDepartmentUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Departamento não encontrado'),
-      );
+      await expect(
+        updateDepartmentUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.departments.notFound',
+      });
     });
 
     it('should throw error when duplicate name conflict', async () => {
@@ -368,11 +373,12 @@ describe('UpdateDepartmentUseCase', () => {
         name: department1.name, // Try to use same name as department1
       };
 
-      await expect(updateDepartmentUseCase.execute(params)).rejects.toThrow(
-        new ConflictException(
-          'Já existe um departamento com este nome nesta organização',
-        ),
-      );
+      await expect(
+        updateDepartmentUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.organizations.departments.nameExists',
+      });
     });
   });
 

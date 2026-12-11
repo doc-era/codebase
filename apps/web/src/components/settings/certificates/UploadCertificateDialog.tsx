@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useMemo, useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { Loader2, Upload, FileKey } from "lucide-react";
 import {
   Dialog,
@@ -19,13 +21,17 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useUploadCertificateMutation } from "@/hooks/api/certificates/use-upload-certificate.mutation";
 
-const uploadCertificateSchema = z.object({
-  name: z.string().min(1, "Nome é obrigatório").max(255, "Nome muito longo"),
-  password: z.string().min(1, "Senha é obrigatória"),
-  certificateFile: z.string().min(1, "Selecione um arquivo de certificado"),
-});
+const createUploadCertificateSchema = (t: Translate) =>
+  z.object({
+    name: z
+      .string()
+      .min(1, t("org.certificates.upload.nameRequired"))
+      .max(255, t("org.certificates.upload.nameTooLong")),
+    password: z.string().min(1, t("org.certificates.upload.passwordRequired")),
+    certificateFile: z.string().min(1, t("org.certificates.upload.fileRequired")),
+  });
 
-type FormData = z.infer<typeof uploadCertificateSchema>;
+type FormData = z.infer<ReturnType<typeof createUploadCertificateSchema>>;
 
 interface UploadCertificateDialogProps {
   open: boolean;
@@ -36,6 +42,11 @@ export function UploadCertificateDialog({
   open,
   onOpenChange,
 }: UploadCertificateDialogProps) {
+  const t = useTranslations();
+  const schema = useMemo(() => createUploadCertificateSchema(t), [t]);
+  const security = t.rich("org.certificates.upload.security", {
+    strong: (chunks) => <strong>{chunks}</strong>,
+  });
   const [selectedFileName, setSelectedFileName] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadMutation = useUploadCertificateMutation();
@@ -47,7 +58,7 @@ export function UploadCertificateDialog({
     reset,
     setValue,
   } = useForm<FormData>({
-    resolver: zodResolver(uploadCertificateSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: "",
       password: "",
@@ -64,7 +75,7 @@ export function UploadCertificateDialog({
     const fileExtension = file.name.toLowerCase().slice(file.name.lastIndexOf("."));
     
     if (!allowedExtensions.includes(fileExtension)) {
-      alert("Por favor, selecione um arquivo .p12 ou .pfx");
+      alert(t("org.certificates.upload.invalidExtension"));
       event.target.value = "";
       return;
     }
@@ -108,21 +119,18 @@ export function UploadCertificateDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileKey className="h-5 w-5" />
-            Adicionar certificado digital
+            {t("org.certificates.upload.title")}
           </DialogTitle>
-          <DialogDescription>
-            Envie seu certificado digital ICP-Brasil (e-CPF ou e-CNPJ) para usar em
-            assinaturas digitais.
-          </DialogDescription>
+          <DialogDescription>{t("org.certificates.upload.description")}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Nome do Certificado</Label>
+            <Label htmlFor="name">{t("org.certificates.upload.nameLabel")}</Label>
             <Input
               id="name"
               {...register("name")}
-              placeholder="Ex: Meu Certificado e-CPF"
+              placeholder={t("org.certificates.upload.namePlaceholder")}
               disabled={isSubmitting}
             />
             {errors.name && (
@@ -131,12 +139,12 @@ export function UploadCertificateDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="certificateFile">Arquivo do Certificado (.p12 ou .pfx)</Label>
+            <Label htmlFor="certificateFile">{t("org.certificates.upload.fileLabel")}</Label>
             <div className="flex gap-2">
               <Input
                 type="text"
                 value={selectedFileName}
-                placeholder="Nenhum arquivo selecionado"
+                placeholder={t("org.certificates.upload.noFile")}
                 readOnly
                 disabled={isSubmitting}
                 className="flex-1"
@@ -148,7 +156,7 @@ export function UploadCertificateDialog({
                 disabled={isSubmitting}
               >
                 <Upload className="h-4 w-4 mr-2" />
-                Selecionar
+                {t("org.certificates.upload.select")}
               </Button>
             </div>
             <input
@@ -166,12 +174,12 @@ export function UploadCertificateDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Senha do Certificado</Label>
+            <Label htmlFor="password">{t("org.certificates.upload.passwordLabel")}</Label>
             <Input
               id="password"
               type="password"
               {...register("password")}
-              placeholder="Digite a senha do certificado"
+              placeholder={t("org.certificates.upload.passwordPlaceholder")}
               disabled={isSubmitting}
               autoComplete="new-password"
             />
@@ -182,8 +190,7 @@ export function UploadCertificateDialog({
 
           <Alert>
             <AlertDescription className="text-xs">
-              <strong>Segurança:</strong> Seu certificado e senha são criptografados com
-              AES-256-GCM antes de serem armazenados no banco de dados.
+              {security}
             </AlertDescription>
           </Alert>
 
@@ -194,11 +201,11 @@ export function UploadCertificateDialog({
               onClick={() => handleDialogClose(false)}
               disabled={isSubmitting}
             >
-              Cancelar
+              {t("org.certificates.upload.cancel")}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Adicionar certificado
+              {t("org.certificates.upload.submit")}
             </Button>
           </DialogFooter>
         </form>

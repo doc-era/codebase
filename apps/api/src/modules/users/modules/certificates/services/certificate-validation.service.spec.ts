@@ -107,7 +107,7 @@ describe('CertificateValidationService', () => {
     );
   });
 
-  it('reports a wrong password in Portuguese', () => {
+  it('reports a wrong password by code', () => {
     const leaf = issueCertificate({ commonName: 'X', issuer: icpCa });
 
     expect(
@@ -115,7 +115,10 @@ describe('CertificateValidationService', () => {
         buildP12(leaf, password, [icpCa]).toString('base64'),
         'senha-errada',
       ),
-    ).toEqual({ isValid: false, error: 'Senha do certificado incorreta' });
+    ).toEqual({
+      isValid: false,
+      errorCode: 'errors.certificates.wrongPassword',
+    });
   });
 
   it('rejects a file that is not a P12 without throwing', () => {
@@ -125,7 +128,9 @@ describe('CertificateValidationService', () => {
     );
 
     expect(result.isValid).toBe(false);
-    expect(result.error).toEqual(expect.any(String));
+    expect(result.errorCode).toEqual(
+      expect.stringContaining('errors.certificates.'),
+    );
   });
 
   it('reads the certificate that matches the private key when the P12 lists the CA first', () => {
@@ -159,7 +164,7 @@ describe('CertificateValidationService', () => {
       ),
     ).toEqual({
       isValid: false,
-      error: 'Nenhum certificado encontrado no arquivo P12/PFX',
+      errorCode: 'errors.certificates.noneInFile',
     });
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -15,33 +15,34 @@ import { PortalAddressSettings } from "./PortalAddressSettings";
 import { useOrganizationProducts } from "@/hooks/use-product";
 import { FieldError, FormRow, SettingsHeader, deInputClass } from "./SettingsSection";
 import { LanguageSelect, isSupportedLocale } from "@/components/i18n/LanguageSelect";
+import type { Translate } from "@/i18n/translate";
 
 /** Organization defaults (same as the API's column defaults). */
 const DEFAULT_LANGUAGE: Locale = "pt-BR";
 const DEFAULT_TIMEZONE = "America/Sao_Paulo";
+const CUSTOMER_PRODUCT = "customer-management";
 
-const schema = z.object({
-  name: z
-    .string()
-    .min(2, "O nome precisa ter pelo menos 2 caracteres.")
-    .max(100, "O nome pode ter no máximo 100 caracteres."),
-  legalName: z.string().max(200, "A razão social pode ter no máximo 200 caracteres.").optional().or(z.literal("")),
-  document: z
-    .string()
-    .refine((val) => !val || isValidDocument(val), { message: "Confira o número: este CPF ou CNPJ não é válido." })
-    .optional()
-    .or(z.literal("")),
-  defaultLanguage: z.custom<Locale>(isSupportedLocale),
-  timezone: z.string().min(1),
-});
+const createSchema = (t: Translate) =>
+  z.object({
+    name: z.string().min(2, t("org.general.nameMin")).max(100, t("org.general.nameMax")),
+    legalName: z.string().max(200, t("org.general.legalNameMax")).optional().or(z.literal("")),
+    document: z
+      .string()
+      .refine((val) => !val || isValidDocument(val), { message: t("org.general.documentInvalid") })
+      .optional()
+      .or(z.literal("")),
+    defaultLanguage: z.custom<Locale>(isSupportedLocale),
+    timezone: z.string().min(1),
+  });
 
-type FormData = z.infer<typeof schema>;
+type FormData = z.infer<ReturnType<typeof createSchema>>;
 
 export function GeneralSettings() {
   const { currentOrganization } = useOrganization();
   const [documentValue, setDocumentValue] = useState("");
   const [copied, setCopied] = useState(false);
   const t = useTranslations();
+  const schema = useMemo(() => createSchema(t), [t]);
 
   // The browser's IANA list, read after mount so server and client markup match.
   const [timeZones, setTimeZones] = useState<string[]>([]);
@@ -125,16 +126,16 @@ export function GeneralSettings() {
   return (
     <div className="flex flex-col gap-5">
       <SettingsHeader
-        title="Geral"
-        description="Os dados da organização aparecem nos documentos assinados, nas cobranças e nos convites enviados à equipe."
+        title={t("org.general.title")}
+        description={t("org.general.description")}
       />
 
       <Panel>
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
-          <FormRow label="Nome da organização" htmlFor="orgName" hint="Como a equipe vê a organização no Doc Era.">
+          <FormRow label={t("org.general.nameLabel")} htmlFor="orgName" hint={t("org.general.nameHint")}>
             <input
               id="orgName"
-              placeholder="Minha organização"
+              placeholder={t("org.general.namePlaceholder")}
               aria-invalid={!!errors.name}
               aria-describedby={errors.name ? "orgName-error" : undefined}
               className={deInputClass}
@@ -143,10 +144,10 @@ export function GeneralSettings() {
             <FieldError id="orgName-error" message={errors.name?.message} />
           </FormRow>
 
-          <FormRow label="Razão social" htmlFor="legalName" optional hint="Usada nas cobranças e nos documentos assinados.">
+          <FormRow label={t("org.general.legalNameLabel")} htmlFor="legalName" optional hint={t("org.general.legalNameHint")}>
             <input
               id="legalName"
-              placeholder="Razão social da empresa"
+              placeholder={t("org.general.legalNamePlaceholder")}
               aria-invalid={!!errors.legalName}
               aria-describedby={errors.legalName ? "legalName-error" : undefined}
               className={deInputClass}
@@ -155,11 +156,11 @@ export function GeneralSettings() {
             <FieldError id="legalName-error" message={errors.legalName?.message} />
           </FormRow>
 
-          <FormRow label="CPF ou CNPJ" htmlFor="document" hint="Necessário para ativar o plano.">
+          <FormRow label={t("org.general.documentLabel")} htmlFor="document" hint={t("org.general.documentHint")}>
             <input
               id="document"
               inputMode="numeric"
-              placeholder="000.000.000-00 ou 00.000.000/0000-00"
+              placeholder={t("org.general.documentPlaceholder")}
               value={documentValue}
               onChange={handleDocumentChange}
               maxLength={18}
@@ -171,7 +172,7 @@ export function GeneralSettings() {
             {docIsValid && (
               <p className="m-0 mt-1.5 flex items-center gap-1.5 text-xs leading-4 text-de-success">
                 <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                {documentValue.length > 14 ? "CNPJ válido" : "CPF válido"}
+                {documentValue.length > 14 ? t("org.general.cnpjValid") : t("org.general.cpfValid")}
               </p>
             )}
           </FormRow>
@@ -207,12 +208,12 @@ export function GeneralSettings() {
             />
           </FormRow>
 
-          <FormRow label="ID da organização" htmlFor="orgId" hint="Use ao falar com o suporte.">
+          <FormRow label={t("org.general.orgIdLabel")} htmlFor="orgId" hint={t("org.general.orgIdHint")}>
             <div className="flex max-w-[420px] gap-2">
               <input id="orgId" value={currentOrganization?.id ?? ""} readOnly className={`${deInputClass} bg-de-surface-sunken font-de-mono text-[13px] text-de-ink-muted`} />
               <Button
                 variant="secondary"
-                aria-label="Copiar ID da organização"
+                aria-label={t("org.general.copyId")}
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(currentOrganization?.id ?? "");
@@ -231,20 +232,20 @@ export function GeneralSettings() {
 
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-de-border bg-de-surface-sunken px-6 py-3.5">
             <span className="mr-auto text-[13px] text-de-ink-muted" aria-live="polite">
-              {isDirty ? (changes === 1 ? "1 alteração não salva" : `${changes} alterações não salvas`) : "Tudo salvo"}
+              {isDirty ? t("org.general.unsaved", { count: changes }) : t("org.general.allSaved")}
             </span>
             <Button variant="ghost" onClick={discard} disabled={!isDirty || updateMutation.isPending}>
-              Descartar
+              {t("org.general.discard")}
             </Button>
             <Button type="submit" variant="primary" disabled={!isDirty || updateMutation.isPending}>
               {updateMutation.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-              {updateMutation.isPending ? "Salvando…" : "Salvar alterações"}
+              {updateMutation.isPending ? t("org.general.saving") : t("org.general.save")}
             </Button>
           </div>
         </form>
       </Panel>
 
-      {hasProduct("customer-management") && <PortalAddressSettings />}
+      {hasProduct(CUSTOMER_PRODUCT) && <PortalAddressSettings />}
     </div>
   );
 }

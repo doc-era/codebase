@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /** Section header used by every settings page: title, one-line purpose, main action. */
@@ -38,6 +39,7 @@ export function FormRow({
   children: ReactNode;
   className?: string;
 }) {
+  const t = useTranslations();
   return (
     <div
       className={cn(
@@ -48,7 +50,7 @@ export function FormRow({
       <div>
         <label htmlFor={htmlFor} className="text-sm leading-5 font-medium text-de-ink">
           {label}
-          {optional && <span className="font-normal text-de-ink-subtle"> (opcional)</span>}
+          {optional && <span className="font-normal text-de-ink-subtle"> {t("org.settingsNav.optional")}</span>}
         </label>
         {hint && <p className="m-0 mt-0.5 text-[13px] leading-[18px] text-de-ink-muted">{hint}</p>}
       </div>

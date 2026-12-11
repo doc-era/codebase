@@ -6,16 +6,16 @@ export class UploadCertificateDto {
     description: 'P12/PFX certificate file in base64 format',
     example: 'MIIKZAIBAzCCCiAGCSqGSIb3DQEHAaCC...',
   })
-  @IsString({ message: 'Arquivo do certificado deve ser uma string' })
-  @IsNotEmpty({ message: 'Arquivo do certificado é obrigatório' })
+  @IsString({ message: 'validation.certificates.fileString' })
+  @IsNotEmpty({ message: 'validation.certificates.fileRequired' })
   certificateFile!: string;
 
   @ApiProperty({
     description: 'Password for the certificate',
     example: 'MySecurePassword123!',
   })
-  @IsString({ message: 'Senha deve ser uma string' })
-  @IsNotEmpty({ message: 'Senha é obrigatória' })
+  @IsString({ message: 'validation.certificates.passwordString' })
+  @IsNotEmpty({ message: 'validation.certificates.passwordRequired' })
   password!: string;
 
   @ApiProperty({
@@ -24,9 +24,9 @@ export class UploadCertificateDto {
     minLength: 1,
     maxLength: 255,
   })
-  @IsString({ message: 'Nome deve ser uma string' })
-  @IsNotEmpty({ message: 'Nome é obrigatório' })
-  @MinLength(1, { message: 'Nome deve ter pelo menos 1 caractere' })
-  @MaxLength(255, { message: 'Nome deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.certificates.nameString' })
+  @IsNotEmpty({ message: 'validation.certificates.nameRequired' })
+  @MinLength(1, { message: 'validation.certificates.nameMin' })
+  @MaxLength(255, { message: 'validation.certificates.nameMax' })
   name!: string;
 }

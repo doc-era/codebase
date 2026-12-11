@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AxiosError } from "axios";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Pencil, UserMinus, UserPlus, X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -42,6 +43,7 @@ export function DepartmentMembersSheet({
   onOpenChange,
   onEdit,
 }: DepartmentMembersSheetProps) {
+  const t = useTranslations();
   const [addMembersOpen, setAddMembersOpen] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<{ id: string; name: string } | null>(null);
 
@@ -71,11 +73,11 @@ export function DepartmentMembersSheet({
     try {
       const remaining = getMemberDepartmentIds(memberToRemove.id).filter((id) => id !== departmentId);
       await assignMutation.mutateAsync({ memberId: memberToRemove.id, data: { departmentIds: remaining } });
-      toast.success(`${memberToRemove.name} saiu do departamento`);
+      toast.success(t("org.departments.sheet.removed", { name: memberToRemove.name }));
       setMemberToRemove(null);
     } catch (error) {
       const axiosError = error as AxiosError<{ message?: string }>;
-      toast.error(axiosError.response?.data?.message || "Não foi possível remover a pessoa");
+      toast.error(axiosError.response?.data?.message || t("org.departments.sheet.removeError"));
     }
   };
 
@@ -89,10 +91,10 @@ export function DepartmentMembersSheet({
           <SheetHeader className="flex-row items-start justify-between gap-3 border-b border-de-border px-5 py-4 text-left">
             <div className="flex min-w-0 flex-col gap-1">
               <SheetTitle className="m-0 truncate font-de-display text-lg leading-[26px] font-semibold text-de-ink">
-                {department?.name ?? "Departamento"}
+                {department?.name ?? t("org.departments.sheet.fallbackTitle")}
               </SheetTitle>
               <SheetDescription className="m-0 text-[13px] text-de-ink-muted">
-                {department?.description || "Sem descrição"}
+                {department?.description || t("org.departments.noDescription")}
               </SheetDescription>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -101,8 +103,8 @@ export function DepartmentMembersSheet({
                   <button
                     type="button"
                     onClick={() => onEdit(department)}
-                    aria-label="Editar nome e descrição"
-                    title="Editar nome e descrição"
+                    aria-label={t("org.departments.menu.edit")}
+                    title={t("org.departments.menu.edit")}
                     className="grid size-8 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
                   >
                     <Pencil className="size-4" strokeWidth={1.75} />
@@ -112,7 +114,7 @@ export function DepartmentMembersSheet({
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                aria-label="Fechar"
+                aria-label={t("common.ui.close")}
                 className="grid size-8 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
               >
                 <X className="size-4" strokeWidth={1.75} />
@@ -122,12 +124,12 @@ export function DepartmentMembersSheet({
 
           <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
             <h3 className={sectionTitle}>
-              Pessoas{!isLoading && !isError && <span className="ml-1.5 font-de-mono tracking-normal normal-case">{members.length}</span>}
+              {t("org.departments.sheet.people")}{!isLoading && !isError && <span className="ml-1.5 font-de-mono tracking-normal normal-case">{members.length}</span>}
             </h3>
             <OrganizationPermissionGuard permission="departments.manage">
               <Button size="sm" variant="secondary" onClick={() => setAddMembersOpen(true)} disabled={!departmentId}>
                 <UserPlus strokeWidth={1.75} aria-hidden="true" />
-                Adicionar
+                {t("org.departments.sheet.add")}
               </Button>
             </OrganizationPermissionGuard>
           </div>
@@ -138,7 +140,7 @@ export function DepartmentMembersSheet({
               onRetry={() => memberDepartments.refetch()}
               retrying={memberDepartments.isRefetching}
             >
-              Não foi possível carregar os departamentos das pessoas. Adicionar e remover ficam indisponíveis.
+              {t("org.departments.sheet.memberDepartmentsError")}
             </InlineError>
           )}
 
@@ -150,10 +152,10 @@ export function DepartmentMembersSheet({
                 <SkeletonLine className="h-9 w-full" />
               </div>
             ) : isError && !department ? (
-              <PanelError title="Não foi possível carregar o departamento" onRetry={refetch} retrying={isRefetching} />
+              <PanelError title={t("org.departments.sheet.loadError")} onRetry={refetch} retrying={isRefetching} />
             ) : members.length === 0 ? (
-              <PanelEmpty icon={<UserPlus strokeWidth={1.75} />} title="Ninguém neste departamento">
-                Adicione as pessoas que devem ver os documentos restritos a ele.
+              <PanelEmpty icon={<UserPlus strokeWidth={1.75} />} title={t("org.departments.sheet.emptyTitle")}>
+                {t("org.departments.sheet.empty")}
               </PanelEmpty>
             ) : (
               <ul className="m-0 list-none px-2 py-0">
@@ -169,8 +171,8 @@ export function DepartmentMembersSheet({
                       <OrganizationPermissionGuard permission="departments.manage">
                         <button
                           type="button"
-                          aria-label={`Tirar ${name} do departamento`}
-                          title="Tirar do departamento"
+                          aria-label={t("org.departments.sheet.removeAria", { name })}
+                          title={t("org.departments.sheet.remove")}
                           onClick={() => setMemberToRemove({ id: member.id, name })}
                           disabled={assignMutation.isPending || !canEditMembership}
                           className="grid size-8 shrink-0 place-items-center rounded-de-sm text-de-ink-subtle opacity-0 group-hover:opacity-100 hover:bg-de-danger-soft hover:text-de-danger focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-de-focus-ring disabled:opacity-40 max-sm:opacity-100"
@@ -201,22 +203,23 @@ export function DepartmentMembersSheet({
         <AlertDialogContent className="font-de-sans">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-de-display">
-              Tirar {memberToRemove?.name} de {department?.name ?? "este departamento"}?
+              {t("org.departments.sheet.removeTitle", {
+                name: memberToRemove?.name ?? "",
+                department: department?.name ?? t("org.departments.sheet.thisDepartment"),
+              })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Ela perde o acesso que tinha por este departamento aos documentos e pastas restritos a ele
-              (continua vendo o que outro departamento dela libera). Ela segue na organização e pode ser
-              adicionada de novo a qualquer momento.
+              {t("org.departments.sheet.removeBody")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={assignMutation.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={assignMutation.isPending}>{t("org.departments.sheet.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleRemoveMember}
               disabled={assignMutation.isPending || !canEditMembership}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {assignMutation.isPending ? "Removendo…" : "Tirar do departamento"}
+              {assignMutation.isPending ? t("org.departments.sheet.removing") : t("org.departments.sheet.remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

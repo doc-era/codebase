@@ -138,6 +138,16 @@ const MIGRATED_I18N_DIRS = [
   "src/hooks/api/organizations/delete-organization-permission-set.mutation.tsx",
   "src/hooks/api/organizations/update-organization-permission-set.mutation.tsx",
   "src/hooks/api/organizations/use-*.tsx",
+  "src/app/dashboard/[[]orgId]/settings/layout.tsx",
+  "src/app/dashboard/[[]orgId]/settings/certificates/**",
+  "src/app/dashboard/[[]orgId]/departments/**",
+  "src/components/settings/GeneralSettings.tsx",
+  "src/components/settings/PortalAddressSettings.tsx",
+  "src/components/settings/SettingsSection.tsx",
+  "src/components/settings/departments/**",
+  "src/components/settings/certificates/**",
+  "src/hooks/api/organizations/departments/**",
+  "src/hooks/api/certificates/**",
 ];
 
 const __filename = fileURLToPath(import.meta.url);
@@ -192,6 +202,8 @@ const eslintConfig = [
       "src/components/settings/customer-fields/**",
       "src/components/settings/members/**",
       "src/components/settings/permissions/**",
+      "src/components/settings/GeneralSettings.tsx",
+      "src/components/settings/certificates/**",
     ],
     rules: {
       "i18next/no-literal-string": [

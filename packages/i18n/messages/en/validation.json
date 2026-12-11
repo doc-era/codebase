@@ -356,5 +356,23 @@
     "documentIdUuid": "DocumentId must be a valid UUID",
     "visibleInPortalBoolean": "VisibleInPortal must be true or false",
     "folderTemplateArray": "folderTemplate must be a list"
+  },
+  "departments": {
+    "idsArray": "Department IDs must be a list",
+    "idEachUuid": "Each department ID must be a valid UUID",
+    "descriptionMax500": "Description can't exceed 500 characters",
+    "pageInt": "Page must be an integer",
+    "limitInt": "Limit must be an integer",
+    "searchTermString": "Search term must be text"
+  },
+  "certificates": {
+    "fileString": "Certificate file must be text",
+    "fileRequired": "Certificate file is required",
+    "passwordString": "Password must be text",
+    "passwordRequired": "Password is required",
+    "nameString": "Name must be text",
+    "nameRequired": "Name is required",
+    "nameMin": "Name must be at least 1 character",
+    "nameMax": "Name can't exceed 255 characters"
   }
 }

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
+import { useTranslations } from "next-intl";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { KeyRound, Loader2, Trash2 } from "lucide-react";
 import { UserCertificate, CertificateType } from "@/types/certificate";
 import { Badge, Panel } from "@/components/de";
@@ -32,6 +34,8 @@ function Field({ label, children, wide, mono }: { label: string; children: React
 }
 
 export function CertificateCard({ certificate }: { certificate: UserCertificate }) {
+  const t = useTranslations();
+  const dateLocale = useDateFnsLocale();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const deleteMutation = useDeleteCertificateMutation();
 
@@ -60,17 +64,17 @@ export function CertificateCard({ certificate }: { certificate: UserCertificate 
           </div>
           <div className="flex items-center gap-2">
             {expired ? (
-              <Badge tone="danger">Expirado</Badge>
+              <Badge tone="danger">{t("org.certificates.expired")}</Badge>
             ) : expiringSoon ? (
-              <Badge tone="warning">Expira em {daysLeft} {daysLeft === 1 ? "dia" : "dias"}</Badge>
+              <Badge tone="warning">{t("org.certificates.expiresIn", { count: daysLeft })}</Badge>
             ) : (
-              <Badge tone="success">Válido</Badge>
+              <Badge tone="success">{t("org.certificates.valid")}</Badge>
             )}
             <button
               type="button"
               onClick={() => setConfirmOpen(true)}
               disabled={deleteMutation.isPending}
-              aria-label={`Excluir ${certificate.name}`}
+              aria-label={t("org.certificates.deleteAria", { name: certificate.name })}
               className="grid size-8 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-danger-soft hover:text-de-danger focus-visible:outline-2 focus-visible:outline-de-focus-ring disabled:opacity-45"
             >
               <Trash2 className="size-4" strokeWidth={1.75} />
@@ -78,20 +82,20 @@ export function CertificateCard({ certificate }: { certificate: UserCertificate 
           </div>
         </div>
         <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-x-6 gap-y-3.5 px-6 py-4 text-[13px] leading-[18px]">
-          {kind && <Field label="Tipo">{kind}</Field>}
-          <Field label="Emissor">{certificate.issuerName}</Field>
-          <Field label="Válido de">
-            <span className="tabular-nums">{format(new Date(certificate.validFrom), "dd/MM/yyyy")}</span>
+          {kind && <Field label={t("org.certificates.fields.type")}>{kind}</Field>}
+          <Field label={t("org.certificates.fields.issuer")}>{certificate.issuerName}</Field>
+          <Field label={t("org.certificates.fields.validFrom")}>
+            <span className="tabular-nums">{format(new Date(certificate.validFrom), "P", { locale: dateLocale })}</span>
           </Field>
-          <Field label="Válido até">
-            <span className="tabular-nums">{format(validUntil, "dd/MM/yyyy")}</span>
+          <Field label={t("org.certificates.fields.validUntil")}>
+            <span className="tabular-nums">{format(validUntil, "P", { locale: dateLocale })}</span>
           </Field>
           {taxId && (
-            <Field label={certificate.metadata?.cpf ? "CPF" : "CNPJ"} mono>
+            <Field label={certificate.metadata?.cpf ? t("org.certificates.fields.cpf") : t("org.certificates.fields.cnpj")} mono>
               {String(taxId)}
             </Field>
           )}
-          <Field label="Número de série" wide mono>
+          <Field label={t("org.certificates.fields.serial")} wide mono>
             {certificate.serialNumber}
           </Field>
         </dl>
@@ -100,13 +104,13 @@ export function CertificateCard({ certificate }: { certificate: UserCertificate 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir o certificado “{certificate.name}”?</AlertDialogTitle>
+            <AlertDialogTitle>{t("org.certificates.delete.title", { name: certificate.name })}</AlertDialogTitle>
             <AlertDialogDescription>
-              Você não poderá mais assinar com ele. Para voltar a usar, será preciso enviar o arquivo e a senha de novo.
+              {t("org.certificates.delete.body")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel>{t("org.certificates.delete.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={async () => {
                 await deleteMutation.mutateAsync(certificate.id);
@@ -115,7 +119,7 @@ export function CertificateCard({ certificate }: { certificate: UserCertificate 
               className="bg-de-danger text-de-on-danger hover:bg-de-danger/90"
             >
               {deleteMutation.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Excluir certificado
+              {t("org.certificates.delete.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

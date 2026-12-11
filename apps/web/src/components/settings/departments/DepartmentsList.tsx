@@ -1,6 +1,7 @@
 "use client";
 
 import { type MouseEvent, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Building2, ChevronRight, MoreHorizontal, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 import { Button, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
 import {
@@ -26,13 +27,9 @@ function initials(name: string) {
   return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
 }
 
-function membersLabel(count: number) {
-  if (count === 0) return "Ninguém ainda";
-  return count === 1 ? "1 pessoa" : `${count} pessoas`;
-}
-
 /** Departments page: header, searchable list, and the members panel. */
 export function DepartmentsList({ organizationId }: { organizationId: string }) {
+  const t = useTranslations();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 400);
@@ -63,25 +60,24 @@ export function DepartmentsList({ organizationId }: { organizationId: string }) 
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">Departamentos</h1>
+          <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">{t("org.departments.title")}</h1>
           <p className="m-0 max-w-[68ch] text-de-ink-muted">
-            Grupos de pessoas da organização. Um documento ou pasta restrito a um departamento só aparece para quem
-            faz parte dele.
+            {t("org.departments.description")}
           </p>
         </div>
         <OrganizationPermissionGuard permission="departments.manage">
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
             <Plus strokeWidth={1.75} aria-hidden="true" />
-            Novo departamento
+            {t("org.departments.new")}
           </Button>
         </OrganizationPermissionGuard>
       </div>
 
-      <Panel aria-label="Lista de departamentos">
+      <Panel aria-label={t("org.departments.listAria")}>
         {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-de-border px-4 py-3">
           <label className="relative flex min-w-[200px] flex-[1_1_240px] items-center sm:max-w-[320px]">
-            <span className="sr-only">Buscar departamentos</span>
+            <span className="sr-only">{t("org.departments.searchLabel")}</span>
             <Search className="pointer-events-none absolute left-2.5 size-4 text-de-ink-subtle" aria-hidden="true" />
             <input
               type="search"
@@ -90,45 +86,45 @@ export function DepartmentsList({ organizationId }: { organizationId: string }) 
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Buscar departamento"
+              placeholder={t("org.departments.searchPlaceholder")}
               className="h-8 w-full rounded-de-sm border border-de-border-strong bg-de-surface pr-2.5 pl-8 text-[13px] text-de-ink placeholder:text-de-ink-subtle focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring"
             />
           </label>
           {!isLoading && !(isError && !data) && (
             <span className="font-de-mono text-xs text-de-ink-muted">
-              {total} {total === 1 ? "departamento" : "departamentos"}
+              {t("org.departments.count", { count: total })}
             </span>
           )}
         </div>
 
         {/* Body */}
         {isLoading ? (
-          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando departamentos">
+          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label={t("org.departments.loadingAria")}>
             {[0, 1, 2, 3].map((i) => (
               <SkeletonLine key={i} className="h-11 w-full" />
             ))}
           </div>
         ) : isError && !data ? (
-          <PanelError title="Não foi possível carregar os departamentos" onRetry={refetch} retrying={isRefetching} />
+          <PanelError title={t("org.departments.loadError")} onRetry={refetch} retrying={isRefetching} />
         ) : departments.length === 0 ? (
           debouncedSearch ? (
-            <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Nenhum departamento encontrado">
-              Nenhum departamento tem “{debouncedSearch}” no nome.
+            <PanelEmpty icon={<Search strokeWidth={1.75} />} title={t("org.departments.emptySearchTitle")}>
+              {t("org.departments.emptySearch", { term: debouncedSearch })}
             </PanelEmpty>
           ) : (
             <PanelEmpty
               icon={<Building2 strokeWidth={1.75} />}
-              title="Nenhum departamento ainda"
+              title={t("org.departments.emptyTitle")}
               action={
                 <OrganizationPermissionGuard permission="departments.manage">
                   <Button variant="secondary" size="sm" onClick={() => setCreateOpen(true)}>
                     <Plus strokeWidth={1.75} aria-hidden="true" />
-                    Criar o primeiro
+                    {t("org.departments.createFirst")}
                   </Button>
                 </OrganizationPermissionGuard>
               }
             >
-              Crie departamentos como Financeiro ou RH para restringir documentos a quem precisa vê-los.
+              {t("org.departments.emptyDescription")}
             </PanelEmpty>
           )
         ) : (
@@ -156,19 +152,19 @@ export function DepartmentsList({ organizationId }: { organizationId: string }) 
                       {d.name}
                     </button>
                     <p className="m-0 truncate text-xs leading-4 text-de-ink-subtle">
-                      {d.description || "Sem descrição"}
+                      {d.description || t("org.departments.noDescription")}
                     </p>
                   </div>
                   <span className="hidden shrink-0 items-center gap-1.5 text-[13px] text-de-ink-muted tabular-nums sm:inline-flex">
                     <Users className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    {membersLabel(count)}
+                    {t("org.departments.members", { count })}
                   </span>
                   <OrganizationPermissionGuard permission="departments.manage">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button
                           type="button"
-                          aria-label={`Ações de ${d.name}`}
+                          aria-label={t("org.departments.actionsFor", { name: d.name })}
                           className="grid size-8 shrink-0 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
                         >
                           <MoreHorizontal className="size-4" strokeWidth={1.75} />
@@ -177,16 +173,16 @@ export function DepartmentsList({ organizationId }: { organizationId: string }) 
                       <DropdownMenuContent align="end" className="w-48 font-de-sans">
                         <DropdownMenuItem onClick={() => setOpenDepartmentId(d.id)}>
                           <Users className="mr-2 size-4" />
-                          Pessoas
+                          {t("org.departments.menu.people")}
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setEditDepartment(d)}>
                           <Pencil className="mr-2 size-4" />
-                          Editar nome e descrição
+                          {t("org.departments.menu.edit")}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-de-danger focus:text-de-danger" onClick={() => setDeleteDepartment(d)}>
                           <Trash2 className="mr-2 size-4" />
-                          Excluir
+                          {t("org.departments.menu.delete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -201,14 +197,14 @@ export function DepartmentsList({ organizationId }: { organizationId: string }) 
         {totalPages > 1 && (
           <div className="flex items-center justify-between gap-3 border-t border-de-border px-4 py-3">
             <span className="text-xs text-de-ink-muted tabular-nums">
-              Página {page} de {totalPages}
+              {t("org.departments.pageOf", { page, totalPages })}
             </span>
             <div className="flex gap-2">
               <Button size="sm" variant="secondary" onClick={() => setPage((p) => p - 1)} disabled={page === 1}>
-                Anterior
+                {t("org.ui.previous")}
               </Button>
               <Button size="sm" variant="secondary" onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages}>
-                Próxima
+                {t("org.ui.next")}
               </Button>
             </div>
           </div>
