@@ -20,7 +20,6 @@ import Subscription from '../../../../../database/models/subscription.model';
 import { InvitationStatus } from '../../../../../database/models/organization-invitation.model';
 import { isValidSlug } from '../../../../../shared/utils/slug';
 import * as bcrypt from 'bcrypt';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 
 describe('RegisterUseCase', () => {
@@ -565,9 +564,10 @@ describe('RegisterUseCase', () => {
         lastName: 'Doe',
       };
 
-      await expect(registerUseCase.execute(params)).rejects.toThrow(
-        'Usuário com este email já existe',
-      );
+      await expect(registerUseCase.execute(params)).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.auth.emailAlreadyRegistered',
+      });
     });
 
     it('should rollback transaction on duplicate email', async () => {
@@ -597,9 +597,10 @@ describe('RegisterUseCase', () => {
         invitationToken: 'invalid-token',
       };
 
-      await expect(registerUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(registerUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should throw error when non-pending invitation is provided', async () => {
@@ -637,9 +638,10 @@ describe('RegisterUseCase', () => {
         invitationToken: invitation.token,
       };
 
-      expect(registerUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Convite já foi cancelado'),
-      );
+      expect(registerUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.alreadyCancelled',
+      });
     });
   });
 

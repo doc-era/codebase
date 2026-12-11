@@ -119,5 +119,39 @@
       "taskNotFound": "Tarefa não encontrada",
       "notOpen": "Esta tarefa não está mais em aberto"
     }
+  },
+  "auth": {
+    "invalidCredentials": "Email ou senha inválidos",
+    "accountDisabled": "Conta está desativada",
+    "emailNotConfirmed": "Por favor, confirme seu email antes de fazer login",
+    "accountLocked": "Conta está temporariamente bloqueada",
+    "userNotFound": "Usuário não encontrado",
+    "verificationTokenInvalid": "Token de verificação inválido",
+    "emailAlreadyVerified": "Email já foi verificado",
+    "verificationTokenExpired": "Token de verificação expirou",
+    "resetTokenInvalid": "Token de redefinição inválido ou expirado",
+    "emailAlreadyRegistered": "Usuário com este email já existe",
+    "currentPasswordIncorrect": "Senha atual incorreta",
+    "newPasswordSameAsCurrent": "A nova senha deve ser diferente da senha atual",
+    "phoneInUse": "Este telefone já está em uso",
+    "cpfInUse": "Este CPF já está em uso",
+    "sessionPasswordChanged": "Sua senha foi alterada. Faça login novamente.",
+    "tokenInvalid": "Token inválido",
+    "tokenExpired": "Token expirado"
+  },
+  "invitations": {
+    "notFound": "Convite não encontrado",
+    "alreadyAccepted": "Convite já foi aceito",
+    "alreadyCancelled": "Convite já foi cancelado",
+    "expired": "Este convite expirou. Peça um novo convite a quem te convidou.",
+    "wrongEmail": "Este convite foi enviado para outro email. Entre com a conta do email convidado para aceitá-lo.",
+    "alreadyMember": "Você já é membro desta organização",
+    "invalidEmail": "Formato de email inválido",
+    "permissionSetNotFound": "Conjunto de permissões não encontrado",
+    "userAlreadyMember": "Usuário já é membro desta organização",
+    "pending": "Já existe um convite pendente para este email"
+  },
+  "common": {
+    "tooManyRequests": "Muitas tentativas. Aguarde alguns minutos e tente novamente."
   }
 }

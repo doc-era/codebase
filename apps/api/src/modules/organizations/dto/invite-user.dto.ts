@@ -1,13 +1,13 @@
 import { IsEmail, IsNotEmpty, IsUUID } from 'class-validator';
 
 export class InviteUserDto {
-  @IsEmail({}, { message: 'E-mail deve ser um endereço válido' })
-  @IsNotEmpty({ message: 'E-mail é obrigatório' })
+  @IsEmail({}, { message: 'validation.signing.emailInvalid' })
+  @IsNotEmpty({ message: 'validation.signing.emailRequired' })
   email!: string;
 
   @IsUUID('4', {
-    message: 'ID do conjunto de permissões deve ser um UUID válido',
+    message: 'validation.auth.permissionSetIdUuid',
   })
-  @IsNotEmpty({ message: 'ID do conjunto de permissões é obrigatório' })
+  @IsNotEmpty({ message: 'validation.auth.permissionSetIdRequired' })
   permissionSetId!: string;
 }

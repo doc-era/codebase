@@ -1,4 +1,13 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ResendVerificationEmailUseCase } from '../useCases/resend-verification-email.useCase';
 import { ResendVerificationDto } from '../dtos/resend-verification.dto';
@@ -25,9 +34,13 @@ export class ResendVerificationController {
     status: 400,
     description: 'Email já foi verificado',
   })
-  async resendVerification(@Body() dto: ResendVerificationDto) {
+  async resendVerification(
+    @Body() dto: ResendVerificationDto,
+    @Req() req: Request,
+  ) {
     return this.resendVerificationEmailUseCase.execute({
       email: dto.email,
+      locale: requestLocale(req),
     });
   }
 }

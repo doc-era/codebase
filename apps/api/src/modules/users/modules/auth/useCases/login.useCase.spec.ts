@@ -267,9 +267,10 @@ describe('LoginUseCase', () => {
         password: 'password123',
       };
 
-      await expect(loginUseCase.execute(params)).rejects.toThrow(
-        'Email ou senha inválidos',
-      );
+      await expect(loginUseCase.execute(params)).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.invalidCredentials',
+      });
     });
 
     it('should throw error for incorrect password', async () => {
@@ -289,9 +290,10 @@ describe('LoginUseCase', () => {
         password: 'wrongPassword',
       };
 
-      await expect(loginUseCase.execute(params)).rejects.toThrow(
-        'Email ou senha inválidos',
-      );
+      await expect(loginUseCase.execute(params)).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.invalidCredentials',
+      });
     });
 
     it('should throw error for inactive user', async () => {
@@ -312,9 +314,10 @@ describe('LoginUseCase', () => {
         password,
       };
 
-      await expect(loginUseCase.execute(params)).rejects.toThrow(
-        'Conta está desativada',
-      );
+      await expect(loginUseCase.execute(params)).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.accountDisabled',
+      });
     });
 
     it('should throw error for unverified email', async () => {
@@ -335,9 +338,10 @@ describe('LoginUseCase', () => {
         password,
       };
 
-      await expect(loginUseCase.execute(params)).rejects.toThrow(
-        'Por favor, confirme seu email antes de fazer login',
-      );
+      await expect(loginUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.auth.emailNotConfirmed',
+      });
     });
 
     it('should throw error for locked account', async () => {
@@ -360,9 +364,10 @@ describe('LoginUseCase', () => {
         password,
       };
 
-      await expect(loginUseCase.execute(params)).rejects.toThrow(
-        'Conta está temporariamente bloqueada',
-      );
+      await expect(loginUseCase.execute(params)).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.accountLocked',
+      });
     });
 
     it('should increment failed login attempts on wrong password', async () => {

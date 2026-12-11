@@ -6,6 +6,8 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { ThrottlerException } from '@nestjs/throttler';
+import type { MessageKey } from '@doc-era/i18n';
 import { Request, Response } from 'express';
 import { I18nService } from '../i18n/i18n.service';
 import { AppException } from '../i18n/app.exception';
@@ -106,7 +108,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         : 'Internal server error';
     // Plain text for logs/audit stays as is; the client body is translated.
     let clientMessage = message;
-    let code: string | undefined;
+    let code: MessageKey | undefined;
     let errors: string[] | undefined;
 
     if (exception instanceof AppException) {
@@ -116,6 +118,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
         exception.code,
         exception.params,
       );
+    } else if (exception instanceof ThrottlerException) {
+      // Nest's default text is English; rate limits answer in the caller's language.
+      code = 'errors.common.tooManyRequests';
+      clientMessage = this.i18n.t(requestLocale(request), code);
     } else if (exception instanceof HttpException) {
       const issues = this.validationIssues(exception);
       if (issues) {

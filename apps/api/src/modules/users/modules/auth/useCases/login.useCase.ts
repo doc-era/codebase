@@ -1,9 +1,6 @@
 import type { Locale } from '@doc-era/i18n';
-import {
-  Injectable,
-  UnauthorizedException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import * as bcrypt from 'bcrypt';
@@ -75,24 +72,34 @@ export class LoginUseCase implements IUseCase<Params, Response> {
     });
 
     if (!user) {
-      throw new UnauthorizedException('Email ou senha inválidos');
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        'errors.auth.invalidCredentials',
+      );
     }
 
     // Check if user is active
     if (!user.isActive) {
-      throw new UnauthorizedException('Conta está desativada');
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        'errors.auth.accountDisabled',
+      );
     }
 
     // Check if email is verified
     if (!user.emailVerifiedAt) {
-      throw new BadRequestException(
-        'Por favor, confirme seu email antes de fazer login',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.auth.emailNotConfirmed',
       );
     }
 
     // Check if account is locked
     if (user.lockedUntil && user.lockedUntil > new Date()) {
-      throw new UnauthorizedException('Conta está temporariamente bloqueada');
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        'errors.auth.accountLocked',
+      );
     }
 
     // Verify password
@@ -117,7 +124,10 @@ export class LoginUseCase implements IUseCase<Params, Response> {
 
       await transaction.commit();
 
-      throw new UnauthorizedException('Email ou senha inválidos');
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        'errors.auth.invalidCredentials',
+      );
     }
 
     await this.userModel.update(

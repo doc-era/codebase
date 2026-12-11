@@ -7,8 +7,8 @@ export class ChangePasswordDto {
     example: 'SenhaAtual123!',
     minLength: 8,
   })
-  @IsNotEmpty({ message: 'A senha atual é obrigatória' })
-  @IsString({ message: 'A senha atual deve ser uma string' })
+  @IsNotEmpty({ message: 'validation.auth.currentPasswordRequired' })
+  @IsString({ message: 'validation.auth.currentPasswordString' })
   currentPassword!: string;
 
   @ApiProperty({
@@ -17,11 +17,11 @@ export class ChangePasswordDto {
     minLength: 8,
     maxLength: 255,
   })
-  @IsNotEmpty({ message: 'A nova senha é obrigatória' })
-  @IsString({ message: 'A nova senha deve ser uma string' })
-  @MinLength(8, { message: 'A nova senha deve ter no mínimo 8 caracteres' })
+  @IsNotEmpty({ message: 'validation.auth.newPasswordRequired' })
+  @IsString({ message: 'validation.auth.newPasswordString' })
+  @MinLength(8, { message: 'validation.auth.newPasswordMin' })
   @MaxLength(255, {
-    message: 'A nova senha deve ter no máximo 255 caracteres',
+    message: 'validation.auth.newPasswordMax',
   })
   newPassword!: string;
 }

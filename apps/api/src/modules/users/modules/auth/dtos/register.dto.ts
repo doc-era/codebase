@@ -13,8 +13,8 @@ export class RegisterDto {
     description: 'Endereço de email do usuário',
     example: 'usuario@exemplo.com',
   })
-  @IsEmail({}, { message: 'Por favor, forneça um endereço de email válido' })
-  @IsNotEmpty({ message: 'Email é obrigatório' })
+  @IsEmail({}, { message: 'validation.auth.emailInvalid' })
+  @IsNotEmpty({ message: 'validation.auth.emailRequired' })
   email!: string;
 
   @ApiProperty({
@@ -22,30 +22,30 @@ export class RegisterDto {
     example: 'SenhaSegura123!',
     minLength: 8,
   })
-  @IsString({ message: 'Senha deve ser uma string' })
-  @IsNotEmpty({ message: 'Senha é obrigatória' })
-  @MinLength(8, { message: 'Senha deve ter pelo menos 8 caracteres' })
-  @MaxLength(255, { message: 'Senha não pode exceder 255 caracteres' })
+  @IsString({ message: 'validation.portal.auth.passwordString' })
+  @IsNotEmpty({ message: 'validation.portal.auth.passwordRequired' })
+  @MinLength(8, { message: 'validation.portal.auth.passwordMin' })
+  @MaxLength(255, { message: 'validation.portal.auth.passwordMax' })
   password!: string;
 
   @ApiProperty({
     description: 'Nome do usuário',
     example: 'João',
   })
-  @IsString({ message: 'Nome deve ser uma string' })
-  @IsNotEmpty({ message: 'Nome é obrigatório' })
-  @MinLength(2, { message: 'Nome deve ter pelo menos 2 caracteres' })
-  @MaxLength(100, { message: 'Nome não pode exceder 100 caracteres' })
+  @IsString({ message: 'validation.auth.firstNameString' })
+  @IsNotEmpty({ message: 'validation.auth.firstNameRequired' })
+  @MinLength(2, { message: 'validation.auth.firstNameMin' })
+  @MaxLength(100, { message: 'validation.auth.firstNameMax' })
   firstName!: string;
 
   @ApiProperty({
     description: 'Sobrenome do usuário',
     example: 'Silva',
   })
-  @IsString({ message: 'Sobrenome deve ser uma string' })
-  @IsNotEmpty({ message: 'Sobrenome é obrigatório' })
-  @MinLength(2, { message: 'Sobrenome deve ter pelo menos 2 caracteres' })
-  @MaxLength(100, { message: 'Sobrenome não pode exceder 100 caracteres' })
+  @IsString({ message: 'validation.auth.lastNameString' })
+  @IsNotEmpty({ message: 'validation.auth.lastNameRequired' })
+  @MinLength(2, { message: 'validation.auth.lastNameMin' })
+  @MaxLength(100, { message: 'validation.auth.lastNameMax' })
   lastName!: string;
 
   @ApiPropertyOptional({
@@ -53,6 +53,6 @@ export class RegisterDto {
     example: 'abc123def456',
   })
   @IsOptional()
-  @IsString({ message: 'Token de convite deve ser uma string' })
+  @IsString({ message: 'validation.auth.invitationTokenString' })
   invitationToken?: string;
 }

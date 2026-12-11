@@ -1,9 +1,7 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { defaultLocale, type Locale } from '@doc-era/i18n';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { ConfigService } from '@nestjs/config';
@@ -14,6 +12,7 @@ import { EmailVerificationEmailUseCase } from '../../../../email/emails/emailVer
 import { GenerateRandomTokenUseCase } from '../../../../../shared/useCases/generate-random-token.useCase';
 
 type Params = {
+  locale?: Locale;
   email: string;
 };
 
@@ -34,6 +33,7 @@ export class ResendVerificationEmailUseCase
     private readonly generateRandomTokenUseCase: GenerateRandomTokenUseCase,
     private readonly emailVerificationEmailUseCase: EmailVerificationEmailUseCase,
     private readonly configService: ConfigService,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -46,6 +46,7 @@ export class ResendVerificationEmailUseCase
       });
     }
 
+    const locale = params.locale ?? defaultLocale;
     const { email } = params;
 
     // Find user by email
@@ -57,12 +58,15 @@ export class ResendVerificationEmailUseCase
     });
 
     if (!user) {
-      throw new NotFoundException('Usuário não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.auth.userNotFound');
     }
 
     // Check if already verified
     if (user.emailVerifiedAt) {
-      throw new BadRequestException('Email já foi verificado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.auth.emailAlreadyVerified',
+      );
     }
 
     // Generate new verification token
@@ -96,7 +100,7 @@ export class ResendVerificationEmailUseCase
     });
 
     return {
-      message: 'Email de verificação enviado com sucesso',
+      message: this.i18n.t(locale, 'auth.api.verificationSent'),
     };
   }
 }

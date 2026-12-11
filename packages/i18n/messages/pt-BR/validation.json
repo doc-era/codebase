@@ -53,5 +53,37 @@
       "cpfInvalid": "CPF inválido",
       "signatureImageInvalid": "Imagem de assinatura inválida"
     }
+  },
+  "auth": {
+    "emailInvalid": "Por favor, forneça um endereço de email válido",
+    "emailInvalidShort": "Email inválido",
+    "emailRequired": "Email é obrigatório",
+    "firstNameString": "Nome deve ser uma string",
+    "firstNameRequired": "Nome é obrigatório",
+    "firstNameMin": "Nome deve ter pelo menos 2 caracteres",
+    "firstNameMax": "Nome não pode exceder 100 caracteres",
+    "lastNameString": "Sobrenome deve ser uma string",
+    "lastNameRequired": "Sobrenome é obrigatório",
+    "lastNameMin": "Sobrenome deve ter pelo menos 2 caracteres",
+    "lastNameMax": "Sobrenome não pode exceder 100 caracteres",
+    "invitationTokenString": "Token de convite deve ser uma string",
+    "tokenJwt": "Token deve ser um JWT válido",
+    "currentPasswordString": "A senha atual deve ser uma string",
+    "currentPasswordRequired": "A senha atual é obrigatória",
+    "newPasswordString": "A nova senha deve ser uma string",
+    "newPasswordRequired": "A nova senha é obrigatória",
+    "newPasswordMin": "A nova senha deve ter no mínimo 8 caracteres",
+    "newPasswordMax": "A nova senha deve ter no máximo 255 caracteres",
+    "profileFirstNameString": "O primeiro nome deve ser uma string",
+    "profileFirstNameMin": "O primeiro nome deve ter no mínimo 2 caracteres",
+    "profileFirstNameMax": "O primeiro nome deve ter no máximo 100 caracteres",
+    "profileLastNameString": "O sobrenome deve ser uma string",
+    "profileLastNameMin": "O sobrenome deve ter no mínimo 2 caracteres",
+    "profileLastNameMax": "O sobrenome deve ter no máximo 100 caracteres",
+    "phoneString": "O telefone deve ser uma string",
+    "phoneFormat": "O telefone deve estar no formato internacional válido",
+    "cpfString": "O CPF deve ser uma string",
+    "permissionSetIdUuid": "ID do conjunto de permissões deve ser um UUID válido",
+    "permissionSetIdRequired": "ID do conjunto de permissões é obrigatório"
   }
 }

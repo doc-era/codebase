@@ -1,4 +1,7 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { defaultLocale, type Locale } from '@doc-era/i18n';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction, Op } from 'sequelize';
 import * as bcrypt from 'bcrypt';
@@ -7,6 +10,7 @@ import { User } from '../../../../../database/models/user.model';
 import { InjectModel } from '@nestjs/sequelize';
 
 type Params = {
+  locale?: Locale;
   token: string;
   newPassword: string;
 };
@@ -23,6 +27,7 @@ export class ResetPasswordUseCase implements IUseCase<Params, Response> {
     @InjectModel(User)
     private readonly userModel: typeof User,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -35,6 +40,7 @@ export class ResetPasswordUseCase implements IUseCase<Params, Response> {
       });
     }
 
+    const locale = params.locale ?? defaultLocale;
     const { token, newPassword } = params;
 
     // Find user by reset token
@@ -49,14 +55,18 @@ export class ResetPasswordUseCase implements IUseCase<Params, Response> {
     });
 
     if (!user) {
-      throw new BadRequestException(
-        'Token de redefinição inválido ou expirado',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.auth.resetTokenInvalid',
       );
     }
 
     // Check if user is active
     if (!user.isActive) {
-      throw new BadRequestException('Conta está desativada');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.auth.accountDisabled',
+      );
     }
 
     // Hash new password
@@ -77,7 +87,7 @@ export class ResetPasswordUseCase implements IUseCase<Params, Response> {
     );
 
     return {
-      message: 'Senha foi redefinida com sucesso',
+      message: this.i18n.t(locale, 'auth.api.passwordReset'),
     };
   }
 }

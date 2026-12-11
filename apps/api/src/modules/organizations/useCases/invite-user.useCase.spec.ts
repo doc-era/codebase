@@ -12,7 +12,6 @@ import { createOrganizationInvitation } from '../../../../tests/factories/organi
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
 import { InvitationStatus } from '../../../database/models/organization-invitation.model';
-import { BadRequestException, ConflictException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('InviteUserUseCase', () => {
@@ -259,9 +258,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: randomUUID(),
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Conjunto de permissões não encontrado'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.permissionSetNotFound',
+      });
     });
 
     it('should throw error when permission set belongs to different organization', async () => {
@@ -291,9 +291,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Conjunto de permissões não encontrado'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.permissionSetNotFound',
+      });
     });
 
     it('should throw error when user is already a member', async () => {
@@ -329,9 +330,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new ConflictException('Usuário já é membro desta organização'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.invitations.userAlreadyMember',
+      });
     });
 
     it('should throw error when pending invitation already exists', async () => {
@@ -368,9 +370,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new ConflictException('Já existe um convite pendente para este email'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.invitations.pending',
+      });
     });
 
     it('should allow a new invitation when the pending one has expired', async () => {
@@ -539,9 +542,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params2)).rejects.toThrow(
-        new ConflictException('Já existe um convite pendente para este email'),
-      );
+      await expect(inviteUserUseCase.execute(params2)).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.invitations.pending',
+      });
 
       expect(result1.email).toBe(lowerEmail);
     });
@@ -674,9 +678,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Formato de email inválido'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.invalidEmail',
+      });
     });
 
     it('should handle whitespace in email', async () => {
@@ -700,9 +705,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Formato de email inválido'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.invalidEmail',
+      });
     });
   });
 });

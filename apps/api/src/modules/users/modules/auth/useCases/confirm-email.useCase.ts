@@ -1,8 +1,7 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { defaultLocale, type Locale } from '@doc-era/i18n';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -10,6 +9,7 @@ import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import User from '../../../../../database/models/user.model';
 
 type Params = {
+  locale?: Locale;
   token: string;
 };
 
@@ -23,6 +23,7 @@ export class ConfirmEmailUseCase implements IUseCase<Params, Response> {
     @InjectModel(User)
     private readonly userModel: typeof User,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -35,6 +36,7 @@ export class ConfirmEmailUseCase implements IUseCase<Params, Response> {
       });
     }
 
+    const locale = params.locale ?? defaultLocale;
     const { token } = params;
 
     // Find user by verification token
@@ -46,12 +48,18 @@ export class ConfirmEmailUseCase implements IUseCase<Params, Response> {
     });
 
     if (!user) {
-      throw new NotFoundException('Token de verificação inválido');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.auth.verificationTokenInvalid',
+      );
     }
 
     // Check if already verified
     if (user.emailVerifiedAt) {
-      throw new BadRequestException('Email já foi verificado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.auth.emailAlreadyVerified',
+      );
     }
 
     // Check if token expired
@@ -59,7 +67,10 @@ export class ConfirmEmailUseCase implements IUseCase<Params, Response> {
       user.emailVerificationExpiresAt &&
       new Date() > user.emailVerificationExpiresAt
     ) {
-      throw new BadRequestException('Token de verificação expirou');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.auth.verificationTokenExpired',
+      );
     }
 
     // Verify email
@@ -69,7 +80,7 @@ export class ConfirmEmailUseCase implements IUseCase<Params, Response> {
     await user.save({ transaction });
 
     return {
-      message: 'Email verificado com sucesso',
+      message: this.i18n.t(locale, 'auth.api.emailVerified'),
     };
   }
 }

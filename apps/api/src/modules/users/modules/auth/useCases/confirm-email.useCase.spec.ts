@@ -120,9 +120,10 @@ describe('ConfirmEmailUseCase', () => {
         token: 'invalid-token',
       };
 
-      await expect(confirmEmailUseCase.execute(params)).rejects.toThrow(
-        'Token de verificação inválido',
-      );
+      await expect(confirmEmailUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.auth.verificationTokenInvalid',
+      });
     });
 
     it('should throw error for expired token', async () => {
@@ -143,9 +144,10 @@ describe('ConfirmEmailUseCase', () => {
         token,
       };
 
-      await expect(confirmEmailUseCase.execute(params)).rejects.toThrow(
-        'Token de verificação expirou',
-      );
+      await expect(confirmEmailUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.auth.verificationTokenExpired',
+      });
     });
 
     it('should throw error if email already verified', async () => {
@@ -166,9 +168,10 @@ describe('ConfirmEmailUseCase', () => {
         token,
       };
 
-      await expect(confirmEmailUseCase.execute(params)).rejects.toThrow(
-        'Email já foi verificado',
-      );
+      await expect(confirmEmailUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.auth.emailAlreadyVerified',
+      });
     });
   });
 
@@ -198,9 +201,10 @@ describe('ConfirmEmailUseCase', () => {
       });
 
       // Second attempt should fail
-      await expect(confirmEmailUseCase.execute(params)).rejects.toThrow(
-        'Token de verificação inválido',
-      );
+      await expect(confirmEmailUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.auth.verificationTokenInvalid',
+      });
     });
 
     it('should handle token that expires in the future', async () => {
@@ -247,9 +251,10 @@ describe('ConfirmEmailUseCase', () => {
         token: randomUUID(),
       };
 
-      await expect(confirmEmailUseCase.execute(params)).rejects.toThrow(
-        'Token de verificação inválido',
-      );
+      await expect(confirmEmailUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.auth.verificationTokenInvalid',
+      });
     });
 
     it('should handle case-sensitive token matching', async () => {
@@ -270,9 +275,10 @@ describe('ConfirmEmailUseCase', () => {
         token: 'token123', // Different case
       };
 
-      await expect(confirmEmailUseCase.execute(params)).rejects.toThrow(
-        'Token de verificação inválido',
-      );
+      await expect(confirmEmailUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.auth.verificationTokenInvalid',
+      });
     });
   });
 });

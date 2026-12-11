@@ -108,9 +108,10 @@ describe('ValidateTokenUseCase', () => {
         token: 'invalid-token',
       };
 
-      await expect(validateTokenUseCase.execute(params)).rejects.toThrow(
-        'Token inválido',
-      );
+      await expect(validateTokenUseCase.execute(params)).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.tokenInvalid',
+      });
     });
 
     it('should throw error for expired token', async () => {
@@ -132,9 +133,10 @@ describe('ValidateTokenUseCase', () => {
 
       const params = { token: expiredToken };
 
-      await expect(validateTokenUseCase.execute(params)).rejects.toThrow(
-        'Token inválido',
-      );
+      await expect(validateTokenUseCase.execute(params)).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.tokenInvalid',
+      });
     });
 
     it('should throw error for inactive user', async () => {
@@ -150,9 +152,10 @@ describe('ValidateTokenUseCase', () => {
       const token = generateValidToken(user.id, user.email);
       const params = { token };
 
-      await expect(validateTokenUseCase.execute(params)).rejects.toThrow(
-        'Conta está desativada',
-      );
+      await expect(validateTokenUseCase.execute(params)).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.accountDisabled',
+      });
     });
 
     it('should throw error for non-existent user', async () => {
@@ -162,9 +165,10 @@ describe('ValidateTokenUseCase', () => {
       const token = generateValidToken(nonExistentUserId, email);
       const params = { token };
 
-      await expect(validateTokenUseCase.execute(params)).rejects.toThrow(
-        'Usuário não encontrado',
-      );
+      await expect(validateTokenUseCase.execute(params)).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.userNotFound',
+      });
     });
   });
 
@@ -206,9 +210,10 @@ describe('ValidateTokenUseCase', () => {
       const params = { token };
 
       // Should fail at exact expiry
-      await expect(validateTokenUseCase.execute(params)).rejects.toThrow(
-        'Token inválido',
-      );
+      await expect(validateTokenUseCase.execute(params)).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.tokenInvalid',
+      });
     });
 
     it('should validate token payload structure', async () => {
@@ -247,7 +252,10 @@ describe('ValidateTokenUseCase', () => {
 
       await expect(
         validateTokenUseCase.execute({ token: legacyToken }),
-      ).rejects.toThrow('Token inválido');
+      ).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.tokenInvalid',
+      });
     });
 
     it('should reject an admin token', async () => {
@@ -259,7 +267,10 @@ describe('ValidateTokenUseCase', () => {
 
       await expect(
         validateTokenUseCase.execute({ token: adminToken }),
-      ).rejects.toThrow('Token inválido');
+      ).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.tokenInvalid',
+      });
     });
 
     it('should handle token with wrong signature', async () => {
@@ -281,9 +292,10 @@ describe('ValidateTokenUseCase', () => {
 
       const params = { token: wrongSignatureToken };
 
-      await expect(validateTokenUseCase.execute(params)).rejects.toThrow(
-        'Token inválido',
-      );
+      await expect(validateTokenUseCase.execute(params)).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.tokenInvalid',
+      });
     });
 
     it('should handle token with invalid user ID format', async () => {

@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -55,7 +52,7 @@ export class UpdateProfileUseCase implements IUseCase<Params, Response> {
     const user = await this.userModel.findByPk(userId, { transaction });
 
     if (!user) {
-      throw new NotFoundException('Usuário não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.auth.userNotFound');
     }
 
     // Check if phone is already in use by another user
@@ -66,7 +63,7 @@ export class UpdateProfileUseCase implements IUseCase<Params, Response> {
       });
 
       if (existingUserWithPhone && existingUserWithPhone.id !== userId) {
-        throw new ConflictException('Este telefone já está em uso');
+        throw new AppException(HttpStatus.CONFLICT, 'errors.auth.phoneInUse');
       }
     }
 
@@ -83,7 +80,7 @@ export class UpdateProfileUseCase implements IUseCase<Params, Response> {
         });
 
         if (existingUserWithCPF && existingUserWithCPF.id !== userId) {
-          throw new ConflictException('Este CPF já está em uso');
+          throw new AppException(HttpStatus.CONFLICT, 'errors.auth.cpfInUse');
         }
       }
     }

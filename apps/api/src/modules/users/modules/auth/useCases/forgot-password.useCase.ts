@@ -1,3 +1,5 @@
+import { defaultLocale, type Locale } from '@doc-era/i18n';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Sequelize } from 'sequelize-typescript';
@@ -9,6 +11,7 @@ import { GenerateRandomTokenUseCase } from '../../../../../shared/useCases/gener
 import { ResetPasswordEmailUseCase } from '../../../../email/emails/resetPassword.useCase';
 
 type Params = {
+  locale?: Locale;
   email: string;
 };
 
@@ -26,6 +29,7 @@ export class ForgotPasswordUseCase implements IUseCase<Params, Response> {
     private readonly generateRandomTokenUseCase: GenerateRandomTokenUseCase,
     private readonly resetPasswordEmailUseCase: ResetPasswordEmailUseCase,
     private readonly configService: ConfigService,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -38,6 +42,7 @@ export class ForgotPasswordUseCase implements IUseCase<Params, Response> {
       });
     }
 
+    const locale = params.locale ?? defaultLocale;
     const { email } = params;
 
     // Find user by email
@@ -49,16 +54,14 @@ export class ForgotPasswordUseCase implements IUseCase<Params, Response> {
     if (!user) {
       // Don't reveal if user exists or not for security
       return {
-        message:
-          'Se uma conta com este email existir, um link de redefinição de senha foi enviado.',
+        message: this.i18n.t(locale, 'auth.api.passwordResetRequested'),
       };
     }
 
     // Check if user is active
     if (!user.isActive) {
       return {
-        message:
-          'Se uma conta com este email existir, um link de redefinição de senha foi enviado.',
+        message: this.i18n.t(locale, 'auth.api.passwordResetRequested'),
       };
     }
 
@@ -107,8 +110,7 @@ export class ForgotPasswordUseCase implements IUseCase<Params, Response> {
     });
 
     return {
-      message:
-        'Se uma conta com este email existir, um link de redefinição de senha foi enviado.',
+      message: this.i18n.t(locale, 'auth.api.passwordResetRequested'),
     };
   }
 }

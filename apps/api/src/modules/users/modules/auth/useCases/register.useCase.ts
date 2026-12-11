@@ -1,5 +1,6 @@
 import type { Locale } from '@doc-era/i18n';
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { generateUniqueSlug } from '../../../../../shared/utils/slug';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -97,7 +98,10 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
     });
 
     if (existingUser) {
-      throw new ConflictException('Usuário com este email já existe');
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'errors.auth.emailAlreadyRegistered',
+      );
     }
 
     let invitedOrganization;

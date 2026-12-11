@@ -53,5 +53,37 @@
       "cpfInvalid": "Invalid CPF",
       "signatureImageInvalid": "Invalid signature image"
     }
+  },
+  "auth": {
+    "emailInvalid": "Please provide a valid email address",
+    "emailInvalidShort": "Invalid email",
+    "emailRequired": "Email is required",
+    "firstNameString": "First name must be a string",
+    "firstNameRequired": "First name is required",
+    "firstNameMin": "First name must be at least 2 characters",
+    "firstNameMax": "First name cannot exceed 100 characters",
+    "lastNameString": "Last name must be a string",
+    "lastNameRequired": "Last name is required",
+    "lastNameMin": "Last name must be at least 2 characters",
+    "lastNameMax": "Last name cannot exceed 100 characters",
+    "invitationTokenString": "Invitation token must be a string",
+    "tokenJwt": "Token must be a valid JWT",
+    "currentPasswordString": "Current password must be a string",
+    "currentPasswordRequired": "Current password is required",
+    "newPasswordString": "New password must be a string",
+    "newPasswordRequired": "New password is required",
+    "newPasswordMin": "New password must be at least 8 characters",
+    "newPasswordMax": "New password cannot exceed 255 characters",
+    "profileFirstNameString": "First name must be a string",
+    "profileFirstNameMin": "First name must be at least 2 characters",
+    "profileFirstNameMax": "First name cannot exceed 100 characters",
+    "profileLastNameString": "Last name must be a string",
+    "profileLastNameMin": "Last name must be at least 2 characters",
+    "profileLastNameMax": "Last name cannot exceed 100 characters",
+    "phoneString": "Phone must be a string",
+    "phoneFormat": "Phone must be in a valid international format",
+    "cpfString": "CPF must be a string",
+    "permissionSetIdUuid": "Permission set ID must be a valid UUID",
+    "permissionSetIdRequired": "Permission set ID is required"
   }
 }

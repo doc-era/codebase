@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { Sequelize } from 'sequelize-typescript';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
@@ -51,12 +52,18 @@ export class ValidateTokenUseCase implements IUseCase<Params, Response> {
       });
 
       if (!user) {
-        throw new Error('Usuário não encontrado');
+        throw new AppException(
+          HttpStatus.UNAUTHORIZED,
+          'errors.auth.userNotFound',
+        );
       }
 
       // Check if user is active
       if (!user.isActive) {
-        throw new Error('Conta está desativada');
+        throw new AppException(
+          HttpStatus.UNAUTHORIZED,
+          'errors.auth.accountDisabled',
+        );
       }
 
       return {
@@ -70,10 +77,16 @@ export class ValidateTokenUseCase implements IUseCase<Params, Response> {
       };
     } catch (error) {
       if (error instanceof jwt.JsonWebTokenError) {
-        throw new Error('Token inválido');
+        throw new AppException(
+          HttpStatus.UNAUTHORIZED,
+          'errors.auth.tokenInvalid',
+        );
       }
       if (error instanceof jwt.TokenExpiredError) {
-        throw new Error('Token expirado');
+        throw new AppException(
+          HttpStatus.UNAUTHORIZED,
+          'errors.auth.tokenExpired',
+        );
       }
       throw error;
     }

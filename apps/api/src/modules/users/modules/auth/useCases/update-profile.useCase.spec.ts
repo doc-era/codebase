@@ -7,7 +7,6 @@ import { createUser } from '../../../../../../tests/factories/user.factory';
 import { randomUUID } from 'node:crypto';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniquePhone } from '../../../../../../tests/helpers/phone';
-import { ConflictException } from '@nestjs/common';
 import { ProfileUseCase } from './profile.useCase';
 import { UpdateProfileDto } from '../dtos/update-profile.dto';
 import { validateDto } from '../../../../../../tests/helpers/validation';
@@ -199,9 +198,10 @@ describe('UpdateProfileUseCase', () => {
         firstName: 'NewFirstName',
       };
 
-      await expect(updateProfileUseCase.execute(params)).rejects.toThrow(
-        'Usuário não encontrado',
-      );
+      await expect(updateProfileUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.auth.userNotFound',
+      });
     });
 
     it('should throw error if phone already in use by another user', async () => {
@@ -230,9 +230,10 @@ describe('UpdateProfileUseCase', () => {
         phone, // Try to use phone from first user
       };
 
-      await expect(updateProfileUseCase.execute(params)).rejects.toThrow(
-        new ConflictException('Este telefone já está em uso'),
-      );
+      await expect(updateProfileUseCase.execute(params)).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.auth.phoneInUse',
+      });
     });
   });
 

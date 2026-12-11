@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  Logger,
-  BadRequestException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { ConfigService } from '@nestjs/config';
@@ -70,7 +66,10 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      throw new BadRequestException('Formato de email inválido');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.invitations.invalidEmail',
+      );
     }
 
     // Check if permission set exists
@@ -88,7 +87,10 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
     });
 
     if (!permissionSet) {
-      throw new BadRequestException('Conjunto de permissões não encontrado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.invitations.permissionSetNotFound',
+      );
     }
 
     // Check if user with this email is already a member
@@ -107,7 +109,10 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
       });
 
       if (existingMember) {
-        throw new ConflictException('Usuário já é membro desta organização');
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'errors.invitations.userAlreadyMember',
+        );
       }
     }
 
@@ -124,9 +129,7 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
     });
 
     if (existingInvitation) {
-      throw new ConflictException(
-        'Já existe um convite pendente para este email',
-      );
+      throw new AppException(HttpStatus.CONFLICT, 'errors.invitations.pending');
     }
 
     // Generate unique token

@@ -1,4 +1,13 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  Req,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { Throttle } from '@nestjs/throttler';
 import { FORGOT_PASSWORD_THROTTLE } from '../../../../../shared/throttle/throttle-limits';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
@@ -28,7 +37,10 @@ export class ForgotPasswordController {
     status: 400,
     description: 'Requisição inválida - erro de validação',
   })
-  async forgotPassword(@Body() body: ForgotPasswordDto) {
-    return this.forgotPasswordUseCase.execute(body);
+  async forgotPassword(@Body() body: ForgotPasswordDto, @Req() req: Request) {
+    return this.forgotPasswordUseCase.execute({
+      ...body,
+      locale: requestLocale(req),
+    });
   }
 }

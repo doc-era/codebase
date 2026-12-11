@@ -1,3 +1,4 @@
+import { getMessages } from '@doc-era/i18n';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
@@ -50,7 +51,7 @@ describe('ResendVerificationEmailUseCase', () => {
       const result = await resendVerificationEmailUseCase.execute(params);
 
       expect(result).toMatchObject({
-        message: 'Email de verificação enviado com sucesso',
+        message: getMessages('pt-BR').auth.api.verificationSent,
       });
 
       // Verify user was updated with new token
@@ -131,7 +132,10 @@ describe('ResendVerificationEmailUseCase', () => {
 
       await expect(
         resendVerificationEmailUseCase.execute(params),
-      ).rejects.toThrow('Usuário não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.auth.userNotFound',
+      });
     });
 
     it('should throw error if email already verified', async () => {
@@ -150,7 +154,10 @@ describe('ResendVerificationEmailUseCase', () => {
 
       await expect(
         resendVerificationEmailUseCase.execute(params),
-      ).rejects.toThrow('Email já foi verificado');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.auth.emailAlreadyVerified',
+      });
     });
   });
 
@@ -298,7 +305,7 @@ describe('ResendVerificationEmailUseCase', () => {
       const result = await resendVerificationEmailUseCase.execute(params);
 
       expect(result).toMatchObject({
-        message: 'Email de verificação enviado com sucesso',
+        message: getMessages('pt-BR').auth.api.verificationSent,
       });
     });
 
@@ -309,7 +316,10 @@ describe('ResendVerificationEmailUseCase', () => {
 
       await expect(
         resendVerificationEmailUseCase.execute(params),
-      ).rejects.toThrow('Usuário não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.auth.userNotFound',
+      });
     });
 
     it('should handle user with expired verification token', async () => {
@@ -333,7 +343,7 @@ describe('ResendVerificationEmailUseCase', () => {
       const result = await resendVerificationEmailUseCase.execute(params);
 
       expect(result).toMatchObject({
-        message: 'Email de verificação enviado com sucesso',
+        message: getMessages('pt-BR').auth.api.verificationSent,
       });
 
       const updatedUser = await userModel.findByPk(user.id);
