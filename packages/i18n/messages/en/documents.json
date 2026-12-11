@@ -306,7 +306,7 @@
       "emptySearchHint": "Check the spelling or clear the search.",
       "emptyHint": "Create types such as Contract, Policy or Power of attorney to organize your documents.",
       "columnType": "Type",
-      "columnFlows": "Approval flows",
+      "columnFlows": "Approval workflows",
       "columnCreated": "Created on",
       "columnActions": "Actions",
       "noFlows": "None",
