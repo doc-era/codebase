@@ -14,6 +14,7 @@ import BiometricVerification from '../../database/models/biometric-verification.
 
 // Use Cases
 import { InitializeOrganizationPermissionSetsUseCase } from './useCases/initialize-organization-permission-sets.useCase';
+import { CreateOrganizationUseCase } from './useCases/create-organization.useCase';
 import { ListPermissionSetsUseCase } from './useCases/list-permission-sets.useCase';
 import { ListPermissionsUseCase } from './useCases/list-permissions.useCase';
 import { CreatePermissionSetUseCase } from './useCases/create-permission-set.useCase';
@@ -119,6 +120,7 @@ import { CustomersModule } from './modules/customers/customers.module';
   ],
   providers: [
     InitializeOrganizationPermissionSetsUseCase,
+    CreateOrganizationUseCase,
     ListPermissionSetsUseCase,
     ListPermissionsUseCase,
     CreatePermissionSetUseCase,
@@ -140,6 +142,7 @@ import { CustomersModule } from './modules/customers/customers.module';
   ],
   exports: [
     InitializeOrganizationPermissionSetsUseCase,
+    CreateOrganizationUseCase,
     AcceptInvitationUseCase,
     DepartmentsModule,
     DocumentsModule,

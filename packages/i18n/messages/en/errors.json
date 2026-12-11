@@ -119,5 +119,9 @@
       "taskNotFound": "Task not found.",
       "notOpen": "This task is no longer open."
     }
+  },
+  "organizations": {
+    "userNotFound": "User not found.",
+    "alreadyInOrganization": "Your account is already part of an organization."
   }
 }

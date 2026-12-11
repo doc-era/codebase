@@ -7,6 +7,9 @@ import { EmailModule } from '../email/email.module';
 import OrganizationMember from '../../database/models/organization-member.model';
 import { ListUserOrganizationsUseCase } from './useCases/list-user-organizations.useCase';
 import { ListUserOrganizationsController } from './controllers/list-user-organizations.controller';
+import { OrganizationsModule } from '../organizations/organizations.module';
+import { CreateFirstOrganizationUseCase } from './useCases/create-first-organization.useCase';
+import { CreateFirstOrganizationController } from './controllers/create-first-organization.controller';
 
 @Module({
   imports: [
@@ -14,8 +17,12 @@ import { ListUserOrganizationsController } from './controllers/list-user-organiz
     AuthModule,
     CertificatesModule,
     EmailModule,
+    OrganizationsModule,
   ],
-  controllers: [ListUserOrganizationsController],
-  providers: [ListUserOrganizationsUseCase],
+  controllers: [
+    ListUserOrganizationsController,
+    CreateFirstOrganizationController,
+  ],
+  providers: [ListUserOrganizationsUseCase, CreateFirstOrganizationUseCase],
 })
 export class UsersModule {}

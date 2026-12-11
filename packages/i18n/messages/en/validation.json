@@ -53,5 +53,11 @@
       "cpfInvalid": "Invalid CPF",
       "signatureImageInvalid": "Invalid signature image"
     }
+  },
+  "organizations": {
+    "nameString": "Name must be text",
+    "nameRequired": "Name is required",
+    "nameMin": "Name must be at least 2 characters",
+    "nameMax": "Name can't exceed 100 characters"
   }
 }
