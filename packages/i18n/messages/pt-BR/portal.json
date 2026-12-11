@@ -4,5 +4,135 @@
   },
   "languageMenu": {
     "saveError": "Não foi possível salvar o idioma. Tente novamente."
+  },
+  "shell": {
+    "clientPortal": "Portal do cliente"
+  },
+  "nav": {
+    "label": "Portal",
+    "home": "Início",
+    "documents": "Documentos",
+    "tasks": "Tarefas",
+    "requests": "Solicitações",
+    "signatures": "Assinaturas",
+    "signaturesBadge": "{count, number} aguardando sua assinatura",
+    "tasksBadge": "{count, plural, one {# tarefa} other {# tarefas}} para fazer em breve",
+    "requestsBadge": "{count, number} aguardando envio",
+    "logout": "Sair"
+  },
+  "footer": {
+    "poweredBy": "Portal seguro com tecnologia",
+    "logoAlt": "Doc Era"
+  },
+  "notFound": {
+    "title": "Portal não encontrado",
+    "description": "Confira o endereço que você recebeu por e-mail. Se o problema continuar, fale com a empresa que enviou o convite.",
+    "address": "Endereço acessado"
+  },
+  "errors": {
+    "generic": "Algo deu errado. Tente novamente.",
+    "network": "Não foi possível conectar ao servidor."
+  },
+  "proxy": {
+    "notFound": "Portal não encontrado",
+    "unavailable": "Serviço indisponível",
+    "invalidRequest": "Requisição inválida"
+  },
+  "auth": {
+    "documentLabel": "CPF ou CNPJ",
+    "documentPlaceholder": "000.000.000-00",
+    "passwordLabel": "Senha",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha",
+    "validation": {
+      "documentRequired": "Informe seu CPF ou CNPJ",
+      "documentInvalid": "CPF/CNPJ inválido",
+      "passwordRequired": "Informe sua senha",
+      "passwordMin": "A senha deve ter pelo menos 8 caracteres",
+      "passwordMax": "A senha não pode exceder 255 caracteres",
+      "confirmRequired": "Confirme a senha",
+      "mismatch": "As senhas não coincidem"
+    },
+    "login": {
+      "title": "Entrar",
+      "description": "Acesse os documentos que o escritório compartilhou com você.",
+      "firstAccess": "Primeiro acesso? Use o link do convite que o escritório enviou para o seu e-mail.",
+      "forgotLink": "Esqueci minha senha",
+      "submit": "Entrar",
+      "invalidCredentials": "CPF/CNPJ ou senha inválidos"
+    },
+    "forgot": {
+      "title": "Esqueci minha senha",
+      "description": "Informe seu CPF ou CNPJ e enviaremos um link para criar uma nova senha.",
+      "sentTitle": "Verifique seu e-mail",
+      "sentBody": "Se o CPF ou CNPJ tiver acesso ao portal, enviamos um link para o e-mail cadastrado. O link vale por 1 hora.",
+      "back": "Voltar para entrar",
+      "submit": "Enviar link"
+    },
+    "setPassword": {
+      "invalidTitle": "Link inválido",
+      "invalidDescription": "Abra novamente o link que você recebeu por e-mail. Se ele expirou, peça um novo.",
+      "goToLogin": "Ir para entrar",
+      "requestNewLink": "Pedir novo link",
+      "activateTitle": "Crie sua senha",
+      "resetTitle": "Redefinir senha",
+      "activateDescription": "Escolha uma senha para acessar os documentos que o escritório compartilha com você.",
+      "resetDescription": "Escolha uma nova senha para a sua conta.",
+      "activateNote": "O link do convite vale por 7 dias e só pode ser usado uma vez. Se ele expirou, peça um novo convite ao escritório.",
+      "resetNote": "Ao redefinir, você sai de todos os aparelhos em que estava conectado.",
+      "newPasswordLabel": "Nova senha",
+      "minHint": "Pelo menos 8 caracteres",
+      "confirmLabel": "Confirmar senha",
+      "activateSubmit": "Criar senha e entrar",
+      "resetSubmit": "Redefinir senha",
+      "invalidOrExpired": "Link inválido ou expirado"
+    }
+  },
+  "tasks": {
+    "due": "{state, select, overdue {Venceu há {n, plural, one {# dia} other {# dias}}} today {Vence hoje} tomorrow {Vence amanhã} other {Vence em {n, plural, one {# dia} other {# dias}}}}",
+    "recurrence": {
+      "monthly": "Repete todo mês",
+      "quarterly": "Repete todo trimestre",
+      "yearly": "Repete todo ano"
+    }
+  },
+  "fileTypes": {
+    "pdf": "PDF",
+    "jpeg": "Imagem JPG",
+    "png": "Imagem PNG",
+    "zip": "Arquivo ZIP",
+    "text": "Texto",
+    "csv": "Planilha CSV",
+    "word": "Documento Word",
+    "excel": "Planilha Excel",
+    "xml": "XML",
+    "other": "Arquivo"
+  },
+  "upload": {
+    "tooLarge": "O arquivo tem {mb, number} MB e o limite é {maxMb, number} MB",
+    "fileTypeNotAccepted": "Tipo de arquivo não aceito",
+    "emptyFile": "O arquivo está vazio",
+    "tooMany": "Envie no máximo {max, number} arquivos",
+    "fileProblem": "{filename}: {message}",
+    "storageExpired": "O envio expirou. Tente de novo.",
+    "storageFailed": "Não foi possível enviar o arquivo.",
+    "storageNetwork": "Não foi possível enviar o arquivo. Verifique sua conexão.",
+    "due": "Prazo {date}",
+    "dueOverdue": "Prazo {date} (vencido)",
+    "fileReady": "{filename} pronto",
+    "rejectedPrefix": "O escritório devolveu o envio anterior:",
+    "dropDesktop": "Arraste os arquivos aqui ou escolha no computador",
+    "dropMobile": "Escolha os arquivos ou tire uma foto",
+    "formats": "PDF, JPG, PNG, DOC, DOCX, XLS, XLSX, CSV, TXT ou XML. Até {maxMb, number} MB cada, no máximo {max, number} arquivos.",
+    "choose": "Escolher arquivos",
+    "uploading": "Enviando",
+    "uploadingPercent": "Enviando {percent, number}%",
+    "ready": "Pronto",
+    "retry": "Tentar de novo",
+    "remove": "Remover {filename}",
+    "progressLabel": "Envio de {filename}",
+    "sent": "Documentos enviados para o escritório.",
+    "submit": "Enviar para o escritório",
+    "wait": "Aguarde o fim dos envios para continuar."
   }
 }

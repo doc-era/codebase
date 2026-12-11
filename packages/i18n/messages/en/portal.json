@@ -4,5 +4,135 @@
   },
   "languageMenu": {
     "saveError": "Could not save the language. Please try again."
+  },
+  "shell": {
+    "clientPortal": "Client portal"
+  },
+  "nav": {
+    "label": "Portal",
+    "home": "Home",
+    "documents": "Documents",
+    "tasks": "Tasks",
+    "requests": "Requests",
+    "signatures": "Signatures",
+    "signaturesBadge": "{count, number} awaiting your signature",
+    "tasksBadge": "{count, plural, one {# task} other {# tasks}} to do soon",
+    "requestsBadge": "{count, number} awaiting upload",
+    "logout": "Sign out"
+  },
+  "footer": {
+    "poweredBy": "Secure portal powered by",
+    "logoAlt": "Doc Era"
+  },
+  "notFound": {
+    "title": "Portal not found",
+    "description": "Check the address you received by email. If the problem continues, contact the company that sent you the invitation.",
+    "address": "Address visited"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Couldn't connect to the server."
+  },
+  "proxy": {
+    "notFound": "Portal not found",
+    "unavailable": "Service unavailable",
+    "invalidRequest": "Invalid request"
+  },
+  "auth": {
+    "documentLabel": "CPF or CNPJ",
+    "documentPlaceholder": "000.000.000-00",
+    "passwordLabel": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "validation": {
+      "documentRequired": "Enter your CPF or CNPJ",
+      "documentInvalid": "Invalid CPF/CNPJ",
+      "passwordRequired": "Enter your password",
+      "passwordMin": "Password must be at least 8 characters",
+      "passwordMax": "Password can't exceed 255 characters",
+      "confirmRequired": "Confirm your password",
+      "mismatch": "Passwords don't match"
+    },
+    "login": {
+      "title": "Sign in",
+      "description": "Access the documents the firm has shared with you.",
+      "firstAccess": "First time here? Use the invitation link the firm sent to your email.",
+      "forgotLink": "Forgot your password?",
+      "submit": "Sign in",
+      "invalidCredentials": "Incorrect CPF/CNPJ or password"
+    },
+    "forgot": {
+      "title": "Forgot your password",
+      "description": "Enter your CPF or CNPJ and we'll send you a link to create a new password.",
+      "sentTitle": "Check your email",
+      "sentBody": "If this CPF or CNPJ has portal access, we've sent a link to the email address on file. The link is valid for 1 hour.",
+      "back": "Back to sign in",
+      "submit": "Send link"
+    },
+    "setPassword": {
+      "invalidTitle": "Invalid link",
+      "invalidDescription": "Open the link you received by email again. If it has expired, request a new one.",
+      "goToLogin": "Go to sign in",
+      "requestNewLink": "Request a new link",
+      "activateTitle": "Create your password",
+      "resetTitle": "Reset password",
+      "activateDescription": "Choose a password to access the documents the firm shares with you.",
+      "resetDescription": "Choose a new password for your account.",
+      "activateNote": "The invitation link is valid for 7 days and can only be used once. If it has expired, ask the firm for a new invitation.",
+      "resetNote": "After you reset it, you'll be signed out of every device where you were signed in.",
+      "newPasswordLabel": "New password",
+      "minHint": "At least 8 characters",
+      "confirmLabel": "Confirm password",
+      "activateSubmit": "Create password and sign in",
+      "resetSubmit": "Reset password",
+      "invalidOrExpired": "Invalid or expired link"
+    }
+  },
+  "tasks": {
+    "due": "{state, select, overdue {Due {n, plural, one {# day} other {# days}} ago} today {Due today} tomorrow {Due tomorrow} other {Due in {n, plural, one {# day} other {# days}}}}",
+    "recurrence": {
+      "monthly": "Repeats every month",
+      "quarterly": "Repeats every quarter",
+      "yearly": "Repeats every year"
+    }
+  },
+  "fileTypes": {
+    "pdf": "PDF",
+    "jpeg": "JPG image",
+    "png": "PNG image",
+    "zip": "ZIP file",
+    "text": "Text",
+    "csv": "CSV spreadsheet",
+    "word": "Word document",
+    "excel": "Excel spreadsheet",
+    "xml": "XML",
+    "other": "File"
+  },
+  "upload": {
+    "tooLarge": "The file is {mb, number} MB and the limit is {maxMb, number} MB.",
+    "fileTypeNotAccepted": "This file type isn't accepted.",
+    "emptyFile": "The file is empty.",
+    "tooMany": "Upload at most {max, number} files.",
+    "fileProblem": "{filename}: {message}",
+    "storageExpired": "The upload expired. Please try again.",
+    "storageFailed": "Couldn't upload the file.",
+    "storageNetwork": "Couldn't upload the file. Check your connection.",
+    "due": "Due {date}",
+    "dueOverdue": "Due {date} (overdue)",
+    "fileReady": "{filename} ready",
+    "rejectedPrefix": "The firm sent your previous upload back:",
+    "dropDesktop": "Drag files here or choose them from your computer",
+    "dropMobile": "Choose files or take a photo",
+    "formats": "PDF, JPG, PNG, DOC, DOCX, XLS, XLSX, CSV, TXT or XML. Up to {maxMb, number} MB each, {max, number} files at most.",
+    "choose": "Choose files",
+    "uploading": "Uploading",
+    "uploadingPercent": "Uploading {percent, number}%",
+    "ready": "Ready",
+    "retry": "Try again",
+    "remove": "Remove {filename}",
+    "progressLabel": "Upload of {filename}",
+    "sent": "Documents sent to the firm.",
+    "submit": "Send to the firm",
+    "wait": "Wait for the uploads to finish to continue."
   }
 }

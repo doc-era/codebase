@@ -9,16 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePortalMe } from "@/hooks/use-portal-me";
 import {
-  RECURRENCE_CAPTION,
+  useRecurrenceCaption,
   useCompleteTask,
   useInvalidateTasks,
   usePortalTasks,
   type PortalTask,
 } from "@/hooks/use-portal-tasks";
 import { getErrorMessage } from "@/lib/api";
-import { daysBetween, dueLabel, formatDay, todayInSaoPaulo } from "@/lib/dates";
+import { usePortalDueLabel } from "@/i18n/use-portal-format";
+import { daysBetween, formatDay, todayIn } from "@/lib/dates";
 
 function DueBadge({ task, today }: { task: PortalTask; today: string }) {
+  const dueLabel = usePortalDueLabel();
   if (task.overdue) {
     return (
       <span className="inline-flex rounded-de-sm bg-de-danger-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-de-danger">
@@ -58,7 +60,8 @@ function OpenCard({ task, today }: { task: PortalTask; today: string }) {
   }, [confirming]);
   const complete = useCompleteTask();
   const invalidate = useInvalidateTasks();
-  const caption = RECURRENCE_CAPTION[task.recurrence];
+  const recurrenceCaption = useRecurrenceCaption();
+  const caption = recurrenceCaption(task.recurrence);
 
   function confirm() {
     complete.mutate(task.id, {
@@ -138,7 +141,7 @@ export default function TasksPage() {
   const { data, isLoading, isError } = usePortalTasks();
   const { data: me } = usePortalMe();
   const firm = me?.organizationName ?? "o escritório";
-  const today = todayInSaoPaulo();
+  const today = todayIn(me?.timezone);
   const open = (data?.filter((t) => t.status === "open") ?? []).sort(
     (a, b) => Number(b.overdue) - Number(a.overdue) || a.dueDate.localeCompare(b.dueDate),
   );

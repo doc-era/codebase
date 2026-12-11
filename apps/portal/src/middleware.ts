@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { slugFromHost } from "@/lib/slug-from-host";
+import { proxyMessage } from "@/i18n/proxy-messages";
 
 export const SESSION_COOKIE = "de_portal_at";
 
@@ -31,7 +32,7 @@ export function middleware(request: NextRequest) {
     // The proxy route resolves the slug itself, but fail early with JSON.
     if (!slug) {
       return NextResponse.json(
-        { message: "Portal não encontrado" },
+        { message: proxyMessage(request, "notFound") },
         { status: 404 },
       );
     }

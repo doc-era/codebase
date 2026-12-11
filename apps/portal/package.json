@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start -p 3002",
     "lint": "eslint",
-    "check:slug": "tsx src/lib/slug-from-host.check.ts && tsx src/lib/client-ip.check.ts"
+    "check:slug": "tsx src/lib/slug-from-host.check.ts && tsx src/lib/client-ip.check.ts && tsx src/lib/dates.check.ts"
   },
   "dependencies": {
     "@doc-era/i18n": "workspace:*",

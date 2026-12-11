@@ -7,6 +7,15 @@ export type PortalMe = {
   representativeName?: string | null;
   /** The customer's own language, or the organization's default. */
   language?: string;
+  /** The organization's IANA time zone (the one "overdue" is computed in). */
+  timezone?: string;
+};
+
+/** `GET /portal/context`: the public identity of the portal's organization. */
+export type PortalContext = {
+  organizationName: string;
+  defaultLanguage?: string;
+  timezone?: string;
 };
 
 export function usePortalMe() {

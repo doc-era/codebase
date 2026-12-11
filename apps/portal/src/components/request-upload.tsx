@@ -1,20 +1,32 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import type { MessageKey } from "@doc-era/i18n";
+import { useTranslations } from "next-intl";
 import { AlertCircle, CheckCircle2, FileText, RotateCcw, UploadCloud, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import axios from "axios";
-import { createUploadUrl, putToStorage, useInvalidateRequests, useSubmitRequest, type PortalRequest } from "@/hooks/use-portal-requests";
+import {
+  createUploadUrl,
+  putToStorage,
+  StorageUploadError,
+  useInvalidateRequests,
+  useSubmitRequest,
+  type PortalRequest,
+  type StorageUploadFailure,
+} from "@/hooks/use-portal-requests";
+import type { Translate } from "@/i18n/translate";
+import { usePortalFormat } from "@/i18n/use-portal-format";
+import { daysBetween } from "@/lib/dates";
 import { getErrorMessage } from "@/lib/api";
 import {
-  formatFileSize,
   UPLOAD_ACCEPT,
   UPLOAD_MAX_BYTES,
   UPLOAD_MAX_FILES,
   uploadMimeType,
-  uploadSizeMessage,
+  uploadTooLargeParams,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -30,21 +42,32 @@ type Item = {
   final?: boolean;
 };
 
-function dueBadge(dueDate: string | null) {
+const STORAGE_ERROR_KEYS: Record<StorageUploadFailure, MessageKey> = {
+  expired: "portal.upload.storageExpired",
+  failed: "portal.upload.storageFailed",
+  network: "portal.upload.storageNetwork",
+};
+
+/** Deadline chip: the date-only `dueDate` is compared with today in the organization's zone. */
+function dueBadge(
+  dueDate: string | null,
+  today: string,
+  t: Translate,
+  formatDay: (date: string) => string,
+) {
   if (!dueDate) return null;
-  const [y, m, d] = dueDate.slice(0, 10).split("-").map(Number);
-  const due = new Date(y, m - 1, d);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Math.round((due.getTime() - today.getTime()) / 86_400_000);
-  const label = `Prazo ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
+  const day = dueDate.slice(0, 10);
+  const days = daysBetween(today, day);
+  const date = formatDay(day);
   const tone =
     days < 0 ? "bg-de-danger-soft text-de-danger" : days <= 3 ? "bg-de-warning-soft text-de-warning" : "bg-de-surface-sunken text-de-ink-muted";
-  return { label: days < 0 ? `${label} (vencido)` : label, tone };
+  return { label: days < 0 ? t("portal.upload.dueOverdue", { date }) : t("portal.upload.due", { date }), tone };
 }
 
 /** A pending request: details, the dropzone with direct-to-storage uploads, and the submit button. */
 export function RequestUpload({ request }: { request: PortalRequest }) {
+  const t = useTranslations();
+  const format = usePortalFormat();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const aborts = useRef(new Map<string, () => void>());
@@ -56,7 +79,7 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const submit = useSubmitRequest(request.id);
-  const due = dueBadge(request.dueDate);
+  const due = dueBadge(request.dueDate, format.today(), t, format.formatDay);
 
   // Cancel in-flight uploads when the card goes away.
   useEffect(() => {
@@ -89,13 +112,14 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
       await put.promise;
       if (ctrl.signal.aborted) return;
       patch(item.id, { status: "done", progress: 100, key: target.key });
-      setAnnouncement(`${item.file.name} pronto`);
+      setAnnouncement(t("portal.upload.fileReady", { filename: item.file.name }));
     } catch (error) {
       if (ctrl.signal.aborted || (error instanceof Error && error.message === "aborted")) return;
       const http = axios.isAxiosError(error) ? error.response?.status : undefined;
-      const message = axios.isAxiosError(error) ? getErrorMessage(error) : error instanceof Error ? error.message : getErrorMessage(error);
+      const message =
+        error instanceof StorageUploadError ? t(STORAGE_ERROR_KEYS[error.reason]) : getErrorMessage(error);
       patch(item.id, { status: "error", error: message, final: http === 400 });
-      setAnnouncement(`${item.file.name}: ${message}`);
+      setAnnouncement(t("portal.upload.fileProblem", { filename: item.file.name, message }));
       if (http === 409) {
         toast.error(message);
         void invalidate();
@@ -113,10 +137,10 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
     let room = UPLOAD_MAX_FILES - items.length;
     for (const file of incoming) {
       const mimeType = uploadMimeType(file);
-      if (!mimeType) next.push(`${file.name}: Tipo de arquivo não aceito`);
-      else if (file.size === 0) next.push(`${file.name}: O arquivo está vazio`);
-      else if (file.size > UPLOAD_MAX_BYTES) next.push(`${file.name}: ${uploadSizeMessage(file.size)}`);
-      else if (room <= 0) next.push(`${file.name}: Envie no máximo ${UPLOAD_MAX_FILES} arquivos`);
+      if (!mimeType) next.push(t("portal.upload.fileProblem", { filename: file.name, message: t("portal.upload.fileTypeNotAccepted") }));
+      else if (file.size === 0) next.push(t("portal.upload.fileProblem", { filename: file.name, message: t("portal.upload.emptyFile") }));
+      else if (file.size > UPLOAD_MAX_BYTES) next.push(t("portal.upload.fileProblem", { filename: file.name, message: t("portal.upload.tooLarge", uploadTooLargeParams(file.size)) }));
+      else if (room <= 0) next.push(t("portal.upload.fileProblem", { filename: file.name, message: t("portal.upload.tooMany", { max: UPLOAD_MAX_FILES }) }));
       else {
         room -= 1;
         accepted.push({ id: crypto.randomUUID(), file, mimeType, status: "uploading", progress: 0 });
@@ -146,11 +170,11 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
     submit.mutate(
       items.map((it) => ({ key: it.key!, filename: it.file.name })),
       {
-        onSuccess: () => toast.success("Documentos enviados para o escritório."),
+        onSuccess: () => toast.success(t("portal.upload.sent")),
         onError: (error) => {
           const message = getErrorMessage(error);
           setSubmitError(message);
-          // "<arquivo>: o conteúdo ..." names the file; the server deleted it, so it must be sent again.
+          // The server message starts with "<file name>:" for a rejected file; the server deleted it, so it must be sent again.
           const culprit = items.find((it) => message.startsWith(`${it.file.name}:`));
           if (culprit) {
             patch(culprit.id, { status: "error", error: message.slice(culprit.file.name.length + 1).trim(), key: undefined, final: true });
@@ -184,7 +208,7 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
         <div role="alert" className="flex gap-2.5 rounded-de-md bg-de-danger-soft px-3.5 py-3 text-sm text-de-ink">
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-de-danger" aria-hidden="true" />
           <p className="m-0 min-w-0 break-words">
-            <span className="font-semibold">O escritório devolveu o envio anterior: </span>
+            <span className="font-semibold">{t("portal.upload.rejectedPrefix")} </span>
             {request.rejectionReason}
           </p>
         </div>
@@ -208,10 +232,10 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
       >
         <UploadCloud className="size-6 text-de-brand-ink" aria-hidden="true" />
         <p className="m-0 text-sm font-medium">
-          <span className="hidden sm:inline">Arraste os arquivos aqui ou escolha no computador</span>
-          <span className="sm:hidden">Escolha os arquivos ou tire uma foto</span>
+          <span className="hidden sm:inline">{t("portal.upload.dropDesktop")}</span>
+          <span className="sm:hidden">{t("portal.upload.dropMobile")}</span>
         </p>
-        <p className="m-0 text-xs text-de-ink-subtle">PDF, JPG, PNG, DOC, DOCX, XLS, XLSX, CSV, TXT ou XML. Até 50 MB cada, no máximo {UPLOAD_MAX_FILES} arquivos.</p>
+        <p className="m-0 text-xs text-de-ink-subtle">{t("portal.upload.formats", { maxMb: UPLOAD_MAX_BYTES / (1024 * 1024), max: UPLOAD_MAX_FILES })}</p>
         <input
           ref={inputRef}
           id={inputId}
@@ -227,7 +251,7 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
           }}
         />
         <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()} disabled={submit.isPending}>
-          Escolher arquivos
+          {t("portal.upload.choose")}
         </Button>
       </div>
 
@@ -248,17 +272,17 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-medium">{it.file.name}</span>
                   <span className="text-xs text-de-ink-subtle">
-                    {formatFileSize(it.file.size)}
-                    {it.status === "uploading" && ` · Enviando ${it.progress}%`}
-                    {it.status === "done" && " · Pronto"}
+                    {format.formatFileSize(it.file.size)}
+                    {it.status === "uploading" && ` · ${t("portal.upload.uploadingPercent", { percent: it.progress })}`}
+                    {it.status === "done" && ` · ${t("portal.upload.ready")}`}
                   </span>
                 </span>
                 {it.status === "done" && <CheckCircle2 className="size-4 shrink-0 text-de-success" aria-hidden="true" />}
-                {it.status === "uploading" && <Spinner className="text-de-ink-subtle" aria-label="Enviando" />}
+                {it.status === "uploading" && <Spinner className="text-de-ink-subtle" aria-label={t("portal.upload.uploading")} />}
                 {it.status === "error" && !it.final && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => void upload(it)} disabled={submit.isPending}>
                     <RotateCcw />
-                    Tentar de novo
+                    {t("portal.upload.retry")}
                   </Button>
                 )}
                 <Button
@@ -267,14 +291,14 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
                   size="icon-sm"
                   onClick={() => remove(it.id)}
                   disabled={submit.isPending}
-                  aria-label={`Remover ${it.file.name}`}
+                  aria-label={t("portal.upload.remove", { filename: it.file.name })}
                   className="size-11 sm:size-8"
                 >
                   <X />
                 </Button>
               </div>
               {it.status === "uploading" && (
-                <div className="h-1.5 overflow-hidden rounded-full bg-de-surface-sunken" role="progressbar" aria-valuenow={it.progress} aria-valuemin={0} aria-valuemax={100} aria-label={`Envio de ${it.file.name}`}>
+                <div className="h-1.5 overflow-hidden rounded-full bg-de-surface-sunken" role="progressbar" aria-valuenow={it.progress} aria-valuemin={0} aria-valuemax={100} aria-label={t("portal.upload.progressLabel", { filename: it.file.name })}>
                   <div className="h-full bg-de-brand transition-[width] duration-150" style={{ width: `${it.progress}%` }} />
                 </div>
               )}
@@ -293,11 +317,11 @@ export function RequestUpload({ request }: { request: PortalRequest }) {
       <div className="flex justify-end">
         <Button type="button" onClick={send} disabled={!ready || submit.isPending} className="w-full sm:w-auto">
           {submit.isPending && <Spinner />}
-          Enviar para o escritório
+          {t("portal.upload.submit")}
         </Button>
       </div>
       <div aria-live="polite" className="sr-only">{announcement}</div>
-      {busy && <p className="m-0 text-right text-xs text-de-ink-subtle">Aguarde o fim dos envios para continuar.</p>}
+      {busy && <p className="m-0 text-right text-xs text-de-ink-subtle">{t("portal.upload.wait")}</p>}
     </section>
   );
 }

@@ -12,7 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fetchDocumentFileUrl, usePortalDocuments } from "@/hooks/use-portal-documents";
 import { usePortalMe } from "@/hooks/use-portal-me";
 import { getErrorMessage, isNotFound } from "@/lib/api";
-import { fileTypeLabel, formatFileSize } from "@/lib/format";
+import { useFileTypeLabel } from "@/i18n/use-portal-format";
+import { formatFileSize } from "@/lib/format";
 
 const LIMIT = 20;
 const TH = "px-4 py-2.5 text-left text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase whitespace-nowrap";
@@ -37,6 +38,7 @@ function Documents({ folderId }: { folderId?: string }) {
   const [search, setSearch] = useState("");
   const { data, isLoading, isError, error } = usePortalDocuments({ page, limit: LIMIT, search, folderId });
   const { data: me } = usePortalMe();
+  const fileTypeLabel = useFileTypeLabel();
 
   useEffect(() => {
     const t = setTimeout(() => {

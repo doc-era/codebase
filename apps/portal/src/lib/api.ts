@@ -52,13 +52,24 @@ api.interceptors.response.use(undefined, (error: AxiosError) => {
   return Promise.reject(error);
 });
 
-/** The API's pt-BR message, or a generic fallback. */
-export function getErrorMessage(error: unknown, fallback = "Algo deu errado. Tente novamente."): string {
+// Default messages for errors that carry no API message, translated by
+// <ErrorMessageDefaults/> (mounted in Providers) in the page's language.
+let errorDefaults: { generic: string; network: string } = { generic: "", network: "" };
+
+export function setErrorDefaults(defaults: { generic: string; network: string }) {
+  errorDefaults = defaults;
+}
+
+/**
+ * The API's message (already in the page's language: axios sends
+ * Accept-Language), or a translated generic/network fallback.
+ */
+export function getErrorMessage(error: unknown, fallback: string = errorDefaults.generic): string {
   if (axios.isAxiosError(error)) {
     const message = (error.response?.data as { message?: string | string[] } | undefined)?.message;
     if (Array.isArray(message) && message.length) return message[0];
     if (typeof message === "string" && message) return message;
-    if (!error.response) return "Não foi possível conectar ao servidor.";
+    if (!error.response) return errorDefaults.network || fallback;
   }
   return fallback;
 }

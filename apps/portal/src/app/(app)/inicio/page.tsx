@@ -9,7 +9,8 @@ import { usePortalMe } from "@/hooks/use-portal-me";
 import { usePortalRequests } from "@/hooks/use-portal-requests";
 import { usePortalSignatures } from "@/hooks/use-portal-signatures";
 import { usePortalTasks } from "@/hooks/use-portal-tasks";
-import { daysBetween, dueLabel, formatDay, saoPauloDay, todayInSaoPaulo } from "@/lib/dates";
+import { usePortalDueLabel } from "@/i18n/use-portal-format";
+import { dayIn, daysBetween, formatDay, todayIn } from "@/lib/dates";
 
 type Pending = {
   key: string;
@@ -23,6 +24,7 @@ type Pending = {
 };
 
 function DueTag({ due, today }: { due: string | null; today: string }) {
+  const dueLabel = usePortalDueLabel();
   if (!due) return <span className="text-xs text-de-ink-subtle">Sem prazo</span>;
   const days = daysBetween(today, due);
   if (days < 0) {
@@ -49,7 +51,7 @@ export default function HomePage() {
   const requests = usePortalRequests();
   const signatures = usePortalSignatures();
   const documents = usePortalDocuments({ page: 1, limit: 3, search: "" });
-  const today = todayInSaoPaulo();
+  const today = todayIn(me?.timezone);
   const firm = me?.organizationName ?? "o escritório";
   const name = me?.representativeName || me?.customerName;
 
@@ -85,7 +87,7 @@ export default function HomePage() {
         key: `signature-${s.signerId}`,
         kind: "Assinatura",
         title: s.documentName,
-        due: s.expiresAt ? saoPauloDay(s.expiresAt) : null,
+        due: s.expiresAt ? dayIn(s.expiresAt, me?.timezone) : null,
         href: `/assinaturas/${s.signerId}`,
         action: "Assinar",
         icon: PenLine,

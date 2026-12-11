@@ -1,0 +1,54 @@
+"use client";
+
+import { useCallback, useMemo } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { usePortalMe } from "@/hooks/use-portal-me";
+import { DEFAULT_TIME_ZONE, dayIn, dueArgs, formatDay, todayIn } from "@/lib/dates";
+import { fileTypeKey, formatFileSize } from "@/lib/format";
+
+/**
+ * Dates and numbers in the portal's language and the organization's time zone
+ * (from `me`; the default zone only while it loads). `formatDay` takes a date-only
+ * `YYYY-MM-DD` and never shifts it; `formatDateTime` takes an instant.
+ */
+export function usePortalFormat() {
+  const locale = useLocale();
+  const { data: me } = usePortalMe();
+  const timeZone = me?.timezone ?? DEFAULT_TIME_ZONE;
+
+  return useMemo(() => {
+    const dateTime = new Intl.DateTimeFormat(locale, {
+      timeZone,
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const number = new Intl.NumberFormat(locale);
+    return {
+      locale,
+      timeZone,
+      formatDay: (date: string) => formatDay(date, locale),
+      formatDateTime: (iso: string) => dateTime.format(new Date(iso)),
+      formatNumber: (n: number) => number.format(n),
+      formatFileSize: (bytes: number) => formatFileSize(bytes, locale),
+      /** Today in the organization's zone, `YYYY-MM-DD`. */
+      today: () => todayIn(timeZone),
+      /** The organization's calendar day of an instant, `YYYY-MM-DD`. */
+      dayOf: (iso: string) => dayIn(iso, timeZone),
+    };
+  }, [locale, timeZone]);
+}
+
+/** "Vence hoje" / "Due in 3 days" for a day count (`daysBetween(today, due)`). */
+export function usePortalDueLabel() {
+  const t = useTranslations();
+  return useCallback((days: number) => t("portal.tasks.due", dueArgs(days)), [t]);
+}
+
+/** The label of a mime type ("PDF", "Planilha Excel" / "Excel spreadsheet"). */
+export function useFileTypeLabel() {
+  const t = useTranslations();
+  return useCallback((mimeType: string) => t(fileTypeKey(mimeType)), [t]);
+}

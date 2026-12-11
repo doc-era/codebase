@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,14 +18,22 @@ import { Spinner } from "@/components/ui/spinner";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { api, getErrorMessage } from "@/lib/api";
 
-const schema = z.object({
-  document: z.string().trim().min(1, "Informe seu CPF ou CNPJ").max(30, "CPF/CNPJ inválido"),
-  password: z.string().min(1, "Informe sua senha"),
-});
-type Values = z.infer<typeof schema>;
+function makeLoginSchema(t: Translate) {
+  return z.object({
+    document: z
+      .string()
+      .trim()
+      .min(1, t("portal.auth.validation.documentRequired"))
+      .max(30, t("portal.auth.validation.documentInvalid")),
+    password: z.string().min(1, t("portal.auth.validation.passwordRequired")),
+  });
+}
+type Values = z.infer<ReturnType<typeof makeLoginSchema>>;
 
 export default function LoginPage() {
+  const t = useTranslations();
   const router = useRouter();
+  const schema = useMemo(() => makeLoginSchema(t), [t]);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { document: "", password: "" },
@@ -33,18 +44,18 @@ export default function LoginPage() {
       await api.post("/auth/login", values);
       router.replace("/");
     } catch (error) {
-      toast.error(getErrorMessage(error, "CPF/CNPJ ou senha inválidos"));
+      toast.error(getErrorMessage(error, t("portal.auth.login.invalidCredentials")));
     }
   }
 
   return (
     <AuthShell
-      title="Entrar"
-      description="Acesse os documentos que o escritório compartilhou com você."
+      title={t("portal.auth.login.title")}
+      description={t("portal.auth.login.description")}
       note={
         <p className="m-0 flex items-start gap-2">
           <LockKeyhole className="mt-px size-4 shrink-0" aria-hidden="true" />
-          <span>Primeiro acesso? Use o link do convite que o escritório enviou para o seu e-mail.</span>
+          <span>{t("portal.auth.login.firstAccess")}</span>
         </p>
       }
     >
@@ -55,12 +66,12 @@ export default function LoginPage() {
             name="document"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>CPF ou CNPJ</FormLabel>
+                <FormLabel>{t("portal.auth.documentLabel")}</FormLabel>
                 <FormControl>
                   <Input
                     autoComplete="username"
                     inputMode="numeric"
-                    placeholder="000.000.000-00"
+                    placeholder={t("portal.auth.documentPlaceholder")}
                     className="h-11 text-[15px]"
                     {...field}
                   />
@@ -75,12 +86,12 @@ export default function LoginPage() {
             render={({ field }) => (
               <FormItem>
                 <div className="flex items-baseline justify-between gap-2">
-                  <FormLabel>Senha</FormLabel>
+                  <FormLabel>{t("portal.auth.passwordLabel")}</FormLabel>
                   <Link
                     href="/esqueci-senha"
                     className="text-[13px] leading-[18px] font-medium text-de-brand-ink hover:underline"
                   >
-                    Esqueci minha senha
+                    {t("portal.auth.login.forgotLink")}
                   </Link>
                 </div>
                 <FormControl>
@@ -92,7 +103,7 @@ export default function LoginPage() {
           />
           <Button type="submit" size="lg" className="mt-2 w-full" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting && <Spinner />}
-            Entrar
+            {t("portal.auth.login.submit")}
           </Button>
         </form>
       </Form>

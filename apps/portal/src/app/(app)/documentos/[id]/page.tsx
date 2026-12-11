@@ -11,7 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fetchDocumentFileUrl, usePortalDocument } from "@/hooks/use-portal-documents";
 import { usePortalMe } from "@/hooks/use-portal-me";
 import { getErrorMessage, isNotFound } from "@/lib/api";
-import { fileTypeLabel, formatFileSize } from "@/lib/format";
+import { useFileTypeLabel } from "@/i18n/use-portal-format";
+import { formatFileSize } from "@/lib/format";
 
 // pdfjs touches browser APIs on import: load it only on the client.
 const PdfViewer = dynamic(() => import("@/components/pdf-viewer").then((m) => m.PdfViewer), {
@@ -32,6 +33,7 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
   const { id } = use(params);
   const { data: doc, error: docError } = usePortalDocument(id);
   const { data: me } = usePortalMe();
+  const fileTypeLabel = useFileTypeLabel();
   const isPdf = doc?.mimeType === "application/pdf";
 
   const [viewUrl, setViewUrl] = useState<string | null>(null);

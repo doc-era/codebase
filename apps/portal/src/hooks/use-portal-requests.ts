@@ -33,6 +33,16 @@ export function usePendingRequestCount() {
   });
 }
 
+/** Why a direct-to-storage upload failed; the UI maps it to a translated message. */
+export type StorageUploadFailure = "expired" | "failed" | "network";
+
+export class StorageUploadError extends Error {
+  constructor(readonly reason: StorageUploadFailure) {
+    super(reason);
+    this.name = "StorageUploadError";
+  }
+}
+
 type UploadUrl = { key: string; url: string; headers: Record<string, string>; expiresIn: number };
 
 export async function createUploadUrl(
@@ -63,8 +73,8 @@ export function putToStorage(
     xhr.onload = () =>
       xhr.status >= 200 && xhr.status < 300
         ? resolve()
-        : reject(new Error(xhr.status === 403 ? "O envio expirou. Tente de novo." : "Não foi possível enviar o arquivo."));
-    xhr.onerror = () => reject(new Error("Não foi possível enviar o arquivo. Verifique sua conexão."));
+        : reject(new StorageUploadError(xhr.status === 403 ? "expired" : "failed"));
+    xhr.onerror = () => reject(new StorageUploadError("network"));
     xhr.onabort = () => reject(new Error("aborted"));
     xhr.send(file);
   });

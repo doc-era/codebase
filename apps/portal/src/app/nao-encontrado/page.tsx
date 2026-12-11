@@ -1,10 +1,15 @@
 import { headers } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { Globe } from "lucide-react";
 import { PortalFooter } from "@/components/portal-footer";
 
-export const metadata = { title: "Portal não encontrado" };
+export async function generateMetadata() {
+  const t = await getTranslations();
+  return { title: t("portal.notFound.title") };
+}
 
 export default async function NotFoundPage() {
+  const t = await getTranslations();
   const host = (await headers()).get("host");
 
   return (
@@ -17,16 +22,15 @@ export default async function NotFoundPage() {
           <Globe className="size-5" />
         </span>
         <h1 className="m-0 font-de-display text-[28px] leading-9 font-semibold tracking-[-0.01em] sm:text-[32px] sm:leading-10">
-          Portal não encontrado
+          {t("portal.notFound.title")}
         </h1>
         <p className="m-0 text-base leading-6 text-de-ink-muted">
-          Confira o endereço que você recebeu por e-mail. Se o problema continuar, fale com a empresa
-          que enviou o convite.
+          {t("portal.notFound.description")}
         </p>
         {host && (
           <div className="flex flex-col gap-0.5 rounded-de-md border border-de-border bg-de-surface-sunken px-4 py-3">
             <span className="text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
-              Endereço acessado
+              {t("portal.notFound.address")}
             </span>
             <span className="font-de-mono text-[13px] break-all">{host}</span>
           </div>
