@@ -18,6 +18,10 @@ import {
   StandardFonts,
 } from 'pdf-lib';
 import { of, throwError } from 'rxjs';
+import {
+  defaultMessagesProvider,
+  I18nService,
+} from '../../src/shared/i18n/i18n.service';
 
 const { asn1 } = forge;
 
@@ -841,6 +845,13 @@ export const stubConfig = (values: Record<string, unknown> = {}) =>
       return values[key];
     },
   }) as unknown as ConfigService;
+
+/** Real catalog-backed I18nService; the DB lookups (locale resolution) are unused. */
+export const stubI18n = () =>
+  new I18nService(
+    defaultMessagesProvider,
+    ...(Array(4).fill({}) as [any, any, any, any]),
+  );
 
 type HttpReply = Buffer | Error;
 

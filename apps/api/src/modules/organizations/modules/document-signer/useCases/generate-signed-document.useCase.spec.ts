@@ -22,6 +22,8 @@ import { BiometricVerification } from '../../../../../database/models/biometric-
 import { GetMemberSignatureImageUseCase } from './signature-images/get-member-signature-image.useCase';
 import SignatureImage from '../../../../../database/models/signature-image.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
+import Organization from '../../../../../database/models/organization.model';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 
 describe('GenerateSignedDocumentUseCase', () => {
   let useCase: GenerateSignedDocumentUseCase;
@@ -84,6 +86,15 @@ describe('GenerateSignedDocumentUseCase', () => {
 
   const mockGetMemberSignatureImageUseCase = {
     execute: jest.fn(),
+  };
+
+  const mockI18n = {
+    localeForOrganization: jest.fn(),
+    localeForSigner: jest.fn(),
+  };
+
+  const mockOrganizationModel = {
+    findByPk: jest.fn(),
   };
 
   const mockTransaction = {
@@ -200,6 +211,11 @@ describe('GenerateSignedDocumentUseCase', () => {
           provide: getModelToken(StorageFile),
           useValue: {},
         },
+        {
+          provide: getModelToken(Organization),
+          useValue: mockOrganizationModel,
+        },
+        { provide: I18nService, useValue: mockI18n },
       ],
     }).compile();
 
@@ -222,6 +238,11 @@ describe('GenerateSignedDocumentUseCase', () => {
     jest.spyOn(SignatureRequestSigner, 'findAll').mockResolvedValue([]);
     jest.spyOn(BiometricVerification, 'findAll').mockResolvedValue([]);
     jest.spyOn(BiometricVerification, 'findByPk').mockResolvedValue(null);
+    mockI18n.localeForOrganization.mockResolvedValue('pt-BR');
+    mockOrganizationModel.findByPk.mockResolvedValue({
+      id: 'org-123',
+      timezone: 'America/Sao_Paulo',
+    });
     // Default: no signature image available
     mockGetMemberSignatureImageUseCase.execute.mockResolvedValue(null);
     // Mock SignatureImage.findByPk to return null by default (for external signers)
@@ -452,6 +473,83 @@ describe('GenerateSignedDocumentUseCase', () => {
       });
       expect(byName('John Doe').additionalInfo.representation).toBeNull();
       expect(byName('John Doe').additionalInfo.portalAccountEmail).toBeNull();
+    });
+
+    describe('language and time zone of the PDF', () => {
+      const arrange = () => {
+        jest.spyOn(signatureRequestModel, 'findOne').mockResolvedValue({
+          ...mockSignatureRequest,
+          // Signers with their own languages: they must not matter.
+          signers: [
+            { ...mockSignatureRequest.signers[0], id: 's1', language: 'en' },
+            {
+              ...mockSignatureRequest.signers[1],
+              id: 's2',
+              language: 'pt-BR',
+            },
+          ],
+        } as any);
+        mockGetFileUseCase.execute.mockResolvedValue(mockOriginalPdf);
+        mockPdfSignatureRenderer.addSignaturesToPdf.mockResolvedValue(
+          mockSignedPdf,
+        );
+        mockPdfDigitalSignature.signPdf.mockResolvedValue(
+          createMockSignPdfResult(),
+        );
+        mockS3Client.send.mockResolvedValue({});
+        mockSaveFileRecordUseCase.execute.mockResolvedValue({
+          id: 'new-file-123',
+          key: 'signed-documents/org-123/signed-file.pdf',
+        });
+        mockEmailPasswordProvider.getSignatureMetadata.mockReturnValue({});
+        jest
+          .spyOn(signedDocumentVersionModel, 'create')
+          .mockResolvedValue({ id: 'signed-version-123' } as any);
+      };
+
+      it("renders in the organization's language even when signers use others", async () => {
+        arrange();
+
+        await useCase.execute({ signatureRequestId });
+
+        expect(mockI18n.localeForOrganization).toHaveBeenCalledWith(
+          organizationId,
+          expect.anything(),
+        );
+        expect(mockI18n.localeForSigner).not.toHaveBeenCalled();
+        for (const [, options] of mockPdfSignatureRenderer.addSignaturesToPdf
+          .mock.calls) {
+          expect(options).toMatchObject({
+            locale: 'pt-BR',
+            timeZone: 'America/Sao_Paulo',
+          });
+        }
+        // The platform signature carries the same language.
+        expect(mockPdfDigitalSignature.signPdf).toHaveBeenCalledWith(
+          expect.anything(),
+          undefined,
+          'pt-BR',
+        );
+      });
+
+      it("uses the organization's English and time zone when configured", async () => {
+        arrange();
+        mockI18n.localeForOrganization.mockResolvedValue('en');
+        mockOrganizationModel.findByPk.mockResolvedValue({
+          id: organizationId,
+          timezone: 'America/New_York',
+        });
+
+        await useCase.execute({ signatureRequestId });
+
+        for (const [, options] of mockPdfSignatureRenderer.addSignaturesToPdf
+          .mock.calls) {
+          expect(options).toMatchObject({
+            locale: 'en',
+            timeZone: 'America/New_York',
+          });
+        }
+      });
     });
 
     it('should throw NotFoundException when signature request not found', async () => {

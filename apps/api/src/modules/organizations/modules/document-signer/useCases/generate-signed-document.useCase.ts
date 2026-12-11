@@ -32,6 +32,8 @@ import { GetDecryptedCertificateUseCase } from '../../../../users/modules/certif
 import { SignatureAuthMethod } from '../../../../../database/models/signature.model';
 import { SignedDocumentGeneratedPublisher } from '../events/signedDocumentGenerated.publisher';
 import User from '../../../../../database/models/user.model';
+import Organization from '../../../../../database/models/organization.model';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
 import BiometricVerification from '../../../../../database/models/biometric-verification.model';
 import { Sequelize } from 'sequelize-typescript';
@@ -72,6 +74,9 @@ export class GenerateSignedDocumentUseCase
     private readonly signedDocumentVersionModel: typeof SignedDocumentVersion,
     @InjectModel(BiometricVerification)
     private readonly biometricVerificationModel: typeof BiometricVerification,
+    @InjectModel(Organization)
+    private readonly organizationModel: typeof Organization,
+    private readonly i18n: I18nService,
     @Inject('S3_CLIENT') private readonly s3Client: S3Client,
     private readonly configService: ConfigService,
     private readonly getFileUseCase: GetFileUseCase,
@@ -412,6 +417,18 @@ export class GenerateSignedDocumentUseCase
       `Adding ${signatureInfos.length} signatures to PDF document`,
     );
 
+    // The signed PDF is always in the organization's language and time zone,
+    // whichever signer signs last (signers may each have their own language).
+    const locale = await this.i18n.localeForOrganization(
+      signatureRequest.organizationId,
+      transaction,
+    );
+    const organization = await this.organizationModel.findByPk(
+      signatureRequest.organizationId,
+      { attributes: ['id', 'timezone'], transaction },
+    );
+    const timeZone = organization?.timezone || 'America/Sao_Paulo';
+
     // 5. Create a temporary hash for the signature rendering (will be replaced with final hash)
     const tempHash = 'Calculando hash final...';
 
@@ -422,6 +439,8 @@ export class GenerateSignedDocumentUseCase
         {
           signatures: signatureInfos,
           provider: this.emailPasswordProvider,
+          locale,
+          timeZone,
           documentHash: tempHash,
           signatureRequestCreatedAt: signatureRequest.createdAt,
           frontendUrl: this.configService.get<string>('FRONTEND_URL'),
@@ -442,6 +461,8 @@ export class GenerateSignedDocumentUseCase
         {
           signatures: signatureInfos,
           provider: this.emailPasswordProvider,
+          locale,
+          timeZone,
           documentHash: visualDocumentHash,
           signatureRequestCreatedAt: signatureRequest.createdAt,
           frontendUrl: this.configService.get<string>('FRONTEND_URL'),
@@ -500,6 +521,7 @@ export class GenerateSignedDocumentUseCase
             signerName: certSigner.name,
             signerEmail: certSigner.user?.email,
           },
+          locale,
         );
 
         finalSignedPdfBuffer = userSignResult.signedPdf;
@@ -524,8 +546,11 @@ export class GenerateSignedDocumentUseCase
     }
 
     // Sign with platform certificate
-    const platformSignResult =
-      await this.pdfDigitalSignature.signPdf(finalSignedPdfBuffer);
+    const platformSignResult = await this.pdfDigitalSignature.signPdf(
+      finalSignedPdfBuffer,
+      undefined,
+      locale,
+    );
     finalSignedPdfBuffer = platformSignResult.signedPdf;
 
     // Collect LTV data for platform signature

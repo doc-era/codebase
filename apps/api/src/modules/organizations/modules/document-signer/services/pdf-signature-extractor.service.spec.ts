@@ -4,6 +4,7 @@ import {
   createSigner,
   stubConfig,
   stubHttp,
+  stubI18n,
 } from '../../../../../../tests/fixtures/signing';
 import { CertificateChainExtractorService } from './certificate-chain-extractor.service';
 import { CertificateRevocationCheckerService } from './certificate-revocation-checker.service';
@@ -76,6 +77,7 @@ describe('PdfSignatureExtractorService', () => {
         ),
       ),
       new CertificateChainExtractorService(config, http.service),
+      stubI18n(),
     );
     const { signedPdf } = await service.signPdf(await createPdf(), {
       certificateBuffer: signer.p12,
@@ -116,6 +118,7 @@ describe('PdfSignatureExtractorService', () => {
         ),
       ),
       new CertificateChainExtractorService(config, http.service),
+      stubI18n(),
     );
     const { signedPdf } = await service.signPdf(await createPdf(), {
       certificateBuffer: signer.p12,

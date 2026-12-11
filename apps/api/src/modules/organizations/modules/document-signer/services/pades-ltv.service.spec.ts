@@ -16,6 +16,7 @@ import {
   signatureContentsOf,
   stubConfig,
   stubHttp,
+  stubI18n,
   verifyPdfSignatures,
 } from '../../../../../../tests/fixtures/signing';
 import { LTVData } from '../types/revocation.types';
@@ -72,6 +73,7 @@ describe('PadesLtvService', () => {
         ),
       ),
       new CertificateChainExtractorService(config, http.service),
+      stubI18n(),
     );
 
     const first = await service.signPdf(await createPdf(), {

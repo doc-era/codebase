@@ -12,6 +12,7 @@ import {
   signatureContentsOf,
   stubConfig,
   stubHttp,
+  stubI18n,
   verifyPdfSignatures,
 } from '../../../../../../tests/fixtures/signing';
 import { SignaturePolicyType } from '../types/signature-policy.types';
@@ -53,6 +54,7 @@ describe('PdfDigitalSignatureService', () => {
       configService,
       checker,
       new CertificateChainExtractorService(configService, http.service),
+      stubI18n(),
     );
   };
 
@@ -62,6 +64,27 @@ describe('PdfDigitalSignatureService', () => {
 
   beforeAll(async () => {
     pdf = await createPdf(2);
+  });
+
+  describe('signature reason and location follow the locale', () => {
+    it('writes them in English, with an English fallback signer name', async () => {
+      const result = await buildService().signPdf(
+        pdf,
+        {
+          certificateBuffer: signer.p12,
+          password: signer.password,
+        },
+        'en',
+      );
+
+      const [extracted] = await extractor.extractSignatures(result.signedPdf);
+      expect(extracted).toMatchObject({
+        signerName: 'User',
+        signatureContactInfo: 'User',
+        signatureReason: 'Document digitally signed by the platform',
+        signatureLocation: 'Brazil',
+      });
+    });
   });
 
   describe('signing with a user certificate', () => {

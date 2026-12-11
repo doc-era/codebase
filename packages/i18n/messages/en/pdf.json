@@ -1,0 +1,61 @@
+{
+  "common": {
+    "notProvided": "Not provided",
+    "notAvailable": "Not available"
+  },
+  "stamp": {
+    "signedBy": "Signed by: {name}",
+    "dateTime": "Date/Time: {date}",
+    "authentication": "Authentication: {method}"
+  },
+  "authMethods": {
+    "emailPassword": "Email and password",
+    "certificate": "Digital certificate",
+    "externalEmailCode": "Email code",
+    "portalSession": "Client portal session",
+    "unknown": "Unknown"
+  },
+  "biometric": {
+    "status": {
+      "pending": "Pending",
+      "completed": "Approved",
+      "expired": "Expired",
+      "failed": "Failed"
+    }
+  },
+  "validation": {
+    "title": "Digitally Signed Document",
+    "validateAt": "To validate this document, go to: {url}",
+    "requestInfo": "Request Information",
+    "createdAt": "Created on: {date}",
+    "totalSigners": "Total signers: {count}",
+    "documentHash": "Document hash (SHA-256):",
+    "signersList": "Signers",
+    "signerNumber": "Signer {number}",
+    "name": "Name: {name}",
+    "email": "Email: {email}",
+    "portalAccount": "Portal account: {email}",
+    "cpf": "CPF: {value}",
+    "representation": "Representation: {text}",
+    "representedBy": "{representative} on behalf of {company}",
+    "representedOnly": "On behalf of {company}",
+    "authMethod": "Authentication method: {method}",
+    "ip": "IP: {ip}",
+    "signedAt": "Signed on: {date}",
+    "biometricVerification": "Biometric verification: {status}",
+    "similarityScore": "Similarity score: {score}%",
+    "confidence": "Confidence: {score}%",
+    "verifiedAt": "Verified on: {date}",
+    "history": "Signing History",
+    "footer": "This document was digitally signed and is legally valid."
+  },
+  "events": {
+    "requestCreated": "Signature request created",
+    "signed": "{name} ({email}) signed the document"
+  },
+  "pades": {
+    "reason": "Document digitally signed by the platform",
+    "location": "Brazil",
+    "defaultSigner": "User"
+  }
+}
