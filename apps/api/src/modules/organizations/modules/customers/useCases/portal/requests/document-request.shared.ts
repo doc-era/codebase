@@ -1,8 +1,9 @@
 import {
   BadRequestException,
-  ConflictException,
   NotFoundException,
+  HttpStatus,
 } from '@nestjs/common';
+import { AppException } from '../../../../../../../shared/i18n/app.exception';
 import { Transaction } from 'sequelize';
 import Customer from '../../../../../../../database/models/customer.model';
 import CustomerAccount from '../../../../../../../database/models/customer-account.model';
@@ -16,8 +17,7 @@ import Document from '../../../../../../../database/models/document.model';
 import DocumentFolder from '../../../../../../../database/models/document-folder.model';
 import Organization from '../../../../../../../database/models/organization.model';
 
-export const NOT_AWAITING_ACTION =
-  'Esta solicitação não está mais aguardando essa ação';
+export const NOT_AWAITING_ACTION = 'errors.portal.requests.notAwaitingAction';
 export const NO_PORTAL_ACCESS = 'O cliente ainda não tem acesso ao portal';
 export const INVALID_FOLDER = 'Escolha uma pasta do cliente';
 
@@ -83,7 +83,10 @@ export async function lockRequestOrFail(
     lock: transaction.LOCK.UPDATE,
   });
   if (!request) {
-    throw new NotFoundException('Solicitação não encontrada');
+    throw new AppException(
+      HttpStatus.NOT_FOUND,
+      'errors.portal.requests.requestNotFound',
+    );
   }
   return request;
 }
@@ -93,7 +96,7 @@ export function assertStatus(
   expected: string,
 ): void {
   if (request.status !== expected) {
-    throw new ConflictException(NOT_AWAITING_ACTION);
+    throw new AppException(HttpStatus.CONFLICT, NOT_AWAITING_ACTION);
   }
 }
 
@@ -199,7 +202,10 @@ export async function getOrganizationOrFail(
     transaction,
   });
   if (!organization) {
-    throw new NotFoundException('Organização não encontrada');
+    throw new AppException(
+      HttpStatus.NOT_FOUND,
+      'errors.portal.requests.organizationNotFound',
+    );
   }
   return organization;
 }

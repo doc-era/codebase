@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { setupPortalOrg } from '../../../../tests/helpers/portal';
@@ -27,8 +26,6 @@ describe('ResolvePortalOrganizationUseCase', () => {
     await module.close();
   });
 
-  const NOT_FOUND = 'Portal não encontrado';
-
   it('resolves an enabled portal by slug (case-insensitive)', async () => {
     const { organization } = await setupPortalOrg();
     const result = await useCase.execute({
@@ -38,6 +35,7 @@ describe('ResolvePortalOrganizationUseCase', () => {
       organizationId: organization.id,
       name: organization.name,
       defaultLanguage: 'pt-BR',
+      timezone: organization.timezone,
     });
   });
 
@@ -71,8 +69,10 @@ describe('ResolvePortalOrganizationUseCase', () => {
     ];
     for (const slug of slugs) {
       const err = await useCase.execute({ slug }).catch((e) => e);
-      expect(err).toBeInstanceOf(NotFoundException);
-      expect(err.message).toBe(NOT_FOUND);
+      expect(err).toMatchObject({
+        status: 404,
+        code: 'errors.portal.auth.portalNotFound',
+      });
     }
   });
 });

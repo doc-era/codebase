@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import CustomerDocument from '../../../database/models/customer-document.model';
 import type { PortalSession } from '../auth/portal-jwt.strategy';
@@ -32,7 +33,11 @@ export class GetPortalDocumentUseCase implements IUseCase<Params, Response> {
         documentId,
       }),
     )) as PortalSharedLink | null;
-    if (!link) throw new NotFoundException('Documento não encontrado');
+    if (!link)
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.portal.documents.documentNotFound',
+      );
 
     const index = await buildPortalFolderIndex(
       session.organizationId,

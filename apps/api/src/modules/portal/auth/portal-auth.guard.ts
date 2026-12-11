@@ -1,9 +1,6 @@
-import {
-  ExecutionContext,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { AppException } from '../../../shared/i18n/app.exception';
 import type { PortalSession } from './portal-jwt.strategy';
 
 /**
@@ -26,7 +23,10 @@ export class PortalAuthGuard extends AuthGuard('portal-jwt') {
       !req.portalOrganizationId ||
       req.user?.organizationId !== req.portalOrganizationId
     ) {
-      throw new UnauthorizedException('Sessão inválida. Faça login novamente.');
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        'errors.portal.auth.invalidSession',
+      );
     }
     return true;
   }

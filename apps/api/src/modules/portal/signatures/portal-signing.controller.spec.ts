@@ -39,6 +39,8 @@ import BiometricVerification, {
 import AuditLog from '../../../database/models/audit-log.model';
 import { signPortalAccessToken } from '../../../shared/auth/jwt-config';
 import { EmailModule } from '../../email/email.module';
+import { AllExceptionsFilter } from '../../../shared/filters/all-exceptions.filter';
+import { I18nService } from '../../../shared/i18n/i18n.service';
 import { PortalModule } from '../portal.module';
 
 jest.setTimeout(60_000);
@@ -72,6 +74,14 @@ describe('Portal signing (biometric, signature image, sign)', () => {
         transform: true,
       }),
     );
+    app.useGlobalFilters(
+      new AllExceptionsFilter(
+        { log: jest.fn() } as any,
+        { memberId: jest.fn() } as any,
+        module.get(I18nService),
+      ),
+    );
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await app.init();
   });
 
@@ -222,7 +232,9 @@ describe('Portal signing (biometric, signature image, sign)', () => {
         await mine.client.post(`${base(id)}/sign`, { cpf: VALID_CPF }),
       ]) {
         expect(res.status).toBe(404);
-        expect(res.body.message).toBe('Assinatura não encontrada');
+        expect(res.body.code).toBe(
+          'errors.portal.signatures.signatureNotFound',
+        );
       }
       const after = await SignatureRequestSigner.findByPk(id);
       expect(after!.status).toBe(SignerStatus.PENDING);
@@ -553,9 +565,7 @@ describe('Portal signing (biometric, signature image, sign)', () => {
       });
 
       expect(res.status).toBe(400);
-      expect(res.body.message).toBe(
-        'O CPF informado não confere com o cadastro',
-      );
+      expect(res.body.code).toBe('errors.portal.signatures.cpfMismatch');
       expect((await c.signer.reload()).status).toBe(SignerStatus.PENDING);
       expect(await Signature.count({ where: { signerId: c.signer.id } })).toBe(
         0,
@@ -574,9 +584,7 @@ describe('Portal signing (biometric, signature image, sign)', () => {
           cpf: VALID_CPF,
         });
         expect(res.status).toBe(400);
-        expect(res.body.message).toBe(
-          'Seu cadastro não tem CPF. Fale com o escritório para atualizar.',
-        );
+        expect(res.body.code).toBe('errors.portal.signatures.noCpfOnFile');
         expect((await c.signer.reload()).status).toBe(SignerStatus.PENDING);
       },
     );
@@ -592,9 +600,7 @@ describe('Portal signing (biometric, signature image, sign)', () => {
         cpf: REPRESENTATIVE_CPF,
       });
       expect(res.status).toBe(400);
-      expect(res.body.message).toBe(
-        'Seu cadastro não tem CPF. Fale com o escritório para atualizar.',
-      );
+      expect(res.body.code).toBe('errors.portal.signatures.noCpfOnFile');
     });
 
     it('CNPJ client: the representative CPF signs "em nome de" the company', async () => {
@@ -618,9 +624,7 @@ describe('Portal signing (biometric, signature image, sign)', () => {
         cpf: VALID_CPF,
       });
       expect(other.status).toBe(400);
-      expect(other.body.message).toBe(
-        'O CPF informado não confere com o cadastro',
-      );
+      expect(other.body.code).toBe('errors.portal.signatures.cpfMismatch');
 
       const res = await client.post(`${base(c.signer.id)}/sign`, {
         cpf: '390.533.447-05',

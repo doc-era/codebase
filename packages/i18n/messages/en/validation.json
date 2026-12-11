@@ -22,5 +22,36 @@
     "reasonString": "Reason must be a string",
     "biometricIdUuid": "Identity verification ID must be a valid UUID",
     "biometricIdRequired": "Identity verification ID is required"
+  },
+  "portal": {
+    "auth": {
+      "documentString": "CPF/CNPJ must be a string",
+      "documentRequired": "CPF/CNPJ is required",
+      "documentInvalid": "Invalid CPF/CNPJ",
+      "passwordString": "Password must be a string",
+      "passwordRequired": "Password is required",
+      "passwordMax": "Password can't exceed 255 characters",
+      "passwordMin": "Password must be at least 8 characters",
+      "tokenString": "Token must be a string",
+      "tokenRequired": "Token is required",
+      "tokenInvalid": "Invalid token"
+    },
+    "requests": {
+      "filenameString": "File name must be a string",
+      "filenameRequired": "File name is required",
+      "filenameMax": "File name can't exceed 255 characters",
+      "mimeTypeString": "File type must be a string",
+      "fileTypeNotAccepted": "This file type isn't accepted",
+      "sizeInvalid": "Invalid file size",
+      "fileEmpty": "The file is empty",
+      "fileInvalid": "Invalid file",
+      "filesRequired": "Upload at least one file",
+      "filesMax": "Upload at most 20 files"
+    },
+    "signatures": {
+      "reasonMax": "Reason can't exceed 500 characters",
+      "cpfInvalid": "Invalid CPF",
+      "signatureImageInvalid": "Invalid signature image"
+    }
   }
 }

@@ -1,7 +1,6 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { DeclineSignatureUseCase } from './decline-signature.useCase';
-import { BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { DeclineSignatureByTokenUseCase } from './decline-signature-by-token.useCase';
 import {
@@ -140,6 +139,9 @@ describe('DeclineSignatureByTokenUseCase', () => {
 
     await expect(
       useCase.execute({ token: signer.accessToken, reason: 'changed mind' }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.portal.signatures.declineAlreadySigned',
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { ExecutionContext } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { PortalAuthGuard } from './portal-auth.guard';
 
@@ -23,9 +23,10 @@ describe('PortalAuthGuard', () => {
   it('rejects when the session org differs from the portal org', async () => {
     authenticated();
     const req = { user: session, portalOrganizationId: 'org-b' };
-    await expect(guard.canActivate(contextFor(req))).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(guard.canActivate(contextFor(req))).rejects.toMatchObject({
+      status: 401,
+      code: 'errors.portal.auth.invalidSession',
+    });
   });
 
   it('allows when the session org matches the portal org', async () => {
@@ -37,9 +38,10 @@ describe('PortalAuthGuard', () => {
   it('rejects when no portal organization was resolved (fail closed)', async () => {
     authenticated();
     const req = { user: session };
-    await expect(guard.canActivate(contextFor(req))).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(guard.canActivate(contextFor(req))).rejects.toMatchObject({
+      status: 401,
+      code: 'errors.portal.auth.invalidSession',
+    });
   });
 
   it('does not check the org when authentication fails', async () => {

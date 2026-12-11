@@ -15,46 +15,46 @@ import { PORTAL_UPLOAD_MAX_FILES } from '../upload-content-check';
 
 export class CreatePortalUploadUrlDto {
   @ApiProperty({ example: 'Contrato social.pdf' })
-  @IsString({ message: 'Nome do arquivo deve ser uma string' })
-  @IsNotEmpty({ message: 'Nome do arquivo é obrigatório' })
+  @IsString({ message: 'validation.portal.requests.filenameString' })
+  @IsNotEmpty({ message: 'validation.portal.requests.filenameRequired' })
   @MaxLength(255, {
-    message: 'Nome do arquivo não pode exceder 255 caracteres',
+    message: 'validation.portal.requests.filenameMax',
   })
   filename!: string;
 
   @ApiProperty({ example: 'application/pdf' })
-  @IsString({ message: 'Tipo do arquivo deve ser uma string' })
-  @MaxLength(255, { message: 'Tipo de arquivo não aceito' })
+  @IsString({ message: 'validation.portal.requests.mimeTypeString' })
+  @MaxLength(255, { message: 'validation.portal.requests.fileTypeNotAccepted' })
   mimeType!: string;
 
   @ApiProperty({ example: 102400, description: 'Tamanho em bytes' })
-  @IsInt({ message: 'Tamanho do arquivo inválido' })
-  @Min(1, { message: 'O arquivo está vazio' })
+  @IsInt({ message: 'validation.portal.requests.sizeInvalid' })
+  @Min(1, { message: 'validation.portal.requests.fileEmpty' })
   size!: number;
 }
 
 export class SubmitPortalFileDto {
   @ApiProperty({ description: 'Chave devolvida por upload-url' })
-  @IsString({ message: 'Arquivo inválido' })
-  @IsNotEmpty({ message: 'Arquivo inválido' })
-  @MaxLength(300, { message: 'Arquivo inválido' })
+  @IsString({ message: 'validation.portal.requests.fileInvalid' })
+  @IsNotEmpty({ message: 'validation.portal.requests.fileInvalid' })
+  @MaxLength(300, { message: 'validation.portal.requests.fileInvalid' })
   key!: string;
 
   @ApiProperty({ example: 'Contrato social.pdf' })
-  @IsString({ message: 'Nome do arquivo deve ser uma string' })
-  @IsNotEmpty({ message: 'Nome do arquivo é obrigatório' })
+  @IsString({ message: 'validation.portal.requests.filenameString' })
+  @IsNotEmpty({ message: 'validation.portal.requests.filenameRequired' })
   @MaxLength(255, {
-    message: 'Nome do arquivo não pode exceder 255 caracteres',
+    message: 'validation.portal.requests.filenameMax',
   })
   filename!: string;
 }
 
 export class SubmitPortalRequestDto {
   @ApiProperty({ type: [SubmitPortalFileDto] })
-  @IsArray({ message: 'Envie ao menos um arquivo' })
-  @ArrayMinSize(1, { message: 'Envie ao menos um arquivo' })
+  @IsArray({ message: 'validation.portal.requests.filesRequired' })
+  @ArrayMinSize(1, { message: 'validation.portal.requests.filesRequired' })
   @ArrayMaxSize(PORTAL_UPLOAD_MAX_FILES, {
-    message: `Envie no máximo ${PORTAL_UPLOAD_MAX_FILES} arquivos`,
+    message: 'validation.portal.requests.filesMax',
   })
   @ValidateNested({ each: true })
   @Type(() => SubmitPortalFileDto)

@@ -1,4 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { Op, Transaction } from 'sequelize';
 import CustomerTask, {
   CustomerTaskStatus,
@@ -26,7 +27,10 @@ export async function findPortalTaskOrFail(
     ...(transaction ? { lock: transaction.LOCK.UPDATE } : {}),
   });
   if (!task) {
-    throw new NotFoundException('Tarefa não encontrada');
+    throw new AppException(
+      HttpStatus.NOT_FOUND,
+      'errors.portal.tasks.taskNotFound',
+    );
   }
   return task;
 }

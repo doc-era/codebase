@@ -1,3 +1,6 @@
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
+
 /**
  * What a client may upload through the portal, and the content check the
  * submit runs on each uploaded object. The declared type (signed into the
@@ -67,10 +70,17 @@ export function detectContent(bytes: Buffer): UploadMagic | null {
   return 'text';
 }
 
-/** "O arquivo tem <x> MB e o limite é 50 MB" (x rounded up to 0,1 MB). */
-export function uploadSizeMessage(size: number): string {
+/**
+ * 400 "The file is <x> MB and the limit is 50 MB": x is rounded up to 0.1 MB
+ * and both numbers are formatted by the catalog for the caller's language.
+ */
+export function uploadTooLargeException(size: number): AppException {
   const mb = Math.ceil((size / (1024 * 1024)) * 10) / 10;
-  return `O arquivo tem ${mb.toLocaleString('pt-BR')} MB e o limite é 50 MB`;
+  return new AppException(
+    HttpStatus.BAD_REQUEST,
+    'errors.portal.requests.uploadTooLarge',
+    { mb, maxMb: PORTAL_UPLOAD_MAX_BYTES / (1024 * 1024) },
+  );
 }
 
 /** Longest base name kept (the extension is added after it). */

@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../../../tests/mocks/email.mockModule';
 import { setupRequest, params } from './requests-test-setup';
@@ -54,11 +53,10 @@ describe('AcceptDocumentRequestUseCase', () => {
 
   it('answers 409 from pending', async () => {
     const s = await setupRequest('pending' as any);
-    await expect(useCase.execute(params(s))).rejects.toThrow(
-      new ConflictException(
-        'Esta solicitação não está mais aguardando essa ação',
-      ),
-    );
+    await expect(useCase.execute(params(s))).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.portal.requests.notAwaitingAction',
+    });
   });
 
   it("404s for another client's or another org's request", async () => {
@@ -66,13 +64,20 @@ describe('AcceptDocumentRequestUseCase', () => {
     const t = await setupRequest('submitted' as any);
     await expect(
       useCase.execute(params(s, { requestId: t.request.id })),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.portal.requests.requestNotFound',
+    });
     await expect(
       useCase.execute(params(s, { customerId: t.customer.id })),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+    });
     await expect(
       useCase.execute(params(s, { organizationId: t.organization.id })),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+    });
   });
 
   it('keeps the uploaded files visible and sends no email', async () => {

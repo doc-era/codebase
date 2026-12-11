@@ -30,6 +30,8 @@ import User from '../../../database/models/user.model';
 import { signPortalAccessToken } from '../../../shared/auth/jwt-config';
 import { EmailModule } from '../../email/email.module';
 import { GetSignedUrlUseCase } from '../../storage/useCases/getSignedUrl.useCase';
+import { AllExceptionsFilter } from '../../../shared/filters/all-exceptions.filter';
+import { I18nService } from '../../../shared/i18n/i18n.service';
 import { PortalModule } from '../portal.module';
 
 jest.setTimeout(60_000);
@@ -60,6 +62,14 @@ describe('PortalSignaturesController (HTTP)', () => {
         transform: true,
       }),
     );
+    app.useGlobalFilters(
+      new AllExceptionsFilter(
+        { log: jest.fn() } as any,
+        { memberId: jest.fn() } as any,
+        module.get(I18nService),
+      ),
+    );
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await app.init();
   });
 
@@ -320,7 +330,9 @@ describe('PortalSignaturesController (HTTP)', () => {
         }),
       ]) {
         expect(res.status).toBe(404);
-        expect(res.body.message).toBe('Assinatura não encontrada');
+        expect(res.body.code).toBe(
+          'errors.portal.signatures.signatureNotFound',
+        );
       }
       expect((await SignatureRequestSigner.findByPk(id))!.status).toBe(
         SignerStatus.PENDING,
@@ -405,7 +417,7 @@ describe('PortalSignaturesController (HTTP)', () => {
 
     const file = await client.get(`/portal/signatures/${c.signer.id}/file`);
     expect(file.status).toBe(404);
-    expect(file.body.message).toBe('Assinatura não encontrada');
+    expect(file.body.code).toBe('errors.portal.signatures.signatureNotFound');
     expect(signedUrl).not.toHaveBeenCalled();
     // Still listed (the client did sign), without the copy
     const list = await client.get('/portal/signatures');
@@ -423,7 +435,7 @@ describe('PortalSignaturesController (HTTP)', () => {
 
     const file = await client.get(`/portal/signatures/${c.signer.id}/file`);
     expect(file.status).toBe(404);
-    expect(file.body.message).toBe('Assinatura não encontrada');
+    expect(file.body.code).toBe('errors.portal.signatures.signatureNotFound');
     const list = await client.get('/portal/signatures');
     expect(list.body.items[0].signedCopyAvailable).toBe(false);
   });
@@ -518,7 +530,9 @@ describe('PortalSignaturesController (HTTP)', () => {
         await client.post(`${base}/decline`, { reason: 'x' }),
       ]) {
         expect(res.status).toBe(404);
-        expect(res.body.message).toBe('Assinatura não encontrada');
+        expect(res.body.code).toBe(
+          'errors.portal.signatures.signatureNotFound',
+        );
       }
       expect((await SignatureRequestSigner.findByPk(c.signer.id))!.status).toBe(
         SignerStatus.PENDING,

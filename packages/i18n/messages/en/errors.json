@@ -79,5 +79,45 @@
     "subjectRequired": "Identity verification must be linked to a signer or a member.",
     "resultMatch": "Identity verification succeeded! The photos match.",
     "resultNoMatch": "Identity verification failed. The photos don't match or couldn't be compared."
+  },
+  "portal": {
+    "auth": {
+      "invalidSession": "Your session is no longer valid. Please sign in again.",
+      "invalidLogin": "Invalid CPF/CNPJ or password.",
+      "invalidLink": "This link is invalid or has expired.",
+      "tooManyAttempts": "Too many attempts. Please wait a few minutes and try again.",
+      "portalNotFound": "Portal not found."
+    },
+    "documents": {
+      "documentNotFound": "Document not found.",
+      "folderNotFound": "Folder not found."
+    },
+    "requests": {
+      "requestNotFound": "Request not found.",
+      "notAwaitingAction": "This request is no longer waiting for this action.",
+      "organizationNotFound": "Organization not found.",
+      "invalidFile": "Invalid file.",
+      "fileTypeNotAccepted": "This file type isn't accepted.",
+      "uploadTooLarge": "The file is {mb, number} MB and the limit is {maxMb, number} MB.",
+      "storageBlocked": "The firm can't receive files right now. Please contact the firm.",
+      "fileCount": "Upload between 1 and {max, number} files.",
+      "contentMismatch": "{filename}: the content doesn't match the file type."
+    },
+    "signatures": {
+      "signatureNotFound": "Signature not found.",
+      "fileNotFound": "File not found.",
+      "alreadySigned": "This document has already been signed.",
+      "cpfMismatch": "The CPF you entered doesn't match our records.",
+      "noCpfOnFile": "Your record has no CPF. Please contact the firm to update it.",
+      "invalidCpf": "Invalid CPF.",
+      "declineSignerNotFound": "Signer not found.",
+      "declineRequestCancelled": "This request was cancelled.",
+      "declineAlreadySigned": "You have already signed this document.",
+      "declineAlreadyDeclined": "You have already declined to sign this document."
+    },
+    "tasks": {
+      "taskNotFound": "Task not found.",
+      "notOpen": "This task is no longer open."
+    }
   }
 }

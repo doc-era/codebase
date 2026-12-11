@@ -1,4 +1,5 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { ConfigService } from '@nestjs/config';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -12,7 +13,7 @@ import {
 import {
   ALLOWED_UPLOAD_TYPES,
   PORTAL_UPLOAD_MAX_BYTES,
-  uploadSizeMessage,
+  uploadTooLargeException,
 } from './upload-content-check';
 
 type Params = {
@@ -79,10 +80,13 @@ export class CreatePortalUploadUrlUseCase
       ? ALLOWED_UPLOAD_TYPES[mimeType]
       : undefined;
     if (!type) {
-      throw new BadRequestException('Tipo de arquivo não aceito');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.portal.requests.fileTypeNotAccepted',
+      );
     }
     if (size > PORTAL_UPLOAD_MAX_BYTES) {
-      throw new BadRequestException(uploadSizeMessage(size));
+      throw uploadTooLargeException(size);
     }
 
     const tagging = `${PORTAL_UPLOAD_TAG}=${PORTAL_UPLOAD_PENDING}`;

@@ -3,12 +3,12 @@ import {
   Controller,
   Get,
   HttpCode,
+  HttpException,
   HttpStatus,
   Patch,
   Post,
   Req,
   Res,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -68,6 +68,7 @@ export class PortalAuthController {
     return {
       organizationName: req.portalOrganizationName as string,
       defaultLanguage: req.portalOrganizationDefaultLanguage,
+      timezone: req.portalOrganizationTimezone as string,
     };
   }
 
@@ -110,7 +111,13 @@ export class PortalAuthController {
         password: body.password,
       });
     } catch (error) {
-      if (error instanceof UnauthorizedException) this.attemptLimiter.hit(key);
+      // Only a refused login counts (not a database error)
+      if (
+        error instanceof HttpException &&
+        error.getStatus() === HttpStatus.UNAUTHORIZED
+      ) {
+        this.attemptLimiter.hit(key);
+      }
       throw error;
     }
     setPortalAuthCookies(req, res, result.accessToken);

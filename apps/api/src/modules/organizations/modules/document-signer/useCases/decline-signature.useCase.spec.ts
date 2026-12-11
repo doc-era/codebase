@@ -19,7 +19,6 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import {
   createExternalSigner,
   createSignatureRequestScenario,
@@ -170,8 +169,10 @@ describe('DeclineSignatureUseCase', () => {
       await signing.commit();
 
       const error = await decline;
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect(error.message).toBe('Você já assinou este documento');
+      expect(error).toMatchObject({
+        status: 400,
+        code: 'errors.portal.signatures.declineAlreadySigned',
+      });
       const reloaded = await signerModel.findByPk(signer.id);
       expect(reloaded!.status).toBe(SignerStatus.SIGNED);
       expect(reloaded!.declinedAt).toBeNull();
@@ -186,9 +187,12 @@ describe('DeclineSignatureUseCase', () => {
         reason: 'Test',
       };
 
-      await expect(declineSignatureUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        declineSignatureUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.requestNotFound',
+      });
     });
 
     it('should throw error if signer not found', async () => {
@@ -241,9 +245,12 @@ describe('DeclineSignatureUseCase', () => {
         reason: 'Test',
       };
 
-      await expect(declineSignatureUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        declineSignatureUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.portal.signatures.declineSignerNotFound',
+      });
     });
 
     it('should throw error if request is completed', async () => {
@@ -316,9 +323,12 @@ describe('DeclineSignatureUseCase', () => {
         reason: 'Test',
       };
 
-      await expect(declineSignatureUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        declineSignatureUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.requestCompleted',
+      });
     });
 
     it('should throw error if already signed', async () => {
@@ -391,9 +401,12 @@ describe('DeclineSignatureUseCase', () => {
         reason: 'Test',
       };
 
-      await expect(declineSignatureUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        declineSignatureUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.signatures.declineAlreadySigned',
+      });
     });
 
     it('should throw error if already declined', async () => {
@@ -467,9 +480,12 @@ describe('DeclineSignatureUseCase', () => {
         reason: 'Test',
       };
 
-      await expect(declineSignatureUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        declineSignatureUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.signatures.declineAlreadyDeclined',
+      });
     });
   });
 });

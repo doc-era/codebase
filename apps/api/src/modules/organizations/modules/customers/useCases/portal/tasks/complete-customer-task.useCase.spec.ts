@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createCustomerTask } from '../../../../../../../../tests/factories/customerTask.factory';
 import CustomerTask, {
   CustomerTaskRecurrence,
@@ -100,7 +99,10 @@ describe('CompleteCustomerTaskUseCase', () => {
     await complete.execute(taskParams(s, { taskId: task.id }));
     await expect(
       complete.execute(taskParams(s, { taskId: task.id })),
-    ).rejects.toThrow('Esta tarefa não está mais em aberto');
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.portal.tasks.notOpen',
+    });
     expect(
       await CustomerTask.count({ where: { seriesId: task.seriesId } }),
     ).toBe(2);
@@ -138,7 +140,10 @@ describe('CompleteCustomerTaskUseCase', () => {
       await createNextTaskIfRepeating(locked, t);
       secondPromise = second;
     });
-    await expect(secondPromise).rejects.toThrow(ConflictException);
+    await expect(secondPromise).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.portal.tasks.notOpen',
+    });
     expect(
       await CustomerTask.count({ where: { seriesId: task.seriesId } }),
     ).toBe(2);
@@ -231,7 +236,10 @@ describe('CompleteCustomerTaskUseCase', () => {
     await cancel.execute(taskParams(s, { taskId: task.id }));
     await expect(
       complete.execute(taskParams(s, { taskId: task.id })),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.portal.tasks.notOpen',
+    });
     expect(
       await CustomerTask.count({ where: { seriesId: task.seriesId } }),
     ).toBe(1);
@@ -248,7 +256,10 @@ describe('CompleteCustomerTaskUseCase', () => {
     });
     await expect(
       complete.execute(taskParams(s, { taskId: foreign.id })),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.portal.tasks.taskNotFound',
+    });
     expect((await CustomerTask.findByPk(foreign.id))?.status).toBe('open');
     expect(
       await CustomerTask.count({ where: { customerId: other.customer.id } }),

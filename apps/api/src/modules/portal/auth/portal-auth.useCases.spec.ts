@@ -1,4 +1,3 @@
-import { UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import * as jwt from 'jsonwebtoken';
@@ -21,8 +20,12 @@ import Organization from '../../../database/models/organization.model';
 import { PortalJwtStrategy } from './portal-jwt.strategy';
 import { Sequelize } from 'sequelize-typescript';
 
-const INVALID = 'CPF/CNPJ ou senha inválidos';
-const BAD_LINK = 'Link inválido ou expirado';
+const INVALID = { status: 401, code: 'errors.portal.auth.invalidLogin' };
+const BAD_LINK = { status: 400, code: 'errors.portal.auth.invalidLink' };
+const INVALID_SESSION = {
+  status: 401,
+  code: 'errors.portal.auth.invalidSession',
+};
 const PASSWORD = 'Senha@12345';
 
 /** Retries an assertion until it passes (work started in the background). */
@@ -161,14 +164,13 @@ describe('portal auth use cases', () => {
 
       for (let i = 1; i <= 4; i++) {
         const err = await attempt('errada-123').catch((e) => e);
-        expect(err).toBeInstanceOf(UnauthorizedException);
-        expect(err.message).toBe(INVALID);
+        expect(err).toMatchObject(INVALID);
         await account.reload();
         expect(account.failedLoginCount).toBe(i);
         expect(account.lockedUntil).toBeNull();
       }
 
-      await expect(attempt('errada-123')).rejects.toThrow(INVALID);
+      await expect(attempt('errada-123')).rejects.toMatchObject(INVALID);
       await account.reload();
       expect(account.failedLoginCount).toBe(5);
       const lockMs = account.lockedUntil!.getTime() - Date.now();
@@ -176,8 +178,7 @@ describe('portal auth use cases', () => {
       expect(lockMs).toBeLessThanOrEqual(15 * 60_000);
 
       const locked = await attempt(PASSWORD).catch((e) => e);
-      expect(locked).toBeInstanceOf(UnauthorizedException);
-      expect(locked.message).toBe(INVALID);
+      expect(locked).toMatchObject(INVALID);
 
       // lock expired: the right password works again and clears the counters
       await account.update({ lockedUntil: new Date(Date.now() - 1000) });
@@ -204,7 +205,7 @@ describe('portal auth use cases', () => {
           document: VALID_CPF,
           password: 'errada-123',
         }),
-      ).rejects.toThrow(INVALID);
+      ).rejects.toMatchObject(INVALID);
       await account.reload();
       expect(account.failedLoginCount).toBe(1);
       expect(account.lockedUntil).toBeNull();
@@ -224,7 +225,7 @@ describe('portal auth use cases', () => {
           document: VALID_CPF,
           password: PASSWORD,
         }),
-      ).rejects.toThrow(INVALID);
+      ).rejects.toMatchObject(INVALID);
       expect(compare).toHaveBeenCalledTimes(1);
       compare.mockRestore();
       await account.reload();
@@ -247,8 +248,7 @@ describe('portal auth use cases', () => {
             password: PASSWORD,
           })
           .catch((e) => e);
-        expect(err).toBeInstanceOf(UnauthorizedException);
-        expect(err.message).toBe(INVALID);
+        expect(err).toMatchObject(INVALID);
       },
     );
 
@@ -261,8 +261,7 @@ describe('portal auth use cases', () => {
           password: PASSWORD,
         })
         .catch((e) => e);
-      expect(err).toBeInstanceOf(UnauthorizedException);
-      expect(err.message).toBe(INVALID);
+      expect(err).toMatchObject(INVALID);
     });
 
     it('same CPF in two organizations: each slug only accepts its own account password', async () => {
@@ -285,7 +284,7 @@ describe('portal auth use cases', () => {
           document: VALID_CPF,
           password: 'SenhaDaOrgA-1',
         }),
-      ).rejects.toThrow(INVALID);
+      ).rejects.toMatchObject(INVALID);
 
       const ok = await login.execute({
         organizationId: b.organization.id,
@@ -315,7 +314,7 @@ describe('portal auth use cases', () => {
           document: VALID_CPF,
           password: PASSWORD,
         }),
-      ).rejects.toThrow(INVALID);
+      ).rejects.toMatchObject(INVALID);
       await expect(
         login.execute({
           organizationId: organization.id,
@@ -338,7 +337,7 @@ describe('portal auth use cases', () => {
           document: VALID_CPF,
           password: PASSWORD,
         }),
-      ).rejects.toThrow(INVALID);
+      ).rejects.toMatchObject(INVALID);
     });
   });
 
@@ -384,7 +383,7 @@ describe('portal auth use cases', () => {
           token,
           password: 'OutraSenha#123',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({ status: 400 });
     });
 
     it('rejects an expired token, an unknown token and a reset-type token', async () => {
@@ -399,8 +398,7 @@ describe('portal auth use cases', () => {
             password: PASSWORD,
           })
           .catch((e) => e);
-        expect(err).toBeInstanceOf(BadRequestException);
-        expect(err.message).toBe(BAD_LINK);
+        expect(err).toMatchObject(BAD_LINK);
       }
     });
 
@@ -414,8 +412,7 @@ describe('portal auth use cases', () => {
           password: PASSWORD,
         })
         .catch((e) => e);
-      expect(err).toBeInstanceOf(BadRequestException);
-      expect(err.message).toBe(BAD_LINK);
+      expect(err).toMatchObject(BAD_LINK);
       await account.reload();
       expect(account.status).toBe('invited');
       const row = await CustomerAccountToken.findOne({
@@ -566,8 +563,8 @@ describe('portal auth use cases', () => {
       expect(
         await bcrypt.compare('Redefinida#123', account.passwordHash!),
       ).toBe(true);
-      await expect(strategy.validate(oldClaims)).rejects.toThrow(
-        UnauthorizedException,
+      await expect(strategy.validate(oldClaims)).rejects.toMatchObject(
+        INVALID_SESSION,
       );
       await expect(
         reset.execute({
@@ -575,7 +572,7 @@ describe('portal auth use cases', () => {
           token: first,
           password: 'Outra#12345',
         }),
-      ).rejects.toThrow(BAD_LINK);
+      ).rejects.toMatchObject(BAD_LINK);
       await expect(
         reset.execute({
           organizationId: organization.id,
@@ -607,7 +604,7 @@ describe('portal auth use cases', () => {
       ]) {
         await expect(
           reset.execute({ organizationId: orgId, token, password: PASSWORD }),
-        ).rejects.toThrow(BAD_LINK);
+        ).rejects.toMatchObject(BAD_LINK);
       }
 
       await reset.execute({
@@ -634,7 +631,7 @@ describe('portal auth use cases', () => {
           token,
           password: PASSWORD,
         }),
-      ).rejects.toThrow(BAD_LINK);
+      ).rejects.toMatchObject(BAD_LINK);
     });
   });
 
@@ -655,6 +652,7 @@ describe('portal auth use cases', () => {
       ).resolves.toEqual({
         customerName: 'Cliente Teste',
         organizationName: organization.name,
+        timezone: organization.timezone,
         representativeName: 'Maria Rep',
         language: 'pt-BR',
       });
@@ -717,7 +715,7 @@ describe('portal auth use cases', () => {
           },
           language: 'en',
         }),
-      ).rejects.toThrow(UnauthorizedException);
+      ).rejects.toMatchObject(INVALID_SESSION);
       expect(
         (await Customer.findByPk(victim.customer.id))?.language,
       ).toBeNull();

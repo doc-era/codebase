@@ -3,12 +3,7 @@ import {
   HeadObjectCommand,
   PutObjectTaggingCommand,
 } from '@aws-sdk/client-s3';
-import {
-  BadRequestException,
-  ConflictException,
-  HttpException,
-  NotFoundException,
-} from '@nestjs/common';
+import { HttpException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { createCustomer } from '../../../../tests/factories/customer.factory';
@@ -370,9 +365,10 @@ describe('SubmitPortalRequestUseCase', () => {
         s3.put(bad, SAMPLES.pdf, 'application/pdf');
         params.files.push({ key: bad, filename: 'x.pdf' });
 
-        await expect(useCase.execute(params)).rejects.toThrow(
-          new BadRequestException('Arquivo inválido'),
-        );
+        await expect(useCase.execute(params)).rejects.toMatchObject({
+          status: 400,
+          code: 'errors.portal.requests.invalidFile',
+        });
         expect(await rowsFor(s)).toEqual(nothingCreated);
         expect(s3.send).not.toHaveBeenCalled();
         expect(s3.objects.has(bad)).toBe(true);
@@ -383,9 +379,10 @@ describe('SubmitPortalRequestUseCase', () => {
       const s = await setupPortalRequest();
       const params = uploaded(s);
       params.files.push({ ...params.files[0] });
-      await expect(useCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Arquivo inválido'),
-      );
+      await expect(useCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.invalidFile',
+      });
       expect(await rowsFor(s)).toEqual(nothingCreated);
     });
 
@@ -395,18 +392,20 @@ describe('SubmitPortalRequestUseCase', () => {
       await createStorageFile({
         data: { organizationId: s.organization.id, key: params.files[0].key },
       });
-      await expect(useCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Arquivo inválido'),
-      );
+      await expect(useCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.invalidFile',
+      });
     });
 
     it('an object that was never uploaded → 400', async () => {
       const s = await setupPortalRequest();
       const params = uploaded(s);
       s3.objects.delete(params.files[1].key);
-      await expect(useCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Arquivo inválido'),
-      );
+      await expect(useCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.invalidFile',
+      });
       expect(await rowsFor(s)).toEqual(nothingCreated);
     });
 
@@ -422,7 +421,11 @@ describe('SubmitPortalRequestUseCase', () => {
       }));
       await expect(
         useCase.execute({ session: s.session, requestId: s.request.id, files }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.fileCount',
+        params: { max: 20 },
+      });
     });
   });
 
@@ -444,11 +447,11 @@ describe('SubmitPortalRequestUseCase', () => {
 
     it('PNG bytes declared as PDF → 400, the object is deleted, nothing created', async () => {
       const { s, bad, result } = await mismatch(SAMPLES.png, 'application/pdf');
-      await expect(result).rejects.toThrow(
-        new BadRequestException(
-          'nota.pdf: o conteúdo não corresponde ao tipo do arquivo',
-        ),
-      );
+      await expect(result).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.contentMismatch',
+        params: { filename: 'nota.pdf' },
+      });
       expect(s3.objects.has(bad)).toBe(false);
       expect(
         s3.send.mock.calls.some(
@@ -460,18 +463,22 @@ describe('SubmitPortalRequestUseCase', () => {
 
     it('a Windows executable renamed .pdf → 400 and deleted', async () => {
       const { s, bad, result } = await mismatch(SAMPLES.exe, 'application/pdf');
-      await expect(result).rejects.toThrow(
-        'nota.pdf: o conteúdo não corresponde ao tipo do arquivo',
-      );
+      await expect(result).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.contentMismatch',
+        params: { filename: 'nota.pdf' },
+      });
       expect(s3.objects.has(bad)).toBe(false);
       expect(await rowsFor(s)).toEqual(nothingCreated);
     });
 
     it('a stored type that differs from the one the key was signed for → 400 and deleted', async () => {
       const { bad, result } = await mismatch(SAMPLES.png, 'image/png', '.pdf');
-      await expect(result).rejects.toThrow(
-        'nota.pdf: o conteúdo não corresponde ao tipo do arquivo',
-      );
+      await expect(result).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.contentMismatch',
+        params: { filename: 'nota.pdf' },
+      });
       expect(s3.objects.has(bad)).toBe(false);
     });
 
@@ -480,9 +487,11 @@ describe('SubmitPortalRequestUseCase', () => {
         Buffer.alloc(0),
         'application/pdf',
       );
-      await expect(result).rejects.toThrow(
-        'nota.pdf: o conteúdo não corresponde ao tipo do arquivo',
-      );
+      await expect(result).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.contentMismatch',
+        params: { filename: 'nota.pdf' },
+      });
       expect(s3.objects.has(bad)).toBe(false);
     });
 
@@ -493,9 +502,11 @@ describe('SubmitPortalRequestUseCase', () => {
         '.pdf',
         60 * 1024 * 1024,
       );
-      await expect(result).rejects.toThrow(
-        new BadRequestException('O arquivo tem 60 MB e o limite é 50 MB'),
-      );
+      await expect(result).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.uploadTooLarge',
+        params: { mb: 60, maxMb: 50 },
+      });
       expect(s3.objects.has(bad)).toBe(false);
       expect(await rowsFor(s)).toEqual(nothingCreated);
     });
@@ -647,9 +658,10 @@ describe('SubmitPortalRequestUseCase', () => {
       CustomerDocumentRequestStatus.ACCEPTED,
     ])('a %s request → 409, nothing created', async (status) => {
       const s = await setupPortalRequest({ status });
-      await expect(useCase.execute(uploaded(s))).rejects.toThrow(
-        ConflictException,
-      );
+      await expect(useCase.execute(uploaded(s))).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.portal.requests.notAwaitingAction',
+      });
       expect((await rowsFor(s)).documents).toBe(0);
     });
 
@@ -657,9 +669,10 @@ describe('SubmitPortalRequestUseCase', () => {
       const s = await setupPortalRequest({
         status: CustomerDocumentRequestStatus.CANCELLED,
       });
-      await expect(useCase.execute(uploaded(s))).rejects.toThrow(
-        new NotFoundException('Solicitação não encontrada'),
-      );
+      await expect(useCase.execute(uploaded(s))).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.portal.requests.requestNotFound',
+      });
     });
 
     it("another client's request → 404, even with keys for that request", async () => {
@@ -685,7 +698,10 @@ describe('SubmitPortalRequestUseCase', () => {
           requestId: other.id,
           files: [{ key: otherKey, filename: 'a.pdf' }],
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.portal.requests.requestNotFound',
+      });
       expect(
         await CustomerDocumentRequestFile.count({
           where: { requestId: other.id },
@@ -730,11 +746,10 @@ describe('SubmitPortalRequestUseCase', () => {
 
       const params = uploaded(s);
       const error = await useCase.execute(params).catch((e) => e);
-      expect(error).toEqual(
-        new BadRequestException(
-          'O escritório não pode receber arquivos no momento. Entre em contato com o escritório.',
-        ),
-      );
+      expect(error).toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.storageBlocked',
+      });
       const body = JSON.stringify(error.getResponse());
       expect(body).not.toMatch(/40GB|trial|assinatura/i);
       expect(await rowsFor(s)).toEqual(nothingCreated);

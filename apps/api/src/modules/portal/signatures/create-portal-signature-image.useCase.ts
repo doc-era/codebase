@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import { AuditAction } from '../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../database/enums/audit-resource-type.enum';
@@ -35,7 +36,10 @@ export class CreatePortalSignatureImageUseCase
     const { session, signerId, input, imageFile } = params;
     const signer = await findPortalSignerOrFail(session, signerId);
     if (signer.status !== SignerStatus.PENDING) {
-      throw new BadRequestException('Documento já foi assinado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.portal.signatures.alreadySigned',
+      );
     }
 
     // Uploads to storage: not inside a DB transaction

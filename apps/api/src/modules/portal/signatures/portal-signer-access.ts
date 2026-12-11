@@ -1,4 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { FindOptions, Transaction } from 'sequelize';
 import {
   SignatureRequestSigner,
@@ -82,7 +83,10 @@ export async function findPortalSignerOrFail(
       : {}),
   });
   if (!signer) {
-    throw new NotFoundException('Assinatura não encontrada');
+    throw new AppException(
+      HttpStatus.NOT_FOUND,
+      'errors.portal.signatures.signatureNotFound',
+    );
   }
   return signer;
 }

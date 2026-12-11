@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../../../tests/mocks/email.mockModule';
 import {
@@ -61,11 +60,10 @@ describe('RejectDocumentRequestUseCase', () => {
     const s = await setupRequest('accepted' as any);
     await expect(
       useCase.execute({ ...params(s), reason: 'Ilegível' }),
-    ).rejects.toThrow(
-      new ConflictException(
-        'Esta solicitação não está mais aguardando essa ação',
-      ),
-    );
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.portal.requests.notAwaitingAction',
+    });
   });
 
   it("404s for another client's or another org's request", async () => {
@@ -75,12 +73,17 @@ describe('RejectDocumentRequestUseCase', () => {
       useCase.execute(
         params(s, { ...{ requestId: t.request.id }, reason: 'Ilegível' }),
       ),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.portal.requests.requestNotFound',
+    });
     await expect(
       useCase.execute(
         params(s, { ...{ customerId: t.customer.id }, reason: 'Ilegível' }),
       ),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+    });
     await expect(
       useCase.execute(
         params(s, {
@@ -88,7 +91,9 @@ describe('RejectDocumentRequestUseCase', () => {
           reason: 'Ilegível',
         }),
       ),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+    });
   });
 
   it('stores the reason, hides the files, reviews and emails the client', async () => {

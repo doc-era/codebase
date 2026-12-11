@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import CustomerDocument from '../../../database/models/customer-document.model';
 import { GetSignedUrlUseCase } from '../../storage/useCases/getSignedUrl.useCase';
@@ -33,7 +34,11 @@ export class GetPortalDocumentFileUseCase
         documentId,
       }),
     )) as PortalSharedLink | null;
-    if (!link) throw new NotFoundException('Documento não encontrado');
+    if (!link)
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.portal.documents.documentNotFound',
+      );
 
     // The signed copy when the client signed; else only the pinned version's
     // file, never the latest one

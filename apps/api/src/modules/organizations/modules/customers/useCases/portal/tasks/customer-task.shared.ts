@@ -1,8 +1,5 @@
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../../shared/i18n/app.exception';
 import { Transaction } from 'sequelize';
 import Customer from '../../../../../../../database/models/customer.model';
 import CustomerDocument from '../../../../../../../database/models/customer-document.model';
@@ -21,7 +18,7 @@ import {
 import { CheckDocumentAccessUseCase } from '../../../../documents/useCases/check-document-access.useCase';
 import { ShareCustomerDocumentUseCase } from '../share-customer-document.useCase';
 
-export const TASK_NOT_OPEN = 'Esta tarefa não está mais em aberto';
+export const TASK_NOT_OPEN = 'errors.portal.tasks.notOpen';
 export const INVALID_TASK_DOCUMENT = 'Escolha um documento do cliente';
 
 export type CustomerTaskResponse = {
@@ -63,14 +60,17 @@ export async function lockTaskOrFail(
     lock: transaction.LOCK.UPDATE,
   });
   if (!task) {
-    throw new NotFoundException('Tarefa não encontrada');
+    throw new AppException(
+      HttpStatus.NOT_FOUND,
+      'errors.portal.tasks.taskNotFound',
+    );
   }
   return task;
 }
 
 export function assertOpen(task: CustomerTask): void {
   if (task.status !== CustomerTaskStatus.OPEN) {
-    throw new ConflictException(TASK_NOT_OPEN);
+    throw new AppException(HttpStatus.CONFLICT, TASK_NOT_OPEN);
   }
 }
 
