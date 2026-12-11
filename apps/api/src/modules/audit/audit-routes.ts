@@ -697,6 +697,9 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     org: 'signerToken',
     actor: 'external',
   },
+  'PATCH /public/sign/:token/language': skip(
+    'External signer, no member or user: no audit actor',
+  ),
   'POST /public/sign/:token/request-code': {
     action: A.REQUEST_CODE,
     resource: R.SIGNATURE_REQUEST,

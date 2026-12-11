@@ -40,6 +40,7 @@ import { GetSignatureBatchController } from './controllers/get-signature-batch.c
 import { ListSignatureBatchesController } from './controllers/list-signature-batches.controller';
 // Public Controllers
 import { GetSignatureInfoController } from './controllers/get-signature-info.controller';
+import { UpdateSignerLanguageController } from './controllers/update-signer-language.controller';
 import { RequestSigningCodeController } from './controllers/request-signing-code.controller';
 import { VerifySigningCodeController } from './controllers/verify-signing-code.controller';
 import { ExecuteSignatureController } from './controllers/execute-signature.controller';
@@ -74,6 +75,7 @@ import { GetSignatureBatchUseCase } from './useCases/get-signature-batch.useCase
 import { ListSignatureBatchesUseCase } from './useCases/list-signature-batches.useCase';
 // Public Use Cases
 import { GetSignatureInfoByTokenUseCase } from './useCases/get-signature-info-by-token.useCase';
+import { UpdateSignerLanguageByTokenUseCase } from './useCases/update-signer-language-by-token.useCase';
 import { RequestSigningCodeUseCase } from './useCases/request-signing-code.useCase';
 import { VerifySigningCodeUseCase } from './useCases/verify-signing-code.useCase';
 import { ExecuteExternalSignatureUseCase } from './useCases/execute-external-signature.useCase';
@@ -156,6 +158,7 @@ import { StripeModule } from '../stripe/stripe.module';
     ListSignatureBatchesController,
     // Public Controllers
     GetSignatureInfoController,
+    UpdateSignerLanguageController,
     RequestSigningCodeController,
     VerifySigningCodeController,
     ExecuteSignatureController,
@@ -191,6 +194,7 @@ import { StripeModule } from '../stripe/stripe.module';
     ListSignatureBatchesUseCase,
     // Public Use Cases
     GetSignatureInfoByTokenUseCase,
+    UpdateSignerLanguageByTokenUseCase,
     RequestSigningCodeUseCase,
     VerifySigningCodeUseCase,
     ExecuteExternalSignatureUseCase,

@@ -467,4 +467,65 @@ describe('GetSignatureInfoByTokenUseCase', () => {
       ).rejects.toThrow('Solicitação de assinatura cancelada');
     });
   });
+
+  describe('Language', () => {
+    const setup = async (
+      orgLanguage: 'pt-BR' | 'en',
+      signerLanguage: 'pt-BR' | 'en' | null,
+    ) => {
+      const organization = await createOrganization({
+        data: { defaultLanguage: orgLanguage },
+      });
+      const user = await createUser();
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+          key: `documents/${randomUUID()}.pdf`,
+        },
+      });
+      const document = await createDocument({
+        data: { organizationId: organization.id, createdByUserId: user.id },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+        },
+      });
+      const signatureRequest = await createSignatureRequest({
+        data: {
+          documentId: document.id,
+          documentVersionId: documentVersion.id,
+          organizationId: organization.id,
+          requestedByUserId: user.id,
+          status: SignatureRequestStatus.PENDING,
+        },
+      });
+      return createSignatureRequestSigner({
+        data: {
+          signatureRequestId: signatureRequest.id,
+          isExternal: true,
+          status: SignerStatus.PENDING,
+          language: signerLanguage,
+        },
+      });
+    };
+
+    it("returns the signer's own language", async () => {
+      const signer = await setup('pt-BR', 'en');
+      const result = await useCase.execute({ token: signer.accessToken });
+      expect(result.language).toBe('en');
+    });
+
+    it('falls back to the organization default language', async () => {
+      const signer = await setup('en', null);
+      const result = await useCase.execute({ token: signer.accessToken });
+      expect(result.language).toBe('en');
+    });
+  });
 });

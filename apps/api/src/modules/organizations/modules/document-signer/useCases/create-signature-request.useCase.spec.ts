@@ -22,6 +22,8 @@ import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
+import { validateDto } from '../../../../../../tests/helpers/validation';
+import { CreateSignatureRequestDto } from '../dto/create-signature-request.dto';
 
 describe('CreateSignatureRequestUseCase', () => {
   let module: TestingModule;
@@ -934,6 +936,145 @@ describe('CreateSignatureRequestUseCase', () => {
           paramsFor(ctx, { customerId: randomUUID() }),
         ),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('Signer language', () => {
+    const setup = async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const requester = await createUser({
+        data: { email: generateUniqueEmail('requester') },
+      });
+      const member = await createOrganizationMember({
+        data: { organizationId: organization.id, userId: requester.id },
+      });
+      const storageFile = await createStorageFile({
+        data: { originalFilename: 'test.pdf' },
+      });
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Test Document',
+          createdByUserId: requester.id,
+        },
+      });
+      const version = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          versionNumber: 1,
+          storageFileId: storageFile.id,
+          uploadedByUserId: requester.id,
+        },
+      });
+      return { organization, requester, member, version };
+    };
+
+    const paramsFor = (
+      ctx: Awaited<ReturnType<typeof setup>>,
+      signer: Record<string, unknown>,
+    ) => ({
+      organizationId: ctx.organization.id,
+      documentVersionId: ctx.version.id,
+      flowType: SignatureFlowType.PARALLEL,
+      signers: [
+        {
+          email: 'assinante@example.com',
+          name: 'Assinante',
+          isExternal: true,
+          order: 0,
+          ...signer,
+        },
+      ],
+      requestedByUserId: ctx.requester.id,
+    });
+
+    it('stores the language given for the signer', async () => {
+      const ctx = await setup();
+      const result = await createSignatureRequestUseCase.execute(
+        paramsFor(ctx, { language: 'en' }),
+      );
+      const stored = await signerModel.findByPk(result.signers[0].id);
+      expect(stored?.language).toBe('en');
+    });
+
+    it("defaults a client signer to the customer's language", async () => {
+      const ctx = await setup();
+      const customer = await createCustomer({
+        data: {
+          organizationId: ctx.organization.id,
+          createdByMemberId: ctx.member.id,
+          language: 'en',
+        },
+      });
+      const result = await createSignatureRequestUseCase.execute(
+        paramsFor(ctx, { customerId: customer.id }),
+      );
+      const stored = await signerModel.findByPk(result.signers[0].id);
+      expect(stored?.language).toBe('en');
+    });
+
+    it('prefers the explicit language over the customer language', async () => {
+      const ctx = await setup();
+      const customer = await createCustomer({
+        data: {
+          organizationId: ctx.organization.id,
+          createdByMemberId: ctx.member.id,
+          language: 'en',
+        },
+      });
+      const result = await createSignatureRequestUseCase.execute(
+        paramsFor(ctx, { customerId: customer.id, language: 'pt-BR' }),
+      );
+      const stored = await signerModel.findByPk(result.signers[0].id);
+      expect(stored?.language).toBe('pt-BR');
+    });
+
+    it('stores null for an external signer without language', async () => {
+      const ctx = await setup();
+      const result = await createSignatureRequestUseCase.execute(
+        paramsFor(ctx, {}),
+      );
+      const stored = await signerModel.findByPk(result.signers[0].id);
+      expect(stored?.language).toBeNull();
+    });
+
+    it('rejects an unsupported language through the validation pipe', async () => {
+      const outcome = await validateDto(CreateSignatureRequestDto, {
+        documentVersionId: randomUUID(),
+        flowType: SignatureFlowType.PARALLEL,
+        signers: [
+          {
+            email: 'assinante@example.com',
+            name: 'Assinante',
+            isExternal: true,
+            order: 0,
+            language: 'fr',
+          },
+        ],
+      });
+      expect(outcome).toEqual({
+        ok: false,
+        keys: ['validation.invalidLanguage'],
+      });
+    });
+
+    it('accepts a supported language through the validation pipe', async () => {
+      const outcome = await validateDto(CreateSignatureRequestDto, {
+        documentVersionId: randomUUID(),
+        flowType: SignatureFlowType.PARALLEL,
+        signers: [
+          {
+            email: 'assinante@example.com',
+            name: 'Assinante',
+            isExternal: true,
+            order: 0,
+            language: 'en',
+          },
+        ],
+      });
+      expect(outcome.ok).toBe(true);
     });
   });
 });

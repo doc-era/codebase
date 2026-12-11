@@ -3,12 +3,14 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import { Locale } from '@doc-era/i18n';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
 import { Document } from '../../../../../database/models/document.model';
 import User from '../../../../../database/models/user.model';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import { Organization } from '../../../../../database/models/organization.model';
 
 type Params = {
@@ -24,6 +26,7 @@ type Response = {
   status: 'pending' | 'signed' | 'declined';
   expiresAt: string | null;
   message: string | null;
+  language: Locale;
 };
 
 @Injectable()
@@ -33,6 +36,7 @@ export class GetSignatureInfoByTokenUseCase
   constructor(
     @InjectModel(SignatureRequestSigner)
     private readonly signerModel: typeof SignatureRequestSigner,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute({ token }: Params): Promise<Response> {
@@ -103,6 +107,7 @@ export class GetSignatureInfoByTokenUseCase
         ? signer.signatureRequest.expiresAt.toISOString()
         : null,
       message: signer.signatureRequest.message,
+      language: await this.i18n.localeForSigner(signer.id),
     };
   }
 }
