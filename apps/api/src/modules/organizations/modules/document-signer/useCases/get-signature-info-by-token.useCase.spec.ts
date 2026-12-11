@@ -11,7 +11,6 @@ import { SignatureRequestStatus } from '../../../../../database/models/signature
 import { SignerStatus } from '../../../../../database/models/signature-request-signer.model';
 import { createSignatureRequest } from '../../../../../../tests/factories/signature-request.factory';
 import { createSignatureRequestSigner } from '../../../../../../tests/factories/signature-request-signer.factory';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('GetSignatureInfoByTokenUseCase', () => {
@@ -282,7 +281,10 @@ describe('GetSignatureInfoByTokenUseCase', () => {
         useCase.execute({
           token: 'invalid-token',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.tokenInvalidOrNotFound',
+      });
       await expect(
         useCase.execute({
           token: 'invalid-token',
@@ -341,7 +343,10 @@ describe('GetSignatureInfoByTokenUseCase', () => {
         useCase.execute({
           token: signer.accessToken,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.tokenExpired',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,
@@ -400,7 +405,10 @@ describe('GetSignatureInfoByTokenUseCase', () => {
         useCase.execute({
           token: signer.accessToken,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.requestExpired',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,
@@ -459,7 +467,10 @@ describe('GetSignatureInfoByTokenUseCase', () => {
         useCase.execute({
           token: signer.accessToken,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.requestCancelled',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,

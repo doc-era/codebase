@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -12,6 +7,7 @@ import { SignatureRequestSigner } from '../../../../../database/models/signature
 import BiometricVerification, {
   BiometricVerificationStatus,
 } from '../../../../../database/models/biometric-verification.model';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   token: string;
@@ -59,12 +55,18 @@ export class UpdateSignerBiometricVerificationUseCase
     });
 
     if (!signer) {
-      throw new NotFoundException('Assinante não encontrado para este token');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.signerNotFoundForToken',
+      );
     }
 
     // Check if token is expired
     if (signer.tokenExpiresAt && new Date() > signer.tokenExpiresAt) {
-      throw new BadRequestException('Token de assinatura expirado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.tokenExpired',
+      );
     }
 
     await this.attachToSigner(signer, biometricVerificationId, transaction);
@@ -95,19 +97,21 @@ export class UpdateSignerBiometricVerificationUseCase
     });
 
     if (!verification) {
-      throw new NotFoundException('Verificação biométrica não encontrada');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.biometric.notFound');
     }
 
     // The verification must have been generated for this signer
     if (verification.signatureRequestSignerId !== signer.id) {
-      throw new BadRequestException(
-        'Esta verificação biométrica não pertence a este assinante',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.notOwned',
       );
     }
 
     if (verification.consumedAt) {
-      throw new BadRequestException(
-        'Esta verificação biométrica já foi utilizada',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.alreadyUsed',
       );
     }
 
@@ -115,14 +119,16 @@ export class UpdateSignerBiometricVerificationUseCase
     if (
       verification.verificationStatus !== BiometricVerificationStatus.COMPLETED
     ) {
-      throw new BadRequestException(
-        'A verificação biométrica ainda não foi concluída',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.notCompleted',
       );
     }
 
     if (!verification.isMatch) {
-      throw new BadRequestException(
-        'A verificação biométrica não resultou em uma correspondência',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.noMatch',
       );
     }
 

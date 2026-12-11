@@ -5,5 +5,11 @@
   },
   "languageSwitcher": {
     "label": "Idioma"
+  },
+  "signing": {
+    "documentSigned": "Documento assinado com sucesso",
+    "codeSent": "Código de acesso enviado para seu email",
+    "downloadCodeSent": "Código de acesso enviado para seu email.",
+    "codeVerified": "Código verificado com sucesso."
   }
 }

@@ -22,7 +22,6 @@ import {
   SignatureAccessCode,
   AccessCodeType,
 } from '../../../../../database/models/signature-access-code.model';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { SigningAccessCodeEmailUseCase } from '../../../../email/emails/signingAccessCode.useCase';
 import * as crypto from 'crypto';
 
@@ -169,7 +168,10 @@ describe('RequestSigningCodeUseCase', () => {
           token: 'invalid-token',
           email: 'test@test.com',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.tokenNotFound',
+      });
     });
 
     it('should throw error if email does not match', async () => {
@@ -233,7 +235,10 @@ describe('RequestSigningCodeUseCase', () => {
           token: accessToken,
           email: 'wrong@email.com',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.emailMismatchSigner',
+      });
     });
 
     it('should throw error if document is already signed', async () => {
@@ -298,7 +303,10 @@ describe('RequestSigningCodeUseCase', () => {
           token: accessToken,
           email: signerEmail,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.alreadySigned',
+      });
     });
 
     it('should throw error if rate limit exceeded', async () => {
@@ -378,7 +386,10 @@ describe('RequestSigningCodeUseCase', () => {
           token: accessToken,
           email: signerEmail,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.codeRequestLimit',
+      });
     });
   });
 });

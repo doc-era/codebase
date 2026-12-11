@@ -3,6 +3,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ExecuteExternalSignatureUseCase } from '../useCases/execute-external-signature.useCase';
 import { ExecuteSignatureDto } from '../dto/external-signature.dto';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { getClientIp } from '../../../../../shared/utils/get-client-ip';
 
 @ApiTags('Public - Document Signer')
@@ -30,6 +31,7 @@ export class ExecuteSignatureController {
       signatureImageId: body.signatureImageId,
       ipAddress: getClientIp(request),
       userAgent: request.headers['user-agent'],
+      locale: requestLocale(request),
     });
   }
 }

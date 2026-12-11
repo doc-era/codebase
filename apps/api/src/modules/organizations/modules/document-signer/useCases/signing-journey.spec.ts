@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { HttpService } from '@nestjs/axios';
-import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
@@ -311,9 +310,12 @@ describe('Signing journey (create → sign → generate → validate)', () => {
     const tampered = Buffer.from(pdf);
     tampered[200] ^= 0x01;
     expect(verifyPdfSignatures(tampered)[0].digestMatches).toBe(false);
-    await expect(validate.execute({ fileBuffer: tampered })).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(
+      validate.execute({ fileBuffer: tampered }),
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.signing.validateDocumentNotFound',
+    });
 
     // Generation is idempotent (event redelivery).
     const again = await module

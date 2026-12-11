@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import {
@@ -23,6 +18,7 @@ import SignatureImage from '../../../../../database/models/signature-image.model
 import { DocumentSignedPublisher } from '../events/documentSigned.publisher';
 import { SignatureRequestCompletedPublisher } from '../events/signatureRequestCompleted.publisher';
 import { canSignerSignNow } from './signing-order';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 export type SignAsSignerParams = {
   /** Loaded and locked FOR UPDATE by the caller, with `signatureRequest`. */
@@ -94,19 +90,23 @@ export class SignatureCoreService {
 
     // Check if signer has biometric verification
     if (!signer.biometricVerificationId) {
-      throw new BadRequestException(
-        'Validação biométrica obrigatória. Por favor, valide sua identidade antes de assinar.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.required',
       );
     }
 
     // Check if already signed
     if (signer.status === SignerStatus.SIGNED) {
-      throw new BadRequestException('Documento já foi assinado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.alreadySigned',
+      );
     }
 
     // Check if declined
     if (signer.status === SignerStatus.DECLINED) {
-      throw new BadRequestException('Assinatura foi recusada');
+      throw new AppException(HttpStatus.BAD_REQUEST, 'errors.signing.declined');
     }
 
     // Checked on the loaded request first (cheap refusal), and again under
@@ -121,7 +121,10 @@ export class SignatureCoreService {
         transaction,
       });
       if (!canSignerSignNow(requestSigners, signer)) {
-        throw new BadRequestException('Ainda não é a sua vez de assinar');
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.notYourTurn',
+        );
       }
     }
 
@@ -134,7 +137,10 @@ export class SignatureCoreService {
       );
 
       if (!signatureImage || signatureImage.signerId !== signer.id) {
-        throw new NotFoundException('Imagem de assinatura não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.signing.signatureImageNotFound',
+        );
       }
     }
 
@@ -187,7 +193,10 @@ export class SignatureCoreService {
     // expiry) committed since then must still refuse. Throwing rolls back the
     // signature created above.
     if (!lockedRequest) {
-      throw new NotFoundException('Solicitação de assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.requestNotFound',
+      );
     }
     this.assertRequestOpen(lockedRequest);
 
@@ -268,11 +277,17 @@ export class SignatureCoreService {
       signatureRequest.cancelledAt ||
       signatureRequest.status === SignatureRequestStatus.CANCELLED
     ) {
-      throw new BadRequestException('Solicitação de assinatura foi cancelada');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.requestCancelledAlt',
+      );
     }
 
     if (signatureRequest.status === SignatureRequestStatus.COMPLETED) {
-      throw new BadRequestException('Solicitação já foi concluída');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.requestCompleted',
+      );
     }
 
     // Check if signature request is expired
@@ -280,7 +295,10 @@ export class SignatureCoreService {
       signatureRequest.status === SignatureRequestStatus.EXPIRED ||
       (signatureRequest.expiresAt && new Date() > signatureRequest.expiresAt)
     ) {
-      throw new BadRequestException('Esta solicitação de assinatura expirou');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.requestExpiredAlt',
+      );
     }
   }
 }

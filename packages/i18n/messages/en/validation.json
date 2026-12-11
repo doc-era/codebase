@@ -1,4 +1,26 @@
 {
   "invalidLanguage": "Unsupported language",
-  "invalidTimeZone": "Invalid time zone"
+  "invalidTimeZone": "Invalid time zone",
+  "signing": {
+    "emailRequired": "Email is required",
+    "emailInvalid": "Enter a valid email address",
+    "codeRequired": "Code is required",
+    "codeString": "Code must be a string",
+    "codeLength": "Code must be exactly 6 characters",
+    "codeDigits": "Code must contain 6 digits",
+    "sessionTokenRequired": "Session token is required",
+    "sessionTokenString": "Session token must be a string",
+    "cpfRequired": "CPF is required",
+    "cpfString": "CPF must be a string",
+    "cpfLength": "CPF must be exactly 11 characters",
+    "cpfDigits": "CPF must contain 11 digits",
+    "signatureImageIdUuid": "signatureImageId must be a valid UUID",
+    "hashString": "Hash must be a string",
+    "hashRequired": "Hash is required",
+    "hashLength": "Hash must be exactly 64 characters (SHA-256)",
+    "reasonRequired": "Reason is required",
+    "reasonString": "Reason must be a string",
+    "biometricIdUuid": "Identity verification ID must be a valid UUID",
+    "biometricIdRequired": "Identity verification ID is required"
+  }
 }

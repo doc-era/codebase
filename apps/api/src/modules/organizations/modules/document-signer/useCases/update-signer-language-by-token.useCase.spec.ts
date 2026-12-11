@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { validateDto } from '../../../../../../tests/helpers/validation';
@@ -86,7 +85,10 @@ describe('UpdateSignerLanguageByTokenUseCase', () => {
   it('throws NotFoundException for an unknown token', async () => {
     await expect(
       useCase.execute({ token: 'invalid-token', language: 'en' }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.signing.tokenInvalidOrNotFound',
+    });
   });
 
   it('throws BadRequestException for an expired token without changing anything', async () => {
@@ -108,7 +110,10 @@ describe('UpdateSignerLanguageByTokenUseCase', () => {
     });
     await expect(
       useCase.execute({ token: signer.accessToken, language: 'en' }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.signing.requestCancelled',
+    });
   });
 
   it('rejects an unsupported language through the validation pipe', async () => {

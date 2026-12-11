@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import * as crypto from 'crypto';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -16,6 +11,9 @@ import {
 } from '../../../../../database/models/signature-access-code.model';
 import { SigningAccessCodeEmailUseCase } from '../../../../email/emails/signingAccessCode.useCase';
 import { Op } from 'sequelize';
+import { AppException } from '../../../../../shared/i18n/app.exception';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { defaultLocale, Locale } from '@doc-era/i18n';
 
 const SIGNING_CODE_TTL_MS = 15 * 60 * 1000;
 
@@ -23,6 +21,7 @@ type Params = {
   token: string;
   email: string;
   ipAddress?: string;
+  locale?: Locale;
 };
 
 type Response = {
@@ -40,9 +39,15 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
     @InjectModel(SignatureAccessCode)
     private readonly accessCodeModel: typeof SignatureAccessCode,
     private readonly signingAccessCodeEmailUseCase: SigningAccessCodeEmailUseCase,
+    private readonly i18n: I18nService,
   ) {}
 
-  public async execute({ token, email, ipAddress }: Params): Promise<Response> {
+  public async execute({
+    token,
+    email,
+    ipAddress,
+    locale = defaultLocale,
+  }: Params): Promise<Response> {
     // Find signer by access token
     const signer = await this.signerModel.findOne({
       where: {
@@ -63,27 +68,39 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
     });
 
     if (!signer) {
-      throw new NotFoundException('Token de assinatura não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.tokenNotFound',
+      );
     }
 
     // Validate email matches
     if (signer.email.toLowerCase() !== email.toLowerCase()) {
-      throw new BadRequestException('Email não corresponde ao signatário');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.emailMismatchSigner',
+      );
     }
 
     // Check if already signed
     if (signer.status === 'signed') {
-      throw new BadRequestException('Documento já foi assinado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.alreadySigned',
+      );
     }
 
     // Check if declined
     if (signer.status === 'declined') {
-      throw new BadRequestException('Assinatura foi recusada');
+      throw new AppException(HttpStatus.BAD_REQUEST, 'errors.signing.declined');
     }
 
     // Check if token is expired
     if (signer.tokenExpiresAt && new Date() > signer.tokenExpiresAt) {
-      throw new BadRequestException('Token de assinatura expirado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.tokenExpired',
+      );
     }
 
     // Check if signature request is expired
@@ -91,12 +108,18 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
       signer.signatureRequest.expiresAt &&
       new Date() > signer.signatureRequest.expiresAt
     ) {
-      throw new BadRequestException('Solicitação de assinatura expirada');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.requestExpired',
+      );
     }
 
     // Check if signature request is cancelled
     if (signer.signatureRequest.cancelledAt) {
-      throw new BadRequestException('Solicitação de assinatura cancelada');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.requestCancelled',
+      );
     }
 
     // Rate limiting: Check for recent code requests (last hour)
@@ -112,8 +135,9 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
     });
 
     if (recentCodes >= 3) {
-      throw new BadRequestException(
-        'Limite de solicitações de código excedido. Tente novamente mais tarde.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.codeRequestLimit',
       );
     }
 
@@ -167,7 +191,7 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
     );
 
     return {
-      message: 'Código de acesso enviado para seu email',
+      message: this.i18n.t(locale, 'common.signing.codeSent'),
       expiresIn: SIGNING_CODE_TTL_MS / 1000,
     };
   }

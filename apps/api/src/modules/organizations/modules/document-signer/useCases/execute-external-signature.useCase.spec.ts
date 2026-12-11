@@ -30,7 +30,7 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import * as crypto from 'crypto';
 import {
   BiometricVerification,
@@ -212,7 +212,10 @@ describe('ExecuteExternalSignatureUseCase', () => {
           sessionToken: 'test-session',
           cpf: '12345678901',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.tokenNotFound',
+      });
     });
 
     it('should throw error if session token is invalid', async () => {
@@ -277,7 +280,10 @@ describe('ExecuteExternalSignatureUseCase', () => {
           sessionToken: 'invalid-session-token',
           cpf: '12345678901',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.sessionInvalid',
+      });
     });
 
     it('should throw error if CPF is invalid', async () => {
@@ -354,7 +360,10 @@ describe('ExecuteExternalSignatureUseCase', () => {
           sessionToken,
           cpf: '11111111111', // Invalid CPF (all same digits)
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.invalidCpf',
+      });
     });
 
     it('should throw error if biometric verification is missing', async () => {
@@ -433,7 +442,10 @@ describe('ExecuteExternalSignatureUseCase', () => {
           sessionToken,
           cpf: '11144477735', // Valid CPF
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.biometric.required',
+      });
 
       // Verify the error message
       try {
@@ -504,7 +516,10 @@ describe('ExecuteExternalSignatureUseCase', () => {
           cpf: VALID_CPF,
           signatureImageId: othersImage.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureImageNotFound',
+      });
 
       const reloaded = await signerModel.findByPk(signer.id);
       expect(reloaded?.status).toBe(SignerStatus.PENDING);
@@ -523,7 +538,10 @@ describe('ExecuteExternalSignatureUseCase', () => {
           cpf: VALID_CPF,
           signatureImageId: unownedImage.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureImageNotFound',
+      });
     });
 
     it('should refuse the token of an internal signer', async () => {
@@ -536,7 +554,10 @@ describe('ExecuteExternalSignatureUseCase', () => {
         sessionToken,
         cpf: VALID_CPF,
       });
-      await expect(attempt).rejects.toThrow(NotFoundException);
+      await expect(attempt).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.tokenNotFound',
+      });
       await expect(attempt).rejects.toThrow(
         'Token de assinatura não encontrado',
       );
@@ -555,7 +576,10 @@ describe('ExecuteExternalSignatureUseCase', () => {
         sessionToken,
         cpf: VALID_CPF,
       });
-      await expect(attempt).rejects.toThrow(BadRequestException);
+      await expect(attempt).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.tokenExpired',
+      });
       await expect(attempt).rejects.toThrow('Token de assinatura expirado');
       expect((await signerModel.findByPk(signer.id))?.status).toBe(
         SignerStatus.PENDING,

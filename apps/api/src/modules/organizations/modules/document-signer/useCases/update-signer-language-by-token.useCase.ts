@@ -1,13 +1,9 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Locale } from '@doc-era/i18n';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
-import { SignatureRequest } from '../../../../../database/models/signature-request.model';
+import { findActiveSignerByToken } from '../services/active-signer';
 
 type Params = {
   token: string;
@@ -24,31 +20,7 @@ export class UpdateSignerLanguageByTokenUseCase
   ) {}
 
   public async execute({ token, language }: Params): Promise<void> {
-    const signer = await this.signerModel.findOne({
-      where: { accessToken: token },
-      include: [{ model: SignatureRequest, as: 'signatureRequest' }],
-    });
-
-    if (!signer) {
-      throw new NotFoundException(
-        'Token de assinatura inválido ou não encontrado',
-      );
-    }
-
-    if (signer.tokenExpiresAt && new Date() > signer.tokenExpiresAt) {
-      throw new BadRequestException('Token de assinatura expirado');
-    }
-
-    if (
-      signer.signatureRequest.expiresAt &&
-      new Date() > signer.signatureRequest.expiresAt
-    ) {
-      throw new BadRequestException('Solicitação de assinatura expirada');
-    }
-
-    if (signer.signatureRequest.cancelledAt) {
-      throw new BadRequestException('Solicitação de assinatura cancelada');
-    }
+    const signer = await findActiveSignerByToken(this.signerModel, token);
 
     await signer.update({ language });
   }

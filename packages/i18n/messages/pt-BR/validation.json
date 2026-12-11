@@ -1,4 +1,26 @@
 {
   "invalidLanguage": "Idioma não suportado",
-  "invalidTimeZone": "Fuso horário inválido"
+  "invalidTimeZone": "Fuso horário inválido",
+  "signing": {
+    "emailRequired": "E-mail é obrigatório",
+    "emailInvalid": "E-mail deve ser um endereço válido",
+    "codeRequired": "Código é obrigatório",
+    "codeString": "Código deve ser uma string",
+    "codeLength": "Código deve ter exatamente 6 caracteres",
+    "codeDigits": "Código deve conter 6 dígitos numéricos",
+    "sessionTokenRequired": "Token de sessão é obrigatório",
+    "sessionTokenString": "Token de sessão deve ser uma string",
+    "cpfRequired": "CPF é obrigatório",
+    "cpfString": "CPF deve ser uma string",
+    "cpfLength": "CPF deve ter exatamente 11 caracteres",
+    "cpfDigits": "CPF deve conter 11 dígitos numéricos",
+    "signatureImageIdUuid": "signatureImageId deve ser um UUID válido",
+    "hashString": "Hash deve ser uma string",
+    "hashRequired": "Hash é obrigatório",
+    "hashLength": "Hash deve ter exatamente 64 caracteres (SHA-256)",
+    "reasonRequired": "Motivo é obrigatório",
+    "reasonString": "Motivo deve ser uma string",
+    "biometricIdUuid": "ID de verificação biométrica deve ser um UUID válido",
+    "biometricIdRequired": "ID de verificação biométrica é obrigatório"
+  }
 }

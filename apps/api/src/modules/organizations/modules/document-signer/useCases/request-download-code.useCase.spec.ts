@@ -16,12 +16,7 @@ import {
 import { createSignatureRequest } from '../../../../../../tests/factories/signature-request.factory';
 import { createSignatureRequestSigner } from '../../../../../../tests/factories/signature-request-signer.factory';
 import { createSignatureAccessCode } from '../../../../../../tests/factories/signature-access-code.factory';
-import {
-  NotFoundException,
-  BadRequestException,
-  HttpException,
-  HttpStatus,
-} from '@nestjs/common';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { DownloadAccessCodeEmailUseCase } from '../../../../email/emails/downloadAccessCode.useCase';
 import { randomUUID } from 'node:crypto';
 
@@ -200,7 +195,10 @@ describe('RequestDownloadCodeUseCase', () => {
           token: 'invalid-token',
           email: 'test@example.com',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.downloadTokenInvalid',
+      });
       await expect(
         useCase.execute({
           token: 'invalid-token',
@@ -261,7 +259,10 @@ describe('RequestDownloadCodeUseCase', () => {
           token: signer.accessToken,
           email: 'wrong@example.com',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.emailMismatchSignee',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,

@@ -1,4 +1,6 @@
-import { Controller, Post, Param, Body } from '@nestjs/common';
+import { Controller, Post, Param, Body, Req } from '@nestjs/common';
+import { Request } from 'express';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { Throttle } from '@nestjs/throttler';
 import { VERIFY_CODE_THROTTLE } from '../../../../../shared/throttle/throttle-limits';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
@@ -21,7 +23,12 @@ export class VerifyDownloadCodeController {
   async handle(
     @Param('token') token: string,
     @Body() body: VerifyDownloadCodeDto,
+    @Req() request: Request,
   ) {
-    return this.verifyDownloadCodeUseCase.execute({ token, code: body.code });
+    return this.verifyDownloadCodeUseCase.execute({
+      token,
+      code: body.code,
+      locale: requestLocale(request),
+    });
   }
 }

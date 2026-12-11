@@ -8,6 +8,7 @@ import {
   SignatureRequest,
   SignatureFlowType,
 } from '../../../../../database/models/signature-request.model';
+import { Locale } from '@doc-era/i18n';
 import { CreateSignatureRequestUseCase } from './create-signature-request.useCase';
 
 type SignerInput = {
@@ -17,6 +18,7 @@ type SignerInput = {
   name: string;
   isExternal: boolean;
   order: number;
+  language?: Locale;
   // Note: No signature position fields for batch signatures
 };
 

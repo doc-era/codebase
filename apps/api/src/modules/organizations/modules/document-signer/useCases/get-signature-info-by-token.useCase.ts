@@ -1,13 +1,9 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Locale } from '@doc-era/i18n';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
-import { SignatureRequest } from '../../../../../database/models/signature-request.model';
+import { findActiveSignerByToken } from '../services/active-signer';
 import { Document } from '../../../../../database/models/document.model';
 import User from '../../../../../database/models/user.model';
 import { I18nService } from '../../../../../shared/i18n/i18n.service';
@@ -40,56 +36,11 @@ export class GetSignatureInfoByTokenUseCase
   ) {}
 
   public async execute({ token }: Params): Promise<Response> {
-    // Find signer by access token
-    const signer = await this.signerModel.findOne({
-      where: {
-        accessToken: token,
-      },
-      include: [
-        {
-          model: SignatureRequest,
-          as: 'signatureRequest',
-          include: [
-            {
-              model: Document,
-              as: 'document',
-            },
-            {
-              model: User,
-              as: 'requestedBy',
-            },
-            {
-              model: Organization,
-              as: 'organization',
-            },
-          ],
-        },
-      ],
-    });
-
-    if (!signer) {
-      throw new NotFoundException(
-        'Token de assinatura inválido ou não encontrado',
-      );
-    }
-
-    // Check if token is expired
-    if (signer.tokenExpiresAt && new Date() > signer.tokenExpiresAt) {
-      throw new BadRequestException('Token de assinatura expirado');
-    }
-
-    // Check if signature request is expired
-    if (
-      signer.signatureRequest.expiresAt &&
-      new Date() > signer.signatureRequest.expiresAt
-    ) {
-      throw new BadRequestException('Solicitação de assinatura expirada');
-    }
-
-    // Check if signature request is cancelled
-    if (signer.signatureRequest.cancelledAt) {
-      throw new BadRequestException('Solicitação de assinatura cancelada');
-    }
+    const signer = await findActiveSignerByToken(this.signerModel, token, [
+      { model: Document, as: 'document' },
+      { model: User, as: 'requestedBy' },
+      { model: Organization, as: 'organization' },
+    ]);
 
     return {
       signerName: signer.name,

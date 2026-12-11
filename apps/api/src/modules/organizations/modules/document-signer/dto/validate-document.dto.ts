@@ -9,10 +9,10 @@ export class ValidateDocumentByHashDto {
     minLength: 64,
     maxLength: 64,
   })
-  @IsString({ message: 'Hash deve ser uma string' })
-  @IsNotEmpty({ message: 'Hash é obrigatório' })
+  @IsString({ message: 'validation.signing.hashString' })
+  @IsNotEmpty({ message: 'validation.signing.hashRequired' })
   @Length(64, 64, {
-    message: 'Hash deve ter exatamente 64 caracteres (SHA-256)',
+    message: 'validation.signing.hashLength',
   })
   hash!: string;
 }

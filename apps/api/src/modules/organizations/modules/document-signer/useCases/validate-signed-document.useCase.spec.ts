@@ -1,7 +1,6 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { getModelToken } from '@nestjs/sequelize';
-import { NotFoundException } from '@nestjs/common';
 import { ValidateSignedDocumentUseCase } from './validate-signed-document.useCase';
 import { SignedDocumentVersion } from '../../../../../database/models/signed-document-version.model';
 import { SignatureRequest } from '../../../../../database/models/signature-request.model';
@@ -172,11 +171,14 @@ describe('ValidateSignedDocumentUseCase', () => {
       // Act & Assert
       await expect(
         useCase.execute({ visualDocumentHash: 'invalid-hash' }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.validateDocumentNotFound',
+      });
       await expect(
         useCase.execute({ visualDocumentHash: 'invalid-hash' }),
       ).rejects.toThrow(
-        'Document not found. The provided hash does not match any signed document in our system.',
+        'Documento não encontrado. O hash informado não corresponde a nenhum documento assinado em nosso sistema.',
       );
     });
 
@@ -186,9 +188,10 @@ describe('ValidateSignedDocumentUseCase', () => {
       jest.spyOn(signedDocumentVersionModel, 'findOne').mockResolvedValue(null);
 
       // Act & Assert
-      await expect(useCase.execute({ fileBuffer })).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(useCase.execute({ fileBuffer })).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.validateDocumentNotFound',
+      });
     });
 
     it('should throw error when neither visualDocumentHash nor fileBuffer is provided', async () => {

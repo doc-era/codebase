@@ -16,7 +16,6 @@ import {
 import { createSignatureRequest } from '../../../../../../tests/factories/signature-request.factory';
 import { createSignatureRequestSigner } from '../../../../../../tests/factories/signature-request-signer.factory';
 import { createSignatureAccessCode } from '../../../../../../tests/factories/signature-access-code.factory';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { S3Client } from '@aws-sdk/client-s3';
 import { randomUUID } from 'node:crypto';
 import {
@@ -186,7 +185,10 @@ describe('VerifySigningCodeUseCase', () => {
           code: '123456',
           ipAddress: '127.0.0.1',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.tokenNotFound',
+      });
       await expect(
         useCase.execute({
           token: 'invalid-token',
@@ -244,7 +246,10 @@ describe('VerifySigningCodeUseCase', () => {
           code: 'invalid-code',
           ipAddress: '127.0.0.1',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.codeInvalidOrUsed',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,
@@ -311,7 +316,10 @@ describe('VerifySigningCodeUseCase', () => {
           code: accessCode.accessCode,
           ipAddress: '127.0.0.1',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.codeInvalidOrUsed',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,
@@ -378,7 +386,10 @@ describe('VerifySigningCodeUseCase', () => {
           code: accessCode.accessCode,
           ipAddress: '127.0.0.1',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.codeExpired',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,
@@ -445,7 +456,10 @@ describe('VerifySigningCodeUseCase', () => {
           code: accessCode.accessCode,
           ipAddress: '127.0.0.1',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.alreadySigned',
+      });
       await expect(
         useCase.execute({
           token: signer.accessToken,
@@ -512,7 +526,7 @@ describe('VerifySigningCodeUseCase', () => {
           code: accessCode.accessCode,
           ipAddress: '127.0.0.1',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({ status: 400, code: 'errors.signing.declined' });
       await expect(
         useCase.execute({
           token: signer.accessToken,
@@ -557,9 +571,9 @@ describe('VerifySigningCodeUseCase', () => {
       const { signer, accessCode } = await setup();
 
       for (let i = 0; i < MAX_ACCESS_CODE_ATTEMPTS; i++) {
-        await expect(wrongGuess(signer.accessToken!)).rejects.toThrow(
-          BadRequestException,
-        );
+        await expect(wrongGuess(signer.accessToken!)).rejects.toMatchObject({
+          status: 400,
+        });
       }
 
       await accessCode.reload();
@@ -595,9 +609,9 @@ describe('VerifySigningCodeUseCase', () => {
       const { signer, accessCode } = await setup();
 
       for (let i = 0; i < MAX_ACCESS_CODE_ATTEMPTS - 1; i++) {
-        await expect(wrongGuess(signer.accessToken!)).rejects.toThrow(
-          BadRequestException,
-        );
+        await expect(wrongGuess(signer.accessToken!)).rejects.toMatchObject({
+          status: 400,
+        });
       }
 
       const result = await useCase.execute({

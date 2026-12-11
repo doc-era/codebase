@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { createHash } from 'crypto';
 import { SignedDocumentVersion } from '../../../../../database/models/signed-document-version.model';
@@ -103,8 +104,9 @@ export class ValidateSignedDocumentUseCase {
     });
 
     if (!signedVersion) {
-      throw new NotFoundException(
-        'Document not found. The provided hash does not match any signed document in our system.',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.validateDocumentNotFound',
       );
     }
 

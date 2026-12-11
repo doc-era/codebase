@@ -1,4 +1,6 @@
-import { Controller, Post, Param, Body } from '@nestjs/common';
+import { Controller, Post, Param, Body, Req } from '@nestjs/common';
+import { Request } from 'express';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { RequestDownloadCodeUseCase } from '../useCases/request-download-code.useCase';
 import { RequestDownloadCodeDto } from '../dto/document-download.dto';
@@ -18,10 +20,12 @@ export class RequestDownloadCodeController {
   async handle(
     @Param('token') token: string,
     @Body() body: RequestDownloadCodeDto,
+    @Req() request: Request,
   ) {
     return this.requestDownloadCodeUseCase.execute({
       token,
       email: body.email,
+      locale: requestLocale(request),
     });
   }
 }

@@ -1,1 +1,47 @@
-{}
+{
+  "signing": {
+    "tokenNotFound": "Token de assinatura não encontrado",
+    "tokenInvalidOrNotFound": "Token de assinatura inválido ou não encontrado",
+    "tokenExpired": "Token de assinatura expirado",
+    "requestExpired": "Solicitação de assinatura expirada",
+    "requestCancelled": "Solicitação de assinatura cancelada",
+    "requestCancelledAlt": "Solicitação de assinatura foi cancelada",
+    "requestCompleted": "Solicitação já foi concluída",
+    "requestExpiredAlt": "Esta solicitação de assinatura expirou",
+    "requestNotFound": "Solicitação de assinatura não encontrada",
+    "signerNotFoundForToken": "Assinante não encontrado para este token",
+    "emailMismatchSigner": "Email não corresponde ao signatário",
+    "emailMismatchSignee": "Email não corresponde ao assinante",
+    "alreadySigned": "Documento já foi assinado",
+    "declined": "Assinatura foi recusada",
+    "notYourTurn": "Ainda não é a sua vez de assinar",
+    "signatureImageNotFound": "Imagem de assinatura não encontrada",
+    "codeRequestLimit": "Limite de solicitações de código excedido. Tente novamente mais tarde.",
+    "codeInvalidOrUsed": "Código de acesso inválido ou já utilizado. Solicite um novo código.",
+    "codeExpired": "Código expirado",
+    "codeInvalidOrExpired": "Código de acesso inválido ou expirado.",
+    "tooManyAttempts": "Número máximo de tentativas excedido. Solicite um novo código.",
+    "invalidCodeTooManyAttempts": "Código de acesso inválido. Número máximo de tentativas excedido. Solicite um novo código.",
+    "invalidCodeAttemptsLeft": "Código de acesso inválido. {remaining, plural, =1 {# tentativa restante} other {# tentativas restantes}}.",
+    "sessionInvalid": "Token de sessão inválido",
+    "sessionUsed": "Token de sessão já foi utilizado",
+    "sessionExpired": "Token de sessão expirado",
+    "invalidCpf": "CPF inválido",
+    "downloadTokenInvalid": "Token de download inválido",
+    "downloadTokenInvalidOrExpired": "Token de download inválido ou expirado",
+    "downloadCodeRateLimit": "Muitas solicitações de código. Tente novamente em uma hora.",
+    "downloadSessionInvalid": "Sessão de download inválida ou expirada.",
+    "signedDocumentNotFound": "Documento assinado não encontrado",
+    "validateDocumentNotFound": "Documento não encontrado. O hash informado não corresponde a nenhum documento assinado em nosso sistema.",
+    "onlyPdf": "Apenas arquivos PDF são permitidos",
+    "noFileUploaded": "Nenhum arquivo enviado"
+  },
+  "biometric": {
+    "required": "Validação biométrica obrigatória. Por favor, valide sua identidade antes de assinar.",
+    "notFound": "Verificação biométrica não encontrada",
+    "notOwned": "Esta verificação biométrica não pertence a este assinante",
+    "alreadyUsed": "Esta verificação biométrica já foi utilizada",
+    "notCompleted": "A verificação biométrica ainda não foi concluída",
+    "noMatch": "A verificação biométrica não resultou em uma correspondência"
+  }
+}

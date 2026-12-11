@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op, Transaction } from 'sequelize';
 import * as crypto from 'crypto';
@@ -16,10 +11,14 @@ import {
   AccessCodeType,
 } from '../../../../../database/models/signature-access-code.model';
 import { checkAccessCodeAttempt } from '../services/access-code-attempts';
+import { AppException } from '../../../../../shared/i18n/app.exception';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { defaultLocale, Locale } from '@doc-era/i18n';
 
 type Params = {
   token: string;
   code: string;
+  locale?: Locale;
 };
 
 type Response = {
@@ -41,15 +40,16 @@ export class VerifyDownloadCodeUseCase implements IUseCase<Params, Response> {
     @InjectModel(SignatureAccessCode)
     private readonly accessCodeModel: typeof SignatureAccessCode,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
-    { token, code }: Params,
+    { token, code, locale = defaultLocale }: Params,
     transaction?: Transaction,
   ): Promise<Response> {
     if (!transaction) {
       return this.sequelize.transaction(async (transaction) => {
-        return this.execute({ token, code }, transaction);
+        return this.execute({ token, code, locale }, transaction);
       });
     }
 
@@ -69,7 +69,10 @@ export class VerifyDownloadCodeUseCase implements IUseCase<Params, Response> {
     });
 
     if (!signer || signer.tokenExpiresAt < new Date()) {
-      throw new NotFoundException('Token de download inválido ou expirado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.downloadTokenInvalidOrExpired',
+      );
     }
 
     // Find the signer's active download code (requesting a new code
@@ -86,7 +89,10 @@ export class VerifyDownloadCodeUseCase implements IUseCase<Params, Response> {
     });
 
     if (!accessCode) {
-      throw new BadRequestException('Código de acesso inválido ou expirado.');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.codeInvalidOrExpired',
+      );
     }
 
     // Spends one of the limited attempts; throws on a wrong code. Runs
@@ -136,7 +142,7 @@ export class VerifyDownloadCodeUseCase implements IUseCase<Params, Response> {
     );
 
     return {
-      message: 'Código verificado com sucesso.',
+      message: this.i18n.t(locale, 'common.signing.codeVerified'),
       sessionToken,
     };
   }

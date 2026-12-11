@@ -21,7 +21,6 @@ import {
   SignatureAccessCode,
   AccessCodeType,
 } from '../../../../../database/models/signature-access-code.model';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import * as crypto from 'crypto';
 import {
   createExternalSigner,
@@ -174,7 +173,10 @@ describe('VerifyDownloadCodeUseCase', () => {
           token: 'invalid-token',
           code: '123456',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.downloadTokenInvalidOrExpired',
+      });
     });
 
     it('should throw error if code is invalid', async () => {
@@ -239,7 +241,10 @@ describe('VerifyDownloadCodeUseCase', () => {
           token: accessToken,
           code: 'invalid-code',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.codeInvalidOrExpired',
+      });
     });
 
     it('should throw error if signature request is not completed', async () => {
@@ -303,7 +308,10 @@ describe('VerifyDownloadCodeUseCase', () => {
           token: accessToken,
           code: '123456',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.downloadTokenInvalidOrExpired',
+      });
     });
   });
   describe('Attempt limit', () => {
@@ -329,7 +337,7 @@ describe('VerifyDownloadCodeUseCase', () => {
             token: signer.accessToken!,
             code: '000000',
           }),
-        ).rejects.toThrow(BadRequestException);
+        ).rejects.toMatchObject({ status: 400 });
       }
 
       // The counter survived the transaction rollbacks and burned the code
@@ -342,7 +350,10 @@ describe('VerifyDownloadCodeUseCase', () => {
           token: signer.accessToken!,
           code: '123456',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.codeInvalidOrExpired',
+      });
     });
   });
 });

@@ -1,12 +1,5 @@
 import * as crypto from 'crypto';
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  BadRequestException,
-  HttpException,
-  HttpStatus,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op, Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -19,10 +12,14 @@ import {
 import { Document } from '../../../../../database/models/document.model';
 import { DownloadAccessCodeEmailUseCase } from '../../../../email/emails/downloadAccessCode.useCase';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../shared/i18n/app.exception';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { defaultLocale, Locale } from '@doc-era/i18n';
 
 type Params = {
   token: string;
   email: string;
+  locale?: Locale;
 };
 
 type Response = {
@@ -44,15 +41,16 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
     private readonly accessCodeModel: typeof SignatureAccessCode,
     private readonly downloadAccessCodeEmailUseCase: DownloadAccessCodeEmailUseCase,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
-    { token, email }: Params,
+    { token, email, locale = defaultLocale }: Params,
     transaction?: Transaction,
   ): Promise<Response> {
     if (!transaction) {
       return this.sequelize.transaction(async (transaction) => {
-        return this.execute({ token, email }, transaction);
+        return this.execute({ token, email, locale }, transaction);
       });
     }
 
@@ -73,12 +71,18 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
     });
 
     if (!signer) {
-      throw new NotFoundException('Token de download inválido');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.downloadTokenInvalid',
+      );
     }
 
     // Verify email matches
     if (signer.email.toLowerCase() !== email.toLowerCase()) {
-      throw new BadRequestException('Email não corresponde ao assinante');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.emailMismatchSignee',
+      );
     }
 
     // Rate limiting: max 3 codes per hour per signer
@@ -93,9 +97,9 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
     });
 
     if (recentCodes >= 3) {
-      throw new HttpException(
-        'Muitas solicitações de código. Tente novamente em uma hora.',
+      throw new AppException(
         HttpStatus.TOO_MANY_REQUESTS,
+        'errors.signing.downloadCodeRateLimit',
       );
     }
 
@@ -149,6 +153,6 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
 
     this.logger.debug(`Download code sent to ${signer.email}`);
 
-    return { message: 'Código de acesso enviado para seu email.' };
+    return { message: this.i18n.t(locale, 'common.signing.downloadCodeSent') };
   }
 }
