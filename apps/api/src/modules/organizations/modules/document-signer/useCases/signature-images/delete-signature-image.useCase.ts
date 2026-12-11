@@ -1,4 +1,5 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -50,7 +51,10 @@ export class DeleteSignatureImageUseCase
     });
 
     if (!member) {
-      throw new NotFoundException('Membro não encontrado na organização');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.signatureImage.memberNotFound',
+      );
     }
 
     // Verify signature image exists and belongs to this member
@@ -69,7 +73,10 @@ export class DeleteSignatureImageUseCase
     });
 
     if (!memberSignatureImage) {
-      throw new NotFoundException('Assinatura não encontrada para este membro');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.signatureNotFoundForMember',
+      );
     }
 
     // Check if it's active - warn but allow deletion

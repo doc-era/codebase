@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -109,20 +105,32 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
     );
 
     if (!signatureRequest) {
-      throw new NotFoundException('Solicitação de assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.requestNotFound',
+      );
     }
 
     // Validate signature request status
     if (signatureRequest.status === SignatureRequestStatus.COMPLETED) {
-      throw new BadRequestException('Solicitação já foi concluída');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.requestCompleted',
+      );
     }
 
     if (signatureRequest.status === SignatureRequestStatus.CANCELLED) {
-      throw new BadRequestException('Solicitação foi cancelada');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.declineRequestCancelled',
+      );
     }
 
     if (signatureRequest.status === SignatureRequestStatus.EXPIRED) {
-      throw new BadRequestException('Solicitação expirou');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.requestExpiredShort',
+      );
     }
 
     // Check expiration
@@ -131,7 +139,10 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
         { status: SignatureRequestStatus.EXPIRED },
         { where: { id: signatureRequestId }, transaction },
       );
-      throw new BadRequestException('Solicitação de assinatura expirou');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.requestSigningExpired',
+      );
     }
 
     // Find signer
@@ -144,22 +155,32 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
     });
 
     if (!signer) {
-      throw new NotFoundException('Signatário não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.declineSignerNotFound',
+      );
     }
 
     // Validate email matches
     if (signer.email.toLowerCase() !== email.toLowerCase()) {
-      throw new BadRequestException('Email não corresponde ao signatário');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.emailMismatchSigner',
+      );
     }
 
     // Validate signer status
     if (signer.status === SignerStatus.SIGNED) {
-      throw new BadRequestException('Você já assinou este documento');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.declineAlreadySigned',
+      );
     }
 
     if (signer.status === SignerStatus.DECLINED) {
-      throw new BadRequestException(
-        'Você recusou a assinatura deste documento',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.youDeclined',
       );
     }
 
@@ -168,8 +189,9 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
       const canSign = canSignerSignNow(signatureRequest.signers!, signer);
 
       if (!canSign) {
-        throw new BadRequestException(
-          'Não é sua vez de assinar. Aguarde os signatários anteriores.',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.notYourTurnWait',
         );
       }
     }
@@ -185,30 +207,38 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
       });
 
       if (!user) {
-        throw new BadRequestException('Usuário não encontrado');
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.userNotFound',
+        );
       }
 
       // ALWAYS validate password for security
       const isPasswordValid = await bcrypt.compare(password, user.password);
 
       if (!isPasswordValid) {
-        throw new BadRequestException('Senha inválida');
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.invalidPassword',
+        );
       }
 
       userId = user.id;
 
       // Check if user has CPF registered
       if (!user.cpf) {
-        throw new BadRequestException(
-          'CPF obrigatório. Por favor, cadastre seu CPF no perfil antes de assinar.',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.cpfRequiredProfile',
         );
       }
 
       // If using certificate authentication, validate certificate
       if (authenticationMethod === SignatureAuthMethod.CERTIFICATE) {
         if (!certificateId) {
-          throw new BadRequestException(
-            'ID do certificado é obrigatório para assinatura com certificado digital',
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.signing.certificateIdRequired',
           );
         }
 
@@ -230,24 +260,27 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
             `Certificate validation failed for user ${user.id}:`,
             error,
           );
-          throw new BadRequestException(
-            'Certificado inválido ou não pertence ao usuário',
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.signing.certificateInvalid',
           );
         }
       }
     } else {
       // For external users, only email/password is supported
       if (authenticationMethod === SignatureAuthMethod.CERTIFICATE) {
-        throw new BadRequestException(
-          'Usuários externos não podem usar certificado digital',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.externalNoCertificate',
         );
       }
 
       // For external users, we would need a separate mechanism
       // For now, we'll validate against a simple password sent via email
       // In a real scenario, you might want to create a temporary password system
-      throw new BadRequestException(
-        'Assinatura de usuários externos ainda não está totalmente implementada',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.externalSigningNotImplemented',
       );
     }
 
@@ -258,7 +291,10 @@ export class AuthenticateAndSignUseCase implements IUseCase<Params, Response> {
     });
 
     if (existingSignature) {
-      throw new BadRequestException('Assinatura já foi criada');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.signatureAlreadyCreated',
+      );
     }
 
     // Create signature

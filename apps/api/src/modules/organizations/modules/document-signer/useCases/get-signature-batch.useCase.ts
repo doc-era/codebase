@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -112,7 +113,10 @@ export class GetSignatureBatchUseCase implements IUseCase<Params, Response> {
     });
 
     if (!batch) {
-      throw new NotFoundException('Lote de assinaturas não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.batchNotFound',
+      );
     }
 
     // Fetch all signature requests for this batch

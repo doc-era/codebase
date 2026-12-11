@@ -11,7 +11,7 @@ export class ListSignatureRequestsQueryDto {
   })
   @IsOptional()
   @IsEnum(SignatureRequestStatus, {
-    message: 'Status deve ser um valor válido',
+    message: 'validation.signing.statusValid',
   })
   status?: SignatureRequestStatus;
 
@@ -20,7 +20,7 @@ export class ListSignatureRequestsQueryDto {
     required: false,
   })
   @IsOptional()
-  @IsUUID('4', { message: 'ID do documento deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.signing.documentIdUuid' })
   documentId?: string;
 
   @ApiProperty({
@@ -30,8 +30,8 @@ export class ListSignatureRequestsQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Página deve ser um número inteiro' })
-  @Min(1, { message: 'Página deve ser no mínimo 1' })
+  @IsInt({ message: 'validation.signing.listPageInt' })
+  @Min(1, { message: 'validation.signing.listPageMin' })
   page?: number = 1;
 
   @ApiProperty({
@@ -41,7 +41,7 @@ export class ListSignatureRequestsQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Limite deve ser um número inteiro' })
-  @Min(1, { message: 'Limite deve ser no mínimo 1' })
+  @IsInt({ message: 'validation.signing.listLimitInt' })
+  @Min(1, { message: 'validation.signing.listLimitMin' })
   limit?: number = 20;
 }

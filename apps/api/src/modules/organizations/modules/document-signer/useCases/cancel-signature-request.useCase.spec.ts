@@ -15,7 +15,6 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { createSignatureRequestScenario } from '../../../../../../tests/helpers/signature-request';
 
 describe('CancelSignatureRequestUseCase', () => {
@@ -202,10 +201,10 @@ describe('CancelSignatureRequestUseCase', () => {
       await signing.commit();
 
       const error = await cancel;
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect(error.message).toBe(
-        'Não é possível cancelar uma solicitação já concluída',
-      );
+      expect(error).toMatchObject({
+        status: 400,
+        code: 'errors.signing.cancelAlreadyCompleted',
+      });
       const reloaded = await signatureRequestModel.findByPk(request.id);
       expect(reloaded!.status).toBe(SignatureRequestStatus.COMPLETED);
       expect(reloaded!.cancelledAt).toBeNull();
@@ -231,7 +230,10 @@ describe('CancelSignatureRequestUseCase', () => {
 
       await expect(
         cancelSignatureRequestUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.requestNotFound',
+      });
     });
 
     it('should throw error if request is already completed', async () => {
@@ -287,7 +289,10 @@ describe('CancelSignatureRequestUseCase', () => {
 
       await expect(
         cancelSignatureRequestUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.cancelAlreadyCompleted',
+      });
     });
 
     it('should throw error if request is already cancelled', async () => {
@@ -345,7 +350,10 @@ describe('CancelSignatureRequestUseCase', () => {
 
       await expect(
         cancelSignatureRequestUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.cancelAlreadyCancelled',
+      });
     });
   });
 });

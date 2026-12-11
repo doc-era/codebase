@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { SignedDocumentVersion } from '../../../../../database/models/signed-document-version.model';
 import { Document } from '../../../../../database/models/document.model';
@@ -22,7 +23,7 @@ export class ListSignedVersionsUseCase {
     });
 
     if (!document) {
-      throw new NotFoundException('Document not found');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // Find all signed versions for this document

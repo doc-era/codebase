@@ -20,7 +20,6 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { validateDto } from '../../../../../../tests/helpers/validation';
 import { CreateSignatureRequestDto } from '../dto/create-signature-request.dto';
@@ -335,7 +334,10 @@ describe('CreateSignatureRequestUseCase', () => {
 
       await expect(
         createSignatureRequestUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.signersRequired',
+      });
     });
 
     it('should throw error if document version not found', async () => {
@@ -368,7 +370,10 @@ describe('CreateSignatureRequestUseCase', () => {
 
       await expect(
         createSignatureRequestUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.versionNotFound',
+      });
     });
 
     it('should throw error if requester is not organization member', async () => {
@@ -418,7 +423,10 @@ describe('CreateSignatureRequestUseCase', () => {
 
       await expect(
         createSignatureRequestUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.userNotOrgMember',
+      });
     });
 
     it('should throw error if sequential flow has duplicate orders', async () => {
@@ -496,7 +504,10 @@ describe('CreateSignatureRequestUseCase', () => {
 
       await expect(
         createSignatureRequestUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.orderUnique',
+      });
     });
 
     it('should throw error if sequential flow orders are not continuous', async () => {
@@ -574,7 +585,10 @@ describe('CreateSignatureRequestUseCase', () => {
 
       await expect(
         createSignatureRequestUseCase.execute(params),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.orderSequential',
+      });
     });
   });
 
@@ -913,7 +927,10 @@ describe('CreateSignatureRequestUseCase', () => {
         createSignatureRequestUseCase.execute(
           paramsFor(ctx, { customerId: customer.id }),
         ),
-      ).rejects.toThrow('Cliente inválido');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.customerInvalid',
+      });
     });
 
     it('rejects an inactive or unknown customer', async () => {
@@ -930,12 +947,18 @@ describe('CreateSignatureRequestUseCase', () => {
         createSignatureRequestUseCase.execute(
           paramsFor(ctx, { customerId: inactive.id }),
         ),
-      ).rejects.toThrow('Cliente inválido');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.customerInvalid',
+      });
       await expect(
         createSignatureRequestUseCase.execute(
           paramsFor(ctx, { customerId: randomUUID() }),
         ),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.customerInvalid',
+      });
     });
   });
 

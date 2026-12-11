@@ -15,16 +15,16 @@ export class SignDocumentDto {
     description: 'Email of the signer',
     example: 'john@example.com',
   })
-  @IsNotEmpty({ message: 'E-mail é obrigatório' })
-  @IsEmail({}, { message: 'E-mail deve ser um endereço válido' })
+  @IsNotEmpty({ message: 'validation.signing.emailRequired' })
+  @IsEmail({}, { message: 'validation.signing.emailInvalid' })
   email!: string;
 
   @ApiProperty({
     description: 'Password for authentication (always required)',
     example: 'SecurePassword123',
   })
-  @IsNotEmpty({ message: 'Senha é obrigatória' })
-  @IsString({ message: 'Senha deve ser uma string' })
+  @IsNotEmpty({ message: 'validation.signing.passwordRequired' })
+  @IsString({ message: 'validation.signing.passwordString' })
   password!: string;
 
   @ApiProperty({
@@ -35,7 +35,7 @@ export class SignDocumentDto {
   })
   @IsOptional()
   @IsEnum(SignatureAuthMethod, {
-    message: 'Método de autenticação deve ser um valor válido',
+    message: 'validation.signing.authMethodValid',
   })
   authenticationMethod?: SignatureAuthMethod;
 
@@ -47,9 +47,8 @@ export class SignDocumentDto {
   })
   @ValidateIf((o) => o.authenticationMethod === SignatureAuthMethod.CERTIFICATE)
   @IsNotEmpty({
-    message:
-      'ID do certificado é obrigatório ao usar autenticação por certificado',
+    message: 'validation.signing.certificateIdRequired',
   })
-  @IsUUID('4', { message: 'ID do certificado deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.signing.certificateIdUuid' })
   certificateId?: string;
 }

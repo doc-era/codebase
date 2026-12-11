@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -132,7 +128,10 @@ export class CreateSignatureRequestUseCase
 
     // Validate that we have at least one signer
     if (!signers || signers.length === 0) {
-      throw new BadRequestException('Pelo menos um signatário é necessário');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.signersRequired',
+      );
     }
 
     // Validate document version exists
@@ -153,12 +152,16 @@ export class CreateSignatureRequestUseCase
     });
 
     if (!version) {
-      throw new NotFoundException('Versão do documento não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.versionNotFound',
+      );
     }
 
     if (!version.storageFile) {
-      throw new NotFoundException(
-        'Arquivo da versão do documento não encontrado',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.versionFileNotFound',
       );
     }
 
@@ -174,7 +177,10 @@ export class CreateSignatureRequestUseCase
     });
 
     if (!requester) {
-      throw new BadRequestException('Usuário não é membro desta organização');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.userNotOrgMember',
+      );
     }
 
     // Check if there's already an active signature request for this version
@@ -190,8 +196,9 @@ export class CreateSignatureRequestUseCase
     });
 
     if (existingRequest) {
-      throw new BadRequestException(
-        'Já existe uma solicitação de assinatura ativa para esta versão do documento',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.activeRequestExists',
       );
     }
 
@@ -211,8 +218,10 @@ export class CreateSignatureRequestUseCase
         });
 
         if (!member) {
-          throw new BadRequestException(
-            `Usuário ${signer.email} não é membro desta organização`,
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.signing.signerNotOrgMember',
+            { email: signer.email },
           );
         }
       }
@@ -221,7 +230,10 @@ export class CreateSignatureRequestUseCase
       // this organization (never trust the id from the body).
       if (signer.customerId) {
         if (signer.userId || !signer.isExternal) {
-          throw new BadRequestException('Cliente inválido');
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.signing.customerInvalid',
+          );
         }
         const customer = await this.customerModel.findOne({
           where: {
@@ -233,7 +245,10 @@ export class CreateSignatureRequestUseCase
           transaction,
         });
         if (!customer) {
-          throw new BadRequestException('Cliente inválido');
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.signing.customerInvalid',
+          );
         }
         customerLanguages.set(customer.id, customer.language ?? null);
       }
@@ -245,8 +260,9 @@ export class CreateSignatureRequestUseCase
       const uniqueOrders = new Set(orders);
 
       if (uniqueOrders.size !== orders.length) {
-        throw new BadRequestException(
-          'Ordens de assinatura devem ser únicas para fluxo sequencial',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.orderUnique',
         );
       }
 
@@ -254,8 +270,9 @@ export class CreateSignatureRequestUseCase
       const sortedOrders = [...orders].sort((a, b) => a - b);
       for (let i = 0; i < sortedOrders.length; i++) {
         if (sortedOrders[i] !== i) {
-          throw new BadRequestException(
-            'Ordens de assinatura devem ser sequenciais começando de 0',
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.signing.orderSequential',
           );
         }
       }
@@ -326,8 +343,9 @@ export class CreateSignatureRequestUseCase
           errorMessage.includes('senha incorreta') ||
           errorMessage.includes('password')
         ) {
-          throw new BadRequestException(
-            'O documento está protegido por senha. Por favor, forneça a senha correta para continuar.',
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.signing.pdfPasswordRequired',
           );
         }
 

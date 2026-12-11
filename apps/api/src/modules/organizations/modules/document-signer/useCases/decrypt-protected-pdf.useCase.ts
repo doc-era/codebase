@@ -1,10 +1,5 @@
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  BadRequestException,
-  Inject,
-} from '@nestjs/common';
+import { Injectable, Logger, Inject, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -106,7 +101,11 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
       });
 
       if (!storageFile) {
-        throw new NotFoundException(`Storage file ${storageFileId} not found`);
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.signing.storageFileNotFound',
+          { id: storageFileId },
+        );
       }
 
       // 3. Stream protected PDF from storage to a private temp directory
@@ -183,8 +182,9 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
         errorMessage.includes('incorrect') ||
         errorMessage.includes('invalid password')
       ) {
-        throw new BadRequestException(
-          'Senha incorreta. Verifique e tente novamente.',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.decryptWrongPassword',
         );
       }
 
@@ -192,8 +192,9 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
         `Error decrypting PDF for request ${signatureRequestId}: ${error.message}`,
         error.stack,
       );
-      throw new BadRequestException(
-        'Não foi possível descriptografar o PDF. Verifique se a senha está correta.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.decryptFailedPassword',
       );
     } finally {
       // Clean up temp files (protected input and decrypted output)
@@ -221,9 +222,9 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
       await execAsync('which qpdf');
     } catch {
       this.logger.error('qpdf is not installed on this system');
-      throw new BadRequestException(
-        'O sistema não está configurado para processar PDFs protegidos por senha. ' +
-          'Entre em contato com o suporte técnico. (Erro: qpdf não instalado)',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.decryptQpdfMissing',
       );
     }
 
@@ -242,13 +243,15 @@ export class DecryptProtectedPdfUseCase implements IUseCase<Params, Response> {
         errorMessage.includes('password') ||
         errorMessage.includes('invalid')
       ) {
-        throw new BadRequestException(
-          'Senha incorreta para o PDF. Por favor, verifique e tente novamente.',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.decryptWrongPasswordForPdf',
         );
       }
 
-      throw new BadRequestException(
-        'Não foi possível descriptografar o PDF. Verifique se o arquivo não está corrompido.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.decryptFailedCorrupt',
       );
     }
   }

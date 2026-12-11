@@ -1,4 +1,5 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction, Op } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -61,7 +62,10 @@ export class SetActiveSignatureImageUseCase
     });
 
     if (!member) {
-      throw new NotFoundException('Membro não encontrado na organização');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.signatureImage.memberNotFound',
+      );
     }
 
     // Verify signature image exists and belongs to this member
@@ -71,7 +75,10 @@ export class SetActiveSignatureImageUseCase
     });
 
     if (!signatureImage) {
-      throw new NotFoundException('Imagem de assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.signatureImageNotFound',
+      );
     }
 
     const memberSignatureImage = await this.memberSignatureImageModel.findOne({
@@ -83,7 +90,10 @@ export class SetActiveSignatureImageUseCase
     });
 
     if (!memberSignatureImage) {
-      throw new NotFoundException('Assinatura não encontrada para este membro');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.signatureNotFoundForMember',
+      );
     }
 
     // Deactivate all other signature images for this member
