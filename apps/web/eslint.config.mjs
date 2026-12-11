@@ -16,6 +16,8 @@ const MIGRATED_I18N_DIRS = [
   "src/app/biometric-verification/**",
   "src/components/validation/**",
   "src/components/biometric-verification/**",
+  "src/app/auth/**",
+  "src/components/auth/**",
 ];
 
 const __filename = fileURLToPath(import.meta.url);
@@ -51,6 +53,41 @@ const eslintConfig = [
           // href, data-*, ...) is skipped: only these user-facing ones are checked.
           "jsx-attributes": {
             include: ["placeholder", "title", "aria-label", "alt", "label"],
+          },
+        },
+      ],
+    },
+  },
+  {
+    // react-hook-form's `{...register("field")}` is code, not text, but the
+    // plugin reads its literal argument as a string. Setting `callees.exclude`
+    // replaces the plugin's defaults, so they are repeated here.
+    files: ["src/app/auth/**", "src/components/auth/**"],
+    rules: {
+      "i18next/no-literal-string": [
+        "error",
+        {
+          mode: "jsx-only",
+          "jsx-attributes": {
+            include: ["placeholder", "title", "aria-label", "alt", "label"],
+          },
+          callees: {
+            exclude: [
+              "i18n(ext)?",
+              "t",
+              "require",
+              "addEventListener",
+              "removeEventListener",
+              "postMessage",
+              "getElementById",
+              "dispatch",
+              "commit",
+              "includes",
+              "indexOf",
+              "endsWith",
+              "startsWith",
+              "register",
+            ],
           },
         },
       ],

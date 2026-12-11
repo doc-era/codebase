@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { useResetPasswordMutation } from "@/hooks/api/auth/reset-password.mutation";
 import {
   AuthHeading,
@@ -18,15 +20,22 @@ import {
   authSecondaryClass,
 } from "@/components/auth/AuthKit";
 
-const schema = z
-  .object({
-    newPassword: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres."),
-    confirmPassword: z.string(),
-  })
-  .refine((d) => d.newPassword === d.confirmPassword, { message: "As senhas não são iguais.", path: ["confirmPassword"] });
-type FormData = z.infer<typeof schema>;
+function makeSchema(t: Translate) {
+  return z
+    .object({
+      newPassword: z.string().min(8, t("auth.validation.passwordMin")),
+      confirmPassword: z.string(),
+    })
+    .refine((d) => d.newPassword === d.confirmPassword, {
+      message: t("auth.validation.passwordsMismatch"),
+      path: ["confirmPassword"],
+    });
+}
+type FormData = z.infer<ReturnType<typeof makeSchema>>;
 
 export default function ResetPasswordPage() {
+  const t = useTranslations();
+  const schema = useMemo(() => makeSchema(t), [t]);
   const token = useSearchParams().get("token");
   const [done, setDone] = useState(false);
   const mutation = useResetPasswordMutation();
@@ -39,11 +48,11 @@ export default function ResetPasswordPage() {
   if (!token) {
     return (
       <AuthPage>
-        <AuthHeading title="Link incompleto">
-          Este link para criar uma nova senha está faltando uma parte. Abra o link do e-mail de novo ou peça outro.
+        <AuthHeading title={t("auth.resetPassword.missing.title")}>
+          {t("auth.resetPassword.missing.description")}
         </AuthHeading>
         <Link href="/auth/forgot-password" className={authPrimaryClass}>
-          Pedir um novo link
+          {t("auth.resetPassword.missing.request")}
         </Link>
       </AuthPage>
     );
@@ -52,9 +61,9 @@ export default function ResetPasswordPage() {
   if (done) {
     return (
       <AuthPage>
-        <AuthHeading title="Senha alterada">Pronto. Entre com a sua nova senha.</AuthHeading>
+        <AuthHeading title={t("auth.resetPassword.done.title")}>{t("auth.resetPassword.done.description")}</AuthHeading>
         <Link href="/auth/login" className={authPrimaryClass}>
-          Entrar
+          {t("auth.resetPassword.done.login")}
         </Link>
       </AuthPage>
     );
@@ -62,13 +71,13 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthPage>
-      <AuthHeading title="Crie uma nova senha">Ela substitui a senha anterior da sua conta.</AuthHeading>
+      <AuthHeading title={t("auth.resetPassword.title")}>{t("auth.resetPassword.description")}</AuthHeading>
       {mutation.error && (
-        <AuthNotice tone="danger" title="Não foi possível alterar a senha">
-          {apiErrorMessage(mutation.error, "O link pode ter expirado (ele vale por 24 horas) ou já ter sido usado.")}
+        <AuthNotice tone="danger" title={t("auth.resetPassword.errorTitle")}>
+          {apiErrorMessage(mutation.error, t("auth.resetPassword.errorFallback"))}
           <div className="mt-2">
             <Link href="/auth/forgot-password" className="font-medium text-de-brand-ink underline-offset-2 hover:underline">
-              Pedir um novo link
+              {t("auth.resetPassword.requestLink")}
             </Link>
           </div>
         </AuthNotice>
@@ -80,25 +89,25 @@ export default function ResetPasswordPage() {
       >
         <AuthPasswordField
           id="newPassword"
-          label="Nova senha"
+          label={t("auth.resetPassword.newPassword")}
           autoComplete="new-password"
-          hint="Pelo menos 8 caracteres."
+          hint={t("auth.fields.passwordHint")}
           error={errors.newPassword?.message}
           {...register("newPassword")}
         />
         <AuthPasswordField
           id="confirmPassword"
-          label="Repita a nova senha"
+          label={t("auth.resetPassword.confirmPassword")}
           autoComplete="new-password"
           error={errors.confirmPassword?.message}
           {...register("confirmPassword")}
         />
-        <AuthSubmit pending={mutation.isPending} pendingLabel="Salvando…">
-          Salvar nova senha
+        <AuthSubmit pending={mutation.isPending} pendingLabel={t("auth.resetPassword.submitting")}>
+          {t("auth.resetPassword.submit")}
         </AuthSubmit>
       </form>
       <Link href="/auth/login" className={authSecondaryClass}>
-        Voltar para o login
+        {t("auth.resetPassword.back")}
       </Link>
     </AuthPage>
   );

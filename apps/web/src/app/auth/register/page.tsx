@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { useRegisterMutation } from "@/hooks/api/auth/register.mutation";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
 import {
@@ -20,22 +22,26 @@ import {
   authSecondaryClass,
 } from "@/components/auth/AuthKit";
 
-const registerSchema = z
-  .object({
-    firstName: z.string().trim().min(2, "Digite o seu nome."),
-    lastName: z.string().trim().min(2, "Digite o seu sobrenome."),
-    email: z.email("Digite um e-mail completo, como nome@empresa.com.br."),
-    password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres."),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "As senhas não são iguais.",
-    path: ["confirmPassword"],
-  });
+function makeRegisterSchema(t: Translate) {
+  return z
+    .object({
+      firstName: z.string().trim().min(2, t("auth.validation.firstNameRequired")),
+      lastName: z.string().trim().min(2, t("auth.validation.lastNameRequired")),
+      email: z.email(t("auth.validation.emailInvalid")),
+      password: z.string().min(8, t("auth.validation.passwordMin")),
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t("auth.validation.passwordsMismatch"),
+      path: ["confirmPassword"],
+    });
+}
 
-type RegisterFormData = z.infer<typeof registerSchema>;
+type RegisterFormData = z.infer<ReturnType<typeof makeRegisterSchema>>;
 
 export default function RegisterPage() {
+  const t = useTranslations();
+  const registerSchema = useMemo(() => makeRegisterSchema(t), [t]);
   const router = useRouter();
   const searchParams = useSearchParams();
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
@@ -75,20 +81,21 @@ export default function RegisterPage() {
   };
 
   if (registeredEmail) {
+    const sentDescription = t.rich("auth.register.sent.description", {
+      email: registeredEmail,
+      strong: (chunks) => <strong className="text-de-ink">{chunks}</strong>,
+    });
     return (
       <AuthPage>
-        <AuthHeading title="Confirme o seu e-mail">
-          Enviamos um link para <strong className="text-de-ink">{registeredEmail}</strong>. Abra o e-mail e clique no
-          link para ativar a conta. Ele vale por 24 horas.
-        </AuthHeading>
-        <AuthNotice tone="info">Não chegou? Confira a caixa de spam ou peça um novo e-mail.</AuthNotice>
+        <AuthHeading title={t("auth.register.sent.title")}>{sentDescription}</AuthHeading>
+        <AuthNotice tone="info">{t("auth.register.sent.notice")}</AuthNotice>
         <Link href="/auth/resend-verification" className={authSecondaryClass}>
-          Enviar o e-mail de novo
+          {t("auth.register.sent.resend")}
         </Link>
         <p className="m-0 text-center text-de-ink-muted">
-          Já confirmou?{" "}
+          {t("auth.register.sent.confirmed")}{" "}
           <Link href="/auth/login" className={authLinkClass}>
-            Entrar
+            {t("auth.register.login")}
           </Link>
         </p>
       </AuthPage>
@@ -97,15 +104,13 @@ export default function RegisterPage() {
 
   return (
     <AuthPage>
-      <AuthHeading title={invitationToken ? "Crie sua conta para entrar" : "Criar conta"}>
-        {invitationToken
-          ? "Depois de criar a conta, você entra direto na organização que te convidou."
-          : "Leva menos de um minuto. Você confirma o e\u2011mail no final."}
+      <AuthHeading title={invitationToken ? t("auth.register.invitedTitle") : t("auth.register.title")}>
+        {invitationToken ? t("auth.register.invitedSubtitle") : t("auth.register.subtitle")}
       </AuthHeading>
 
       {registerMutation.error && (
         <AuthNotice tone="danger">
-          {apiErrorMessage(registerMutation.error, "Não foi possível criar a conta. Tente novamente.")}
+          {apiErrorMessage(registerMutation.error, t("auth.register.error"))}
         </AuthNotice>
       )}
 
@@ -116,46 +121,46 @@ export default function RegisterPage() {
         className="flex flex-col gap-4"
       >
         <div className="grid grid-cols-2 gap-3">
-          <AuthField id="firstName" label="Nome" autoComplete="given-name" error={errors.firstName?.message} {...register("firstName")} />
-          <AuthField id="lastName" label="Sobrenome" autoComplete="family-name" error={errors.lastName?.message} {...register("lastName")} />
+          <AuthField id="firstName" label={t("auth.register.firstName")} autoComplete="given-name" error={errors.firstName?.message} {...register("firstName")} />
+          <AuthField id="lastName" label={t("auth.register.lastName")} autoComplete="family-name" error={errors.lastName?.message} {...register("lastName")} />
         </div>
         <AuthField
           id="email"
           type="email"
-          label="E-mail"
+          label={t("auth.fields.email")}
           autoComplete="email"
-          placeholder="nome@empresa.com.br"
+          placeholder={t("auth.fields.emailPlaceholder")}
           readOnly={!!invitedEmail}
-          hint={invitedEmail ? "O e-mail do convite." : undefined}
+          hint={invitedEmail ? t("auth.register.invitedEmailHint") : undefined}
           error={errors.email?.message}
           {...register("email")}
         />
         <AuthPasswordField
           id="password"
-          label="Senha"
+          label={t("auth.fields.password")}
           autoComplete="new-password"
-          hint="Pelo menos 8 caracteres."
+          hint={t("auth.fields.passwordHint")}
           error={errors.password?.message}
           {...register("password")}
         />
         <AuthPasswordField
           id="confirmPassword"
-          label="Repita a senha"
+          label={t("auth.register.confirmPassword")}
           autoComplete="new-password"
           error={errors.confirmPassword?.message}
           {...register("confirmPassword")}
         />
         <div className="mt-2">
-          <AuthSubmit pending={registerMutation.isPending} pendingLabel="Criando conta…">
-            Criar conta
+          <AuthSubmit pending={registerMutation.isPending} pendingLabel={t("auth.register.submitting")}>
+            {t("auth.register.submit")}
           </AuthSubmit>
         </div>
       </form>
 
       <p className="m-0 text-center text-de-ink-muted">
-        Já tem uma conta?{" "}
+        {t("auth.register.hasAccount")}{" "}
         <Link href={invitationToken ? `/auth/login?redirect=${encodeURIComponent(`/invitations/${invitationToken}`)}` : "/auth/login"} className={authLinkClass}>
-          Entrar
+          {t("auth.register.login")}
         </Link>
       </p>
     </AuthPage>

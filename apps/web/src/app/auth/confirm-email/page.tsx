@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useConfirmEmailMutation } from "@/hooks/api/auth/confirm-email.mutation";
 import { AuthHeading, AuthNotice, AuthPage, apiErrorMessage, authPrimaryClass, authSecondaryClass } from "@/components/auth/AuthKit";
 
 const REDIRECT_SECONDS = 5;
 
 export default function ConfirmEmailPage() {
+  const t = useTranslations();
   const token = useSearchParams().get("token");
   const router = useRouter();
   const mutation = useConfirmEmailMutation();
@@ -31,18 +33,18 @@ export default function ConfirmEmailPage() {
       router.push("/auth/login");
       return;
     }
-    const t = setTimeout(() => setSeconds((s) => s - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setSeconds((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
   }, [mutation.isSuccess, seconds, router]);
 
   if (!token) {
     return (
       <AuthPage>
-        <AuthHeading title="Link incompleto">
-          Este link de confirmação está faltando uma parte. Abra o link do e-mail de novo ou peça outro.
+        <AuthHeading title={t("auth.confirmEmail.missing.title")}>
+          {t("auth.confirmEmail.missing.description")}
         </AuthHeading>
         <Link href="/auth/resend-verification" className={authPrimaryClass}>
-          Enviar um novo e-mail
+          {t("auth.confirmEmail.missing.resend")}
         </Link>
       </AuthPage>
     );
@@ -51,15 +53,15 @@ export default function ConfirmEmailPage() {
   if (mutation.isError) {
     return (
       <AuthPage>
-        <AuthHeading title="Não foi possível confirmar">
-          O link pode ter expirado (ele vale por 24 horas) ou já ter sido usado.
+        <AuthHeading title={t("auth.confirmEmail.failed.title")}>
+          {t("auth.confirmEmail.failed.description")}
         </AuthHeading>
-        <AuthNotice tone="danger">{apiErrorMessage(mutation.error, "Peça um novo e-mail de confirmação.")}</AuthNotice>
+        <AuthNotice tone="danger">{apiErrorMessage(mutation.error, t("auth.confirmEmail.failed.fallback"))}</AuthNotice>
         <Link href="/auth/resend-verification" className={authPrimaryClass}>
-          Enviar um novo e-mail
+          {t("auth.confirmEmail.failed.resend")}
         </Link>
         <Link href="/auth/login" className={authSecondaryClass}>
-          Já confirmei, quero entrar
+          {t("auth.confirmEmail.failed.login")}
         </Link>
       </AuthPage>
     );
@@ -68,11 +70,11 @@ export default function ConfirmEmailPage() {
   if (mutation.isSuccess) {
     return (
       <AuthPage>
-        <AuthHeading title="E-mail confirmado">
-          Sua conta está ativa. Vamos para o login em {seconds} {seconds === 1 ? "segundo" : "segundos"}.
+        <AuthHeading title={t("auth.confirmEmail.success.title")}>
+          {t("auth.confirmEmail.success.description", { seconds })}
         </AuthHeading>
         <Link href="/auth/login" className={authPrimaryClass}>
-          Entrar agora
+          {t("auth.confirmEmail.success.login")}
         </Link>
       </AuthPage>
     );
@@ -80,8 +82,8 @@ export default function ConfirmEmailPage() {
 
   return (
     <AuthPage>
-      <AuthHeading title="Confirmando o seu e-mail">Só um instante.</AuthHeading>
-      <Loader2 className="size-6 animate-spin text-de-brand" aria-label="Confirmando" />
+      <AuthHeading title={t("auth.confirmEmail.pending.title")}>{t("auth.confirmEmail.pending.description")}</AuthHeading>
+      <Loader2 className="size-6 animate-spin text-de-brand" aria-label={t("auth.confirmEmail.pending.spinner")} />
     </AuthPage>
   );
 }
