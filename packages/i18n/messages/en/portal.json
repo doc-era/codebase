@@ -1,0 +1,8 @@
+{
+  "metadata": {
+    "title": "Client portal"
+  },
+  "languageMenu": {
+    "saveError": "Could not save the language. Please try again."
+  }
+}

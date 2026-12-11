@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LanguageMenu } from "@/components/language-menu";
 import { OrgMark } from "@/components/org-mark";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -113,6 +114,7 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
           ) : (
             <Skeleton className="size-9 rounded-full" />
           )}
+          <LanguageMenu />
           <Button variant="ghost" size="sm" onClick={onLogout}>
             <LogOut />
             Sair

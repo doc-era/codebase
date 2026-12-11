@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+import { getDocumentLocale } from "@/i18n/locale-cookie";
 
 export const CSRF_COOKIE = "de_portal_csrf";
 export const CSRF_HEADER = "X-CSRF-Token";
@@ -28,6 +29,11 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  // The API translates its messages by this header: send the language the
+  // page was rendered in.
+  const locale = getDocumentLocale();
+  if (locale) config.headers.set("Accept-Language", locale);
+
   if (!SAFE_METHODS.has((config.method ?? "get").toLowerCase())) {
     const csrf = getCsrfToken();
     if (csrf) config.headers.set(CSRF_HEADER, csrf);

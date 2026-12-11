@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, isNotFound } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLocaleSync } from "@/components/locale-sync";
 import { OrgMark } from "@/components/org-mark";
 import { PortalFooter } from "@/components/portal-footer";
 
@@ -25,12 +26,19 @@ export function AuthShell({
 }) {
   const router = useRouter();
   const [organizationName, setOrganizationName] = useState<string | null>(null);
+  const [defaultLanguage, setDefaultLanguage] = useState<string | null>(null);
+  // First visit (no NEXT_LOCALE cookie): start in the organization's language.
+  useLocaleSync(defaultLanguage, true);
 
   useEffect(() => {
     let active = true;
     api
-      .get<{ organizationName: string }>("/context")
-      .then((res) => active && setOrganizationName(res.data.organizationName))
+      .get<{ organizationName: string; defaultLanguage?: string }>("/context")
+      .then((res) => {
+        if (!active) return;
+        setOrganizationName(res.data.organizationName);
+        setDefaultLanguage(res.data.defaultLanguage ?? null);
+      })
       .catch((error) => {
         if (active && isNotFound(error)) router.replace("/nao-encontrado");
       });

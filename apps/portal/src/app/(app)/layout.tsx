@@ -5,12 +5,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { PortalHeader } from "@/components/portal-header";
 import { PortalFooter } from "@/components/portal-footer";
 import { api } from "@/lib/api";
+import { useLocaleSync } from "@/components/locale-sync";
 import { usePortalMe } from "@/hooks/use-portal-me";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: me } = usePortalMe();
+  // The customer's language (set on another device) wins over this browser's cookie.
+  useLocaleSync(me?.language);
 
   async function logout() {
     try {
