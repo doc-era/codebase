@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { FileStack, Upload } from "lucide-react";
 import { InlineError, PanelEmpty, PanelSection, SectionAction, SkeletonLine } from "@/components/de";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
@@ -34,6 +35,7 @@ export function VersionHistorySection({
   onPreviewVersion,
   onInitiateApproval,
 }: VersionHistorySectionProps) {
+  const t = useTranslations();
   const [uploadVersionOpen, setUploadVersionOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState<VersionRef | null>(null);
   const [signaturesDialog, setSignaturesDialog] = useState<VersionRef | null>(null);
@@ -130,14 +132,14 @@ export function VersionHistorySection({
   return (
     <OrganizationPermissionGuard permission="documents.view">
       <PanelSection
-        title="Histórico de versões"
+        title={t("documents.versions.title")}
         collapsibleId="version-history"
         flush
         action={
           <OrganizationPermissionGuard permission="documents.create">
             <SectionAction onClick={() => setUploadVersionOpen(true)}>
               <Upload strokeWidth={2} aria-hidden="true" />
-              Nova versão
+              {t("documents.explorer.panel.newVersion")}
             </SectionAction>
           </OrganizationPermissionGuard>
         }
@@ -152,13 +154,13 @@ export function VersionHistorySection({
 
         {!isLoadingVersions && versionsFailed && !versions?.length && (
           <InlineError onRetry={retryVersions} retrying={isRetryingVersions} className="mx-5 mb-4">
-            Não foi possível carregar as versões.
+            {t("documents.versions.loadError")}
           </InlineError>
         )}
 
         {!isLoadingVersions && !versionsFailed && !versions?.length && (
-          <PanelEmpty icon={<FileStack strokeWidth={1.75} />} title="Nenhuma versão encontrada">
-            Este documento ainda não tem versões.
+          <PanelEmpty icon={<FileStack strokeWidth={1.75} />} title={t("documents.versions.emptyTitle")}>
+            {t("documents.versions.emptyHint")}
           </PanelEmpty>
         )}
 

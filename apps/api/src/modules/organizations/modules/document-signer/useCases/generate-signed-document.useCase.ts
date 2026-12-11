@@ -1,10 +1,5 @@
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  Inject,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, Logger, Inject, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { createHash, randomUUID } from 'crypto';
@@ -212,8 +207,10 @@ export class GenerateSignedDocumentUseCase
     });
 
     if (!signatureRequest) {
-      throw new NotFoundException(
-        `Signature request ${signatureRequestId} not found`,
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.signatureRequestNotFoundById',
+        { id: signatureRequestId },
       );
     }
 
@@ -224,8 +221,10 @@ export class GenerateSignedDocumentUseCase
     });
 
     if (!signatureRequest.documentVersion?.storageFile) {
-      throw new NotFoundException(
-        `Document version or storage file not found for signature request ${signatureRequestId}`,
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.versionStorageNotFound',
+        { id: signatureRequestId },
       );
     }
 
@@ -239,9 +238,9 @@ export class GenerateSignedDocumentUseCase
         `Document version ${signatureRequest.documentVersionId} is password-protected but no decrypted file exists. ` +
           `This should have been handled during signature request creation.`,
       );
-      throw new BadRequestException(
-        'O documento está protegido por senha e não foi possível descriptografá-lo. ' +
-          'Por favor, crie uma nova solicitação de assinatura com a senha correta.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.protectedNotDecrypted',
       );
     }
 
@@ -608,7 +607,7 @@ export class GenerateSignedDocumentUseCase
     );
 
     // 12. Upload signed PDF to storage
-    const signedFileName = `documento-assinado-${signatureRequest.documentId}-${Date.now()}.pdf`;
+    const signedFileName = `${this.i18n.t(locale, 'pdf.fileName.signedPrefix')}-${signatureRequest.documentId}-${Date.now()}.pdf`;
     this.logger.debug(`Uploading signed PDF: ${signedFileName}`);
 
     // Upload to S3

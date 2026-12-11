@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Trash2 } from "lucide-react";
 import {
   AlertDialog,
@@ -22,6 +23,7 @@ interface EmptyTrashDialogProps {
 }
 
 export function EmptyTrashDialog({ organizationId, total }: EmptyTrashDialogProps) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const emptyTrashMutation = useEmptyTrashMutation({ organizationId });
 
@@ -29,19 +31,18 @@ export function EmptyTrashDialog({ organizationId, total }: EmptyTrashDialogProp
     <>
       <Button variant="secondary" onClick={() => setOpen(true)} disabled={total === 0}>
         <Trash2 strokeWidth={1.75} aria-hidden="true" />
-        Esvaziar lixeira
+        {t("documents.trash.empty.button")}
       </Button>
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent className="font-de-sans">
           <AlertDialogHeader>
-            <AlertDialogTitle>Esvaziar a lixeira?</AlertDialogTitle>
+            <AlertDialogTitle>{t("documents.trash.empty.title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {total === 1 ? "O item da lixeira será apagado" : `Os ${total} itens da lixeira serão apagados`} de vez,
-              com todos os arquivos e versões. Não dá para desfazer.
+              {t("documents.trash.empty.description", { total })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel>{t("documents.dialogs.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 emptyTrashMutation.mutate();
@@ -50,7 +51,7 @@ export function EmptyTrashDialog({ organizationId, total }: EmptyTrashDialogProp
               className="bg-destructive hover:bg-destructive/90"
               disabled={emptyTrashMutation.isPending}
             >
-              Esvaziar lixeira
+              {t("documents.trash.empty.button")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -20,7 +20,6 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 
 describe('GetSignatureRequestUseCase', () => {
   let module: TestingModule;
@@ -296,9 +295,12 @@ describe('GetSignatureRequestUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(getSignatureRequestUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        getSignatureRequestUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.requestNotFound',
+      });
     });
 
     it('should throw error if signature request belongs to different organization', async () => {
@@ -353,9 +355,12 @@ describe('GetSignatureRequestUseCase', () => {
         organizationId: organization2.id, // Different organization
       };
 
-      await expect(getSignatureRequestUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        getSignatureRequestUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.requestNotFound',
+      });
     });
   });
 });

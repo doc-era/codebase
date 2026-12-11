@@ -36,4 +36,15 @@ describe('SearchDocumentsQueryDto', () => {
     });
     expect(errors.map((e) => e.property)).toContain('departmentIds');
   });
+
+  it('reports catalog keys as validation messages', async () => {
+    const { errors } = await parse({ query: 'x', page: 0, limit: 500 });
+    const messages = errors.flatMap((e) => Object.values(e.constraints ?? {}));
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        'validation.documents.pageMin',
+        'validation.documents.limitMax',
+      ]),
+    );
+  });
 });

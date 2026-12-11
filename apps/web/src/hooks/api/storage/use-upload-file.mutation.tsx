@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface UploadFileResponse {
@@ -21,6 +22,7 @@ export const useUploadFileMutation = ({
   folder = "documents",
 }: UseUploadFileMutationProps) => {
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (file: File): Promise<UploadFileResponse> => {
@@ -42,7 +44,7 @@ export const useUploadFileMutation = ({
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao fazer upload do arquivo"
+        error.response?.data?.message || t("documents.toasts.uploadFileError")
       );
     },
   });

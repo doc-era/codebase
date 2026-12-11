@@ -5,9 +5,24 @@ import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import DocumentContent from '../../../../../database/models/document-content.model';
 import SuggestedDocumentDate from '../../../../../database/models/suggested-document-date.model';
 import DocumentVersion from '../../../../../database/models/document-version.model';
-import { ParseTextDatesUseCase } from './parse-text-dates.useCase';
+import { MessageKey } from '@doc-era/i18n';
+import {
+  ParseTextDatesUseCase,
+  SuggestedDateLabelCode,
+} from './parse-text-dates.useCase';
 import { SuggestedDateStatus } from '../../../../../shared/enums/suggested-date-status.enum';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import { DocumentSuggestedDateCreatedPublisher } from '../events/documentSuggestedDateCreated.publisher';
+
+const LABEL_KEYS: Record<SuggestedDateLabelCode, MessageKey> = {
+  dueDate: 'documents.suggestedDates.labels.dueDate',
+  deadline: 'documents.suggestedDates.labels.deadline',
+  expiry: 'documents.suggestedDates.labels.expiry',
+  delivery: 'documents.suggestedDates.labels.delivery',
+  renewal: 'documents.suggestedDates.labels.renewal',
+  termination: 'documents.suggestedDates.labels.termination',
+  important: 'documents.suggestedDates.labels.important',
+};
 
 type Params = {
   documentVersionId: string;
@@ -32,6 +47,7 @@ export class ExtractDocumentDatesUseCase implements IUseCase<Params, Response> {
     private readonly suggestedDateModel: typeof SuggestedDocumentDate,
     private readonly parseTextDatesUseCase: ParseTextDatesUseCase,
     private readonly documentSuggestedDateCreatedPublisher: DocumentSuggestedDateCreatedPublisher,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -102,13 +118,19 @@ export class ExtractDocumentDatesUseCase implements IUseCase<Params, Response> {
       return { datesFound: 0, datesSaved: 0 };
     }
 
+    // Labels are stored in the organization's default language
+    const locale = await this.i18n.localeForOrganization(
+      organizationId,
+      transaction,
+    );
+
     // Save suggested dates
     const suggestedDates = await this.suggestedDateModel.bulkCreate(
       extractedDates.map((date) => ({
         documentId: documentVersion.documentId,
         documentVersionId,
         suggestedDate: date.dateString,
-        labelSuggestion: date.labelSuggestion,
+        labelSuggestion: this.i18n.t(locale, LABEL_KEYS[date.labelCode]),
         contextText: date.contextText,
         confidenceScore: date.confidenceScore,
         status: SuggestedDateStatus.PENDING,

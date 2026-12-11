@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import DocumentFolder from '../../../../../../database/models/document-folder.model';
@@ -32,7 +33,10 @@ export class GetFolderStatsUseCase implements IUseCase<Params, Response> {
     });
 
     if (!folder) {
-      throw new NotFoundException('Pasta não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.documents.folderNotFound',
+      );
     }
 
     // Get all subfolders recursively

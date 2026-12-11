@@ -19,11 +19,6 @@ import {
   generateUniqueDepartmentName,
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import {
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
 import { SuggestedDateStatus } from '../../../../../../shared/enums/suggested-date-status.enum';
 
 describe('AcceptSuggestedDateUseCase', () => {
@@ -396,9 +391,12 @@ describe('AcceptSuggestedDateUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptSuggestedDateUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        acceptSuggestedDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.suggestedNotFound',
+      });
     });
 
     it('should throw error when user has no access to document', async () => {
@@ -490,9 +488,12 @@ describe('AcceptSuggestedDateUseCase', () => {
         userId: user2.id,
       };
 
-      await expect(acceptSuggestedDateUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        acceptSuggestedDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.documents.access.notInDocumentDepartment',
+      });
     });
 
     it('should throw error when suggested date already accepted', async () => {
@@ -555,9 +556,13 @@ describe('AcceptSuggestedDateUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptSuggestedDateUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        acceptSuggestedDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.dates.suggestedAlreadyHandled',
+        params: { status: 'accepted' },
+      });
     });
 
     it('should throw error when suggested date already rejected', async () => {
@@ -619,9 +624,13 @@ describe('AcceptSuggestedDateUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptSuggestedDateUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        acceptSuggestedDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.dates.suggestedAlreadyHandled',
+        params: { status: 'rejected' },
+      });
     });
 
     it('should throw error when user not member of organization', async () => {
@@ -687,9 +696,12 @@ describe('AcceptSuggestedDateUseCase', () => {
         userId: nonMemberUser.id,
       };
 
-      await expect(acceptSuggestedDateUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        acceptSuggestedDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.documents.access.notMember',
+      });
     });
 
     it('should throw error when document in different organization', async () => {
@@ -755,9 +767,12 @@ describe('AcceptSuggestedDateUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptSuggestedDateUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        acceptSuggestedDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.documents.access.notFound',
+      });
     });
   });
 

@@ -1,11 +1,8 @@
-import {
-  Injectable,
-  ConflictException,
-  BadRequestException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import OrganizationRole from '../../../../../../database/models/organization-role.model';
 
@@ -47,7 +44,10 @@ export class CreateRoleUseCase implements IUseCase<Params, Response> {
 
     // Validate name
     if (!name || name.trim().length === 0) {
-      throw new BadRequestException('Nome do cargo é obrigatório');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.roleNameRequired',
+      );
     }
 
     // Check if role with same name already exists in organization
@@ -60,8 +60,9 @@ export class CreateRoleUseCase implements IUseCase<Params, Response> {
     });
 
     if (existingRole) {
-      throw new ConflictException(
-        'Já existe um cargo com este nome nesta organização',
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'errors.workflows.roleNameExists',
       );
     }
 

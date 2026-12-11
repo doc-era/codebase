@@ -11,7 +11,6 @@ import { createOrganizationMember } from '../../../../../../../tests/factories/o
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException } from '@nestjs/common';
 
 describe('ListDocumentVersionsUseCase', () => {
   let module: TestingModule;
@@ -286,9 +285,12 @@ describe('ListDocumentVersionsUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(listDocumentVersionsUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        listDocumentVersionsUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when document is deleted', async () => {
@@ -323,9 +325,12 @@ describe('ListDocumentVersionsUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(listDocumentVersionsUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        listDocumentVersionsUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when organizationId does not match', async () => {
@@ -361,9 +366,12 @@ describe('ListDocumentVersionsUseCase', () => {
         organizationId: organization2.id, // Different organization
       };
 
-      await expect(listDocumentVersionsUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        listDocumentVersionsUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
   });
 

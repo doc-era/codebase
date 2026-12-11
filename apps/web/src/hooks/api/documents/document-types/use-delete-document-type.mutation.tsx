@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAxios } from "../../useAxios";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface UseDeleteDocumentTypeMutationProps {
@@ -12,6 +13,7 @@ export const useDeleteDocumentTypeMutation = ({
 }: UseDeleteDocumentTypeMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -23,11 +25,11 @@ export const useDeleteDocumentTypeMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "document-types"],
       });
-      toast.success("Tipo de documento excluído com sucesso");
+      toast.success(t("documents.documentTypes.toasts.deleteSuccess"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao excluir tipo de documento"
+        error.response?.data?.message || t("documents.documentTypes.toasts.deleteError")
       );
     },
   });

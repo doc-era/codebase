@@ -10,7 +10,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { MockStorageModule } from '../../../../../../../tests/mocks/storage.mockModule';
 import { SignatureImageType } from '../../../../../../database/models/signature-image.model';
 import { randomUUID } from 'node:crypto';
@@ -209,7 +208,10 @@ describe('DeleteSignatureImageUseCase', () => {
           memberId: randomUUID(), // Non-existent member
           signatureImageId: randomUUID(),
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureImage.memberNotFound',
+      });
     });
 
     it('should throw NotFoundException if signature image does not belong to member', async () => {
@@ -255,7 +257,10 @@ describe('DeleteSignatureImageUseCase', () => {
           memberId: member2.id,
           signatureImageId: sig.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureNotFoundForMember',
+      });
     });
   });
 });

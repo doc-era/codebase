@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button, InlineError, Panel, PanelHeader } from "@/components/de";
 import { FolderTemplateEditor } from "@/components/customers/FolderTemplateEditor";
 import { FolderPicker } from "@/components/customers/FolderPicker";
@@ -14,6 +15,7 @@ import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query"
 
 /** Whether each client gets its own folder, and under which folder those are created. */
 export function CustomerFoldersCard({ orgId }: { orgId: string }) {
+  const t = useTranslations();
   const { hasPermission } = useOrganization();
   const canEdit = hasPermission("settings.edit");
 
@@ -66,15 +68,15 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
   };
 
   return (
-    <Panel id="customer-folders" aria-label="Pastas de clientes">
+    <Panel id="customer-folders" aria-label={t("workflows.catalogs.folders.title")}>
       <PanelHeader
-        title="Pastas de clientes"
-        description="Cada cliente ganha uma pasta própria para reunir seus documentos."
+        title={t("workflows.catalogs.folders.title")}
+        description={t("workflows.catalogs.folders.description")}
       />
       <div className="flex flex-col gap-4 px-4 py-4">
         {settingsFailed ? (
           <InlineError onRetry={() => retrySettings()} retrying={isRetryingSettings}>
-            Não foi possível carregar a configuração.
+            {t("workflows.catalogs.folders.loadError")}
           </InlineError>
         ) : (
           <>
@@ -86,16 +88,16 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
                 disabled={!settings || !canEdit}
               />
               <label htmlFor="client-folders-enabled" className="text-sm font-medium">
-                Criar uma pasta para cada cliente
+                {t("workflows.catalogs.folders.enableLabel")}
               </label>
             </div>
 
             {enabled && (
               <div className="flex flex-col gap-2">
-                <p className="text-[13px] font-medium">Pasta onde as pastas de clientes serão criadas</p>
+                <p className="text-[13px] font-medium">{t("workflows.catalogs.folders.parentLabel")}</p>
                 {!canEdit ? (
                   <p className="text-[13px] text-de-ink-muted">
-                    {settings?.clientFoldersParentFolder?.name ?? "Nenhuma pasta selecionada"}
+                    {settings?.clientFoldersParentFolder?.name ?? t("workflows.catalogs.folders.noParent")}
                   </p>
                 ) : folderTree ? (
                   <div className="max-h-[200px] overflow-y-auto rounded-md border p-2">
@@ -107,14 +109,14 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
                   </div>
                 ) : foldersFailed ? (
                   <InlineError onRetry={() => retryFolders()} retrying={isRetryingFolders}>
-                    Não foi possível carregar as pastas.
+                    {t("workflows.catalogs.folders.foldersError")}
                   </InlineError>
                 ) : (
-                  <p className="text-[13px] text-de-ink-muted">Carregando pastas…</p>
+                  <p className="text-[13px] text-de-ink-muted">{t("workflows.catalogs.folders.foldersLoading")}</p>
                 )}
                 {parentChangedWhileOn && (
                   <p className="text-[13px] text-de-ink-muted">
-                    Novos clientes serão criados na nova pasta. As pastas existentes não serão movidas.
+                    {t("workflows.catalogs.folders.parentChanged")}
                   </p>
                 )}
               </div>
@@ -122,7 +124,7 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
 
             {enabled && (
               <div className="flex flex-col gap-2">
-                <p className="text-[13px] font-medium">Pastas padrão do cliente</p>
+                <p className="text-[13px] font-medium">{t("workflows.catalogs.folders.templateLabel")}</p>
                 <FolderTemplateEditor
                   id="client-folder-template"
                   value={template}
@@ -140,7 +142,7 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
                   onClick={handleSave}
                   disabled={!dirty || missingParent || updateMutation.isPending}
                 >
-                  {updateMutation.isPending ? "Salvando…" : "Salvar"}
+                  {updateMutation.isPending ? t("workflows.catalogs.folders.saving") : t("workflows.catalogs.folders.save")}
                 </Button>
                 {storedEnabled && (
                   <Button
@@ -148,7 +150,7 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
                     onClick={() => applyMutation.mutate()}
                     disabled={applyMutation.isPending || dirty}
                   >
-                    {applyMutation.isPending ? "Aplicando…" : "Aplicar às pastas existentes"}
+                    {applyMutation.isPending ? t("workflows.catalogs.folders.applying") : t("workflows.catalogs.folders.apply")}
                   </Button>
                 )}
                 {storedEnabled && (
@@ -157,7 +159,7 @@ export function CustomerFoldersCard({ orgId }: { orgId: string }) {
                     onClick={() => rebuildMutation.mutate()}
                     disabled={rebuildMutation.isPending || dirty}
                   >
-                    {rebuildMutation.isPending ? "Recriando…" : "Recriar pastas"}
+                    {rebuildMutation.isPending ? t("workflows.catalogs.folders.rebuilding") : t("workflows.catalogs.folders.rebuild")}
                   </Button>
                 )}
               </div>

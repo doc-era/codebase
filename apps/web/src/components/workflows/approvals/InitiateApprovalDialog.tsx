@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +22,7 @@ import { useListApprovalPoliciesQuery } from "@/hooks/api/workflows/policies/use
 import { useInitiateWorkflowMutation } from "@/hooks/api/workflows/approvals/use-initiate-workflow.mutation";
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { ApprovalPolicy } from "@/types/approval-workflows";
-import { format } from "date-fns";
+import { formatApprovalDateTime } from "./format-approval-date";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 
 interface InitiateApprovalDialogProps {
@@ -35,16 +36,17 @@ interface InitiateApprovalDialogProps {
 }
 
 function PolicyDetails({ policy }: { policy: ApprovalPolicy }) {
+  const t = useTranslations();
   return (
     <div className="flex flex-col gap-3 rounded-de-md bg-de-surface-sunken p-4 text-sm">
         <div>
-          <p className="m-0 font-medium">Descrição:</p>
+          <p className="m-0 font-medium">{t("workflows.approvals.initiate.policyDescription")}</p>
           <p className="m-0 text-de-ink-muted">
-            {policy.description || "Sem descrição"}
+            {policy.description || t("workflows.approvals.initiate.noDescription")}
           </p>
         </div>
         <div>
-          <p className="m-0 font-medium">Etapas ({policy.steps.length}):</p>
+          <p className="m-0 font-medium">{t("workflows.approvals.initiate.policySteps", { count: policy.steps.length })}</p>
           <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 text-de-ink-muted">
             {policy.steps.map((step) => (
               <li key={step.id}>
@@ -69,6 +71,7 @@ export function InitiateApprovalDialog({
   trigger,
   defaultVersionId = "",
 }: InitiateApprovalDialogProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const [selectedPolicyId, setSelectedPolicyId] = useState<string>("");
@@ -145,55 +148,60 @@ export function InitiateApprovalDialog({
     );
   };
 
+  const description = t.rich("workflows.approvals.initiate.description", {
+    name: documentName,
+    strong: (chunks) => <strong>{chunks}</strong>,
+  });
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className={`${dialogClass} max-w-2xl max-h-[90vh] overflow-y-auto`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Iniciar fluxo de aprovação</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>{t("workflows.approvals.initiate.title")}</DialogTitle>
           <DialogDescription>
-            Selecione um fluxo de aprovação para iniciar o processo de
-            aprovação do documento <strong>{documentName}</strong>.
+            {description}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <label htmlFor="version" className={labelClass}>Versão do Documento</label>
+            <label htmlFor="version" className={labelClass}>{t("workflows.approvals.initiate.versionLabel")}</label>
             <Select
               value={selectedVersionId}
               onValueChange={setSelectedVersionId}
             >
               <SelectTrigger id="version" className={inputClass}>
-                <SelectValue placeholder="Selecione uma versão" />
+                <SelectValue placeholder={t("workflows.approvals.initiate.versionPlaceholder")} />
               </SelectTrigger>
               <SelectContent>
                 {loadingVersions ? (
                   <SelectItem value="loading" disabled>
-                    Carregando...
+                    {t("workflows.approvals.initiate.loading")}
                   </SelectItem>
                 ) : versionsFailed && versions.length === 0 ? (
                   <SelectItem value="error" disabled>
-                    Erro ao carregar as versões
+                    {t("workflows.approvals.initiate.versionsError")}
                   </SelectItem>
                 ) : versions.length === 0 ? (
                   <SelectItem value="empty" disabled>
-                    Nenhuma versão encontrada
+                    {t("workflows.approvals.initiate.versionsEmpty")}
                   </SelectItem>
                 ) : (
                   versions
                     .sort((a, b) => b.versionNumber - a.versionNumber)
                     .map((version) => (
                       <SelectItem key={version.id} value={version.id}>
-                        Versão {version.versionNumber} -{" "}
-                        {format(
-                          new Date(version.createdAt),
-                          "P HH:mm",
-                          {
-                            locale: dateLocale,
-                          }
-                        )}
-                        {version.uploadNotes && ` - ${version.uploadNotes}`}
+                        {version.uploadNotes
+                          ? t("workflows.approvals.initiate.versionOptionWithNotes", {
+                              version: version.versionNumber,
+                              date: formatApprovalDateTime(version.createdAt, dateLocale),
+                              notes: version.uploadNotes,
+                            })
+                          : t("workflows.approvals.initiate.versionOption", {
+                              version: version.versionNumber,
+                              date: formatApprovalDateTime(version.createdAt, dateLocale),
+                            })}
                       </SelectItem>
                     ))
                 )}
@@ -201,35 +209,35 @@ export function InitiateApprovalDialog({
             </Select>
             {versionsFailed && (
               <InlineError onRetry={retryVersions} retrying={isRetryingVersions}>
-                Não foi possível carregar as versões do documento.
+                {t("workflows.approvals.initiate.versionsLoadFailed")}
               </InlineError>
             )}
             <p className="m-0 text-xs text-de-ink-muted">
-              Selecione qual versão do documento deve ser aprovada
+              {t("workflows.approvals.initiate.versionHint")}
             </p>
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="policy" className={labelClass}>Fluxo de aprovação</label>
+            <label htmlFor="policy" className={labelClass}>{t("workflows.approvals.initiate.policyLabel")}</label>
             <Select
               value={selectedPolicyId}
               onValueChange={setSelectedPolicyId}
             >
               <SelectTrigger id="policy" className={inputClass}>
-                <SelectValue placeholder="Selecione um fluxo" />
+                <SelectValue placeholder={t("workflows.approvals.initiate.policyPlaceholder")} />
               </SelectTrigger>
               <SelectContent>
                 {loadingPolicies ? (
                   <SelectItem value="loading" disabled>
-                    Carregando...
+                    {t("workflows.approvals.initiate.loading")}
                   </SelectItem>
                 ) : policiesFailed && policies.length === 0 ? (
                   <SelectItem value="error" disabled>
-                    Erro ao carregar os fluxos
+                    {t("workflows.approvals.initiate.policiesError")}
                   </SelectItem>
                 ) : policies.length === 0 ? (
                   <SelectItem value="empty" disabled>
-                    Nenhum fluxo ativo encontrado
+                    {t("workflows.approvals.initiate.policiesEmpty")}
                   </SelectItem>
                 ) : (
                   policies.map((policy) => (
@@ -242,7 +250,7 @@ export function InitiateApprovalDialog({
             </Select>
             {policiesFailed && (
               <InlineError onRetry={retryPolicies} retrying={isRetryingPolicies}>
-                Não foi possível carregar os fluxos de aprovação.
+                {t("workflows.approvals.initiate.policiesLoadFailed")}
               </InlineError>
             )}
           </div>
@@ -256,7 +264,7 @@ export function InitiateApprovalDialog({
             onClick={() => setOpen(false)}
             disabled={initiateMutation.isPending}
           >
-            Cancelar
+            {t("workflows.approvals.initiate.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -267,7 +275,9 @@ export function InitiateApprovalDialog({
               initiateMutation.isPending
             }
           >
-            {initiateMutation.isPending ? "Iniciando..." : "Iniciar fluxo"}
+            {initiateMutation.isPending
+              ? t("workflows.approvals.initiate.submitting")
+              : t("workflows.approvals.initiate.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

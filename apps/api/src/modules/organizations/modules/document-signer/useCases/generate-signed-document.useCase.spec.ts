@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/sequelize';
-import { NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Sequelize } from 'sequelize-typescript';
 import { GenerateSignedDocumentUseCase } from './generate-signed-document.useCase';
@@ -23,6 +22,7 @@ import { GetMemberSignatureImageUseCase } from './signature-images/get-member-si
 import SignatureImage from '../../../../../database/models/signature-image.model';
 import StorageFile from '../../../../../database/models/storage-file.model';
 import Organization from '../../../../../database/models/organization.model';
+import { getMessages, Locale, MessageKey } from '@doc-era/i18n';
 import { I18nService } from '../../../../../shared/i18n/i18n.service';
 
 describe('GenerateSignedDocumentUseCase', () => {
@@ -91,6 +91,16 @@ describe('GenerateSignedDocumentUseCase', () => {
   const mockI18n = {
     localeForOrganization: jest.fn(),
     localeForSigner: jest.fn(),
+    // Real catalog text for the one key the use case reads directly.
+    t: jest.fn(
+      (locale: Locale, key: MessageKey) =>
+        key
+          .split('.')
+          .reduce<any>(
+            (node, part) => node?.[part],
+            getMessages(locale),
+          ) as string,
+    ),
   };
 
   const mockOrganizationModel = {
@@ -530,6 +540,14 @@ describe('GenerateSignedDocumentUseCase', () => {
           undefined,
           'pt-BR',
         );
+        // The stored file name uses the same language.
+        expect(mockSaveFileRecordUseCase.execute).toHaveBeenCalledWith(
+          expect.objectContaining({
+            originalFilename: expect.stringMatching(
+              /^documento-assinado-.+-\d+\.pdf$/,
+            ),
+          }),
+        );
       });
 
       it("uses the organization's English and time zone when configured", async () => {
@@ -549,6 +567,13 @@ describe('GenerateSignedDocumentUseCase', () => {
             timeZone: 'America/New_York',
           });
         }
+        expect(mockSaveFileRecordUseCase.execute).toHaveBeenCalledWith(
+          expect.objectContaining({
+            originalFilename: expect.stringMatching(
+              /^signed-document-.+-\d+\.pdf$/,
+            ),
+          }),
+        );
       });
     });
 
@@ -557,12 +582,12 @@ describe('GenerateSignedDocumentUseCase', () => {
       jest.spyOn(signatureRequestModel, 'findOne').mockResolvedValue(null);
 
       // Act & Assert
-      await expect(useCase.execute({ signatureRequestId })).rejects.toThrow(
-        NotFoundException,
-      );
-      await expect(useCase.execute({ signatureRequestId })).rejects.toThrow(
-        `Signature request ${signatureRequestId} not found`,
-      );
+      await expect(
+        useCase.execute({ signatureRequestId }),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureRequestNotFoundById',
+      });
     });
 
     it('should throw NotFoundException when document version or storage file not found', async () => {
@@ -576,12 +601,12 @@ describe('GenerateSignedDocumentUseCase', () => {
         .mockResolvedValue(requestWithoutFile as any);
 
       // Act & Assert
-      await expect(useCase.execute({ signatureRequestId })).rejects.toThrow(
-        NotFoundException,
-      );
-      await expect(useCase.execute({ signatureRequestId })).rejects.toThrow(
-        'Document version or storage file not found for signature request',
-      );
+      await expect(
+        useCase.execute({ signatureRequestId }),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.versionStorageNotFound',
+      });
     });
 
     it('should handle multiple signatures correctly', async () => {

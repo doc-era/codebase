@@ -10,50 +10,50 @@ import {
 import { Type } from 'class-transformer';
 
 class DocumentDateInput {
-  @IsString({ message: 'Label deve ser uma string' })
-  @MaxLength(255, { message: 'Label deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.documents.dateLabelString' })
+  @MaxLength(255, { message: 'validation.documents.dateLabelMax' })
   label!: string;
 
-  @IsDateString({}, { message: 'Data deve ser uma data válida (formato ISO)' })
+  @IsDateString({}, { message: 'validation.documents.dateIso' })
   date!: string;
 }
 
 export class CreateDocumentDto {
-  @IsString({ message: 'Nome deve ser uma string' })
-  @MaxLength(255, { message: 'Nome deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.documents.nameString' })
+  @MaxLength(255, { message: 'validation.documents.nameMax' })
   name!: string;
 
   @IsOptional()
-  @IsString({ message: 'Descrição deve ser uma string' })
+  @IsString({ message: 'validation.documents.descriptionString' })
   description?: string;
 
   @IsOptional()
-  @IsUUID('4', { message: 'ID da pasta deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.documents.folderUuid' })
   folderId?: string;
 
   @IsOptional()
-  @IsArray({ message: 'Departamentos deve ser um array' })
+  @IsArray({ message: 'validation.documents.departmentsArray' })
   @IsUUID('4', {
     each: true,
-    message: 'Cada departamento deve ser um UUID válido',
+    message: 'validation.documents.departmentUuid',
   })
   departmentIds?: string[];
 
   @IsOptional()
-  @IsUUID('4', { message: 'ID do arquivo deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.documents.storageFileIdUuid' })
   storageFileId?: string;
 
   @IsOptional()
-  @IsArray({ message: 'Datas deve ser um array' })
+  @IsArray({ message: 'validation.documents.datesArray' })
   @ValidateNested({ each: true })
   @Type(() => DocumentDateInput)
   dates?: DocumentDateInput[];
 
   @IsOptional()
-  @IsArray({ message: 'Tipos de documento deve ser um array' })
+  @IsArray({ message: 'validation.documents.documentTypesArray' })
   @IsUUID('4', {
     each: true,
-    message: 'Cada tipo de documento deve ser um UUID válido',
+    message: 'validation.documents.documentTypeUuid',
   })
   documentTypeIds?: string[];
 }

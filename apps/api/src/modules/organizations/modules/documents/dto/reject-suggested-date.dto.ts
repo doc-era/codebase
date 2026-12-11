@@ -8,7 +8,7 @@ export class RejectSuggestedDateDto {
     maxLength: 500,
   })
   @IsOptional()
-  @IsString({ message: 'Motivo deve ser uma string' })
-  @MaxLength(500, { message: 'Motivo deve ter no máximo 500 caracteres' })
+  @IsString({ message: 'validation.dates.reasonString' })
+  @MaxLength(500, { message: 'validation.dates.reasonMax' })
   reason?: string;
 }

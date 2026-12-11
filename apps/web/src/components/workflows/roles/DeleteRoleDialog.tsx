@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +29,7 @@ export function DeleteRoleDialog({
   open,
   onOpenChange,
 }: DeleteRoleDialogProps) {
+  const t = useTranslations();
   const deleteMutation = useDeleteRoleMutation({ organizationId: orgId });
 
   const handleDelete = () => {
@@ -42,30 +44,31 @@ export function DeleteRoleDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Excluir cargo</AlertDialogTitle>
+          <AlertDialogTitle>{t("workflows.roles.delete.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Você está prestes a excluir o cargo &quot;{role.name}&quot;.
+            {t("workflows.roles.delete.description", { name: role.name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>
-            Esta ação não pode ser desfeita. O cargo será removido
-            permanentemente do sistema.
+            {t("workflows.roles.delete.warning")}
           </AlertDescription>
         </Alert>
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteMutation.isPending}>
-            Cancelar
+            {t("workflows.roles.delete.cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
             disabled={deleteMutation.isPending}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {deleteMutation.isPending ? "Excluindo..." : "Excluir cargo"}
+            {deleteMutation.isPending
+              ? t("workflows.roles.delete.submitting")
+              : t("workflows.roles.delete.submit")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

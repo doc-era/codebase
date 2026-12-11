@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,6 +26,7 @@ export function CreateDocumentTypeDialog({
   organizationId,
   trigger,
 }: CreateDocumentTypeDialogProps) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
 
@@ -48,24 +50,24 @@ export function CreateDocumentTypeDialog({
         <DialogTrigger asChild>
           <Button>
             <Plus className="mr-2 h-4 w-4" />
-            Novo tipo
+            {t("documents.documentTypes.create.trigger")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Criar tipo de documento</DialogTitle>
+            <DialogTitle>{t("documents.documentTypes.create.title")}</DialogTitle>
             <DialogDescription>
-              Crie um novo tipo de documento para categorizar seus arquivos.
+              {t("documents.documentTypes.create.description")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="name">Nome</Label>
+              <Label htmlFor="name">{t("documents.documentTypes.create.nameLabel")}</Label>
               <Input
                 id="name"
-                placeholder="Ex: Contrato, Nota Fiscal, etc."
+                placeholder={t("documents.documentTypes.create.namePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -78,13 +80,15 @@ export function CreateDocumentTypeDialog({
               variant="outline"
               onClick={() => setOpen(false)}
             >
-              Cancelar
+              {t("documents.documentTypes.create.cancel")}
             </Button>
             <Button
               type="submit"
               disabled={createMutation.isPending || !name.trim()}
             >
-              {createMutation.isPending ? "Criando..." : "Criar"}
+              {createMutation.isPending
+                ? t("documents.documentTypes.create.submitting")
+                : t("documents.documentTypes.create.submit")}
             </Button>
           </DialogFooter>
         </form>

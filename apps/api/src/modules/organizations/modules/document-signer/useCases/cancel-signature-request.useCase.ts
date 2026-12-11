@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -65,17 +61,24 @@ export class CancelSignatureRequestUseCase
     });
 
     if (!signatureRequest) {
-      throw new NotFoundException('Solicitação de assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.requestNotFound',
+      );
     }
 
     if (signatureRequest.status === SignatureRequestStatus.COMPLETED) {
-      throw new BadRequestException(
-        'Não é possível cancelar uma solicitação já concluída',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.cancelAlreadyCompleted',
       );
     }
 
     if (signatureRequest.status === SignatureRequestStatus.CANCELLED) {
-      throw new BadRequestException('Solicitação já foi cancelada');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.cancelAlreadyCancelled',
+      );
     }
 
     const cancelledAt = new Date();

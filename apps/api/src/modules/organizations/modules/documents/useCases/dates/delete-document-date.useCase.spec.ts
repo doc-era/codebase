@@ -241,9 +241,12 @@ describe('DeleteDocumentDateUseCase', () => {
         dateId: documentDate.id,
       };
 
-      await expect(deleteDocumentDateUseCase.execute(params)).rejects.toThrow(
-        'Documento não encontrado',
-      );
+      await expect(
+        deleteDocumentDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when document date not found', async () => {
@@ -269,9 +272,12 @@ describe('DeleteDocumentDateUseCase', () => {
         dateId: randomUUID(), // Non-existent document date
       };
 
-      await expect(deleteDocumentDateUseCase.execute(params)).rejects.toThrow(
-        'Data do documento não encontrada',
-      );
+      await expect(
+        deleteDocumentDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notFound',
+      });
     });
 
     it('should throw error when document date not in document', async () => {
@@ -314,9 +320,12 @@ describe('DeleteDocumentDateUseCase', () => {
         dateId: documentDate.id,
       };
 
-      await expect(deleteDocumentDateUseCase.execute(params)).rejects.toThrow(
-        'Data do documento não encontrada',
-      );
+      await expect(
+        deleteDocumentDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notFound',
+      });
     });
   });
 
@@ -364,9 +373,12 @@ describe('DeleteDocumentDateUseCase', () => {
         dateId: documentDate.id,
       };
 
-      await expect(deleteDocumentDateUseCase.execute(params2)).rejects.toThrow(
-        'Data do documento não encontrada',
-      );
+      await expect(
+        deleteDocumentDateUseCase.execute(params2),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notFound',
+      });
     });
 
     it('should handle delete with special characters in label', async () => {

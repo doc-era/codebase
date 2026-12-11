@@ -44,7 +44,7 @@ export class CreateCommentDto {
       'Este documento precisa de revisão na seção 3. @[João Silva](member-uuid-here)',
   })
   @IsString()
-  @IsNotEmpty({ message: 'O conteúdo do comentário é obrigatório' })
+  @IsNotEmpty({ message: 'validation.documents.commentContentRequired' })
   content!: string;
 
   @ApiPropertyOptional({
@@ -53,7 +53,7 @@ export class CreateCommentDto {
     example: 'uuid-v4',
   })
   @IsOptional()
-  @IsUUID('4', { message: 'ID da versão deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.documents.versionIdUuid' })
   documentVersionId?: string;
 
   @ApiPropertyOptional({
@@ -61,7 +61,7 @@ export class CreateCommentDto {
     example: 'uuid-v4',
   })
   @IsOptional()
-  @IsUUID('4', { message: 'ID do comentário pai deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.documents.parentCommentIdUuid' })
   parentCommentId?: string;
 
   @ApiPropertyOptional({

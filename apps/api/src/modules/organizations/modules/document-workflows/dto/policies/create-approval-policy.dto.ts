@@ -20,10 +20,10 @@ export class PolicyStepDto {
     description: 'Nome da etapa',
     example: 'Aprovação Jurídica',
   })
-  @IsString({ message: 'Nome da etapa deve ser uma string' })
-  @IsNotEmpty({ message: 'Nome da etapa é obrigatório' })
+  @IsString({ message: 'validation.workflows.stepNameString' })
+  @IsNotEmpty({ message: 'validation.workflows.stepNameRequired' })
   @MaxLength(255, {
-    message: 'Nome da etapa deve ter no máximo 255 caracteres',
+    message: 'validation.workflows.stepNameMax',
   })
   stepName!: string;
 
@@ -32,9 +32,9 @@ export class PolicyStepDto {
     example: ['123e4567-e89b-12d3-a456-426614174000'],
     type: [String],
   })
-  @IsArray({ message: 'IDs de cargos aprovadores deve ser um array' })
-  @ArrayMinSize(1, { message: 'É necessário pelo menos um cargo aprovador' })
-  @IsUUID('4', { each: true, message: 'IDs de cargos inválidos' })
+  @IsArray({ message: 'validation.workflows.approverRoleIdsArray' })
+  @ArrayMinSize(1, { message: 'validation.workflows.approverRoleIdsMin' })
+  @IsUUID('4', { each: true, message: 'validation.workflows.roleIdsInvalid' })
   approverRoleIds!: string[];
 
   @ApiProperty({
@@ -43,7 +43,7 @@ export class PolicyStepDto {
     required: false,
     default: true,
   })
-  @IsBoolean({ message: 'isRequired deve ser um booleano' })
+  @IsBoolean({ message: 'validation.workflows.isRequiredBoolean' })
   @IsOptional()
   isRequired?: boolean;
 
@@ -52,7 +52,7 @@ export class PolicyStepDto {
     example: 48,
     required: false,
   })
-  @IsNumber({}, { message: 'Prazo SLA deve ser um número' })
+  @IsNumber({}, { message: 'validation.workflows.slaHoursNumber' })
   @IsOptional()
   slaHours?: number;
 }
@@ -62,10 +62,10 @@ export class CreateApprovalPolicyDto {
     description: 'Nome da política',
     example: 'Aprovação de Contratos',
   })
-  @IsString({ message: 'Nome da política deve ser uma string' })
-  @IsNotEmpty({ message: 'Nome da política é obrigatório' })
+  @IsString({ message: 'validation.workflows.policyNameString' })
+  @IsNotEmpty({ message: 'validation.workflows.policyNameRequired' })
   @MaxLength(255, {
-    message: 'Nome da política deve ter no máximo 255 caracteres',
+    message: 'validation.workflows.policyNameMax',
   })
   name!: string;
 
@@ -74,7 +74,7 @@ export class CreateApprovalPolicyDto {
     example: 'Política para aprovação de contratos comerciais',
     required: false,
   })
-  @IsString({ message: 'Descrição deve ser uma string' })
+  @IsString({ message: 'validation.documents.descriptionString' })
   @IsOptional()
   description?: string;
 
@@ -86,7 +86,7 @@ export class CreateApprovalPolicyDto {
     default: ApprovalPolicyTriggerType.MANUAL,
   })
   @IsEnum(ApprovalPolicyTriggerType, {
-    message: 'Tipo de gatilho deve ser um valor válido',
+    message: 'validation.workflows.triggerTypeInvalid',
   })
   @IsOptional()
   triggerType?: ApprovalPolicyTriggerType;
@@ -97,8 +97,11 @@ export class CreateApprovalPolicyDto {
     type: [String],
     required: false,
   })
-  @IsArray({ message: 'IDs de tipos de documentos deve ser um array' })
-  @IsUUID('4', { each: true, message: 'IDs de tipos de documentos inválidos' })
+  @IsArray({ message: 'validation.workflows.documentTypeIdsArray' })
+  @IsUUID('4', {
+    each: true,
+    message: 'validation.workflows.documentTypeIdsInvalid',
+  })
   @IsOptional()
   documentTypeIds?: string[];
 
@@ -106,8 +109,8 @@ export class CreateApprovalPolicyDto {
     description: 'Etapas da política',
     type: [PolicyStepDto],
   })
-  @IsArray({ message: 'Etapas deve ser um array' })
-  @ArrayMinSize(1, { message: 'É necessário pelo menos uma etapa' })
+  @IsArray({ message: 'validation.workflows.stepsArray' })
+  @ArrayMinSize(1, { message: 'validation.workflows.stepsMin' })
   @ValidateNested({ each: true })
   @Type(() => PolicyStepDto)
   steps!: PolicyStepDto[];

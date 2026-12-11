@@ -2,6 +2,8 @@
 
 import { use, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { differenceInCalendarDays, formatDistanceToNow } from "date-fns";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Check, CheckCheck, FileText, X } from "lucide-react";
@@ -17,13 +19,21 @@ type Props = {
 
 const PAGE_SIZE = 20;
 
-function dueBadge(dueAt: string | null): { tone: BadgeTone; label: string } | null {
+const DUE_LABELS: Record<"yesterday" | "daysAgo" | "today" | "tomorrow" | "inDays", MessageKey> = {
+  yesterday: "workflows.approvals.pending.due.yesterday",
+  daysAgo: "workflows.approvals.pending.due.daysAgo",
+  today: "workflows.approvals.pending.due.today",
+  tomorrow: "workflows.approvals.pending.due.tomorrow",
+  inDays: "workflows.approvals.pending.due.inDays",
+};
+
+function dueBadge(dueAt: string | null): { tone: BadgeTone; kind: keyof typeof DUE_LABELS; days: number } | null {
   if (!dueAt) return null;
   const days = differenceInCalendarDays(new Date(dueAt), new Date());
-  if (days < 0) return { tone: "danger", label: days === -1 ? "Venceu ontem" : `Venceu há ${-days} dias` };
-  if (days === 0) return { tone: "danger", label: "Vence hoje" };
-  if (days === 1) return { tone: "warning", label: "Vence amanhã" };
-  return { tone: days <= 3 ? "warning" : "neutral", label: `Vence em ${days} dias` };
+  if (days < 0) return { tone: "danger", kind: days === -1 ? "yesterday" : "daysAgo", days: -days };
+  if (days === 0) return { tone: "danger", kind: "today", days };
+  if (days === 1) return { tone: "warning", kind: "tomorrow", days };
+  return { tone: days <= 3 ? "warning" : "neutral", kind: "inDays", days };
 }
 
 /**
@@ -32,6 +42,7 @@ function dueBadge(dueAt: string | null): { tone: BadgeTone; label: string } | nu
  * the API's pending list returns).
  */
 export default function ApprovalsPage({ params }: Props) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const { orgId } = use(params);
   const [page, setPage] = useState(1);
@@ -49,36 +60,38 @@ export default function ApprovalsPage({ params }: Props) {
     <WorkflowsFeatureGate orgId={orgId} errorVariant="panel">
       <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
         <div className="flex flex-col gap-1.5">
-          <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">Aprovações</h1>
+          <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">{t("workflows.approvals.pending.title")}</h1>
           <p className="m-0 max-w-[68ch] text-de-ink-muted">
-            Documentos esperando a sua aprovação. Aparecem aqui as etapas atribuídas a um cargo que você tem.
+            {t("workflows.approvals.pending.subtitle")}
           </p>
         </div>
 
-        <Panel aria-label="Aprovações aguardando você">
+        <Panel aria-label={t("workflows.approvals.pending.panelLabel")}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-de-border px-4 py-3">
-            <h2 className="m-0 font-de-display text-base leading-6 font-semibold">Aguardando você</h2>
+            <h2 className="m-0 font-de-display text-base leading-6 font-semibold">{t("workflows.approvals.pending.panelTitle")}</h2>
             {!isLoading && !isError && (
               <span className="font-de-mono text-xs text-de-ink-muted">
-                {total} {total === 1 ? "documento" : "documentos"}
-                {overdue > 0 && <span className="text-de-danger"> · {overdue} com prazo vencido nesta página</span>}
+                {t("workflows.approvals.pending.count", { total })}
+                {overdue > 0 && (
+                  <span className="text-de-danger"> · {t("workflows.approvals.pending.overdue", { overdue })}</span>
+                )}
               </span>
             )}
           </div>
 
           {isError ? (
             <p role="alert" className="m-0 px-6 py-10 text-center text-de-danger">
-              Não foi possível carregar as aprovações. Tente novamente em instantes.
+              {t("workflows.approvals.pending.loadError")}
             </p>
           ) : isLoading ? (
-            <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando aprovações">
+            <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label={t("workflows.approvals.pending.loading")}>
               {[0, 1, 2].map((i) => (
                 <SkeletonLine key={i} className="h-14 w-full" />
               ))}
             </div>
           ) : workflows.length === 0 ? (
-            <PanelEmpty icon={<CheckCheck strokeWidth={1.75} />} title="Nada esperando você">
-              Quando um documento chegar a uma etapa de um cargo seu, ele aparece aqui.
+            <PanelEmpty icon={<CheckCheck strokeWidth={1.75} />} title={t("workflows.approvals.pending.emptyTitle")}>
+              {t("workflows.approvals.pending.emptyHint")}
             </PanelEmpty>
           ) : (
             <ul className="m-0 list-none p-0">
@@ -105,14 +118,28 @@ export default function ApprovalsPage({ params }: Props) {
                           >
                             {workflow.document.name}
                           </Link>
-                          {due && <Badge tone={due.tone}>{due.label}</Badge>}
+                          {due && <Badge tone={due.tone}>{t(DUE_LABELS[due.kind], { days: due.days })}</Badge>}
                         </div>
                         <p className="m-0 truncate text-xs leading-5 text-de-ink-subtle">
-                          {step ? `Etapa ${step.stepOrder}: ${step.stepName}` : "Etapa atual"}
-                          {workflow.policy ? ` · ${workflow.policy.name}` : ""}
-                          {" · enviado por "}
-                          {workflow.initiatedBy?.name ?? "alguém"}{" "}
-                          {formatDistanceToNow(new Date(workflow.createdAt), { addSuffix: true, locale: dateLocale })}
+                          {t(
+                            workflow.policy
+                              ? "workflows.approvals.pending.metaWithPolicy"
+                              : "workflows.approvals.pending.metaWithoutPolicy",
+                            {
+                              step: step
+                                ? t("workflows.approvals.pending.currentStep", {
+                                    order: step.stepOrder,
+                                    name: step.stepName,
+                                  })
+                                : t("workflows.approvals.pending.currentStepFallback"),
+                              policy: workflow.policy?.name ?? "",
+                              sender: workflow.initiatedBy?.name ?? t("workflows.approvals.pending.someone"),
+                              when: formatDistanceToNow(new Date(workflow.createdAt), {
+                                addSuffix: true,
+                                locale: dateLocale,
+                              }),
+                            }
+                          )}
                         </p>
                       </div>
                     </div>
@@ -120,11 +147,11 @@ export default function ApprovalsPage({ params }: Props) {
                       <div className="flex shrink-0 gap-2 pl-11 md:pl-0">
                         <Button size="sm" variant="secondary" onClick={() => setSelected({ workflow, action: "reject" })}>
                           <X strokeWidth={1.75} aria-hidden="true" />
-                          Rejeitar
+                          {t("workflows.approvals.pending.reject")}
                         </Button>
                         <Button size="sm" variant="primary" onClick={() => setSelected({ workflow, action: "approve" })}>
                           <Check strokeWidth={1.75} aria-hidden="true" />
-                          Aprovar
+                          {t("workflows.approvals.pending.approve")}
                         </Button>
                       </div>
                     )}
@@ -137,14 +164,14 @@ export default function ApprovalsPage({ params }: Props) {
           {totalPages > 1 && (
             <div className="flex items-center justify-between gap-3 border-t border-de-border px-4 py-3">
               <span className="text-xs text-de-ink-muted tabular-nums">
-                Página {page} de {totalPages}
+                {t("workflows.approvals.pending.page", { page, totalPages })}
               </span>
               <div className="flex gap-2">
                 <Button size="sm" variant="secondary" onClick={() => setPage((p) => p - 1)} disabled={page === 1}>
-                  Anterior
+                  {t("workflows.approvals.pending.previous")}
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages}>
-                  Próxima
+                  {t("workflows.approvals.pending.next")}
                 </Button>
               </div>
             </div>

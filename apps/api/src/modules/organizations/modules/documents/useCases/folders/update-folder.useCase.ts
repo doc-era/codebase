@@ -1,10 +1,6 @@
 import { withFolderNameConflict } from './folder-name-conflict';
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -77,7 +73,10 @@ export class UpdateFolderUseCase implements IUseCase<Params, Response> {
     });
 
     if (!folder) {
-      throw new NotFoundException('Pasta não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.documents.folderNotFound',
+      );
     }
 
     // Check if user has access to this folder
@@ -91,8 +90,9 @@ export class UpdateFolderUseCase implements IUseCase<Params, Response> {
     );
 
     if (!accessCheck.hasAccess) {
-      throw new ForbiddenException(
-        'Você não tem permissão para editar esta pasta',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.folders.noPermissionEdit',
       );
     }
 
@@ -116,7 +116,10 @@ export class UpdateFolderUseCase implements IUseCase<Params, Response> {
         });
 
         if (departments.length !== departmentIds.length) {
-          throw new BadRequestException('Um ou mais departamentos inválidos');
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.documents.invalidDepartments',
+          );
         }
 
         // Replace departments

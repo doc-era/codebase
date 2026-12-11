@@ -1,9 +1,6 @@
 import { withFolderNameConflict } from './folder-name-conflict';
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -81,7 +78,10 @@ export class CreateFolderUseCase implements IUseCase<Params, Response> {
       });
 
       if (!parentFolder) {
-        throw new NotFoundException('Pasta pai não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.folders.parentNotFound',
+        );
       }
     }
 
@@ -94,7 +94,10 @@ export class CreateFolderUseCase implements IUseCase<Params, Response> {
       });
 
       if (departments.length !== departmentIds.length) {
-        throw new BadRequestException('Um ou mais departamentos inválidos');
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.documents.invalidDepartments',
+        );
       }
     }
 

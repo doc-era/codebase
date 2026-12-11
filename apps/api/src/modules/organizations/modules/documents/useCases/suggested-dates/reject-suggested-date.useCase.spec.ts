@@ -13,7 +13,6 @@ import { createSuggestedDocumentDate } from '../../../../../../../tests/factorie
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { SuggestedDateStatus } from '../../../../../../shared/enums/suggested-date-status.enum';
 
 describe('RejectSuggestedDateUseCase', () => {
@@ -279,9 +278,12 @@ describe('RejectSuggestedDateUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(rejectSuggestedDateUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        rejectSuggestedDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.suggestedNotFound',
+      });
     });
 
     it('should throw error when already accepted', async () => {
@@ -344,9 +346,13 @@ describe('RejectSuggestedDateUseCase', () => {
         reason: 'Should not work',
       };
 
-      await expect(rejectSuggestedDateUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        rejectSuggestedDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.dates.suggestedAlreadyHandled',
+        params: { status: 'accepted' },
+      });
     });
 
     it('should throw error when already rejected', async () => {
@@ -408,9 +414,13 @@ describe('RejectSuggestedDateUseCase', () => {
         reason: 'Reject again',
       };
 
-      await expect(rejectSuggestedDateUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        rejectSuggestedDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.dates.suggestedAlreadyHandled',
+        params: { status: 'rejected' },
+      });
     });
   });
 

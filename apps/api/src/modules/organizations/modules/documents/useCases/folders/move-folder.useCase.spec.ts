@@ -16,11 +16,6 @@ import {
   generateUniqueDepartmentName,
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import {
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
 
 describe('MoveFolderUseCase', () => {
   let module: TestingModule;
@@ -297,9 +292,10 @@ describe('MoveFolderUseCase', () => {
         targetParentFolderId: null,
       };
 
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.folderNotFound',
+      });
     });
 
     it('should throw error when target parent not found', async () => {
@@ -333,9 +329,10 @@ describe('MoveFolderUseCase', () => {
         targetParentFolderId: randomUUID(),
       };
 
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.targetFolderNotFound',
+      });
     });
 
     it('should throw error when target parent in different organization', async () => {
@@ -388,9 +385,10 @@ describe('MoveFolderUseCase', () => {
         targetParentFolderId: targetParent.id,
       };
 
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.targetFolderNotFound',
+      });
     });
 
     it('should throw error when moving to same location', async () => {
@@ -433,9 +431,10 @@ describe('MoveFolderUseCase', () => {
         targetParentFolderId: parentFolder.id,
       };
 
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.folders.alreadyHere',
+      });
     });
 
     it('should throw error when moving folder into itself', async () => {
@@ -469,9 +468,10 @@ describe('MoveFolderUseCase', () => {
         targetParentFolderId: folder.id,
       };
 
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.folders.moveIntoSelf',
+      });
     });
 
     it('should throw error when moving folder into its descendant (cycle prevention)', async () => {
@@ -524,9 +524,10 @@ describe('MoveFolderUseCase', () => {
         targetParentFolderId: child.id,
       };
 
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.folders.moveIntoDescendant',
+      });
     });
 
     it('should throw error when user has no access to source folder', async () => {
@@ -607,9 +608,10 @@ describe('MoveFolderUseCase', () => {
         targetParentFolderId: targetFolder.id,
       };
 
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.folders.noPermissionMove',
+      });
     });
 
     it('should throw error when user has no access to target folder', async () => {
@@ -681,9 +683,10 @@ describe('MoveFolderUseCase', () => {
         targetParentFolderId: targetFolder.id,
       };
 
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.documents.noPermissionTargetFolder',
+      });
     });
 
     it('should throw error when user not member of organization', async () => {
@@ -738,9 +741,10 @@ describe('MoveFolderUseCase', () => {
         targetParentFolderId: targetFolder.id,
       };
 
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.folders.noPermissionMove',
+      });
     });
 
     it('should throw error when moving to deleted folder', async () => {
@@ -784,9 +788,10 @@ describe('MoveFolderUseCase', () => {
         targetParentFolderId: targetFolder.id,
       };
 
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.targetFolderNotFound',
+      });
     });
   });
 
@@ -823,9 +828,10 @@ describe('MoveFolderUseCase', () => {
       };
 
       // Should throw error for same location
-      await expect(moveFolderUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(moveFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.folders.alreadyHere',
+      });
     });
 
     it('should move deeply nested folder to root', async () => {

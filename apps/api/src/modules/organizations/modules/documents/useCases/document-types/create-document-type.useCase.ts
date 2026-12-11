@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  BadRequestException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -43,7 +40,10 @@ export class CreateDocumentTypeUseCase implements IUseCase<Params, Response> {
     const { organizationId, name } = params;
 
     if (!name || name.trim().length === 0) {
-      throw new BadRequestException('Nome do tipo de documento é obrigatório');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.documentTypes.nameRequired',
+      );
     }
 
     // Check if type with same name already exists for this organization
@@ -56,8 +56,9 @@ export class CreateDocumentTypeUseCase implements IUseCase<Params, Response> {
     });
 
     if (existingType) {
-      throw new ConflictException(
-        'Já existe um tipo de documento com este nome',
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'errors.documentTypes.nameConflict',
       );
     }
 

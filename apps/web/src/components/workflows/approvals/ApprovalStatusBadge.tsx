@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { Badge } from "@/components/ui/badge";
 import {
   CheckCircle2,
@@ -24,41 +26,41 @@ interface ApprovalStatusBadgeProps {
 const statusConfig: Record<
   ApprovalStatus,
   {
-    label: string;
+    labelKey: MessageKey;
     variant: "default" | "secondary" | "destructive" | "outline";
     icon: typeof Clock;
     className?: string;
   }
 > = {
   pending: {
-    label: "Pendente",
+    labelKey: "workflows.approvals.status.pending",
     variant: "secondary",
     icon: Clock,
   },
   in_progress: {
-    label: "Em Andamento",
+    labelKey: "workflows.approvals.status.in_progress",
     variant: "secondary",
     icon: PlayCircle,
     className: "bg-de-warning-soft text-de-warning border-de-border",
   },
   approved: {
-    label: "Aprovado",
+    labelKey: "workflows.approvals.status.approved",
     variant: "outline",
     icon: CheckCircle2,
     className: "bg-de-success-soft text-de-success border-de-border",
   },
   rejected: {
-    label: "Rejeitado",
+    labelKey: "workflows.approvals.status.rejected",
     variant: "destructive",
     icon: XCircle,
   },
   cancelled: {
-    label: "Cancelado",
+    labelKey: "workflows.approvals.status.cancelled",
     variant: "outline",
     icon: Ban,
   },
   skipped: {
-    label: "Pulado",
+    labelKey: "workflows.approvals.status.skipped",
     variant: "secondary",
     icon: MinusCircle,
   },
@@ -68,6 +70,7 @@ export function ApprovalStatusBadge({
   status,
   size = "md",
 }: ApprovalStatusBadgeProps) {
+  const t = useTranslations();
   const config = statusConfig[status];
   const Icon = config.icon;
 
@@ -89,7 +92,7 @@ export function ApprovalStatusBadge({
       className={`${sizeClasses[size]} ${config.className || ""}`}
     >
       <Icon className="mr-1" size={iconSize[size]} />
-      {config.label}
+      {t(config.labelKey)}
     </Badge>
   );
 }

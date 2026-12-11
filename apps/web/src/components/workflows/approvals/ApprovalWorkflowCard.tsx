@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Button, Meter } from "@/components/de";
 import {
   ApprovalWorkflow,
@@ -5,7 +6,7 @@ import {
   ApprovalWorkflowStepStatus,
 } from "@/types/approval-workflows";
 import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
-import { format } from "date-fns";
+import { formatApprovalDateTime } from "./format-approval-date";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { useCancelWorkflowMutation } from "@/hooks/api/workflows/approvals/use-cancel-workflow.mutation";
@@ -35,6 +36,7 @@ export function ApprovalWorkflowCard({
   showCancelButton = false,
   showApprovalActions = false,
 }: ApprovalWorkflowCardProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [approvalAction, setApprovalAction] = useState<{
@@ -43,6 +45,7 @@ export function ApprovalWorkflowCard({
   } | null>(null);
   const cancelMutation = useCancelWorkflowMutation();
 
+  const createdAt = formatApprovalDateTime(workflow.createdAt, dateLocale);
   const totalSteps = workflow.steps.length;
   const completedSteps = workflow.steps.filter(
     (s) =>
@@ -78,20 +81,20 @@ export function ApprovalWorkflowCard({
         </div>
 
         <p className="m-0 text-xs leading-4 text-de-ink-muted">
-          {workflow.version && `Versão ${workflow.version.versionNumber} · `}
-          {format(new Date(workflow.createdAt), "P HH:mm", { locale: dateLocale })}
+          {workflow.version && `${t("workflows.approvals.card.version", { version: workflow.version.versionNumber })} · `}
+          {createdAt}
           <br />
-          Iniciado por {workflow.initiatedBy.name}
+          {t("workflows.approvals.card.initiatedBy", { name: workflow.initiatedBy.name })}
         </p>
 
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap justify-between gap-x-2 text-xs">
-            <span className="text-de-ink-muted">Progresso</span>
+            <span className="text-de-ink-muted">{t("workflows.approvals.card.progress")}</span>
             <span className="font-medium">
-              {completedSteps} de {totalSteps} {totalSteps === 1 ? "etapa" : "etapas"}
+              {t("workflows.approvals.card.stepsProgress", { completed: completedSteps, total: totalSteps })}
             </span>
           </div>
-          <Meter value={progress} label="Progresso da aprovação" />
+          <Meter value={progress} label={t("workflows.approvals.card.progressLabel")} />
         </div>
 
         <ol className="m-0 list-none p-0">
@@ -117,7 +120,7 @@ export function ApprovalWorkflowCard({
               onClick={() => setApprovalAction({ action: "approve", stepId: currentPendingStep.id })}
             >
               <CheckCircle2 aria-hidden="true" />
-              Aprovar
+              {t("workflows.approvals.card.approve")}
             </Button>
             <Button
               size="sm"
@@ -126,14 +129,14 @@ export function ApprovalWorkflowCard({
               onClick={() => setApprovalAction({ action: "reject", stepId: currentPendingStep.id })}
             >
               <XCircle aria-hidden="true" />
-              Rejeitar
+              {t("workflows.approvals.card.reject")}
             </Button>
           </div>
         )}
 
         {showCancelButton && open && (
           <Button size="sm" onClick={() => setShowCancelDialog(true)} disabled={cancelMutation.isPending}>
-            Cancelar aprovação
+            {t("workflows.approvals.card.cancel")}
           </Button>
         )}
       </div>
@@ -142,16 +145,15 @@ export function ApprovalWorkflowCard({
       <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancelar fluxo de aprovação</AlertDialogTitle>
+            <AlertDialogTitle>{t("workflows.approvals.card.cancelDialog.title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja cancelar este workflow de aprovação? Esta
-              ação não pode ser desfeita.
+              {t("workflows.approvals.card.cancelDialog.description")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogCancel>{t("workflows.approvals.card.cancelDialog.back")}</AlertDialogCancel>
             <AlertDialogAction onClick={handleCancel}>
-              Cancelar fluxo de aprovação
+              {t("workflows.approvals.card.cancelDialog.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

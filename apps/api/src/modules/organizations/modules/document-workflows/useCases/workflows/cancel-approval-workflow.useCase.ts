@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -73,7 +69,7 @@ export class CancelApprovalWorkflowUseCase
     });
 
     if (!workflow) {
-      throw new NotFoundException('Workflow de aprovação não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.workflows.notFound');
     }
 
     // Validate workflow is in a cancellable state
@@ -83,8 +79,9 @@ export class CancelApprovalWorkflowUseCase
         ApprovalWorkflowStatus.IN_PROGRESS,
       ].includes(workflow.status)
     ) {
-      throw new BadRequestException(
-        'Apenas workflows pendentes ou em andamento podem ser cancelados',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.onlyActiveCanBeCancelled',
       );
     }
 
@@ -93,8 +90,9 @@ export class CancelApprovalWorkflowUseCase
       workflow.initiatedByMemberId !== memberId &&
       !hasWorkflowsManagePermission
     ) {
-      throw new ForbiddenException(
-        'Você não tem permissão para cancelar este workflow',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.workflows.cannotCancel',
       );
     }
 

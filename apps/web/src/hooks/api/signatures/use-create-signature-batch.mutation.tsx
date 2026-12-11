@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CreateSignatureBatchDto } from "@/types/signature";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useAxios } from "../useAxios";
 import { AxiosError } from "axios";
 
@@ -13,6 +14,7 @@ export const useCreateSignatureBatchMutation = ({
 }: UseCreateSignatureBatchMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: CreateSignatureBatchDto) => {
@@ -30,13 +32,15 @@ export const useCreateSignatureBatchMutation = ({
         queryKey: ["organizations", organizationId, "signature-batches"],
       });
       toast.success(
-        `${data.signatureRequests.length} solicitações de assinatura criadas com sucesso!`
+        t("signing.sender.dialogs.toasts.batchCreated", {
+          count: data.signatureRequests.length,
+        })
       );
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
         error.response?.data?.message ||
-          "Erro ao criar lote de solicitações de assinatura"
+          t("signing.sender.dialogs.toasts.batchCreateError")
       );
     },
   });

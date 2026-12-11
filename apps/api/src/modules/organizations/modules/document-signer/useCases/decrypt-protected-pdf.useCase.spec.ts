@@ -3,7 +3,6 @@ import { existsSync, promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Readable } from 'stream';
-import { BadRequestException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { PDFDocument } from 'pdf-lib';
@@ -215,7 +214,10 @@ describe('DecryptProtectedPdfUseCase', () => {
 
       await expect(
         useCase.execute({ ...params, password: 'wrong' }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.decryptFailedPassword',
+      });
 
       const [tempPath] = await temp.paths();
       expect(existsSync(path.dirname(tempPath))).toBe(false);
@@ -252,7 +254,10 @@ describe('DecryptProtectedPdfUseCase', () => {
         ...params,
         storageFileId: '00000000-0000-4000-8000-000000000000',
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.signing.decryptFailedPassword',
+    });
     expect(temp.spy).not.toHaveBeenCalled();
   });
 });

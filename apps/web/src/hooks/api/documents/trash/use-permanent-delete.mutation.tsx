@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "@/hooks/api/useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import { AxiosError } from "axios";
 
 interface PermanentDeleteData {
   itemId: string;
@@ -16,6 +18,7 @@ export const usePermanentDeleteMutation = ({
 }: PermanentDeleteMutationProps) => {
   const axios = useAxios();
   const queryClient = useQueryClient();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: PermanentDeleteData) => {
@@ -29,10 +32,12 @@ export const usePermanentDeleteMutation = ({
         queryKey: ["trash", organizationId],
       });
 
-      toast.success("Item excluído permanentemente");
+      toast.success(t("documents.trash.toasts.purgeSuccess"));
     },
-    onError: () => {
-      toast.error("Erro ao excluir item permanentemente. Tente novamente.");
+    onError: (error: AxiosError<{ message?: string }>) => {
+      toast.error(
+        error.response?.data?.message || t("documents.trash.toasts.purgeError")
+      );
     },
   });
 };

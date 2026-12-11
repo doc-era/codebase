@@ -16,7 +16,7 @@
     "requests": "Solicitações",
     "signatures": "Assinaturas",
     "signaturesBadge": "{count, number} aguardando sua assinatura",
-    "tasksBadge": "{count, plural, one {# tarefa} other {# tarefas}} para fazer em breve",
+    "tasksBadge": "{count, plural, =1 {# tarefa} other {# tarefas}} para fazer em breve",
     "requestsBadge": "{count, number} aguardando envio",
     "logout": "Sair"
   },
@@ -89,7 +89,7 @@
     }
   },
   "tasks": {
-    "due": "{state, select, overdue {Venceu há {n, plural, one {# dia} other {# dias}}} today {Vence hoje} tomorrow {Vence amanhã} other {Vence em {n, plural, one {# dia} other {# dias}}}}",
+    "due": "{state, select, overdue {Venceu há {n, plural, =1 {# dia} other {# dias}}} today {Vence hoje} tomorrow {Vence amanhã} other {Vence em {n, plural, =1 {# dia} other {# dias}}}}",
     "recurrence": {
       "monthly": "Repete todo mês",
       "quarterly": "Repete todo trimestre",

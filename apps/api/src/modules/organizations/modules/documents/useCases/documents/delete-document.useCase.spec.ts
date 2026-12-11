@@ -16,7 +16,6 @@ import { createDocumentVersion } from '../../../../../../../tests/factories/docu
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
 
 describe('DeleteDocumentUseCase', () => {
   let module: TestingModule;
@@ -281,8 +280,8 @@ describe('DeleteDocumentUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+      await expect(deleteDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.documents.notFound' },
       );
     });
 
@@ -320,8 +319,8 @@ describe('DeleteDocumentUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+      await expect(deleteDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.documents.notFound' },
       );
     });
 
@@ -357,8 +356,8 @@ describe('DeleteDocumentUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+      await expect(deleteDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.documents.alreadyInTrash' },
       );
     });
 
@@ -421,8 +420,8 @@ describe('DeleteDocumentUseCase', () => {
         userId: user2.id,
       };
 
-      await expect(deleteDocumentUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
+      await expect(deleteDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 403, code: 'errors.documents.noPermissionDelete' },
       );
     });
 
@@ -461,8 +460,8 @@ describe('DeleteDocumentUseCase', () => {
         userId: nonMemberUser.id,
       };
 
-      await expect(deleteDocumentUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
+      await expect(deleteDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 403, code: 'errors.documents.noPermissionDelete' },
       );
     });
   });

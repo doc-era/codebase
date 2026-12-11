@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CancelSignatureRequestDto } from "@/types/signature";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useAxios } from "../useAxios";
 import { AxiosError } from "axios";
 
@@ -15,6 +16,7 @@ export const useCancelSignatureRequestMutation = ({
 }: UseCancelSignatureRequestMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: CancelSignatureRequestDto) => {
@@ -31,12 +33,12 @@ export const useCancelSignatureRequestMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "signature-requests", requestId],
       });
-      toast.success("Solicitação de assinatura cancelada");
+      toast.success(t("signing.sender.dialogs.toasts.requestCancelled"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
         error.response?.data?.message ||
-          "Erro ao cancelar solicitação de assinatura"
+          t("signing.sender.dialogs.toasts.requestCancelError")
       );
     },
   });

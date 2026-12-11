@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +34,7 @@ export function UploadVersionDialog({
   documentId,
   documentName,
 }: UploadVersionDialogProps) {
+  const t = useTranslations();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadNotes, setUploadNotes] = useState("");
 
@@ -52,7 +54,7 @@ export function UploadVersionDialog({
     e.preventDefault();
 
     if (!selectedFile) {
-      alert("Por favor, selecione um arquivo.");
+      alert(t("documents.dialogs.uploadVersion.selectFile"));
       return;
     }
 
@@ -85,11 +87,10 @@ export function UploadVersionDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5" />
-            Nova versão
+            {t("documents.dialogs.uploadVersion.title")}
           </DialogTitle>
           <DialogDescription>
-            Faça upload de uma nova versão para o documento &quot;{documentName}
-            &quot;
+            {t("documents.dialogs.uploadVersion.description", { name: documentName })}
           </DialogDescription>
         </DialogHeader>
 
@@ -97,7 +98,7 @@ export function UploadVersionDialog({
           {(uploadFileMutation.isError || uploadVersionMutation.isError) && (
             <Alert variant="destructive">
               <AlertDescription>
-                Erro ao fazer upload. Tente novamente.
+                {t("documents.dialogs.uploadVersion.error")}
               </AlertDescription>
             </Alert>
           )}
@@ -105,7 +106,7 @@ export function UploadVersionDialog({
           {/* Upload Dropzone */}
           <div className="space-y-2">
             <Label>
-              Arquivo <span className="text-destructive">*</span>
+              {t("documents.dialogs.fields.file")} <span className="text-destructive">*</span>
             </Label>
             <DocumentUploadDropzone
               file={selectedFile}
@@ -116,10 +117,10 @@ export function UploadVersionDialog({
 
           {/* Upload Notes */}
           <div className="space-y-2">
-            <Label htmlFor="uploadNotes">Notas (opcional)</Label>
+            <Label htmlFor="uploadNotes">{t("documents.dialogs.uploadVersion.notes")}</Label>
             <Textarea
               id="uploadNotes"
-              placeholder="Descreva as mudanças nesta versão..."
+              placeholder={t("documents.dialogs.uploadVersion.notesPlaceholder")}
               value={uploadNotes}
               onChange={(e) => setUploadNotes(e.target.value)}
               disabled={isSubmitting}
@@ -134,18 +135,18 @@ export function UploadVersionDialog({
               onClick={handleClose}
               disabled={isSubmitting}
             >
-              Cancelar
+              {t("documents.dialogs.cancel")}
             </Button>
             <Button type="submit" disabled={isSubmitting || !selectedFile}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   {uploadFileMutation.isPending
-                    ? "Fazendo upload..."
-                    : "Criando versão..."}
+                    ? t("documents.dialogs.uploadVersion.uploading")
+                    : t("documents.dialogs.uploadVersion.creating")}
                 </>
               ) : (
-                "Criar versão"
+                t("documents.dialogs.uploadVersion.submit")
               )}
             </Button>
           </DialogFooter>

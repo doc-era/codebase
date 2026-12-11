@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   SignatureFlowType,
   SignatureRequestListItem,
-  SignatureRequestStatus,
   SignedDocumentVersion,
   SignerStatus,
 } from "@/types/signature";
@@ -30,10 +29,13 @@ import {
 import { AlertCircle, Check, Clock, Download, Eye, FileCheck, MoreHorizontal, PenLine, ShieldCheck, X, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import type { Locale as DateFnsLocale } from "date-fns";
+import { useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
+import { FLOW_TYPE_INLINE, REQUEST_STATUS_LABEL, REQUEST_STATUS_TONE, SIGNER_STATUS_LABEL } from "@/components/signatures/status";
+import { useDateTime } from "@/i18n/use-date-time";
 import { cn } from "@/lib/utils";
-import { Badge, Button, InlineError, type BadgeTone } from "@/components/de";
-import { canCancelRequest, canSignRequest, formatSignatureHash, getSignatureStatusLabel } from "@/lib/signatureUtils";
+import { Badge, Button, InlineError } from "@/components/de";
+import { canCancelRequest, canSignRequest, formatSignatureHash } from "@/lib/signatureUtils";
 import type { SignedFileState } from "@/lib/signature-polling";
 import { useCancelSignatureRequestMutation } from "@/hooks/api/signatures/use-cancel-signature-request.mutation";
 import { SignDocumentDialog } from "./SignDocumentDialog";
@@ -55,15 +57,6 @@ interface SignatureRequestCardProps {
   signedFileState?: SignedFileState;
 }
 
-const STATUS_TONE: Record<SignatureRequestStatus, BadgeTone> = {
-  [SignatureRequestStatus.PENDING]: "warning",
-  [SignatureRequestStatus.IN_PROGRESS]: "info",
-  [SignatureRequestStatus.COMPLETED]: "success",
-  [SignatureRequestStatus.CANCELLED]: "neutral",
-  [SignatureRequestStatus.EXPIRED]: "danger",
-};
-
-const dateTime = (iso: string, locale: DateFnsLocale) => format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale });
 const shortDate = (iso: string, locale: DateFnsLocale) => format(new Date(iso), "P", { locale });
 
 function initials(name: string) {
@@ -82,7 +75,9 @@ export function SignatureRequestCard({
   signedVersion,
   signedFileState,
 }: SignatureRequestCardProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
+  const dateTime = useDateTime();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [showSignDialog, setShowSignDialog] = useState(false);
@@ -150,7 +145,7 @@ export function SignatureRequestCard({
 
   const handleCancel = async () => {
     if (!cancelReason.trim()) {
-      toast.error("Por favor, informe o motivo do cancelamento");
+      toast.error(t("signing.sender.card.toasts.cancelReasonRequired"));
       return;
     }
 
@@ -158,7 +153,7 @@ export function SignatureRequestCard({
       await cancelMutation.mutateAsync({
         reason: cancelReason,
       });
-      toast.success("Solicitação cancelada com sucesso");
+      toast.success(t("signing.sender.card.toasts.cancelled"));
       setShowCancelDialog(false);
       setCancelReason("");
     } catch (error) {
@@ -182,13 +177,13 @@ export function SignatureRequestCard({
       document.body.removeChild(link);
     } catch (error) {
       console.error("Failed to download file:", error);
-      toast.error("Erro ao baixar documento assinado");
+      toast.error(t("signing.sender.card.toasts.downloadError"));
     }
   };
 
   const handleBiometricSuccess = async (verificationId: string) => {
     if (!currentMember?.id) {
-      toast.error("Erro: membro não encontrado");
+      toast.error(t("signing.sender.card.toasts.memberNotFound"));
       return;
     }
 
@@ -197,11 +192,11 @@ export function SignatureRequestCard({
         memberId: currentMember.id,
         biometricVerificationId: verificationId,
       });
-      toast.success("Identidade validada com sucesso!");
+      toast.success(t("signing.sender.card.toasts.identityValidated"));
       setShowBiometricModal(false);
     } catch (error) {
       console.error("Failed to update member biometric verification:", error);
-      toast.error("Erro ao atualizar verificação biométrica");
+      toast.error(t("signing.sender.card.toasts.biometricError"));
     }
   };
 
@@ -212,7 +207,15 @@ export function SignatureRequestCard({
   const currentTurnId = sequential ? signers.find((s) => s.status === SignerStatus.PENDING)?.id : undefined;
   const requester = `${request.requestedBy.firstName} ${request.requestedBy.lastName}`;
   const canSignNow = signCheck.canSign && hasCPF && !isLoadingMember && !!currentMember?.biometricVerificationId;
-  const signedFileName = signedVersion ? `documento-assinado-${signedVersion.id}.pdf` : "";
+  const signedFileName = signedVersion ? `${t("signing.sender.download.signedPrefix")}-${signedVersion.id}.pdf` : "";
+
+  const metaLine = t.rich("signing.sender.card.meta", {
+    version: request.version.versionNumber,
+    flow: t(FLOW_TYPE_INLINE[request.flowType]),
+    requester,
+    date: shortDate(request.createdAt, dateLocale),
+    d: (chunks) => <span title={dateTime(request.createdAt)}>{chunks}</span>,
+  });
 
   return (
     <>
@@ -221,21 +224,22 @@ export function SignatureRequestCard({
         <div className="flex items-start gap-2">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <Badge tone={STATUS_TONE[request.status] ?? "neutral"}>{getSignatureStatusLabel(request.status)}</Badge>
+              <Badge tone={REQUEST_STATUS_TONE[request.status] ?? "neutral"}>
+                {REQUEST_STATUS_LABEL[request.status] ? t(REQUEST_STATUS_LABEL[request.status]) : request.status}
+              </Badge>
               <span className="text-xs text-de-ink-muted tabular-nums">
-                {signedCount} de {signers.length} {signers.length === 1 ? "assinatura" : "assinaturas"}
+                {t("signing.sender.card.progress", { signed: signedCount, total: signers.length })}
               </span>
             </div>
             <p className="m-0 text-xs leading-4 text-de-ink-subtle">
-              Versão {request.version.versionNumber} · {sequential ? "em ordem" : "em paralelo"} · por {requester} em{" "}
-              <span title={dateTime(request.createdAt, dateLocale)}>{shortDate(request.createdAt, dateLocale)}</span>
+              {metaLine}
             </p>
           </div>
 
           {(onViewDocument || canCancel) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" aria-label="Mais ações da solicitação" className={iconButton}>
+                <button type="button" aria-label={t("signing.sender.card.menuAria")} className={iconButton}>
                   <MoreHorizontal className="size-4" strokeWidth={1.75} />
                 </button>
               </DropdownMenuTrigger>
@@ -243,7 +247,7 @@ export function SignatureRequestCard({
                 {onViewDocument && (
                   <DropdownMenuItem onClick={onViewDocument}>
                     <Eye className="mr-2 size-4" />
-                    Ver versão enviada
+                    {t("signing.sender.card.viewSent")}
                   </DropdownMenuItem>
                 )}
                 {canCancel && (
@@ -253,7 +257,7 @@ export function SignatureRequestCard({
                     onClick={() => setShowCancelDialog(true)}
                   >
                     <X className="mr-2 size-4" />
-                    Cancelar solicitação
+                    {t("signing.sender.card.cancel")}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -262,7 +266,7 @@ export function SignatureRequestCard({
         </div>
 
         {/* Signers */}
-        <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Assinantes">
+        <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t("signing.sender.card.signersAria")}>
           {signers.map((signer, i) => {
             const signed = signer.status === SignerStatus.SIGNED;
             const declined = signer.status === SignerStatus.DECLINED;
@@ -286,7 +290,7 @@ export function SignatureRequestCard({
                 <div className="min-w-0 flex-1">
                   <p className="m-0 truncate text-[13px] leading-5 font-medium" title={signer.email}>
                     {signer.name}
-                    {signer.isExternal && <span className="ml-1.5 text-xs font-normal text-de-ink-subtle">externo</span>}
+                    {signer.isExternal && <span className="ml-1.5 text-xs font-normal text-de-ink-subtle">{t("signing.sender.card.external")}</span>}
                   </p>
                   {declined && signer.declineReason && (
                     <p className="m-0 truncate text-xs text-de-ink-subtle" title={signer.declineReason}>
@@ -299,22 +303,22 @@ export function SignatureRequestCard({
                     "inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap",
                     signed ? "text-de-success" : declined ? "text-de-danger" : isTurn ? "text-de-ink" : "text-de-ink-subtle"
                   )}
-                  title={signed && signer.signedAt ? dateTime(signer.signedAt, dateLocale) : undefined}
+                  title={signed && signer.signedAt ? dateTime(signer.signedAt) : undefined}
                 >
                   {signed ? (
                     <>
                       <Check className="size-3.5" aria-hidden="true" />
-                      {signer.signedAt ? shortDate(signer.signedAt, dateLocale) : "Assinou"}
+                      {signer.signedAt ? shortDate(signer.signedAt, dateLocale) : t(SIGNER_STATUS_LABEL[SignerStatus.SIGNED])}
                     </>
                   ) : declined ? (
                     <>
                       <X className="size-3.5" aria-hidden="true" />
-                      Recusou
+                      {t(SIGNER_STATUS_LABEL[SignerStatus.DECLINED])}
                     </>
                   ) : (
                     <>
                       <Clock className="size-3.5" aria-hidden="true" />
-                      {isTurn ? "Vez de assinar" : "Aguardando"}
+                      {isTurn ? t("signing.sender.card.turn") : t(SIGNER_STATUS_LABEL[SignerStatus.PENDING])}
                     </>
                   )}
                 </span>
@@ -337,8 +341,8 @@ export function SignatureRequestCard({
             )}
             <p className="m-0 text-[13px] leading-5 text-de-ink-muted">
               {signedFileState === "generating"
-                ? "Gerando documento assinado…"
-                : "O documento assinado ainda não está disponível."}
+                ? t("signing.sender.card.generating")
+                : t("signing.sender.card.unavailable")}
             </p>
           </div>
         )}
@@ -346,18 +350,18 @@ export function SignatureRequestCard({
           <div className="flex items-center gap-2.5 rounded-de-sm bg-de-success-soft/60 px-2.5 py-2">
             <FileCheck className="size-4 shrink-0 text-de-success" strokeWidth={1.75} aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="m-0 text-[13px] leading-5 font-medium">Documento assinado</p>
+              <p className="m-0 text-[13px] leading-5 font-medium">{t("signing.sender.card.signedTitle")}</p>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <p className="m-0 cursor-help truncate text-xs text-de-ink-muted">
-                      {request.completedAt ? `Concluído em ${shortDate(request.completedAt, dateLocale)} · ` : ""}
+                      {request.completedAt ? `${t("signing.sender.card.completedOn", { date: shortDate(request.completedAt, dateLocale) })} · ` : ""}
                       <span className="font-de-mono">{formatSignatureHash(signedVersion.documentHash)}</span>
                     </p>
                   </TooltipTrigger>
                   <TooltipContent>
                     <div className="space-y-1">
-                      <p className="text-xs font-semibold">Hash do documento ({signedVersion.hashAlgorithm})</p>
+                      <p className="text-xs font-semibold">{t("signing.sender.card.hashTitle", { algorithm: signedVersion.hashAlgorithm })}</p>
                       <p className="max-w-[300px] font-mono text-xs break-all">{signedVersion.documentHash}</p>
                     </div>
                   </TooltipContent>
@@ -366,8 +370,8 @@ export function SignatureRequestCard({
             </div>
             <button
               type="button"
-              aria-label="Visualizar documento assinado"
-              title="Visualizar"
+              aria-label={t("signing.sender.card.viewSignedAria")}
+              title={t("signing.sender.card.viewTitle")}
               className={iconButton}
               onClick={() =>
                 setPreviewSignedVersion({
@@ -381,8 +385,8 @@ export function SignatureRequestCard({
             </button>
             <button
               type="button"
-              aria-label="Baixar documento assinado"
-              title="Baixar"
+              aria-label={t("signing.sender.card.downloadAria")}
+              title={t("signing.sender.card.downloadTitle")}
               className={iconButton}
               disabled={downloadMutation.isPending}
               onClick={() => handleDownloadSignedVersion(signedVersion.storageFileId, signedFileName)}
@@ -395,24 +399,24 @@ export function SignatureRequestCard({
         {/* The one thing the viewer may need to do */}
         {signingInfoFailed && (
           <InlineError onRetry={retrySigningInfo} retrying={isRetryingProfile || isRetryingMember}>
-            Sua assinatura é solicitada, mas não foi possível verificar seus dados.
+            {t("signing.sender.card.verifyError")}
           </InlineError>
         )}
         {needsCPF && (
           <div className="flex flex-col gap-2 rounded-de-sm bg-de-brand-soft px-3 py-2.5">
             <p className="m-0 text-[13px] text-de-brand-ink">
-              Sua assinatura é solicitada. Antes de assinar, cadastre seu CPF.
+              {t("signing.sender.card.needsCpf")}
             </p>
             <Button size="sm" variant="primary" className="self-start" onClick={() => setShowProfileModal(true)}>
               <AlertCircle strokeWidth={1.75} aria-hidden="true" />
-              Cadastrar CPF
+              {t("signing.sender.card.registerCpf")}
             </Button>
           </div>
         )}
         {needsBiometricVerification && (
           <div className="flex flex-col gap-2 rounded-de-sm bg-de-brand-soft px-3 py-2.5">
             <p className="m-0 text-[13px] text-de-brand-ink">
-              Sua assinatura é solicitada. Antes da primeira assinatura, valide sua identidade.
+              {t("signing.sender.card.needsIdentity")}
             </p>
             <Button
               size="sm"
@@ -422,14 +426,14 @@ export function SignatureRequestCard({
               disabled={isLoadingMember || !currentMember}
             >
               <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
-              Validar identidade
+              {t("signing.sender.card.validateIdentity")}
             </Button>
           </div>
         )}
         {canSignNow && (
           <Button size="sm" variant="primary" className="self-start" onClick={() => setShowSignDialog(true)}>
             <PenLine strokeWidth={1.75} aria-hidden="true" />
-            Assinar documento
+            {t("signing.sender.card.sign")}
           </Button>
         )}
       </article>
@@ -448,29 +452,29 @@ export function SignatureRequestCard({
       <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
         <AlertDialogContent className="font-de-sans">
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancelar esta solicitação?</AlertDialogTitle>
+            <AlertDialogTitle>{t("signing.sender.card.cancelDialog.title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Quem ainda não assinou não poderá mais assinar, e todos os assinantes serão avisados. Não dá para desfazer.
+              {t("signing.sender.card.cancelDialog.description")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
-            <Label htmlFor={`cancel-reason-${request.id}`}>Motivo do cancelamento</Label>
+            <Label htmlFor={`cancel-reason-${request.id}`}>{t("signing.sender.card.cancelDialog.reasonLabel")}</Label>
             <Textarea
               id={`cancel-reason-${request.id}`}
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="Os assinantes verão este motivo."
+              placeholder={t("signing.sender.card.cancelDialog.reasonPlaceholder")}
               className="min-h-[80px]"
             />
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogCancel>{t("signing.sender.card.cancelDialog.back")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleCancel}
               disabled={!cancelReason.trim() || cancelMutation.isPending}
               className="bg-destructive hover:bg-destructive/90"
             >
-              Cancelar solicitação
+              {t("signing.sender.card.cancelDialog.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

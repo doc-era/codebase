@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useState, useRef } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import {
   Upload,
   FolderOpen,
@@ -21,10 +23,16 @@ import {
 import {
   parseFileList,
   getFolderStructureSummary,
-  formatBytes,
   filterValidFiles,
+  renderReportText,
 } from "@/utils/folder-upload-helpers";
+import { formatBytes } from "@/lib/baseUtils";
 import { FolderItem, FileItem } from "@/types/document";
+
+type DropzoneError = {
+  key: MessageKey;
+  params: Record<string, string | number>;
+};
 
 interface FolderUploadDropzoneProps {
   onFolderSelect: (
@@ -44,13 +52,15 @@ export function FolderUploadDropzone({
   onFolderSelect,
   disabled,
 }: FolderUploadDropzoneProps) {
+  const t = useTranslations();
+  const locale = useLocale();
   const [isDragActive, setIsDragActive] = useState(false);
   const [selectedData, setSelectedData] = useState<{
     folders: FolderItem[];
     files: FileItem[];
     rootFolderName: string;
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<DropzoneError | null>(null);
   const [invalidFiles, setInvalidFiles] = useState<FileItem[]>([]);
   const [invalidFilesExpanded, setInvalidFilesExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -70,9 +80,10 @@ export function FolderUploadDropzone({
 
       // Validate number of files
       if (fileList.length > MAX_FILES) {
-        setError(
-          `Número máximo de arquivos excedido. Máximo: ${MAX_FILES}, Selecionados: ${fileList.length}`
-        );
+        setError({
+          key: "documents.folders.dropzone.tooManyFiles",
+          params: { max: MAX_FILES, selected: fileList.length },
+        });
         return;
       }
 
@@ -85,9 +96,10 @@ export function FolderUploadDropzone({
 
       if (invalidFiles.length > 0) {
         setInvalidFiles(invalidFiles);
-        setError(
-          `${invalidFiles.length} arquivo(s) com tipo não suportado serão ignorados`
-        );
+        setError({
+          key: "documents.folders.dropzone.unsupportedIgnored",
+          params: { count: invalidFiles.length },
+        });
       } else {
         setInvalidFiles([]);
       }
@@ -96,9 +108,13 @@ export function FolderUploadDropzone({
       const summary = getFolderStructureSummary(folders, validFiles);
 
       if (summary.totalSize > MAX_TOTAL_SIZE) {
-        setError(
-          `Tamanho total excede o limite de ${formatBytes(MAX_TOTAL_SIZE)}. Total: ${formatBytes(summary.totalSize)}`
-        );
+        setError({
+          key: "documents.folders.dropzone.tooLarge",
+          params: {
+            limit: formatBytes(MAX_TOTAL_SIZE, locale),
+            total: formatBytes(summary.totalSize, locale),
+          },
+        });
         return;
       }
 
@@ -111,7 +127,7 @@ export function FolderUploadDropzone({
       setSelectedData(data);
       onFolderSelect(data);
     },
-    [onFolderSelect]
+    [onFolderSelect, locale]
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -264,11 +280,23 @@ export function FolderUploadDropzone({
                 </Button>
               </div>
               <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-                <p>{summary.totalFolders} pasta(s)</p>
-                <p>{summary.totalFiles} arquivo(s)</p>
-                <p>{formatBytes(summary.totalSize)}</p>
+                <p>
+                  {t("documents.folders.dropzone.foldersCount", {
+                    count: summary.totalFolders,
+                  })}
+                </p>
+                <p>
+                  {t("documents.folders.dropzone.filesCount", {
+                    count: summary.totalFiles,
+                  })}
+                </p>
+                <p>{formatBytes(summary.totalSize, locale)}</p>
                 {summary.maxDepth > 1 && (
-                  <p>Profundidade máxima: {summary.maxDepth} níveis</p>
+                  <p>
+                    {t("documents.folders.dropzone.maxDepth", {
+                      depth: summary.maxDepth,
+                    })}
+                  </p>
                 )}
               </div>
             </div>
@@ -278,7 +306,7 @@ export function FolderUploadDropzone({
         {error && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription>{t(error.key, error.params)}</AlertDescription>
           </Alert>
         )}
 
@@ -295,7 +323,9 @@ export function FolderUploadDropzone({
               )}
               <FileX className="h-4 w-4 text-de-warning" />
               <span className="text-sm font-medium">
-                Arquivos não suportados ({invalidFiles.length})
+                {t("documents.folders.dropzone.unsupportedTitle", {
+                  count: invalidFiles.length,
+                })}
               </span>
             </CollapsibleTrigger>
             <CollapsibleContent>
@@ -312,11 +342,11 @@ export function FolderUploadDropzone({
                       </div>
                       {file.error && (
                         <div className="text-xs text-de-warning dark:text-orange-400 mt-0.5">
-                          {file.error}
+                          {renderReportText(t, file.error)}
                         </div>
                       )}
                       <div className="text-xs text-muted-foreground mt-0.5">
-                        {formatBytes(file.file.size)}
+                        {formatBytes(file.file.size, locale)}
                       </div>
                     </div>
                   </div>
@@ -363,16 +393,20 @@ export function FolderUploadDropzone({
           <div className="space-y-1">
             <p className="text-sm font-medium">
               {isDragActive
-                ? "Solte a pasta aqui..."
-                : "Clique para selecionar uma pasta"}
+                ? t("documents.folders.dropzone.dragActive")
+                : t("documents.folders.dropzone.click")}
             </p>
             <p className="text-xs text-muted-foreground">
-              ou arraste e solte uma pasta aqui
+              {t("documents.folders.dropzone.orDrop")}
             </p>
           </div>
           <div className="text-xs text-muted-foreground space-y-1">
-            <p>Limite: {MAX_FILES} arquivos</p>
-            <p>Tamanho máximo: {formatBytes(MAX_TOTAL_SIZE)}</p>
+            <p>{t("documents.folders.dropzone.limitFiles", { max: MAX_FILES })}</p>
+            <p>
+              {t("documents.folders.dropzone.maxSize", {
+                size: formatBytes(MAX_TOTAL_SIZE, locale),
+              })}
+            </p>
           </div>
         </div>
       </div>
@@ -380,7 +414,7 @@ export function FolderUploadDropzone({
       {error && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{t(error.key, error.params)}</AlertDescription>
         </Alert>
       )}
     </div>

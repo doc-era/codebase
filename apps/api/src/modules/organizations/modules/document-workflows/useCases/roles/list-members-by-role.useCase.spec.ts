@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ListMembersByRoleUseCase } from './list-members-by-role.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { NotFoundException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -237,7 +236,10 @@ describe('ListMembersByRoleUseCase', () => {
           organizationId: organization.id,
           roleId: randomUUID(),
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.roleNotFound',
+      });
     });
   });
 });

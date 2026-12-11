@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import * as z from "zod";
 import { Loader2, FolderPlus, Upload } from "lucide-react";
 import {
@@ -28,12 +30,17 @@ import { FolderUploadDropzone } from "../FolderUploadDropzone";
 import { FolderUploadProgressDialog } from "../FolderUploadProgressDialog";
 import { FolderItem, FileItem } from "@/types/document";
 
-const createFolderSchema = z.object({
-  name: z.string().min(1, "Nome é obrigatório").max(255, "Nome muito longo"),
-  description: z.string().optional(),
-});
+function makeCreateFolderSchema(t: Translate) {
+  return z.object({
+    name: z
+      .string()
+      .min(1, t("documents.dialogs.fields.nameRequired"))
+      .max(255, t("documents.dialogs.fields.nameTooLong")),
+    description: z.string().optional(),
+  });
+}
 
-type CreateFolderFormData = z.infer<typeof createFolderSchema>;
+type CreateFolderFormData = z.infer<ReturnType<typeof makeCreateFolderSchema>>;
 
 interface CreateFolderDialogProps {
   open: boolean;
@@ -48,6 +55,8 @@ export function CreateFolderDialog({
   organizationId,
   parentFolderId,
 }: CreateFolderDialogProps) {
+  const t = useTranslations();
+  const createFolderSchema = useMemo(() => makeCreateFolderSchema(t), [t]);
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<"create" | "upload">("create");
   const [selectedFolderData, setSelectedFolderData] = useState<{
@@ -154,10 +163,10 @@ export function CreateFolderDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FolderPlus className="h-5 w-5" />
-              Nova pasta
+              {t("documents.folders.create.title")}
             </DialogTitle>
             <DialogDescription>
-              Crie uma nova pasta ou faça upload de uma pasta completa
+              {t("documents.folders.create.description")}
             </DialogDescription>
           </DialogHeader>
 
@@ -168,11 +177,11 @@ export function CreateFolderDialog({
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="create" className="flex items-center gap-2">
                 <FolderPlus className="h-4 w-4" />
-                Criar pasta
+                {t("documents.folders.create.tabCreate")}
               </TabsTrigger>
               <TabsTrigger value="upload" className="flex items-center gap-2">
                 <Upload className="h-4 w-4" />
-                Enviar pasta
+                {t("documents.folders.create.tabUpload")}
               </TabsTrigger>
             </TabsList>
 
@@ -181,18 +190,19 @@ export function CreateFolderDialog({
                 {createMutation.isError && (
                   <Alert variant="destructive">
                     <AlertDescription>
-                      Erro ao criar pasta. Tente novamente.
+                      {t("documents.folders.create.error")}
                     </AlertDescription>
                   </Alert>
                 )}
 
                 <div className="space-y-2">
                   <Label htmlFor="name">
-                    Nome <span className="text-destructive">*</span>
+                    {t("documents.dialogs.fields.name")}{" "}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     id="name"
-                    placeholder="Nome da pasta"
+                    placeholder={t("documents.folders.create.namePlaceholder")}
                     {...register("name")}
                     className={errors.name ? "border-destructive" : ""}
                   />
@@ -204,10 +214,12 @@ export function CreateFolderDialog({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="description">Descrição</Label>
+                  <Label htmlFor="description">
+                    {t("documents.dialogs.fields.description")}
+                  </Label>
                   <Textarea
                     id="description"
-                    placeholder="Descreva o conteúdo desta pasta (opcional)"
+                    placeholder={t("documents.folders.create.descriptionPlaceholder")}
                     rows={3}
                     {...register("description")}
                   />
@@ -223,10 +235,9 @@ export function CreateFolderDialog({
                   (departmentsData?.departments &&
                     departmentsData.departments.length > 0)) && (
                   <div className="space-y-3">
-                    <Label>Departamentos (opcional)</Label>
+                    <Label>{t("documents.dialogs.fields.departments")}</Label>
                     <p className="text-xs text-muted-foreground">
-                      Selecione os departamentos que terão acesso a esta pasta.
-                      Se nenhum for selecionado, todos terão acesso.
+                      {t("documents.folders.create.departmentsHint")}
                     </p>
 
                     {isLoadingDepartments ? (
@@ -235,7 +246,7 @@ export function CreateFolderDialog({
                       </div>
                     ) : departmentsLoadFailed ? (
                       <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
-                        Não foi possível carregar os departamentos.
+                        {t("documents.dialogs.fields.departmentsLoadError")}
                       </InlineError>
                     ) : (
                       <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
@@ -279,16 +290,16 @@ export function CreateFolderDialog({
                     onClick={handleClose}
                     disabled={createMutation.isPending}
                   >
-                    Cancelar
+                    {t("documents.dialogs.cancel")}
                   </Button>
                   <Button type="submit" disabled={createMutation.isPending}>
                     {createMutation.isPending ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Criando...
+                        {t("documents.folders.create.creating")}
                       </>
                     ) : (
-                      "Criar pasta"
+                      t("documents.folders.create.submit")
                     )}
                   </Button>
                 </DialogFooter>
@@ -307,11 +318,9 @@ export function CreateFolderDialog({
                   (departmentsData?.departments &&
                     departmentsData.departments.length > 0)) && (
                   <div className="space-y-3">
-                    <Label>Departamentos (opcional)</Label>
+                    <Label>{t("documents.dialogs.fields.departments")}</Label>
                     <p className="text-xs text-muted-foreground">
-                      Selecione os departamentos que terão acesso a esta pasta e
-                      seus arquivos. Se nenhum for selecionado, todos terão
-                      acesso.
+                      {t("documents.folders.create.departmentsHintUpload")}
                     </p>
 
                     {isLoadingDepartments ? (
@@ -320,7 +329,7 @@ export function CreateFolderDialog({
                       </div>
                     ) : departmentsLoadFailed ? (
                       <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
-                        Não foi possível carregar os departamentos.
+                        {t("documents.dialogs.fields.departmentsLoadError")}
                       </InlineError>
                     ) : (
                       <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
@@ -364,7 +373,7 @@ export function CreateFolderDialog({
                     onClick={handleClose}
                     disabled={folderUpload.isUploading}
                   >
-                    Cancelar
+                    {t("documents.dialogs.cancel")}
                   </Button>
                   <Button
                     type="button"
@@ -374,12 +383,12 @@ export function CreateFolderDialog({
                     {folderUpload.isUploading ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Fazendo upload...
+                        {t("documents.folders.create.uploading")}
                       </>
                     ) : (
                       <>
                         <Upload className="mr-2 h-4 w-4" />
-                        Iniciar envio
+                        {t("documents.folders.create.startUpload")}
                       </>
                     )}
                   </Button>

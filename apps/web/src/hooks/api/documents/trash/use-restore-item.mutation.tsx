@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "@/hooks/api/useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import { AxiosError } from "axios";
 import { buildFolderTreeQueryKey } from "../use-folder-tree.query";
 import { buildListFoldersQueryKey } from "../use-list-folders.query";
 
@@ -18,6 +20,7 @@ export const useRestoreItemMutation = ({
 }: RestoreItemMutationProps) => {
   const axios = useAxios();
   const queryClient = useQueryClient();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: RestoreItemData) => {
@@ -39,10 +42,12 @@ export const useRestoreItemMutation = ({
         queryKey: buildListFoldersQueryKey(organizationId),
       });
 
-      toast.success("Item restaurado com sucesso");
+      toast.success(t("documents.trash.toasts.restoreSuccess"));
     },
-    onError: () => {
-      toast.error("Erro ao restaurar item. Tente novamente.");
+    onError: (error: AxiosError<{ message?: string }>) => {
+      toast.error(
+        error.response?.data?.message || t("documents.trash.toasts.restoreError")
+      );
     },
   });
 };

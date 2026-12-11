@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import Document from '../../../../../../database/models/document.model';
@@ -43,7 +44,7 @@ export class GetDocumentStatsUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     const versionsCount = document.versions.length;

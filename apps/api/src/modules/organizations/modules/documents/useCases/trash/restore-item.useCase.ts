@@ -1,5 +1,6 @@
 import { withFolderNameConflict } from '../folders/folder-name-conflict';
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -63,7 +64,10 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado na lixeira');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.trash.documentNotFound',
+      );
     }
 
     // A document whose folder is still in the trash (or gone) goes back to
@@ -123,8 +127,9 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
     });
 
     if (!version) {
-      throw new NotFoundException(
-        'Versão não encontrada na lixeira ou documento foi deletado',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.trash.versionOrDocumentDeleted',
       );
     }
 
@@ -151,7 +156,10 @@ export class RestoreItemUseCase implements IUseCase<Params, Response> {
     });
 
     if (!folder) {
-      throw new NotFoundException('Pasta não encontrada na lixeira');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.trash.folderNotFound',
+      );
     }
 
     // A folder whose parent is still in the trash goes back to the root.

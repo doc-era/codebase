@@ -1,7 +1,6 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetDocumentWorkflowsUseCase } from './get-document-workflows.useCase';
-import { NotFoundException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -534,7 +533,10 @@ describe('GetDocumentWorkflowsUseCase', () => {
           documentId: randomUUID(),
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(new NotFoundException('Documento não encontrado'));
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw NotFoundException if document belongs to different organization', async () => {
@@ -555,7 +557,10 @@ describe('GetDocumentWorkflowsUseCase', () => {
           documentId: document.id,
           organizationId: organization2.id,
         }),
-      ).rejects.toThrow(new NotFoundException('Documento não encontrado'));
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
   });
 });

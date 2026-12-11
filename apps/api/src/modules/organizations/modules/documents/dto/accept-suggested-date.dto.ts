@@ -8,9 +8,9 @@ export class AcceptSuggestedDateDto {
     maxLength: 255,
   })
   @IsOptional()
-  @IsString({ message: 'Rótulo personalizado deve ser uma string' })
+  @IsString({ message: 'validation.dates.customLabelString' })
   @MaxLength(255, {
-    message: 'Rótulo personalizado deve ter no máximo 255 caracteres',
+    message: 'validation.dates.customLabelMax',
   })
   customLabel?: string;
 }

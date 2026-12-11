@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { Bell, Check, Pencil, Plus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { Button, InlineError, SectionAction, SkeletonLine } from "@/components/de";
 import { cn } from "@/lib/utils";
 import { useListDateNotificationsQuery } from "@/hooks/api/documents/date-notifications/use-list-date-notifications.query";
@@ -18,10 +20,16 @@ interface DateNotificationsManagerProps {
 
 type Unit = "hours" | "days" | "months";
 
-const UNIT_LABELS: Record<Unit, string> = {
-  hours: "hora(s)",
-  days: "dia(s)",
-  months: "mês(es)",
+const UNIT_LABEL_KEYS: Record<Unit, MessageKey> = {
+  hours: "documents.dates.notifications.units.hours",
+  days: "documents.dates.notifications.units.days",
+  months: "documents.dates.notifications.units.months",
+};
+
+const ADVANCE_KEYS: Record<Unit, MessageKey> = {
+  hours: "documents.dates.notifications.advance.hours",
+  days: "documents.dates.notifications.advance.days",
+  months: "documents.dates.notifications.advance.months",
 };
 
 const fieldLabelClass = "text-xs leading-4 font-medium text-de-ink-muted";
@@ -52,23 +60,24 @@ function NotificationForm({
   confirmDisabled?: boolean;
   autoFocus?: boolean;
 }) {
+  const t = useTranslations();
   return (
     <div className="flex items-end gap-2 rounded-de-md border border-de-border bg-de-surface-sunken p-2.5">
       <div className="grid flex-1 grid-cols-2 gap-2">
         <label className="flex flex-col gap-1">
-          <span className={fieldLabelClass}>Valor</span>
+          <span className={fieldLabelClass}>{t("documents.dates.notifications.valueLabel")}</span>
           <input
             type="number"
             min="1"
             value={value}
             onChange={(e) => onValueChange(e.target.value)}
-            placeholder="Ex: 1"
+            placeholder={t("documents.dates.notifications.valuePlaceholder")}
             className={smallInputClass}
             autoFocus={autoFocus}
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className={fieldLabelClass}>Unidade</span>
+          <span className={fieldLabelClass}>{t("documents.dates.notifications.unitLabel")}</span>
           <select
             value={unit}
             onChange={(e) => onUnitChange(e.target.value as Unit)}
@@ -76,7 +85,7 @@ function NotificationForm({
           >
             {units.map((u) => (
               <option key={u} value={u}>
-                {UNIT_LABELS[u].charAt(0).toUpperCase() + UNIT_LABELS[u].slice(1)}
+                {t(UNIT_LABEL_KEYS[u])}
               </option>
             ))}
           </select>
@@ -85,7 +94,7 @@ function NotificationForm({
       <Button variant="primary" size="sm" className="w-8 px-0" aria-label={confirmLabel} onClick={onConfirm} disabled={confirmDisabled}>
         {confirmIcon}
       </Button>
-      <button type="button" className={iconButtonClass} aria-label="Cancelar" onClick={onCancel}>
+      <button type="button" className={iconButtonClass} aria-label={t("documents.dates.notifications.cancel")} onClick={onCancel}>
         <X strokeWidth={1.75} aria-hidden="true" />
       </button>
     </div>
@@ -93,6 +102,7 @@ function NotificationForm({
 }
 
 export const DateNotificationsManager = ({ organizationId, documentId, dateId }: DateNotificationsManagerProps) => {
+  const t = useTranslations();
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notificationValue, setNotificationValue] = useState("");
@@ -191,7 +201,7 @@ export const DateNotificationsManager = ({ organizationId, documentId, dateId }:
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-1.5" aria-busy="true" aria-label="Carregando notificações">
+      <div className="flex flex-col gap-1.5" aria-busy="true" aria-label={t("documents.dates.notifications.loading")}>
         <SkeletonLine className="h-4 w-24" />
         <SkeletonLine className="h-8 w-full" />
       </div>
@@ -201,7 +211,7 @@ export const DateNotificationsManager = ({ organizationId, documentId, dateId }:
   if (isError && !data) {
     return (
       <InlineError onRetry={refetch} retrying={isRefetching}>
-        Não foi possível carregar as notificações.
+        {t("documents.dates.notifications.loadError")}
       </InlineError>
     );
   }
@@ -211,12 +221,12 @@ export const DateNotificationsManager = ({ organizationId, documentId, dateId }:
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-de-ink">
           <Bell className="size-3.5 text-de-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-          Notificações
+          {t("documents.dates.notifications.title")}
         </span>
         {!isAdding && !editingId && (
           <SectionAction onClick={() => setIsAdding(true)} disabled={createMutation.isPending}>
             <Plus strokeWidth={2} aria-hidden="true" />
-            Adicionar
+            {t("documents.dates.notifications.add")}
           </SectionAction>
         )}
       </div>
@@ -234,7 +244,7 @@ export const DateNotificationsManager = ({ organizationId, documentId, dateId }:
                   onUnitChange={setNotificationUnit}
                   onConfirm={() => handleSaveEdit(notification.id)}
                   onCancel={handleCancelEdit}
-                  confirmLabel="Salvar notificação"
+                  confirmLabel={t("documents.dates.notifications.save")}
                   confirmIcon={<Check strokeWidth={2} aria-hidden="true" />}
                 />
               </li>
@@ -244,13 +254,13 @@ export const DateNotificationsManager = ({ organizationId, documentId, dateId }:
                 className="flex items-center justify-between gap-2 rounded-de-md border border-de-border py-1 pr-1 pl-2.5"
               >
                 <span className="text-[13px] text-de-ink">
-                  {notification.notificationValue} {UNIT_LABELS[notification.notificationUnit]} de antecedência
+                  {t(ADVANCE_KEYS[notification.notificationUnit], { value: notification.notificationValue })}
                 </span>
                 <div className="flex gap-0.5">
                   <button
                     type="button"
                     className={iconButtonClass}
-                    aria-label="Editar notificação"
+                    aria-label={t("documents.dates.notifications.edit")}
                     onClick={() => handleEdit(notification)}
                     disabled={isAdding || !!editingId}
                   >
@@ -259,7 +269,7 @@ export const DateNotificationsManager = ({ organizationId, documentId, dateId }:
                   <button
                     type="button"
                     className={cn(iconButtonClass, "hover:bg-de-danger-soft hover:text-de-danger")}
-                    aria-label="Remover notificação"
+                    aria-label={t("documents.dates.notifications.remove")}
                     onClick={() => handleRemove(notification.id)}
                     disabled={isAdding || !!editingId}
                   >
@@ -281,7 +291,7 @@ export const DateNotificationsManager = ({ organizationId, documentId, dateId }:
           onUnitChange={setNotificationUnit}
           onConfirm={handleAdd}
           onCancel={handleCancel}
-          confirmLabel="Adicionar notificação"
+          confirmLabel={t("documents.dates.notifications.addNotification")}
           confirmIcon={<Plus strokeWidth={2} aria-hidden="true" />}
           confirmDisabled={createMutation.isPending}
           autoFocus
@@ -289,7 +299,7 @@ export const DateNotificationsManager = ({ organizationId, documentId, dateId }:
       )}
 
       {notifications.length === 0 && !isAdding && (
-        <p className="m-0 text-[13px] text-de-ink-muted">Nenhuma notificação configurada</p>
+        <p className="m-0 text-[13px] text-de-ink-muted">{t("documents.dates.notifications.empty")}</p>
       )}
     </div>
   );

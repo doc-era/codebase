@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 type CreateSignatureImageParams = {
@@ -14,6 +15,7 @@ type CreateSignatureImageParams = {
 
 export const useCreateSignatureImageMutation = () => {
   const axios = useAxios();
+  const t = useTranslations();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -50,10 +52,10 @@ export const useCreateSignatureImageMutation = () => {
           variables.memberId,
         ],
       });
-      toast.success("Assinatura criada com sucesso");
+      toast.success(t("signing.sender.dialogs.toasts.imageCreated"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(error.response?.data?.message || "Erro ao criar assinatura");
+      toast.error(error.response?.data?.message || t("signing.sender.dialogs.toasts.imageCreateError"));
     },
   });
 };

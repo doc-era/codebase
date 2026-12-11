@@ -1,12 +1,8 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  ConflictException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import OrganizationRole from '../../../../../../database/models/organization-role.model';
 
@@ -58,7 +54,10 @@ export class UpdateRoleUseCase implements IUseCase<Params, Response> {
     });
 
     if (!role) {
-      throw new NotFoundException('Cargo não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.roleNotFound',
+      );
     }
 
     // If name is being changed, check for conflicts
@@ -72,15 +71,19 @@ export class UpdateRoleUseCase implements IUseCase<Params, Response> {
       });
 
       if (existingRole) {
-        throw new ConflictException(
-          'Já existe um cargo com este nome nesta organização',
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'errors.workflows.roleNameExists',
         );
       }
     }
 
     // Validate name if provided
     if (name !== undefined && name.trim().length === 0) {
-      throw new BadRequestException('Nome do cargo não pode ser vazio');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.roleNameEmpty',
+      );
     }
 
     // Update role

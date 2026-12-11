@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { mkdtemp, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -291,7 +290,10 @@ describe('TesseractOcrService', () => {
     it('rejects unsupported types without touching the file', async () => {
       await expect(
         service.processDocument('/nao/existe.zip', 'application/zip'),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.ocrUnsupportedType',
+      });
       expect(createWorker).not.toHaveBeenCalled();
     });
   });

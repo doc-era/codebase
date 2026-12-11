@@ -180,7 +180,7 @@ describe('ListTrashUseCase', () => {
     });
     expect(result.items[4]).toMatchObject({
       type: 'version',
-      name: 'Versão 2',
+      name: null,
       documentName: 'Ativo',
       versionNumber: 2,
     });

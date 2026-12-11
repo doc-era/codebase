@@ -424,7 +424,10 @@ describe('ListDateNotificationsUseCase', () => {
 
       await expect(
         listDateNotificationsUseCase.execute(params),
-      ).rejects.toThrow('Documento não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when document date not found', async () => {
@@ -452,7 +455,10 @@ describe('ListDateNotificationsUseCase', () => {
 
       await expect(
         listDateNotificationsUseCase.execute(params),
-      ).rejects.toThrow('Data do documento não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notFound',
+      });
     });
 
     it('should throw error when document date not in document', async () => {
@@ -497,7 +503,10 @@ describe('ListDateNotificationsUseCase', () => {
 
       await expect(
         listDateNotificationsUseCase.execute(params),
-      ).rejects.toThrow('Data do documento não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notFound',
+      });
     });
   });
 

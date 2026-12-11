@@ -23,7 +23,6 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 
 describe('AuthenticateAndSignUseCase', () => {
@@ -536,9 +535,12 @@ describe('AuthenticateAndSignUseCase', () => {
         password: 'password',
       };
 
-      await expect(authenticateAndSignUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        authenticateAndSignUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.requestNotFound',
+      });
     });
 
     it('should throw error if signer not found', async () => {
@@ -592,9 +594,12 @@ describe('AuthenticateAndSignUseCase', () => {
         password: 'password',
       };
 
-      await expect(authenticateAndSignUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        authenticateAndSignUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.declineSignerNotFound',
+      });
     });
 
     it('should throw error if email does not match signer', async () => {
@@ -668,9 +673,12 @@ describe('AuthenticateAndSignUseCase', () => {
         password: 'password',
       };
 
-      await expect(authenticateAndSignUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        authenticateAndSignUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.emailMismatchSigner',
+      });
     });
 
     it('should throw error if password is incorrect', async () => {
@@ -750,9 +758,12 @@ describe('AuthenticateAndSignUseCase', () => {
         password: 'WrongPassword',
       };
 
-      await expect(authenticateAndSignUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        authenticateAndSignUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.invalidPassword',
+      });
     });
 
     it('should throw error if already signed', async () => {
@@ -833,9 +844,12 @@ describe('AuthenticateAndSignUseCase', () => {
         password,
       };
 
-      await expect(authenticateAndSignUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        authenticateAndSignUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.declineAlreadySigned',
+      });
     });
 
     it('should throw error if request is already completed', async () => {
@@ -910,9 +924,12 @@ describe('AuthenticateAndSignUseCase', () => {
         password: 'password',
       };
 
-      await expect(authenticateAndSignUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        authenticateAndSignUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.requestCompleted',
+      });
     });
 
     it('should throw error if not signers turn in sequential flow', async () => {
@@ -1015,9 +1032,12 @@ describe('AuthenticateAndSignUseCase', () => {
         password,
       };
 
-      await expect(authenticateAndSignUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        authenticateAndSignUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.notYourTurnWait',
+      });
     });
   });
 });

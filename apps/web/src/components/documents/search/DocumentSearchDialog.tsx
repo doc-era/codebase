@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelEmpty } from "@/components/de";
 import { useCurrentMemberDepartmentsQuery } from "@/hooks/api/organizations/departments/use-current-member-departments.query";
@@ -21,6 +22,7 @@ interface DocumentSearchDialogProps {
 
 export function DocumentSearchDialog({ open, onOpenChange, organizationId }: DocumentSearchDialogProps) {
   const router = useRouter();
+  const t = useTranslations();
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [departmentIds, setDepartmentIds] = useState<string[]>([]);
@@ -72,7 +74,7 @@ export function DocumentSearchDialog({ open, onOpenChange, organizationId }: Doc
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={`${dialogClass} flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-2xl`}>
         <DialogHeader className="border-b border-de-border px-6 pt-5 pb-4">
-          <DialogTitle className={`${dialogTitleClass} text-lg leading-[26px]`}>Buscar documentos</DialogTitle>
+          <DialogTitle className={`${dialogTitleClass} text-lg leading-[26px]`}>{t("documents.search.title")}</DialogTitle>
         </DialogHeader>
 
         <div className="px-6 pt-4">
@@ -82,8 +84,8 @@ export function DocumentSearchDialog({ open, onOpenChange, organizationId }: Doc
             totalResults={data?.pagination.total}
           />
           {departments.length > 0 && (
-            <div role="group" aria-label="Filtrar por departamento" className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-xs text-de-ink-muted">Departamentos:</span>
+            <div role="group" aria-label={t("documents.search.departmentsFilter")} className="mt-3 flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs text-de-ink-muted">{t("documents.search.departmentsLabel")}</span>
               {departments.map((department) => {
                 const selected = departmentIds.includes(department.id);
                 return (
@@ -112,7 +114,7 @@ export function DocumentSearchDialog({ open, onOpenChange, organizationId }: Doc
                   }}
                   className="ml-1 text-xs font-medium text-de-ink-muted underline-offset-2 hover:text-de-ink hover:underline"
                 >
-                  Limpar
+                  {t("documents.search.clearFilters")}
                 </button>
               )}
             </div>
@@ -132,8 +134,8 @@ export function DocumentSearchDialog({ open, onOpenChange, organizationId }: Doc
               currentPage={currentPage}
             />
           ) : (
-            <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Busque pelo nome ou conteúdo">
-              Digite um termo de busca para começar.
+            <PanelEmpty icon={<Search strokeWidth={1.75} />} title={t("documents.search.promptTitle")}>
+              {t("documents.search.promptHint")}
             </PanelEmpty>
           )}
         </div>

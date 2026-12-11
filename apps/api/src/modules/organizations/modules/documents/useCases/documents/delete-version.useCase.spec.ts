@@ -14,11 +14,6 @@ import { createOrganizationMember } from '../../../../../../../tests/factories/o
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import {
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
 import { OcrStatus } from '../../../../../../shared/enums/ocr-status.enum';
 
 describe('DeleteVersionUseCase', () => {
@@ -300,9 +295,10 @@ describe('DeleteVersionUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteVersionUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(deleteVersionUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.versionNotFound',
+      });
     });
 
     it('should throw error when version already deleted', async () => {
@@ -353,9 +349,10 @@ describe('DeleteVersionUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteVersionUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(deleteVersionUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.versionNotFound',
+      });
     });
 
     it('should throw error when document is deleted', async () => {
@@ -399,9 +396,10 @@ describe('DeleteVersionUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteVersionUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(deleteVersionUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when trying to delete last version', async () => {
@@ -442,9 +440,10 @@ describe('DeleteVersionUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteVersionUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(deleteVersionUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.cannotDeleteOnlyVersion',
+      });
     });
 
     it('should throw error when user is not the author', async () => {
@@ -503,9 +502,10 @@ describe('DeleteVersionUseCase', () => {
         userId: otherUser.id, // Different user trying to delete
       };
 
-      await expect(deleteVersionUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(deleteVersionUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.documents.onlyAuthorCanDeleteVersion',
+      });
     });
   });
 

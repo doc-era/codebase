@@ -133,6 +133,16 @@ describe('ExtractDocumentDatesUseCase', () => {
     ]);
   });
 
+  it('stores the label in the default language of the organization', async () => {
+    const scenario = await scenarioWithText(CONTRACT_TEXT);
+    await scenario.organization.update({ defaultLanguage: 'en' });
+
+    await extract(scenario);
+
+    const suggestions = await suggestionsOf(scenario.version.id);
+    expect(suggestions[1].labelSuggestion).toBe('Due date');
+  });
+
   it('does not duplicate suggestions when the event is delivered again', async () => {
     const scenario = await scenarioWithText(CONTRACT_TEXT);
 

@@ -312,6 +312,349 @@
   "sender": {
     "languageLabel": "Signer's language",
     "languageDefault": "Organization default",
-    "languageCustomerDefault": "Client's language"
+    "languageCustomerDefault": "Client's language",
+    "dialogs": {
+      "add": "Add",
+      "cancel": "Cancel",
+      "email": "Email",
+      "membersLoadError": "Couldn't load the organization's members.",
+      "versionNumber": "Version {number}",
+      "versionOption": "Version {number} - {name}",
+      "toasts": {
+        "requestCreated": "Signature request created successfully",
+        "requestCreateError": "Couldn't create the signature request",
+        "requestCancelled": "Signature request cancelled",
+        "requestCancelError": "Couldn't cancel the signature request",
+        "batchCreated": "{count, plural, =1 {# signature request created successfully!} other {# signature requests created successfully!}}",
+        "batchCreateError": "Couldn't create the batch of signature requests",
+        "declined": "Signature declined",
+        "declineError": "Couldn't decline the signature",
+        "signed": "Document signed successfully",
+        "signError": "Couldn't sign the document",
+        "imageCreated": "Signature created successfully",
+        "imageCreateError": "Couldn't create the signature",
+        "imageActivated": "Signature activated successfully",
+        "imageActivateError": "Couldn't activate the signature",
+        "imageDeleteError": "Couldn't delete the signature"
+      },
+      "create": {
+        "title": "New signature request",
+        "description": "Select the document version and add the signers",
+        "versionLabel": "Document version",
+        "versionPlaceholder": "Select a version",
+        "passwordLabel": "PDF password",
+        "passwordPlaceholder": "Enter the password if the document requires one",
+        "passwordHint": "This document may be password protected. Leave it blank to try without a password, or enter the password if needed.",
+        "flowLabel": "Flow type",
+        "flowParallel": "Parallel",
+        "flowParallelHint": "All signers can sign at the same time, in any order",
+        "flowSequential": "Sequential",
+        "flowSequentialHint": "Signers must sign in the specified order",
+        "signersLabel": "Signers",
+        "positioned": "✓ Signatures positioned ({count})",
+        "positionRequired": "All signatures must be positioned on the document",
+        "messageLabel": "Message (optional)",
+        "messagePlaceholder": "Add a message for the signers...",
+        "submitError": "Couldn't create the signature request. Please try again.",
+        "submit": "Create request",
+        "validation": {
+          "versionRequired": "Select a document version",
+          "signersRequired": "Add at least one signer"
+        },
+        "toasts": {
+          "selectVersionFirst": "Select a document version first",
+          "addSignerFirst": "Add at least one signer first",
+          "created": "Signature request created successfully!"
+        }
+      },
+      "batch": {
+        "title": "New batch signature request",
+        "description": "Create signature requests for multiple documents with the same signers",
+        "documentsHeading": "1. Select documents",
+        "documentsHint": "Search for and select the documents to include in the batch",
+        "signersHeading": "2. Set up signers",
+        "signersHint": "Add the signers who will sign all the selected documents. Batch signatures only appear on the validation page.",
+        "flowHeading": "3. Flow type",
+        "flowHint": "Set the signing order",
+        "flowParallelHint": "All signers can sign at the same time",
+        "flowSequentialHint": "Signers must sign in a specific order",
+        "optionalHeading": "4. Optional settings",
+        "messageLabel": "Message for the signers",
+        "messagePlaceholder": "Add an optional message...",
+        "expiresLabel": "Expiration date",
+        "expiresHint": "Optional: set when the requests expire",
+        "submit": "Create signature batch"
+      },
+      "signers": {
+        "invalidEmail": "Invalid email format",
+        "duplicateEmail": "This email is already in the signers list",
+        "colorTitle": "Signature color",
+        "pageShort": "Pg. {page}",
+        "empty": "No signers added yet",
+        "addMember": "Add member",
+        "searchMember": "Search members...",
+        "noMember": "No members found.",
+        "addExternal": "Add external user",
+        "orderHint": "Signers will sign in the order shown. Use the arrows to reorder.",
+        "roleTitle": "Add role",
+        "roleDescription": "Enter {name}'s role in this document",
+        "roleLabel": "Role (optional)",
+        "rolePlaceholder": "E.g. Owner, Tenant...",
+        "roleHint": "Identify the signer's role in this document",
+        "externalDescription": "Add a signer who is not a member of the organization",
+        "fullName": "Full name",
+        "fullNamePlaceholder": "E.g. John Smith",
+        "emailPlaceholder": "example@email.com"
+      },
+      "clientPicker": {
+        "add": "Add client",
+        "search": "Search clients...",
+        "loading": "Loading...",
+        "loadError": "Couldn't load the clients.",
+        "empty": "No clients found.",
+        "dialogTitle": "Add client as signer",
+        "portalBadge": "Signs via portal",
+        "accountEmail": "Email of the client's portal account",
+        "portalLink": "The client will receive a link to sign through the portal.",
+        "publicLink": "The client has no active portal access and will receive the public signing link."
+      },
+      "selector": {
+        "searchLabel": "Search documents",
+        "searchPlaceholder": "Type the document name (at least 3 characters)...",
+        "searching": "Searching",
+        "searchError": "Couldn't search the documents.",
+        "noResults": "No documents found",
+        "allAdded": "All the documents found have already been added",
+        "versionLabel": "Select version",
+        "loadingVersions": "Loading versions",
+        "versionsError": "Couldn't load the versions.",
+        "versionAria": "Select version",
+        "passwordPlaceholder": "Enter the PDF password",
+        "addDocument": "Add document",
+        "selectedHeading": "Selected documents ({count})",
+        "protected": "Protected",
+        "remove": "Remove",
+        "emptyHint": "Use the search to find and select documents"
+      },
+      "sign": {
+        "title": "Sign document",
+        "description": "To sign \"{name}\", confirm your login details.",
+        "methodLabel": "Signature method",
+        "electronic": "Electronic signature",
+        "electronicHint": "Sign with your account email and password",
+        "certificate": "ICP-Brasil digital certificate",
+        "certificateHint": "Sign with an e-CPF or e-CNPJ digital certificate",
+        "certificateLabel": "Digital certificate",
+        "loadingCertificates": "Loading certificates...",
+        "certificatesError": "Couldn't load your certificates.",
+        "noCertificates": "You don't have any digital certificates registered yet.",
+        "addCertificate": "Click here to add a certificate",
+        "certificatePlaceholder": "Select a certificate",
+        "validUntil": "Valid until {date}",
+        "emailPlaceholder": "you@email.com",
+        "passwordLabel": "Your account password",
+        "passwordPlaceholder": "Enter your password",
+        "passwordHint": "The password is always required to confirm your identity",
+        "submitError": "Couldn't sign the document. Check your credentials and try again.",
+        "disclaimer": "By signing this document, you confirm that you have read and agree to its contents. This action cannot be undone.",
+        "submit": "Sign document",
+        "toasts": {
+          "signedCertificate": "Document signed with an ICP-Brasil digital certificate!",
+          "signed": "Document signed successfully!"
+        },
+        "validation": {
+          "email": "Invalid email",
+          "passwordRequired": "Password is required",
+          "certificateRequired": "Select a certificate to sign with a digital certificate"
+        }
+      },
+      "position": {
+        "title": "Position signatures on the document",
+        "description": "Select a signer from the list and click the document to position the signature. Progress: {positioned} of {total} positioned",
+        "signers": "Signers",
+        "clickToSelect": "Click to select",
+        "page": "Page {page}",
+        "pageOf": "Page {page} of {total}",
+        "loadError": "Couldn't load the PDF. Please try again.",
+        "instructions": "<strong>Instructions:</strong> Select a signer from the list on the left, then click the document where you want to position the signature. You can drag the boxes to reposition them.",
+        "allDone": "✓ All signatures positioned",
+        "pending": "Position all signatures before confirming",
+        "confirm": "Confirm positions"
+      }
+    },
+    "download": {
+      "signedPrefix": "signed-document"
+    },
+    "status": {
+      "request": {
+        "pending": "Pending",
+        "inProgress": "In progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "expired": "Expired"
+      },
+      "signer": {
+        "pending": "Pending",
+        "signed": "Signed",
+        "declined": "Declined"
+      },
+      "flow": {
+        "sequential": "Sequential",
+        "parallel": "Parallel"
+      },
+      "flowInline": {
+        "sequential": "in order",
+        "parallel": "in parallel"
+      }
+    },
+    "filters": {
+      "all": "All",
+      "active": "Open",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "batchesAll": "All",
+      "batchesCompleted": "Completed",
+      "batchesCancelled": "Cancelled",
+      "batchesExpired": "Expired"
+    },
+    "shell": {
+      "title": "Signatures",
+      "description": "The organization's signature requests and who still has to sign. To request a signature, open the document in Documents.",
+      "tabsAria": "Signature sections",
+      "tabs": {
+        "requests": "Requests",
+        "batches": "Batches"
+      },
+      "loading": "Loading",
+      "notInPlanTitle": "Signatures are not in your plan",
+      "notInPlanHint": "Turn on the signing module in Settings → Plan and billing.",
+      "pageOf": "Page {page} of {total}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "card": {
+      "toasts": {
+        "cancelReasonRequired": "Please enter the reason for cancelling",
+        "cancelled": "Request cancelled successfully",
+        "downloadError": "Couldn't download the signed document",
+        "memberNotFound": "Member not found",
+        "identityValidated": "Identity verified successfully!",
+        "biometricError": "Couldn't update biometric verification"
+      },
+      "progress": "{signed} of {total} {total, plural, =1 {signature} other {signatures}}",
+      "meta": "Version {version} · {flow} · by {requester} on <d>{date}</d>",
+      "menuAria": "More request actions",
+      "viewSent": "View sent version",
+      "cancel": "Cancel request",
+      "signersAria": "Signers",
+      "external": "external",
+      "turn": "Their turn to sign",
+      "generating": "Generating the signed document…",
+      "unavailable": "The signed document is not available yet.",
+      "signedTitle": "Signed document",
+      "completedOn": "Completed on {date}",
+      "hashTitle": "Document hash ({algorithm})",
+      "viewSignedAria": "Preview signed document",
+      "viewTitle": "Preview",
+      "downloadAria": "Download signed document",
+      "downloadTitle": "Download",
+      "verifyError": "Your signature is requested, but we could not check your details.",
+      "needsCpf": "Your signature is requested. Before signing, register your CPF.",
+      "registerCpf": "Register CPF",
+      "needsIdentity": "Your signature is requested. Before your first signature, verify your identity.",
+      "validateIdentity": "Verify identity",
+      "sign": "Sign document",
+      "cancelDialog": {
+        "title": "Cancel this request?",
+        "description": "Anyone who has not signed yet will no longer be able to, and all signers will be notified. This cannot be undone.",
+        "reasonLabel": "Reason for cancelling",
+        "reasonPlaceholder": "Signers will see this reason.",
+        "back": "Back",
+        "confirm": "Cancel request"
+      }
+    },
+    "section": {
+      "title": "Signature requests",
+      "new": "New",
+      "loading": "Loading requests",
+      "loadError": "Could not load the signature requests.",
+      "emptyHint": "Nobody has been invited to sign this document yet.",
+      "requestSignatures": "Request signatures",
+      "signedLoadError": "Could not load the signed files.",
+      "filtersAria": "Filter requests",
+      "empty": {
+        "all": "No signature requests yet.",
+        "active": "No open requests.",
+        "completed": "No completed requests.",
+        "cancelled": "No cancelled requests."
+      }
+    },
+    "view": {
+      "title": "Digital signatures · version {number}",
+      "description": "Digital signatures found in this version of the document",
+      "loadErrorTitle": "Could not load the signatures",
+      "loadErrorBody": "Couldn't load signatures. Please try again.",
+      "emptyTitle": "No digital signatures",
+      "emptyBody": "No digital signatures were found in this version.",
+      "found": "{count, plural, =1 {# signature found} other {# signatures found}}",
+      "unidentified": "Unidentified signer",
+      "certExpired": "Certificate expired",
+      "organization": "Organization",
+      "signedAt": "Signature date",
+      "certInfo": "Certificate information",
+      "issuer": "Issuer",
+      "serial": "Serial number",
+      "validity": "Certificate validity",
+      "validityRange": "{from} to {to}",
+      "metadata": "Signature metadata",
+      "reason": "Reason",
+      "location": "Location",
+      "contact": "Contact",
+      "fieldName": "Signature field",
+      "extractionError": "Extraction error:"
+    },
+    "list": {
+      "panelAria": "Signature requests",
+      "filterAria": "Filter by status",
+      "count": "{count, plural, =1 {# request} other {# requests}}",
+      "loadError": "Could not load the requests. Please try again in a moment.",
+      "loading": "Loading requests",
+      "emptyTitle": "No requests",
+      "emptyAll": "Open a document in Documents and use the Signatures tab to make the first request.",
+      "emptyFiltered": "No requests with this status.",
+      "byWhen": "by {name} {when}",
+      "byWhenFlow": "by {name} {when} · {flow}",
+      "versionShort": "v{number}",
+      "signerTitle": "{name} · {status}"
+    },
+    "batches": {
+      "panelAria": "Signature batches",
+      "hint": "Batches are created in Documents → Batch signing.",
+      "loadError": "Could not load the batches. Please try again in a moment.",
+      "emptyTitle": "No batches",
+      "emptyAll": "A batch requests the same signature on several documents at once.",
+      "emptyFiltered": "No batches with this status.",
+      "documents": "{count, plural, =1 {# document} other {# documents}}",
+      "byWhen": "by {name} {when}",
+      "progress": "{done} of {total} completed"
+    },
+    "batch": {
+      "backToAll": "All batches",
+      "notFoundTitle": "Batch not found",
+      "notFoundBody": "It may have been removed, or the link is incomplete.",
+      "heading": "Batch of {count, plural, =1 {# document} other {# documents}}",
+      "createdBy": "Created by {name} on <d>{date}</d>",
+      "documentsAria": "Batch documents",
+      "documentsTitle": "Documents",
+      "hidden": "{count, plural, =1 {# document in the batch is restricted to departments you cannot access.} other {# documents in the batch are restricted to departments you cannot access.}}"
+    },
+    "mySignature": {
+      "confirmDelete": "Are you sure you want to delete this signature?",
+      "loading": "Loading",
+      "memberLoadError": "Could not load your member information",
+      "title": "My signature",
+      "description": "Appears on the documents you sign through Doc Era. Draw it, type your name or upload an image. Only you can see and use these signatures.",
+      "imagesLoadError": "Could not load your signatures"
+    }
   }
 }

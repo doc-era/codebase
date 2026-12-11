@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import { useAxios } from "../../useAxios";
 import { DocumentDate } from "@/types/document";
@@ -23,6 +24,7 @@ export function useResolveDocumentDateMutation({
 }) {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation<
     DocumentDate,
@@ -37,15 +39,20 @@ export function useResolveDocumentDateMutation({
       return response.data;
     },
     onSuccess: (_, variables) => {
-      const action = variables.resolved ? "resolvida" : "marcada como pendente";
-      toast.success(`Data ${action} com sucesso`);
+      toast.success(
+        t(
+          variables.resolved
+            ? "documents.dates.toasts.resolveSuccessResolved"
+            : "documents.dates.toasts.resolveSuccessPending"
+        )
+      );
       // Invalidate only the dates query for this specific document
       queryClient.invalidateQueries({
         queryKey: buildListDocumentDatesQueryKey(organizationId, documentId),
       });
     },
     onError: (error) => {
-      toast.error(error.response?.data?.message || "Erro ao atualizar data");
+      toast.error(error.response?.data?.message || t("documents.dates.toasts.resolveError"));
     },
   });
 }

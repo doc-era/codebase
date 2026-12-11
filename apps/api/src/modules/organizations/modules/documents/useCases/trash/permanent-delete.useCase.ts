@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op, Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -115,7 +116,10 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado na lixeira');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.trash.documentNotFound',
+      );
     }
 
     const sentForSignature = await this.documentsSentForSignature(
@@ -356,7 +360,10 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
     });
 
     if (!version) {
-      throw new NotFoundException('Versão não encontrada na lixeira');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.trash.versionNotFound',
+      );
     }
 
     const requests = await this.signatureRequestModel.count({

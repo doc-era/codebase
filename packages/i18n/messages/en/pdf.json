@@ -57,5 +57,8 @@
     "reason": "Document digitally signed by the platform",
     "location": "Brazil",
     "defaultSigner": "User"
+  },
+  "fileName": {
+    "signedPrefix": "signed-document"
   }
 }

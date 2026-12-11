@@ -17,16 +17,16 @@ export class BatchDocumentDto {
   @ApiProperty({
     description: 'ID of the document to include in the batch',
   })
-  @IsNotEmpty({ message: 'O ID do documento é obrigatório' })
-  @IsUUID('4', { message: 'O ID do documento deve ser um UUID válido' })
+  @IsNotEmpty({ message: 'validation.signing.batchDocumentIdRequired' })
+  @IsUUID('4', { message: 'validation.signing.batchDocumentIdUuid' })
   documentId!: string;
 
   @ApiProperty({
     description: 'ID of the document version to be signed',
   })
-  @IsNotEmpty({ message: 'O ID da versão do documento é obrigatório' })
+  @IsNotEmpty({ message: 'validation.signing.batchVersionIdRequired' })
   @IsUUID('4', {
-    message: 'O ID da versão do documento deve ser um UUID válido',
+    message: 'validation.signing.batchVersionIdUuid',
   })
   documentVersionId!: string;
 
@@ -36,7 +36,7 @@ export class BatchDocumentDto {
     required: false,
   })
   @IsOptional()
-  @IsString({ message: 'A senha do PDF deve ser uma string' })
+  @IsString({ message: 'validation.signing.batchPdfPasswordString' })
   pdfPassword?: string;
 }
 
@@ -46,9 +46,9 @@ export class CreateSignatureBatchDto {
     type: [BatchDocumentDto],
     minLength: 1,
   })
-  @IsArray({ message: 'A lista de documentos deve ser um array' })
+  @IsArray({ message: 'validation.signing.batchDocumentsArray' })
   @ArrayMinSize(1, {
-    message: 'Pelo menos um documento é necessário',
+    message: 'validation.signing.batchDocumentsMin',
   })
   @ValidateNested({ each: true })
   @Type(() => BatchDocumentDto)
@@ -59,9 +59,9 @@ export class CreateSignatureBatchDto {
     enum: SignatureFlowType,
     example: SignatureFlowType.PARALLEL,
   })
-  @IsNotEmpty({ message: 'O tipo de fluxo de assinatura é obrigatório' })
+  @IsNotEmpty({ message: 'validation.signing.batchFlowTypeRequired' })
   @IsEnum(SignatureFlowType, {
-    message: 'O tipo de fluxo deve ser "parallel" ou "sequential"',
+    message: 'validation.signing.batchFlowTypeValid',
   })
   flowType!: SignatureFlowType;
 
@@ -70,9 +70,9 @@ export class CreateSignatureBatchDto {
       'List of signers (same signers for all documents, no custom positioning)',
     type: [SignerDto],
   })
-  @IsArray({ message: 'A lista de assinantes deve ser um array' })
+  @IsArray({ message: 'validation.signing.batchSignersArray' })
   @ArrayMinSize(1, {
-    message: 'Pelo menos um assinante é necessário',
+    message: 'validation.signing.batchSignersMin',
   })
   @ValidateNested({ each: true })
   @Type(() => SignerDto)
@@ -83,7 +83,7 @@ export class CreateSignatureBatchDto {
     required: false,
   })
   @IsOptional()
-  @IsString({ message: 'A mensagem deve ser uma string' })
+  @IsString({ message: 'validation.signing.batchMessageString' })
   message?: string;
 
   @ApiProperty({
@@ -91,6 +91,6 @@ export class CreateSignatureBatchDto {
     required: false,
   })
   @IsOptional()
-  @IsString({ message: 'A data de expiração deve ser uma string' })
+  @IsString({ message: 'validation.signing.batchExpiresAtString' })
   expiresAt?: string;
 }

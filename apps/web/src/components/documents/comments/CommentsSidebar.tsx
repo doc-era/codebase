@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { CommentThread } from "./CommentThread";
 import { CommentEditor } from "./CommentEditor";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,7 @@ export function CommentsSidebar({
   pendingAnnotation,
   currentPdfPage,
 }: CommentsSidebarProps) {
+  const t = useTranslations();
   const [activeTab, setActiveTab] = useState<"all" | "unresolved" | "resolved">(
     "all"
   );
@@ -137,9 +139,9 @@ export function CommentsSidebar({
         <div className="flex items-center gap-2">
           <MessageSquare className="h-5 w-5" />
           <div>
-            <h3 className="font-semibold">Comentários</h3>
+            <h3 className="font-semibold">{t("documents.comments.sidebar.title")}</h3>
             <p className="text-xs text-muted-foreground">
-              {documentName} - v{versionNumber}
+              {t("documents.comments.sidebar.documentVersion", { name: documentName, version: versionNumber })}
             </p>
           </div>
         </div>
@@ -157,9 +159,9 @@ export function CommentsSidebar({
           onValueChange={(v) => setScopeTab(v as typeof scopeTab)}
         >
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="document">No documento</TabsTrigger>
+            <TabsTrigger value="document">{t("documents.comments.sidebar.scopeDocument")}</TabsTrigger>
             <TabsTrigger value="page" disabled={currentPdfPage === undefined}>
-              Na página
+              {t("documents.comments.sidebar.scopePage")}
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -177,8 +179,8 @@ export function CommentsSidebar({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="DESC">Mais recentes</SelectItem>
-              <SelectItem value="ASC">Mais antigos</SelectItem>
+              <SelectItem value="DESC">{t("documents.comments.sidebar.sortNewest")}</SelectItem>
+              <SelectItem value="ASC">{t("documents.comments.sidebar.sortOldest")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -191,9 +193,9 @@ export function CommentsSidebar({
           onValueChange={(v) => setActiveTab(v as typeof activeTab)}
         >
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="all">Todos</TabsTrigger>
-            <TabsTrigger value="unresolved">Abertos</TabsTrigger>
-            <TabsTrigger value="resolved">Resolvidos</TabsTrigger>
+            <TabsTrigger value="all">{t("documents.comments.sidebar.filterAll")}</TabsTrigger>
+            <TabsTrigger value="unresolved">{t("documents.comments.sidebar.filterOpen")}</TabsTrigger>
+            <TabsTrigger value="resolved">{t("documents.comments.sidebar.filterResolved")}</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -206,8 +208,8 @@ export function CommentsSidebar({
             value={newCommentContent}
             onChange={setNewCommentContent}
             onSubmit={handleCreateComment}
-            placeholder="Adicione um comentário..."
-            submitLabel="Comentar"
+            placeholder={t("documents.comments.sidebar.placeholder")}
+            submitLabel={t("documents.comments.sidebar.submit")}
             isSubmitting={createCommentMutation.isPending}
             members={members}
           />
@@ -233,24 +235,20 @@ export function CommentsSidebar({
                 ))}
               </>
             ) : isError && !commentsData ? (
-              <PanelError title="Não foi possível carregar os comentários" onRetry={refetch} retrying={isRefetching} />
+              <PanelError title={t("documents.comments.sidebar.loadError")} onRetry={refetch} retrying={isRefetching} />
             ) : filteredComments.length > 0 ? (
               <>
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-sm text-muted-foreground">
                     {scopeTab === "page" && currentPdfPage !== undefined ? (
-                      <>
-                        {filteredTotalComments}{" "}
-                        {filteredTotalComments === 1
-                          ? "comentário"
-                          : "comentários"}{" "}
-                        na página {currentPdfPage}
-                      </>
+                      t("documents.comments.sidebar.countPage", {
+                        count: filteredTotalComments,
+                        page: currentPdfPage,
+                      })
                     ) : (
-                      <>
-                        {totalComments}{" "}
-                        {totalComments === 1 ? "comentário" : "comentários"}
-                      </>
+                      t("documents.comments.sidebar.count", {
+                        count: totalComments,
+                      })
                     )}
                   </span>
                 </div>
@@ -286,12 +284,12 @@ export function CommentsSidebar({
             ) : (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <MessageSquare className="h-12 w-12 text-muted-foreground mb-4" />
-                <h4 className="font-semibold mb-1">Nenhum comentário</h4>
+                <h4 className="font-semibold mb-1">{t("documents.comments.sidebar.emptyTitle")}</h4>
                 <p className="text-sm text-muted-foreground mb-4">
                   {scopeTab === "page" && currentPdfPage !== undefined ? (
-                    <>Nenhum comentário nesta página</>
+                    t("documents.comments.sidebar.emptyPage")
                   ) : (
-                    <>Seja o primeiro a comentar neste documento</>
+                    t("documents.comments.sidebar.emptyDocument")
                   )}
                 </p>
               </div>
@@ -302,7 +300,7 @@ export function CommentsSidebar({
 
       {/* Footer */}
       <div className="border-t px-4 py-2 text-xs text-muted-foreground flex-shrink-0">
-        <p>Use @ para mencionar membros da organização</p>
+        <p>{t("documents.comments.sidebar.mentionHint")}</p>
       </div>
     </div>
   );

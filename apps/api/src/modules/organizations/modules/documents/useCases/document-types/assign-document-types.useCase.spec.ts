@@ -10,7 +10,6 @@ import { createDocument } from '../../../../../../../tests/factories/document.fa
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('AssignDocumentTypesUseCase', () => {
@@ -293,9 +292,12 @@ describe('AssignDocumentTypesUseCase', () => {
         assignedByMemberId: member.id,
       };
 
-      await expect(assignDocumentTypesUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        assignDocumentTypesUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw NotFoundException if document belongs to different organization', async () => {
@@ -337,9 +339,12 @@ describe('AssignDocumentTypesUseCase', () => {
         assignedByMemberId: member.id,
       };
 
-      await expect(assignDocumentTypesUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        assignDocumentTypesUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw BadRequestException if some document types do not exist', async () => {
@@ -378,9 +383,12 @@ describe('AssignDocumentTypesUseCase', () => {
         assignedByMemberId: member.id,
       };
 
-      await expect(assignDocumentTypesUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        assignDocumentTypesUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.invalidDocumentTypes',
+      });
     });
 
     it('should throw BadRequestException if types belong to different organization', async () => {
@@ -427,9 +435,12 @@ describe('AssignDocumentTypesUseCase', () => {
         assignedByMemberId: member.id,
       };
 
-      await expect(assignDocumentTypesUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        assignDocumentTypesUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.invalidDocumentTypes',
+      });
     });
   });
 });

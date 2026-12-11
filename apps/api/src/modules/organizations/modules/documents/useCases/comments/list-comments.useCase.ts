@@ -1,4 +1,5 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction, WhereOptions } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -89,7 +90,10 @@ export class ListCommentsUseCase implements IUseCase<Params, Response> {
     );
 
     if (!accessCheck.hasAccess) {
-      throw new ForbiddenException('Você não tem acesso a este documento');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.comments.noDocumentAccess',
+      );
     }
 
     // Build where clause

@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -68,7 +65,10 @@ export class UpdateCommentUseCase implements IUseCase<Params, Response> {
         });
 
     if (!member) {
-      throw new NotFoundException('Membro não encontrado na organização');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.comments.memberNotFound',
+      );
     }
 
     // Find comment
@@ -91,13 +91,14 @@ export class UpdateCommentUseCase implements IUseCase<Params, Response> {
     });
 
     if (!comment) {
-      throw new NotFoundException('Comentário não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.comments.notFound');
     }
 
     // Validate that user is the author of the comment
     if (comment.authorMemberId !== member.id) {
-      throw new ForbiddenException(
-        'Apenas o autor pode editar este comentário',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.comments.onlyAuthorCanEdit',
       );
     }
 

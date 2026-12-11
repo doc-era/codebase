@@ -8,8 +8,8 @@ export class UpdateDocumentTypeDto {
     maxLength: 255,
     required: false,
   })
-  @IsString({ message: 'Nome deve ser uma string' })
+  @IsString({ message: 'validation.documents.nameString' })
   @IsOptional()
-  @MaxLength(255, { message: 'Nome deve ter no máximo 255 caracteres' })
+  @MaxLength(255, { message: 'validation.documents.nameMax' })
   name?: string;
 }

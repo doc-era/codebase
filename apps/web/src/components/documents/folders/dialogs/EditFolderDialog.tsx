@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import * as z from "zod";
 import { Loader2, FolderEdit } from "lucide-react";
 import {
@@ -24,12 +26,17 @@ import { useCurrentMemberDepartmentsQuery } from "@/hooks/api/organizations/depa
 import { useUpdateFolderMutation } from "@/hooks/api/documents/use-update-folder.mutation";
 import { TreeNode } from "@/types/document";
 
-const editFolderSchema = z.object({
-  name: z.string().min(1, "Nome é obrigatório").max(255, "Nome muito longo"),
-  description: z.string().optional(),
-});
+function makeEditFolderSchema(t: Translate) {
+  return z.object({
+    name: z
+      .string()
+      .min(1, t("documents.dialogs.fields.nameRequired"))
+      .max(255, t("documents.dialogs.fields.nameTooLong")),
+    description: z.string().optional(),
+  });
+}
 
-type EditFolderFormData = z.infer<typeof editFolderSchema>;
+type EditFolderFormData = z.infer<ReturnType<typeof makeEditFolderSchema>>;
 
 interface EditFolderDialogProps {
   open: boolean;
@@ -44,6 +51,8 @@ export function EditFolderDialog({
   organizationId,
   folder,
 }: EditFolderDialogProps) {
+  const t = useTranslations();
+  const editFolderSchema = useMemo(() => makeEditFolderSchema(t), [t]);
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
 
   const {
@@ -118,10 +127,10 @@ export function EditFolderDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FolderEdit className="h-5 w-5" />
-            Editar pasta
+            {t("documents.folders.edit.title")}
           </DialogTitle>
           <DialogDescription>
-            Atualize as informações da pasta.
+            {t("documents.folders.edit.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -129,18 +138,19 @@ export function EditFolderDialog({
           {updateMutation.isError && (
             <Alert variant="destructive">
               <AlertDescription>
-                Erro ao atualizar pasta. Tente novamente.
+                {t("documents.folders.edit.error")}
               </AlertDescription>
             </Alert>
           )}
 
           <div className="space-y-2">
             <Label htmlFor="name">
-              Nome <span className="text-destructive">*</span>
+              {t("documents.dialogs.fields.name")}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <Input
               id="name"
-              placeholder="Nome da pasta"
+              placeholder={t("documents.folders.create.namePlaceholder")}
               {...register("name")}
               className={errors.name ? "border-destructive" : ""}
               disabled={updateMutation.isPending}
@@ -151,10 +161,12 @@ export function EditFolderDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Descrição</Label>
+            <Label htmlFor="description">
+              {t("documents.dialogs.fields.description")}
+            </Label>
             <Textarea
               id="description"
-              placeholder="Descreva o conteúdo desta pasta (opcional)"
+              placeholder={t("documents.folders.create.descriptionPlaceholder")}
               rows={3}
               {...register("description")}
               disabled={updateMutation.isPending}
@@ -171,9 +183,9 @@ export function EditFolderDialog({
             (departmentsData?.departments &&
               departmentsData.departments.length > 0)) && (
             <div className="space-y-3">
-              <Label>Departamentos (opcional)</Label>
+              <Label>{t("documents.dialogs.fields.departments")}</Label>
               <p className="text-xs text-muted-foreground">
-                Selecione os departamentos que terão acesso a esta pasta.
+                {t("documents.folders.edit.departmentsHint")}
               </p>
 
               {isLoadingDepartments ? (
@@ -182,7 +194,7 @@ export function EditFolderDialog({
                 </div>
               ) : departmentsLoadFailed ? (
                 <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
-                  Não foi possível carregar os departamentos.
+                  {t("documents.dialogs.fields.departmentsLoadError")}
                 </InlineError>
               ) : (
                 <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
@@ -224,16 +236,16 @@ export function EditFolderDialog({
               onClick={handleClose}
               disabled={updateMutation.isPending}
             >
-              Cancelar
+              {t("documents.dialogs.cancel")}
             </Button>
             <Button type="submit" disabled={updateMutation.isPending}>
               {updateMutation.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Salvando...
+                  {t("documents.dialogs.edit.saving")}
                 </>
               ) : (
-                "Salvar alterações"
+                t("documents.dialogs.edit.submit")
               )}
             </Button>
           </DialogFooter>

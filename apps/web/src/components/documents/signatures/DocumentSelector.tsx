@@ -17,6 +17,7 @@ import { useSearchDocumentsQuery } from "@/hooks/api/documents/use-search-docume
 import { useListDocumentVersionsQuery } from "@/hooks/api/documents/use-list-document-versions.query";
 import { BatchDocument } from "@/types/signature";
 import { useDebounce } from "@/hooks/use-debounce";
+import { useTranslations } from "next-intl";
 
 interface DocumentSelectorProps {
   organizationId: string;
@@ -29,6 +30,7 @@ export function DocumentSelector({
   selectedDocuments,
   onSelectionChange,
 }: DocumentSelectorProps) {
+  const t = useTranslations();
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedQuery = useDebounce(searchQuery, 500);
 
@@ -128,7 +130,7 @@ export function DocumentSelector({
     <div className="flex flex-col gap-4 font-de-sans text-sm text-de-ink">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="batch-document-search" className={labelClass}>
-          Buscar documentos
+          {t("signing.sender.dialogs.selector.searchLabel")}
         </label>
         <div className="relative">
           <Search
@@ -137,7 +139,7 @@ export function DocumentSelector({
           />
           <input
             id="batch-document-search"
-            placeholder="Digite o nome do documento (mínimo 3 caracteres)..."
+            placeholder={t("signing.sender.dialogs.selector.searchPlaceholder")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className={cn(inputClass, "pl-9")}
@@ -150,21 +152,21 @@ export function DocumentSelector({
         <div className="flex flex-col gap-2">
           {isSearching && (
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="size-6 animate-spin text-de-ink-subtle" aria-label="Buscando" />
+              <Loader2 className="size-6 animate-spin text-de-ink-subtle" aria-label={t("signing.sender.dialogs.selector.searching")} />
             </div>
           )}
 
           {!isSearching && searchFailed && !searchData && (
             <InlineError onRetry={retrySearch} retrying={isRetryingSearch}>
-              Não foi possível buscar os documentos.
+              {t("signing.sender.dialogs.selector.searchError")}
             </InlineError>
           )}
 
           {!isSearching && searchData && availableDocuments.length === 0 && (
             <p className="m-0 py-4 text-center text-[13px] text-de-ink-muted">
               {searchData.documents.length === 0
-                ? "Nenhum documento encontrado"
-                : "Todos os documentos encontrados já foram adicionados"}
+                ? t("signing.sender.dialogs.selector.noResults")
+                : t("signing.sender.dialogs.selector.allAdded")}
             </p>
           )}
 
@@ -209,16 +211,18 @@ export function DocumentSelector({
       {selectedDocumentId && (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <span className={labelClass}>Selecionar Versão</span>
+            <span className={labelClass}>
+              {t("signing.sender.dialogs.selector.versionLabel")}
+            </span>
             {isLoadingVersions && (
               <div className="flex items-center justify-center py-4">
-                <Loader2 className="size-5 animate-spin text-de-ink-subtle" aria-label="Carregando versões" />
+                <Loader2 className="size-5 animate-spin text-de-ink-subtle" aria-label={t("signing.sender.dialogs.selector.loadingVersions")} />
               </div>
             )}
 
             {!isLoadingVersions && versionsFailed && !versionsData && (
               <InlineError onRetry={retryVersions} retrying={isRetryingVersions}>
-                Não foi possível carregar as versões.
+                {t("signing.sender.dialogs.selector.versionsError")}
               </InlineError>
             )}
 
@@ -227,16 +231,22 @@ export function DocumentSelector({
                 value={selectedVersionId}
                 onValueChange={setSelectedVersionId}
               >
-                <SelectTrigger className={inputClass} aria-label="Selecionar versão">
-                  <SelectValue placeholder="Selecione uma versão" />
+                <SelectTrigger className={inputClass} aria-label={t("signing.sender.dialogs.selector.versionAria")}>
+                  <SelectValue
+                    placeholder={t(
+                      "signing.sender.dialogs.create.versionPlaceholder"
+                    )}
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {versionsData.versions.map((version) => (
                     <SelectItem key={version.id} value={version.id}>
                       <div className="flex items-center gap-2">
                         <span>
-                          Versão {version.versionNumber} -{" "}
-                          {version.storageFile.originalName}
+                          {t("signing.sender.dialogs.versionOption", {
+                            number: version.versionNumber,
+                            name: version.storageFile.originalName,
+                          })}
                         </span>
                         {version.isPasswordProtected && (
                           <Lock className="h-3 w-3" />
@@ -254,13 +264,13 @@ export function DocumentSelector({
             <div className="flex flex-col gap-1.5">
               <label htmlFor="pdfPassword" className={cn(labelClass, "flex items-center gap-2")}>
                 <Lock className="size-4" aria-hidden="true" />
-                Senha do PDF
+                {t("signing.sender.dialogs.create.passwordLabel")}
               </label>
               <input
                 id="pdfPassword"
                 type="password"
                 className={inputClass}
-                placeholder="Digite a senha do PDF"
+                placeholder={t("signing.sender.dialogs.selector.passwordPlaceholder")}
                 value={pdfPassword}
                 onChange={(e) => setPdfPassword(e.target.value)}
               />
@@ -273,7 +283,7 @@ export function DocumentSelector({
             disabled={isAddButtonDisabled}
             className="w-full"
           >
-            Adicionar documento
+            {t("signing.sender.dialogs.selector.addDocument")}
           </Button>
         </div>
       )}
@@ -281,7 +291,9 @@ export function DocumentSelector({
       {/* Selected Documents */}
       {selectedDocuments.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <span className={labelClass}>Documentos Selecionados ({selectedDocuments.length})</span>
+          <span className={labelClass}>{t("signing.sender.dialogs.selector.selectedHeading", {
+              count: selectedDocuments.length,
+            })}</span>
           <div className="rounded-de-md border border-de-border p-2">
             <ScrollArea className="h-[200px] pr-2">
               <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -295,11 +307,15 @@ export function DocumentSelector({
                       <div className="min-w-0">
                         <p className="m-0 font-medium break-words">{doc.documentName}</p>
                         <div className="flex items-center gap-2 text-xs text-de-ink-muted">
-                          <span>Versão {doc.versionNumber}</span>
+                          <span>
+                            {t("signing.sender.dialogs.versionNumber", {
+                              number: doc.versionNumber,
+                            })}
+                          </span>
                           {doc.isPasswordProtected && (
                             <span className="flex items-center gap-1">
                               <Lock className="size-3" aria-hidden="true" />
-                              Protegido
+                              {t("signing.sender.dialogs.selector.protected")}
                             </span>
                           )}
                         </div>
@@ -315,7 +331,7 @@ export function DocumentSelector({
                         )
                       }
                     >
-                      Remover
+                      {t("signing.sender.dialogs.selector.remove")}
                     </Button>
                   </li>
                 ))}
@@ -327,7 +343,7 @@ export function DocumentSelector({
 
       {selectedDocuments.length === 0 && debouncedQuery.length < 3 && (
         <p className="m-0 py-8 text-center text-[13px] text-de-ink-muted">
-          Use a busca para encontrar e selecionar documentos
+          {t("signing.sender.dialogs.selector.emptyHint")}
         </p>
       )}
     </div>

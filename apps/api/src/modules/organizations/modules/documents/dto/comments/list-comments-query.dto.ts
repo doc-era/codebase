@@ -17,7 +17,7 @@ export class ListCommentsQueryDto {
     example: 'uuid-v4',
   })
   @IsOptional()
-  @IsUUID('4', { message: 'ID da versão deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.documents.versionIdUuid' })
   documentVersionId?: string;
 
   @ApiPropertyOptional({
@@ -31,7 +31,7 @@ export class ListCommentsQueryDto {
     if (value === 'false') return false;
     return value;
   })
-  @IsBoolean({ message: 'isResolved deve ser um valor booleano' })
+  @IsBoolean({ message: 'validation.documents.isResolvedBoolean' })
   isResolved?: boolean;
 
   @ApiPropertyOptional({
@@ -42,8 +42,8 @@ export class ListCommentsQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Página deve ser um número inteiro' })
-  @Min(1, { message: 'Página deve ser no mínimo 1' })
+  @IsInt({ message: 'validation.documents.paginationPageInt' })
+  @Min(1, { message: 'validation.documents.paginationPageMin' })
   page?: number = 1;
 
   @ApiPropertyOptional({
@@ -55,9 +55,9 @@ export class ListCommentsQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Limite deve ser um número inteiro' })
-  @Min(1, { message: 'Limite deve ser no mínimo 1' })
-  @Max(100, { message: 'Limite deve ser no máximo 100' })
+  @IsInt({ message: 'validation.documents.paginationLimitInt' })
+  @Min(1, { message: 'validation.documents.paginationLimitMin' })
+  @Max(100, { message: 'validation.documents.paginationLimitMax' })
   limit?: number = 20;
 
   @ApiPropertyOptional({
@@ -67,7 +67,7 @@ export class ListCommentsQueryDto {
     enum: ['createdAt'],
   })
   @IsOptional()
-  @IsIn(['createdAt'], { message: 'sortBy deve ser "createdAt"' })
+  @IsIn(['createdAt'], { message: 'validation.documents.sortByCreatedAt' })
   sortBy?: 'createdAt' = 'createdAt';
 
   @ApiPropertyOptional({
@@ -77,6 +77,6 @@ export class ListCommentsQueryDto {
     enum: ['ASC', 'DESC'],
   })
   @IsOptional()
-  @IsIn(['ASC', 'DESC'], { message: 'sortOrder deve ser "ASC" ou "DESC"' })
+  @IsIn(['ASC', 'DESC'], { message: 'validation.documents.sortOrderAscDesc' })
   sortOrder?: 'ASC' | 'DESC' = 'DESC';
 }

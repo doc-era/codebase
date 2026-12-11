@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useListApprovalPoliciesQuery } from "@/hooks/api/workflows/policies/use-list-approval-policies.query";
 import { CreatePolicyDialog } from "./CreatePolicyDialog";
 import { PolicyCard } from "./PolicyCard";
@@ -12,6 +13,7 @@ interface PoliciesManagementProps {
 }
 
 export function PoliciesManagement({ orgId }: PoliciesManagementProps) {
+  const t = useTranslations();
   const { data, isLoading, isError, refetch, isRefetching } = useListApprovalPoliciesQuery({
     orgId,
   });
@@ -19,17 +21,17 @@ export function PoliciesManagement({ orgId }: PoliciesManagementProps) {
   const policies = data?.policies || [];
 
   return (
-    <Panel aria-label="Fluxos de aprovação">
+    <Panel aria-label={t("workflows.policies.management.title")}>
       <PanelHeader
-        title="Fluxos de aprovação"
-        description="Quem precisa aprovar um documento antes de ele valer. Cada etapa é aprovada por um cargo."
+        title={t("workflows.policies.management.title")}
+        description={t("workflows.policies.management.description")}
         actions={
           <CreatePolicyDialog
             organizationId={orgId}
             trigger={
               <Button size="sm">
                 <Plus strokeWidth={1.75} aria-hidden="true" />
-                Novo fluxo
+                {t("workflows.policies.management.create")}
               </Button>
             }
           />
@@ -41,7 +43,7 @@ export function PoliciesManagement({ orgId }: PoliciesManagementProps) {
           <SkeletonLine className="h-16 w-full" />
         </div>
       ) : isError && !data ? (
-        <PanelError title="Não foi possível carregar os fluxos" onRetry={refetch} retrying={isRefetching} />
+        <PanelError title={t("workflows.policies.management.loadError")} onRetry={refetch} retrying={isRefetching} />
       ) : policies.length > 0 ? (
         <ul className="m-0 list-none p-0">
           {policies.map((policy) => (

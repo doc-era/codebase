@@ -2,10 +2,12 @@ import {
   Controller,
   Post,
   Param,
+  Req,
   UseGuards,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
@@ -13,6 +15,7 @@ import { WorkflowsProductGuard } from '../../../../guards/workflows-product.guar
 import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 import { ValidatePolicyUseCase } from '../../useCases/policies/validate-policy.useCase';
 import { AllowWhenReadOnly } from '../../../../decorators/allow-when-read-only.decorator';
+import { requestLocale } from '../../../../../../shared/i18n/request-locale';
 
 @ApiTags('Organizations - Workflows - Approval Policies')
 @ApiBearerAuth()
@@ -33,10 +36,12 @@ export class ValidatePolicyController {
   async handle(
     @Param('orgId') organizationId: string,
     @Param('policyId') policyId: string,
+    @Req() req: Request,
   ) {
     return this.validatePolicyUseCase.execute({
       organizationId,
       policyId,
+      locale: requestLocale(req),
     });
   }
 }

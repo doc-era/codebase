@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 interface DeleteVersionParams {
   organizationId: string;
@@ -18,6 +19,7 @@ export const useDeleteVersionMutation = ({
 }) => {
   const axios = useAxios();
   const queryClient = useQueryClient();
+  const t = useTranslations();
 
   return useMutation<
     void,
@@ -30,7 +32,7 @@ export const useDeleteVersionMutation = ({
       );
     },
     onSuccess: () => {
-      toast.success("Versão excluída com sucesso!");
+      toast.success(t("documents.toasts.versionDeleteSuccess"));
       // Invalidate versions query
       queryClient.invalidateQueries({
         queryKey: [
@@ -47,7 +49,7 @@ export const useDeleteVersionMutation = ({
       });
     },
     onError: (error) => {
-      toast.error(error.response?.data?.message || "Erro ao excluir versão.");
+      toast.error(error.response?.data?.message || t("documents.toasts.versionDeleteError"));
     },
   });
 };

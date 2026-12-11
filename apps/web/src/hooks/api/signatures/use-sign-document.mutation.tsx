@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SignDocumentDto } from "@/types/signature";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useAxios } from "../useAxios";
 import { AxiosError } from "axios";
 
@@ -19,6 +20,7 @@ export const useSignDocumentMutation = ({
 }: UseSignDocumentMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: SignDocumentDto) => {
@@ -41,11 +43,11 @@ export const useSignDocumentMutation = ({
           signatureRequestId,
         ],
       });
-      toast.success("Documento assinado com sucesso");
+      toast.success(t("signing.sender.dialogs.toasts.signed"));
       onSuccessCallback?.();
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(error.response?.data?.message || "Erro ao assinar documento");
+      toast.error(error.response?.data?.message || t("signing.sender.dialogs.toasts.signError"));
     },
   });
 };

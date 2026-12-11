@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +24,7 @@ interface AddDateDialogProps {
 }
 
 export function AddDateDialog({ open, onOpenChange, organizationId, documentId }: AddDateDialogProps) {
+  const t = useTranslations();
   const [dateLabel, setDateLabel] = useState("");
   const [dateValue, setDateValue] = useState("");
 
@@ -61,23 +63,23 @@ export function AddDateDialog({ open, onOpenChange, organizationId, documentId }
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${dialogClass} sm:max-w-[440px]`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Adicionar data importante</DialogTitle>
-          <DialogDescription>Adicione uma data importante relacionada a este documento.</DialogDescription>
+          <DialogTitle className={dialogTitleClass}>{t("documents.dates.add.title")}</DialogTitle>
+          <DialogDescription>{t("documents.dates.add.description")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
-          {createDateMutation.isError && <InlineError>Erro ao adicionar data. Tente novamente.</InlineError>}
+          {createDateMutation.isError && <InlineError>{t("documents.dates.add.error")}</InlineError>}
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="date-label" className={labelClass}>
-              Descrição <span className="text-de-danger">*</span>
+              {t("documents.dates.add.descriptionLabel")} <span className="text-de-danger">*</span>
             </label>
             <input
               id="date-label"
               className={inputClass}
               value={dateLabel}
               onChange={(e) => setDateLabel(e.target.value)}
-              placeholder="Ex: Data de validade, Data de assinatura..."
+              placeholder={t("documents.dates.add.placeholder")}
               disabled={createDateMutation.isPending}
               autoFocus
             />
@@ -85,7 +87,7 @@ export function AddDateDialog({ open, onOpenChange, organizationId, documentId }
 
           <div className="flex flex-col gap-1.5">
             <span id="date-value-label" className={labelClass}>
-              Data <span className="text-de-danger">*</span>
+              {t("documents.dates.add.dateLabel")} <span className="text-de-danger">*</span>
             </span>
             <DatePicker
               value={dateValue}
@@ -98,7 +100,7 @@ export function AddDateDialog({ open, onOpenChange, organizationId, documentId }
 
         <DialogFooter>
           <Button variant="secondary" onClick={handleClose} disabled={createDateMutation.isPending}>
-            Cancelar
+            {t("documents.dates.add.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -108,10 +110,10 @@ export function AddDateDialog({ open, onOpenChange, organizationId, documentId }
             {createDateMutation.isPending ? (
               <>
                 <Loader2 className="animate-spin" aria-hidden="true" />
-                Adicionando...
+                {t("documents.dates.add.submitting")}
               </>
             ) : (
-              "Adicionar data"
+              t("documents.dates.add.submit")
             )}
           </Button>
         </DialogFooter>

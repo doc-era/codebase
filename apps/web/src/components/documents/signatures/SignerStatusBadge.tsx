@@ -2,7 +2,9 @@
 
 import { Badge } from "@/components/ui/badge";
 import { SignerStatus } from "@/types/signature";
-import { getSignerStatusLabel, getSignerStatusColor } from "@/lib/signatureUtils";
+import { getSignerStatusColor } from "@/lib/signatureUtils";
+import { SIGNER_STATUS_LABEL } from "@/components/signatures/status";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 interface SignerStatusBadgeProps {
@@ -11,7 +13,8 @@ interface SignerStatusBadgeProps {
 }
 
 export function SignerStatusBadge({ status, className }: SignerStatusBadgeProps) {
-  const label = getSignerStatusLabel(status);
+  const t = useTranslations();
+  const label = t(SIGNER_STATUS_LABEL[status]);
   const variant = getSignerStatusColor(status);
 
   return (

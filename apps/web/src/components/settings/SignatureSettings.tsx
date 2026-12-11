@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useCurrentMemberQuery } from "@/hooks/api/organizations/use-current-member.query";
 import { useMemberSignatureImagesQuery } from "@/hooks/api/signatures/use-member-signature-images.query";
@@ -12,6 +13,7 @@ import { SignaturesList } from "./signatures/SignaturesList";
 import { SettingsHeader } from "./SettingsSection";
 
 export function SignatureSettings() {
+  const t = useTranslations();
   const { currentOrganization } = useOrganization();
   const orgId = currentOrganization?.id || "";
 
@@ -83,7 +85,7 @@ export function SignatureSettings() {
 
   const handleDelete = async (signatureImageId: string) => {
     if (!currentMember?.id) return;
-    if (confirm("Tem certeza que deseja deletar esta assinatura?")) {
+    if (confirm(t("signing.sender.mySignature.confirmDelete"))) {
       await deleteMutation.mutateAsync({
         orgId,
         memberId: currentMember.id,
@@ -94,7 +96,7 @@ export function SignatureSettings() {
 
   if (isLoadingMember) {
     return (
-      <div className="flex flex-col gap-5" aria-busy="true" aria-label="Carregando">
+      <div className="flex flex-col gap-5" aria-busy="true" aria-label={t("signing.sender.mySignature.loading")}>
         <SkeletonLine className="h-12 w-full max-w-[420px]" />
         <SkeletonLine className="h-64 w-full" />
       </div>
@@ -104,7 +106,7 @@ export function SignatureSettings() {
   if (!currentMember) {
     return (
       <PanelError
-        title="Não foi possível carregar suas informações de membro"
+        title={t("signing.sender.mySignature.memberLoadError")}
         onRetry={memberFailed ? retryMember : undefined}
         retrying={isRetryingMember}
         className="rounded-de-lg border border-de-border bg-de-surface"
@@ -115,8 +117,8 @@ export function SignatureSettings() {
   return (
     <div className="flex flex-col gap-5">
       <SettingsHeader
-        title="Minha assinatura"
-        description="Aparece nos documentos que você assina pelo Doc Era. Desenhe, digite seu nome ou envie uma imagem. Só você vê e usa estas assinaturas."
+        title={t("signing.sender.mySignature.title")}
+        description={t("signing.sender.mySignature.description")}
       />
 
       <div className="grid gap-5 xl:grid-cols-2">
@@ -129,7 +131,7 @@ export function SignatureSettings() {
 
         {imagesFailed ? (
           <PanelError
-            title="Não foi possível carregar suas assinaturas"
+            title={t("signing.sender.mySignature.imagesLoadError")}
             onRetry={retryImages}
             retrying={isRetryingImages}
             className="rounded-de-lg border border-de-border bg-de-surface"

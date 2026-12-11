@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { UpdateApprovalPolicyStepsUseCase } from './update-approval-policy-steps.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
 import { createApprovalPolicyStep } from '../../../../../../../tests/factories/approval-policy-step.factory';
@@ -156,7 +155,10 @@ describe('UpdateApprovalPolicyStepsUseCase', () => {
             },
           ],
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.policyNotFound',
+      });
     });
 
     it('should throw NotFoundException if policy belongs to different organization', async () => {
@@ -190,7 +192,10 @@ describe('UpdateApprovalPolicyStepsUseCase', () => {
             },
           ],
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.policyNotFound',
+      });
     });
 
     it('should throw BadRequestException if role does not exist', async () => {
@@ -221,7 +226,10 @@ describe('UpdateApprovalPolicyStepsUseCase', () => {
             },
           ],
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.rolesNotFound',
+      });
     });
 
     it('should throw BadRequestException if role belongs to different organization', async () => {
@@ -255,7 +263,10 @@ describe('UpdateApprovalPolicyStepsUseCase', () => {
             },
           ],
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.rolesNotFound',
+      });
     });
   });
 });

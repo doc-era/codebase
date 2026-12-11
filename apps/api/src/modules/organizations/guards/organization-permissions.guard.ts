@@ -4,7 +4,9 @@ import {
   ExecutionContext,
   ForbiddenException,
   NotFoundException,
+  HttpStatus,
 } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { Reflector } from '@nestjs/core';
 import { InjectModel } from '@nestjs/sequelize';
 import OrganizationMember from '../../../database/models/organization-member.model';
@@ -14,7 +16,7 @@ import Subscription from '../../../database/models/subscription.model';
 import { ALLOW_WHEN_READ_ONLY_KEY } from '../decorators/allow-when-read-only.decorator';
 import {
   evaluateSubscriptionAccess,
-  readOnlyMessage,
+  readOnlyCode,
 } from '../modules/subscriptions/subscription-access';
 
 export const REQUIRED_ORG_PERMISSIONS_KEY = 'requiredOrgPermissions';
@@ -148,7 +150,7 @@ export class OrganizationPermissionsGuard implements CanActivate {
 
     const access = evaluateSubscriptionAccess(subscription);
     if (!access.hasAccess) {
-      throw new ForbiddenException(readOnlyMessage(access.reason));
+      throw new AppException(HttpStatus.FORBIDDEN, readOnlyCode(access.reason));
     }
   }
 }

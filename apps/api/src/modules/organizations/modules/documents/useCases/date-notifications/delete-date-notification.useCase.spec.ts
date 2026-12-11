@@ -287,7 +287,10 @@ describe('DeleteDateNotificationUseCase', () => {
 
       await expect(
         deleteDateNotificationUseCase.execute(params),
-      ).rejects.toThrow('Documento não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when document date not in document', async () => {
@@ -342,7 +345,10 @@ describe('DeleteDateNotificationUseCase', () => {
 
       await expect(
         deleteDateNotificationUseCase.execute(params),
-      ).rejects.toThrow('Data do documento não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notFound',
+      });
     });
 
     it('should throw error when notification not found', async () => {
@@ -380,7 +386,10 @@ describe('DeleteDateNotificationUseCase', () => {
 
       await expect(
         deleteDateNotificationUseCase.execute(params),
-      ).rejects.toThrow('Notificação não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notificationNotFound',
+      });
     });
 
     it('should throw error when notification not in document date', async () => {
@@ -436,7 +445,10 @@ describe('DeleteDateNotificationUseCase', () => {
 
       await expect(
         deleteDateNotificationUseCase.execute(params),
-      ).rejects.toThrow('Notificação não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notificationNotFound',
+      });
     });
 
     it('should handle transaction rollback on error', async () => {
@@ -554,7 +566,10 @@ describe('DeleteDateNotificationUseCase', () => {
 
       await expect(
         deleteDateNotificationUseCase.execute(params2),
-      ).rejects.toThrow('Notificação não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notificationNotFound',
+      });
     });
 
     it('should handle delete with different notification units', async () => {

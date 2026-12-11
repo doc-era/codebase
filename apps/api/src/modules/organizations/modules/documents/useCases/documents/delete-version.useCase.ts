@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -54,7 +50,7 @@ export class DeleteVersionUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // Find the version (not deleted)
@@ -64,12 +60,18 @@ export class DeleteVersionUseCase implements IUseCase<Params, Response> {
     });
 
     if (!version) {
-      throw new NotFoundException('Versão não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.documents.versionNotFound',
+      );
     }
 
     // Validate user is the author
     if (version.uploadedByUserId !== userId) {
-      throw new ForbiddenException('Apenas o autor da versão pode excluí-la');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.documents.onlyAuthorCanDeleteVersion',
+      );
     }
 
     // Count total ACTIVE versions (not deleted)
@@ -80,8 +82,9 @@ export class DeleteVersionUseCase implements IUseCase<Params, Response> {
 
     // Must keep at least one active version
     if (totalActiveVersions <= 1) {
-      throw new BadRequestException(
-        'Não é possível excluir a única versão ativa do documento',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.documents.cannotDeleteOnlyVersion',
       );
     }
 

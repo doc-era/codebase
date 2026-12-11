@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Info, X } from "lucide-react";
 import { format } from "date-fns";
+import { useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge, InlineError, PanelSection, SkeletonLine } from "@/components/de";
@@ -31,6 +32,7 @@ function confidenceTone(score: number): BadgeTone {
 }
 
 export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDatesCardProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const [selectedDate, setSelectedDate] = useState<SuggestedDocumentDate | null>(null);
   const [acceptDialogOpen, setAcceptDialogOpen] = useState(false);
@@ -86,7 +88,7 @@ export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDate
   return (
     <>
       <PanelSection
-        title="Datas sugeridas"
+        title={t("documents.dates.suggested.title")}
         count={hasDates ? suggestedDates.length : undefined}
         collapsibleId="suggested-dates"
         action={
@@ -96,7 +98,7 @@ export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDate
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    aria-label="Sobre as datas sugeridas"
+                    aria-label={t("documents.dates.suggested.about")}
                     className="grid size-6 place-items-center rounded-de-xs text-de-ink-subtle hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
                   >
                     <Info className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -104,7 +106,7 @@ export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDate
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs">
                   <p className="text-sm">
-                    Estas datas foram extraídas automaticamente do documento. Revise e aceite ou rejeite cada uma.
+                    {t("documents.dates.suggested.aboutText")}
                   </p>
                 </TooltipContent>
               </Tooltip>
@@ -119,10 +121,10 @@ export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDate
           </div>
         ) : isError && !suggestedDates ? (
           <InlineError onRetry={refetch} retrying={isRefetching}>
-            Não foi possível carregar as datas sugeridas.
+            {t("documents.dates.suggested.loadError")}
           </InlineError>
         ) : !hasDates ? (
-          <p className="m-0 text-[13px] text-de-ink-muted">Nenhuma data sugerida pendente.</p>
+          <p className="m-0 text-[13px] text-de-ink-muted">{t("documents.dates.suggested.empty")}</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {suggestedDates.map((date) => (
@@ -166,14 +168,14 @@ export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDate
                         <TooltipTrigger asChild>
                           <button
                             type="button"
-                            aria-label="Aceitar data sugerida"
+                            aria-label={t("documents.dates.suggested.acceptAria")}
                             className={cn(iconButtonClass, "text-de-success hover:bg-de-success-soft hover:text-de-success")}
                             onClick={() => handleAcceptClick(date)}
                           >
                             <Check strokeWidth={2} aria-hidden="true" />
                           </button>
                         </TooltipTrigger>
-                        <TooltipContent>Aceitar</TooltipContent>
+                        <TooltipContent>{t("documents.dates.suggested.acceptTooltip")}</TooltipContent>
                       </Tooltip>
                     </OrganizationPermissionGuard>
                     <OrganizationPermissionGuard permission="dates.edit">
@@ -181,14 +183,14 @@ export function SuggestedDatesCard({ documentId, organizationId }: SuggestedDate
                         <TooltipTrigger asChild>
                           <button
                             type="button"
-                            aria-label="Rejeitar data sugerida"
+                            aria-label={t("documents.dates.suggested.rejectAria")}
                             className={cn(iconButtonClass, "hover:bg-de-danger-soft hover:text-de-danger")}
                             onClick={() => handleRejectClick(date)}
                           >
                             <X strokeWidth={2} aria-hidden="true" />
                           </button>
                         </TooltipTrigger>
-                        <TooltipContent>Rejeitar</TooltipContent>
+                        <TooltipContent>{t("documents.dates.suggested.rejectTooltip")}</TooltipContent>
                       </Tooltip>
                     </OrganizationPermissionGuard>
                   </div>

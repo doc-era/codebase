@@ -7,8 +7,8 @@ export class CreateDocumentTypeDto {
     example: 'Contrato',
     maxLength: 255,
   })
-  @IsString({ message: 'Nome deve ser uma string' })
-  @IsNotEmpty({ message: 'Nome é obrigatório' })
-  @MaxLength(255, { message: 'Nome deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.documents.nameString' })
+  @IsNotEmpty({ message: 'validation.documents.nameRequired' })
+  @MaxLength(255, { message: 'validation.documents.nameMax' })
   name!: string;
 }

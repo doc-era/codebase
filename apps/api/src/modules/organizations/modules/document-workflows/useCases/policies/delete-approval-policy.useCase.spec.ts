@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { DeleteApprovalPolicyUseCase } from './delete-approval-policy.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { NotFoundException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -55,6 +54,7 @@ describe('DeleteApprovalPolicyUseCase', () => {
       });
 
       expect(result.success).toBe(true);
+      expect(result.message).toBe('Política de aprovação excluída com sucesso');
 
       const updatedPolicy = await policyModel.findByPk(policy.id);
       expect(updatedPolicy?.isActive).toBe(false);
@@ -79,9 +79,11 @@ describe('DeleteApprovalPolicyUseCase', () => {
       const result = await useCase.execute({
         organizationId: organization.id,
         policyId: policy.id,
+        locale: 'en',
       });
 
       expect(result.success).toBe(true);
+      expect(result.message).toBe('Approval workflow deleted successfully.');
     });
   });
 
@@ -94,7 +96,10 @@ describe('DeleteApprovalPolicyUseCase', () => {
           organizationId: organization.id,
           policyId: randomUUID(),
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.policyNotFound',
+      });
     });
 
     it('should throw NotFoundException when policy belongs to different organization', async () => {
@@ -118,7 +123,10 @@ describe('DeleteApprovalPolicyUseCase', () => {
           organizationId: org2.id,
           policyId: policy.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.policyNotFound',
+      });
     });
   });
 

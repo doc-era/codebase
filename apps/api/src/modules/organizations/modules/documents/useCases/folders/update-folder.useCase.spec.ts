@@ -17,11 +17,6 @@ import {
   generateUniqueDepartmentName,
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import {
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
 
 describe('UpdateFolderUseCase', () => {
   let module: TestingModule;
@@ -431,9 +426,10 @@ describe('UpdateFolderUseCase', () => {
         name: 'Updated Name',
       };
 
-      await expect(updateFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(updateFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.folderNotFound',
+      });
     });
 
     it('should throw error when folder in different organization', async () => {
@@ -471,9 +467,10 @@ describe('UpdateFolderUseCase', () => {
         name: 'Updated Name',
       };
 
-      await expect(updateFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(updateFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.folderNotFound',
+      });
     });
 
     it('should throw error when user has no access', async () => {
@@ -538,9 +535,10 @@ describe('UpdateFolderUseCase', () => {
         name: 'Updated Name',
       };
 
-      await expect(updateFolderUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(updateFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.folders.noPermissionEdit',
+      });
     });
 
     it('should throw error when invalid department IDs', async () => {
@@ -574,9 +572,10 @@ describe('UpdateFolderUseCase', () => {
         departmentIds: [randomUUID(), randomUUID()],
       };
 
-      await expect(updateFolderUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(updateFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.invalidDepartments',
+      });
     });
 
     it('should throw error when some departments not found', async () => {
@@ -617,9 +616,10 @@ describe('UpdateFolderUseCase', () => {
         departmentIds: [department.id, randomUUID()],
       };
 
-      await expect(updateFolderUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(updateFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.invalidDepartments',
+      });
     });
 
     it('should throw error when user not member of organization', async () => {
@@ -657,9 +657,10 @@ describe('UpdateFolderUseCase', () => {
         name: 'Updated Name',
       };
 
-      await expect(updateFolderUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(updateFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.folders.noPermissionEdit',
+      });
     });
   });
 
@@ -703,9 +704,10 @@ describe('UpdateFolderUseCase', () => {
       };
 
       // Should throw error for duplicate department IDs
-      await expect(updateFolderUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(updateFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.invalidDepartments',
+      });
     });
 
     it('should allow update with same values (no-op)', async () => {

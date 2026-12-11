@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "@/hooks/api/useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { buildFolderTreeQueryKey } from "./use-folder-tree.query";
 import { buildListFoldersQueryKey } from "./use-list-folders.query";
 
@@ -17,6 +18,7 @@ export const useDeleteDocumentMutation = ({
 }: DeleteDocumentMutationProps) => {
   const axios = useAxios();
   const queryClient = useQueryClient();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: DeleteDocumentData) => {
@@ -33,10 +35,10 @@ export const useDeleteDocumentMutation = ({
       queryClient.invalidateQueries({
         queryKey: buildListFoldersQueryKey(organizationId),
       });
-      toast.success("Documento excluído com sucesso");
+      toast.success(t("documents.toasts.deleteSuccess"));
     },
     onError: () => {
-      toast.error("Erro ao excluir documento. Tente novamente.");
+      toast.error(t("documents.toasts.deleteError"));
     },
   });
 };

@@ -147,7 +147,7 @@ export function SignersManager({
 
     // Validate email format
     if (!validateEmail(externalUserEmail)) {
-      setEmailError("Formato de email inválido");
+      setEmailError(t("signing.sender.dialogs.signers.invalidEmail"));
       return;
     }
 
@@ -156,7 +156,7 @@ export function SignersManager({
       (s) => s.email.toLowerCase() === externalUserEmail.toLowerCase()
     );
     if (isDuplicate) {
-      setEmailError("Este email já está na lista de assinantes");
+      setEmailError(t("signing.sender.dialogs.signers.duplicateEmail"));
       return;
     }
 
@@ -260,7 +260,7 @@ export function SignersManager({
                 <div
                   className="w-3 h-3 rounded-full flex-shrink-0"
                   style={{ backgroundColor: getSignerColor(index) }}
-                  title="Cor da assinatura"
+                  title={t("signing.sender.dialogs.signers.colorTitle")}
                 />
               </div>
               <p className="font-medium truncate text-sm">
@@ -288,7 +288,11 @@ export function SignersManager({
             {signer.signaturePosition && (
               <div className="flex items-center gap-1 text-de-success">
                 <CheckCircle2 className="h-4 w-4" />
-                <span className="text-xs">Pág. {signer.signaturePosition.pageNumber}</span>
+                <span className="text-xs">
+                  {t("signing.sender.dialogs.signers.pageShort", {
+                    page: signer.signaturePosition.pageNumber,
+                  })}
+                </span>
               </div>
             )}
 
@@ -332,7 +336,7 @@ export function SignersManager({
 
         {signers.length === 0 && (
           <div className="text-center py-6 text-sm text-muted-foreground border rounded-md border-dashed">
-            Nenhum assinante adicionado ainda
+            {t("signing.sender.dialogs.signers.empty")}
           </div>
         )}
       </div>
@@ -346,13 +350,17 @@ export function SignersManager({
             disabled={availableMembers.length === 0}
           >
             <Plus className="h-4 w-4 mr-2" />
-            Adicionar membro
+            {t("signing.sender.dialogs.signers.addMember")}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[400px] p-0">
           <Command>
-            <CommandInput placeholder="Buscar membro..." />
-            <CommandEmpty>Nenhum membro encontrado.</CommandEmpty>
+            <CommandInput
+              placeholder={t("signing.sender.dialogs.signers.searchMember")}
+            />
+            <CommandEmpty>
+              {t("signing.sender.dialogs.signers.noMember")}
+            </CommandEmpty>
             <CommandGroup className="max-h-[300px] overflow-auto">
               {availableMembers.map((member) => (
                 <CommandItem
@@ -413,13 +421,12 @@ export function SignersManager({
         onClick={handleOpenExternalDialog}
       >
         <UserPlus className="h-4 w-4 mr-2" />
-        Adicionar usuário externo
+        {t("signing.sender.dialogs.signers.addExternal")}
       </Button>
 
       {flowType === SignatureFlowType.SEQUENTIAL && signers.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Os assinantes irão assinar na ordem indicada. Use as setas para
-          reordenar.
+          {t("signing.sender.dialogs.signers.orderHint")}
         </p>
       )}
 
@@ -428,19 +435,21 @@ export function SignersManager({
         <Dialog open={!!selectedMemberForLabel} onOpenChange={(open) => !open && cancelInternalSigner()}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Adicionar papel</DialogTitle>
+              <DialogTitle>{t("signing.sender.dialogs.signers.roleTitle")}</DialogTitle>
               <DialogDescription>
-                Informe o papel de{" "}
-                {selectedMemberForLabel.user.firstName}{" "}
-                {selectedMemberForLabel.user.lastName} neste documento
+                {t("signing.sender.dialogs.signers.roleDescription", {
+                  name: `${selectedMemberForLabel.user.firstName} ${selectedMemberForLabel.user.lastName}`,
+                })}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="internal-label">Papel (opcional)</Label>
+                <Label htmlFor="internal-label">
+                  {t("signing.sender.dialogs.signers.roleLabel")}
+                </Label>
                 <Input
                   id="internal-label"
-                  placeholder="Ex: Proprietário, Inquilino..."
+                  placeholder={t("signing.sender.dialogs.signers.rolePlaceholder")}
                   value={internalUserLabel}
                   onChange={(e) => setInternalUserLabel(e.target.value)}
                   maxLength={255}
@@ -452,7 +461,7 @@ export function SignersManager({
                   }}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Identifique o papel do assinante neste documento
+                  {t("signing.sender.dialogs.signers.roleHint")}
                 </p>
               </div>
             </div>
@@ -462,10 +471,10 @@ export function SignersManager({
                 variant="outline"
                 onClick={cancelInternalSigner}
               >
-                Cancelar
+                {t("signing.sender.dialogs.cancel")}
               </Button>
               <Button type="button" onClick={confirmInternalSignerWithLabel}>
-                Adicionar
+                {t("signing.sender.dialogs.add")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -476,29 +485,33 @@ export function SignersManager({
       <Dialog open={externalDialogOpen} onOpenChange={setExternalDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Adicionar usuário externo</DialogTitle>
+            <DialogTitle>{t("signing.sender.dialogs.signers.addExternal")}</DialogTitle>
             <DialogDescription>
-              Adicione um assinante que não é membro da organização
+              {t("signing.sender.dialogs.signers.externalDescription")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleAddExternalUser}>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="external-name">Nome Completo</Label>
+                <Label htmlFor="external-name">
+                  {t("signing.sender.dialogs.signers.fullName")}
+                </Label>
                 <Input
                   id="external-name"
-                  placeholder="Ex: João da Silva"
+                  placeholder={t("signing.sender.dialogs.signers.fullNamePlaceholder")}
                   value={externalUserName}
                   onChange={(e) => setExternalUserName(e.target.value)}
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="external-email">E-mail</Label>
+                <Label htmlFor="external-email">
+                  {t("signing.sender.dialogs.email")}
+                </Label>
                 <Input
                   id="external-email"
                   type="email"
-                  placeholder="exemplo@email.com"
+                  placeholder={t("signing.sender.dialogs.signers.emailPlaceholder")}
                   value={externalUserEmail}
                   onChange={(e) => {
                     setExternalUserEmail(e.target.value);
@@ -511,16 +524,18 @@ export function SignersManager({
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="external-label">Papel (opcional)</Label>
+                <Label htmlFor="external-label">
+                  {t("signing.sender.dialogs.signers.roleLabel")}
+                </Label>
                 <Input
                   id="external-label"
-                  placeholder="Ex: Proprietário, Inquilino..."
+                  placeholder={t("signing.sender.dialogs.signers.rolePlaceholder")}
                   value={externalUserLabel}
                   onChange={(e) => setExternalUserLabel(e.target.value)}
                   maxLength={255}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Identifique o papel do assinante neste documento
+                  {t("signing.sender.dialogs.signers.roleHint")}
                 </p>
               </div>
               <div className="space-y-2">
@@ -539,9 +554,9 @@ export function SignersManager({
                 variant="outline"
                 onClick={() => setExternalDialogOpen(false)}
               >
-                Cancelar
+                {t("signing.sender.dialogs.cancel")}
               </Button>
-              <Button type="submit">Adicionar</Button>
+              <Button type="submit">{t("signing.sender.dialogs.add")}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

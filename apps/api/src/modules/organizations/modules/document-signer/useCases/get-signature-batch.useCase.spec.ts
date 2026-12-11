@@ -25,7 +25,6 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 
 describe('GetSignatureBatchUseCase', () => {
   let module: TestingModule;
@@ -627,15 +626,10 @@ describe('GetSignatureBatchUseCase', () => {
           organizationId: organization.id,
           userId: '00000000-0000-0000-0000-000000000000',
         }),
-      ).rejects.toThrow(NotFoundException);
-
-      await expect(
-        getSignatureBatchUseCase.execute({
-          batchId: '00000000-0000-0000-0000-000000000000',
-          organizationId: organization.id,
-          userId: '00000000-0000-0000-0000-000000000000',
-        }),
-      ).rejects.toThrow('Lote de assinaturas não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.batchNotFound',
+      });
     });
 
     it('should throw NotFoundException when batch belongs to different organization', async () => {
@@ -713,7 +707,10 @@ describe('GetSignatureBatchUseCase', () => {
           organizationId: organization2.id,
           userId: requester.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.batchNotFound',
+      });
     });
   });
 

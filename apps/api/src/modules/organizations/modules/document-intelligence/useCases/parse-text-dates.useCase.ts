@@ -2,10 +2,20 @@ import { Injectable } from '@nestjs/common';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import * as chrono from 'chrono-node';
 
+export type SuggestedDateLabelCode =
+  | 'dueDate'
+  | 'deadline'
+  | 'expiry'
+  | 'delivery'
+  | 'renewal'
+  | 'termination'
+  | 'important';
+
 interface ExtractedDate {
   date: Date;
   dateString: string; // YYYY-MM-DD format
-  labelSuggestion: string;
+  /** Suggested label as a catalog code (`documents.suggestedDates.labels.<code>`). */
+  labelCode: SuggestedDateLabelCode;
   contextText: string;
   confidenceScore: number;
 }
@@ -18,6 +28,8 @@ type Response = ExtractedDate[];
 
 @Injectable()
 export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
+  // Content language: documents are in Portuguese whatever the UI language,
+  // so these keywords (and the month names below) stay Portuguese.
   // Keywords that suggest important dates
   private readonly importantKeywords = [
     'vencimento',
@@ -113,7 +125,7 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
       const confidenceScore = this.calculateConfidence(contextText, component);
 
       // Suggest label based on context
-      const labelSuggestion = this.suggestLabel(contextText);
+      const labelCode = this.suggestLabel(contextText);
 
       // Format date as YYYY-MM-DD
       const year = parsedDate.getFullYear();
@@ -124,7 +136,7 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
       extractedDates.push({
         date: parsedDate,
         dateString,
-        labelSuggestion,
+        labelCode,
         contextText,
         confidenceScore,
       });
@@ -168,7 +180,7 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
     return Math.min(score, 1.0);
   }
 
-  private suggestLabel(contextText: string): string {
+  private suggestLabel(contextText: string): SuggestedDateLabelCode {
     const lowerContext = contextText.toLowerCase();
 
     // Check for specific keywords and suggest appropriate labels
@@ -177,11 +189,11 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
       lowerContext.includes('vence') ||
       lowerContext.includes('pagamento')
     ) {
-      return 'Vencimento';
+      return 'dueDate';
     }
 
     if (lowerContext.includes('prazo') || lowerContext.includes('limite')) {
-      return 'Prazo';
+      return 'deadline';
     }
 
     if (
@@ -190,18 +202,18 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
       lowerContext.includes('expiração') ||
       lowerContext.includes('expira')
     ) {
-      return 'Validade';
+      return 'expiry';
     }
 
     if (lowerContext.includes('entrega') || lowerContext.includes('entregar')) {
-      return 'Entrega';
+      return 'delivery';
     }
 
     if (
       lowerContext.includes('renovação') ||
       lowerContext.includes('renovar')
     ) {
-      return 'Renovação';
+      return 'renewal';
     }
 
     if (
@@ -209,11 +221,11 @@ export class ParseTextDatesUseCase implements IUseCase<Params, Response> {
       lowerContext.includes('termina') ||
       lowerContext.includes('conclusão')
     ) {
-      return 'Término';
+      return 'termination';
     }
 
     // Default label
-    return 'Data Importante';
+    return 'important';
   }
 
   private removeDuplicates(dates: ExtractedDate[]): ExtractedDate[] {

@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import Document from '../../../../../../database/models/document.model';
@@ -132,7 +133,7 @@ export class TrashAccessService {
     }
 
     if (!visible) {
-      throw new NotFoundException('Item não encontrado na lixeira');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.trash.itemNotFound');
     }
   }
 }

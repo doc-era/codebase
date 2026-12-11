@@ -25,8 +25,8 @@ export class SignaturePositionDto {
     example: 1,
     minimum: 1,
   })
-  @IsInt({ message: 'Número da página deve ser um número inteiro' })
-  @Min(1, { message: 'Número da página deve ser no mínimo 1' })
+  @IsInt({ message: 'validation.signing.pageNumberInt' })
+  @Min(1, { message: 'validation.signing.pageNumberMin' })
   pageNumber!: number;
 
   @ApiProperty({
@@ -34,8 +34,8 @@ export class SignaturePositionDto {
     example: 50,
     minimum: 0,
   })
-  @IsNumber({}, { message: 'Coordenada X deve ser um número' })
-  @Min(0, { message: 'Coordenada X deve ser no mínimo 0' })
+  @IsNumber({}, { message: 'validation.signing.xNumber' })
+  @Min(0, { message: 'validation.signing.xMin' })
   x!: number;
 
   @ApiProperty({
@@ -43,8 +43,8 @@ export class SignaturePositionDto {
     example: 50,
     minimum: 0,
   })
-  @IsNumber({}, { message: 'Coordenada Y deve ser um número' })
-  @Min(0, { message: 'Coordenada Y deve ser no mínimo 0' })
+  @IsNumber({}, { message: 'validation.signing.yNumber' })
+  @Min(0, { message: 'validation.signing.yMin' })
   y!: number;
 
   @ApiProperty({
@@ -55,8 +55,8 @@ export class SignaturePositionDto {
     default: 200,
   })
   @IsOptional()
-  @IsNumber({}, { message: 'Largura deve ser um número' })
-  @Min(50, { message: 'Largura deve ser no mínimo 50' })
+  @IsNumber({}, { message: 'validation.signing.widthNumber' })
+  @Min(50, { message: 'validation.signing.widthMin' })
   width?: number;
 
   @ApiProperty({
@@ -67,8 +67,8 @@ export class SignaturePositionDto {
     default: 80,
   })
   @IsOptional()
-  @IsNumber({}, { message: 'Altura deve ser um número' })
-  @Min(30, { message: 'Altura deve ser no mínimo 30' })
+  @IsNumber({}, { message: 'validation.signing.heightNumber' })
+  @Min(30, { message: 'validation.signing.heightMin' })
   height?: number;
 }
 
@@ -79,7 +79,7 @@ export class SignerDto {
     required: false,
   })
   @IsOptional()
-  @IsUUID('4', { message: 'ID do usuário deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.signing.userIdUuid' })
   userId?: string;
 
   @ApiProperty({
@@ -88,23 +88,23 @@ export class SignerDto {
     required: false,
   })
   @IsOptional()
-  @IsUUID('4', { message: 'ID do cliente deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.signing.customerIdUuid' })
   customerId?: string;
 
   @ApiProperty({
     description: 'Email of the signer',
     example: 'john@example.com',
   })
-  @IsNotEmpty({ message: 'E-mail é obrigatório' })
-  @IsEmail({}, { message: 'E-mail deve ser um endereço válido' })
+  @IsNotEmpty({ message: 'validation.signing.emailRequired' })
+  @IsEmail({}, { message: 'validation.signing.emailInvalid' })
   email!: string;
 
   @ApiProperty({
     description: 'Name of the signer',
     example: 'John Doe',
   })
-  @IsNotEmpty({ message: 'Nome é obrigatório' })
-  @IsString({ message: 'Nome deve ser uma string' })
+  @IsNotEmpty({ message: 'validation.signing.nameRequired' })
+  @IsString({ message: 'validation.signing.nameString' })
   name!: string;
 
   @ApiProperty({
@@ -112,15 +112,15 @@ export class SignerDto {
       'Whether this is an external user (not an organization member)',
     default: false,
   })
-  @IsBoolean({ message: 'isExternal deve ser um booleano' })
+  @IsBoolean({ message: 'validation.signing.isExternalBoolean' })
   isExternal!: boolean;
 
   @ApiProperty({
     description: 'Order of signing for sequential flow (0-based)',
     default: 0,
   })
-  @IsInt({ message: 'Ordem deve ser um número inteiro' })
-  @Min(0, { message: 'Ordem deve ser no mínimo 0' })
+  @IsInt({ message: 'validation.signing.orderInt' })
+  @Min(0, { message: 'validation.signing.orderMin' })
   order!: number;
 
   @ApiProperty({
@@ -130,8 +130,8 @@ export class SignerDto {
     example: 'Proprietário',
   })
   @IsOptional()
-  @IsString({ message: 'Label deve ser uma string' })
-  @MaxLength(255, { message: 'Label deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.signing.labelString' })
+  @MaxLength(255, { message: 'validation.signing.labelMax' })
   label?: string;
 
   @ApiPropertyOptional({
@@ -150,7 +150,7 @@ export class SignerDto {
     type: SignaturePositionDto,
   })
   @IsOptional()
-  @ValidateNested({ message: 'Posição da assinatura deve ser válida' })
+  @ValidateNested({ message: 'validation.signing.positionValid' })
   @Type(() => SignaturePositionDto)
   signaturePosition?: SignaturePositionDto;
 }
@@ -159,8 +159,8 @@ export class CreateSignatureRequestDto {
   @ApiProperty({
     description: 'ID of the document version to be signed',
   })
-  @IsNotEmpty({ message: 'ID da versão do documento é obrigatório' })
-  @IsUUID('4', { message: 'ID da versão do documento deve ser um UUID válido' })
+  @IsNotEmpty({ message: 'validation.signing.versionIdRequired' })
+  @IsUUID('4', { message: 'validation.signing.versionIdUuid' })
   documentVersionId!: string;
 
   @ApiProperty({
@@ -168,9 +168,9 @@ export class CreateSignatureRequestDto {
     enum: SignatureFlowType,
     example: SignatureFlowType.PARALLEL,
   })
-  @IsNotEmpty({ message: 'Tipo de fluxo de assinatura é obrigatório' })
+  @IsNotEmpty({ message: 'validation.signing.flowTypeRequired' })
   @IsEnum(SignatureFlowType, {
-    message: 'Tipo de fluxo deve ser um valor válido',
+    message: 'validation.signing.flowTypeValid',
   })
   flowType!: SignatureFlowType;
 
@@ -178,7 +178,7 @@ export class CreateSignatureRequestDto {
     description: 'List of signers',
     type: [SignerDto],
   })
-  @IsArray({ message: 'Lista de assinantes deve ser um array' })
+  @IsArray({ message: 'validation.signing.signersArray' })
   @ValidateNested({ each: true })
   @Type(() => SignerDto)
   signers!: SignerDto[];
@@ -188,7 +188,7 @@ export class CreateSignatureRequestDto {
     required: false,
   })
   @IsOptional()
-  @IsString({ message: 'Mensagem deve ser uma string' })
+  @IsString({ message: 'validation.signing.messageString' })
   message?: string;
 
   @ApiProperty({
@@ -197,7 +197,7 @@ export class CreateSignatureRequestDto {
     required: false,
   })
   @IsOptional()
-  @IsString({ message: 'Senha do PDF deve ser uma string' })
+  @IsString({ message: 'validation.signing.pdfPasswordString' })
   pdfPassword?: string;
 
   @ApiProperty({
@@ -205,6 +205,6 @@ export class CreateSignatureRequestDto {
     required: false,
   })
   @IsOptional()
-  @IsString({ message: 'Data de expiração deve ser uma string' })
+  @IsString({ message: 'validation.signing.expiresAtString' })
   expiresAt?: string;
 }

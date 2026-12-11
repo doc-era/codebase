@@ -200,5 +200,23 @@
       "altLink": "Alternative link:",
       "ignore": "If you weren't expecting this invitation, you can safely ignore this email."
     }
+  },
+  "documents": {
+    "dateReminder": {
+      "subject": "Reminder: {label} - {documentName}",
+      "greeting": "Hi {name},",
+      "intro": "This is a reminder about an important date related to the document \"{documentName}\".",
+      "timing": "This reminder was set for {unit, select, hours {{value, plural, one {# hour} other {# hours}}} days {{value, plural, one {# day} other {# days}}} other {{value, plural, one {# month} other {# months}}}} before the date.",
+      "prompt": "Click the button below to view the document:",
+      "textPrompt": "To view the document, open the link below:",
+      "button": "View document",
+      "altLink": "Alternative link:",
+      "dateLine": "📆 Date: {date}",
+      "tip": "To stop receiving reminders about this date, open the document and mark the date as {resolved}.",
+      "tipLabel": "Tip:",
+      "tipResolved": "resolved",
+      "textTip": "💡 Tip: To stop receiving reminders about this date, open the document and mark the date as resolved.",
+      "footer": "Open the document to see more details and manage its important dates."
+    }
   }
 }

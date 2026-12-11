@@ -11,8 +11,8 @@ export class ListWorkflowsQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Página deve ser um número inteiro' })
-  @Min(1, { message: 'Página deve ser no mínimo 1' })
+  @IsInt({ message: 'validation.documents.paginationPageInt' })
+  @Min(1, { message: 'validation.documents.paginationPageMin' })
   page?: number = 1;
 
   @ApiProperty({
@@ -23,8 +23,8 @@ export class ListWorkflowsQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Limite deve ser um número inteiro' })
-  @Min(1, { message: 'Limite deve ser no mínimo 1' })
-  @Max(100, { message: 'Limite deve ser no máximo 100' })
+  @IsInt({ message: 'validation.documents.paginationLimitInt' })
+  @Min(1, { message: 'validation.documents.paginationLimitMin' })
+  @Max(100, { message: 'validation.documents.paginationLimitMax' })
   limit?: number = 10;
 }

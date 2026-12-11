@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { SignaturePosition } from "@/types/signature";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 
 export interface SignerWithPosition {
@@ -54,6 +55,7 @@ export function SignaturePositionSelectorClient({
   signers: initialSigners,
   onConfirm,
 }: SignaturePositionSelectorClientProps) {
+  const t = useTranslations();
   const [signers, setSigners] = useState<SignerWithPosition[]>(initialSigners);
   const [selectedSignerId, setSelectedSignerId] = useState<string | null>(
     initialSigners.length > 0 ? initialSigners[0].id : null
@@ -231,6 +233,10 @@ export function SignaturePositionSelectorClient({
     (s) => s.position && s.position.pageNumber === pageNumber
   );
 
+  const instructions = t.rich("signing.sender.dialogs.position.instructions", {
+    strong: (chunks) => <strong>{chunks}</strong>,
+  });
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="!max-w-[95vw] !w-[95vw] h-[95vh] max-h-[95vh] flex flex-col p-0">
@@ -238,12 +244,13 @@ export function SignaturePositionSelectorClient({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <MapPin className="h-5 w-5" />
-              Posicionar assinaturas no documento
+              {t("signing.sender.dialogs.position.title")}
             </DialogTitle>
             <DialogDescription>
-              Selecione um assinante na lista e clique no documento para
-              posicionar. Progresso: {positionedCount} de {signers.length}{" "}
-              posicionadas
+              {t("signing.sender.dialogs.position.description", {
+                positioned: positionedCount,
+                total: signers.length,
+              })}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -252,9 +259,11 @@ export function SignaturePositionSelectorClient({
           {/* Left Sidebar - Signers List */}
           <div className="w-64 border-r flex flex-col">
             <div className="p-4 border-b bg-muted/30">
-              <p className="text-sm font-medium">Assinantes</p>
+              <p className="text-sm font-medium">
+                {t("signing.sender.dialogs.position.signers")}
+              </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Clique para selecionar
+                {t("signing.sender.dialogs.position.clickToSelect")}
               </p>
             </div>
             <ScrollArea className="flex-1">
@@ -292,7 +301,9 @@ export function SignaturePositionSelectorClient({
                         </p>
                         {signer.position && (
                           <p className="text-xs text-muted-foreground mt-1">
-                            Página {signer.position.pageNumber}
+                            {t("signing.sender.dialogs.position.page", {
+                              page: signer.position.pageNumber,
+                            })}
                           </p>
                         )}
                       </div>
@@ -316,7 +327,10 @@ export function SignaturePositionSelectorClient({
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <span className="text-sm min-w-[120px] text-center font-medium">
-                Página {pageNumber} de {numPages}
+                {t("signing.sender.dialogs.position.pageOf", {
+                  page: pageNumber,
+                  total: numPages,
+                })}
               </span>
               <Button
                 variant="outline"
@@ -342,7 +356,7 @@ export function SignaturePositionSelectorClient({
                   error={
                     <Alert variant="destructive">
                       <AlertDescription>
-                        Erro ao carregar PDF. Tente novamente.
+                        {t("signing.sender.dialogs.position.loadError")}
                       </AlertDescription>
                     </Alert>
                   }
@@ -411,9 +425,7 @@ export function SignaturePositionSelectorClient({
               <Alert>
                 <MapPin className="h-4 w-4" />
                 <AlertDescription>
-                  <strong>Instruções:</strong> Selecione um assinante na lista à
-                  esquerda, depois clique no documento onde deseja posicionar a
-                  assinatura. Você pode arrastar as caixas para reposicionar.
+                  {instructions}
                 </AlertDescription>
               </Alert>
             </div>
@@ -426,17 +438,17 @@ export function SignaturePositionSelectorClient({
               <div className="flex-1 text-sm text-muted-foreground">
                 {allPositioned ? (
                   <span className="text-de-success font-medium">
-                    ✓ Todas as assinaturas posicionadas
+                    {t("signing.sender.dialogs.position.allDone")}
                   </span>
                 ) : (
-                  <span>Posicione todas as assinaturas antes de confirmar</span>
+                  <span>{t("signing.sender.dialogs.position.pending")}</span>
                 )}
               </div>
               <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Cancelar
+                {t("signing.sender.dialogs.cancel")}
               </Button>
               <Button onClick={handleConfirm} disabled={!allPositioned}>
-                Confirmar posições
+                {t("signing.sender.dialogs.position.confirm")}
               </Button>
             </div>
           </DialogFooter>

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../../useAxios";
 import { DocumentComment } from "@/types/comment";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface ResolveCommentParams {
@@ -14,6 +15,7 @@ interface ResolveCommentParams {
 
 export function useResolveCommentMutation() {
   const api = useAxios();
+  const t = useTranslations();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -27,7 +29,7 @@ export function useResolveCommentMutation() {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      toast.success("Comentário resolvido com sucesso!");
+      toast.success(t("documents.comments.toasts.resolveSuccess"));
 
       // Invalidate comments list
       queryClient.invalidateQueries({
@@ -46,7 +48,7 @@ export function useResolveCommentMutation() {
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
         error?.response?.data?.message ||
-          "Erro ao resolver comentário. Tente novamente."
+          t("documents.comments.toasts.resolveError")
       );
     },
   });

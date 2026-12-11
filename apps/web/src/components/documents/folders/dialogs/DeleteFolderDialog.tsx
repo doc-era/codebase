@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2, AlertTriangle, Folder, File } from "lucide-react";
 import {
   Dialog,
@@ -34,6 +35,7 @@ export function DeleteFolderDialog({
   folder,
   onSuccess,
 }: DeleteFolderDialogProps) {
+  const t = useTranslations();
   const [confirmationText, setConfirmationText] = useState("");
 
   const {
@@ -78,16 +80,33 @@ export function DeleteFolderDialog({
     }
   };
 
+  const foldersText = stats
+    ? t.rich("documents.folders.delete.folders", {
+        count: stats.foldersCount,
+        b: (chunks) => <strong>{chunks}</strong>,
+      })
+    : null;
+  const documentsText = stats
+    ? t.rich("documents.folders.delete.documents", {
+        count: stats.documentsCount,
+        b: (chunks) => <strong>{chunks}</strong>,
+      })
+    : null;
+  const confirmLabel = t.rich("documents.folders.delete.confirmLabel", {
+    name: folder.name,
+    code: (chunks) => <span className="font-mono font-bold">{chunks}</span>,
+  });
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="h-5 w-5" />
-            Excluir pasta
+            {t("documents.folders.delete.title")}
           </DialogTitle>
           <DialogDescription>
-            Esta ação não pode ser desfeita.
+            {t("documents.dialogs.delete.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -95,14 +114,16 @@ export function DeleteFolderDialog({
           {deleteMutation.isError && (
             <Alert variant="destructive">
               <AlertDescription>
-                Erro ao deletar pasta. Tente novamente.
+                {t("documents.folders.delete.error")}
               </AlertDescription>
             </Alert>
           )}
 
           {/* Folder Info */}
           <div className="rounded-lg border p-4 bg-muted/50">
-            <p className="font-medium mb-2">Pasta a ser excluída:</p>
+            <p className="font-medium mb-2">
+              {t("documents.folders.delete.toDelete")}
+            </p>
             <p className="text-sm flex items-center gap-2">
               <Folder className="h-4 w-4 text-de-brand-ink" />
               {folder.name}
@@ -119,42 +140,37 @@ export function DeleteFolderDialog({
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
                 <p className="font-semibold mb-2">
-                  Após a exclusão, os seguintes itens serão deletados
-                  permanentemente:
+                  {t("documents.dialogs.delete.afterDelete")}
                 </p>
                 <ul className="space-y-1 ml-4">
                   <li className="flex items-center gap-2">
                     <Folder className="h-4 w-4 text-de-brand-ink" />
                     <span>
-                      <strong>{stats.foldersCount}</strong>{" "}
-                      {stats.foldersCount === 1 ? "pasta" : "pastas"}
+                      {foldersText}
                     </span>
                   </li>
                   <li className="flex items-center gap-2">
                     <File className="h-4 w-4 text-de-success" />
                     <span>
-                      <strong>{stats.documentsCount}</strong>{" "}
-                      {stats.documentsCount === 1 ? "documento" : "documentos"}
+                      {documentsText}
                     </span>
                   </li>
                 </ul>
                 <p className="mt-2 text-sm">
-                  Todos os arquivos serão removidos do armazenamento.
+                  {t("documents.dialogs.delete.storageNote")}
                 </p>
               </AlertDescription>
             </Alert>
           ) : statsFailed ? (
             <InlineError onRetry={refetchStats} retrying={isRefetchingStats}>
-              Não foi possível contar o conteúdo da pasta. Todas as subpastas e
-              documentos dentro dela serão excluídos.
+              {t("documents.folders.delete.statsError")}
             </InlineError>
           ) : null}
 
           {/* Confirmation Input */}
           <div className="space-y-2">
             <Label htmlFor="confirmation">
-              Para confirmar, digite o nome da pasta:{" "}
-              <span className="font-mono font-bold">{folder.name}</span>
+              {confirmLabel}
             </Label>
             <Input
               id="confirmation"
@@ -170,7 +186,7 @@ export function DeleteFolderDialog({
             />
             {confirmationText && !isConfirmationValid && (
               <p className="text-sm text-destructive">
-                O nome não corresponde. Digite exatamente: {folder.name}
+                {t("documents.folders.delete.confirmMismatch", { name: folder.name })}
               </p>
             )}
           </div>
@@ -183,7 +199,7 @@ export function DeleteFolderDialog({
             onClick={handleClose}
             disabled={deleteMutation.isPending}
           >
-            Cancelar
+            {t("documents.dialogs.cancel")}
           </Button>
           <Button
             type="button"
@@ -196,10 +212,10 @@ export function DeleteFolderDialog({
             {deleteMutation.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Deletando...
+                {t("documents.dialogs.delete.deleting")}
               </>
             ) : (
-              "Excluir permanentemente"
+              t("documents.dialogs.delete.submit")
             )}
           </Button>
         </DialogFooter>

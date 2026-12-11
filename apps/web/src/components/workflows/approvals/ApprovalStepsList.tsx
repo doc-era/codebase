@@ -3,7 +3,8 @@ import {
   ApprovalAction,
 } from "@/types/approval-workflows";
 import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
-import { format } from "date-fns";
+import { useTranslations } from "next-intl";
+import { formatApprovalDateTime } from "./format-approval-date";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { User, MessageSquare, Clock, CheckCircle, XCircle } from "lucide-react";
 import { Badge } from "@/components/de";
@@ -18,6 +19,7 @@ function ActionItem({ action }: { action: ApprovalAction }) {
   const dateLocale = useDateFnsLocale();
   const isApproved = action.action === "approved";
   const Icon = isApproved ? CheckCircle : XCircle;
+  const actionAt = formatApprovalDateTime(action.actionAt, dateLocale);
 
   return (
     <div className="flex items-start gap-3 rounded-de-md bg-de-surface-sunken p-3">
@@ -33,9 +35,7 @@ function ActionItem({ action }: { action: ApprovalAction }) {
             <span className="text-[13px] font-medium">{action.approver.name}</span>
           </div>
           <span className="font-de-mono text-xs text-de-ink-subtle tabular-nums">
-            {format(new Date(action.actionAt), "P HH:mm", {
-              locale: dateLocale,
-            })}
+            {actionAt}
           </span>
         </div>
         {action.comment && (
@@ -56,6 +56,7 @@ function StepItem({
   step: ApprovalWorkflowStep;
   isCurrent: boolean;
 }) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   return (
     <li
@@ -67,14 +68,14 @@ function StepItem({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-1.5">
           <h4 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold break-words">
-            <span className="text-de-ink-muted">Etapa {step.stepOrder}:</span> {step.stepName}
+            <span className="text-de-ink-muted">{t("workflows.approvals.steps.stepTitle", { order: step.stepOrder })}</span> {step.stepName}
           </h4>
           {(step.isRequired || isCurrent) && (
             <div className="flex flex-wrap items-center gap-2">
-              {step.isRequired && <Badge dot={false}>Obrigatória</Badge>}
+              {step.isRequired && <Badge dot={false}>{t("workflows.approvals.steps.required")}</Badge>}
               {isCurrent && (
                 <Badge tone="info" dot={false}>
-                  Etapa atual
+                  {t("workflows.approvals.steps.current")}
                 </Badge>
               )}
             </div>
@@ -87,9 +88,8 @@ function StepItem({
         <div className="flex items-center gap-1.5 text-[13px] text-de-ink-muted">
           <Clock className="size-3.5" aria-hidden="true" />
           <span>
-            Prazo:{" "}
-            {format(new Date(step.dueAt), "P HH:mm", {
-              locale: dateLocale,
+            {t("workflows.approvals.steps.due", {
+              date: formatApprovalDateTime(step.dueAt, dateLocale),
             })}
           </span>
         </div>
@@ -97,7 +97,7 @@ function StepItem({
 
       {step.actions.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-de-border pt-3">
-          <p className="m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">Ações</p>
+          <p className="m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">{t("workflows.approvals.steps.actions")}</p>
           {step.actions.map((action) => (
             <ActionItem key={action.id} action={action} />
           ))}

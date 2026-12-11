@@ -9,8 +9,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useTranslations } from "next-intl";
 import { format } from "date-fns";
 import { useDateFnsLocale } from "@/i18n/date-locale";
+
+// Locale tokens: medium date plus short time.
+const ASSIGNED_AT_FORMAT = "PPp";
 
 interface DocumentTypesBadgesProps {
   documentTypes: DocumentDocumentType[];
@@ -21,6 +25,7 @@ export function DocumentTypesBadges({
   documentTypes,
   maxDisplay = 3,
 }: DocumentTypesBadgesProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   if (!documentTypes || documentTypes.length === 0) {
     return null;
@@ -31,35 +36,44 @@ export function DocumentTypesBadges({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {displayTypes.map((docType) => (
-        <TooltipProvider key={docType.id}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Badge variant="secondary" className="cursor-help">
-                <Tag className="mr-1 h-3 w-3" />
-                {docType.documentType.name}
-              </Badge>
-            </TooltipTrigger>
-            <TooltipContent>
-              <div className="space-y-1 text-sm">
-                <p>
-                  <strong>Atribuído por:</strong>{" "}
-                  {docType.assignedByMember.name}
-                </p>
-                <p>
-                  <strong>Data:</strong>{" "}
-                  {format(new Date(docType.assignedAt), "dd MMM yyyy, HH:mm", {
-                    locale: dateLocale,
-                  })}
-                </p>
-              </div>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ))}
+      {displayTypes.map((docType) => {
+        const assignedAt = format(
+          new Date(docType.assignedAt),
+          ASSIGNED_AT_FORMAT,
+          {
+            locale: dateLocale,
+          },
+        );
+        return (
+          <TooltipProvider key={docType.id}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="secondary" className="cursor-help">
+                  <Tag className="mr-1 h-3 w-3" />
+                  {docType.documentType.name}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>
+                <div className="space-y-1 text-sm">
+                  <p>
+                    <strong>
+                      {t("documents.documentTypes.badges.assignedBy")}
+                    </strong>{" "}
+                    {docType.assignedByMember.name}
+                  </p>
+                  <p>
+                    <strong>{t("documents.documentTypes.badges.date")}</strong>{" "}
+                    {assignedAt}
+                  </p>
+                </div>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        );
+      })}
       {remainingCount > 0 && (
         <Badge variant="outline">
-          +{remainingCount} {remainingCount === 1 ? "tipo" : "tipos"}
+          {t("documents.documentTypes.badges.more", { count: remainingCount })}
         </Badge>
       )}
     </div>

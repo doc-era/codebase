@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,26 +27,26 @@ export function DeleteVersionDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const t = useTranslations();
   return (
     <AlertDialog open={versionNumber !== null} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent className={dialogClass}>
         <AlertDialogHeader>
-          <AlertDialogTitle className={dialogTitleClass}>Excluir versão?</AlertDialogTitle>
+          <AlertDialogTitle className={dialogTitleClass}>{t("documents.versions.deleteDialog.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Tem certeza que deseja excluir a versão v{versionNumber}? Esta ação não pode ser desfeita e o arquivo será
-            permanentemente removido.
+            {t("documents.versions.deleteDialog.body", { version: versionNumber ?? "" })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>{t("documents.dialogs.cancel")}</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm} disabled={isPending} className={buttonClass({ variant: "danger" })}>
             {isPending ? (
               <>
                 <Loader2 className="animate-spin" aria-hidden="true" />
-                Excluindo...
+                {t("documents.versions.deleteDialog.deleting")}
               </>
             ) : (
-              "Excluir"
+              t("documents.versions.delete")
             )}
           </AlertDialogAction>
         </AlertDialogFooter>

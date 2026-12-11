@@ -2,16 +2,19 @@ import {
   Controller,
   Delete,
   Param,
+  Req,
   UseGuards,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../../../guards/organization-permissions.guard';
 import { WorkflowsProductGuard } from '../../../../guards/workflows-product.guard';
 import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 import { RemoveRoleFromMemberUseCase } from '../../useCases/roles/remove-role-from-member.useCase';
+import { requestLocale } from '../../../../../../shared/i18n/request-locale';
 
 @ApiTags('Organizations - Workflows - Roles')
 @ApiBearerAuth()
@@ -33,11 +36,13 @@ export class RemoveRoleController {
     @Param('orgId') organizationId: string,
     @Param('memberId') memberId: string,
     @Param('roleId') roleId: string,
+    @Req() req: Request,
   ) {
     return this.removeRoleFromMemberUseCase.execute({
       organizationId,
       memberId,
       roleId,
+      locale: requestLocale(req),
     });
   }
 }

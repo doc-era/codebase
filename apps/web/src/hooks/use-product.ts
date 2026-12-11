@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { useSubscriptionQuery } from "./api/organizations/subscriptions/use-subscription.query";
 
 export type OrganizationProductSlugs =
@@ -16,7 +17,7 @@ export type OrganizationProductSlugs =
 export type ProductStatus = "loading" | "active" | "inactive" | "error";
 
 /** Copy for when the subscription couldn't be loaded (pair with InlineError/PanelError). */
-export const PRODUCTS_ERROR_MESSAGE = "Não foi possível verificar os módulos ativos da organização.";
+export const useProductsErrorMessage = () => useTranslations()("common.ui.productsError.message");
 
 export const useOrganizationProducts = (orgId: string) => {
   const { data, isError, refetch, isRefetching } = useSubscriptionQuery(orgId);

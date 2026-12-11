@@ -9,8 +9,8 @@ export class UpdateApprovalPolicyStepsDto {
       'Nova lista de etapas da política (substitui todas as etapas existentes)',
     type: [PolicyStepDto],
   })
-  @IsArray({ message: 'Etapas deve ser um array' })
-  @ArrayMinSize(1, { message: 'É necessário pelo menos uma etapa' })
+  @IsArray({ message: 'validation.workflows.stepsArray' })
+  @ArrayMinSize(1, { message: 'validation.workflows.stepsMin' })
   @ValidateNested({ each: true })
   @Type(() => PolicyStepDto)
   steps!: PolicyStepDto[];

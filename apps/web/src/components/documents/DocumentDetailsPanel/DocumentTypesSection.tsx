@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { InlineError, PanelSection, SectionAction, SkeletonLine } from "@/components/de";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useDocumentTypesQuery } from "@/hooks/api/documents/document-types/use-document-types.query";
@@ -10,6 +11,7 @@ import { AssignDocumentTypesDialog } from "../document-types/AssignDocumentTypes
 import { DocumentSectionProps } from "./types";
 
 export function DocumentTypesSection({ selectedNode, orgId }: DocumentSectionProps) {
+  const t = useTranslations();
   const { hasProduct } = useOrganizationProducts(orgId);
   const [assignTypesOpen, setAssignTypesOpen] = useState(false);
 
@@ -34,11 +36,11 @@ export function DocumentTypesSection({ selectedNode, orgId }: DocumentSectionPro
   return (
     <OrganizationPermissionGuard permission="document-types.read">
       <PanelSection
-        title="Tipos"
+        title={t("documents.documentTypes.title")}
         collapsibleId="document-types"
         action={
           <OrganizationPermissionGuard permission="document-types.update">
-            <SectionAction onClick={() => setAssignTypesOpen(true)}>Gerenciar</SectionAction>
+            <SectionAction onClick={() => setAssignTypesOpen(true)}>{t("documents.explorer.panel.manage")}</SectionAction>
           </OrganizationPermissionGuard>
         }
       >
@@ -46,12 +48,12 @@ export function DocumentTypesSection({ selectedNode, orgId }: DocumentSectionPro
           <SkeletonLine className="h-[22px] w-2/3" />
         ) : typesFailed ? (
           <InlineError onRetry={retryTypes} retrying={isRetryingTypes}>
-            Não foi possível carregar os tipos.
+            {t("documents.documentTypes.loadError")}
           </InlineError>
         ) : documentTypesData && documentTypesData.documentTypes.length > 0 ? (
           <DocumentTypesBadges documentTypes={documentTypesData.documentTypes} />
         ) : (
-          <p className="m-0 text-[13px] text-de-ink-muted">Nenhum tipo atribuído a este documento.</p>
+          <p className="m-0 text-[13px] text-de-ink-muted">{t("documents.documentTypes.empty")}</p>
         )}
       </PanelSection>
 

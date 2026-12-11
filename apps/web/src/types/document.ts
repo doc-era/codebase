@@ -1,3 +1,4 @@
+import type { MessageKey } from "@doc-era/i18n";
 import type { ContentCreator } from "@/lib/content-creator";
 
 export interface DateNotification {
@@ -246,13 +247,22 @@ export interface AssignDocumentTypesDto {
 // Folder Upload Types
 export type UploadStatus = 'pending' | 'uploading' | 'success' | 'error';
 
+/**
+ * A piece of the upload report kept as data, so it is rendered in the language
+ * active at display time: a catalog key with its values, or text that came from
+ * the server (already in the request language).
+ */
+export type ReportText =
+  | { key: MessageKey; params?: Record<string, string | number> }
+  | { text: string };
+
 export interface FolderItem {
   path: string;
   name: string;
   status: UploadStatus;
   parentPath: string | null;
   folderId?: string;
-  error?: string;
+  error?: ReportText;
 }
 
 export interface FileItem {
@@ -262,7 +272,7 @@ export interface FileItem {
   status: UploadStatus;
   folderPath: string;
   progress?: number;
-  error?: string;
+  error?: ReportText;
   documentId?: string;
 }
 
@@ -283,8 +293,8 @@ export interface UploadResult {
   uploadedFiles: number;
   failedFiles: number;
   errors: Array<{
-    item: string;
-    error: string;
+    item: ReportText;
+    error: ReportText;
   }>;
 }
 

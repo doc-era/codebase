@@ -1,4 +1,3 @@
-import { ConflictException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
@@ -81,7 +80,10 @@ describe('Folder names in a parent folder', () => {
     const { create } = await setup();
     await create();
 
-    await expect(create()).rejects.toThrow(ConflictException);
+    await expect(create()).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.folders.nameConflict',
+    });
   });
 
   it('renaming a folder to the name of a live sibling is a conflict', async () => {
@@ -96,7 +98,10 @@ describe('Folder names in a parent folder', () => {
         userId: user.id,
         name,
       }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.folders.nameConflict',
+    });
   });
 
   it('moving a folder next to a live folder with the same name is a conflict', async () => {
@@ -112,7 +117,10 @@ describe('Folder names in a parent folder', () => {
         userId: user.id,
         targetParentFolderId: parent.id,
       }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.folders.nameConflict',
+    });
   });
 
   it('restoring a folder whose name was taken meanwhile is a conflict and changes nothing', async () => {
@@ -127,7 +135,10 @@ describe('Folder names in a parent folder', () => {
         itemType: 'folder',
         itemId: first.id,
       }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.folders.nameConflict',
+    });
     const stillTrashed = await DocumentFolder.unscoped().findByPk(first.id);
     expect(stillTrashed?.deletedAt).not.toBeNull();
   });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -13,13 +14,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ApprovalPolicy } from "@/types/approval-workflows";
-import { ApprovalPolicyTriggerType } from "@/types/enums";
 import { useGetApprovalPolicyQuery } from "@/hooks/api/workflows/policies/use-get-approval-policy.query";
 import { RoleBadge } from "@/components/workflows/shared/RoleBadge";
 import { Loader2, Edit, Trash2, CheckCircle2, XCircle } from "lucide-react";
 import { PanelError } from "@/components/de";
 import { EditPolicyDialog } from "./EditPolicyDialog";
 import { DeletePolicyDialog } from "./DeletePolicyDialog";
+import { TRIGGER_TYPE_LABELS } from "./trigger-type-labels";
 
 interface ViewPolicyDialogProps {
   policy: ApprovalPolicy;
@@ -34,6 +35,7 @@ export function ViewPolicyDialog({
   open,
   onOpenChange,
 }: ViewPolicyDialogProps) {
+  const t = useTranslations();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -42,17 +44,6 @@ export function ViewPolicyDialog({
     policyId: policy.id,
     enabled: open,
   });
-
-  const getTriggerTypeLabel = (type: ApprovalPolicyTriggerType) => {
-    switch (type) {
-      case ApprovalPolicyTriggerType.MANUAL:
-        return "Manual";
-      case ApprovalPolicyTriggerType.AUTO_ON_UPLOAD:
-        return "Automático no envio";
-      default:
-        return type;
-    }
-  };
 
   const handleEdit = () => {
     onOpenChange(false);
@@ -71,7 +62,7 @@ export function ViewPolicyDialog({
           <DialogHeader>
             <DialogTitle>{policy.name}</DialogTitle>
             <DialogDescription>
-              Detalhes do fluxo de aprovação
+              {t("workflows.policies.view.description")}
             </DialogDescription>
           </DialogHeader>
 
@@ -81,7 +72,7 @@ export function ViewPolicyDialog({
             </div>
           ) : isError && !data ? (
             <PanelError
-              title="Não foi possível carregar o fluxo"
+              title={t("workflows.policies.view.loadError")}
               onRetry={refetch}
               retrying={isRefetching}
               className="py-6"
@@ -90,17 +81,17 @@ export function ViewPolicyDialog({
             <div className="space-y-6">
               <div className="space-y-4">
                 <div>
-                  <h4 className="text-sm font-medium mb-2">Status</h4>
+                  <h4 className="text-sm font-medium mb-2">{t("workflows.policies.view.status")}</h4>
                   <Badge variant={data.isActive ? "default" : "outline"}>
                     {data.isActive ? (
                       <>
                         <CheckCircle2 className="mr-1 h-3 w-3" />
-                        Ativa
+                        {t("workflows.policies.view.active")}
                       </>
                     ) : (
                       <>
                         <XCircle className="mr-1 h-3 w-3" />
-                        Inativa
+                        {t("workflows.policies.view.inactive")}
                       </>
                     )}
                   </Badge>
@@ -108,7 +99,7 @@ export function ViewPolicyDialog({
 
                 {data.description && (
                   <div>
-                    <h4 className="text-sm font-medium mb-2">Descrição</h4>
+                    <h4 className="text-sm font-medium mb-2">{t("workflows.policies.view.descriptionLabel")}</h4>
                     <p className="text-sm text-muted-foreground">
                       {data.description}
                     </p>
@@ -116,15 +107,15 @@ export function ViewPolicyDialog({
                 )}
 
                 <div>
-                  <h4 className="text-sm font-medium mb-2">Tipo de Gatilho</h4>
+                  <h4 className="text-sm font-medium mb-2">{t("workflows.policies.view.triggerLabel")}</h4>
                   <Badge variant="secondary">
-                    {getTriggerTypeLabel(data.triggerType)}
+                    {t(TRIGGER_TYPE_LABELS[data.triggerType])}
                   </Badge>
                 </div>
 
                 <div>
                   <h4 className="text-sm font-medium mb-2">
-                    Tipos de documento
+                    {t("workflows.policies.view.docTypes")}
                   </h4>
                   {data.documentTypes && data.documentTypes.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
@@ -136,7 +127,7 @@ export function ViewPolicyDialog({
                     </div>
                   ) : (
                     <p className="text-sm text-muted-foreground">
-                      Aplica-se a todos os documentos
+                      {t("workflows.policies.view.allDocuments")}
                     </p>
                   )}
                 </div>
@@ -146,7 +137,7 @@ export function ViewPolicyDialog({
 
               <div>
                 <h4 className="text-sm font-medium mb-4">
-                  Etapas de Aprovação ({data.steps.length})
+                  {t("workflows.policies.view.steps", { count: data.steps.length })}
                 </h4>
                 <div className="space-y-4">
                   {data.steps
@@ -159,19 +150,19 @@ export function ViewPolicyDialog({
                         <div className="flex items-start justify-between">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <Badge variant="outline">Etapa {index + 1}</Badge>
+                              <Badge variant="outline">{t("workflows.policies.view.stepBadge", { order: index + 1 })}</Badge>
                               <span className="font-medium">
                                 {step.stepName}
                               </span>
                               {step.isRequired && (
                                 <Badge variant="secondary" className="text-xs">
-                                  Obrigatória
+                                  {t("workflows.policies.view.required")}
                                 </Badge>
                               )}
                             </div>
                             {step.slaHours && (
                               <p className="text-sm text-muted-foreground">
-                                SLA: {step.slaHours} horas
+                                {t("workflows.policies.view.sla", { hours: step.slaHours })}
                               </p>
                             )}
                           </div>
@@ -179,7 +170,7 @@ export function ViewPolicyDialog({
 
                         <div>
                           <p className="text-sm text-muted-foreground mb-2">
-                            Cargos Aprovadores:
+                            {t("workflows.policies.view.approvers")}
                           </p>
                           <div className="flex flex-wrap gap-2">
                             {step.approverRoles &&
@@ -189,7 +180,7 @@ export function ViewPolicyDialog({
                               ))
                             ) : (
                               <span className="text-sm text-muted-foreground">
-                                Nenhum cargo atribuído
+                                {t("workflows.policies.view.noRoles")}
                               </span>
                             )}
                           </div>
@@ -204,11 +195,11 @@ export function ViewPolicyDialog({
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={handleEdit}>
               <Edit className="mr-2 h-4 w-4" />
-              Editar
+              {t("workflows.policies.view.edit")}
             </Button>
             <Button variant="destructive" onClick={handleDelete}>
               <Trash2 className="mr-2 h-4 w-4" />
-              Excluir
+              {t("workflows.policies.view.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

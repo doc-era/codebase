@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { format, formatDistanceToNow } from "date-fns";
+import { useLocale, useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Download, Eye, Loader2, MessageSquare, ShieldCheck, Trash2 } from "lucide-react";
 import { Badge } from "@/components/de";
@@ -44,19 +45,23 @@ export function VersionItem({
   /** Extra content under the row (the approvals block). */
   children?: ReactNode;
 }) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
+  const locale = useLocale();
   const createdAt = new Date(version.createdAt);
+  const versionLabel = t("documents.versions.number", { version: version.versionNumber });
+  const createdAtLabel = format(createdAt, "P pp", { locale: dateLocale });
 
   return (
     <li className="border-t border-de-border px-5 py-4 first:border-t-0">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-h-8 flex-wrap items-center gap-2">
-          <span className="font-de-mono text-[13px] font-semibold text-de-ink">v{version.versionNumber}</span>
-          {isCurrent && <Badge tone="info">Atual</Badge>}
+          <span className="font-de-mono text-[13px] font-semibold text-de-ink">{versionLabel}</span>
+          {isCurrent && <Badge tone="info">{t("documents.versions.current")}</Badge>}
           {workflow && (
             <button
               type="button"
-              aria-label="Ver detalhes da aprovação"
+              aria-label={t("documents.versions.viewApproval")}
               onClick={onViewApproval}
               className="rounded-de-sm transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring"
             >
@@ -69,8 +74,8 @@ export function VersionItem({
           {version.signaturesCount > 0 && (
             <button
               type="button"
-              aria-label={`Ver assinaturas (${version.signaturesCount})`}
-              title="Assinaturas"
+              aria-label={t("documents.versions.signaturesLabel", { count: version.signaturesCount })}
+              title={t("documents.versions.signaturesTitle")}
               onClick={onViewSignatures}
               className={cn(iconButtonClass, version.signaturesCount > 1 && "w-auto gap-1 px-2")}
             >
@@ -84,8 +89,8 @@ export function VersionItem({
           <OrganizationPermissionGuard permission="comments.view">
             <button
               type="button"
-              aria-label="Ver documento e comentários"
-              title="Ver documento e comentários"
+              aria-label={t("documents.versions.viewWithComments")}
+              title={t("documents.versions.viewWithComments")}
               onClick={onPreview}
               className={iconButtonClass}
             >
@@ -93,15 +98,15 @@ export function VersionItem({
             </button>
           </OrganizationPermissionGuard>
 
-          <button type="button" aria-label="Visualizar" title="Visualizar" onClick={onPreview} className={iconButtonClass}>
+          <button type="button" aria-label={t("documents.versions.view")} title={t("documents.versions.view")} onClick={onPreview} className={iconButtonClass}>
             <Eye strokeWidth={1.75} aria-hidden="true" />
           </button>
 
           <OrganizationPermissionGuard permission="documents.download">
             <button
               type="button"
-              aria-label="Baixar"
-              title="Baixar"
+              aria-label={t("documents.versions.download")}
+              title={t("documents.versions.download")}
               onClick={onDownload}
               disabled={isDownloading}
               className={iconButtonClass}
@@ -119,8 +124,8 @@ export function VersionItem({
             {canDelete && (
               <button
                 type="button"
-                aria-label={`Excluir versão v${version.versionNumber}`}
-                title="Excluir"
+                aria-label={t("documents.versions.deleteLabel", { version: version.versionNumber })}
+                title={t("documents.versions.delete")}
                 onClick={onDelete}
                 disabled={isDeleting}
                 className={cn(iconButtonClass, "hover:bg-de-danger-soft hover:text-de-danger")}
@@ -137,12 +142,14 @@ export function VersionItem({
           {version.storageFile.originalName}
         </p>
         <p className="m-0 truncate font-de-mono text-xs leading-4 text-de-ink-subtle">
-          {version.storageFile.mimeType} · {formatBytes(version.storageFile.size)}
+          {version.storageFile.mimeType} · {formatBytes(version.storageFile.size, locale)}
         </p>
         <p className="m-0 text-xs leading-4 text-de-ink-muted">
-          Enviado por {contentCreatorName(version.uploadedBy)} ·{" "}
-          {formatDistanceToNow(createdAt, { addSuffix: true, locale: dateLocale })}{" "}
-          <span className="tabular-nums text-de-ink-subtle">({format(createdAt, "dd/MM/yyyy HH:mm:ss")})</span>
+          {t("documents.versions.uploadedBy", {
+            name: contentCreatorName(version.uploadedBy),
+            when: formatDistanceToNow(createdAt, { addSuffix: true, locale: dateLocale }),
+          })}{" "}
+          <span className="tabular-nums text-de-ink-subtle">({createdAtLabel})</span>
         </p>
       </div>
 

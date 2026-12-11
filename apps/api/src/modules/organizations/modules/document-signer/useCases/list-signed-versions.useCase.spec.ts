@@ -12,7 +12,6 @@ import { SignerStatus } from '../../../../../database/models/signature-request-s
 import { createSignatureRequest } from '../../../../../../tests/factories/signature-request.factory';
 import { createSignatureRequestSigner } from '../../../../../../tests/factories/signature-request-signer.factory';
 import { SignedDocumentVersion } from '../../../../../database/models/signed-document-version.model';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('ListSignedVersionsUseCase', () => {
@@ -228,10 +227,10 @@ describe('ListSignedVersionsUseCase', () => {
 
       await expect(
         useCase.execute(organization.id, nonExistentId),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        useCase.execute(organization.id, nonExistentId),
-      ).rejects.toThrow('Document not found');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw NotFoundException if document belongs to different organization', async () => {
@@ -253,10 +252,10 @@ describe('ListSignedVersionsUseCase', () => {
       // Try to access with different organization
       await expect(
         useCase.execute(organization2.id, document.id),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        useCase.execute(organization2.id, document.id),
-      ).rejects.toThrow('Document not found');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
   });
 });

@@ -31,23 +31,26 @@ export function formatDateToString(date: Date): string {
 }
 
 /**
- * Formata bytes em formato legível (Bytes, KB, MB, GB).
+ * Formata bytes em formato legível (Bytes, KB, MB, GB), com o formato numérico
+ * do idioma ativo. As unidades são símbolos iguais nos dois idiomas.
  *
  * @param bytes - Número de bytes
+ * @param locale - Idioma ativo (`useLocale()`)
  * @returns String formatada com unidade apropriada
  *
  * @example
- * formatBytes(0) // "0 Bytes"
- * formatBytes(1024) // "1 KB"
- * formatBytes(1536) // "1.5 KB"
- * formatBytes(1048576) // "1 MB"
+ * formatBytes(0, "pt-BR") // "0 Bytes"
+ * formatBytes(1024, "en") // "1 KB"
+ * formatBytes(1536, "en") // "1.5 KB"
+ * formatBytes(1536, "pt-BR") // "1,5 KB"
  */
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, locale: string): string {
   if (bytes === 0) return "0 Bytes";
   const k = 1024;
   const sizes = ["Bytes", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
+  const value = Math.round((bytes / Math.pow(k, i)) * 100) / 100;
+  return `${new Intl.NumberFormat(locale).format(value)} ${sizes[i]}`;
 }
 
 /**

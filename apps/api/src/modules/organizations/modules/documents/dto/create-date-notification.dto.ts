@@ -3,9 +3,9 @@ import { IsEnum, IsInt, IsNotEmpty, Min } from 'class-validator';
 
 export class CreateDateNotificationDto {
   @ApiProperty({ example: 1, description: 'Valor numérico da notificação' })
-  @IsInt({ message: 'Valor da notificação deve ser um número inteiro' })
-  @Min(1, { message: 'Valor da notificação deve ser no mínimo 1' })
-  @IsNotEmpty({ message: 'Valor da notificação é obrigatório' })
+  @IsInt({ message: 'validation.dates.notificationValueInt' })
+  @Min(1, { message: 'validation.dates.notificationValueMin' })
+  @IsNotEmpty({ message: 'validation.dates.notificationValueRequired' })
   notificationValue!: number;
 
   @ApiProperty({
@@ -14,8 +14,8 @@ export class CreateDateNotificationDto {
     description: 'Unidade de tempo da notificação',
   })
   @IsEnum(['hours', 'days', 'months'], {
-    message: 'Unidade de notificação deve ser "hours", "days" ou "months"',
+    message: 'validation.dates.notificationUnitInvalid',
   })
-  @IsNotEmpty({ message: 'Unidade de notificação é obrigatória' })
+  @IsNotEmpty({ message: 'validation.dates.notificationUnitRequired' })
   notificationUnit!: 'hours' | 'days' | 'months';
 }

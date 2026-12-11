@@ -13,7 +13,6 @@ import { createDocumentComment } from '../../../../../../../tests/factories/docu
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 import { createStorageFile } from '../../../../../../../tests/factories/storageFile.factory';
 
@@ -74,7 +73,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -152,7 +150,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -206,7 +203,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -263,7 +259,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -330,7 +325,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -374,7 +368,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const transaction = await sequelize.transaction();
@@ -424,9 +417,10 @@ describe('CreateCommentUseCase', () => {
         content: 'Test comment',
       };
 
-      await expect(createCommentUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(createCommentUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.comments.noDocumentAccess',
+      });
     });
 
     it('should throw error when document version not found', async () => {
@@ -456,7 +450,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -467,9 +460,10 @@ describe('CreateCommentUseCase', () => {
         documentVersionId: randomUUID(),
       };
 
-      await expect(createCommentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(createCommentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.comments.versionNotFound',
+      });
     });
 
     it('should throw error when parent comment not found', async () => {
@@ -499,7 +493,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -510,9 +503,10 @@ describe('CreateCommentUseCase', () => {
         parentCommentId: randomUUID(),
       };
 
-      await expect(createCommentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(createCommentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.comments.parentNotFound',
+      });
     });
 
     it('should throw error when parent comment belongs to different document', async () => {
@@ -558,7 +552,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -569,9 +562,10 @@ describe('CreateCommentUseCase', () => {
         parentCommentId: parentComment.id,
       };
 
-      await expect(createCommentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(createCommentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.comments.parentNotFound',
+      });
     });
   });
 
@@ -603,7 +597,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -656,7 +649,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -700,7 +692,6 @@ describe('CreateCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {

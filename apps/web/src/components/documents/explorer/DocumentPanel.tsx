@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
+import { useLocale, useTranslations } from "next-intl";
+import { useDateFnsLocale } from "@/i18n/date-locale";
+import { useDateTime } from "@/i18n/use-date-time";
 import { CheckCircle2, Download, Eye, FileSignature, Loader2, MoreHorizontal, Pencil, Trash2, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, InlineError, PanelSection, SectionAction } from "@/components/de";
@@ -50,6 +53,10 @@ export function DocumentPanel({
   onDelete: () => void;
   className?: string;
 }) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const dateLocale = useDateFnsLocale();
+  const formatDateTime = useDateTime();
   const [tab, setTab] = useState<Tab>("details");
   const [preview, setPreview] = useState<PreviewVersion | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -78,6 +85,7 @@ export function DocumentPanel({
 
   const download = useDownloadFileMutation();
   const latest = node.latestVersion;
+  const updatedAt = formatDateTime(node.updatedAt);
 
   const previewVersion = (versionId: string) => {
     const v = versions.find((x) => x.id === versionId);
@@ -93,14 +101,14 @@ export function DocumentPanel({
   };
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: "details", label: "Detalhes" },
-    { id: "versions", label: "Versões", count: versions.length || undefined },
-    ...(showSignaturesTab ? [{ id: "signatures" as const, label: "Assinaturas" }] : []),
+    { id: "details", label: t("documents.explorer.panel.tabDetails") },
+    { id: "versions", label: t("documents.explorer.panel.tabVersions"), count: versions.length || undefined },
+    ...(showSignaturesTab ? [{ id: "signatures" as const, label: t("documents.explorer.panel.tabSignatures") }] : []),
   ];
 
   return (
     <aside
-      aria-label={`Detalhes de ${node.name}`}
+      aria-label={t("documents.explorer.panel.label", { name: node.name })}
       className={cn(
         "flex min-h-0 flex-col overflow-hidden rounded-de-lg border border-de-border bg-de-surface font-de-sans text-sm text-de-ink",
         className
@@ -112,20 +120,23 @@ export function DocumentPanel({
             aria-hidden="true"
             className="grid h-12 w-10 shrink-0 place-items-center rounded-de-sm bg-de-surface-sunken font-de-mono text-[10px] font-semibold text-de-ink-muted"
           >
-            {fileKind(node)}
+            {fileKind(node, t)}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h2 className="m-0 font-de-display text-base leading-[22px] font-semibold break-words">{node.name}</h2>
             {latest && (
               <p className="m-0 font-de-mono text-xs leading-4 text-de-ink-subtle">
-                v{latest.versionNumber} · {formatFileSize(latest.storageFile.size)}
+                {t("documents.explorer.panel.versionMeta", {
+                  version: latest.versionNumber,
+                  size: formatFileSize(latest.storageFile.size, locale),
+                })}
               </p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar detalhes"
+            aria-label={t("documents.explorer.panel.close")}
             className="grid size-8 shrink-0 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
           >
             <X className="size-4" strokeWidth={1.75} />
@@ -135,18 +146,18 @@ export function DocumentPanel({
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" size="sm" className="flex-1" disabled={!latest} onClick={() => latest && previewVersion(latest.id)}>
             <Eye strokeWidth={1.75} aria-hidden="true" />
-            Visualizar
+            {t("documents.explorer.panel.view")}
           </Button>
           <OrganizationPermissionGuard permission="documents.edit">
             <Button variant="secondary" size="sm" onClick={() => setUploadOpen(true)}>
               <Upload strokeWidth={1.75} aria-hidden="true" />
-              Nova versão
+              {t("documents.explorer.panel.newVersion")}
             </Button>
           </OrganizationPermissionGuard>
           <Button
             variant="secondary"
             size="sm"
-            aria-label="Baixar a versão atual"
+            aria-label={t("documents.explorer.panel.downloadCurrent")}
             disabled={!latest || download.isPending}
             onClick={async () => {
               if (!latest) return;
@@ -158,7 +169,7 @@ export function DocumentPanel({
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="sm" aria-label="Mais ações">
+              <Button variant="secondary" size="sm" aria-label={t("documents.explorer.panel.moreActions")}>
                 <MoreHorizontal strokeWidth={1.75} aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
@@ -167,7 +178,7 @@ export function DocumentPanel({
                 <OrganizationPermissionGuard permission="document_signer.create_request">
                   <DropdownMenuItem onClick={() => setSignatureOpen(true)}>
                     <FileSignature className="mr-2 size-4" />
-                    Solicitar assinatura
+                    {t("documents.explorer.panel.requestSignature")}
                   </DropdownMenuItem>
                 </OrganizationPermissionGuard>
               )}
@@ -180,21 +191,21 @@ export function DocumentPanel({
                     }}
                   >
                     <CheckCircle2 className="mr-2 size-4" />
-                    Iniciar aprovação
+                    {t("documents.explorer.panel.startApproval")}
                   </DropdownMenuItem>
                 </OrganizationPermissionGuard>
               )}
               <OrganizationPermissionGuard permission="documents.edit">
                 <DropdownMenuItem onClick={onEdit}>
                   <Pencil className="mr-2 size-4" />
-                  Editar
+                  {t("documents.explorer.actions.edit")}
                 </DropdownMenuItem>
               </OrganizationPermissionGuard>
               <OrganizationPermissionGuard permission="documents.delete">
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={onDelete} className="text-de-danger focus:text-de-danger">
                   <Trash2 className="mr-2 size-4" />
-                  Excluir
+                  {t("documents.explorer.actions.delete")}
                 </DropdownMenuItem>
               </OrganizationPermissionGuard>
             </DropdownMenuContent>
@@ -204,12 +215,12 @@ export function DocumentPanel({
         {/* Preview and the signatures tab depend on the version list. */}
         {versionsFailed && !versionsData && (
           <InlineError onRetry={retryVersions} retrying={isRetryingVersions}>
-            Não foi possível carregar as versões do documento.
+            {t("documents.explorer.panel.versionsError")}
           </InlineError>
         )}
       </div>
 
-      <div role="tablist" aria-label="Informações do documento" className="flex gap-5 border-b border-de-border px-5">
+      <div role="tablist" aria-label={t("documents.explorer.panel.tabsLabel")} className="flex gap-5 border-b border-de-border px-5">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -245,10 +256,10 @@ export function DocumentPanel({
             </OrganizationPermissionGuard>
 
             <PanelSection
-              title="Acesso"
+              title={t("documents.explorer.panel.access")}
               action={
                 <OrganizationPermissionGuard permission="documents.edit">
-                  <SectionAction onClick={() => setDepartmentsOpen(true)}>Gerenciar</SectionAction>
+                  <SectionAction onClick={() => setDepartmentsOpen(true)}>{t("documents.explorer.panel.manage")}</SectionAction>
                 </OrganizationPermissionGuard>
               }
             >
@@ -261,34 +272,34 @@ export function DocumentPanel({
                       </span>
                     ))}
                   </div>
-                  <p className="m-0 text-xs leading-4 text-de-ink-muted">Só membros desses departamentos veem este documento.</p>
+                  <p className="m-0 text-xs leading-4 text-de-ink-muted">{t("documents.explorer.panel.accessRestricted")}</p>
                 </>
               ) : (
-                <p className="m-0 text-[13px] text-de-ink-muted">Todos os membros da organização veem este documento.</p>
+                <p className="m-0 text-[13px] text-de-ink-muted">{t("documents.explorer.panel.accessAll")}</p>
               )}
             </PanelSection>
 
             <DocumentTypesSection selectedNode={node} orgId={orgId} />
 
-            <PanelSection title="Informações">
+            <PanelSection title={t("documents.explorer.panel.info")}>
               <dl className="m-0 grid grid-cols-[110px_1fr] gap-x-3 gap-y-2.5 text-[13px] leading-[18px]">
                 {node.description && (
                   <>
-                    <dt className="text-de-ink-muted">Descrição</dt>
+                    <dt className="text-de-ink-muted">{t("documents.explorer.panel.description")}</dt>
                     <dd className="m-0 min-w-0 break-words">{node.description}</dd>
                   </>
                 )}
-                <dt className="text-de-ink-muted">Criado por</dt>
+                <dt className="text-de-ink-muted">{t("documents.explorer.panel.createdBy")}</dt>
                 <dd className="m-0 min-w-0 break-words">
                   {contentCreatorName(node.createdBy)}
                 </dd>
-                <dt className="text-de-ink-muted">Criado em</dt>
-                <dd className="m-0 tabular-nums">{format(new Date(node.createdAt), "dd/MM/yyyy")}</dd>
-                <dt className="text-de-ink-muted">Atualizado</dt>
-                <dd className="m-0 tabular-nums">{format(new Date(node.updatedAt), "dd/MM/yyyy 'às' HH:mm")}</dd>
+                <dt className="text-de-ink-muted">{t("documents.explorer.panel.createdAt")}</dt>
+                <dd className="m-0 tabular-nums">{format(new Date(node.createdAt), "P", { locale: dateLocale })}</dd>
+                <dt className="text-de-ink-muted">{t("documents.explorer.panel.updatedAt")}</dt>
+                <dd className="m-0 tabular-nums">{updatedAt}</dd>
                 {latest && (
                   <>
-                    <dt className="text-de-ink-muted">Arquivo</dt>
+                    <dt className="text-de-ink-muted">{t("documents.explorer.panel.file")}</dt>
                     <dd className="m-0 min-w-0 font-de-mono text-xs break-all">{latest.storageFile.originalName}</dd>
                   </>
                 )}

@@ -20,7 +20,6 @@ import { createDocumentVersion } from '../../../../../../tests/factories/documen
 import { createStorageFile } from '../../../../../../tests/factories/storageFile.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { BadRequestException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { SignatureRequestSigner } from '../../../../../database/models/signature-request-signer.model';
 
@@ -455,13 +454,12 @@ describe('CreateSignatureBatchUseCase', () => {
         requestedByUserId: requester.id,
       };
 
-      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
-
-      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
-        'Pelo menos um documento é necessário',
-      );
+      await expect(
+        createSignatureBatchUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.documentsRequired',
+      });
     });
 
     it('should throw error if no signers provided', async () => {
@@ -511,13 +509,12 @@ describe('CreateSignatureBatchUseCase', () => {
         requestedByUserId: requester.id,
       };
 
-      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
-
-      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
-        'Pelo menos um signatário é necessário',
-      );
+      await expect(
+        createSignatureBatchUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.signersRequired',
+      });
     });
 
     it('should throw error if signers have custom positioning', async () => {
@@ -590,13 +587,12 @@ describe('CreateSignatureBatchUseCase', () => {
         requestedByUserId: requester.id,
       };
 
-      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
-
-      await expect(createSignatureBatchUseCase.execute(params)).rejects.toThrow(
-        'Assinaturas em lote não suportam posicionamento customizado',
-      );
+      await expect(
+        createSignatureBatchUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.batchNoCustomPosition',
+      });
     });
 
     it('should rollback entire transaction if one signature request fails', async () => {
@@ -925,7 +921,10 @@ describe('CreateSignatureBatchUseCase', () => {
 
       await expect(
         createSignatureBatchUseCase.execute(paramsFor(ctx, foreign.id)),
-      ).rejects.toThrow('Cliente inválido');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.customerInvalid',
+      });
     });
   });
 });

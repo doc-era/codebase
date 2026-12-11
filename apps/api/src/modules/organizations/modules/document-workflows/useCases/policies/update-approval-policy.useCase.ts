@@ -1,11 +1,8 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import ApprovalPolicy, {
   ApprovalPolicyTriggerType,
@@ -75,12 +72,18 @@ export class UpdateApprovalPolicyUseCase implements IUseCase<Params, Response> {
     });
 
     if (!policy) {
-      throw new NotFoundException('Política de aprovação não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.policyNotFound',
+      );
     }
 
     // Validate name if provided
     if (name !== undefined && name.trim().length === 0) {
-      throw new BadRequestException('Nome da política não pode ser vazio');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.policyNameEmpty',
+      );
     }
 
     // Validate document types if provided
@@ -95,8 +98,9 @@ export class UpdateApprovalPolicyUseCase implements IUseCase<Params, Response> {
         });
 
         if (documentTypes.length !== documentTypeIds.length) {
-          throw new BadRequestException(
-            'Um ou mais tipos de documentos especificados não foram encontrados',
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.workflows.documentTypesNotFound',
           );
         }
       }

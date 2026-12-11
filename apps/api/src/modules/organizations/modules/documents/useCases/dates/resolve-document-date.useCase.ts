@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -65,7 +66,7 @@ export class ResolveDocumentDateUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // Find the document date
@@ -75,7 +76,7 @@ export class ResolveDocumentDateUseCase implements IUseCase<Params, Response> {
     });
 
     if (!documentDate) {
-      throw new NotFoundException('Data do documento não encontrada');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.dates.notFound');
     }
 
     // Update resolution fields

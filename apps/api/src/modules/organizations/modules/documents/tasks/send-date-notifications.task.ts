@@ -12,8 +12,8 @@ import { GetMembersWithDocumentAccessUseCase } from '../useCases/get-members-wit
 import { DateNotificationEmailUseCase } from '../../../../email/emails/dateNotification.useCase';
 import { ConfigService } from '@nestjs/config';
 import { Sequelize } from 'sequelize-typescript';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatDate } from '@doc-era/i18n/format';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
 
 @Injectable()
@@ -35,6 +35,7 @@ export class SendDateNotificationsTask {
     private readonly getMembersWithDocumentAccessUseCase: GetMembersWithDocumentAccessUseCase,
     private readonly dateNotificationEmailUseCase: DateNotificationEmailUseCase,
     private readonly configService: ConfigService,
+    private readonly i18n: I18nService,
   ) {}
 
   // Triggered daily via EventBridge + RabbitMQ (see ScheduledJobsModule).
@@ -274,27 +275,41 @@ export class SendDateNotificationsTask {
     const userName =
       [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
 
-    const notificationText = this.getNotificationText(
-      notification.notificationValue,
-      notification.notificationUnit,
+    // The reminder goes out in the recipient's language
+    const locale = await this.i18n.localeForUser(user.id);
+
+    const notificationText = this.i18n.t(
+      locale,
+      'emails.documents.dateReminder.timing',
+      {
+        value: notification.notificationValue,
+        unit: notification.notificationUnit,
+      },
     );
 
     const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
     const documentLink = `${frontendUrl}/dashboard/${date.document.organizationId}/documents?selected=${date.documentId}`;
 
-    const formattedDate = format(
-      new Date(date.date),
-      "dd 'de' MMMM 'de' yyyy",
+    // The important date is a calendar day (DATEONLY): read as UTC midnight and
+    // formatted in UTC so it never shifts with a time zone.
+    const formattedDate = formatDate(new Date(date.date), locale, {
+      dateStyle: 'long',
+      timeZone: 'UTC',
+    });
+
+    const subject = this.i18n.t(
+      locale,
+      'emails.documents.dateReminder.subject',
       {
-        locale: ptBR,
+        label: date.label,
+        documentName: date.document.name,
       },
     );
-
-    const subject = `Lembrete: ${date.label} - ${date.document.name}`;
 
     await this.dateNotificationEmailUseCase.execute({
       to: user.email,
       subject,
+      locale,
       data: {
         userName,
         documentName: date.document.name,
@@ -304,25 +319,5 @@ export class SendDateNotificationsTask {
         documentLink,
       },
     });
-  }
-
-  private getNotificationText(
-    value: number,
-    unit: 'hours' | 'days' | 'months',
-  ): string {
-    const unitText =
-      unit === 'hours'
-        ? value === 1
-          ? 'hora'
-          : 'horas'
-        : unit === 'days'
-          ? value === 1
-            ? 'dia'
-            : 'dias'
-          : value === 1
-            ? 'mês'
-            : 'meses';
-
-    return `Este lembrete foi configurado para ${value} ${unitText} antes da data.`;
   }
 }

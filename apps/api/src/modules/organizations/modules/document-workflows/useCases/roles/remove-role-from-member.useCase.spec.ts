@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { RemoveRoleFromMemberUseCase } from './remove-role-from-member.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { NotFoundException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -60,9 +59,11 @@ describe('RemoveRoleFromMemberUseCase', () => {
         organizationId: organization.id,
         memberId: member.id,
         roleId: role.id,
+        locale: 'en',
       });
 
       expect(result.success).toBe(true);
+      expect(result.message).toBe('Role removed from the member.');
 
       const memberRoles = await memberRoleModel.findAll({
         where: {
@@ -133,7 +134,10 @@ describe('RemoveRoleFromMemberUseCase', () => {
           memberId: randomUUID(),
           roleId: role.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.roleMemberNotFound',
+      });
     });
 
     it('should throw NotFoundException when role does not exist', async () => {
@@ -149,7 +153,10 @@ describe('RemoveRoleFromMemberUseCase', () => {
           memberId: member.id,
           roleId: randomUUID(),
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.roleAssignmentNotFound',
+      });
     });
 
     it('should throw NotFoundException when member does not have the role', async () => {
@@ -168,7 +175,10 @@ describe('RemoveRoleFromMemberUseCase', () => {
           memberId: member.id,
           roleId: role.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.roleAssignmentNotFound',
+      });
     });
   });
 

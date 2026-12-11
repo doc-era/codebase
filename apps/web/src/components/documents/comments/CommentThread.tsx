@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DocumentComment } from "@/types/comment";
 import { CommentItem } from "./CommentItem";
 import { CommentEditor } from "./CommentEditor";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { InlineError } from "@/components/de";
 import {
@@ -39,6 +40,7 @@ export function CommentThread({
   members = [],
   onAnnotationClick,
 }: CommentThreadProps) {
+  const t = useTranslations();
   const [showReplies, setShowReplies] = useState(false);
   const [showReplyEditor, setShowReplyEditor] = useState(false);
   const [replyContent, setReplyContent] = useState("");
@@ -152,7 +154,7 @@ export function CommentThread({
                 </div>
               ) : repliesFailed ? (
                 <InlineError onRetry={retryReplies} retrying={isRetryingReplies}>
-                  Não foi possível carregar as respostas.
+                  {t("documents.comments.thread.repliesLoadError")}
                 </InlineError>
               ) : replies.length > 0 ? (
                 <div className="space-y-4">
@@ -174,7 +176,7 @@ export function CommentThread({
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Nenhuma resposta ainda.
+                  {t("documents.comments.thread.noReplies")}
                 </p>
               )}
             </>
@@ -191,8 +193,8 @@ export function CommentThread({
                   setShowReplyEditor(false);
                   setReplyContent("");
                 }}
-                placeholder="Escreva sua resposta..."
-                submitLabel="Responder"
+                placeholder={t("documents.comments.thread.replyPlaceholder")}
+                submitLabel={t("documents.comments.thread.reply")}
                 isSubmitting={createCommentMutation.isPending}
                 members={members}
                 showCancel

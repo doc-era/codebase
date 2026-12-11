@@ -1,7 +1,6 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { GetApprovalPolicyUseCase } from './get-approval-policy.useCase';
-import { NotFoundException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
 import { createApprovalPolicyStep } from '../../../../../../../tests/factories/approval-policy-step.factory';
@@ -198,7 +197,10 @@ describe('GetApprovalPolicyUseCase', () => {
           organizationId: organization.id,
           policyId: randomUUID(),
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.policyNotFound',
+      });
     });
 
     it('should throw NotFoundException when policy belongs to different organization', async () => {
@@ -222,7 +224,10 @@ describe('GetApprovalPolicyUseCase', () => {
           organizationId: org2.id,
           policyId: policy.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.policyNotFound',
+      });
     });
   });
 });

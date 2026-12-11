@@ -20,7 +20,8 @@ interface Params {
 
 type TrashItem = {
   id: string;
-  name: string;
+  /** Null for versions: the client labels them from `versionNumber`. */
+  name: string | null;
   type: 'document' | 'folder' | 'version';
   deletedAt: Date;
   deletedBy: { id: string; name: string };
@@ -188,7 +189,7 @@ export class ListTrashUseCase implements IUseCase<Params, Response> {
           total,
           items: versions.map((version) => ({
             id: version.id,
-            name: `Versão ${version.versionNumber}`,
+            name: null,
             type: 'version' as const,
             deletedAt: version.deletedAt!,
             deletedBy: {

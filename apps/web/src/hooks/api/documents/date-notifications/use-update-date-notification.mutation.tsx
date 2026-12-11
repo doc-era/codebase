@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import { useAxios } from "../../useAxios";
 
@@ -31,6 +32,7 @@ export function useUpdateDateNotificationMutation({
 }) {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation<
     UpdateDateNotificationResponse,
@@ -45,14 +47,14 @@ export function useUpdateDateNotificationMutation({
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Notificação atualizada com sucesso");
+      toast.success(t("documents.dates.toasts.notificationUpdateSuccess"));
       queryClient.invalidateQueries({
         queryKey: ["date-notifications", organizationId, documentId, dateId],
       });
     },
     onError: (error) => {
       toast.error(
-        error.response?.data?.message || "Erro ao atualizar notificação"
+        error.response?.data?.message || t("documents.dates.toasts.notificationUpdateError")
       );
     },
   });

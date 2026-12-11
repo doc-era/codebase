@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import * as z from "zod";
 import { Loader2, FileEdit } from "lucide-react";
 import {
@@ -32,12 +34,19 @@ import {
 } from "../../dates/DocumentDatesManager";
 import { TreeNode } from "@/types/document";
 
-const editDocumentSchema = z.object({
-  name: z.string().min(1, "Nome é obrigatório").max(255, "Nome muito longo"),
-  description: z.string().optional(),
-});
+function makeEditDocumentSchema(t: Translate) {
+  return z.object({
+    name: z
+      .string()
+      .min(1, t("documents.dialogs.fields.nameRequired"))
+      .max(255, t("documents.dialogs.fields.nameTooLong")),
+    description: z.string().optional(),
+  });
+}
 
-type EditDocumentFormData = z.infer<typeof editDocumentSchema>;
+type EditDocumentFormData = z.infer<
+  ReturnType<typeof makeEditDocumentSchema>
+>;
 
 interface EditDocumentDialogProps {
   open: boolean;
@@ -52,6 +61,8 @@ export function EditDocumentDialog({
   organizationId,
   document,
 }: EditDocumentDialogProps) {
+  const t = useTranslations();
+  const editDocumentSchema = useMemo(() => makeEditDocumentSchema(t), [t]);
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
   const [documentDates, setDocumentDates] = useState<DocumentDateInput[]>([]);
   const [initialDates, setInitialDates] = useState<DocumentDateInput[]>([]);
@@ -218,10 +229,10 @@ export function EditDocumentDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileEdit className="h-5 w-5" />
-            Editar documento
+            {t("documents.dialogs.edit.title")}
           </DialogTitle>
           <DialogDescription>
-            Atualize as informações do documento.
+            {t("documents.dialogs.edit.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -229,18 +240,18 @@ export function EditDocumentDialog({
           {updateDocumentMutation.isError && (
             <Alert variant="destructive">
               <AlertDescription>
-                Erro ao atualizar documento. Tente novamente.
+                {t("documents.dialogs.edit.error")}
               </AlertDescription>
             </Alert>
           )}
 
           <div className="space-y-2">
             <Label htmlFor="name">
-              Nome <span className="text-destructive">*</span>
+              {t("documents.dialogs.fields.name")} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="name"
-              placeholder="Nome do documento"
+              placeholder={t("documents.dialogs.fields.namePlaceholder")}
               {...register("name")}
               className={errors.name ? "border-destructive" : ""}
               disabled={isPending}
@@ -251,10 +262,10 @@ export function EditDocumentDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Descrição</Label>
+            <Label htmlFor="description">{t("documents.dialogs.fields.description")}</Label>
             <Textarea
               id="description"
-              placeholder="Descreva o conteúdo deste documento (opcional)"
+              placeholder={t("documents.dialogs.fields.descriptionPlaceholder")}
               rows={3}
               {...register("description")}
               disabled={isPending}
@@ -271,9 +282,9 @@ export function EditDocumentDialog({
             (departmentsData?.departments &&
               departmentsData.departments.length > 0)) && (
             <div className="space-y-3">
-              <Label>Departamentos (opcional)</Label>
+              <Label>{t("documents.dialogs.fields.departments")}</Label>
               <p className="text-xs text-muted-foreground">
-                Selecione os departamentos que terão acesso a este documento.
+                {t("documents.dialogs.edit.departmentsHint")}
               </p>
 
               {isLoadingDepartments ? (
@@ -282,7 +293,7 @@ export function EditDocumentDialog({
                 </div>
               ) : departmentsLoadFailed ? (
                 <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
-                  Não foi possível carregar os departamentos.
+                  {t("documents.dialogs.fields.departmentsLoadError")}
                 </InlineError>
               ) : (
                 <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
@@ -324,7 +335,7 @@ export function EditDocumentDialog({
           ) : datesFailed && !datesData ? (
             // Hide the editor so the dates don't look empty; saving leaves them untouched.
             <InlineError onRetry={refetchDates} retrying={isRefetchingDates}>
-              Não foi possível carregar as datas do documento.
+              {t("documents.dialogs.edit.datesLoadError")}
             </InlineError>
           ) : (
             <DocumentDatesManager
@@ -341,16 +352,16 @@ export function EditDocumentDialog({
               onClick={handleClose}
               disabled={isPending}
             >
-              Cancelar
+              {t("documents.dialogs.cancel")}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Salvando...
+                  {t("documents.dialogs.edit.saving")}
                 </>
               ) : (
-                "Salvar alterações"
+                t("documents.dialogs.edit.submit")
               )}
             </Button>
           </DialogFooter>

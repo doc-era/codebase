@@ -1,10 +1,6 @@
 import { withFolderNameConflict } from './folder-name-conflict';
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -56,12 +52,18 @@ export class MoveFolderUseCase implements IUseCase<Params, Response> {
     });
 
     if (!folder) {
-      throw new NotFoundException('Pasta não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.documents.folderNotFound',
+      );
     }
 
     // Não permitir mover para o mesmo local
     if (folder.parentFolderId === (targetParentFolderId || null)) {
-      throw new BadRequestException('A pasta já está neste local');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.folders.alreadyHere',
+      );
     }
 
     // Verificar acesso à pasta
@@ -75,8 +77,9 @@ export class MoveFolderUseCase implements IUseCase<Params, Response> {
     );
 
     if (!folderAccessCheck.hasAccess) {
-      throw new ForbiddenException(
-        'Você não tem permissão para mover esta pasta',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.folders.noPermissionMove',
       );
     }
 
@@ -88,13 +91,17 @@ export class MoveFolderUseCase implements IUseCase<Params, Response> {
       });
 
       if (!targetFolder) {
-        throw new NotFoundException('Pasta de destino não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.documents.targetFolderNotFound',
+        );
       }
 
       // Não permitir mover para dentro de si mesma
       if (targetParentFolderId === folderId) {
-        throw new BadRequestException(
-          'Não é possível mover pasta para dentro de si mesma',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.folders.moveIntoSelf',
         );
       }
 
@@ -107,8 +114,9 @@ export class MoveFolderUseCase implements IUseCase<Params, Response> {
       );
 
       if (isDescendant) {
-        throw new BadRequestException(
-          'Não é possível mover pasta para dentro de suas subpastas',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.folders.moveIntoDescendant',
         );
       }
 
@@ -123,8 +131,9 @@ export class MoveFolderUseCase implements IUseCase<Params, Response> {
       );
 
       if (!targetAccessCheck.hasAccess) {
-        throw new ForbiddenException(
-          'Você não tem permissão para acessar a pasta de destino',
+        throw new AppException(
+          HttpStatus.FORBIDDEN,
+          'errors.documents.noPermissionTargetFolder',
         );
       }
     }

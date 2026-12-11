@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DeclineSignatureDto } from "@/types/signature";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { usePublicAxios } from "../usePublicAxios";
 import { AxiosError } from "axios";
 
@@ -16,6 +17,7 @@ export const useDeclineSignatureMutation = ({
 }: UseDeclineSignatureMutationProps) => {
   const queryClient = useQueryClient();
   const axios = usePublicAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: DeclineSignatureDto) => {
@@ -29,11 +31,11 @@ export const useDeclineSignatureMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["signer-status", token],
       });
-      toast.success("Assinatura recusada");
+      toast.success(t("signing.sender.dialogs.toasts.declined"));
       onSuccessCallback?.();
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(error.response?.data?.message || "Erro ao recusar assinatura");
+      toast.error(error.response?.data?.message || t("signing.sender.dialogs.toasts.declineError"));
     },
   });
 };

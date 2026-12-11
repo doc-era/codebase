@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -80,7 +76,7 @@ export class UploadVersionUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // Validate storage file exists in this organization (id from the body)
@@ -90,7 +86,10 @@ export class UploadVersionUseCase implements IUseCase<Params, Response> {
     });
 
     if (!storageFile) {
-      throw new BadRequestException('Arquivo de armazenamento não encontrado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.documents.storageFileNotFound',
+      );
     }
 
     // Get the latest version number

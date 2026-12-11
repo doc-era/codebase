@@ -94,7 +94,9 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe('Acesso direto ao departamento do documento');
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.directDepartment',
+      );
     });
 
     it('should grant access via folder department (1 level)', async () => {
@@ -158,7 +160,9 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe('Acesso através do departamento da pasta pai');
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.parentFolderDepartment',
+      );
     });
 
     it('should grant access via parent folder department (2+ levels)', async () => {
@@ -231,7 +235,9 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe('Acesso através do departamento da pasta pai');
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.parentFolderDepartment',
+      );
     });
 
     it('should grant access when no departments assigned (visible to all)', async () => {
@@ -267,9 +273,7 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe(
-        'Documento e pastas não têm departamentos (visível para todos)',
-      );
+      expect(result.reasonCode).toBe('errors.documents.access.visibleToAll');
     });
 
     it('should grant access with multiple departments (user in one)', async () => {
@@ -352,7 +356,9 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe('Acesso direto ao departamento do documento');
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.directDepartment',
+      );
     });
 
     it('should work with transaction', async () => {
@@ -413,8 +419,8 @@ describe('CheckDocumentAccessUseCase', () => {
         );
 
         expect(result.hasAccess).toBe(true);
-        expect(result.reason).toBe(
-          'Acesso direto ao departamento do documento',
+        expect(result.reasonCode).toBe(
+          'errors.documents.access.directDepartment',
         );
 
         await transaction.commit();
@@ -443,7 +449,7 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(false);
-      expect(result.reason).toBe('Documento não encontrado');
+      expect(result.reasonCode).toBe('errors.documents.access.notFound');
     });
 
     it('should deny access when document in different organization', async () => {
@@ -476,7 +482,7 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(false);
-      expect(result.reason).toBe('Documento não encontrado');
+      expect(result.reasonCode).toBe('errors.documents.access.notFound');
     });
 
     it('should deny access when user not a member of organization', async () => {
@@ -505,7 +511,7 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(false);
-      expect(result.reason).toBe('Usuário não é membro desta organização');
+      expect(result.reasonCode).toBe('errors.documents.access.notMember');
     });
 
     it('should deny access when user not in document department', async () => {
@@ -567,8 +573,8 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(false);
-      expect(result.reason).toBe(
-        'Usuário não está no departamento do documento',
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.notInDocumentDepartment',
       );
     });
 
@@ -640,8 +646,8 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(false);
-      expect(result.reason).toBe(
-        'Usuário não está no departamento da pasta pai',
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.notInParentFolderDepartment',
       );
     });
 
@@ -719,8 +725,8 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(false);
-      expect(result.reason).toBe(
-        'Usuário não está no departamento do documento',
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.notInDocumentDepartment',
       );
     });
   });
@@ -824,7 +830,9 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe('Acesso através do departamento da pasta pai');
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.parentFolderDepartment',
+      );
     });
 
     it('should handle user in multiple departments, document requires one', async () => {
@@ -903,7 +911,9 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe('Acesso direto ao departamento do documento');
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.directDepartment',
+      );
     });
 
     it('should handle mixed hierarchy (some folders with depts, some without)', async () => {
@@ -985,7 +995,9 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe('Acesso através do departamento da pasta pai');
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.parentFolderDepartment',
+      );
     });
 
     it('should handle document in root folder (no parent)', async () => {
@@ -1030,9 +1042,7 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe(
-        'Documento e pastas não têm departamentos (visível para todos)',
-      );
+      expect(result.reasonCode).toBe('errors.documents.access.visibleToAll');
     });
 
     it('should handle user with no departments in organization', async () => {
@@ -1068,9 +1078,7 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe(
-        'Documento e pastas não têm departamentos (visível para todos)',
-      );
+      expect(result.reasonCode).toBe('errors.documents.access.visibleToAll');
     });
 
     it('should handle document with departments AND in folder with departments', async () => {
@@ -1148,7 +1156,9 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe('Acesso direto ao departamento do documento');
+      expect(result.reasonCode).toBe(
+        'errors.documents.access.directDepartment',
+      );
     });
 
     it('should handle folder deleted but document still references it', async () => {
@@ -1196,9 +1206,7 @@ describe('CheckDocumentAccessUseCase', () => {
       const result = await checkDocumentAccessUseCase.execute(params);
 
       expect(result.hasAccess).toBe(true);
-      expect(result.reason).toBe(
-        'Documento e pastas não têm departamentos (visível para todos)',
-      );
+      expect(result.reasonCode).toBe('errors.documents.access.visibleToAll');
     });
   });
 });

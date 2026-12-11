@@ -7,6 +7,6 @@ export class UpdateCommentDto {
     example: 'Conteúdo atualizado do comentário',
   })
   @IsString()
-  @IsNotEmpty({ message: 'O conteúdo do comentário é obrigatório' })
+  @IsNotEmpty({ message: 'validation.documents.commentContentRequired' })
   content!: string;
 }

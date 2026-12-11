@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import { PENDING_DATES_COUNT_QUERY_KEY } from "./use-pending-dates-count.query";
 import { LIST_DOCUMENT_DATES_QUERY_KEY } from "../dates/use-list-document-dates.query";
@@ -23,6 +24,7 @@ interface ErrorResponse {
 
 export function useRejectDateMutation() {
   const axios = useAxios();
+  const t = useTranslations();
   const queryClient = useQueryClient();
 
   return useMutation<
@@ -38,7 +40,7 @@ export function useRejectDateMutation() {
       return response.data;
     },
     onSuccess: (_, variables) => {
-      toast.success("Data rejeitada com sucesso");
+      toast.success(t("documents.dates.toasts.rejectSuccess"));
 
       // Invalidate relevant queries
       queryClient.invalidateQueries({
@@ -56,7 +58,7 @@ export function useRejectDateMutation() {
     },
     onError: (error: AxiosError<ErrorResponse>) => {
       const message =
-        error.response?.data?.message || "Erro ao rejeitar data sugerida";
+        error.response?.data?.message || t("documents.dates.toasts.rejectError");
       toast.error(message);
     },
   });

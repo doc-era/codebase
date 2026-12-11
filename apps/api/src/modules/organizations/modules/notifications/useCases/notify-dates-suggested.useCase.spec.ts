@@ -181,7 +181,7 @@ describe('NotifyDatesSuggestedUseCase', () => {
       });
 
       const testCases = [
-        { count: 0, expectedTitle: '0 data encontrada no documento' },
+        { count: 0, expectedTitle: '0 datas encontradas no documento' },
         { count: 1, expectedTitle: '1 data encontrada no documento' },
         { count: 2, expectedTitle: '2 datas encontradas no documento' },
         { count: 10, expectedTitle: '10 datas encontradas no documento' },
@@ -616,7 +616,7 @@ describe('NotifyDatesSuggestedUseCase', () => {
       const notification = await notificationModel.findByPk(
         result.notificationId,
       );
-      expect(notification?.title).toBe('0 data encontrada no documento');
+      expect(notification?.title).toBe('0 datas encontradas no documento');
       expect(notification?.metadata.datesCount).toBe(0);
     });
 

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CreateDocumentTypeDto, DocumentType } from "@/types/document";
 import { toast } from "sonner";
 import { useAxios } from "../../useAxios";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface UseCreateDocumentTypeMutationProps {
@@ -13,6 +14,7 @@ export const useCreateDocumentTypeMutation = ({
 }: UseCreateDocumentTypeMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: CreateDocumentTypeDto) => {
@@ -26,11 +28,11 @@ export const useCreateDocumentTypeMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "document-types"],
       });
-      toast.success("Tipo de documento criado com sucesso");
+      toast.success(t("documents.documentTypes.toasts.createSuccess"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao criar tipo de documento"
+        error.response?.data?.message || t("documents.documentTypes.toasts.createError")
       );
     },
   });

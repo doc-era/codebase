@@ -15,6 +15,8 @@ const namespaces = Object.freeze([
   'signing',
   'auth',
   'public',
+  'documents',
+  'workflows',
 ]);
 
 function isLocale(value) {

@@ -30,5 +30,27 @@
       "otherAccount": "If you were invited at a different email address, sign out and sign in with that account.",
       "signOut": "Sign out"
     }
+  },
+  "dateTime": "{date} at {time}",
+  "ui": {
+    "close": "Close",
+    "more": "More",
+    "selectDate": "Select a date",
+    "retry": "Try again",
+    "retrying": "Trying…",
+    "loadError": {
+      "title": "Couldn't load",
+      "hint": "Check your connection and try again.",
+      "inline": "Couldn't load."
+    },
+    "noAccess": {
+      "title": "You don't have access to this area",
+      "hint": "Ask an organization administrator to add this permission to your permission set."
+    },
+    "productsError": {
+      "message": "Couldn't check the organization's active modules.",
+      "title": "Couldn't check your plan"
+    },
+    "breadcrumb": "Breadcrumb"
   }
 }

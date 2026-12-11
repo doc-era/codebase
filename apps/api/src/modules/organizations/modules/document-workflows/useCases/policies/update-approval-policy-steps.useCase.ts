@@ -1,11 +1,8 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import ApprovalPolicy from '../../../../../../database/models/approval-policy.model';
 import ApprovalPolicyStep from '../../../../../../database/models/approval-policy-step.model';
@@ -73,7 +70,10 @@ export class UpdateApprovalPolicyStepsUseCase
     });
 
     if (!policy) {
-      throw new NotFoundException('Política de aprovação não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.policyNotFound',
+      );
     }
 
     // TODO: Add validation to check if there are any active approval workflows using this policy
@@ -112,8 +112,10 @@ export class UpdateApprovalPolicyStepsUseCase
       );
 
       if (missingRoleIds.length > 0) {
-        throw new BadRequestException(
-          `Cargos não encontrados: ${missingRoleIds.join(', ')}`,
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.workflows.rolesNotFound',
+          { ids: missingRoleIds.join(', ') },
         );
       }
     }

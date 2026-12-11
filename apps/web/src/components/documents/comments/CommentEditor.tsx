@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Bold, Italic, List, Link as LinkIcon } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useTranslations } from "next-intl";
 import { renderCommentPreview } from "@/lib/safe-text";
 
 interface Member {
@@ -45,14 +46,15 @@ export const CommentEditor = forwardRef<
     onChange,
     onSubmit,
     onCancel,
-    placeholder = "Escreva seu comentário... Use @ para mencionar alguém",
-    submitLabel = "Comentar",
+    placeholder,
+    submitLabel,
     isSubmitting = false,
     members = [],
     showCancel = false,
   },
   ref
 ) {
+  const t = useTranslations();
   const [showMentions, setShowMentions] = useState(false);
   const [mentionSearch, setMentionSearch] = useState("");
   const [selectedMentionIndex, setSelectedMentionIndex] = useState(0);
@@ -203,8 +205,8 @@ export const CommentEditor = forwardRef<
       <Tabs defaultValue="write" className="w-full">
         <div className="flex items-center justify-between mb-2">
           <TabsList>
-            <TabsTrigger value="write">Escrever</TabsTrigger>
-            <TabsTrigger value="preview">Visualizar</TabsTrigger>
+            <TabsTrigger value="write">{t("documents.comments.editor.write")}</TabsTrigger>
+            <TabsTrigger value="preview">{t("documents.comments.editor.preview")}</TabsTrigger>
           </TabsList>
 
           <div className="flex items-center gap-1">
@@ -213,7 +215,7 @@ export const CommentEditor = forwardRef<
               variant="ghost"
               size="sm"
               onClick={() => insertMarkdown("**")}
-              title="Negrito"
+              title={t("documents.comments.editor.bold")}
             >
               <Bold className="h-4 w-4" />
             </Button>
@@ -222,7 +224,7 @@ export const CommentEditor = forwardRef<
               variant="ghost"
               size="sm"
               onClick={() => insertMarkdown("*")}
-              title="Itálico"
+              title={t("documents.comments.editor.italic")}
             >
               <Italic className="h-4 w-4" />
             </Button>
@@ -239,7 +241,7 @@ export const CommentEditor = forwardRef<
                   value.substring(lineStart);
                 onChange(newText);
               }}
-              title="Lista"
+              title={t("documents.comments.editor.list")}
             >
               <List className="h-4 w-4" />
             </Button>
@@ -248,7 +250,7 @@ export const CommentEditor = forwardRef<
               variant="ghost"
               size="sm"
               onClick={() => insertMarkdown("[", "](url)")}
-              title="Link"
+              title={t("documents.comments.editor.link")}
             >
               <LinkIcon className="h-4 w-4" />
             </Button>
@@ -261,7 +263,7 @@ export const CommentEditor = forwardRef<
             value={value}
             onChange={handleTextareaChange}
             onKeyDown={handleKeyDown}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t("documents.comments.editor.placeholder")}
             className="min-h-[100px] resize-none"
             disabled={isSubmitting}
           />
@@ -295,7 +297,7 @@ export const CommentEditor = forwardRef<
               renderPreview()
             ) : (
               <span className="text-muted-foreground">
-                Nada para visualizar
+                {t("documents.comments.editor.nothingToPreview")}
               </span>
             )}
           </div>
@@ -304,7 +306,7 @@ export const CommentEditor = forwardRef<
 
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>
-          Use **negrito**, *itálico*, @ para mencionar. Ctrl+Enter para enviar
+          {t("documents.comments.editor.hint")}
         </span>
       </div>
 
@@ -314,11 +316,13 @@ export const CommentEditor = forwardRef<
           disabled={!value.trim() || isSubmitting}
           className="flex-1"
         >
-          {isSubmitting ? "Enviando..." : submitLabel}
+          {isSubmitting
+            ? t("documents.comments.editor.sending")
+            : (submitLabel ?? t("documents.comments.editor.submit"))}
         </Button>
         {showCancel && (
           <Button onClick={onCancel} variant="outline" disabled={isSubmitting}>
-            Cancelar
+            {t("documents.comments.editor.cancel")}
           </Button>
         )}
       </div>

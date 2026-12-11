@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { CreateApprovalPolicyUseCase } from './create-approval-policy.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -178,7 +177,10 @@ describe('CreateApprovalPolicyUseCase', () => {
           name: '',
           steps: [],
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.policyNameRequired',
+      });
     });
 
     it('should throw BadRequestException when steps array is empty', async () => {
@@ -195,7 +197,10 @@ describe('CreateApprovalPolicyUseCase', () => {
           name: 'Test Policy',
           steps: [],
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.policyNeedsStep',
+      });
     });
 
     it('should throw BadRequestException when step has no approver roles', async () => {
@@ -217,7 +222,10 @@ describe('CreateApprovalPolicyUseCase', () => {
             },
           ],
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.stepNeedsApprover',
+      });
     });
 
     it('should throw NotFoundException when user is not a member', async () => {
@@ -239,7 +247,10 @@ describe('CreateApprovalPolicyUseCase', () => {
             },
           ],
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.roleMemberNotFound',
+      });
     });
 
     it('should throw BadRequestException when role does not exist', async () => {
@@ -261,7 +272,10 @@ describe('CreateApprovalPolicyUseCase', () => {
             },
           ],
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.approverRolesNotFound',
+      });
     });
   });
 });

@@ -24,6 +24,8 @@ import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { useAxios } from "@/hooks/api/useAxios";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import type { AxiosError } from "axios";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,6 +50,7 @@ export function MembersWithRoleSheet({
   open,
   onOpenChange,
 }: MembersWithRoleSheetProps) {
+  const t = useTranslations();
   const axios = useAxios();
   const queryClient = useQueryClient();
 
@@ -144,15 +147,12 @@ export function MembersWithRoleSheet({
         queryKey: ["organizations", orgId, "roles"],
       });
 
-      toast.success("Membro adicionado ao cargo com sucesso");
+      toast.success(t("workflows.roles.members.addSuccess"));
       setAssigningMemberId(null);
       setSearchQuery("");
     } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Erro ao adicionar membro ao cargo";
-      toast.error(errorMessage);
+      const apiMessage = (error as AxiosError<{ message?: string }>)?.response?.data?.message;
+      toast.error(apiMessage || t("workflows.roles.members.addError"));
     } finally {
       setIsAssigning(false);
     }
@@ -167,9 +167,9 @@ export function MembersWithRoleSheet({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent className="sm:max-w-2xl overflow-y-auto p-6">
           <SheetHeader>
-            <SheetTitle>Membros com o cargo &quot;{role.name}&quot;</SheetTitle>
+            <SheetTitle>{t("workflows.roles.members.title", { name: role.name })}</SheetTitle>
             <SheetDescription>
-              Membros da organização que possuem este cargo
+              {t("workflows.roles.members.description")}
             </SheetDescription>
           </SheetHeader>
 
@@ -183,12 +183,12 @@ export function MembersWithRoleSheet({
                   className="w-full"
                 >
                   <UserPlus className="mr-2 h-4 w-4" />
-                  Adicionar membro ao cargo
+                  {t("workflows.roles.members.addToRole")}
                 </Button>
               ) : (
                 <div className="space-y-3 border rounded-lg p-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-medium">Adicionar membro</h4>
+                    <h4 className="text-sm font-medium">{t("workflows.roles.members.addTitle")}</h4>
                     <Button
                       variant="secondary"
                       size="sm"
@@ -197,14 +197,14 @@ export function MembersWithRoleSheet({
                         setSearchQuery("");
                       }}
                     >
-                      Cancelar
+                      {t("workflows.roles.members.cancel")}
                     </Button>
                   </div>
 
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                      placeholder="Buscar membros..."
+                      placeholder={t("workflows.roles.members.searchPlaceholder")}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="pl-9"
@@ -221,7 +221,7 @@ export function MembersWithRoleSheet({
                         onRetry={() => (allMembersFailed ? refetchAllMembers() : refetch())}
                         retrying={isRefetchingAllMembers || isRefetching}
                       >
-                        Não foi possível carregar os membros.
+                        {t("workflows.roles.members.loadMembersError")}
                       </InlineError>
                     ) : filteredAvailableMembers.length > 0 ? (
                       filteredAvailableMembers.map((member) => (
@@ -266,8 +266,8 @@ export function MembersWithRoleSheet({
                     ) : (
                       <p className="text-sm text-muted-foreground text-center py-4">
                         {searchQuery
-                          ? "Nenhum membro encontrado"
-                          : "Todos os membros já possuem este cargo"}
+                          ? t("workflows.roles.members.noResults")
+                          : t("workflows.roles.members.allHaveRole")}
                       </p>
                     )}
                   </div>
@@ -280,7 +280,7 @@ export function MembersWithRoleSheet({
             {/* Current Members List */}
             <div>
               <h4 className="text-sm font-medium mb-3">
-                Membros com este cargo
+                {t("workflows.roles.members.listTitle")}
               </h4>
               {isLoading ? (
                 <div className="flex items-center justify-center py-8">
@@ -288,7 +288,7 @@ export function MembersWithRoleSheet({
                 </div>
               ) : isError && !data ? (
                 <PanelError
-                  title="Não foi possível carregar os membros deste cargo"
+                  title={t("workflows.roles.members.listError")}
                   onRetry={refetch}
                   retrying={isRefetching}
                   className="py-6"
@@ -334,7 +334,7 @@ export function MembersWithRoleSheet({
                 <div className="flex flex-col items-center justify-center py-8 text-center">
                   <Users className="h-12 w-12 text-muted-foreground mb-3" />
                   <p className="text-sm text-muted-foreground">
-                    Nenhum membro possui este cargo
+                    {t("workflows.roles.members.empty")}
                   </p>
                 </div>
               )}
@@ -346,21 +346,22 @@ export function MembersWithRoleSheet({
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remover cargo do membro</AlertDialogTitle>
+            <AlertDialogTitle>{t("workflows.roles.members.removeTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja remover o cargo &quot;{role.name}&quot;
-              deste membro?
+              {t("workflows.roles.members.removeDescription", { name: role.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={removeMutation.isPending}>
-              Cancelar
+              {t("workflows.roles.members.removeCancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmRemove}
               disabled={removeMutation.isPending}
             >
-              {removeMutation.isPending ? "Removendo..." : "Remover"}
+              {removeMutation.isPending
+                ? t("workflows.roles.members.removing")
+                : t("workflows.roles.members.remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,7 +1,7 @@
 {
   "datesSuggested": {
-    "title": "{count, plural, one {{count} data encontrada} other {{count} datas encontradas}} no documento",
-    "description": "Encontramos {count} {count, plural, one {data importante} other {datas importantes}} no documento \"{documentName}\". Revise e aceite as sugestões para criar lembretes."
+    "title": "{count, plural, =1 {{count} data encontrada} other {{count} datas encontradas}} no documento",
+    "description": "Encontramos {count} {count, plural, =1 {data importante} other {datas importantes}} no documento \"{documentName}\". Revise e aceite as sugestões para criar lembretes."
   },
   "documentUploaded": {
     "title": "Novo documento disponível",

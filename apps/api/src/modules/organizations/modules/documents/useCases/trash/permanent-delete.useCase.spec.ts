@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { Sequelize } from 'sequelize-typescript';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
@@ -185,7 +184,10 @@ describe('PermanentDeleteUseCase', () => {
           itemType: 'document',
           organizationId: orgA.organization.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.documentNotFound',
+      });
 
       expect(await rows.document(foreign.document.id)).not.toBeNull();
       expect(await rows.version(foreign.versions[0].id)).not.toBeNull();
@@ -203,7 +205,10 @@ describe('PermanentDeleteUseCase', () => {
           itemType: 'document',
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.documentNotFound',
+      });
 
       expect(await rows.document(live.document.id)).not.toBeNull();
       expect(s3.send).not.toHaveBeenCalled();
@@ -292,7 +297,10 @@ describe('PermanentDeleteUseCase', () => {
             itemType: 'document',
             organizationId: organization.id,
           }),
-        ).rejects.toThrow(NotFoundException);
+        ).rejects.toMatchObject({
+          status: 404,
+          code: 'errors.trash.documentNotFound',
+        });
 
         // Pending requests can no longer be signed; signed ones are untouched
         await pending.reload();
@@ -664,7 +672,10 @@ describe('PermanentDeleteUseCase', () => {
           itemType: 'version',
           organizationId: orgA.organization.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.versionNotFound',
+      });
 
       expect(await rows.version(doc.versions[0].id)).not.toBeNull();
       expect(await rows.file(doc.files[0].id)).not.toBeNull();
@@ -765,7 +776,10 @@ describe('PermanentDeleteUseCase', () => {
           itemType: 'version',
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.versionNotFound',
+      });
       expect(await rows.version(doc.versions[0].id)).not.toBeNull();
     });
   });

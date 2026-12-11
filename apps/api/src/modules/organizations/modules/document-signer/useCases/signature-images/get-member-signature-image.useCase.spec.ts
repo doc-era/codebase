@@ -10,7 +10,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { MockStorageModule } from '../../../../../../../tests/mocks/storage.mockModule';
 import { randomUUID } from 'node:crypto';
 
@@ -215,7 +214,10 @@ describe('GetMemberSignatureImageUseCase', () => {
           organizationId: organization.id,
           memberId: randomUUID(), // Non-existent member
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureImage.memberNotFound',
+      });
     });
 
     it('should throw NotFoundException if member belongs to different organization', async () => {
@@ -243,7 +245,10 @@ describe('GetMemberSignatureImageUseCase', () => {
           organizationId: organization2.id, // Different organization
           memberId: member.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureImage.memberNotFound',
+      });
     });
 
     it('should throw NotFoundException if member is inactive', async () => {
@@ -268,7 +273,10 @@ describe('GetMemberSignatureImageUseCase', () => {
           organizationId: organization.id,
           memberId: member.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signatureImage.memberNotFound',
+      });
     });
   });
 });

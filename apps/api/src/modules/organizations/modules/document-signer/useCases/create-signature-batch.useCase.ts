@@ -1,4 +1,5 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -89,18 +90,25 @@ export class CreateSignatureBatchUseCase implements IUseCase<Params, Response> {
 
     // Validate inputs
     if (!documents || documents.length === 0) {
-      throw new BadRequestException('Pelo menos um documento é necessário');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.documentsRequired',
+      );
     }
 
     if (!signers || signers.length === 0) {
-      throw new BadRequestException('Pelo menos um signatário é necessário');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.signersRequired',
+      );
     }
 
     // Validate signers don't have positioning info (batch signatures only use validation page)
     for (const signer of signers) {
       if ('signaturePosition' in signer) {
-        throw new BadRequestException(
-          'Assinaturas em lote não suportam posicionamento customizado',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.batchNoCustomPosition',
         );
       }
     }

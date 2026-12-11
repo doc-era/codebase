@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Loader2, AlertTriangle, FileText } from "lucide-react";
 import {
   Dialog,
@@ -38,6 +39,9 @@ export function DeleteDocumentDialog({
   document,
   onSuccess,
 }: DeleteDocumentDialogProps) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const confirmWord = t("documents.dialogs.delete.confirmWord");
   const [confirmationText, setConfirmationText] = useState("");
 
   const {
@@ -64,8 +68,8 @@ export function DeleteDocumentDialog({
   }, [open]);
 
   const isConfirmationValid = useMemo(() => {
-    return confirmationText?.trim() === "Deletar";
-  }, [confirmationText]);
+    return confirmationText?.trim() === confirmWord;
+  }, [confirmationText, confirmWord]);
 
   const handleDelete = () => {
     if (isConfirmationValid) {
@@ -89,10 +93,28 @@ export function DeleteDocumentDialog({
   };
 
   // Convert bytes to MB
-  const formatFileSize = (bytes: number): string => {
-    const mb = bytes / (1024 * 1024);
-    return mb.toFixed(2);
-  };
+  const formatFileSize = (bytes: number): string =>
+    new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(bytes / (1024 * 1024));
+
+  const versionsText = stats
+    ? t.rich("documents.dialogs.delete.versions", {
+        count: stats.versionsCount,
+        b: (chunks) => <strong>{chunks}</strong>,
+      })
+    : null;
+  const sizeText = stats
+    ? t.rich("documents.dialogs.delete.size", {
+        size: formatFileSize(stats.totalSizeBytes),
+        b: (chunks) => <strong>{chunks}</strong>,
+      })
+    : null;
+  const confirmLabel = t.rich("documents.dialogs.delete.confirmLabel", {
+    word: confirmWord,
+    code: (chunks) => <span className="font-mono font-bold">{chunks}</span>,
+  });
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -100,10 +122,10 @@ export function DeleteDocumentDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="h-5 w-5" />
-            Excluir documento
+            {t("documents.dialogs.delete.title")}
           </DialogTitle>
           <DialogDescription>
-            Esta ação não pode ser desfeita.
+            {t("documents.dialogs.delete.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -111,14 +133,14 @@ export function DeleteDocumentDialog({
           {deleteMutation.isError && (
             <Alert variant="destructive">
               <AlertDescription>
-                Erro ao deletar documento. Tente novamente.
+                {t("documents.dialogs.delete.error")}
               </AlertDescription>
             </Alert>
           )}
 
           {/* Document Info */}
           <div className="rounded-lg border p-4 bg-muted/50">
-            <p className="font-medium mb-2">Documento a ser excluído:</p>
+            <p className="font-medium mb-2">{t("documents.dialogs.delete.toDelete")}</p>
             <p className="text-sm flex items-center gap-2">
               <FileText className="h-4 w-4 text-de-success" />
               {document.name}
@@ -135,42 +157,37 @@ export function DeleteDocumentDialog({
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
                 <p className="font-semibold mb-2">
-                  Após a exclusão, os seguintes itens serão deletados
-                  permanentemente:
+                  {t("documents.dialogs.delete.afterDelete")}
                 </p>
                 <ul className="space-y-1 ml-4">
                   <li>
-                    <strong>{stats.versionsCount}</strong>{" "}
-                    {stats.versionsCount === 1 ? "versão" : "versões"}
+                    {versionsText}
                   </li>
                   <li>
-                    <strong>{formatFileSize(stats.totalSizeBytes)} MB</strong>{" "}
-                    de arquivos serão removidos
+                    {sizeText}
                   </li>
                 </ul>
                 <p className="mt-2 text-sm">
-                  Todos os arquivos serão removidos do armazenamento.
+                  {t("documents.dialogs.delete.storageNote")}
                 </p>
               </AlertDescription>
             </Alert>
           ) : statsFailed ? (
             <InlineError onRetry={refetchStats} retrying={isRefetchingStats}>
-              Não foi possível carregar o que será excluído. Todas as versões
-              e arquivos deste documento serão removidos.
+              {t("documents.dialogs.delete.statsError")}
             </InlineError>
           ) : null}
 
           {/* Confirmation Input */}
           <div className="space-y-2">
             <Label htmlFor="confirmation">
-              Para confirmar, digite:{" "}
-              <span className="font-mono font-bold">Deletar</span>
+              {confirmLabel}
             </Label>
             <Input
               id="confirmation"
               value={confirmationText}
               onChange={(e) => setConfirmationText(e.target.value)}
-              placeholder="Deletar"
+              placeholder={confirmWord}
               disabled={deleteMutation.isPending || isLoadingStats}
               className={
                 confirmationText && !isConfirmationValid
@@ -180,7 +197,7 @@ export function DeleteDocumentDialog({
             />
             {confirmationText && !isConfirmationValid && (
               <p className="text-sm text-destructive">
-                Digite exatamente: Deletar
+                {t("documents.dialogs.delete.confirmMismatch", { word: confirmWord })}
               </p>
             )}
           </div>
@@ -193,7 +210,7 @@ export function DeleteDocumentDialog({
             onClick={handleClose}
             disabled={deleteMutation.isPending}
           >
-            Cancelar
+            {t("documents.dialogs.cancel")}
           </Button>
           <Button
             type="button"
@@ -206,10 +223,10 @@ export function DeleteDocumentDialog({
             {deleteMutation.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Deletando...
+                {t("documents.dialogs.delete.deleting")}
               </>
             ) : (
-              "Excluir permanentemente"
+              t("documents.dialogs.delete.submit")
             )}
           </Button>
         </DialogFooter>

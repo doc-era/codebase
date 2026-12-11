@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { AssignRoleToMemberUseCase } from './assign-role-to-member.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
@@ -134,12 +133,13 @@ describe('AssignRoleToMemberUseCase', () => {
         memberId: member.id,
         roleIds: [role1.id, role2.id],
         assignedByUserId: assignedByUser.id,
+        locale: 'en',
       });
 
       expect(result.success).toBe(true);
       // Returns all requested roles, but message indicates how many were actually assigned
       expect(result.assignedRoles).toHaveLength(2);
-      expect(result.message).toContain('1 cargo(s) atribuído(s)');
+      expect(result.message).toBe('1 role assigned successfully.');
 
       const memberRoles = await memberRoleModel.findAll({
         where: { organizationMemberId: member.id },
@@ -166,7 +166,10 @@ describe('AssignRoleToMemberUseCase', () => {
           roleIds: [role.id],
           assignedByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.roleMemberNotFound',
+      });
     });
 
     it('should throw NotFoundException when assignedBy user is not a member', async () => {
@@ -187,7 +190,10 @@ describe('AssignRoleToMemberUseCase', () => {
           roleIds: [role.id],
           assignedByUserId: nonMemberUser.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.assignerNotFound',
+      });
     });
 
     it('should throw BadRequestException when roleIds is empty', async () => {
@@ -204,7 +210,10 @@ describe('AssignRoleToMemberUseCase', () => {
           roleIds: [],
           assignedByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.assignRoleRequired',
+      });
     });
 
     it('should throw BadRequestException when role does not exist', async () => {
@@ -221,7 +230,10 @@ describe('AssignRoleToMemberUseCase', () => {
           roleIds: [randomUUID()],
           assignedByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.assignRolesNotFound',
+      });
     });
 
     it('should throw BadRequestException when trying to assign inactive role', async () => {
@@ -245,7 +257,10 @@ describe('AssignRoleToMemberUseCase', () => {
           roleIds: [inactiveRole.id],
           assignedByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.assignRolesNotFound',
+      });
     });
   });
 });

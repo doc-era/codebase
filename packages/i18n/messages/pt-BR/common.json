@@ -30,5 +30,27 @@
       "otherAccount": "Se você recebeu o convite em outro e-mail, saia e entre com essa conta.",
       "signOut": "Sair"
     }
+  },
+  "dateTime": "{date} às {time}",
+  "ui": {
+    "close": "Fechar",
+    "more": "Mais",
+    "selectDate": "Selecione uma data",
+    "retry": "Tentar novamente",
+    "retrying": "Tentando…",
+    "loadError": {
+      "title": "Não foi possível carregar",
+      "hint": "Verifique sua conexão e tente novamente.",
+      "inline": "Não foi possível carregar."
+    },
+    "noAccess": {
+      "title": "Você não tem acesso a esta área",
+      "hint": "Peça a um administrador da organização para incluir esta permissão no seu conjunto de permissões."
+    },
+    "productsError": {
+      "message": "Não foi possível verificar os módulos ativos da organização.",
+      "title": "Não foi possível verificar o seu plano"
+    },
+    "breadcrumb": "Trilha de navegação"
   }
 }

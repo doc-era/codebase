@@ -309,9 +309,12 @@ describe('ListDocumentDatesUseCase', () => {
         documentId: randomUUID(), // Non-existent document
       };
 
-      await expect(listDocumentDatesUseCase.execute(params)).rejects.toThrow(
-        'Documento não encontrado',
-      );
+      await expect(
+        listDocumentDatesUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when document not in organization', async () => {
@@ -340,9 +343,12 @@ describe('ListDocumentDatesUseCase', () => {
         documentId: document.id,
       };
 
-      await expect(listDocumentDatesUseCase.execute(params)).rejects.toThrow(
-        'Documento não encontrado',
-      );
+      await expect(
+        listDocumentDatesUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
   });
 

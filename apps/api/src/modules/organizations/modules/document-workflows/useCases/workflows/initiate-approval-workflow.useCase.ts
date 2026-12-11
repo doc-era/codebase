@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -88,7 +85,10 @@ export class InitiateApprovalWorkflowUseCase
     });
 
     if (!member) {
-      throw new NotFoundException('Membro da organização não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.memberNotFound',
+      );
     }
 
     // Validate document exists
@@ -98,7 +98,7 @@ export class InitiateApprovalWorkflowUseCase
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // Validate document version exists and belongs to the document
@@ -108,8 +108,9 @@ export class InitiateApprovalWorkflowUseCase
     });
 
     if (!documentVersion) {
-      throw new NotFoundException(
-        'Versão do documento não encontrada ou não pertence a este documento',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.versionNotFound',
       );
     }
 
@@ -128,8 +129,9 @@ export class InitiateApprovalWorkflowUseCase
     });
 
     if (existingWorkflow) {
-      throw new BadRequestException(
-        'Esta versão do documento já possui um workflow de aprovação ativo',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.activeWorkflowExists',
       );
     }
 
@@ -151,14 +153,16 @@ export class InitiateApprovalWorkflowUseCase
     });
 
     if (!policy) {
-      throw new NotFoundException(
-        'Política de aprovação não encontrada ou inativa',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.policyNotFoundOrInactive',
       );
     }
 
     if (!policy.steps || policy.steps.length === 0) {
-      throw new BadRequestException(
-        'A política de aprovação não possui etapas configuradas',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.policyHasNoSteps',
       );
     }
 

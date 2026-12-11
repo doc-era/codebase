@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import * as z from "zod";
 import { Loader2, FilePlus, Check, Plus, X } from "lucide-react";
 import {
@@ -46,12 +48,19 @@ import {
 import { toast } from "sonner";
 import { WorkflowsFeatureGate } from "@/components/workflows/WorkflowsFeatureGate";
 
-const createDocumentSchema = z.object({
-  name: z.string().min(1, "Nome é obrigatório").max(255, "Nome muito longo"),
-  description: z.string().optional(),
-});
+function makeCreateDocumentSchema(t: Translate) {
+  return z.object({
+    name: z
+      .string()
+      .min(1, t("documents.dialogs.fields.nameRequired"))
+      .max(255, t("documents.dialogs.fields.nameTooLong")),
+    description: z.string().optional(),
+  });
+}
 
-type CreateDocumentFormData = z.infer<typeof createDocumentSchema>;
+type CreateDocumentFormData = z.infer<
+  ReturnType<typeof makeCreateDocumentSchema>
+>;
 
 interface CreateDocumentDialogProps {
   open: boolean;
@@ -66,6 +75,8 @@ export function CreateDocumentDialog({
   organizationId,
   folderId,
 }: CreateDocumentDialogProps) {
+  const t = useTranslations();
+  const createDocumentSchema = useMemo(() => makeCreateDocumentSchema(t), [t]);
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
   const [selectedDocumentTypes, setSelectedDocumentTypes] = useState<string[]>(
     []
@@ -136,7 +147,7 @@ export function CreateDocumentDialog({
 
   const onSubmit = async (data: CreateDocumentFormData) => {
     if (!selectedFile) {
-      toast.error("Selecione um arquivo para fazer upload");
+      toast.error(t("documents.dialogs.create.selectFile"));
       return;
     }
 
@@ -192,10 +203,10 @@ export function CreateDocumentDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FilePlus className="h-5 w-5" />
-            Novo documento
+            {t("documents.dialogs.create.title")}
           </DialogTitle>
           <DialogDescription>
-            Faça upload de um arquivo e crie um novo documento.
+            {t("documents.dialogs.create.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -203,7 +214,7 @@ export function CreateDocumentDialog({
           {(createMutation.isError || uploadMutation.isError) && (
             <Alert variant="destructive">
               <AlertDescription>
-                Erro ao criar documento. Tente novamente.
+                {t("documents.dialogs.create.error")}
               </AlertDescription>
             </Alert>
           )}
@@ -211,7 +222,7 @@ export function CreateDocumentDialog({
           {/* Upload Dropzone */}
           <div className="space-y-2">
             <Label>
-              Arquivo <span className="text-destructive">*</span>
+              {t("documents.dialogs.fields.file")} <span className="text-destructive">*</span>
             </Label>
             <DocumentUploadDropzone
               file={selectedFile}
@@ -222,11 +233,11 @@ export function CreateDocumentDialog({
 
           <div className="space-y-2">
             <Label htmlFor="name">
-              Nome <span className="text-destructive">*</span>
+              {t("documents.dialogs.fields.name")} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="name"
-              placeholder="Nome do documento"
+              placeholder={t("documents.dialogs.fields.namePlaceholder")}
               {...register("name")}
               className={errors.name ? "border-destructive" : ""}
               disabled={isPending}
@@ -237,10 +248,10 @@ export function CreateDocumentDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Descrição</Label>
+            <Label htmlFor="description">{t("documents.dialogs.fields.description")}</Label>
             <Textarea
               id="description"
-              placeholder="Descreva o conteúdo deste documento (opcional)"
+              placeholder={t("documents.dialogs.fields.descriptionPlaceholder")}
               rows={3}
               {...register("description")}
               disabled={isPending}
@@ -257,11 +268,9 @@ export function CreateDocumentDialog({
             (departmentsData?.departments &&
               departmentsData.departments.length > 0)) && (
             <div className="space-y-3">
-              <Label>Departamentos (opcional)</Label>
+              <Label>{t("documents.dialogs.fields.departments")}</Label>
               <p className="text-xs text-muted-foreground">
-                Selecione os departamentos que terão acesso a este documento. Se
-                nenhum for selecionado, as permissões serão baseadas na pasta
-                pai.
+                {t("documents.dialogs.create.departmentsHint")}
               </p>
 
               {isLoadingDepartments ? (
@@ -270,7 +279,7 @@ export function CreateDocumentDialog({
                 </div>
               ) : departmentsLoadFailed ? (
                 <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
-                  Não foi possível carregar os departamentos.
+                  {t("documents.dialogs.fields.departmentsLoadError")}
                 </InlineError>
               ) : (
                 <div className="space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-3">
@@ -307,9 +316,9 @@ export function CreateDocumentDialog({
 
           <WorkflowsFeatureGate orgId={organizationId}>
             <div className="space-y-3">
-              <Label>Tipos de documento (opcional)</Label>
+              <Label>{t("documents.dialogs.create.typesLabel")}</Label>
               <p className="text-xs text-muted-foreground">
-                Selecione os tipos que classificam este documento.
+                {t("documents.dialogs.create.typesHint")}
               </p>
 
               <Popover
@@ -325,15 +334,17 @@ export function CreateDocumentDialog({
                     disabled={isPending}
                   >
                     {selectedDocumentTypes.length > 0
-                      ? `${selectedDocumentTypes.length} tipo(s) selecionado(s)`
-                      : "Selecione tipos de documento"}
+                      ? t("documents.dialogs.create.typesSelected", {
+                          count: selectedDocumentTypes.length,
+                        })
+                      : t("documents.dialogs.create.typesPlaceholder")}
                     <Plus className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-0">
                   <Command>
-                    <CommandInput placeholder="Buscar tipo de documento..." />
-                    <CommandEmpty>Nenhum tipo encontrado.</CommandEmpty>
+                    <CommandInput placeholder={t("documents.dialogs.create.typesSearch")} />
+                    <CommandEmpty>{t("documents.dialogs.create.typesEmpty")}</CommandEmpty>
                     <CommandGroup>
                       {documentTypesData?.documentTypes.map(
                         (docType: DocumentType) => (
@@ -365,7 +376,7 @@ export function CreateDocumentDialog({
 
               {documentTypesFailed && !documentTypesData && (
                 <InlineError onRetry={refetchDocumentTypes} retrying={isRefetchingDocumentTypes}>
-                  Não foi possível carregar os tipos de documento.
+                  {t("documents.dialogs.create.typesLoadError")}
                 </InlineError>
               )}
 
@@ -379,7 +390,9 @@ export function CreateDocumentDialog({
                       <Badge key={typeId} variant="secondary">
                         {docType?.name || typeId}
                         <button
-                          aria-label={`Remover ${docType?.name || typeId}`}
+                          aria-label={t("documents.dialogs.create.removeType", {
+                            name: docType?.name || typeId,
+                          })}
                           type="button"
                           onClick={() =>
                             setSelectedDocumentTypes((prev) =>
@@ -412,16 +425,18 @@ export function CreateDocumentDialog({
               onClick={handleClose}
               disabled={isPending}
             >
-              Cancelar
+              {t("documents.dialogs.cancel")}
             </Button>
             <Button type="submit" disabled={isPending || !selectedFile}>
               {isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {isUploading ? "Fazendo upload..." : "Criando..."}
+                  {isUploading
+                    ? t("documents.dialogs.create.uploading")
+                    : t("documents.dialogs.create.creating")}
                 </>
               ) : (
-                "Criar documento"
+                t("documents.dialogs.create.submit")
               )}
             </Button>
           </DialogFooter>

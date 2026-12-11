@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "@/hooks/api/useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { buildFolderTreeQueryKey } from "./use-folder-tree.query";
 import { buildListFoldersQueryKey } from "./use-list-folders.query";
 import { AxiosError } from "axios";
@@ -19,6 +20,7 @@ export const useMoveDocumentMutation = ({
 }: MoveDocumentMutationProps) => {
   const axios = useAxios();
   const queryClient = useQueryClient();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: MoveDocumentData) => {
@@ -37,12 +39,11 @@ export const useMoveDocumentMutation = ({
       queryClient.invalidateQueries({
         queryKey: buildListFoldersQueryKey(organizationId),
       });
-      toast.success("Documento movido com sucesso");
+      toast.success(t("documents.toasts.moveSuccess"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message ||
-          "Erro ao mover documento. Tente novamente."
+        error.response?.data?.message || t("documents.toasts.moveError")
       );
     },
   });

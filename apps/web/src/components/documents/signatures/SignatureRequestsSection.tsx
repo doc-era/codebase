@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { FileSignature, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { cn } from "@/lib/utils";
 import { signatureRefetchInterval, signedFileState } from "@/lib/signature-polling";
 import { Button, InlineError, SkeletonLine } from "@/components/de";
@@ -33,11 +35,11 @@ interface SignatureRequestsSectionProps {
 
 type Filter = "all" | "active" | "completed" | "cancelled";
 
-const FILTERS: { id: Filter; label: string; empty: string }[] = [
-  { id: "all", label: "Todas", empty: "Nenhuma solicitação de assinatura ainda." },
-  { id: "active", label: "Em aberto", empty: "Nenhuma solicitação em aberto." },
-  { id: "completed", label: "Concluídas", empty: "Nenhuma solicitação concluída." },
-  { id: "cancelled", label: "Canceladas", empty: "Nenhuma solicitação cancelada." },
+const FILTERS: { id: Filter; label: MessageKey; empty: MessageKey }[] = [
+  { id: "all", label: "signing.sender.filters.all", empty: "signing.sender.section.empty.all" },
+  { id: "active", label: "signing.sender.filters.active", empty: "signing.sender.section.empty.active" },
+  { id: "completed", label: "signing.sender.filters.completed", empty: "signing.sender.section.empty.completed" },
+  { id: "cancelled", label: "signing.sender.filters.cancelled", empty: "signing.sender.section.empty.cancelled" },
 ];
 
 const isActive = (s: SignatureRequestStatus) =>
@@ -57,6 +59,7 @@ export function SignatureRequestsSection({
   currentUserId,
   onViewDocument,
 }: SignatureRequestsSectionProps) {
+  const t = useTranslations();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -107,35 +110,35 @@ export function SignatureRequestsSection({
     <section className="flex flex-col gap-3 px-5 py-4 font-de-sans text-sm text-de-ink">
       <div className="flex items-center justify-between gap-3">
         <h3 className="m-0 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
-          Solicitações de assinatura
+          {t("signing.sender.section.title")}
         </h3>
         <OrganizationPermissionGuard permission="document_signer.create_request">
           <Button size="sm" variant="secondary" onClick={() => setCreateDialogOpen(true)} disabled={!canCreate}>
             <Plus strokeWidth={1.75} aria-hidden="true" />
-            Nova
+            {t("signing.sender.section.new")}
           </Button>
         </OrganizationPermissionGuard>
       </div>
 
       {loading ? (
-        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando solicitações">
+        <div className="flex flex-col gap-2" aria-busy="true" aria-label={t("signing.sender.section.loading")}>
           <SkeletonLine className="h-24 w-full" />
           <SkeletonLine className="h-24 w-full" />
         </div>
       ) : isError && !data ? (
         <InlineError onRetry={refetch} retrying={isRefetching}>
-          Não foi possível carregar as solicitações de assinatura.
+          {t("signing.sender.section.loadError")}
         </InlineError>
       ) : requests.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-de-md border border-dashed border-de-border-strong px-4 py-8 text-center">
           <FileSignature className="size-5 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
           <p className="m-0 max-w-[32ch] text-de-ink-muted">
-            Ninguém foi convidado a assinar este documento ainda.
+            {t("signing.sender.section.emptyHint")}
           </p>
           <OrganizationPermissionGuard permission="document_signer.create_request">
             <Button size="sm" variant="primary" onClick={() => setCreateDialogOpen(true)} disabled={!canCreate}>
               <Plus strokeWidth={1.75} aria-hidden="true" />
-              Solicitar assinaturas
+              {t("signing.sender.section.requestSignatures")}
             </Button>
           </OrganizationPermissionGuard>
         </div>
@@ -143,13 +146,13 @@ export function SignatureRequestsSection({
         <>
           {signedVersionsFailed && !signedVersionsData && (
             <InlineError onRetry={refetchSignedVersions} retrying={isRefetchingSignedVersions}>
-              Não foi possível carregar os arquivos assinados.
+              {t("signing.sender.section.signedLoadError")}
             </InlineError>
           )}
 
           {/* Filters only earn their space once there is more than one request. */}
           {requests.length > 1 && (
-            <div role="group" aria-label="Filtrar solicitações" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={t("signing.sender.section.filtersAria")} className="flex flex-wrap gap-1.5">
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
@@ -163,7 +166,7 @@ export function SignatureRequestsSection({
                       : "border-de-border text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink"
                   )}
                 >
-                  {f.label}
+                  {t(f.label)}
                   <span className="tabular-nums opacity-75">{counts[f.id]}</span>
                 </button>
               ))}
@@ -171,7 +174,7 @@ export function SignatureRequestsSection({
           )}
 
           {visible.length === 0 ? (
-            <p className="m-0 py-6 text-center text-de-ink-muted">{FILTERS.find((f) => f.id === filter)?.empty}</p>
+            <p className="m-0 py-6 text-center text-de-ink-muted">{t(FILTERS.find((f) => f.id === filter)?.empty ?? "signing.sender.section.empty.all")}</p>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {visible.map((request) => (
