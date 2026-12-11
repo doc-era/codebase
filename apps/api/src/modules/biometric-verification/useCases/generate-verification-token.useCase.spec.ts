@@ -1,7 +1,6 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { QRCodeGeneratorService } from '../services/qr-code-generator.service';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 import { GenerateVerificationTokenUseCase } from './generate-verification-token.useCase';
 import BiometricVerification, {
@@ -126,7 +125,10 @@ describe('GenerateVerificationTokenUseCase', () => {
     it('should reject an unknown signer token', async () => {
       await expect(
         useCase.execute({ signerToken: 'not-a-signer-token' }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.signing.signerNotFoundForToken',
+      });
     });
 
     it('should reject an expired signer token', async () => {
@@ -136,7 +138,10 @@ describe('GenerateVerificationTokenUseCase', () => {
 
       await expect(
         useCase.execute({ signerToken: signer.accessToken! }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.signing.tokenExpired',
+      });
     });
 
     it('should reject a signer that already signed', async () => {
@@ -144,21 +149,33 @@ describe('GenerateVerificationTokenUseCase', () => {
 
       await expect(
         useCase.execute({ signerToken: signer.accessToken! }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.biometric.signerCannotVerify',
+      });
     });
 
     it('should reject a signer id that does not exist or is no longer pending', async () => {
       await expect(
         useCase.execute({ signerId: '3b241101-e2bb-4255-8caf-4136c566a962' }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.biometric.signerNotFound',
+      });
       const signed = await newSigner({ status: SignerStatus.SIGNED });
-      await expect(useCase.execute({ signerId: signed.id })).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        useCase.execute({ signerId: signed.id }),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.biometric.signerCannotVerify',
+      });
       const declined = await newSigner({ status: SignerStatus.DECLINED });
-      await expect(useCase.execute({ signerId: declined.id })).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        useCase.execute({ signerId: declined.id }),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.biometric.signerCannotVerify',
+      });
     });
 
     it('should reject a user that is not a member of the organization', async () => {
@@ -170,13 +187,17 @@ describe('GenerateVerificationTokenUseCase', () => {
           organizationId: otherOrganization.id,
           userId: members[0].user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.biometric.memberNotFound',
+      });
     });
 
     it('should reject generation without a subject', async () => {
-      await expect(useCase.execute({} as any)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(useCase.execute({} as any)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.biometric.subjectRequired',
+      });
     });
   });
 

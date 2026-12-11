@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { createCanvas, loadImage } from 'canvas';
 import { PDFDocument } from 'pdf-lib';
 import { SignatureImageType } from '../../../../../database/models/signature-image.model';
@@ -55,14 +54,22 @@ describe('SignatureImageGeneratorService', () => {
   });
 
   it.each([
-    ['a JPEG', { mimetype: 'image/jpeg' }, 'Only PNG images'],
-    ['a file over 2MB', { size: 2 * 1024 * 1024 + 1 }, 'less than 2MB'],
-  ])('rejects %s upload', async (_case, overrides, message) => {
+    [
+      'a JPEG',
+      { mimetype: 'image/jpeg' },
+      'errors.signing.signatureImage.onlyPng',
+    ],
+    [
+      'a file over 2MB',
+      { size: 2 * 1024 * 1024 + 1 },
+      'errors.signing.signatureImage.tooLarge',
+    ],
+  ])('rejects %s upload', async (_case, overrides, code) => {
     await expect(
       service.generateSignatureImage(SignatureImageType.UPLOAD, {
         imageFile: file(overrides),
       }),
-    ).rejects.toThrow(message);
+    ).rejects.toMatchObject({ status: 400, code });
   });
 
   it('accepts a drawn signature sent as a data URL', async () => {
@@ -84,18 +91,26 @@ describe('SignatureImageGeneratorService', () => {
       service.generateSignatureImage(SignatureImageType.DRAW, {
         drawData: `data:image/jpeg;base64,${Buffer.from('jpeg').toString('base64')}`,
       }),
-    ).rejects.toThrow('Draw data must be a valid PNG image');
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.signing.signatureImage.notPng',
+    });
   });
 
   it.each([
-    [SignatureImageType.TEXT, 'textData is required'],
-    [SignatureImageType.UPLOAD, 'imageFile is required'],
-    [SignatureImageType.DRAW, 'drawData is required'],
-    ['other' as SignatureImageType, 'Invalid signature type'],
-  ])('rejects %s without its data', async (type, message) => {
-    const promise = service.generateSignatureImage(type, {});
-
-    await expect(promise).rejects.toThrow(BadRequestException);
-    await expect(promise).rejects.toThrow(message);
+    [SignatureImageType.TEXT, 'errors.signing.signatureImage.textDataRequired'],
+    [
+      SignatureImageType.UPLOAD,
+      'errors.signing.signatureImage.imageFileRequired',
+    ],
+    [SignatureImageType.DRAW, 'errors.signing.signatureImage.drawDataRequired'],
+    [
+      'other' as SignatureImageType,
+      'errors.signing.signatureImage.invalidType',
+    ],
+  ])('rejects %s without its data', async (type, code) => {
+    await expect(
+      service.generateSignatureImage(type, {}),
+    ).rejects.toMatchObject({ status: 400, code });
   });
 });

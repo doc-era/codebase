@@ -34,7 +34,27 @@
     "signedDocumentNotFound": "Documento assinado não encontrado",
     "validateDocumentNotFound": "Documento não encontrado. O hash informado não corresponde a nenhum documento assinado em nosso sistema.",
     "onlyPdf": "Apenas arquivos PDF são permitidos",
-    "noFileUploaded": "Nenhum arquivo enviado"
+    "noFileUploaded": "Nenhum arquivo enviado",
+    "signatureImage": {
+      "sessionTokenRequired": "sessionToken é obrigatório",
+      "imageFileRequired": "O arquivo de imagem é obrigatório para o tipo upload",
+      "textDataRequired": "Os dados do texto são obrigatórios para o tipo texto",
+      "drawDataRequired": "Os dados do desenho são obrigatórios para o tipo desenho",
+      "textDataInvalid": "textData inválido",
+      "invalidType": "Tipo de assinatura inválido: {type}",
+      "memberOrSignerRequired": "memberId ou signerId deve ser fornecido",
+      "onlyOneOfMemberSigner": "Apenas memberId ou signerId deve ser fornecido, não ambos",
+      "organizationIdRequired": "organizationId é obrigatório quando memberId é fornecido",
+      "userIdRequired": "userId é obrigatório quando memberId é fornecido",
+      "memberNotFound": "Membro não encontrado na organização",
+      "externalSignerNotFound": "Signatário externo não encontrado",
+      "canvasMissing": "Biblioteca canvas não está instalada. Execute: npm install canvas",
+      "generateTextFailed": "Falha ao gerar a assinatura em texto: {reason}",
+      "onlyPng": "Apenas imagens PNG são permitidas para o upload da assinatura",
+      "tooLarge": "A imagem da assinatura deve ter menos de 2MB",
+      "notPng": "Os dados do desenho devem ser uma imagem PNG válida",
+      "processDrawFailed": "Falha ao processar o desenho: {reason}"
+    }
   },
   "biometric": {
     "required": "Validação biométrica obrigatória. Por favor, valide sua identidade antes de assinar.",
@@ -42,6 +62,22 @@
     "notOwned": "Esta verificação biométrica não pertence a este assinante",
     "alreadyUsed": "Esta verificação biométrica já foi utilizada",
     "notCompleted": "A verificação biométrica ainda não foi concluída",
-    "noMatch": "A verificação biométrica não resultou em uma correspondência"
+    "noMatch": "A verificação biométrica não resultou em uma correspondência",
+    "documentPhotoRequired": "Foto do documento é obrigatória",
+    "selfiePhotoRequired": "Foto de selfie é obrigatória",
+    "documentPhotoTooLarge": "Foto do documento excede o tamanho máximo de 10MB",
+    "selfiePhotoTooLarge": "Foto de selfie excede o tamanho máximo de 10MB",
+    "documentPhotoInvalidType": "Foto do documento deve ser uma imagem (JPEG ou PNG)",
+    "selfiePhotoInvalidType": "Foto de selfie deve ser uma imagem (JPEG ou PNG)",
+    "verificationTokenNotFound": "Token de verificação não encontrado ou inválido",
+    "verificationTokenUsed": "Este token já foi utilizado e não pode ser reutilizado",
+    "verificationTokenExpired": "Token de verificação expirado",
+    "verificationWrongStatus": "Token de verificação está no estado: {status}",
+    "signerCannotVerify": "Este assinante não pode mais realizar a verificação biométrica",
+    "signerNotFound": "Assinante não encontrado",
+    "memberNotFound": "Membro da organização não encontrado",
+    "subjectRequired": "A verificação biométrica precisa estar vinculada a um assinante ou membro",
+    "resultMatch": "Verificação biométrica bem-sucedida! As fotos correspondem.",
+    "resultNoMatch": "Verificação biométrica falhou. As fotos não correspondem ou não puderam ser comparadas."
   }
 }

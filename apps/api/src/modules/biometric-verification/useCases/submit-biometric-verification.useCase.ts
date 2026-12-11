@@ -1,12 +1,10 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, HttpStatus, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../shared/i18n/app.exception';
+import { I18nService } from '../../../shared/i18n/i18n.service';
+import { defaultLocale, Locale } from '@doc-era/i18n';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import BiometricVerification, {
   BiometricVerificationStatus,
@@ -20,6 +18,7 @@ type Params = {
   selfiePhoto: Express.Multer.File;
   ipAddress?: string;
   userAgent?: string;
+  locale?: Locale;
 };
 
 type Response = {
@@ -44,6 +43,7 @@ export class SubmitBiometricVerificationUseCase
     private readonly uploadFileUseCase: UploadFileUseCase,
     private readonly rekognitionService: RekognitionService,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -57,7 +57,14 @@ export class SubmitBiometricVerificationUseCase
       });
     }
 
-    const { token, documentPhoto, selfiePhoto, ipAddress, userAgent } = params;
+    const {
+      token,
+      documentPhoto,
+      selfiePhoto,
+      ipAddress,
+      userAgent,
+      locale = defaultLocale,
+    } = params;
 
     this.logger.log(`Processing biometric verification for token: ${token}`);
 
@@ -68,15 +75,17 @@ export class SubmitBiometricVerificationUseCase
     });
 
     if (!verification) {
-      throw new NotFoundException(
-        'Token de verificação não encontrado ou inválido',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.biometric.verificationTokenNotFound',
       );
     }
 
     // 2. Check if token has already been used
     if (verification.usedAt) {
-      throw new BadRequestException(
-        'Este token já foi utilizado e não pode ser reutilizado',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.verificationTokenUsed',
       );
     }
 
@@ -87,21 +96,26 @@ export class SubmitBiometricVerificationUseCase
         { verificationStatus: BiometricVerificationStatus.EXPIRED },
         { transaction },
       );
-      throw new BadRequestException('Token de verificação expirado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.verificationTokenExpired',
+      );
     }
 
     // 4. Check token is in pending status
     if (
       verification.verificationStatus !== BiometricVerificationStatus.PENDING
     ) {
-      throw new BadRequestException(
-        `Token de verificação está no estado: ${verification.verificationStatus}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.verificationWrongStatus',
+        { status: verification.verificationStatus },
       );
     }
 
     // 5. Validate photos
-    this.validatePhoto(documentPhoto, 'Foto do documento');
-    this.validatePhoto(selfiePhoto, 'Foto de selfie');
+    this.validatePhoto(documentPhoto, 'document');
+    this.validatePhoto(selfiePhoto, 'selfie');
 
     this.logger.debug('Uploading document photo to S3...');
 
@@ -191,9 +205,12 @@ export class SubmitBiometricVerificationUseCase
     //   isMatch: comparisonResult.isMatch,
     // });
 
-    const message = comparisonResult.isMatch
-      ? 'Verificação biométrica bem-sucedida! As fotos correspondem.'
-      : 'Verificação biométrica falhou. As fotos não correspondem ou não puderam ser comparadas.';
+    const message = this.i18n.t(
+      locale,
+      comparisonResult.isMatch
+        ? 'errors.biometric.resultMatch'
+        : 'errors.biometric.resultNoMatch',
+    );
 
     return {
       verificationId: verification.id,
@@ -209,25 +226,38 @@ export class SubmitBiometricVerificationUseCase
   /**
    * Validate uploaded photo file
    */
-  private validatePhoto(photo: Express.Multer.File, photoType: string): void {
+  private validatePhoto(
+    photo: Express.Multer.File,
+    photoType: 'document' | 'selfie',
+  ): void {
+    const errorCodes = {
+      document: {
+        required: 'errors.biometric.documentPhotoRequired',
+        tooLarge: 'errors.biometric.documentPhotoTooLarge',
+        invalidType: 'errors.biometric.documentPhotoInvalidType',
+      },
+      selfie: {
+        required: 'errors.biometric.selfiePhotoRequired',
+        tooLarge: 'errors.biometric.selfiePhotoTooLarge',
+        invalidType: 'errors.biometric.selfiePhotoInvalidType',
+      },
+    } as const;
+    const codes = errorCodes[photoType];
+
     if (!photo) {
-      throw new BadRequestException(`${photoType} é obrigatória`);
+      throw new AppException(HttpStatus.BAD_REQUEST, codes.required);
     }
 
     // Check file size (max 10MB)
     const MAX_SIZE = 10 * 1024 * 1024; // 10MB
     if (photo.size > MAX_SIZE) {
-      throw new BadRequestException(
-        `${photoType} excede o tamanho máximo de 10MB`,
-      );
+      throw new AppException(HttpStatus.BAD_REQUEST, codes.tooLarge);
     }
 
     // Check file type (only images)
     const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png'];
     if (!allowedMimeTypes.includes(photo.mimetype)) {
-      throw new BadRequestException(
-        `${photoType} deve ser uma imagem (JPEG ou PNG)`,
-      );
+      throw new AppException(HttpStatus.BAD_REQUEST, codes.invalidType);
     }
 
     this.logger.debug(

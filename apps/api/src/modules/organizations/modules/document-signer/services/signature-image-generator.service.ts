@@ -1,4 +1,5 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { SignatureImageType } from '../../../../../database/models/signature-image.model';
 import { createCanvas } from 'canvas';
 
@@ -20,26 +21,37 @@ export class SignatureImageGeneratorService {
     switch (type) {
       case SignatureImageType.TEXT:
         if (!data.textData) {
-          throw new BadRequestException('textData is required for text type');
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.signing.signatureImage.textDataRequired',
+          );
         }
         return this.generateFromText(data.textData.name, data.textData.font);
 
       case SignatureImageType.UPLOAD:
         if (!data.imageFile) {
-          throw new BadRequestException(
-            'imageFile is required for upload type',
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.signing.signatureImage.imageFileRequired',
           );
         }
         return this.processUploadedImage(data.imageFile);
 
       case SignatureImageType.DRAW:
         if (!data.drawData) {
-          throw new BadRequestException('drawData is required for draw type');
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.signing.signatureImage.drawDataRequired',
+          );
         }
         return this.processDrawData(data.drawData);
 
       default:
-        throw new BadRequestException(`Invalid signature type: ${type}`);
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.signatureImage.invalidType',
+          { type },
+        );
     }
   }
 
@@ -108,12 +120,15 @@ export class SignatureImageGeneratorService {
     } catch (error: any) {
       this.logger.error(`Error generating text signature: ${error.message}`);
       if (error.code === 'MODULE_NOT_FOUND') {
-        throw new BadRequestException(
-          'Biblioteca canvas não está instalada. Execute: npm install canvas',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.signatureImage.canvasMissing',
         );
       }
-      throw new BadRequestException(
-        `Failed to generate text signature: ${error.message}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.signatureImage.generateTextFailed',
+        { reason: error.message },
       );
     }
   }
@@ -126,16 +141,18 @@ export class SignatureImageGeneratorService {
   ): Promise<Buffer> {
     // Validate file type
     if (file.mimetype !== 'image/png') {
-      throw new BadRequestException(
-        'Only PNG images are allowed for signature upload',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.signatureImage.onlyPng',
       );
     }
 
     // Validate file size (max 2MB)
     const maxSize = 2 * 1024 * 1024; // 2MB
     if (file.size > maxSize) {
-      throw new BadRequestException(
-        'Signature image size must be less than 2MB',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.signatureImage.tooLarge',
       );
     }
 
@@ -161,14 +178,20 @@ export class SignatureImageGeneratorService {
         0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
       ]);
       if (!buffer.slice(0, 8).equals(pngSignature)) {
-        throw new BadRequestException('Draw data must be a valid PNG image');
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.signatureImage.notPng',
+        );
       }
 
       return buffer;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error(`Error processing draw data: ${error.message}`);
-      throw new BadRequestException(
-        `Failed to process draw data: ${error.message}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.signatureImage.processDrawFailed',
+        { reason: error.message },
       );
     }
   }

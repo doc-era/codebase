@@ -5,7 +5,6 @@ import {
   Param,
   UseInterceptors,
   UploadedFile,
-  BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiOperation, ApiTags, ApiParam } from '@nestjs/swagger';
@@ -17,7 +16,8 @@ import {
   SignatureAccessCode,
   AccessCodeType,
 } from '../../../../../database/models/signature-access-code.model';
-import { NotFoundException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 @ApiTags('Public - Document Signer')
 @Controller('public/sign')
@@ -51,7 +51,10 @@ export class CreateExternalSignatureImageController {
     const { sessionToken } = body;
 
     if (!sessionToken) {
-      throw new BadRequestException('sessionToken é obrigatório');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.signatureImage.sessionTokenRequired',
+      );
     }
 
     // Validate token and sessionToken by finding the signer
@@ -63,7 +66,10 @@ export class CreateExternalSignatureImageController {
     });
 
     if (!signer) {
-      throw new NotFoundException('Token de assinatura não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.tokenNotFound',
+      );
     }
 
     // Verify sessionToken is valid
@@ -76,7 +82,10 @@ export class CreateExternalSignatureImageController {
     });
 
     if (!accessCodeRecord) {
-      throw new BadRequestException('Token de sessão inválido');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.sessionInvalid',
+      );
     }
 
     // Check if session token is expired
@@ -84,7 +93,10 @@ export class CreateExternalSignatureImageController {
       accessCodeRecord.sessionExpiresAt &&
       new Date() > accessCodeRecord.sessionExpiresAt
     ) {
-      throw new BadRequestException('Token de sessão expirado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.sessionExpired',
+      );
     }
 
     // Check if session token was already used (for signing, but we allow creating signature before signing)

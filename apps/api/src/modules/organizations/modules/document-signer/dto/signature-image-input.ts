@@ -1,4 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { SignatureImageType } from '../../../../../database/models/signature-image.model';
 import { CreateSignatureImageDto } from './create-signature-image.dto';
 
@@ -29,15 +30,24 @@ export function parseSignatureImageInput(
 
   // Validate based on type
   if (dto.type === SignatureImageType.UPLOAD && !imageFile) {
-    throw new BadRequestException('imageFile is required for upload type');
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.signing.signatureImage.imageFileRequired',
+    );
   }
 
   if (dto.type === SignatureImageType.TEXT && !dto.textData) {
-    throw new BadRequestException('textData is required for text type');
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.signing.signatureImage.textDataRequired',
+    );
   }
 
   if (dto.type === SignatureImageType.DRAW && !dto.drawData) {
-    throw new BadRequestException('drawData is required for draw type');
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.signing.signatureImage.drawDataRequired',
+    );
   }
 
   return dto;
@@ -48,6 +58,9 @@ function parseTextData(raw: string): CreateSignatureImageDto['textData'] {
   try {
     return JSON.parse(raw);
   } catch {
-    throw new BadRequestException('textData inválido');
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.signing.signatureImage.textDataInvalid',
+    );
   }
 }

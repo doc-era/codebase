@@ -34,7 +34,27 @@
     "signedDocumentNotFound": "Signed document not found.",
     "validateDocumentNotFound": "Document not found. The provided hash doesn't match any signed document in our system.",
     "onlyPdf": "Only PDF files are allowed.",
-    "noFileUploaded": "No file was uploaded."
+    "noFileUploaded": "No file was uploaded.",
+    "signatureImage": {
+      "sessionTokenRequired": "A session token is required.",
+      "imageFileRequired": "An image file is required for an uploaded signature.",
+      "textDataRequired": "Text details are required for a typed signature.",
+      "drawDataRequired": "Drawing data is required for a drawn signature.",
+      "textDataInvalid": "The text signature data is invalid.",
+      "invalidType": "Invalid signature type: {type}",
+      "memberOrSignerRequired": "Either a member or a signer must be provided.",
+      "onlyOneOfMemberSigner": "Provide either a member or a signer, not both.",
+      "organizationIdRequired": "An organization is required when a member is provided.",
+      "userIdRequired": "A user is required when a member is provided.",
+      "memberNotFound": "Member not found in this organization.",
+      "externalSignerNotFound": "External signer not found.",
+      "canvasMissing": "The canvas library isn't installed. Run: npm install canvas",
+      "generateTextFailed": "Couldn't generate the text signature: {reason}",
+      "onlyPng": "Only PNG images are allowed for signature uploads.",
+      "tooLarge": "The signature image must be smaller than 2 MB.",
+      "notPng": "The drawing data must be a valid PNG image.",
+      "processDrawFailed": "Couldn't process the drawing: {reason}"
+    }
   },
   "biometric": {
     "required": "Identity verification is required. Please verify your identity before signing.",
@@ -42,6 +62,22 @@
     "notOwned": "This identity verification doesn't belong to this signer.",
     "alreadyUsed": "This identity verification has already been used.",
     "notCompleted": "The identity verification hasn't been completed yet.",
-    "noMatch": "The identity verification didn't result in a match."
+    "noMatch": "The identity verification didn't result in a match.",
+    "documentPhotoRequired": "The document photo is required.",
+    "selfiePhotoRequired": "The selfie is required.",
+    "documentPhotoTooLarge": "The document photo is larger than the 10 MB limit.",
+    "selfiePhotoTooLarge": "The selfie is larger than the 10 MB limit.",
+    "documentPhotoInvalidType": "The document photo must be a JPEG or PNG image.",
+    "selfiePhotoInvalidType": "The selfie must be a JPEG or PNG image.",
+    "verificationTokenNotFound": "This verification link is invalid or could not be found.",
+    "verificationTokenUsed": "This verification link has already been used and can't be used again.",
+    "verificationTokenExpired": "This verification link has expired.",
+    "verificationWrongStatus": "This verification can't be submitted. Its status is: {status}.",
+    "signerCannotVerify": "This signer can no longer complete identity verification.",
+    "signerNotFound": "Signer not found.",
+    "memberNotFound": "Organization member not found.",
+    "subjectRequired": "Identity verification must be linked to a signer or a member.",
+    "resultMatch": "Identity verification succeeded! The photos match.",
+    "resultNoMatch": "Identity verification failed. The photos don't match or couldn't be compared."
   }
 }

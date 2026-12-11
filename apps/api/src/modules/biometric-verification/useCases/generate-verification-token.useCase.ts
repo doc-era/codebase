@@ -1,9 +1,5 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -145,16 +141,23 @@ export class GenerateVerificationTokenUseCase
       });
 
       if (!signer) {
-        throw new NotFoundException('Assinante não encontrado para este token');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.signing.signerNotFoundForToken',
+        );
       }
 
       if (signer.tokenExpiresAt && new Date() > signer.tokenExpiresAt) {
-        throw new BadRequestException('Token de assinatura expirado');
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.signing.tokenExpired',
+        );
       }
 
       if (signer.status !== SignerStatus.PENDING) {
-        throw new BadRequestException(
-          'Este assinante não pode mais realizar a verificação biométrica',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.biometric.signerCannotVerify',
         );
       }
 
@@ -170,12 +173,16 @@ export class GenerateVerificationTokenUseCase
       });
 
       if (!signer) {
-        throw new NotFoundException('Assinante não encontrado');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.biometric.signerNotFound',
+        );
       }
 
       if (signer.status !== SignerStatus.PENDING) {
-        throw new BadRequestException(
-          'Este assinante não pode mais realizar a verificação biométrica',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.biometric.signerCannotVerify',
         );
       }
 
@@ -196,7 +203,10 @@ export class GenerateVerificationTokenUseCase
       });
 
       if (!member) {
-        throw new NotFoundException('Membro da organização não encontrado');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.biometric.memberNotFound',
+        );
       }
 
       return {
@@ -205,8 +215,9 @@ export class GenerateVerificationTokenUseCase
       };
     }
 
-    throw new BadRequestException(
-      'A verificação biométrica precisa estar vinculada a um assinante ou membro',
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.biometric.subjectRequired',
     );
   }
 }

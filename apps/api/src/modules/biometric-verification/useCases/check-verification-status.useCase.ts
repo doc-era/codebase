@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, HttpStatus, Logger } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
@@ -48,8 +49,9 @@ export class CheckVerificationStatusUseCase
     });
 
     if (!verification) {
-      throw new NotFoundException(
-        'Token de verificação não encontrado ou inválido',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.biometric.verificationTokenNotFound',
       );
     }
 
