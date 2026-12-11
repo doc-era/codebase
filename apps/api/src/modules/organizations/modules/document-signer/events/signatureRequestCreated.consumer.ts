@@ -18,6 +18,8 @@ import Organization from '../../../../../database/models/organization.model';
 import User from '../../../../../database/models/user.model';
 import { ConfigService } from '@nestjs/config';
 import { resolveSignerLink } from '../services/signer-link';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { localeForSignerEmail } from '../services/signer-locale';
 
 /** Requests whose signers may still be invited / notified. */
 export const OPEN_REQUEST_STATUSES: SignatureRequestStatus[] = [
@@ -43,6 +45,7 @@ export class SignatureRequestCreatedConsumer {
     private readonly signatureInvitationEmailUseCase: SignatureInvitationEmailUseCase,
     private readonly internalSignatureInvitationEmailUseCase: InternalSignatureInvitationEmailUseCase,
     private readonly configService: ConfigService,
+    private readonly i18n: I18nService,
   ) {}
 
   @DoceraSubscribe({
@@ -142,6 +145,16 @@ export class SignatureRequestCreatedConsumer {
             signatureRequest.organization?.name ||
             signatureRequest.document.name;
 
+          // Resolved now, not when the request was created
+          const locale = await localeForSignerEmail(this.i18n, signer);
+          const subject = this.i18n.t(
+            locale,
+            signerData.isExternal
+              ? 'emails.signing.signatureInvitation.subject'
+              : 'emails.signing.internalSignatureInvitation.subject',
+            { documentName: signatureRequest.document.name },
+          );
+
           if (signerData.isExternal) {
             // External user: send public signing link with code verification
             const signLink = await resolveSignerLink(
@@ -153,7 +166,8 @@ export class SignatureRequestCreatedConsumer {
 
             await this.signatureInvitationEmailUseCase.execute({
               to: signerData.email,
-              subject: `Você tem um novo documento para assinar - ${signatureRequest.document.name}`,
+              subject,
+              locale,
               data: {
                 signerName: signerData.name,
                 requesterName,
@@ -173,7 +187,8 @@ export class SignatureRequestCreatedConsumer {
 
             await this.internalSignatureInvitationEmailUseCase.execute({
               to: signerData.email,
-              subject: `Você tem um novo documento para assinar - ${signatureRequest.document.name}`,
+              subject,
+              locale,
               data: {
                 signerName: signerData.name,
                 requesterName,

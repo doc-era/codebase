@@ -1,3 +1,4 @@
+import Organization from '../../../../../database/models/organization.model';
 import { TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
@@ -251,6 +252,43 @@ describe('DocumentSignedConsumer (next signer in a sequential flow)', () => {
 
       expect(externalEmail.mock.calls[0][0].data.signLink).toBe(
         `${process.env.FRONTEND_URL}/sign/${client.accessToken}`,
+      );
+    });
+  });
+
+  describe('language', () => {
+    it('invites the next external signer in their language (org default when unset)', async () => {
+      const { signatureRequest, first } = await firstSignerSigned();
+      await Organization.update({ defaultLanguage: 'en' } as any, {
+        where: { id: signatureRequest.organizationId },
+      });
+      await createExternalSigner(signatureRequest, { order: 1 });
+
+      await consumer.handleDocumentSigned(eventFor(signatureRequest, first));
+
+      const [params] = externalEmail.mock.calls[0];
+      expect(params.locale).toBe('en');
+      expect(params.subject).toBe(
+        'You have a new document to sign - Test Document',
+      );
+    });
+
+    it("invites the next internal signer in their user's language", async () => {
+      const { signatureRequest, first } = await firstSignerSigned();
+      const user = await createUser({ data: { language: 'en' } as any });
+      await createExternalSigner(signatureRequest, {
+        order: 1,
+        isExternal: false,
+        userId: user.id,
+        email: user.email,
+      });
+
+      await consumer.handleDocumentSigned(eventFor(signatureRequest, first));
+
+      const [params] = internalEmail.mock.calls[0];
+      expect(params.locale).toBe('en');
+      expect(params.subject).toBe(
+        'You have a new document to sign - Test Document',
       );
     });
   });

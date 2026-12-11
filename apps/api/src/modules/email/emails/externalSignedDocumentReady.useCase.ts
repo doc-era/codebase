@@ -24,6 +24,7 @@ export class ExternalSignedDocumentReadyEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'external-signed-document-ready',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

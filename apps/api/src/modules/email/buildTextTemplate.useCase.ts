@@ -26,6 +26,11 @@ export class BuildTextTemplateUseCase implements IUseCase<Params, Response> {
       path.join(templatesBasePath, templateName, 'text.txt'),
     );
 
-    return template({ ...data, __locale: locale, __i18n: this.i18n });
+    return template({
+      year: String(new Date().getFullYear()),
+      ...data,
+      __locale: locale,
+      __i18n: this.i18n,
+    });
   }
 }

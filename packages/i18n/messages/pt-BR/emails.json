@@ -2,5 +2,99 @@
   "base": {
     "automatedNotice": "Este é um email automático, por favor não responda a esta mensagem.",
     "rights": "© {year} Doc Era. Todos os direitos reservados."
+  },
+  "signing": {
+    "shared": {
+      "greeting": "Olá {name},",
+      "requesterMessage": "Mensagem do solicitante:",
+      "altLink": "Link alternativo:",
+      "attention": "Atenção:",
+      "minutes": "{minutes, plural, one {# minuto} other {# minutos}}",
+      "signButton": "Assinar Documento",
+      "signLinkLabel": "Link para assinar:",
+      "invitationHeading": "Você tem um novo documento para assinar",
+      "invitationIntro": "{requesterName} solicitou sua assinatura para o documento {documentName} da organização {organizationName}.",
+      "ignoreRequest": "Se você não esperava esta solicitação de assinatura, por favor ignore este email ou entre em contato com {requesterName}.",
+      "secureSigningTitle": "Processo Seguro de Assinatura:",
+      "secureStepLink": "Ao clicar no link, você será levado para uma página segura",
+      "secureStepLinkText": "Acesse o link abaixo",
+      "secureStepRequestCode": "Solicite um código de acesso que será enviado para este email",
+      "secureStepEnterCode": "Insira o código para visualizar o documento",
+      "secureStepIdentity": "Confirme sua identidade com CPF e assine",
+      "platformButton": "Acessar Plataforma",
+      "platformStepOpen": "Clique no link acima para acessar a plataforma",
+      "platformStepLogin": "Faça login com suas credenciais (se necessário)",
+      "platformStepDocument": "Você será direcionado para a página do documento",
+      "signedHeading": "Documento Assinado com Sucesso",
+      "signedIntro": "O documento {documentName} da organização {organizationName} foi assinado por todos os signatários.",
+      "signedIntroText": "O documento \"{documentName}\" da organização \"{organizationName}\" foi assinado por todos os signatários.",
+      "legalValidity": "Este documento foi assinado digitalmente e possui validade jurídica."
+    },
+    "signatureInvitation": {
+      "subject": "Você tem um novo documento para assinar - {documentName}",
+      "introText": "{requesterName} solicitou sua assinatura para o documento \"{documentName}\" da organização {organizationName}.",
+      "prompt": "Para visualizar e assinar o documento, clique no botão abaixo:"
+    },
+    "internalSignatureInvitation": {
+      "subject": "Você tem um novo documento para assinar - {documentName}",
+      "introText": "{requesterName} solicitou sua assinatura para o documento \"{documentName}\" da organização \"{organizationName}\".",
+      "prompt": "Para visualizar e assinar o documento, acesse a plataforma clicando no botão abaixo:",
+      "promptText": "Para visualizar e assinar o documento, acesse a plataforma:",
+      "howToTitle": "Como Assinar:",
+      "stepReview": "Revise o documento e proceda com a assinatura"
+    },
+    "signatureReminder": {
+      "subject": "Lembrete: Documento pendente de assinatura - {documentName}",
+      "heading": "Lembrete: Documento pendente de assinatura",
+      "intro": "Este é um lembrete de que você ainda tem um documento pendente de assinatura: {documentName} da organização {organizationName}.",
+      "introText": "Este é um lembrete de que você ainda tem um documento pendente de assinatura: \"{documentName}\" da organização {organizationName}.",
+      "requestedBy": "A solicitação foi feita por {requesterName}.",
+      "prompt": "Por favor, acesse o link abaixo para assinar o documento:",
+      "autoNotice": "Este é um lembrete automático. Você receberá um novo lembrete diariamente até que o documento seja assinado ou a solicitação seja cancelada."
+    },
+    "signingAccessCode": {
+      "subject": "Código de acesso para assinar {documentName}",
+      "heading": "Seu código de acesso para assinatura",
+      "intro": "Você solicitou acesso para visualizar e assinar o documento {documentName}.",
+      "introText": "Você solicitou acesso para visualizar e assinar o documento \"{documentName}\".",
+      "prompt": "Use o código abaixo para continuar:",
+      "codeLabel": "Código de acesso",
+      "validity": "Este código é válido por {duration} e pode ser usado apenas uma vez.",
+      "nextStepsTitle": "Próximos passos:",
+      "stepEnterCode": "Insira o código na página de assinatura",
+      "stepView": "Visualize o documento",
+      "stepIdentity": "Confirme sua identidade com CPF",
+      "stepSign": "Assine o documento",
+      "ignore": "Se você não solicitou este código, ignore este email. O código expirará automaticamente."
+    },
+    "downloadAccessCode": {
+      "subject": "Código de acesso para download - {documentName}",
+      "heading": "Código de Acesso para Download",
+      "intro": "Use o código abaixo para fazer o download do documento assinado {documentName}:",
+      "introText": "Use o código abaixo para fazer o download do documento assinado \"{documentName}\":",
+      "codeLabel": "Código de acesso",
+      "validity": "Este código expira em {duration}. Use-o imediatamente para fazer o download do documento.",
+      "securityTitle": "Segurança:",
+      "securitySingleUse": "Este código é de uso único",
+      "securityDontShare": "Não compartilhe este código com ninguém",
+      "securityInvalidated": "Após o uso, o código será invalidado automaticamente",
+      "ignore": "Se você não solicitou este código, ignore este email."
+    },
+    "externalSignedDocumentReady": {
+      "subject": "Documento assinado pronto para download - {documentName}",
+      "prompt": "Clique no botão abaixo para fazer o download do documento assinado:",
+      "promptText": "Clique no link abaixo para fazer o download do documento assinado:",
+      "button": "Baixar Documento Assinado",
+      "secureDownloadTitle": "Processo Seguro de Download:",
+      "stepConfirmCode": "Insira o código para confirmar sua identidade",
+      "stepDownload": "Faça o download do documento assinado",
+      "personalLink": "Este link é pessoal e intransferível. Não o compartilhe."
+    },
+    "internalSignedDocumentReady": {
+      "subject": "Documento assinado pronto - {documentName}",
+      "available": "O documento assinado já está disponível para visualização e download na plataforma.",
+      "howToTitle": "Como Acessar:",
+      "stepDownload": "Faça o download do documento assinado quando desejar"
+    }
   }
 }

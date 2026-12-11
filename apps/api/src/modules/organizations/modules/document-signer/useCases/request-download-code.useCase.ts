@@ -16,6 +16,8 @@ import { AppException } from '../../../../../shared/i18n/app.exception';
 import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import { defaultLocale, Locale } from '@doc-era/i18n';
 
+const DOWNLOAD_CODE_TTL_MINUTES = 10;
+
 type Params = {
   token: string;
   email: string;
@@ -125,7 +127,9 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
 
     // Generate 6-digit code
     const code = crypto.randomInt(100000, 1000000).toString();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes validity
+    const expiresAt = new Date(
+      Date.now() + DOWNLOAD_CODE_TTL_MINUTES * 60 * 1000,
+    );
 
     // Save code to database
     await this.accessCodeModel.create(
@@ -138,15 +142,24 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
       { transaction },
     );
 
+    // The email goes to the signer in their language; `locale` is the
+    // language of the request that asked for it
+    const emailLocale = await this.i18n.localeForSigner(signer.id, transaction);
+
     transaction.afterCommit(async () => {
       await this.downloadAccessCodeEmailUseCase.execute({
         to: signer.email,
-        subject: `Código de acesso para download - ${signer.signatureRequest.document.name}`,
+        subject: this.i18n.t(
+          emailLocale,
+          'emails.signing.downloadAccessCode.subject',
+          { documentName: signer.signatureRequest.document.name },
+        ),
+        locale: emailLocale,
         data: {
           signerName: signer.name,
           documentName: signer.signatureRequest.document.name,
           accessCode: code,
-          expiresInMinutes: 10,
+          expiresInMinutes: DOWNLOAD_CODE_TTL_MINUTES,
         },
       });
     });

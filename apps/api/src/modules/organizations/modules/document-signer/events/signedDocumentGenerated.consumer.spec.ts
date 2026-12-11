@@ -192,4 +192,50 @@ describe('SignedDocumentGeneratedConsumer', () => {
       `${process.env.FRONTEND_URL}/download/${plain.signer.accessToken}`,
     );
   });
+
+  describe('language', () => {
+    it('external signers get the email in their language, falling back to the org default', async () => {
+      const request = await createSignatureRequestScenario();
+      await Organization.update({ defaultLanguage: 'en' } as any, {
+        where: { id: request.organizationId },
+      });
+      const inherits = await createExternalSigner(request);
+      const pt = await createExternalSigner(request, {
+        language: 'pt-BR',
+      } as any);
+
+      await consumer.handleSignedDocumentGenerated(
+        eventFor(request, [inherits, pt]),
+      );
+
+      const call = (email: string) =>
+        externalEmail.mock.calls.find(([p]) => p.to === email)![0];
+      expect(call(inherits.email).locale).toBe('en');
+      expect(call(inherits.email).subject).toBe(
+        'Signed document ready to download - Contrato',
+      );
+      expect(call(pt.email).locale).toBe('pt-BR');
+      expect(call(pt.email).subject).toBe(
+        'Documento assinado pronto para download - Contrato',
+      );
+    });
+
+    it("internal signers get the email in their user's language", async () => {
+      const request = await createSignatureRequestScenario();
+      const user = await createUser({ data: { language: 'en' } as any });
+      const internal = await createExternalSigner(request, {
+        isExternal: false,
+        userId: user.id,
+        email: user.email,
+      });
+
+      await consumer.handleSignedDocumentGenerated(
+        eventFor(request, [internal]),
+      );
+
+      const [params] = internalEmail.mock.calls[0];
+      expect(params.locale).toBe('en');
+      expect(params.subject).toBe('Signed document ready - Contrato');
+    });
+  });
 });

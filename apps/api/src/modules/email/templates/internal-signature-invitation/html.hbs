@@ -1,51 +1,45 @@
-<h1>Você tem um novo documento para assinar</h1>
+<h1>{{t "emails.signing.shared.invitationHeading"}}</h1>
 
-<p>Olá <strong>{{signerName}}</strong>,</p>
+<p>{{tStrong "emails.signing.shared.greeting" name=signerName}}</p>
 
 <p>
-  <strong>{{requesterName}}</strong>
-  solicitou sua assinatura para o documento
-  <strong>{{documentName}}</strong>
-  da organização
-  <strong>{{organizationName}}</strong>.
+  {{tStrong "emails.signing.shared.invitationIntro" requesterName=requesterName documentName=documentName organizationName=organizationName}}
 </p>
 
 {{#if message}}
   <div class='info-box'>
-    <p><strong>Mensagem do solicitante:</strong></p>
+    <p><strong>{{t "emails.signing.shared.requesterMessage"}}</strong></p>
     <p class='quote'>{{message}}</p>
   </div>
 {{/if}}
 
-<p>Para visualizar e assinar o documento, acesse a plataforma clicando no botão abaixo:</p>
+<p>{{t "emails.signing.internalSignatureInvitation.prompt"}}</p>
 
 <div class='button-container'>
-  <a href='{{{platformLink}}}' class='button'>Acessar Plataforma</a>
+  <a href='{{{platformLink}}}' class='button'>{{t "emails.signing.shared.platformButton"}}</a>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box callout-info'>
-  <p><strong>Como Assinar:</strong></p>
+  <p><strong>{{t "emails.signing.internalSignatureInvitation.howToTitle"}}</strong></p>
   <ol>
-    <li>Clique no link acima para acessar a plataforma</li>
-    <li>Faça login com suas credenciais (se necessário)</li>
-    <li>Você será direcionado para a página do documento</li>
-    <li>Revise o documento e proceda com a assinatura</li>
+    <li>{{t "emails.signing.shared.platformStepOpen"}}</li>
+    <li>{{t "emails.signing.shared.platformStepLogin"}}</li>
+    <li>{{t "emails.signing.shared.platformStepDocument"}}</li>
+    <li>{{t "emails.signing.internalSignatureInvitation.stepReview"}}</li>
   </ol>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box'>
-  <p><strong>Link alternativo:</strong></p>
+  <p><strong>{{t "emails.signing.shared.altLink"}}</strong></p>
   <p class='link-alt'>
     {{{platformLink}}}
   </p>
 </div>
 
 <p class='muted'>
-  Se você não esperava esta solicitação de assinatura, por favor ignore este
-  email ou entre em contato com
-  <strong>{{requesterName}}</strong>.
+  {{tStrong "emails.signing.shared.ignoreRequest" requesterName=requesterName}}
 </p>

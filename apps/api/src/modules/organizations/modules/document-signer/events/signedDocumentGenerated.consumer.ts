@@ -10,6 +10,8 @@ import { InternalSignedDocumentReadyEmailUseCase } from '../../../../email/email
 import { ExternalSignedDocumentReadyEmailUseCase } from '../../../../email/emails/externalSignedDocumentReady.useCase';
 import { SignedDocumentGeneratedPublisherParams } from './signedDocumentGenerated.publisher';
 import { resolveSignerLink } from '../services/signer-link';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { localeForSignerEmail } from '../services/signer-locale';
 
 /**
  * Consumer for signed-document.generated events
@@ -28,6 +30,7 @@ export class SignedDocumentGeneratedConsumer {
     private readonly internalSignedDocumentReadyEmailUseCase: InternalSignedDocumentReadyEmailUseCase,
     private readonly externalSignedDocumentReadyEmailUseCase: ExternalSignedDocumentReadyEmailUseCase,
     private readonly configService: ConfigService,
+    private readonly i18n: I18nService,
   ) {}
 
   @DoceraSubscribe({
@@ -82,6 +85,8 @@ export class SignedDocumentGeneratedConsumer {
             continue;
           }
 
+          const locale = await localeForSignerEmail(this.i18n, signer);
+
           if (signerData.isExternal) {
             // External user: send email with download link that requires code verification
             const downloadLink = await resolveSignerLink(
@@ -93,7 +98,12 @@ export class SignedDocumentGeneratedConsumer {
 
             await this.externalSignedDocumentReadyEmailUseCase.execute({
               to: signerData.email,
-              subject: `Documento assinado pronto para download - ${event.documentName}`,
+              subject: this.i18n.t(
+                locale,
+                'emails.signing.externalSignedDocumentReady.subject',
+                { documentName: event.documentName },
+              ),
+              locale,
               data: {
                 signerName: signerData.name,
                 documentName: event.documentName,
@@ -111,7 +121,12 @@ export class SignedDocumentGeneratedConsumer {
 
             await this.internalSignedDocumentReadyEmailUseCase.execute({
               to: signerData.email,
-              subject: `Documento assinado pronto - ${event.documentName}`,
+              subject: this.i18n.t(
+                locale,
+                'emails.signing.internalSignedDocumentReady.subject',
+                { documentName: event.documentName },
+              ),
+              locale,
               data: {
                 signerName: signerData.name,
                 documentName: event.documentName,

@@ -2,5 +2,99 @@
   "base": {
     "automatedNotice": "This is an automated email, please do not reply to this message.",
     "rights": "© {year} Doc Era. All rights reserved."
+  },
+  "signing": {
+    "shared": {
+      "greeting": "Hello {name},",
+      "requesterMessage": "Message from the requester:",
+      "altLink": "Alternative link:",
+      "attention": "Please note:",
+      "minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+      "signButton": "Sign document",
+      "signLinkLabel": "Link to sign:",
+      "invitationHeading": "You have a new document to sign",
+      "invitationIntro": "{requesterName} has asked you to sign the document {documentName} from {organizationName}.",
+      "ignoreRequest": "If you weren't expecting this signature request, please ignore this email or contact {requesterName}.",
+      "secureSigningTitle": "Secure signing process:",
+      "secureStepLink": "When you click the link, you'll be taken to a secure page",
+      "secureStepLinkText": "Open the link below",
+      "secureStepRequestCode": "Request an access code, which we'll send to this email address",
+      "secureStepEnterCode": "Enter the code to view the document",
+      "secureStepIdentity": "Confirm your identity with your CPF (Brazilian taxpayer ID) and sign",
+      "platformButton": "Open platform",
+      "platformStepOpen": "Click the link above to open the platform",
+      "platformStepLogin": "Log in with your credentials if needed",
+      "platformStepDocument": "You'll be taken to the document page",
+      "signedHeading": "Document signed successfully",
+      "signedIntro": "The document {documentName} from {organizationName} has been signed by all signers.",
+      "signedIntroText": "The document \"{documentName}\" from \"{organizationName}\" has been signed by all signers.",
+      "legalValidity": "This document was digitally signed and is legally valid."
+    },
+    "signatureInvitation": {
+      "subject": "You have a new document to sign - {documentName}",
+      "introText": "{requesterName} has asked you to sign the document \"{documentName}\" from {organizationName}.",
+      "prompt": "To review and sign the document, click the button below:"
+    },
+    "internalSignatureInvitation": {
+      "subject": "You have a new document to sign - {documentName}",
+      "introText": "{requesterName} has asked you to sign the document \"{documentName}\" from \"{organizationName}\".",
+      "prompt": "To review and sign the document, open the platform using the button below:",
+      "promptText": "To review and sign the document, open the platform:",
+      "howToTitle": "How to sign:",
+      "stepReview": "Review the document and sign it"
+    },
+    "signatureReminder": {
+      "subject": "Reminder: document awaiting signature - {documentName}",
+      "heading": "Reminder: document awaiting your signature",
+      "intro": "This is a reminder that you still have a document waiting to be signed: {documentName} from {organizationName}.",
+      "introText": "This is a reminder that you still have a document waiting to be signed: \"{documentName}\" from {organizationName}.",
+      "requestedBy": "The request was made by {requesterName}.",
+      "prompt": "Please use the link below to sign the document:",
+      "autoNotice": "This is an automatic reminder. You'll get a new reminder every day until the document is signed or the request is cancelled."
+    },
+    "signingAccessCode": {
+      "subject": "Access code to sign {documentName}",
+      "heading": "Your access code for signing",
+      "intro": "You requested access to view and sign the document {documentName}.",
+      "introText": "You requested access to view and sign the document \"{documentName}\".",
+      "prompt": "Use the code below to continue:",
+      "codeLabel": "Access code",
+      "validity": "This code is valid for {duration} and can only be used once.",
+      "nextStepsTitle": "Next steps:",
+      "stepEnterCode": "Enter the code on the signing page",
+      "stepView": "Review the document",
+      "stepIdentity": "Confirm your identity with your CPF (Brazilian taxpayer ID)",
+      "stepSign": "Sign the document",
+      "ignore": "If you didn't request this code, you can ignore this email. The code will expire automatically."
+    },
+    "downloadAccessCode": {
+      "subject": "Download access code - {documentName}",
+      "heading": "Download access code",
+      "intro": "Use the code below to download the signed document {documentName}:",
+      "introText": "Use the code below to download the signed document \"{documentName}\":",
+      "codeLabel": "Access code",
+      "validity": "This code expires in {duration}. Use it right away to download the document.",
+      "securityTitle": "Security:",
+      "securitySingleUse": "This code can only be used once",
+      "securityDontShare": "Don't share this code with anyone",
+      "securityInvalidated": "Once used, the code is invalidated automatically",
+      "ignore": "If you didn't request this code, you can ignore this email."
+    },
+    "externalSignedDocumentReady": {
+      "subject": "Signed document ready to download - {documentName}",
+      "prompt": "Click the button below to download the signed document:",
+      "promptText": "Click the link below to download the signed document:",
+      "button": "Download signed document",
+      "secureDownloadTitle": "Secure download process:",
+      "stepConfirmCode": "Enter the code to confirm your identity",
+      "stepDownload": "Download the signed document",
+      "personalLink": "This link is personal and non-transferable. Please don't share it."
+    },
+    "internalSignedDocumentReady": {
+      "subject": "Signed document ready - {documentName}",
+      "available": "The signed document is now available to view and download on the platform.",
+      "howToTitle": "How to access it:",
+      "stepDownload": "Download the signed document whenever you like"
+    }
   }
 }

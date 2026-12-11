@@ -174,15 +174,24 @@ export class RequestSigningCodeUseCase implements IUseCase<Params, Response> {
       ipAddress,
     });
 
+    // The email goes to the signer in their language; `locale` above is the
+    // language of the request that asked for it
+    const emailLocale = await this.i18n.localeForSigner(signer.id);
+
     // Send email with code
     await this.signingAccessCodeEmailUseCase.execute({
       to: signer.email,
-      subject: `Código de acesso para assinar ${signer.signatureRequest.document.name}`,
+      subject: this.i18n.t(
+        emailLocale,
+        'emails.signing.signingAccessCode.subject',
+        { documentName: signer.signatureRequest.document.name },
+      ),
+      locale: emailLocale,
       data: {
         signerName: signer.name,
         documentName: signer.signatureRequest.document.name,
         accessCode,
-        expiresIn: '15 minutos',
+        expiresInMinutes: SIGNING_CODE_TTL_MS / 60_000,
       },
     });
 

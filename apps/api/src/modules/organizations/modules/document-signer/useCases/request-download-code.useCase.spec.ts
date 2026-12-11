@@ -118,6 +118,72 @@ describe('RequestDownloadCodeUseCase', () => {
       expect(accessCode.usedAt).toBeNull();
     });
 
+    it("sends the code email in the signer's language", async () => {
+      const organization = await createOrganization();
+      const user = await createUser();
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const storageFile = await createStorageFile({
+        data: {
+          organizationId: organization.id,
+          uploadedBy: user.id,
+          key: `documents/${randomUUID()}.pdf`,
+          originalFilename: 'Test Document.pdf',
+        },
+      });
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: user.id,
+          name: 'Test Document',
+        },
+      });
+      const documentVersion = await createDocumentVersion({
+        data: {
+          documentId: document.id,
+          storageFileId: storageFile.id,
+          uploadedByUserId: user.id,
+        },
+      });
+      const signatureRequest = await createSignatureRequest({
+        data: {
+          documentId: document.id,
+          documentVersionId: documentVersion.id,
+          organizationId: organization.id,
+          requestedByUserId: user.id,
+          status: SignatureRequestStatus.COMPLETED,
+        },
+      });
+      const signer = await createSignatureRequestSigner({
+        data: {
+          signatureRequestId: signatureRequest.id,
+          email: 'lang@example.com',
+          name: 'Test Signer',
+          isExternal: true,
+          status: SignerStatus.SIGNED,
+          language: 'en',
+        } as any,
+      });
+      (downloadAccessCodeEmailUseCaseMock.execute as jest.Mock).mockClear();
+
+      // The request's own language (Accept-Language) is not the signer's
+      await useCase.execute({
+        token: signer.accessToken,
+        email: 'lang@example.com',
+        locale: 'pt-BR',
+      });
+
+      expect(downloadAccessCodeEmailUseCaseMock.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'lang@example.com',
+          subject: 'Download access code - Test Document',
+          locale: 'en',
+          data: expect.objectContaining({ expiresInMinutes: 10 }),
+        }),
+      );
+    });
+
     it('should invalidate previous unused download codes for the signer', async () => {
       // Setup
       const organization = await createOrganization();

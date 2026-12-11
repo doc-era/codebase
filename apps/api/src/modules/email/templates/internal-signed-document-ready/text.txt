@@ -1,28 +1,21 @@
-✅ DOCUMENTO ASSINADO COM SUCESSO
+✅ {{{tUpper "emails.signing.shared.signedHeading"}}}
 
-Olá {{signerName}},
+{{{t "emails.signing.shared.greeting" name=signerName}}}
 
-O documento "{{documentName}}" da organização "{{organizationName}}" foi assinado por todos os signatários.
+{{{t "emails.signing.shared.signedIntroText" documentName=documentName organizationName=organizationName}}}
 
-O documento assinado já está disponível para visualização e download na plataforma.
+{{{t "emails.signing.internalSignedDocumentReady.available"}}}
 
-ACESSAR PLATAFORMA:
+{{{tUpper "emails.signing.shared.platformButton"}}}:
 {{{platformLink}}}
 
-🔒 COMO ACESSAR:
+🔒 {{{tUpper "emails.signing.internalSignedDocumentReady.howToTitle"}}}
 
-1. Clique no link acima para acessar a plataforma
-2. Faça login com suas credenciais (se necessário)
-3. Você será direcionado para a página do documento
-4. Faça o download do documento assinado quando desejar
+1. {{{t "emails.signing.shared.platformStepOpen"}}}
+2. {{{t "emails.signing.shared.platformStepLogin"}}}
+3. {{{t "emails.signing.shared.platformStepDocument"}}}
+4. {{{t "emails.signing.internalSignedDocumentReady.stepDownload"}}}
 
 ---
 
-Este documento foi assinado digitalmente e possui validade jurídica.
-
-
-
-
-
-
-
+{{{t "emails.signing.shared.legalValidity"}}}
