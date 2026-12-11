@@ -1,8 +1,5 @@
-import {
-  BadRequestException,
-  NotFoundException,
-  HttpStatus,
-} from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import type { MessageKey } from '@doc-era/i18n';
 import { AppException } from '../../../../../../../shared/i18n/app.exception';
 import { Transaction } from 'sequelize';
 import Customer from '../../../../../../../database/models/customer.model';
@@ -18,8 +15,8 @@ import DocumentFolder from '../../../../../../../database/models/document-folder
 import Organization from '../../../../../../../database/models/organization.model';
 
 export const NOT_AWAITING_ACTION = 'errors.portal.requests.notAwaitingAction';
-export const NO_PORTAL_ACCESS = 'O cliente ainda não tem acesso ao portal';
-export const INVALID_FOLDER = 'Escolha uma pasta do cliente';
+export const NO_PORTAL_ACCESS = 'errors.customers.noPortalAccessYet';
+export const INVALID_FOLDER = 'errors.customers.chooseClientFolder';
 
 const MAX_FOLDER_DEPTH = 50;
 
@@ -62,7 +59,7 @@ export async function findCustomerOrFail(
     transaction,
   });
   if (!customer) {
-    throw new NotFoundException('Cliente não encontrado');
+    throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
   }
   return customer;
 }
@@ -210,8 +207,8 @@ export async function getOrganizationOrFail(
   return organization;
 }
 
-export function badRequest(message: string): never {
-  throw new BadRequestException(message);
+export function badRequest(code: MessageKey): never {
+  throw new AppException(HttpStatus.BAD_REQUEST, code);
 }
 
 /** Builds the list/detail representation of requests (batched lookups). */

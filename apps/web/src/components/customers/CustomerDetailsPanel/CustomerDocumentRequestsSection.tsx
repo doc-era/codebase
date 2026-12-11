@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { ClipboardList, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import type { Locale as DateFnsLocale } from "date-fns";
@@ -33,13 +35,14 @@ import { buildDocumentUrl } from "@/utils/buildDocumentUrl";
 import { CreateDocumentRequestDialog } from "../CreateDocumentRequestDialog";
 import { RejectDocumentRequestDialog } from "../RejectDocumentRequestDialog";
 import { dialogClass, dialogTitleClass, tdClass, thClass } from "../ui";
+import { portalGateReasonKey } from "./portal-gate";
 import { BaseSectionProps } from "./types";
 
-const STATUS: Record<DocumentRequestStatus, { label: string; tone: BadgeTone }> = {
-  pending: { label: "Aguardando envio", tone: "warning" },
-  submitted: { label: "Enviado", tone: "info" },
-  accepted: { label: "Aceito", tone: "success" },
-  cancelled: { label: "Cancelado", tone: "neutral" },
+const STATUS: Record<DocumentRequestStatus, { label: MessageKey; tone: BadgeTone }> = {
+  pending: { label: "customers.requests.status.pending", tone: "warning" },
+  submitted: { label: "customers.requests.status.submitted", tone: "info" },
+  accepted: { label: "customers.requests.status.accepted", tone: "success" },
+  cancelled: { label: "customers.requests.status.cancelled", tone: "neutral" },
 };
 
 const formatDueDate = (dueDate: string, locale: DateFnsLocale) => format(new Date(`${dueDate}T12:00:00`), "P", { locale });
@@ -50,6 +53,7 @@ interface CustomerDocumentRequestsSectionProps extends BaseSectionProps {
 
 /** Documents asked of the client through the portal, and the ones they sent back for review. */
 export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDocumentRequestsSectionProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const { hasPermission } = useOrganization();
   const canShare = hasPermission("customers.portal_share");
@@ -70,25 +74,18 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
   if (!canShare) return null;
 
   const hasAccess = portalAccess?.status === "active";
-  const accessReason = accessFailed
-    ? "Não foi possível verificar o acesso do cliente ao portal."
-    : portalAccess && !hasAccess
-      ? portalAccess.status === "invited"
-        ? "O cliente foi convidado e ainda não ativou o acesso."
-        : portalAccess.status === "disabled"
-          ? "O acesso do cliente ao portal está desativado."
-          : "O cliente ainda não tem acesso ao portal. Convide-o em Acesso ao portal."
-      : null;
+  const accessReasonKey = portalGateReasonKey(portalAccess, accessFailed);
+  const accessReason = accessReasonKey ? t(accessReasonKey) : null;
   const busy = cancelMutation.isPending || acceptMutation.isPending;
 
   return (
     <>
-      <Panel aria-label="Solicitações de documentos">
+      <Panel aria-label={t("customers.requests.title")}>
         <PanelHeader
-          title="Solicitações de documentos"
+          title={t("customers.requests.title")}
           actions={
             <Button size="sm" onClick={() => setCreateOpen(true)} disabled={!hasAccess} aria-describedby={accessReason ? "document-requests-access-reason" : undefined}>
-              Solicitar documento
+              {t("customers.requests.request")}
             </Button>
           }
         />
@@ -107,25 +104,25 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
           </div>
         ) : isError ? (
           <PanelError
-            title="Não foi possível carregar as solicitações"
+            title={t("customers.requests.loadError")}
             onRetry={refetch}
             retrying={isRefetching}
             className="py-6"
           />
         ) : !requests || requests.length === 0 ? (
-          <PanelEmpty icon={<ClipboardList strokeWidth={1.75} />} title="Nenhuma solicitação">
-            Peça ao cliente um documento e acompanhe o envio por aqui.
+          <PanelEmpty icon={<ClipboardList strokeWidth={1.75} />} title={t("customers.requests.emptyTitle")}>
+            {t("customers.requests.emptyHint")}
           </PanelEmpty>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th className={thClass}>Título</th>
-                  <th className={thClass}>Prazo</th>
-                  <th className={thClass}>Status</th>
+                  <th className={thClass}>{t("customers.requests.columns.title")}</th>
+                  <th className={thClass}>{t("customers.requests.columns.due")}</th>
+                  <th className={thClass}>{t("customers.requests.columns.status")}</th>
                   <th className={thClass}>
-                    <span className="sr-only">Ações</span>
+                    <span className="sr-only">{t("customers.requests.columns.actions")}</span>
                   </th>
                 </tr>
               </thead>
@@ -137,7 +134,7 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
                       <td className={`${tdClass} h-auto py-2.5`}>
                         <div className="font-medium">{request.title}</div>
                         {request.status === "pending" && request.rejectionReason && (
-                          <div className="text-xs text-de-danger">Recusado: {request.rejectionReason}</div>
+                          <div className="text-xs text-de-danger">{t("customers.requests.rejectedReason", { reason: request.rejectionReason })}</div>
                         )}
                         {filesTarget === request.id && (
                           <ul className="m-0 mt-1.5 list-none p-0">
@@ -161,7 +158,7 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
                         {request.dueDate ? formatDueDate(request.dueDate, dateLocale) : "—"}
                       </td>
                       <td className={`${tdClass} h-auto py-2.5 whitespace-nowrap`}>
-                        <Badge tone={status.tone}>{status.label}</Badge>
+                        <Badge tone={status.tone}>{t(status.label)}</Badge>
                       </td>
                       <td className={`${tdClass} h-auto py-2.5 text-right whitespace-nowrap`}>
                         {request.status === "submitted" && (
@@ -169,28 +166,28 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
                             <Button
                               size="sm"
                               variant="ghost"
-                              aria-label={`Ver arquivos de ${request.title}`}
+                              aria-label={t("customers.requests.viewFilesAria", { title: request.title })}
                               aria-expanded={filesTarget === request.id}
                               onClick={() => setFilesTarget(filesTarget === request.id ? null : request.id)}
                             >
-                              Ver arquivos
+                              {t("customers.requests.viewFiles")}
                             </Button>
                             <Button
                               size="sm"
                               variant="primary"
-                              aria-label={`Aceitar ${request.title}`}
+                              aria-label={t("customers.requests.acceptAria", { title: request.title })}
                               disabled={busy}
                               onClick={() => setConfirm({ kind: "accept", request })}
                             >
-                              Aceitar
+                              {t("customers.requests.accept")}
                             </Button>
                             <Button
                               size="sm"
-                              aria-label={`Recusar ${request.title}`}
+                              aria-label={t("customers.requests.rejectAria", { title: request.title })}
                               disabled={busy}
                               onClick={() => setRejectTarget(request)}
                             >
-                              Recusar
+                              {t("customers.requests.reject")}
                             </Button>
                           </div>
                         )}
@@ -198,11 +195,11 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
                           <Button
                             size="sm"
                             variant="ghost"
-                            aria-label={`Cancelar ${request.title}`}
+                            aria-label={t("customers.requests.cancelAria", { title: request.title })}
                             disabled={busy}
                             onClick={() => setConfirm({ kind: "cancel", request })}
                           >
-                            Cancelar
+                            {t("customers.requests.cancel")}
                           </Button>
                         )}
                       </td>
@@ -227,16 +224,16 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
         <AlertDialogContent className={dialogClass}>
           <AlertDialogHeader>
             <AlertDialogTitle className={dialogTitleClass}>
-              {confirm?.kind === "accept" ? "Aceitar os arquivos enviados?" : "Cancelar esta solicitação?"}
+              {confirm?.kind === "accept" ? t("customers.requests.confirm.acceptTitle") : t("customers.requests.confirm.cancelTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirm?.kind === "accept"
-                ? "Os arquivos ficam na pasta do cliente e a solicitação é concluída."
-                : "O cliente deixa de ver o pedido no portal."}
+                ? t("customers.requests.confirm.acceptBody")
+                : t("customers.requests.confirm.cancelBody")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogCancel>{t("customers.requests.confirm.back")}</AlertDialogCancel>
             <AlertDialogAction
               className={buttonClass({ variant: "primary" })}
               onClick={() => {
@@ -245,7 +242,7 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
                 else cancelMutation.mutate(confirm.request.id);
               }}
             >
-              {confirm?.kind === "accept" ? "Aceitar" : "Cancelar solicitação"}
+              {confirm?.kind === "accept" ? t("customers.requests.confirm.acceptAction") : t("customers.requests.confirm.cancelAction")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,9 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../../tests/mocks/email.mockModule';
 import { createCustomerAccount } from '../../../../../../../tests/factories/customerAccount.factory';
@@ -69,17 +64,19 @@ describe('InviteCustomerToPortalUseCase', () => {
 
   it('rejects when the portal is disabled', async () => {
     const s = await setupPortalOrg({ portalEnabled: false });
-    await expect(useCase.execute(params(s))).rejects.toThrow(
-      new BadRequestException('O portal do cliente não está ativo'),
-    );
+    await expect(useCase.execute(params(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.portalInactive',
+    });
   });
 
   it('rejects an inactive customer (no account created, no email)', async () => {
     const s = await setupPortalOrg();
     await s.customer.update({ isActive: false });
-    await expect(useCase.execute(params(s))).rejects.toThrow(
-      new BadRequestException('Cliente inativo não pode ser convidado'),
-    );
+    await expect(useCase.execute(params(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.inactiveInvite',
+    });
     expect(
       await CustomerAccount.count({ where: { customerId: s.customer.id } }),
     ).toBe(0);
@@ -88,22 +85,23 @@ describe('InviteCustomerToPortalUseCase', () => {
 
   it('rejects a customer without a document', async () => {
     const s = await setupPortalOrg({ document: null });
-    await expect(useCase.execute(params(s))).rejects.toThrow(
-      new BadRequestException(
-        'Cadastre o CPF/CNPJ do cliente antes de convidar',
-      ),
-    );
+    await expect(useCase.execute(params(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.taxIdRequiredToInvite',
+    });
   });
 
   it('rejects an invalid customer document', async () => {
     const s = await setupPortalOrg({ document: '12345678901' });
-    await expect(useCase.execute(params(s))).rejects.toThrow(
-      new BadRequestException('CPF/CNPJ do cliente inválido'),
-    );
+    await expect(useCase.execute(params(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.taxIdInvalid',
+    });
     const s2 = await setupPortalOrg({ document: '123' });
-    await expect(useCase.execute(params(s2))).rejects.toThrow(
-      new BadRequestException('CPF/CNPJ do cliente inválido'),
-    );
+    await expect(useCase.execute(params(s2))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.taxIdInvalid',
+    });
   });
 
   it('still succeeds when the email cannot be sent', async () => {
@@ -124,18 +122,19 @@ describe('InviteCustomerToPortalUseCase', () => {
 
   it('requires representative name and a valid CPF for a CNPJ customer', async () => {
     const s = await setupPortalOrg({ document: VALID_CNPJ });
-    const message = 'Informe o nome e o CPF do representante legal';
-    await expect(useCase.execute(params(s))).rejects.toThrow(
-      new BadRequestException(message),
-    );
+    const invalid = {
+      status: 400,
+      code: 'errors.customers.representativeRequired',
+    };
+    await expect(useCase.execute(params(s))).rejects.toMatchObject(invalid);
     await expect(
       useCase.execute(
         params(s, { representativeName: 'Ana', representativeCpf: '111' }),
       ),
-    ).rejects.toThrow(new BadRequestException(message));
+    ).rejects.toMatchObject(invalid);
     await expect(
       useCase.execute(params(s, { representativeCpf: VALID_CPF })),
-    ).rejects.toThrow(new BadRequestException(message));
+    ).rejects.toMatchObject(invalid);
     expect(sendSpy).not.toHaveBeenCalled();
   });
 
@@ -159,7 +158,7 @@ describe('InviteCustomerToPortalUseCase', () => {
     const other = await setupPortalOrg();
     await expect(
       useCase.execute({ ...params(s), customerId: other.customer.id }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.customers.notFound' });
     expect(
       await CustomerAccount.findOne({
         where: { customerId: other.customer.id },
@@ -171,7 +170,7 @@ describe('InviteCustomerToPortalUseCase', () => {
     const s = await setupPortalOrg();
     await expect(
       useCase.execute({ ...params(s), customerId: randomUUID() }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.customers.notFound' });
   });
 
   it('creates the account with the organization of the customer', async () => {
@@ -242,9 +241,10 @@ describe('InviteCustomerToPortalUseCase', () => {
       customerId: s.customer.id,
       status: 'active',
     });
-    await expect(useCase.execute(params(s))).rejects.toThrow(
-      new ConflictException('Este cliente já tem acesso ao portal'),
-    );
+    await expect(useCase.execute(params(s))).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.customers.portalAccessExists',
+    });
     expect(sendSpy).not.toHaveBeenCalled();
   });
 

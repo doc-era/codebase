@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { format } from "date-fns";
 import type { Locale as DateFnsLocale } from "date-fns";
 import { useDateFnsLocale } from "@/i18n/date-locale";
@@ -31,20 +33,25 @@ import { cleanDocument, isValidCPF, maskDocument } from "@/lib/validators/docume
 import { dialogClass, dialogTitleClass, inputClass, labelClass } from "../ui";
 import { BaseSectionProps } from "./types";
 
-const STATUS: Record<PortalAccessStatus, { label: string; tone: BadgeTone }> = {
-  not_invited: { label: "Sem convite", tone: "neutral" },
-  invited: { label: "Convite enviado", tone: "info" },
-  active: { label: "Ativo", tone: "success" },
-  disabled: { label: "Desativado", tone: "danger" },
+const STATUS: Record<PortalAccessStatus, { label: MessageKey; tone: BadgeTone }> = {
+  not_invited: { label: "customers.portalAccess.status.not_invited", tone: "neutral" },
+  invited: { label: "customers.portalAccess.status.invited", tone: "info" },
+  active: { label: "customers.portalAccess.status.active", tone: "success" },
+  disabled: { label: "customers.portalAccess.status.disabled", tone: "danger" },
 };
 
-const formatDate = (value: string | null, locale: DateFnsLocale) =>
-  value ? format(new Date(value), "P HH:mm", { locale }) : null;
+/** Date and time from locale tokens ("dd/MM/yyyy HH:mm" in pt-BR; never `Pp`, which adds a comma). */
+const formatDate = (value: string | null, locale: DateFnsLocale) => {
+  if (!value) return null;
+  const date = new Date(value);
+  return `${format(date, "P", { locale })} ${format(date, "p", { locale })}`;
+};
 
 /** Whether the client's document is a CNPJ (14 digits), which needs a legal representative. */
 const isCnpj = (document: string | null) => cleanDocument(document ?? "").length === 14;
 
 export function CustomerPortalAccessSection({ customer, orgId }: BaseSectionProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const { hasPermission } = useOrganization();
   const canManage = hasPermission("customers.portal_manage");
@@ -61,11 +68,11 @@ export function CustomerPortalAccessSection({ customer, orgId }: BaseSectionProp
   const canRevoke = status === "invited" || status === "active";
 
   return (
-    <Panel aria-label="Acesso ao portal">
+    <Panel aria-label={t("customers.portalAccess.title")}>
       <PanelHeader
-        title="Acesso ao portal"
+        title={t("customers.portalAccess.title")}
         size="sm"
-        actions={access && <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>}
+        actions={access && <Badge tone={STATUS[status].tone}>{t(STATUS[status].label)}</Badge>}
       />
       {isLoading ? (
         <div className="p-4" aria-busy="true">
@@ -73,7 +80,7 @@ export function CustomerPortalAccessSection({ customer, orgId }: BaseSectionProp
         </div>
       ) : isError || !access ? (
         <PanelError
-          title="Não foi possível carregar o acesso"
+          title={t("customers.portalAccess.loadError")}
           onRetry={refetch}
           retrying={isRefetching}
           className="py-6"
@@ -82,39 +89,39 @@ export function CustomerPortalAccessSection({ customer, orgId }: BaseSectionProp
         <div className="flex flex-col gap-3 px-5 py-4 text-[13px]">
           {access.email && (
             <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-1.5">
-              <dt className="text-de-ink-muted">E-mail</dt>
+              <dt className="text-de-ink-muted">{t("customers.portalAccess.email")}</dt>
               <dd className="m-0 break-words">{access.email}</dd>
               {access.representativeName && (
                 <>
-                  <dt className="text-de-ink-muted">Representante</dt>
+                  <dt className="text-de-ink-muted">{t("customers.portalAccess.representative")}</dt>
                   <dd className="m-0 break-words">{access.representativeName}</dd>
                 </>
               )}
               {formatDate(access.invitedAt, dateLocale) && (
                 <>
-                  <dt className="text-de-ink-muted">Convidado em</dt>
+                  <dt className="text-de-ink-muted">{t("customers.portalAccess.invitedAt")}</dt>
                   <dd className="m-0">{formatDate(access.invitedAt, dateLocale)}</dd>
                 </>
               )}
               {formatDate(access.activatedAt, dateLocale) && (
                 <>
-                  <dt className="text-de-ink-muted">Ativado em</dt>
+                  <dt className="text-de-ink-muted">{t("customers.portalAccess.activatedAt")}</dt>
                   <dd className="m-0">{formatDate(access.activatedAt, dateLocale)}</dd>
                 </>
               )}
               {formatDate(access.lastLoginAt, dateLocale) && (
                 <>
-                  <dt className="text-de-ink-muted">Último acesso</dt>
+                  <dt className="text-de-ink-muted">{t("customers.portalAccess.lastLogin")}</dt>
                   <dd className="m-0">{formatDate(access.lastLoginAt, dateLocale)}</dd>
                 </>
               )}
             </dl>
           )}
           {status === "not_invited" && (
-            <p className="m-0 text-de-ink-muted">Este cliente ainda não foi convidado para o portal.</p>
+            <p className="m-0 text-de-ink-muted">{t("customers.portalAccess.notInvited")}</p>
           )}
           {canManage && canInvite && !customer.document && (
-            <p className="m-0 text-de-ink-muted">Cadastre o CPF/CNPJ do cliente antes de convidar</p>
+            <p className="m-0 text-de-ink-muted">{t("customers.portalAccess.taxIdMissing")}</p>
           )}
           {canManage && (
             <div className="flex flex-wrap gap-2">
@@ -125,17 +132,17 @@ export function CustomerPortalAccessSection({ customer, orgId }: BaseSectionProp
                   onClick={() => setInviteOpen(true)}
                   disabled={!customer.document}
                 >
-                  Convidar
+                  {t("customers.portalAccess.invite")}
                 </Button>
               )}
               {canResend && (
                 <Button size="sm" onClick={() => resendMutation.mutate()} disabled={resendMutation.isPending}>
-                  {resendMutation.isPending ? "Reenviando…" : "Reenviar convite"}
+                  {resendMutation.isPending ? t("customers.portalAccess.resending") : t("customers.portalAccess.resend")}
                 </Button>
               )}
               {canRevoke && (
                 <Button size="sm" variant="ghost" onClick={() => setRevokeOpen(true)}>
-                  Revogar acesso
+                  {t("customers.portalAccess.revoke")}
                 </Button>
               )}
             </div>
@@ -158,19 +165,19 @@ export function CustomerPortalAccessSection({ customer, orgId }: BaseSectionProp
           <AlertDialog open={revokeOpen} onOpenChange={setRevokeOpen}>
             <AlertDialogContent className={dialogClass}>
               <AlertDialogHeader>
-                <AlertDialogTitle className={dialogTitleClass}>Revogar acesso ao portal</AlertDialogTitle>
+                <AlertDialogTitle className={dialogTitleClass}>{t("customers.portalAccess.revokeTitle")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {customer.name} deixará de acessar o portal. Você pode convidar o cliente novamente depois.
+                  {t("customers.portalAccess.revokeDescription", { name: customer.name })}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel disabled={revokeMutation.isPending}>Cancelar</AlertDialogCancel>
+                <AlertDialogCancel disabled={revokeMutation.isPending}>{t("customers.portalAccess.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => revokeMutation.mutate()}
                   disabled={revokeMutation.isPending}
                   className={buttonClass({ variant: "danger" })}
                 >
-                  {revokeMutation.isPending ? "Revogando…" : "Revogar acesso"}
+                  {revokeMutation.isPending ? t("customers.portalAccess.revoking") : t("customers.portalAccess.revoke")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -198,6 +205,7 @@ function InviteDialog({
   defaultRepresentativeName: string;
   requiresRepresentative: boolean;
 }) {
+  const t = useTranslations();
   const [email, setEmail] = useState(defaultEmail);
   const [name, setName] = useState(defaultRepresentativeName);
   const [cpf, setCpf] = useState("");
@@ -228,30 +236,30 @@ function InviteDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className={`${dialogClass} sm:max-w-[460px]`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Convidar para o portal</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>{t("customers.portalAccess.inviteDialog.title")}</DialogTitle>
           <DialogDescription>
-            O cliente recebe um e-mail para criar a senha e acessar os documentos compartilhados.
+            {t("customers.portalAccess.inviteDialog.description")}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="portal-invite-email" className={labelClass}>E-mail</Label>
+            <Label htmlFor="portal-invite-email" className={labelClass}>{t("customers.portalAccess.inviteDialog.email")}</Label>
             <input
               id="portal-invite-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="email@exemplo.com"
+              placeholder={t("customers.portalAccess.inviteDialog.emailPlaceholder")}
               className={inputClass}
             />
           </div>
           {requiresRepresentative && (
             <>
               <Callout tone="info">
-                Para clientes com CNPJ, informe o representante legal que acessará o portal.
+                {t("customers.portalAccess.inviteDialog.representativeCallout")}
               </Callout>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="portal-invite-rep-name" className={labelClass}>Nome do representante</Label>
+                <Label htmlFor="portal-invite-rep-name" className={labelClass}>{t("customers.portalAccess.inviteDialog.representativeName")}</Label>
                 <input
                   id="portal-invite-rep-name"
                   value={name}
@@ -261,19 +269,19 @@ function InviteDialog({
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="portal-invite-rep-cpf" className={labelClass}>CPF do representante</Label>
+                <Label htmlFor="portal-invite-rep-cpf" className={labelClass}>{t("customers.portalAccess.inviteDialog.representativeCpf")}</Label>
                 <input
                   id="portal-invite-rep-cpf"
                   inputMode="numeric"
                   value={cpf}
                   onChange={(e) => setCpf(maskDocument(e.target.value))}
                   maxLength={14}
-                  placeholder="000.000.000-00"
+                  placeholder={t("customers.portalAccess.inviteDialog.cpfPlaceholder")}
                   aria-invalid={cpfInvalid}
                   className={`${inputClass} font-de-mono`}
                 />
                 {cpfInvalid && (
-                  <p className="m-0 text-xs font-medium text-de-danger">Confira o número: este CPF não é válido.</p>
+                  <p className="m-0 text-xs font-medium text-de-danger">{t("customers.portalAccess.inviteDialog.cpfInvalid")}</p>
                 )}
               </div>
             </>
@@ -281,7 +289,7 @@ function InviteDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => handleOpenChange(false)} disabled={inviteMutation.isPending}>
-            Cancelar
+            {t("customers.portalAccess.inviteDialog.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -289,7 +297,7 @@ function InviteDialog({
             disabled={!emailValid || !representativeValid || inviteMutation.isPending}
           >
             {inviteMutation.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {inviteMutation.isPending ? "Enviando…" : "Enviar convite"}
+            {inviteMutation.isPending ? t("customers.portalAccess.inviteDialog.sending") : t("customers.portalAccess.inviteDialog.send")}
           </Button>
         </DialogFooter>
       </DialogContent>

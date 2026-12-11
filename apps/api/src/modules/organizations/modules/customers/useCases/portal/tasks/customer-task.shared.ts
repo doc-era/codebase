@@ -1,4 +1,4 @@
-import { BadRequestException, HttpStatus } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
 import { AppException } from '../../../../../../../shared/i18n/app.exception';
 import { Transaction } from 'sequelize';
 import Customer from '../../../../../../../database/models/customer.model';
@@ -19,7 +19,7 @@ import { CheckDocumentAccessUseCase } from '../../../../documents/useCases/check
 import { ShareCustomerDocumentUseCase } from '../share-customer-document.useCase';
 
 export const TASK_NOT_OPEN = 'errors.portal.tasks.notOpen';
-export const INVALID_TASK_DOCUMENT = 'Escolha um documento do cliente';
+export const INVALID_TASK_DOCUMENT = 'errors.customers.chooseClientDocument';
 
 export type CustomerTaskResponse = {
   id: string;
@@ -196,12 +196,14 @@ export async function attachDocumentOrFail(
     documentId,
     transaction,
   );
-  if (!ok) throw new BadRequestException(INVALID_TASK_DOCUMENT);
+  if (!ok)
+    throw new AppException(HttpStatus.BAD_REQUEST, INVALID_TASK_DOCUMENT);
   const access = await deps.checkDocumentAccess.execute(
     { organizationId, documentId, userId },
     transaction,
   );
-  if (!access.hasAccess) throw new BadRequestException(INVALID_TASK_DOCUMENT);
+  if (!access.hasAccess)
+    throw new AppException(HttpStatus.BAD_REQUEST, INVALID_TASK_DOCUMENT);
 
   const link = await deps.customerDocumentModel.findOne({
     where: { customerId, documentId },

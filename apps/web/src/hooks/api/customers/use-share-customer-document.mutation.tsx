@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useAxios } from "../useAxios";
 
 type ShareOptions = { documentId: string; notify?: boolean };
@@ -18,6 +19,7 @@ const errorMessage = (error: unknown, fallback: string) =>
   (error as AxiosError<{ message?: string }>).response?.data?.message || fallback;
 
 export const useShareCustomerDocument = (organizationId: string, customerId: string) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -31,13 +33,14 @@ export const useShareCustomerDocument = (organizationId: string, customerId: str
     },
     onSuccess: () => {
       invalidateDocuments(queryClient, organizationId, customerId);
-      toast.success("Documento visível no portal");
+      toast.success(t("customers.documents.toast.shared"));
     },
-    onError: (error) => toast.error(errorMessage(error, "Erro ao compartilhar o documento")),
+    onError: (error) => toast.error(errorMessage(error, t("customers.documents.toast.shareError"))),
   });
 };
 
 export const useUnshareCustomerDocument = (organizationId: string, customerId: string) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -50,13 +53,14 @@ export const useUnshareCustomerDocument = (organizationId: string, customerId: s
     },
     onSuccess: () => {
       invalidateDocuments(queryClient, organizationId, customerId);
-      toast.success("Documento removido do portal");
+      toast.success(t("customers.documents.toast.unshared"));
     },
-    onError: (error) => toast.error(errorMessage(error, "Erro ao remover o documento do portal")),
+    onError: (error) => toast.error(errorMessage(error, t("customers.documents.toast.unshareError"))),
   });
 };
 
 export const useUpdateSharedDocumentVersion = (organizationId: string, customerId: string) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -69,8 +73,8 @@ export const useUpdateSharedDocumentVersion = (organizationId: string, customerI
     },
     onSuccess: () => {
       invalidateDocuments(queryClient, organizationId, customerId);
-      toast.success("Versão atualizada no portal");
+      toast.success(t("customers.documents.toast.versionUpdated"));
     },
-    onError: (error) => toast.error(errorMessage(error, "Erro ao atualizar a versão no portal")),
+    onError: (error) => toast.error(errorMessage(error, t("customers.documents.toast.versionUpdateError"))),
   });
 };

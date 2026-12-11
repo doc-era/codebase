@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
@@ -126,11 +125,10 @@ describe('EnsureCustomerFolderUseCase', () => {
     const { params, parent, customer } = await setup();
     await parent.update({ deletedAt: new Date() });
 
-    await expect(useCase.execute(params)).rejects.toThrow(
-      new NotFoundException(
-        'A pasta de clientes configurada não existe mais. Revise em Configurações > Cadastros.',
-      ),
-    );
+    await expect(useCase.execute(params)).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.customers.clientFolderMissing',
+    });
     expect(await childrenOf(parent.id)).toEqual([]);
     expect((await Customer.findByPk(customer.id))?.folderId).toBeNull();
   });
@@ -287,7 +285,7 @@ describe('EnsureCustomerFolderUseCase', () => {
 
     await expect(
       useCase.execute({ ...params, customerId: other.customer.id }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.customers.notFound' });
     expect(await childrenOf(other.parent.id)).toEqual([]);
   });
 

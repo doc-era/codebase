@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
@@ -51,11 +50,10 @@ describe('UpdatePortalSettingsUseCase', () => {
         userId: user.id,
         portalEnabled: true,
       }),
-    ).rejects.toThrow(
-      new BadRequestException(
-        'Ative as pastas de clientes antes de ativar o portal',
-      ),
-    );
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.enableFoldersBeforePortal',
+    });
     const row = await CustomerSettings.findByPk(organization.id);
     expect(row?.portalEnabled).toBe(false);
   });

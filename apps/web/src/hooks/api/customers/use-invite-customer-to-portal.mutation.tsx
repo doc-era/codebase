@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useAxios } from "../useAxios";
 import { buildCustomerPortalAccessQueryKey, CustomerPortalAccess } from "./use-customer-portal-access.query";
 
@@ -11,6 +12,7 @@ export type InviteCustomerToPortalData = {
 };
 
 export const useInviteCustomerToPortal = (organizationId: string, customerId: string) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -24,12 +26,12 @@ export const useInviteCustomerToPortal = (organizationId: string, customerId: st
     },
     onSuccess: (access) => {
       queryClient.setQueryData(buildCustomerPortalAccessQueryKey(organizationId, customerId), access);
-      toast.success("Convite enviado");
+      toast.success(t("customers.portalAccess.toast.invited"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string | string[] }>;
       const message = axiosError.response?.data?.message;
-      toast.error((Array.isArray(message) ? message[0] : message) || "Erro ao enviar o convite");
+      toast.error((Array.isArray(message) ? message[0] : message) || t("customers.portalAccess.toast.inviteError"));
     },
   });
 };

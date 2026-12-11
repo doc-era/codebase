@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 export type UploadCustomerDocumentData = {
@@ -24,13 +25,15 @@ interface UseUploadCustomerDocumentMutationProps {
   silent?: boolean;
 }
 
-export const NEEDS_FOLDER_MESSAGE = "Selecione uma pasta";
+/** `code` of the 400 the API answers when the customer folder is gone and a folder must be picked. */
+export const NEEDS_FOLDER_CODE = "errors.customers.selectFolder";
 
 export const useUploadCustomerDocumentMutation = ({
   organizationId,
   customerId,
   silent = false,
 }: UseUploadCustomerDocumentMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -52,19 +55,15 @@ export const useUploadCustomerDocumentMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "folders"],
       });
-      if (!silent) toast.success("Documento enviado com sucesso");
+      if (!silent) toast.success(t("customers.documents.toast.uploaded"));
     },
     onError: (error) => {
-      toast.error(error.response?.data?.message || "Erro ao enviar documento");
+      toast.error(error.response?.data?.message || t("customers.documents.toast.uploadError"));
     },
   });
 };
 
 export const isNeedsFolderError = (error: unknown) => {
-  const e = error as AxiosError<{ message?: string | string[] }>;
-  const message = e?.response?.data?.message;
-  return (
-    e?.response?.status === 400 &&
-    (Array.isArray(message) ? message.includes(NEEDS_FOLDER_MESSAGE) : message === NEEDS_FOLDER_MESSAGE)
-  );
+  const e = error as AxiosError<{ code?: string }>;
+  return e?.response?.status === 400 && e.response.data?.code === NEEDS_FOLDER_CODE;
 };

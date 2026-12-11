@@ -1,10 +1,5 @@
-import {
-  BadRequestException,
-  Logger,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Logger, Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { I18nService } from '../../../../../../shared/i18n/i18n.service';
@@ -85,28 +80,41 @@ export class InviteCustomerToPortalUseCase
         transaction,
       });
       if (!customer) {
-        throw new NotFoundException('Cliente não encontrado');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.customers.notFound',
+        );
       }
       // The portal login skips inactive customers: an invite could never be used
       if (!customer.isActive) {
-        throw new BadRequestException('Cliente inativo não pode ser convidado');
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.inactiveInvite',
+        );
       }
 
       const settings = await this.settingsModel.findByPk(organizationId, {
         transaction,
       });
       if (!settings?.portalEnabled) {
-        throw new BadRequestException('O portal do cliente não está ativo');
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.portalInactive',
+        );
       }
 
       const taxId = normalizeTaxId(customer.document ?? '');
       if (!taxId) {
-        throw new BadRequestException(
-          'Cadastre o CPF/CNPJ do cliente antes de convidar',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.taxIdRequiredToInvite',
         );
       }
       if (!isCnpj(taxId) && !isValidCpf(taxId)) {
-        throw new BadRequestException('CPF/CNPJ do cliente inválido');
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.taxIdInvalid',
+        );
       }
 
       let representativeName: string | null = null;
@@ -115,8 +123,9 @@ export class InviteCustomerToPortalUseCase
         const name = params.representativeName?.trim();
         const cpf = normalizeTaxId(params.representativeCpf ?? '');
         if (!name || !isValidCpf(cpf)) {
-          throw new BadRequestException(
-            'Informe o nome e o CPF do representante legal',
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.customers.representativeRequired',
           );
         }
         representativeName = name;
@@ -128,7 +137,10 @@ export class InviteCustomerToPortalUseCase
         { attributes: ['id', 'name', 'slug'], transaction },
       );
       if (!organization) {
-        throw new NotFoundException('Organização não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.portal.requests.organizationNotFound',
+        );
       }
 
       const existing = await this.accountModel.findOne({
@@ -137,7 +149,10 @@ export class InviteCustomerToPortalUseCase
         transaction,
       });
       if (existing?.status === 'active') {
-        throw new ConflictException('Este cliente já tem acesso ao portal');
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'errors.customers.portalAccessExists',
+        );
       }
 
       const now = new Date();

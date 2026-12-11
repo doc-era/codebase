@@ -1,9 +1,5 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { I18nService } from '../../../../../../shared/i18n/i18n.service';
@@ -69,7 +65,10 @@ export class ResendPortalInviteUseCase
         transaction,
       });
       if (!customer) {
-        throw new NotFoundException('Cliente não encontrado');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.customers.notFound',
+        );
       }
 
       const account = await this.accountModel.findOne({
@@ -78,11 +77,15 @@ export class ResendPortalInviteUseCase
         transaction,
       });
       if (!account) {
-        throw new NotFoundException('Este cliente não tem acesso ao portal');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.customers.portalNoAccess',
+        );
       }
       if (account.status !== 'invited') {
-        throw new BadRequestException(
-          'Só é possível reenviar um convite pendente',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.resendOnlyPending',
         );
       }
 
@@ -91,7 +94,10 @@ export class ResendPortalInviteUseCase
         { attributes: ['id', 'name', 'slug'], transaction },
       );
       if (!organization) {
-        throw new NotFoundException('Organização não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.portal.requests.organizationNotFound',
+        );
       }
 
       await this.tokenModel.update(

@@ -93,16 +93,17 @@ export class UpdateCustomerTaskUseCase
       const changes: Partial<CustomerTask> = {};
       if (params.title !== undefined) {
         const title = params.title.trim();
-        if (!title) badRequest('Título não pode ser vazio');
+        if (!title) badRequest('errors.customers.taskTitleEmpty');
         changes.title = title;
       }
       if (params.description !== undefined) {
         changes.description = params.description?.trim() || null;
       }
       if (params.dueDate !== undefined && params.dueDate !== task.dueDate) {
-        if (!isValidCalendarDay(params.dueDate)) badRequest('Prazo inválido');
+        if (!isValidCalendarDay(params.dueDate))
+          badRequest('errors.customers.dueDateInvalid');
         if (params.dueDate < todayForTasks()) {
-          badRequest('O prazo não pode estar no passado');
+          badRequest('errors.customers.dueDatePast');
         }
         changes.dueDate = params.dueDate;
         // A new date starts the reminder cycle over (days_3, days_1, due_day)

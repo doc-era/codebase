@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -38,8 +39,9 @@ export class RequestCustomerFoldersBackfillUseCase
       transaction,
     });
     if (!settings?.clientFoldersEnabled) {
-      throw new BadRequestException(
-        'A criação de pastas de clientes está desativada',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.foldersDisabled',
       );
     }
 

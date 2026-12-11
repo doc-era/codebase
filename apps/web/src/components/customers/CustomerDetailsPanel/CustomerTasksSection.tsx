@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { CheckSquare, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import type { Locale as DateFnsLocale } from "date-fns";
@@ -32,18 +34,19 @@ import {
 import { buildDocumentUrl } from "@/utils/buildDocumentUrl";
 import { CustomerTaskDialog } from "../CustomerTaskDialog";
 import { dialogClass, dialogTitleClass, tdClass, thClass } from "../ui";
+import { portalGateReasonKey } from "./portal-gate";
 import { BaseSectionProps } from "./types";
 
-const STATUS: Record<CustomerTaskStatus, { label: string; tone: BadgeTone }> = {
-  open: { label: "Em aberto", tone: "warning" },
-  done: { label: "Concluída", tone: "success" },
-  cancelled: { label: "Cancelada", tone: "neutral" },
+const STATUS: Record<CustomerTaskStatus, { label: MessageKey; tone: BadgeTone }> = {
+  open: { label: "customers.tasks.status.open", tone: "warning" },
+  done: { label: "customers.tasks.status.done", tone: "success" },
+  cancelled: { label: "customers.tasks.status.cancelled", tone: "neutral" },
 };
 
-const RECURRENCE_CAPTION: Record<Exclude<CustomerTaskRecurrence, "none">, string> = {
-  monthly: "Repete todo mês",
-  quarterly: "Repete todo trimestre",
-  yearly: "Repete todo ano",
+const RECURRENCE_CAPTION: Record<Exclude<CustomerTaskRecurrence, "none">, MessageKey> = {
+  monthly: "customers.tasks.recurrence.monthly",
+  quarterly: "customers.tasks.recurrence.quarterly",
+  yearly: "customers.tasks.recurrence.yearly",
 };
 
 const formatDueDate = (dueDate: string, locale: DateFnsLocale) => format(new Date(`${dueDate}T12:00:00`), "P", { locale });
@@ -57,6 +60,7 @@ interface CustomerTasksSectionProps extends BaseSectionProps {
 
 /** Tasks the firm gives the client through the portal. */
 export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const { hasPermission } = useOrganization();
   const canShare = hasPermission("customers.portal_share");
@@ -71,23 +75,16 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
   if (!canShare) return null;
 
   const hasAccess = portalAccess?.status === "active";
-  const accessReason = accessFailed
-    ? "Não foi possível verificar o acesso do cliente ao portal."
-    : portalAccess && !hasAccess
-      ? portalAccess.status === "invited"
-        ? "O cliente foi convidado e ainda não ativou o acesso."
-        : portalAccess.status === "disabled"
-          ? "O acesso do cliente ao portal está desativado."
-          : "O cliente ainda não tem acesso ao portal. Convide-o em Acesso ao portal."
-      : null;
+  const accessReasonKey = portalGateReasonKey(portalAccess, accessFailed);
+  const accessReason = accessReasonKey ? t(accessReasonKey) : null;
   const busy = completeMutation.isPending || cancelMutation.isPending;
   const repeats = !!confirm && confirm.task.recurrence !== "none";
 
   return (
     <>
-      <Panel aria-label="Tarefas do cliente">
+      <Panel aria-label={t("customers.tasks.title")}>
         <PanelHeader
-          title="Tarefas do cliente"
+          title={t("customers.tasks.title")}
           actions={
             <Button
               size="sm"
@@ -95,7 +92,7 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
               disabled={!hasAccess}
               aria-describedby={accessReason ? "customer-tasks-access-reason" : undefined}
             >
-              Nova tarefa
+              {t("customers.tasks.new")}
             </Button>
           }
         />
@@ -111,26 +108,26 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
           </div>
         ) : isError ? (
           <PanelError
-            title="Não foi possível carregar as tarefas"
+            title={t("customers.tasks.loadError")}
             onRetry={refetch}
             retrying={isRefetching}
             className="py-6"
           />
         ) : !tasks || tasks.length === 0 ? (
-          <PanelEmpty icon={<CheckSquare strokeWidth={1.75} />} title="Nenhuma tarefa">
-            Dê ao cliente uma tarefa, com prazo e repetição, e acompanhe a conclusão por aqui.
+          <PanelEmpty icon={<CheckSquare strokeWidth={1.75} />} title={t("customers.tasks.emptyTitle")}>
+            {t("customers.tasks.emptyHint")}
           </PanelEmpty>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th className={thClass}>Tarefa</th>
-                  <th className={thClass}>Prazo</th>
-                  <th className={thClass}>Status</th>
-                  <th className={thClass}>Documento</th>
+                  <th className={thClass}>{t("customers.tasks.columns.task")}</th>
+                  <th className={thClass}>{t("customers.tasks.columns.due")}</th>
+                  <th className={thClass}>{t("customers.tasks.columns.status")}</th>
+                  <th className={thClass}>{t("customers.tasks.columns.document")}</th>
                   <th className={thClass}>
-                    <span className="sr-only">Ações</span>
+                    <span className="sr-only">{t("customers.tasks.columns.actions")}</span>
                   </th>
                 </tr>
               </thead>
@@ -143,19 +140,19 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
                       <td className={`${tdClass} h-auto py-2.5`}>
                         <div className="font-medium">{task.title}</div>
                         {task.recurrence !== "none" && (
-                          <div className="text-xs text-de-ink-muted">{RECURRENCE_CAPTION[task.recurrence]}</div>
+                          <div className="text-xs text-de-ink-muted">{t(RECURRENCE_CAPTION[task.recurrence])}</div>
                         )}
                       </td>
                       <td className={`${tdClass} h-auto py-2.5 whitespace-nowrap text-de-ink-muted`}>
                         <div className="flex items-center gap-2">
                           {formatDueDate(task.dueDate, dateLocale)}
-                          {task.status === "open" && task.overdue && <Badge tone="danger">Atrasada</Badge>}
+                          {task.status === "open" && task.overdue && <Badge tone="danger">{t("customers.tasks.overdue")}</Badge>}
                         </div>
                       </td>
                       <td className={`${tdClass} h-auto py-2.5`}>
-                        <Badge tone={status.tone}>{status.label}</Badge>
+                        <Badge tone={status.tone}>{t(status.label)}</Badge>
                         {task.status === "done" && completedBy && (
-                          <div className="mt-1 text-xs text-de-ink-muted">por {completedBy}</div>
+                          <div className="mt-1 text-xs text-de-ink-muted">{t("customers.tasks.completedBy", { name: completedBy })}</div>
                         )}
                       </td>
                       <td className={`${tdClass} h-auto py-2.5`}>
@@ -179,29 +176,29 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
                             <Button
                               size="sm"
                               variant="ghost"
-                              aria-label={`Editar: ${task.title}`}
+                              aria-label={t("customers.tasks.editAria", { title: task.title })}
                               disabled={busy}
                               onClick={() => setDialog({ task })}
                             >
-                              Editar
+                              {t("customers.tasks.edit")}
                             </Button>
                             <Button
                               size="sm"
                               variant="primary"
-                              aria-label={`Marcar como concluída: ${task.title}`}
+                              aria-label={t("customers.tasks.completeAria", { title: task.title })}
                               disabled={busy}
                               onClick={() => setConfirm({ kind: "complete", task })}
                             >
-                              Marcar como concluída
+                              {t("customers.tasks.complete")}
                             </Button>
                             <Button
                               size="sm"
                               variant="ghost"
-                              aria-label={`Cancelar: ${task.title}`}
+                              aria-label={t("customers.tasks.cancelAria", { title: task.title })}
                               disabled={busy}
                               onClick={() => setConfirm({ kind: "cancel", task })}
                             >
-                              Cancelar
+                              {t("customers.tasks.cancel")}
                             </Button>
                           </div>
                         )}
@@ -227,22 +224,22 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
         <AlertDialogContent className={dialogClass}>
           <AlertDialogHeader>
             <AlertDialogTitle className={dialogTitleClass}>
-              {confirm?.kind === "complete" ? "Marcar esta tarefa como concluída?" : "Cancelar esta tarefa?"}
+              {confirm?.kind === "complete" ? t("customers.tasks.confirm.completeTitle") : t("customers.tasks.confirm.cancelTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirm?.kind === "complete"
                 ? repeats
                   ? confirm.task.nextTaskId
-                    ? "A próxima ocorrência já foi criada."
-                    : "A próxima ocorrência é criada automaticamente."
-                  : "A tarefa passa a constar como concluída."
+                    ? t("customers.tasks.confirm.nextCreated")
+                    : t("customers.tasks.confirm.nextAuto")
+                  : t("customers.tasks.confirm.completeSimple")
                 : repeats
-                  ? "Cancelar encerra a repetição: as próximas ocorrências também serão canceladas."
-                  : "A tarefa deixa de aparecer para o cliente."}
+                  ? t("customers.tasks.confirm.cancelRepeats")
+                  : t("customers.tasks.confirm.cancelSimple")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogCancel>{t("customers.tasks.confirm.back")}</AlertDialogCancel>
             <AlertDialogAction
               className={buttonClass({ variant: "primary" })}
               onClick={() => {
@@ -251,7 +248,7 @@ export function CustomerTasksSection({ customer, orgId }: CustomerTasksSectionPr
                 else cancelMutation.mutate(confirm.task.id);
               }}
             >
-              {confirm?.kind === "complete" ? "Marcar como concluída" : "Cancelar tarefa"}
+              {confirm?.kind === "complete" ? t("customers.tasks.confirm.completeAction") : t("customers.tasks.confirm.cancelAction")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,4 +1,5 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -116,7 +117,7 @@ export class ShareCustomerDocumentUseCase
       transaction,
     });
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     await assertPortalEnabled(this.settingsModel, organizationId, transaction);
@@ -135,7 +136,7 @@ export class ShareCustomerDocumentUseCase
         })
       : null;
     if (!document || !link) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
     // Same department ACL as linking: a member who cannot see the document
     // cannot share it either (same 404, so its existence is not revealed)
@@ -144,7 +145,7 @@ export class ShareCustomerDocumentUseCase
       transaction,
     );
     if (!access.hasAccess) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     const versionId = await findLatestVersionId(

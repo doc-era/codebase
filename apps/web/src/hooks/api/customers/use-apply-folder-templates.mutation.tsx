@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import { invalidateCustomerFolderQueries } from "./use-customer-settings.query";
 
 export const useApplyFolderTemplatesMutation = (organizationId: string) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -15,11 +17,11 @@ export const useApplyFolderTemplatesMutation = (organizationId: string) => {
     onSuccess: () => {
       // Runs in the background; this picks up what is already done
       invalidateCustomerFolderQueries(queryClient, organizationId);
-      toast.success("Criando as pastas que faltam. Isso pode levar alguns minutos.");
+      toast.success(t("customers.settings.toast.applyTemplates"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
-      toast.error(axiosError.response?.data?.message || "Erro ao aplicar as pastas padrão");
+      toast.error(axiosError.response?.data?.message || t("customers.settings.toast.applyTemplatesError"));
     },
   });
 };

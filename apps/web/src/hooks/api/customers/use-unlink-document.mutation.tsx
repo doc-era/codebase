@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface UseUnlinkDocumentMutationProps {
@@ -12,6 +13,7 @@ export const useUnlinkDocumentMutation = ({
   organizationId,
   customerId,
 }: UseUnlinkDocumentMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -28,12 +30,12 @@ export const useUnlinkDocumentMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["customers", organizationId, customerId],
       });
-      toast.success("Documento desvinculado com sucesso");
+      toast.success(t("customers.documents.toast.unlinked"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao desvincular documento"
+        axiosError.response?.data?.message || t("customers.documents.toast.unlinkError")
       );
     },
   });

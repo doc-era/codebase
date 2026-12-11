@@ -186,5 +186,287 @@
     "moveDown": "Move folder {name} down",
     "remove": "Remove folder {name}",
     "helper": "Created inside each new folder. We never rename or delete folders."
+  },
+  "portalAccess": {
+    "title": "Portal access",
+    "loadError": "Could not load the access",
+    "email": "Email",
+    "representative": "Representative",
+    "invitedAt": "Invited on",
+    "activatedAt": "Activated on",
+    "lastLogin": "Last access",
+    "notInvited": "This customer has not been invited to the portal yet.",
+    "taxIdMissing": "Add the customer's CPF/CNPJ before inviting",
+    "invite": "Invite",
+    "resend": "Resend invitation",
+    "resending": "Resending…",
+    "revoke": "Revoke access",
+    "revoking": "Revoking…",
+    "cancel": "Cancel",
+    "revokeTitle": "Revoke portal access",
+    "revokeDescription": "{name} will no longer be able to access the portal. You can invite the customer again later.",
+    "status": {
+      "not_invited": "Not invited",
+      "invited": "Invitation sent",
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "inviteDialog": {
+      "title": "Invite to the portal",
+      "description": "The customer receives an email to create a password and access the shared documents.",
+      "email": "Email",
+      "emailPlaceholder": "email@example.com",
+      "representativeCallout": "For customers with a CNPJ, enter the legal representative who will access the portal.",
+      "representativeName": "Representative's name",
+      "representativeCpf": "Representative's CPF",
+      "cpfPlaceholder": "000.000.000-00",
+      "cpfInvalid": "Check the number: this CPF is not valid.",
+      "cancel": "Cancel",
+      "sending": "Sending…",
+      "send": "Send invitation"
+    },
+    "toast": {
+      "invited": "Invitation sent",
+      "inviteError": "Error sending the invitation",
+      "resent": "Invitation resent",
+      "resendError": "Error resending the invitation",
+      "revoked": "Portal access revoked",
+      "revokeError": "Error revoking access"
+    }
+  },
+  "portalGate": {
+    "checkFailed": "Could not check the customer's portal access.",
+    "invited": "The customer was invited and has not activated access yet.",
+    "disabled": "The customer's portal access is disabled.",
+    "none": "The customer does not have portal access yet. Invite them in Portal access."
+  },
+  "tasks": {
+    "title": "Customer tasks",
+    "new": "New task",
+    "loadError": "Could not load the tasks",
+    "emptyTitle": "No tasks",
+    "emptyHint": "Give the customer a task with a due date and repetition, and follow its completion here.",
+    "columns": {
+      "task": "Task",
+      "due": "Due date",
+      "status": "Status",
+      "document": "Document",
+      "actions": "Actions"
+    },
+    "recurrence": {
+      "monthly": "Repeats every month",
+      "quarterly": "Repeats every quarter",
+      "yearly": "Repeats every year"
+    },
+    "status": {
+      "open": "Open",
+      "done": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "overdue": "Overdue",
+    "completedBy": "by {name}",
+    "edit": "Edit",
+    "editAria": "Edit: {title}",
+    "complete": "Mark as completed",
+    "completeAria": "Mark as completed: {title}",
+    "cancel": "Cancel",
+    "cancelAria": "Cancel: {title}",
+    "confirm": {
+      "completeTitle": "Mark this task as completed?",
+      "cancelTitle": "Cancel this task?",
+      "nextCreated": "The next occurrence has already been created.",
+      "nextAuto": "The next occurrence is created automatically.",
+      "completeSimple": "The task will be shown as completed.",
+      "cancelRepeats": "Cancelling ends the repetition: the next occurrences will be cancelled too.",
+      "cancelSimple": "The task stops being shown to the customer.",
+      "back": "Back",
+      "completeAction": "Mark as completed",
+      "cancelAction": "Cancel task"
+    },
+    "toast": {
+      "created": "Task sent to the customer",
+      "createError": "Error creating the task",
+      "updated": "Task updated",
+      "updateError": "Error updating the task",
+      "completed": "Task completed",
+      "completeError": "Error completing the task",
+      "cancelled": "Task cancelled",
+      "cancelError": "Error cancelling the task"
+    }
+  },
+  "taskDialog": {
+    "createTitle": "New task for the customer",
+    "editTitle": "Edit task",
+    "description": "The customer will see the task on the portal and can mark it as completed there.",
+    "title": "Title",
+    "titlePlaceholder": "E.g.: Send the income statement",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Explain what the customer should do (optional)",
+    "due": "Due date",
+    "duePast": "The due date cannot be in the past",
+    "recurrence": "Repetition",
+    "recurrenceOptions": {
+      "none": "Does not repeat",
+      "monthly": "Monthly",
+      "quarterly": "Quarterly",
+      "yearly": "Yearly"
+    },
+    "document": "Document",
+    "noDocument": "None",
+    "documentsError": "Could not load the customer's documents.",
+    "documentHint": "The chosen document becomes visible to the customer on the portal.",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "save": "Save",
+    "create": "Create task"
+  },
+  "requests": {
+    "title": "Document requests",
+    "request": "Request document",
+    "loadError": "Could not load the requests",
+    "emptyTitle": "No requests",
+    "emptyHint": "Ask the customer for a document and follow the submission here.",
+    "columns": {
+      "title": "Title",
+      "due": "Due date",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "pending": "Awaiting submission",
+      "submitted": "Submitted",
+      "accepted": "Accepted",
+      "cancelled": "Cancelled"
+    },
+    "rejectedReason": "Rejected: {reason}",
+    "viewFiles": "View files",
+    "viewFilesAria": "View files of {title}",
+    "accept": "Accept",
+    "acceptAria": "Accept {title}",
+    "reject": "Reject",
+    "rejectAria": "Reject {title}",
+    "cancel": "Cancel",
+    "cancelAria": "Cancel {title}",
+    "confirm": {
+      "acceptTitle": "Accept the submitted files?",
+      "cancelTitle": "Cancel this request?",
+      "acceptBody": "The files are kept in the customer's folder and the request is completed.",
+      "cancelBody": "The customer no longer sees the request on the portal.",
+      "back": "Back",
+      "acceptAction": "Accept",
+      "cancelAction": "Cancel request"
+    },
+    "toast": {
+      "created": "Request sent to the customer",
+      "createError": "Error requesting the document",
+      "cancelled": "Request cancelled",
+      "cancelError": "Error cancelling the request",
+      "accepted": "Document accepted",
+      "acceptError": "Error accepting the document",
+      "rejected": "Document rejected; the customer can submit it again",
+      "rejectError": "Error rejecting the document"
+    }
+  },
+  "requestDialog": {
+    "title": "Request a document from the customer",
+    "description": "The customer will see the request on the portal and can upload the file there.",
+    "titleLabel": "Title",
+    "titlePlaceholder": "E.g.: Proof of address",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Explain what the customer should send (optional)",
+    "due": "Due date",
+    "folder": "Destination folder",
+    "foldersError": "Could not load the folders.",
+    "folderMissing": "The customer's folder was not found.",
+    "folderHintStep": "If none is chosen, the file goes to the service folder.",
+    "folderHint": "If none is chosen, the file goes to the customer's folder.",
+    "cancel": "Cancel",
+    "sending": "Sending…",
+    "submit": "Request"
+  },
+  "rejectDialog": {
+    "title": "Reject document",
+    "description": "The customer will see the reason and can submit \"{title}\" again.",
+    "reason": "Reason",
+    "reasonPlaceholder": "E.g.: the image is cut off",
+    "cancel": "Cancel",
+    "submit": "Reject"
+  },
+  "shareDialog": {
+    "title": "Show on the portal",
+    "description": "The customer will be able to see \"{name}\" in the document's current version.",
+    "notify": "Notify the customer by email",
+    "cancel": "Cancel",
+    "sharing": "Sharing…",
+    "confirm": "Show on the portal"
+  },
+  "linkDialog": {
+    "title": "Link document",
+    "description": "Select a document to link to this customer",
+    "search": "Search document",
+    "searchPlaceholder": "Type the document name...",
+    "searchError": "Could not search the documents.",
+    "minChars": "Type at least 3 characters to search",
+    "noResults": "No documents found",
+    "prompt": "Type to search documents",
+    "cancel": "Cancel",
+    "submit": "Link"
+  },
+  "uploadDialog": {
+    "title": "Upload document",
+    "descriptionPicker": "Upload a new document and link it to this customer.",
+    "descriptionFolder": "The document will be saved in the customer's folder and linked to them.",
+    "selectFolder": "Select folder",
+    "foldersError": "Could not load the folders.",
+    "file": "File",
+    "name": "Name",
+    "namePlaceholder": "Document name",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Describe the content of this document (optional)",
+    "cancel": "Cancel",
+    "submit": "Upload and link"
+  },
+  "documents": {
+    "title": "Linked documents",
+    "upload": "Upload document",
+    "link": "Link document",
+    "loadError": "Could not load the documents",
+    "emptyTitle": "No linked documents",
+    "emptyHint": "Link contracts and other files of this customer.",
+    "columns": {
+      "name": "Name",
+      "linkedAt": "Linked on",
+      "portal": "Visible on the portal",
+      "actions": "Actions"
+    },
+    "portalAria": "Visible on the portal: {name}",
+    "updatePortal": "Update on the portal",
+    "openAria": "Open {name}",
+    "unlinkAria": "Unlink {name}",
+    "unlinkConfirm": "Are you sure you want to unlink this document from the customer?",
+    "toast": {
+      "linked": "Document linked successfully",
+      "linkError": "Error linking the document",
+      "unlinked": "Document unlinked successfully",
+      "unlinkError": "Error unlinking the document",
+      "uploaded": "Document uploaded successfully",
+      "uploadError": "Error uploading the document",
+      "shared": "Document visible on the portal",
+      "shareError": "Error sharing the document",
+      "unshared": "Document removed from the portal",
+      "unshareError": "Error removing the document from the portal",
+      "versionUpdated": "Version updated on the portal",
+      "versionUpdateError": "Error updating the version on the portal"
+    }
+  },
+  "settings": {
+    "toast": {
+      "saved": "Settings saved",
+      "saveError": "Error saving the settings",
+      "applyTemplates": "Creating the missing folders. This may take a few minutes.",
+      "applyTemplatesError": "Error applying the default folders",
+      "rebuild": "Folder rebuild started. It may take a few moments.",
+      "rebuildError": "Error rebuilding the folders"
+    }
   }
 }

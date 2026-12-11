@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -42,8 +43,9 @@ export class UpdatePortalSettingsUseCase implements IUseCase<Params, void> {
     });
 
     if (portalEnabled && !settings?.clientFoldersEnabled) {
-      throw new BadRequestException(
-        'Ative as pastas de clientes antes de ativar o portal',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.enableFoldersBeforePortal',
       );
     }
     if (!settings || settings.portalEnabled === portalEnabled) {

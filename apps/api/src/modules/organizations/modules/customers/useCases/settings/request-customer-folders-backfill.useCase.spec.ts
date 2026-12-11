@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
@@ -77,7 +76,10 @@ describe('RequestCustomerFoldersBackfillUseCase', () => {
 
     await expect(
       useCase.execute({ organizationId: organization.id, userId: user.id }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.foldersDisabled',
+    });
     expect(publishedFor(organization.id)).toEqual([]);
   });
 
@@ -85,7 +87,10 @@ describe('RequestCustomerFoldersBackfillUseCase', () => {
     const { organization, user } = await setup();
     await expect(
       useCase.execute({ organizationId: organization.id, userId: user.id }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.foldersDisabled',
+    });
     expect(publishedFor(organization.id)).toEqual([]);
   });
 });

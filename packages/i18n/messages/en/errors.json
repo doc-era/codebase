@@ -369,6 +369,31 @@
       "notBoolean": "Field \"{name}\" must be a boolean",
       "noOptions": "Field \"{name}\" has no options configured",
       "notOption": "Field \"{name}\" must be one of the options: {options}"
-    }
+    },
+    "portalInactive": "The customer portal is not active",
+    "noVersionToShare": "The document has no version to share",
+    "enableFoldersBeforePortal": "Enable customer folders before turning on the portal",
+    "notSharedInPortal": "The document is not shared on the portal",
+    "portalNoAccess": "This customer does not have portal access",
+    "resendOnlyPending": "Only a pending invitation can be resent",
+    "inactiveInvite": "An inactive customer cannot be invited",
+    "taxIdRequiredToInvite": "Add the customer's CPF/CNPJ before inviting",
+    "taxIdInvalid": "The customer's CPF/CNPJ is invalid",
+    "representativeRequired": "Enter the legal representative's name and CPF",
+    "portalAccessExists": "This customer already has portal access",
+    "clientFolderMissing": "The configured customers folder no longer exists. Review it in Settings > Registries.",
+    "foldersDisabled": "Customer folder creation is turned off",
+    "enableFoldersFirst": "Enable customer folders first",
+    "selectParentFolder": "Select the folder where customer folders will be created",
+    "noPortalAccessYet": "The customer does not have portal access yet",
+    "chooseClientFolder": "Choose one of the customer's folders",
+    "chooseClientDocument": "Choose one of the customer's documents",
+    "dueDateInvalid": "Invalid due date",
+    "dueDatePast": "The due date cannot be in the past",
+    "taskTitleEmpty": "Title cannot be empty",
+    "stepRequired": "Enter the step of the expected document",
+    "stepInvalid": "Invalid step for this customer",
+    "expectedDocumentInvalid": "Invalid expected document for this step",
+    "requestTitleRequired": "Enter the request title"
   }
 }

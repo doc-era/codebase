@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -41,6 +42,7 @@ export function UploadCustomerDocumentDialog({
   customerId,
   customerFolderId,
 }: UploadCustomerDocumentDialogProps) {
+  const t = useTranslations();
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -101,11 +103,11 @@ export function UploadCustomerDocumentDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${dialogClass} sm:max-w-[600px] max-h-[90vh] flex flex-col gap-0 p-0`}>
         <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
-          <DialogTitle className={dialogTitleClass}>Enviar documento</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>{t("customers.uploadDialog.title")}</DialogTitle>
           <DialogDescription>
             {showPicker
-              ? "Envie um novo documento e vincule-o a este cliente."
-              : "O documento será salvo na pasta do cliente e vinculado a ele."}
+              ? t("customers.uploadDialog.descriptionPicker")
+              : t("customers.uploadDialog.descriptionFolder")}
           </DialogDescription>
         </DialogHeader>
 
@@ -113,14 +115,14 @@ export function UploadCustomerDocumentDialog({
           {showPicker && (
             <div className="space-y-2">
               <Label>
-                Selecionar pasta <span className="text-de-danger">*</span>
+                {t("customers.uploadDialog.selectFolder")} <span className="text-de-danger">*</span>
               </Label>
               <div className="border rounded-md p-2 max-h-[200px] overflow-y-auto">
                 {folderTree ? (
                   <FolderPicker nodes={folderTree} selectedId={folderId} onSelect={setFolderId} />
                 ) : foldersFailed ? (
                   <InlineError onRetry={retryFolders} retrying={isRetryingFolders}>
-                    Não foi possível carregar as pastas.
+                    {t("customers.uploadDialog.foldersError")}
                   </InlineError>
                 ) : (
                   <Skeleton className="h-32 w-full" />
@@ -131,19 +133,19 @@ export function UploadCustomerDocumentDialog({
 
           <div className="space-y-2">
             <Label>
-              Arquivo <span className="text-de-danger">*</span>
+              {t("customers.uploadDialog.file")} <span className="text-de-danger">*</span>
             </Label>
             <DocumentUploadDropzone file={file} onFileSelect={setFile} disabled={isPending} />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="customer-upload-name">
-              Nome <span className="text-de-danger">*</span>
+              {t("customers.uploadDialog.name")} <span className="text-de-danger">*</span>
             </Label>
             <Input
               className={inputClass}
               id="customer-upload-name"
-              placeholder="Nome do documento"
+              placeholder={t("customers.uploadDialog.namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={isPending}
@@ -151,10 +153,10 @@ export function UploadCustomerDocumentDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="customer-upload-description">Descrição</Label>
+            <Label htmlFor="customer-upload-description">{t("customers.uploadDialog.descriptionLabel")}</Label>
             <Textarea
               id="customer-upload-description"
-              placeholder="Descreva o conteúdo deste documento (opcional)"
+              placeholder={t("customers.uploadDialog.descriptionPlaceholder")}
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -165,7 +167,7 @@ export function UploadCustomerDocumentDialog({
 
         <DialogFooter className="px-6 py-4 border-t flex-shrink-0">
           <Button type="button" variant="secondary" onClick={handleClose} disabled={isPending}>
-            Cancelar
+            {t("customers.uploadDialog.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -173,7 +175,7 @@ export function UploadCustomerDocumentDialog({
             disabled={isPending || !file || !name.trim() || (showPicker && !folderId)}
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Enviar e vincular
+            {t("customers.uploadDialog.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

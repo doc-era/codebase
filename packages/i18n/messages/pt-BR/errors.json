@@ -369,6 +369,31 @@
       "notBoolean": "Campo \"{name}\" deve ser um booleano",
       "noOptions": "Campo \"{name}\" não possui opções configuradas",
       "notOption": "Campo \"{name}\" deve ser uma das opções: {options}"
-    }
+    },
+    "portalInactive": "O portal do cliente não está ativo",
+    "noVersionToShare": "O documento não possui versão para compartilhar",
+    "enableFoldersBeforePortal": "Ative as pastas de clientes antes de ativar o portal",
+    "notSharedInPortal": "O documento não está compartilhado no portal",
+    "portalNoAccess": "Este cliente não tem acesso ao portal",
+    "resendOnlyPending": "Só é possível reenviar um convite pendente",
+    "inactiveInvite": "Cliente inativo não pode ser convidado",
+    "taxIdRequiredToInvite": "Cadastre o CPF/CNPJ do cliente antes de convidar",
+    "taxIdInvalid": "CPF/CNPJ do cliente inválido",
+    "representativeRequired": "Informe o nome e o CPF do representante legal",
+    "portalAccessExists": "Este cliente já tem acesso ao portal",
+    "clientFolderMissing": "A pasta de clientes configurada não existe mais. Revise em Configurações > Cadastros.",
+    "foldersDisabled": "A criação de pastas de clientes está desativada",
+    "enableFoldersFirst": "Ative as pastas de clientes primeiro",
+    "selectParentFolder": "Selecione a pasta onde as pastas de clientes serão criadas",
+    "noPortalAccessYet": "O cliente ainda não tem acesso ao portal",
+    "chooseClientFolder": "Escolha uma pasta do cliente",
+    "chooseClientDocument": "Escolha um documento do cliente",
+    "dueDateInvalid": "Prazo inválido",
+    "dueDatePast": "O prazo não pode estar no passado",
+    "taskTitleEmpty": "Título não pode ser vazio",
+    "stepRequired": "Informe a etapa do documento esperado",
+    "stepInvalid": "Etapa inválida para este cliente",
+    "expectedDocumentInvalid": "Documento esperado inválido para esta etapa",
+    "requestTitleRequired": "Informe o título da solicitação"
   }
 }

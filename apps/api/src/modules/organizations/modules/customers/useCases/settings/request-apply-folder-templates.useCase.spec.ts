@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
@@ -78,7 +77,10 @@ describe('RequestApplyFolderTemplatesUseCase', () => {
 
     await expect(
       useCase.execute({ organizationId: organization.id, userId: user.id }),
-    ).rejects.toThrow('Ative as pastas de clientes primeiro');
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.enableFoldersFirst',
+    });
     expect(publishedFor(organization.id)).toEqual([]);
   });
 
@@ -86,7 +88,10 @@ describe('RequestApplyFolderTemplatesUseCase', () => {
     const { organization, user } = await setup();
     await expect(
       useCase.execute({ organizationId: organization.id, userId: user.id }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.enableFoldersFirst',
+    });
     expect(publishedFor(organization.id)).toEqual([]);
   });
 });

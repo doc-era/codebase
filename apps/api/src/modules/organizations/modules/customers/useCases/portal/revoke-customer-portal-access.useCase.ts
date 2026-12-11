@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -59,7 +60,7 @@ export class RevokeCustomerPortalAccessUseCase
       transaction,
     });
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     const account = await this.accountModel.findOne({
@@ -68,7 +69,10 @@ export class RevokeCustomerPortalAccessUseCase
       transaction,
     });
     if (!account) {
-      throw new NotFoundException('Este cliente não tem acesso ao portal');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.portalNoAccess',
+      );
     }
 
     const previousStatus = account.status;

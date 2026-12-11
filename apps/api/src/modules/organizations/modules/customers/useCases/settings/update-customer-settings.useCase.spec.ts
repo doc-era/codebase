@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
@@ -115,7 +114,10 @@ describe('UpdateCustomerSettingsUseCase', () => {
         clientFoldersEnabled: true,
         clientFoldersParentFolderId: null,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.selectParentFolder',
+    });
     expect(publishedFor(organization.id)).toEqual([]);
   });
 
@@ -130,7 +132,10 @@ describe('UpdateCustomerSettingsUseCase', () => {
         clientFoldersEnabled: true,
         clientFoldersParentFolderId: other.folder.id,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.documents.folderNotFound',
+    });
     expect(await CustomerSettings.findByPk(organization.id)).toBeNull();
     expect(publishedFor(organization.id)).toEqual([]);
   });
@@ -153,7 +158,10 @@ describe('UpdateCustomerSettingsUseCase', () => {
         clientFoldersEnabled: true,
         clientFoldersParentFolderId: trashed.id,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.documents.folderNotFound',
+    });
     expect(await CustomerSettings.findByPk(organization.id)).toBeNull();
   });
 
@@ -243,7 +251,10 @@ describe('UpdateCustomerSettingsUseCase', () => {
           clientFoldersEnabled: false,
           portalEnabled: true,
         }),
-      ).rejects.toThrow('Ative as pastas de clientes antes de ativar o portal');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.enableFoldersBeforePortal',
+      });
     });
 
     it('enables the portal together with client folders', async () => {

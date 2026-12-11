@@ -20,16 +20,16 @@ export class CreateDocumentRequestDto {
   })
   @IsOptional()
   @Transform(trim)
-  @IsString({ message: 'Título deve ser um texto' })
-  @MinLength(1, { message: 'Título não pode ser vazio' })
-  @MaxLength(200, { message: 'Título deve ter no máximo 200 caracteres' })
+  @IsString({ message: 'validation.customers.titleString' })
+  @MinLength(1, { message: 'validation.customers.titleEmpty' })
+  @MaxLength(200, { message: 'validation.customers.titleMax200' })
   title?: string;
 
   @ApiPropertyOptional({ description: 'Instruções para o cliente' })
   @IsOptional()
   @Transform(trim)
-  @IsString({ message: 'Descrição deve ser um texto' })
-  @MaxLength(2000, { message: 'Descrição deve ter no máximo 2000 caracteres' })
+  @IsString({ message: 'validation.customers.descriptionString' })
+  @MaxLength(2000, { message: 'validation.customers.descriptionMax2000' })
   description?: string;
 
   @ApiPropertyOptional({
@@ -38,23 +38,23 @@ export class CreateDocumentRequestDto {
   })
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'Prazo deve estar no formato AAAA-MM-DD',
+    message: 'validation.customers.dueDateFormat',
   })
   dueDate?: string;
 
   @ApiPropertyOptional({ description: 'Pasta de destino (do cliente)' })
   @IsOptional()
-  @IsUUID('all', { message: 'Pasta de destino inválida' })
+  @IsUUID('all', { message: 'validation.customers.targetFolderInvalid' })
   targetFolderId?: string;
 
   @ApiPropertyOptional({ description: 'Etapa do serviço do cliente' })
   @IsOptional()
-  @IsUUID('all', { message: 'Etapa inválida' })
+  @IsUUID('all', { message: 'validation.customers.stepInvalid' })
   customerServiceFlowStepId?: string;
 
   @ApiPropertyOptional({ description: 'Documento esperado da etapa' })
   @IsOptional()
-  @IsUUID('all', { message: 'Documento esperado inválido' })
+  @IsUUID('all', { message: 'validation.customers.expectedDocumentInvalid' })
   serviceFlowStepDocumentId?: string;
 }
 
@@ -64,7 +64,7 @@ export class ListDocumentRequestsQueryDto {
   })
   @IsOptional()
   @Matches(/^(pending|submitted|accepted|cancelled)$/, {
-    message: 'Status inválido',
+    message: 'validation.customers.statusInvalid',
   })
   status?: string;
 }

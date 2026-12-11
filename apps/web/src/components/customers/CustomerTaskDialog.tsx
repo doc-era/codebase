@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -35,17 +37,18 @@ interface CustomerTaskDialogProps {
 
 const NO_DOCUMENT = "none";
 
-const RECURRENCE_OPTIONS: Array<{ value: CustomerTaskRecurrence; label: string }> = [
-  { value: "none", label: "Não repete" },
-  { value: "monthly", label: "Mensal" },
-  { value: "quarterly", label: "Trimestral" },
-  { value: "yearly", label: "Anual" },
+const RECURRENCE_OPTIONS: Array<{ value: CustomerTaskRecurrence; label: MessageKey }> = [
+  { value: "none", label: "customers.taskDialog.recurrenceOptions.none" },
+  { value: "monthly", label: "customers.taskDialog.recurrenceOptions.monthly" },
+  { value: "quarterly", label: "customers.taskDialog.recurrenceOptions.quarterly" },
+  { value: "yearly", label: "customers.taskDialog.recurrenceOptions.yearly" },
 ];
 
 /** Today in Brazil as YYYY-MM-DD, the earliest allowed due date. */
 const todayInBrazil = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
 export function CustomerTaskDialog({ open, onOpenChange, organizationId, customerId, task }: CustomerTaskDialogProps) {
+  const t = useTranslations();
   const isEdit = !!task;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -117,22 +120,22 @@ export function CustomerTaskDialog({ open, onOpenChange, organizationId, custome
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${dialogClass} sm:max-w-[520px] max-h-[90vh] flex flex-col gap-0 p-0`}>
         <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
-          <DialogTitle className={dialogTitleClass}>{isEdit ? "Editar tarefa" : "Nova tarefa para o cliente"}</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>{isEdit ? t("customers.taskDialog.editTitle") : t("customers.taskDialog.createTitle")}</DialogTitle>
           <DialogDescription>
-            O cliente verá a tarefa no portal e poderá marcá-la como concluída por lá.
+            {t("customers.taskDialog.description")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto min-h-0 px-6 py-4 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="customer-task-title">
-              Título <span className="text-de-danger">*</span>
+              {t("customers.taskDialog.title")} <span className="text-de-danger">*</span>
             </Label>
             <Input
               id="customer-task-title"
               className={inputClass}
               maxLength={200}
-              placeholder="Ex.: Enviar o informe de rendimentos"
+              placeholder={t("customers.taskDialog.titlePlaceholder")}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               disabled={isPending}
@@ -140,12 +143,12 @@ export function CustomerTaskDialog({ open, onOpenChange, organizationId, custome
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="customer-task-description">Descrição</Label>
+            <Label htmlFor="customer-task-description">{t("customers.taskDialog.descriptionLabel")}</Label>
             <Textarea
               id="customer-task-description"
               rows={3}
               maxLength={2000}
-              placeholder="Explique o que o cliente deve fazer (opcional)"
+              placeholder={t("customers.taskDialog.descriptionPlaceholder")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={isPending}
@@ -155,7 +158,7 @@ export function CustomerTaskDialog({ open, onOpenChange, organizationId, custome
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="customer-task-due">
-                Prazo <span className="text-de-danger">*</span>
+                {t("customers.taskDialog.due")} <span className="text-de-danger">*</span>
               </Label>
               <Input
                 id="customer-task-due"
@@ -167,10 +170,10 @@ export function CustomerTaskDialog({ open, onOpenChange, organizationId, custome
                 disabled={isPending}
                 aria-invalid={dueInPast}
               />
-              {dueInPast && <p className="m-0 text-xs text-de-danger">O prazo não pode estar no passado</p>}
+              {dueInPast && <p className="m-0 text-xs text-de-danger">{t("customers.taskDialog.duePast")}</p>}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="customer-task-recurrence">Repetição</Label>
+              <Label htmlFor="customer-task-recurrence">{t("customers.taskDialog.recurrence")}</Label>
               <Select
                 value={recurrence}
                 onValueChange={(value) => setRecurrence(value as CustomerTaskRecurrence)}
@@ -182,7 +185,7 @@ export function CustomerTaskDialog({ open, onOpenChange, organizationId, custome
                 <SelectContent>
                   {RECURRENCE_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {option.label}
+                      {t(option.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -191,13 +194,13 @@ export function CustomerTaskDialog({ open, onOpenChange, organizationId, custome
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="customer-task-document">Documento</Label>
+            <Label htmlFor="customer-task-document">{t("customers.taskDialog.document")}</Label>
             <Select value={documentId} onValueChange={setDocumentId} disabled={isPending}>
               <SelectTrigger id="customer-task-document" className={inputClass}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_DOCUMENT}>Nenhum</SelectItem>
+                <SelectItem value={NO_DOCUMENT}>{t("customers.taskDialog.noDocument")}</SelectItem>
                 {currentDocument && !hasCurrentOption && (
                   <SelectItem value={currentDocument.id}>{currentDocument.name}</SelectItem>
                 )}
@@ -210,22 +213,22 @@ export function CustomerTaskDialog({ open, onOpenChange, organizationId, custome
             </Select>
             {documentsFailed && (
               <InlineError onRetry={retryDocuments} retrying={isRetryingDocuments}>
-                Não foi possível carregar os documentos do cliente.
+                {t("customers.taskDialog.documentsError")}
               </InlineError>
             )}
             <p className="m-0 text-xs text-de-ink-muted">
-              O documento escolhido fica visível para o cliente no portal.
+              {t("customers.taskDialog.documentHint")}
             </p>
           </div>
         </div>
 
         <DialogFooter className="px-6 py-4 border-t flex-shrink-0">
           <Button variant="secondary" onClick={handleClose} disabled={isPending}>
-            Cancelar
+            {t("customers.taskDialog.cancel")}
           </Button>
           <Button variant="primary" onClick={handleSubmit} disabled={!canSubmit}>
             {isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {isPending ? "Salvando…" : isEdit ? "Salvar" : "Criar tarefa"}
+            {isPending ? t("customers.taskDialog.saving") : isEdit ? t("customers.taskDialog.save") : t("customers.taskDialog.create")}
           </Button>
         </DialogFooter>
       </DialogContent>

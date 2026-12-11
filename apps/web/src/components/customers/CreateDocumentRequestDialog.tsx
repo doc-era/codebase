@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -58,6 +59,7 @@ export function CreateDocumentRequestDialog({
   customerFolderId,
   prefill,
 }: CreateDocumentRequestDialogProps) {
+  const t = useTranslations();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -113,22 +115,22 @@ export function CreateDocumentRequestDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${dialogClass} sm:max-w-[520px] max-h-[90vh] flex flex-col gap-0 p-0`}>
         <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
-          <DialogTitle className={dialogTitleClass}>Solicitar documento ao cliente</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>{t("customers.requestDialog.title")}</DialogTitle>
           <DialogDescription>
-            O cliente verá o pedido no portal e poderá enviar o arquivo por lá.
+            {t("customers.requestDialog.description")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto min-h-0 px-6 py-4 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="document-request-title">
-              Título <span className="text-de-danger">*</span>
+              {t("customers.requestDialog.titleLabel")} <span className="text-de-danger">*</span>
             </Label>
             <Input
               id="document-request-title"
               className={inputClass}
               maxLength={200}
-              placeholder="Ex.: Comprovante de residência"
+              placeholder={t("customers.requestDialog.titlePlaceholder")}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               disabled={isPending}
@@ -136,12 +138,12 @@ export function CreateDocumentRequestDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="document-request-description">Descrição</Label>
+            <Label htmlFor="document-request-description">{t("customers.requestDialog.descriptionLabel")}</Label>
             <Textarea
               id="document-request-description"
               rows={3}
               maxLength={2000}
-              placeholder="Explique o que o cliente deve enviar (opcional)"
+              placeholder={t("customers.requestDialog.descriptionPlaceholder")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={isPending}
@@ -149,7 +151,7 @@ export function CreateDocumentRequestDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="document-request-due">Prazo</Label>
+            <Label htmlFor="document-request-due">{t("customers.requestDialog.due")}</Label>
             <Input
               id="document-request-due"
               type="date"
@@ -163,26 +165,24 @@ export function CreateDocumentRequestDialog({
 
           {customerFolderId && (
             <div className="space-y-2">
-              <Label>Pasta de destino</Label>
+              <Label>{t("customers.requestDialog.folder")}</Label>
               <div className="border rounded-md p-2 max-h-[200px] overflow-y-auto">
                 {customerRoot ? (
                   <FolderPicker nodes={[customerRoot]} selectedId={folderId} onSelect={setFolderId} />
                 ) : foldersFailed ? (
                   <InlineError onRetry={retryFolders} retrying={isRetryingFolders}>
-                    Não foi possível carregar as pastas.
+                    {t("customers.requestDialog.foldersError")}
                   </InlineError>
                 ) : folderTree ? (
                   <p className="m-0 p-2 text-[13px] text-de-ink-muted">
-                    A pasta do cliente não foi encontrada.
+                    {t("customers.requestDialog.folderMissing")}
                   </p>
                 ) : (
                   <Skeleton className="h-24 w-full" />
                 )}
               </div>
               <p className="m-0 text-xs text-de-ink-muted">
-                {prefill
-                  ? "Sem escolha, o arquivo vai para a pasta do serviço."
-                  : "Sem escolha, o arquivo vai para a pasta do cliente."}
+                {prefill ? t("customers.requestDialog.folderHintStep") : t("customers.requestDialog.folderHint")}
               </p>
             </div>
           )}
@@ -190,11 +190,11 @@ export function CreateDocumentRequestDialog({
 
         <DialogFooter className="px-6 py-4 border-t flex-shrink-0">
           <Button variant="secondary" onClick={handleClose} disabled={isPending}>
-            Cancelar
+            {t("customers.requestDialog.cancel")}
           </Button>
           <Button variant="primary" onClick={handleSubmit} disabled={!canSubmit}>
             {isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {isPending ? "Enviando…" : "Solicitar"}
+            {isPending ? t("customers.requestDialog.sending") : t("customers.requestDialog.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

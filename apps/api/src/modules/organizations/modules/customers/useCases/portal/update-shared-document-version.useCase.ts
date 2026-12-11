@@ -1,8 +1,5 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -66,7 +63,10 @@ export class UpdateSharedDocumentVersionUseCase
         transaction,
       });
       if (!customer) {
-        throw new NotFoundException('Cliente não encontrado');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.customers.notFound',
+        );
       }
 
       await assertPortalEnabled(
@@ -87,7 +87,10 @@ export class UpdateSharedDocumentVersionUseCase
           })
         : null;
       if (!document || !link) {
-        throw new NotFoundException('Documento não encontrado');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.documents.notFound',
+        );
       }
       // Same department ACL as linking: a member who cannot see the document
       // cannot share it either (same 404, so its existence is not revealed)
@@ -96,11 +99,15 @@ export class UpdateSharedDocumentVersionUseCase
         transaction,
       );
       if (!access.hasAccess) {
-        throw new NotFoundException('Documento não encontrado');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.documents.notFound',
+        );
       }
       if (!link.visibleInPortal) {
-        throw new BadRequestException(
-          'O documento não está compartilhado no portal',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.notSharedInPortal',
         );
       }
 

@@ -7,6 +7,6 @@ export class ShareCustomerDocumentDto {
       'Avisar o cliente por email (se o acesso ao portal estiver ativo)',
   })
   @IsOptional()
-  @IsBoolean({ message: 'Notify deve ser um booleano' })
+  @IsBoolean({ message: 'validation.customers.notifyBoolean' })
   notify?: boolean;
 }

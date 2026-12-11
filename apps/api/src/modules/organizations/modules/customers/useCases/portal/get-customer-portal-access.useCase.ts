@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -40,7 +41,7 @@ export class GetCustomerPortalAccessUseCase
       transaction,
     });
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     const [account, organization] = await Promise.all([
@@ -54,7 +55,10 @@ export class GetCustomerPortalAccessUseCase
       }),
     ]);
     if (!organization) {
-      throw new NotFoundException('Organização não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.portal.requests.organizationNotFound',
+      );
     }
 
     return toPortalAccessResponse(account, organization.slug);

@@ -186,5 +186,287 @@
     "moveDown": "Mover pasta {name} para baixo",
     "remove": "Remover pasta {name}",
     "helper": "Criadas dentro de cada pasta nova. Nunca renomeamos nem apagamos pastas."
+  },
+  "portalAccess": {
+    "title": "Acesso ao portal",
+    "loadError": "Não foi possível carregar o acesso",
+    "email": "E-mail",
+    "representative": "Representante",
+    "invitedAt": "Convidado em",
+    "activatedAt": "Ativado em",
+    "lastLogin": "Último acesso",
+    "notInvited": "Este cliente ainda não foi convidado para o portal.",
+    "taxIdMissing": "Cadastre o CPF/CNPJ do cliente antes de convidar",
+    "invite": "Convidar",
+    "resend": "Reenviar convite",
+    "resending": "Reenviando…",
+    "revoke": "Revogar acesso",
+    "revoking": "Revogando…",
+    "cancel": "Cancelar",
+    "revokeTitle": "Revogar acesso ao portal",
+    "revokeDescription": "{name} deixará de acessar o portal. Você pode convidar o cliente novamente depois.",
+    "status": {
+      "not_invited": "Sem convite",
+      "invited": "Convite enviado",
+      "active": "Ativo",
+      "disabled": "Desativado"
+    },
+    "inviteDialog": {
+      "title": "Convidar para o portal",
+      "description": "O cliente recebe um e-mail para criar a senha e acessar os documentos compartilhados.",
+      "email": "E-mail",
+      "emailPlaceholder": "email@exemplo.com",
+      "representativeCallout": "Para clientes com CNPJ, informe o representante legal que acessará o portal.",
+      "representativeName": "Nome do representante",
+      "representativeCpf": "CPF do representante",
+      "cpfPlaceholder": "000.000.000-00",
+      "cpfInvalid": "Confira o número: este CPF não é válido.",
+      "cancel": "Cancelar",
+      "sending": "Enviando…",
+      "send": "Enviar convite"
+    },
+    "toast": {
+      "invited": "Convite enviado",
+      "inviteError": "Erro ao enviar o convite",
+      "resent": "Convite reenviado",
+      "resendError": "Erro ao reenviar o convite",
+      "revoked": "Acesso ao portal revogado",
+      "revokeError": "Erro ao revogar o acesso"
+    }
+  },
+  "portalGate": {
+    "checkFailed": "Não foi possível verificar o acesso do cliente ao portal.",
+    "invited": "O cliente foi convidado e ainda não ativou o acesso.",
+    "disabled": "O acesso do cliente ao portal está desativado.",
+    "none": "O cliente ainda não tem acesso ao portal. Convide-o em Acesso ao portal."
+  },
+  "tasks": {
+    "title": "Tarefas do cliente",
+    "new": "Nova tarefa",
+    "loadError": "Não foi possível carregar as tarefas",
+    "emptyTitle": "Nenhuma tarefa",
+    "emptyHint": "Dê ao cliente uma tarefa, com prazo e repetição, e acompanhe a conclusão por aqui.",
+    "columns": {
+      "task": "Tarefa",
+      "due": "Prazo",
+      "status": "Status",
+      "document": "Documento",
+      "actions": "Ações"
+    },
+    "recurrence": {
+      "monthly": "Repete todo mês",
+      "quarterly": "Repete todo trimestre",
+      "yearly": "Repete todo ano"
+    },
+    "status": {
+      "open": "Em aberto",
+      "done": "Concluída",
+      "cancelled": "Cancelada"
+    },
+    "overdue": "Atrasada",
+    "completedBy": "por {name}",
+    "edit": "Editar",
+    "editAria": "Editar: {title}",
+    "complete": "Marcar como concluída",
+    "completeAria": "Marcar como concluída: {title}",
+    "cancel": "Cancelar",
+    "cancelAria": "Cancelar: {title}",
+    "confirm": {
+      "completeTitle": "Marcar esta tarefa como concluída?",
+      "cancelTitle": "Cancelar esta tarefa?",
+      "nextCreated": "A próxima ocorrência já foi criada.",
+      "nextAuto": "A próxima ocorrência é criada automaticamente.",
+      "completeSimple": "A tarefa passa a constar como concluída.",
+      "cancelRepeats": "Cancelar encerra a repetição: as próximas ocorrências também serão canceladas.",
+      "cancelSimple": "A tarefa deixa de aparecer para o cliente.",
+      "back": "Voltar",
+      "completeAction": "Marcar como concluída",
+      "cancelAction": "Cancelar tarefa"
+    },
+    "toast": {
+      "created": "Tarefa enviada ao cliente",
+      "createError": "Erro ao criar a tarefa",
+      "updated": "Tarefa atualizada",
+      "updateError": "Erro ao atualizar a tarefa",
+      "completed": "Tarefa concluída",
+      "completeError": "Erro ao concluir a tarefa",
+      "cancelled": "Tarefa cancelada",
+      "cancelError": "Erro ao cancelar a tarefa"
+    }
+  },
+  "taskDialog": {
+    "createTitle": "Nova tarefa para o cliente",
+    "editTitle": "Editar tarefa",
+    "description": "O cliente verá a tarefa no portal e poderá marcá-la como concluída por lá.",
+    "title": "Título",
+    "titlePlaceholder": "Ex.: Enviar o informe de rendimentos",
+    "descriptionLabel": "Descrição",
+    "descriptionPlaceholder": "Explique o que o cliente deve fazer (opcional)",
+    "due": "Prazo",
+    "duePast": "O prazo não pode estar no passado",
+    "recurrence": "Repetição",
+    "recurrenceOptions": {
+      "none": "Não repete",
+      "monthly": "Mensal",
+      "quarterly": "Trimestral",
+      "yearly": "Anual"
+    },
+    "document": "Documento",
+    "noDocument": "Nenhum",
+    "documentsError": "Não foi possível carregar os documentos do cliente.",
+    "documentHint": "O documento escolhido fica visível para o cliente no portal.",
+    "cancel": "Cancelar",
+    "saving": "Salvando…",
+    "save": "Salvar",
+    "create": "Criar tarefa"
+  },
+  "requests": {
+    "title": "Solicitações de documentos",
+    "request": "Solicitar documento",
+    "loadError": "Não foi possível carregar as solicitações",
+    "emptyTitle": "Nenhuma solicitação",
+    "emptyHint": "Peça ao cliente um documento e acompanhe o envio por aqui.",
+    "columns": {
+      "title": "Título",
+      "due": "Prazo",
+      "status": "Status",
+      "actions": "Ações"
+    },
+    "status": {
+      "pending": "Aguardando envio",
+      "submitted": "Enviado",
+      "accepted": "Aceito",
+      "cancelled": "Cancelado"
+    },
+    "rejectedReason": "Recusado: {reason}",
+    "viewFiles": "Ver arquivos",
+    "viewFilesAria": "Ver arquivos de {title}",
+    "accept": "Aceitar",
+    "acceptAria": "Aceitar {title}",
+    "reject": "Recusar",
+    "rejectAria": "Recusar {title}",
+    "cancel": "Cancelar",
+    "cancelAria": "Cancelar {title}",
+    "confirm": {
+      "acceptTitle": "Aceitar os arquivos enviados?",
+      "cancelTitle": "Cancelar esta solicitação?",
+      "acceptBody": "Os arquivos ficam na pasta do cliente e a solicitação é concluída.",
+      "cancelBody": "O cliente deixa de ver o pedido no portal.",
+      "back": "Voltar",
+      "acceptAction": "Aceitar",
+      "cancelAction": "Cancelar solicitação"
+    },
+    "toast": {
+      "created": "Solicitação enviada ao cliente",
+      "createError": "Erro ao solicitar o documento",
+      "cancelled": "Solicitação cancelada",
+      "cancelError": "Erro ao cancelar a solicitação",
+      "accepted": "Documento aceito",
+      "acceptError": "Erro ao aceitar o documento",
+      "rejected": "Documento recusado; o cliente poderá enviar de novo",
+      "rejectError": "Erro ao recusar o documento"
+    }
+  },
+  "requestDialog": {
+    "title": "Solicitar documento ao cliente",
+    "description": "O cliente verá o pedido no portal e poderá enviar o arquivo por lá.",
+    "titleLabel": "Título",
+    "titlePlaceholder": "Ex.: Comprovante de residência",
+    "descriptionLabel": "Descrição",
+    "descriptionPlaceholder": "Explique o que o cliente deve enviar (opcional)",
+    "due": "Prazo",
+    "folder": "Pasta de destino",
+    "foldersError": "Não foi possível carregar as pastas.",
+    "folderMissing": "A pasta do cliente não foi encontrada.",
+    "folderHintStep": "Sem escolha, o arquivo vai para a pasta do serviço.",
+    "folderHint": "Sem escolha, o arquivo vai para a pasta do cliente.",
+    "cancel": "Cancelar",
+    "sending": "Enviando…",
+    "submit": "Solicitar"
+  },
+  "rejectDialog": {
+    "title": "Recusar documento",
+    "description": "O cliente verá o motivo e poderá enviar \"{title}\" de novo.",
+    "reason": "Motivo",
+    "reasonPlaceholder": "Ex.: a imagem está cortada",
+    "cancel": "Cancelar",
+    "submit": "Recusar"
+  },
+  "shareDialog": {
+    "title": "Mostrar no portal",
+    "description": "O cliente poderá ver \"{name}\" na versão atual do documento.",
+    "notify": "Avisar o cliente por e-mail",
+    "cancel": "Cancelar",
+    "sharing": "Compartilhando…",
+    "confirm": "Mostrar no portal"
+  },
+  "linkDialog": {
+    "title": "Vincular documento",
+    "description": "Selecione um documento para vincular a este cliente",
+    "search": "Buscar documento",
+    "searchPlaceholder": "Digite o nome do documento...",
+    "searchError": "Não foi possível buscar os documentos.",
+    "minChars": "Digite pelo menos 3 caracteres para buscar",
+    "noResults": "Nenhum documento encontrado",
+    "prompt": "Digite para buscar documentos",
+    "cancel": "Cancelar",
+    "submit": "Vincular"
+  },
+  "uploadDialog": {
+    "title": "Enviar documento",
+    "descriptionPicker": "Envie um novo documento e vincule-o a este cliente.",
+    "descriptionFolder": "O documento será salvo na pasta do cliente e vinculado a ele.",
+    "selectFolder": "Selecionar pasta",
+    "foldersError": "Não foi possível carregar as pastas.",
+    "file": "Arquivo",
+    "name": "Nome",
+    "namePlaceholder": "Nome do documento",
+    "descriptionLabel": "Descrição",
+    "descriptionPlaceholder": "Descreva o conteúdo deste documento (opcional)",
+    "cancel": "Cancelar",
+    "submit": "Enviar e vincular"
+  },
+  "documents": {
+    "title": "Documentos vinculados",
+    "upload": "Enviar documento",
+    "link": "Vincular documento",
+    "loadError": "Não foi possível carregar os documentos",
+    "emptyTitle": "Nenhum documento vinculado",
+    "emptyHint": "Vincule contratos e outros arquivos deste cliente.",
+    "columns": {
+      "name": "Nome",
+      "linkedAt": "Vinculado em",
+      "portal": "Visível no portal",
+      "actions": "Ações"
+    },
+    "portalAria": "Visível no portal: {name}",
+    "updatePortal": "Atualizar no portal",
+    "openAria": "Abrir {name}",
+    "unlinkAria": "Desvincular {name}",
+    "unlinkConfirm": "Tem certeza que deseja desvincular este documento do cliente?",
+    "toast": {
+      "linked": "Documento vinculado com sucesso",
+      "linkError": "Erro ao vincular documento",
+      "unlinked": "Documento desvinculado com sucesso",
+      "unlinkError": "Erro ao desvincular documento",
+      "uploaded": "Documento enviado com sucesso",
+      "uploadError": "Erro ao enviar documento",
+      "shared": "Documento visível no portal",
+      "shareError": "Erro ao compartilhar o documento",
+      "unshared": "Documento removido do portal",
+      "unshareError": "Erro ao remover o documento do portal",
+      "versionUpdated": "Versão atualizada no portal",
+      "versionUpdateError": "Erro ao atualizar a versão no portal"
+    }
+  },
+  "settings": {
+    "toast": {
+      "saved": "Configuração salva",
+      "saveError": "Erro ao salvar a configuração",
+      "applyTemplates": "Criando as pastas que faltam. Isso pode levar alguns minutos.",
+      "applyTemplatesError": "Erro ao aplicar as pastas padrão",
+      "rebuild": "Recriação das pastas iniciada. Pode levar alguns instantes.",
+      "rebuildError": "Erro ao recriar as pastas"
+    }
   }
 }
