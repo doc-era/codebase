@@ -7,7 +7,6 @@ import OrganizationPermissionSetPermission from '../../../database/models/organi
 import { createOrganization } from '../../../../tests/factories/organization.factory';
 import { createOrganizationPermission } from '../../../../tests/factories/organizationPermission.factory';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
-import { BadRequestException } from '@nestjs/common';
 
 describe('CreatePermissionSetUseCase', () => {
   let module: TestingModule;
@@ -294,11 +293,12 @@ describe('CreatePermissionSetUseCase', () => {
         permissionIds: [],
       };
 
-      await expect(createPermissionSetUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException(
-          'A permission set with this name already exists',
-        ),
-      );
+      await expect(
+        createPermissionSetUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.permissionSets.nameExists',
+      });
     });
 
     it('should allow same name in different organizations', async () => {

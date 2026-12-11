@@ -128,6 +128,16 @@ const MIGRATED_I18N_DIRS = [
   "src/components/service-flows/**",
   "src/hooks/api/service-flows/**",
   "src/hooks/api/customer-service-flows/**",
+  "src/components/settings/MembersSettings.tsx",
+  "src/components/settings/PermissionsSettings.tsx",
+  "src/components/settings/members/**",
+  "src/components/settings/permissions/**",
+  "src/lib/permission-sets.ts",
+  "src/hooks/api/organizations/create-first-organization.mutation.tsx",
+  "src/hooks/api/organizations/create-organization-permission-set.mutation.tsx",
+  "src/hooks/api/organizations/delete-organization-permission-set.mutation.tsx",
+  "src/hooks/api/organizations/update-organization-permission-set.mutation.tsx",
+  "src/hooks/api/organizations/use-*.tsx",
 ];
 
 const __filename = fileURLToPath(import.meta.url);
@@ -180,6 +190,8 @@ const eslintConfig = [
       "src/components/documents/signatures/**",
       "src/components/customers/CreateCustomerDialog.tsx",
       "src/components/settings/customer-fields/**",
+      "src/components/settings/members/**",
+      "src/components/settings/permissions/**",
     ],
     rules: {
       "i18next/no-literal-string": [

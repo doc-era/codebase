@@ -3,5 +3,11 @@
   "admin": "Admin",
   "viewer": "Viewer",
   "editor": "Editor",
-  "member": "Member"
+  "member": "Member",
+  "descriptions": {
+    "owner": "Full access to the organization with all permissions",
+    "admin": "Administrative access except billing management",
+    "viewer": "View access with view permissions",
+    "editor": "Edit access with edit permissions"
+  }
 }

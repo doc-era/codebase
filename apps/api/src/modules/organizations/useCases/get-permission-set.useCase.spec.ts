@@ -10,7 +10,6 @@ import { appendPermissionToPermissionSet } from '../../../../tests/factories/org
 import { appendMemberToPermissionSet } from '../../../../tests/factories/organizationMemberPermissionSet.factory';
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('GetPermissionSetUseCase', () => {
@@ -366,9 +365,12 @@ describe('GetPermissionSetUseCase', () => {
         permissionSetId: randomUUID(),
       };
 
-      await expect(getPermissionSetUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Permission set not found'),
-      );
+      await expect(
+        getPermissionSetUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.permissionSetNotFound',
+      });
     });
 
     it('should throw error when permission set belongs to different organization', async () => {
@@ -393,9 +395,12 @@ describe('GetPermissionSetUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(getPermissionSetUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Permission set not found'),
-      );
+      await expect(
+        getPermissionSetUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.permissionSetNotFound',
+      });
     });
   });
 

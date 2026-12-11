@@ -1,9 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Sequelize } from 'sequelize-typescript';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
@@ -67,7 +62,10 @@ describe('UpdateOrganizationSlugUseCase', () => {
     ]) {
       await expect(
         useCase.execute({ organizationId: organization.id, slug }),
-      ).rejects.toThrow(new BadRequestException('Endereço inválido'));
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.slugInvalid',
+      });
     }
   });
 
@@ -76,7 +74,10 @@ describe('UpdateOrganizationSlugUseCase', () => {
 
     await expect(
       useCase.execute({ organizationId: organization.id, slug: 'www' }),
-    ).rejects.toThrow(new BadRequestException('Endereço inválido'));
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.organizations.slugInvalid',
+    });
   });
 
   it('rejects a slug taken by another organization', async () => {
@@ -85,7 +86,10 @@ describe('UpdateOrganizationSlugUseCase', () => {
 
     await expect(
       useCase.execute({ organizationId: organization.id, slug: other.slug }),
-    ).rejects.toThrow(new ConflictException('Este endereço já está em uso'));
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.organizations.slugTaken',
+    });
   });
 
   it('rejects a slug held by a soft-deleted organization', async () => {
@@ -95,12 +99,18 @@ describe('UpdateOrganizationSlugUseCase', () => {
 
     await expect(
       useCase.execute({ organizationId: organization.id, slug: deleted.slug }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.organizations.slugTaken',
+    });
   });
 
   it('throws when the organization does not exist', async () => {
     await expect(
       useCase.execute({ organizationId: randomUUID(), slug: freshSlug() }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.organizations.organizationNotFound',
+    });
   });
 });

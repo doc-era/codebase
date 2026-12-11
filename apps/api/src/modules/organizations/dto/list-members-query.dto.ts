@@ -12,17 +12,17 @@ import { Type, Transform } from 'class-transformer';
 export class ListMembersQueryDto {
   @IsOptional()
   @Type(() => Number)
-  @Min(1, { message: 'Página deve ser no mínimo 1' })
+  @Min(1, { message: 'validation.organizations.pageMin' })
   page?: number = 1;
 
   @IsOptional()
   @Type(() => Number)
-  @Min(1, { message: 'Limite deve ser no mínimo 1' })
-  @Max(100, { message: 'Limite deve ser no máximo 100' })
+  @Min(1, { message: 'validation.organizations.limitMin' })
+  @Max(100, { message: 'validation.organizations.limitMax' })
   limit?: number = 10;
 
   @IsOptional()
-  @IsString({ message: 'Busca deve ser uma string' })
+  @IsString({ message: 'validation.organizations.searchString' })
   search?: string;
 
   @IsOptional()
@@ -31,20 +31,22 @@ export class ListMembersQueryDto {
     if (value === 'false' || value === false) return false;
     return undefined;
   })
-  @IsBoolean({ message: 'isActive deve ser um booleano' })
+  @IsBoolean({ message: 'validation.organizations.isActiveBoolean' })
   isActive?: boolean;
 
   @IsOptional()
-  @IsUUID('4', { message: 'permissionSetId deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.organizations.permissionSetIdUuid' })
   permissionSetId?: string;
 
   @IsOptional()
   @IsIn(['firstName', 'lastName', 'email', 'joinedAt'], {
-    message: 'Campo de ordenação inválido',
+    message: 'validation.organizations.sortByInvalid',
   })
   sortBy?: string = 'joinedAt';
 
   @IsOptional()
-  @IsIn(['ASC', 'DESC'], { message: 'Direção de ordenação inválida' })
+  @IsIn(['ASC', 'DESC'], {
+    message: 'validation.organizations.sortOrderInvalid',
+  })
   sortOrder?: 'ASC' | 'DESC' = 'DESC';
 }

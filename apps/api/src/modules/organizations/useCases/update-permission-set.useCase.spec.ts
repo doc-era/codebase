@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { createOrganization } from '../../../../tests/factories/organization.factory';
 import { createOrganizationPermissionSet } from '../../../../tests/factories/organizationPermissionSet.factory';
@@ -55,11 +54,11 @@ describe('UpdatePermissionSetUseCase', () => {
         permissionSetId: permissionSet.id,
         name: 'Dono',
       }),
-    ).rejects.toThrow(
-      new BadRequestException(
-        'Cannot rename default permission set: Proprietário',
-      ),
-    );
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.organizations.permissionSets.cannotRenameDefault',
+      params: { name: 'Proprietário' },
+    });
 
     const reloaded = await OrganizationPermissionSet.findByPk(permissionSet.id);
     expect(reloaded?.name).toBe('Proprietário');

@@ -22,24 +22,24 @@ class IsValidDocumentConstraint implements ValidatorConstraintInterface {
   }
 
   defaultMessage() {
-    return 'CPF ou CNPJ inválido';
+    return 'validation.organizations.documentInvalid';
   }
 }
 
 export class UpdateOrganizationDto {
-  @IsString({ message: 'Nome deve ser uma string' })
-  @IsNotEmpty({ message: 'Nome é obrigatório' })
-  @MinLength(2, { message: 'Nome deve ter pelo menos 2 caracteres' })
-  @MaxLength(100, { message: 'Nome deve ter no máximo 100 caracteres' })
+  @IsString({ message: 'validation.organizations.nameMustBeString' })
+  @IsNotEmpty({ message: 'validation.organizations.nameRequired' })
+  @MinLength(2, { message: 'validation.organizations.nameMin' })
+  @MaxLength(100, { message: 'validation.organizations.nameMax' })
   name!: string;
 
   @IsOptional()
-  @IsString({ message: 'Razão social deve ser uma string' })
-  @MaxLength(200, { message: 'Razão social deve ter no máximo 200 caracteres' })
+  @IsString({ message: 'validation.organizations.legalNameString' })
+  @MaxLength(200, { message: 'validation.organizations.legalNameMax' })
   legalName?: string;
 
   @IsOptional()
-  @IsString({ message: 'Documento deve ser uma string' })
+  @IsString({ message: 'validation.organizations.documentString' })
   @Validate(IsValidDocumentConstraint)
   document?: string;
 

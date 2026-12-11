@@ -9,7 +9,6 @@ import { createOrganizationInvitation } from '../../../../tests/factories/organi
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
 import { InvitationStatus } from '../../../database/models/organization-invitation.model';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { createOrganizationPermissionSet } from '../../../../tests/factories/organizationPermissionSet.factory';
 
@@ -294,9 +293,12 @@ describe('CancelInvitationUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(cancelInvitationUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        cancelInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should throw error when invitation belongs to different organization', async () => {
@@ -337,9 +339,12 @@ describe('CancelInvitationUseCase', () => {
         organizationId: organization2.id, // Different organization
       };
 
-      await expect(cancelInvitationUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        cancelInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should throw error when invitation is already accepted', async () => {
@@ -376,9 +381,12 @@ describe('CancelInvitationUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(cancelInvitationUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Convite já foi aceito'),
-      );
+      await expect(
+        cancelInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.alreadyAccepted',
+      });
     });
 
     it('should throw error when invitation is already cancelled', async () => {
@@ -414,9 +422,12 @@ describe('CancelInvitationUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(cancelInvitationUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Convite já foi cancelado'),
-      );
+      await expect(
+        cancelInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.alreadyCancelled',
+      });
     });
   });
 
@@ -455,9 +466,12 @@ describe('CancelInvitationUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(cancelInvitationUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Convite já foi aceito'),
-      );
+      await expect(
+        cancelInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.alreadyAccepted',
+      });
 
       // Verify invitation status unchanged
       const updatedInvitation = await invitationModel.findByPk(invitation.id);
@@ -498,9 +512,12 @@ describe('CancelInvitationUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(cancelInvitationUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Convite já foi cancelado'),
-      );
+      await expect(
+        cancelInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.alreadyCancelled',
+      });
 
       // Verify invitation status unchanged
       const updatedInvitation = await invitationModel.findByPk(invitation.id);

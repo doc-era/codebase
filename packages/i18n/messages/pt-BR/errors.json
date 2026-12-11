@@ -119,7 +119,9 @@
     "memberNotFound": "Membro da organização não encontrado",
     "subjectRequired": "A verificação biométrica precisa estar vinculada a um assinante ou membro",
     "resultMatch": "Verificação biométrica bem-sucedida! As fotos correspondem.",
-    "resultNoMatch": "Verificação biométrica falhou. As fotos não correspondem ou não puderam ser comparadas."
+    "resultNoMatch": "Verificação biométrica falhou. As fotos não correspondem ou não puderam ser comparadas.",
+    "notOwnedMember": "Esta verificação biométrica não pertence a este membro",
+    "memberFailed": "A verificação biométrica falhou. As faces não correspondem"
   },
   "portal": {
     "auth": {
@@ -206,7 +208,18 @@
     "notMember": "Usuário não é membro desta organização ou membro inativo",
     "insufficientPermission": "Permissão insuficiente para esta ação",
     "ownMemberOnly": "Você só pode acessar os seus próprios dados de membro",
-    "workflowsProductInactive": "O produto Workflows de Aprovação não está ativo para esta organização. Entre em contato com o suporte para habilitar este recurso."
+    "workflowsProductInactive": "O produto Workflows de Aprovação não está ativo para esta organização. Entre em contato com o suporte para habilitar este recurso.",
+    "organizationNotFound": "Organização não encontrada",
+    "memberNotFound": "Membro não encontrado",
+    "slugTaken": "Este endereço já está em uso",
+    "slugInvalid": "Endereço inválido",
+    "permissionSets": {
+      "nameExists": "Já existe um conjunto de permissões com este nome",
+      "cannotDeleteDefault": "Não é possível excluir o conjunto de permissões padrão: {name}",
+      "cannotRenameDefault": "Não é possível renomear o conjunto de permissões padrão: {name}",
+      "someNotFound": "Um ou mais conjuntos de permissões não encontrados"
+    },
+    "memberNotInOrganization": "Membro não encontrado nesta organização"
   },
   "documents": {
     "notFound": "Documento não encontrado",

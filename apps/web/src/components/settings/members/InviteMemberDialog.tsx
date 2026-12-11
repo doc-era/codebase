@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import {
   Dialog,
   DialogContent,
@@ -24,17 +26,18 @@ import {
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
-import { usePermissionSetName } from "@/lib/permission-sets";
+import { usePermissionSetDescription, usePermissionSetName } from "@/lib/permission-sets";
 import { useInviteUserMutation } from "@/hooks/api/organizations/use-invite-user.mutation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { InlineError } from "@/components/de";
 
-const schema = z.object({
-  email: z.string().email("E-mail inválido"),
-  permissionSetId: z.string().min(1, "Selecione um conjunto de permissões"),
-});
+const createSchema = (t: Translate) =>
+  z.object({
+    email: z.string().email(t("org.members.inviteDialog.emailInvalid")),
+    permissionSetId: z.string().min(1, t("org.members.inviteDialog.permissionSetRequired")),
+  });
 
-type FormData = z.infer<typeof schema>;
+type FormData = z.infer<ReturnType<typeof createSchema>>;
 
 interface ApiError {
   response?: {
@@ -58,6 +61,8 @@ export function InviteMemberDialog({
   orgId,
   onSuccess,
 }: InviteMemberDialogProps) {
+  const t = useTranslations();
+  const schema = useMemo(() => createSchema(t), [t]);
   const {
     data: permissionSets,
     isLoading: isLoadingPermissionSets,
@@ -66,6 +71,7 @@ export function InviteMemberDialog({
     isRefetching: isRefetchingPermissionSets,
   } = useOrganizationPermissionSetsQuery(orgId, open);
   const permissionSetName = usePermissionSetName();
+  const permissionSetDescription = usePermissionSetDescription();
 
   const inviteMutation = useInviteUserMutation(orgId);
 
@@ -107,10 +113,9 @@ export function InviteMemberDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Convidar membro</DialogTitle>
+          <DialogTitle>{t("org.members.inviteButton")}</DialogTitle>
           <DialogDescription>
-            Envie um convite por e-mail para adicionar um novo membro à sua
-            organização.
+            {t("org.members.inviteDialog.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -125,11 +130,11 @@ export function InviteMemberDialog({
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="email">E-mail</Label>
+            <Label htmlFor="email">{t("org.members.emailLabel")}</Label>
             <Input
               id="email"
               type="email"
-              placeholder="usuario@exemplo.com"
+              placeholder={t("org.members.inviteDialog.emailPlaceholder")}
               {...register("email")}
             />
             {errors.email && (
@@ -138,14 +143,14 @@ export function InviteMemberDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="permissionSet">Conjunto de Permissões</Label>
+            <Label htmlFor="permissionSet">{t("org.members.inviteDialog.permissionSet")}</Label>
             {isLoadingPermissionSets ? (
               <div className="flex items-center justify-center py-2">
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
               </div>
             ) : permissionSetsFailed && !permissionSets ? (
               <InlineError onRetry={() => refetchPermissionSets()} retrying={isRefetchingPermissionSets}>
-                Não foi possível carregar os conjuntos de permissões.
+                {t("org.members.permissionSetsLoadError")}
               </InlineError>
             ) : (
               <Select
@@ -153,7 +158,7 @@ export function InviteMemberDialog({
                 onValueChange={(value) => setValue("permissionSetId", value)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Selecione um conjunto" />
+                  <SelectValue placeholder={t("org.members.inviteDialog.selectPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
                   {permissionSets?.map((set) => (
@@ -161,7 +166,7 @@ export function InviteMemberDialog({
                       <div className="flex flex-col">
                         <span className="font-medium">{permissionSetName(set)}</span>
                         <span className="text-xs text-muted-foreground">
-                          {set.description}
+                          {permissionSetDescription(set)}
                         </span>
                       </div>
                     </SelectItem>
@@ -183,7 +188,7 @@ export function InviteMemberDialog({
               onClick={() => onOpenChange(false)}
               disabled={inviteMutation.isPending}
             >
-              Cancelar
+              {t("org.members.inviteDialog.cancel")}
             </Button>
             <Button
               type="submit"
@@ -192,10 +197,10 @@ export function InviteMemberDialog({
               {inviteMutation.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Enviando...
+                  {t("org.members.inviteDialog.sending")}
                 </>
               ) : (
-                "Enviar convite"
+                t("org.members.inviteDialog.submit")
               )}
             </Button>
           </DialogFooter>

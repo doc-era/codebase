@@ -119,7 +119,9 @@
     "memberNotFound": "Organization member not found.",
     "subjectRequired": "Identity verification must be linked to a signer or a member.",
     "resultMatch": "Identity verification succeeded! The photos match.",
-    "resultNoMatch": "Identity verification failed. The photos don't match or couldn't be compared."
+    "resultNoMatch": "Identity verification failed. The photos don't match or couldn't be compared.",
+    "notOwnedMember": "This identity verification does not belong to this member",
+    "memberFailed": "Identity verification failed. The faces do not match"
   },
   "portal": {
     "auth": {
@@ -206,7 +208,18 @@
     "notMember": "You are not a member of this organization, or your membership is inactive.",
     "insufficientPermission": "You do not have permission to perform this action.",
     "ownMemberOnly": "You can only access your own member data.",
-    "workflowsProductInactive": "The Approval Workflows product is not active for this organization. Contact support to enable this feature."
+    "workflowsProductInactive": "The Approval Workflows product is not active for this organization. Contact support to enable this feature.",
+    "organizationNotFound": "Organization not found",
+    "memberNotFound": "Member not found",
+    "slugTaken": "This address is already in use",
+    "slugInvalid": "Invalid address",
+    "permissionSets": {
+      "nameExists": "A permission set with this name already exists",
+      "cannotDeleteDefault": "Cannot delete the default permission set: {name}",
+      "cannotRenameDefault": "Cannot rename the default permission set: {name}",
+      "someNotFound": "One or more permission sets were not found"
+    },
+    "memberNotInOrganization": "Member not found in this organization"
   },
   "documents": {
     "notFound": "Document not found.",

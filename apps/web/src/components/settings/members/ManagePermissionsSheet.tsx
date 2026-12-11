@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Loader2, Shield } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Sheet,
   SheetContent,
@@ -17,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { InlineError } from "@/components/de";
 import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
-import { usePermissionSetName } from "@/lib/permission-sets";
+import { usePermissionSetDescription, usePermissionSetName } from "@/lib/permission-sets";
 import { useUpdateMemberPermissionSetsMutation } from "@/hooks/api/organizations/use-update-member-permission-sets.mutation";
 
 type Member = {
@@ -55,6 +56,7 @@ export function ManagePermissionsSheet({
   member,
   orgId,
 }: ManagePermissionsSheetProps) {
+  const t = useTranslations();
   const [selectedPermissionSets, setSelectedPermissionSets] = useState<
     string[]
   >([]);
@@ -67,6 +69,7 @@ export function ManagePermissionsSheet({
     isRefetching: isRefetchingPermissionSets,
   } = useOrganizationPermissionSetsQuery(orgId, open);
   const permissionSetName = usePermissionSetName();
+  const permissionSetDescription = usePermissionSetDescription();
 
   const updateMutation = useUpdateMemberPermissionSetsMutation(
     orgId,
@@ -106,19 +109,21 @@ export function ManagePermissionsSheet({
     return null;
   }
 
+  const description = t.rich("org.members.manageSheet.description", {
+    name: `${member.user.firstName} ${member.user.lastName}`,
+    b: (chunks) => <span className="font-medium">{chunks}</span>,
+  });
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="sm:max-w-md p-6">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
-            Gerenciar permissões
+            {t("org.members.table.managePermissions")}
           </SheetTitle>
           <SheetDescription>
-            Ajuste as permissões de{" "}
-            <span className="font-medium">
-              {member.user.firstName} {member.user.lastName}
-            </span>
+            {description}
           </SheetDescription>
         </SheetHeader>
 
@@ -133,14 +138,14 @@ export function ManagePermissionsSheet({
           )}
 
           <div>
-            <div className="text-sm font-medium mb-2">E-mail</div>
+            <div className="text-sm font-medium mb-2">{t("org.members.emailLabel")}</div>
             <div className="text-sm text-muted-foreground">
               {member.user.email}
             </div>
           </div>
 
           <div className="space-y-3">
-            <div className="text-sm font-medium">Conjuntos de Permissões</div>
+            <div className="text-sm font-medium">{t("org.members.manageSheet.sets")}</div>
 
             {isLoadingPermissionSets ? (
               <div className="flex items-center justify-center py-8">
@@ -148,7 +153,7 @@ export function ManagePermissionsSheet({
               </div>
             ) : permissionSetsFailed && !permissionSets ? (
               <InlineError onRetry={() => refetchPermissionSets()} retrying={isRefetchingPermissionSets}>
-                Não foi possível carregar os conjuntos de permissões.
+                {t("org.members.permissionSetsLoadError")}
               </InlineError>
             ) : (
               <div className="space-y-3 max-h-[400px] overflow-y-auto">
@@ -174,11 +179,11 @@ export function ManagePermissionsSheet({
                         {permissionSetName(permissionSet)}
                       </Label>
                       <p className="text-xs text-muted-foreground">
-                        {permissionSet.description}
+                        {permissionSetDescription(permissionSet)}
                       </p>
                       <div className="flex items-center gap-1 mt-1">
                         <Badge variant="outline" className="text-xs">
-                          {permissionSet.permissions.length} permissões
+                          {t("org.members.permissionCount", { count: permissionSet.permissions.length })}
                         </Badge>
                       </div>
                     </div>
@@ -191,7 +196,7 @@ export function ManagePermissionsSheet({
               !isLoadingPermissionSets && (
                 <Alert>
                   <AlertDescription className="text-sm">
-                    Selecione pelo menos um conjunto de permissões
+                    {t("org.members.manageSheet.selectAtLeast")}
                   </AlertDescription>
                 </Alert>
               )}
@@ -204,7 +209,7 @@ export function ManagePermissionsSheet({
             onClick={() => onOpenChange(false)}
             disabled={updateMutation.isPending}
           >
-            Cancelar
+            {t("org.members.manageSheet.cancel")}
           </Button>
           <Button
             onClick={handleSave}
@@ -217,10 +222,10 @@ export function ManagePermissionsSheet({
             {updateMutation.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Salvando...
+                {t("org.members.manageSheet.saving")}
               </>
             ) : (
-              "Salvar alterações"
+              t("org.members.manageSheet.save")
             )}
           </Button>
         </SheetFooter>

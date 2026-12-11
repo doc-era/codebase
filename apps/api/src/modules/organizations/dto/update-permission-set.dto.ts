@@ -9,19 +9,19 @@ import {
 
 export class UpdatePermissionSetDto {
   @IsOptional()
-  @IsString({ message: 'Nome deve ser uma string' })
-  @MinLength(3, { message: 'Nome deve ter pelo menos 3 caracteres' })
-  @MaxLength(100, { message: 'Nome deve ter no máximo 100 caracteres' })
+  @IsString({ message: 'validation.organizations.nameMustBeString' })
+  @MinLength(3, { message: 'validation.organizations.nameMin3' })
+  @MaxLength(100, { message: 'validation.organizations.nameMax' })
   name?: string;
 
   @IsOptional()
-  @IsString({ message: 'Descrição deve ser uma string' })
-  @MinLength(3, { message: 'Descrição deve ter pelo menos 3 caracteres' })
-  @MaxLength(255, { message: 'Descrição deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.organizations.descriptionMustBeString' })
+  @MinLength(3, { message: 'validation.organizations.descriptionMin3' })
+  @MaxLength(255, { message: 'validation.organizations.descriptionMax255' })
   description?: string;
 
   @IsOptional()
-  @IsArray({ message: 'IDs de permissões deve ser um array' })
-  @ArrayMinSize(1, { message: 'Deve haver pelo menos um ID de permissão' })
+  @IsArray({ message: 'validation.organizations.permissionIdsArray' })
+  @ArrayMinSize(1, { message: 'validation.organizations.permissionIdsMin' })
   permissionIds?: string[];
 }

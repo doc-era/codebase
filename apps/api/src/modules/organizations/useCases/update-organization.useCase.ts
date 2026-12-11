@@ -1,5 +1,6 @@
 import type { Locale } from '@doc-era/i18n';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -61,7 +62,10 @@ export class UpdateOrganizationUseCase implements IUseCase<Params, Response> {
     });
 
     if (!organization) {
-      throw new NotFoundException('Organização não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.organizationNotFound',
+      );
     }
 
     let updatePayload: Partial<OrganizationAttributes> = {

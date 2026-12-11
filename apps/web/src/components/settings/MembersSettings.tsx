@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button, InlineError, PanelHeader } from "@/components/de";
 import { InviteMemberDialog } from "./members/InviteMemberDialog";
 import { PendingInvitations } from "./members/PendingInvitations";
@@ -11,6 +12,7 @@ import { useOrganization } from "@/contexts/OrganizationContext";
 import { useOrganizationPermissionsQuery } from "@/hooks/api/organizations/use-organization-permissions.query";
 
 export function MembersSettings() {
+  const t = useTranslations();
   const { currentOrganization } = useOrganization();
   const [inviteOpen, setInviteOpen] = useState(false);
 
@@ -27,13 +29,13 @@ export function MembersSettings() {
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <SettingsHeader
-        title="Membros"
-        description="Quem faz parte da organização e o que cada pessoa pode fazer. O acesso a documentos depende também do departamento."
+        title={t("org.members.title")}
+        description={t("org.members.description")}
         action={
           canInvite && (
             <Button variant="primary" onClick={() => setInviteOpen(true)}>
               <UserPlus strokeWidth={1.75} aria-hidden="true" />
-              Convidar membro
+              {t("org.members.inviteButton")}
             </Button>
           )
         }
@@ -41,19 +43,19 @@ export function MembersSettings() {
 
       {permissionsFailed && (
         <InlineError onRetry={retryPermissions} retrying={isRetryingPermissions}>
-          Não foi possível carregar suas permissões. Algumas ações podem não aparecer.
+          {t("org.members.permissionsLoadError")}
         </InlineError>
       )}
 
       <SettingsPanel>
-        <PanelHeader size="sm" title="Membros ativos" className="bg-de-surface" />
+        <PanelHeader size="sm" title={t("org.members.activeTitle")} className="bg-de-surface" />
         <div className="p-4">
           <MembersTable orgId={currentOrganization.id} />
         </div>
       </SettingsPanel>
 
       <SettingsPanel>
-        <PanelHeader size="sm" title="Convites pendentes" description="Enviados e ainda não aceitos." className="bg-de-surface" />
+        <PanelHeader size="sm" title={t("org.members.pendingTitle")} description={t("org.members.pendingDescription")} className="bg-de-surface" />
         <div className="p-4">
           <PendingInvitations orgId={currentOrganization.id} />
         </div>

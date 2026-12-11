@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -65,7 +61,10 @@ export class UpdateMemberPermissionSetsUseCase
     });
 
     if (!member) {
-      throw new NotFoundException('Membro não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.memberNotFound',
+      );
     }
 
     // Validate all permission sets exist and belong to this organization
@@ -79,8 +78,9 @@ export class UpdateMemberPermissionSetsUseCase
     const uniquePermissionSetIds = [...new Set(permissionSetIds)];
 
     if (permissionSets.length !== uniquePermissionSetIds.length) {
-      throw new BadRequestException(
-        'Um ou mais conjuntos de permissões não encontrados',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.organizations.permissionSets.someNotFound',
       );
     }
 
