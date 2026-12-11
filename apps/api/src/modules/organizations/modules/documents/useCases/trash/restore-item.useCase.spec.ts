@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import {
@@ -180,7 +179,10 @@ describe('RestoreItemUseCase', () => {
           itemType: 'document',
           organizationId: orgA.organization.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.documentNotFound',
+      });
 
       expect(
         (await rows.document(foreign.document.id))!.deletedAt,
@@ -199,7 +201,10 @@ describe('RestoreItemUseCase', () => {
           itemType: 'document',
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.documentNotFound',
+      });
     });
   });
 
@@ -331,7 +336,10 @@ describe('RestoreItemUseCase', () => {
           itemType: 'folder',
           organizationId: orgA.organization.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.folderNotFound',
+      });
 
       expect((await rows.folder(folder.id))!.deletedAt).not.toBeNull();
       expect(
@@ -369,7 +377,10 @@ describe('RestoreItemUseCase', () => {
           itemType: 'version',
           organizationId: organization.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.versionOrDocumentDeleted',
+      });
       expect(
         (await rows.version(doc.versions[0].id))!.deletedAt,
       ).not.toBeNull();
@@ -391,7 +402,10 @@ describe('RestoreItemUseCase', () => {
           itemType: 'version',
           organizationId: orgA.organization.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.versionOrDocumentDeleted',
+      });
       expect(
         (await rows.version(doc.versions[0].id))!.deletedAt,
       ).not.toBeNull();

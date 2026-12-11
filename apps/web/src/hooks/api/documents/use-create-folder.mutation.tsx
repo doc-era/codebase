@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CreateFolderData, DocumentFolder } from "@/types/document";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useAxios } from "../useAxios";
 import { AxiosError } from "axios";
 
@@ -13,6 +14,7 @@ export const useCreateFolderMutation = ({
 }: UseCreateFolderMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: CreateFolderData) => {
@@ -29,10 +31,13 @@ export const useCreateFolderMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "folders", "tree"],
       });
-      toast.success("Pasta criada com sucesso");
+      toast.success(t("documents.folders.toasts.createSuccess"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(error.response?.data?.message || "Erro ao criar pasta");
+      toast.error(
+        error.response?.data?.message ||
+          t("documents.folders.toasts.createError")
+      );
     },
   });
 };

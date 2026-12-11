@@ -1,3 +1,4 @@
+import type { MessageKey } from '@doc-era/i18n';
 import Subscription from '../../../../database/models/subscription.model';
 import { SubscriptionStatus } from '../../../../database/enums/SubscriptionStatus';
 import { PaymentProvider } from '../../../../database/enums/PaymentProvider';
@@ -59,18 +60,18 @@ export const evaluateSubscriptionAccess = (
   }
 };
 
-/** pt-BR message for a write refused because the organization is read-only. */
-export const readOnlyMessage = (reason: SubscriptionAccessReason): string => {
+/** Catalog key for a write refused because the organization is read-only. */
+export const readOnlyCode = (reason: SubscriptionAccessReason): MessageKey => {
   switch (reason) {
     case 'expired':
-      return 'Seu período de teste terminou. Ative sua assinatura para continuar editando.';
+      return 'errors.organizations.readOnly.expired';
     case 'canceled':
-      return 'A assinatura da organização foi cancelada. Reative a assinatura para continuar editando.';
+      return 'errors.organizations.readOnly.canceled';
     case 'past_due':
-      return 'A assinatura da organização está com pagamento pendente. Regularize o pagamento para continuar editando.';
+      return 'errors.organizations.readOnly.pastDue';
     case 'paused':
-      return 'A assinatura da organização está pausada. Reative a assinatura para continuar editando.';
+      return 'errors.organizations.readOnly.paused';
     default:
-      return 'A assinatura da organização não permite alterações no momento.';
+      return 'errors.organizations.readOnly.default';
   }
 };

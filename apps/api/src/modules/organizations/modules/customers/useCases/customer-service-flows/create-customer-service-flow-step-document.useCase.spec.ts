@@ -147,7 +147,6 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -251,7 +250,6 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
       });
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
       return {
         member,
@@ -434,7 +432,6 @@ describe('CreateCustomerServiceFlowStepDocumentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const { createCustomerServiceFlowStepDocument } = await import(

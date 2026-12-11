@@ -91,7 +91,6 @@ describe('GetCommentRepliesUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -144,7 +143,6 @@ describe('GetCommentRepliesUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -206,7 +204,6 @@ describe('GetCommentRepliesUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -278,7 +275,6 @@ describe('GetCommentRepliesUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -339,7 +335,6 @@ describe('GetCommentRepliesUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const transaction = await sequelize.transaction();
@@ -453,7 +448,6 @@ describe('GetCommentRepliesUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -532,7 +526,6 @@ describe('GetCommentRepliesUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -594,7 +587,6 @@ describe('GetCommentRepliesUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {

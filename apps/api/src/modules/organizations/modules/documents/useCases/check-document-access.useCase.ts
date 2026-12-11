@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { MessageKey } from '@doc-era/i18n';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -16,7 +17,8 @@ type Params = {
 
 type Response = {
   hasAccess: boolean;
-  reason?: string;
+  /** Catalog key (`errors.documents.access.*`) explaining the decision. */
+  reasonCode?: MessageKey;
 };
 
 @Injectable()
@@ -59,7 +61,7 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
     if (!document) {
       return {
         hasAccess: false,
-        reason: 'Documento não encontrado',
+        reasonCode: 'errors.documents.access.notFound',
       };
     }
 
@@ -79,7 +81,7 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
     if (!member) {
       return {
         hasAccess: false,
-        reason: 'Usuário não é membro desta organização',
+        reasonCode: 'errors.documents.access.notMember',
       };
     }
 
@@ -96,14 +98,14 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
       if (hasDirectAccess) {
         return {
           hasAccess: true,
-          reason: 'Acesso direto ao departamento do documento',
+          reasonCode: 'errors.documents.access.directDepartment',
         };
       }
 
       // Document has departments but user doesn't have access
       return {
         hasAccess: false,
-        reason: 'Usuário não está no departamento do documento',
+        reasonCode: 'errors.documents.access.notInDocumentDepartment',
       };
     }
 
@@ -124,7 +126,7 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
     // No departments found in document or folder hierarchy - visible to all
     return {
       hasAccess: true,
-      reason: 'Documento e pastas não têm departamentos (visível para todos)',
+      reasonCode: 'errors.documents.access.visibleToAll',
     };
   }
 
@@ -133,7 +135,7 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
     userDepartmentIds: Set<string>,
     organizationId: string,
     transaction?: Transaction,
-  ): Promise<{ hasAccess: boolean | null; reason?: string }> {
+  ): Promise<{ hasAccess: boolean | null; reasonCode?: MessageKey }> {
     // Unscoped: a deleted ancestor folder still restricts what sits inside it.
     const folder = await this.folderModel.unscoped().findOne({
       where: { id: folderId, organizationId },
@@ -160,12 +162,12 @@ export class CheckDocumentAccessUseCase implements IUseCase<Params, Response> {
       if (hasAccess) {
         return {
           hasAccess: true,
-          reason: 'Acesso através do departamento da pasta pai',
+          reasonCode: 'errors.documents.access.parentFolderDepartment',
         };
       } else {
         return {
           hasAccess: false,
-          reason: 'Usuário não está no departamento da pasta pai',
+          reasonCode: 'errors.documents.access.notInParentFolderDepartment',
         };
       }
     }

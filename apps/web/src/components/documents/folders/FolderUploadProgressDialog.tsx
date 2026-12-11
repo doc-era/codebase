@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -35,7 +35,8 @@ import {
   UploadProgress,
   UploadResult,
 } from "@/types/document";
-import { formatBytes, renderReportText } from "@/utils/folder-upload-helpers";
+import { formatBytes } from "@/lib/baseUtils";
+import { renderReportText } from "@/utils/folder-upload-helpers";
 
 interface FolderUploadProgressDialogProps {
   open: boolean;
@@ -59,6 +60,7 @@ export function FolderUploadProgressDialog({
   onCancel,
 }: FolderUploadProgressDialogProps) {
   const t = useTranslations();
+  const locale = useLocale();
   const [foldersExpanded, setFoldersExpanded] = useState(true);
   const [filesExpanded, setFilesExpanded] = useState(true);
 
@@ -96,17 +98,20 @@ export function FolderUploadProgressDialog({
         <DialogHeader>
           <DialogTitle>
             {isUploading
-              ? "Envio em andamento"
+              ? t("documents.folders.progress.titleUploading")
               : result
-                ? "Envio concluído"
-                : "Preparando Upload"}
+                ? t("documents.folders.progress.titleDone")
+                : t("documents.folders.progress.titlePreparing")}
           </DialogTitle>
           <DialogDescription>
             {isUploading
-              ? "Criando pastas e fazendo upload dos arquivos..."
+              ? t("documents.folders.progress.descUploading")
               : result
-                ? `${result.uploadedFiles} de ${result.totalFiles} arquivo(s) enviados com sucesso`
-                : "Aguarde enquanto preparamos o upload"}
+                ? t("documents.folders.progress.descDone", {
+                    uploaded: result.uploadedFiles,
+                    total: result.totalFiles,
+                  })
+                : t("documents.folders.progress.descPreparing")}
           </DialogDescription>
         </DialogHeader>
 
@@ -114,16 +119,24 @@ export function FolderUploadProgressDialog({
           {/* Progress Bar */}
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Progresso Geral</span>
+              <span className="text-muted-foreground">
+                {t("documents.folders.progress.overall")}
+              </span>
               <span className="font-medium">{Math.round(totalProgress)}%</span>
             </div>
             <Progress value={totalProgress} className="h-2" />
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>
-                Pastas: {progress.completedFolders}/{progress.totalFolders}
+                {t("documents.folders.progress.foldersProgress", {
+                  done: progress.completedFolders,
+                  total: progress.totalFolders,
+                })}
               </span>
               <span>
-                Arquivos: {progress.completedFiles}/{progress.totalFiles}
+                {t("documents.folders.progress.filesProgress", {
+                  done: progress.completedFiles,
+                  total: progress.totalFiles,
+                })}
               </span>
             </div>
           </div>
@@ -150,7 +163,10 @@ export function FolderUploadProgressDialog({
                 )}
                 <Folder className="h-4 w-4" />
                 <span className="font-medium">
-                  Pastas ({progress.completedFolders}/{folders.length})
+                  {t("documents.folders.progress.foldersSection", {
+                    done: progress.completedFolders,
+                    total: folders.length,
+                  })}
                 </span>
               </CollapsibleTrigger>
               <CollapsibleContent>
@@ -192,11 +208,16 @@ export function FolderUploadProgressDialog({
               )}
               <FileText className="h-4 w-4" />
               <span className="font-medium">
-                Arquivos ({progress.completedFiles}/{files.length})
+                {t("documents.folders.progress.filesSection", {
+                  done: progress.completedFiles,
+                  total: files.length,
+                })}
               </span>
               {progress.failedFiles > 0 && (
                 <span className="text-de-danger text-xs">
-                  ({progress.failedFiles} falhas)
+                  {t("documents.folders.progress.failuresInline", {
+                    count: progress.failedFiles,
+                  })}
                 </span>
               )}
             </CollapsibleTrigger>
@@ -227,7 +248,7 @@ export function FolderUploadProgressDialog({
                           </div>
                         )}
                         <div className="text-xs text-muted-foreground">
-                          {formatBytes(file.file.size)}
+                          {formatBytes(file.file.size, locale)}
                         </div>
                       </div>
                       {file.progress !== undefined &&
@@ -246,17 +267,21 @@ export function FolderUploadProgressDialog({
           {/* Result Summary */}
           {result && (
             <div className="p-4 rounded-md bg-muted space-y-2">
-              <h4 className="font-medium">Resumo</h4>
+              <h4 className="font-medium">
+                {t("documents.folders.progress.summary")}
+              </h4>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <div>
-                  <span className="text-muted-foreground">Pastas criadas:</span>
+                  <span className="text-muted-foreground">
+                    {t("documents.folders.progress.foldersCreated")}
+                  </span>
                   <span className="ml-2 font-medium">
                     {result.createdFolders}/{result.totalFolders}
                   </span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">
-                    Arquivos enviados:
+                    {t("documents.folders.progress.filesSent")}
                   </span>
                   <span className="ml-2 font-medium">
                     {result.uploadedFiles}/{result.totalFiles}
@@ -265,7 +290,9 @@ export function FolderUploadProgressDialog({
                 {result.failedFiles > 0 && (
                   <div className="col-span-2">
                     <span className="text-de-danger dark:text-red-400">
-                      Falhas: {result.failedFiles}
+                      {t("documents.folders.progress.failures", {
+                        count: result.failedFiles,
+                      })}
                     </span>
                   </div>
                 )}
@@ -274,7 +301,9 @@ export function FolderUploadProgressDialog({
                 <div className="mt-2">
                   <details className="text-xs">
                     <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-                      Ver erros ({result.errors.length})
+                      {t("documents.folders.progress.viewErrors", {
+                        count: result.errors.length,
+                      })}
                     </summary>
                     <div className="mt-2 space-y-1 max-h-[100px] overflow-y-auto">
                       {result.errors.map((err, idx) => (
@@ -304,11 +333,11 @@ export function FolderUploadProgressDialog({
               onClick={onCancel}
               disabled={!onCancel}
             >
-              Cancelar
+              {t("documents.dialogs.cancel")}
             </Button>
           ) : (
             <Button type="button" onClick={handleClose}>
-              Fechar
+              {t("documents.folders.progress.close")}
             </Button>
           )}
         </DialogFooter>

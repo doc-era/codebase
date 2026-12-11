@@ -198,6 +198,13 @@
       "uploading": "Uploading...",
       "creating": "Creating version...",
       "submit": "Create version"
+    },
+    "assignDepartments": {
+      "title": "Manage departments",
+      "description": "Select the departments that will have access to the document \"{name}\".",
+      "error": "Couldn't update the departments. Please try again.",
+      "hint": "If no department is selected, all organization members will have access to the document.",
+      "empty": "No departments available."
     }
   },
   "dropzone": {
@@ -267,6 +274,150 @@
       "cancelledByUser": "Upload cancelled by the user",
       "unknown": "Unknown error",
       "unsupportedType": "Unsupported file type: {type}"
+    }
+  },
+  "folders": {
+    "create": {
+      "title": "New folder",
+      "description": "Create a new folder or upload an entire folder",
+      "tabCreate": "Create folder",
+      "tabUpload": "Upload folder",
+      "error": "Couldn't create the folder. Please try again.",
+      "namePlaceholder": "Folder name",
+      "descriptionPlaceholder": "Describe what's in this folder (optional)",
+      "departmentsHint": "Select the departments that will have access to this folder. If none is selected, everyone will have access.",
+      "departmentsHintUpload": "Select the departments that will have access to this folder and its files. If none is selected, everyone will have access.",
+      "creating": "Creating...",
+      "submit": "Create folder",
+      "uploading": "Uploading...",
+      "startUpload": "Start upload"
+    },
+    "edit": {
+      "title": "Edit folder",
+      "description": "Update the folder's information.",
+      "error": "Couldn't update the folder. Please try again.",
+      "departmentsHint": "Select the departments that will have access to this folder."
+    },
+    "delete": {
+      "title": "Delete folder",
+      "error": "Couldn't delete the folder. Please try again.",
+      "toDelete": "Folder to be deleted:",
+      "folders": "<b>{count}</b> {count, plural, =1 {folder} other {folders}}",
+      "documents": "<b>{count}</b> {count, plural, =1 {document} other {documents}}",
+      "statsError": "Couldn't count the folder's contents. All subfolders and documents inside it will be deleted.",
+      "confirmLabel": "To confirm, type the folder name: <code>{name}</code>",
+      "confirmMismatch": "The name doesn't match. Type exactly: {name}"
+    },
+    "toasts": {
+      "createSuccess": "Folder created successfully",
+      "createError": "Couldn't create the folder",
+      "updateSuccess": "Folder updated successfully",
+      "updateError": "Couldn't update the folder. Please try again.",
+      "deleteSuccess": "Folder deleted successfully",
+      "deleteError": "Couldn't delete the folder. Please try again.",
+      "moveSuccess": "Folder moved successfully",
+      "moveError": "Couldn't move the folder. Please try again."
+    },
+    "dropzone": {
+      "tooManyFiles": "Maximum number of files exceeded. Maximum: {max}, selected: {selected}",
+      "unsupportedIgnored": "{count, plural, =1 {# file with an unsupported type will be ignored} other {# files with an unsupported type will be ignored}}",
+      "tooLarge": "Total size exceeds the limit of {limit}. Total: {total}",
+      "foldersCount": "{count, plural, =1 {# folder} other {# folders}}",
+      "filesCount": "{count, plural, =1 {# file} other {# files}}",
+      "maxDepth": "Maximum depth: {depth, plural, =1 {# level} other {# levels}}",
+      "unsupportedTitle": "Unsupported files ({count})",
+      "dragActive": "Drop the folder here...",
+      "click": "Click to select a folder",
+      "orDrop": "or drag and drop a folder here",
+      "limitFiles": "Limit: {max, plural, =1 {# file} other {# files}}",
+      "maxSize": "Maximum size: {size}"
+    },
+    "progress": {
+      "titleUploading": "Upload in progress",
+      "titleDone": "Upload complete",
+      "titlePreparing": "Preparing upload",
+      "descUploading": "Creating folders and uploading files...",
+      "descDone": "{uploaded} of {total, plural, =1 {# file uploaded successfully} other {# files uploaded successfully}}",
+      "descPreparing": "Please wait while we prepare the upload",
+      "overall": "Overall progress",
+      "foldersProgress": "Folders: {done}/{total}",
+      "filesProgress": "Files: {done}/{total}",
+      "foldersSection": "Folders ({done}/{total})",
+      "filesSection": "Files ({done}/{total})",
+      "failuresInline": "({count, plural, =1 {# failure} other {# failures}})",
+      "summary": "Summary",
+      "foldersCreated": "Folders created:",
+      "filesSent": "Files uploaded:",
+      "failures": "Failures: {count}",
+      "viewErrors": "View errors ({count})",
+      "close": "Close"
+    }
+  },
+  "trash": {
+    "title": "Trash",
+    "subtitle": "Anything you delete stays here for {days, plural, =1 {# day} other {# days}} and can be restored. After that, it is permanently deleted.",
+    "panelLabel": "Items in the trash",
+    "filterLabel": "Filter by type",
+    "filters": {
+      "all": "All",
+      "document": "Documents",
+      "folder": "Folders",
+      "version": "Versions"
+    },
+    "itemsCount": "{count, plural, =1 {# item} other {# items}}",
+    "loading": "Loading trash",
+    "loadError": "Couldn't load the trash",
+    "emptyAll": "The trash is empty",
+    "emptyAllHint": "Deleted documents, folders and versions show up here for {days, plural, =1 {# day} other {# days}}.",
+    "emptyFiltered": "Nothing of this type in the trash",
+    "emptyFilteredHint": "Choose “All” to see the other items.",
+    "versionName": "Version {number}",
+    "origin": {
+      "version": "Version {number} of {document}",
+      "versionNoNumber": "Version of {document}",
+      "unknownDocument": "a document",
+      "document": "Was in {path}",
+      "documentRoot": "Was in All documents",
+      "folder": "Folder"
+    },
+    "expiry": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "inDays": "In {days} days"
+    },
+    "deletedBy": "Deleted {when} by {name}",
+    "by": "by {name}",
+    "columns": {
+      "item": "Item",
+      "deleted": "Deleted",
+      "purgeIn": "Permanently deleted",
+      "actions": "Actions"
+    },
+    "restore": "Restore",
+    "moreActions": "More actions for {name}",
+    "deleteNow": "Delete now",
+    "page": "Page {page} of {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "restoreNote": "When restored, the item goes back to its original folder. If that folder was also deleted, it goes back to All documents.",
+    "deleteDialog": {
+      "title": "Permanently delete “{name}”?",
+      "titleGeneric": "Permanently delete this item?",
+      "description": "{type, select, folder {The folder and everything inside it will be deleted now, without waiting for the {days} days.} version {This version will be deleted now, without waiting for the {days} days. The document's other versions remain.} other {The document and all its versions will be deleted now, without waiting for the {days} days.}} This can't be undone.",
+      "confirm": "Delete {type, select, document {document} folder {folder} version {version} other {item}}"
+    },
+    "empty": {
+      "button": "Empty trash",
+      "title": "Empty the trash?",
+      "description": "{total, plural, =1 {The item in the trash will be permanently deleted} other {All # items in the trash will be permanently deleted}}, along with all files and versions. This can't be undone."
+    },
+    "toasts": {
+      "restoreSuccess": "Item restored successfully",
+      "restoreError": "Couldn't restore the item. Please try again.",
+      "purgeSuccess": "Item permanently deleted",
+      "purgeError": "Couldn't permanently delete the item. Please try again.",
+      "emptySuccess": "Trash emptied successfully",
+      "emptyError": "Couldn't empty the trash. Please try again."
     }
   }
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "@/hooks/api/useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { buildFolderTreeQueryKey } from "./use-folder-tree.query";
 import { buildListFoldersQueryKey } from "./use-list-folders.query";
 import { AxiosError } from "axios";
@@ -20,6 +21,7 @@ export const useDeleteFolderMutation = ({
 }: DeleteFolderMutationProps) => {
   const axios = useAxios();
   const queryClient = useQueryClient();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: DeleteFolderData) => {
@@ -35,13 +37,13 @@ export const useDeleteFolderMutation = ({
       queryClient.invalidateQueries({
         queryKey: buildListFoldersQueryKey(organizationId),
       });
-      toast.success("Pasta deletada com sucesso");
+      toast.success(t("documents.folders.toasts.deleteSuccess"));
       onSuccess?.();
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       const message =
         error.response?.data?.message ||
-        "Erro ao deletar pasta. Tente novamente.";
+        t("documents.folders.toasts.deleteError");
       toast.error(message);
     },
   });

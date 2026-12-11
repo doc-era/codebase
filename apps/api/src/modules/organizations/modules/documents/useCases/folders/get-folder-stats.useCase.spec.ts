@@ -9,7 +9,6 @@ import { createOrganizationMember } from '../../../../../../../tests/factories/o
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException } from '@nestjs/common';
 
 describe('GetFolderStatsUseCase', () => {
   let module: TestingModule;
@@ -325,8 +324,8 @@ describe('GetFolderStatsUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(getFolderStatsUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+      await expect(getFolderStatsUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.documents.folderNotFound' },
       );
     });
 
@@ -363,8 +362,8 @@ describe('GetFolderStatsUseCase', () => {
         organizationId: organization1.id,
       };
 
-      await expect(getFolderStatsUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+      await expect(getFolderStatsUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.documents.folderNotFound' },
       );
     });
   });

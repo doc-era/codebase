@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
@@ -229,10 +228,10 @@ describe('Trash journeys', () => {
     // 6. Nothing left to act on, for anyone
     await expect(
       restoreRoute(a.organization.id, a.user.id, 'document', documentId),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.trash.itemNotFound' });
     await expect(
       purgeRoute(a.organization.id, a.user.id, 'document', documentId),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.trash.itemNotFound' });
   });
 
   it('folder: trash a folder, rescue one document from it, purge the rest', async () => {
@@ -285,10 +284,16 @@ describe('Trash journeys', () => {
     ]) {
       await expect(
         purgeRoute(orgId, userId, 'folder', folder.id),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.itemNotFound',
+      });
       await expect(
         restoreRoute(orgId, userId, 'folder', folder.id),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.trash.itemNotFound',
+      });
     }
 
     // Rescue one document: its folder is still trashed, so it lands at root

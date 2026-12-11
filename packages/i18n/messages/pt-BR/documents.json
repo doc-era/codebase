@@ -198,6 +198,13 @@
       "uploading": "Fazendo upload...",
       "creating": "Criando versão...",
       "submit": "Criar versão"
+    },
+    "assignDepartments": {
+      "title": "Gerenciar departamentos",
+      "description": "Selecione os departamentos que terão acesso ao documento \"{name}\".",
+      "error": "Erro ao atualizar departamentos. Tente novamente.",
+      "hint": "Se nenhum departamento for selecionado, todos os membros da organização terão acesso ao documento.",
+      "empty": "Nenhum departamento disponível."
     }
   },
   "dropzone": {
@@ -267,6 +274,150 @@
       "cancelledByUser": "Upload cancelado pelo usuário",
       "unknown": "Erro desconhecido",
       "unsupportedType": "Tipo de arquivo não suportado: {type}"
+    }
+  },
+  "folders": {
+    "create": {
+      "title": "Nova pasta",
+      "description": "Crie uma nova pasta ou faça upload de uma pasta completa",
+      "tabCreate": "Criar pasta",
+      "tabUpload": "Enviar pasta",
+      "error": "Erro ao criar pasta. Tente novamente.",
+      "namePlaceholder": "Nome da pasta",
+      "descriptionPlaceholder": "Descreva o conteúdo desta pasta (opcional)",
+      "departmentsHint": "Selecione os departamentos que terão acesso a esta pasta. Se nenhum for selecionado, todos terão acesso.",
+      "departmentsHintUpload": "Selecione os departamentos que terão acesso a esta pasta e seus arquivos. Se nenhum for selecionado, todos terão acesso.",
+      "creating": "Criando...",
+      "submit": "Criar pasta",
+      "uploading": "Fazendo upload...",
+      "startUpload": "Iniciar envio"
+    },
+    "edit": {
+      "title": "Editar pasta",
+      "description": "Atualize as informações da pasta.",
+      "error": "Erro ao atualizar pasta. Tente novamente.",
+      "departmentsHint": "Selecione os departamentos que terão acesso a esta pasta."
+    },
+    "delete": {
+      "title": "Excluir pasta",
+      "error": "Erro ao deletar pasta. Tente novamente.",
+      "toDelete": "Pasta a ser excluída:",
+      "folders": "<b>{count}</b> {count, plural, =1 {pasta} other {pastas}}",
+      "documents": "<b>{count}</b> {count, plural, =1 {documento} other {documentos}}",
+      "statsError": "Não foi possível contar o conteúdo da pasta. Todas as subpastas e documentos dentro dela serão excluídos.",
+      "confirmLabel": "Para confirmar, digite o nome da pasta: <code>{name}</code>",
+      "confirmMismatch": "O nome não corresponde. Digite exatamente: {name}"
+    },
+    "toasts": {
+      "createSuccess": "Pasta criada com sucesso",
+      "createError": "Erro ao criar pasta",
+      "updateSuccess": "Pasta atualizada com sucesso",
+      "updateError": "Erro ao atualizar pasta. Tente novamente.",
+      "deleteSuccess": "Pasta deletada com sucesso",
+      "deleteError": "Erro ao deletar pasta. Tente novamente.",
+      "moveSuccess": "Pasta movida com sucesso",
+      "moveError": "Erro ao mover pasta. Tente novamente."
+    },
+    "dropzone": {
+      "tooManyFiles": "Número máximo de arquivos excedido. Máximo: {max}, Selecionados: {selected}",
+      "unsupportedIgnored": "{count, plural, =1 {# arquivo com tipo não suportado será ignorado} other {# arquivos com tipo não suportado serão ignorados}}",
+      "tooLarge": "Tamanho total excede o limite de {limit}. Total: {total}",
+      "foldersCount": "{count, plural, =1 {# pasta} other {# pastas}}",
+      "filesCount": "{count, plural, =1 {# arquivo} other {# arquivos}}",
+      "maxDepth": "Profundidade máxima: {depth, plural, =1 {# nível} other {# níveis}}",
+      "unsupportedTitle": "Arquivos não suportados ({count})",
+      "dragActive": "Solte a pasta aqui...",
+      "click": "Clique para selecionar uma pasta",
+      "orDrop": "ou arraste e solte uma pasta aqui",
+      "limitFiles": "Limite: {max, plural, =1 {# arquivo} other {# arquivos}}",
+      "maxSize": "Tamanho máximo: {size}"
+    },
+    "progress": {
+      "titleUploading": "Envio em andamento",
+      "titleDone": "Envio concluído",
+      "titlePreparing": "Preparando Upload",
+      "descUploading": "Criando pastas e fazendo upload dos arquivos...",
+      "descDone": "{uploaded} de {total, plural, =1 {# arquivo enviado com sucesso} other {# arquivos enviados com sucesso}}",
+      "descPreparing": "Aguarde enquanto preparamos o upload",
+      "overall": "Progresso Geral",
+      "foldersProgress": "Pastas: {done}/{total}",
+      "filesProgress": "Arquivos: {done}/{total}",
+      "foldersSection": "Pastas ({done}/{total})",
+      "filesSection": "Arquivos ({done}/{total})",
+      "failuresInline": "({count, plural, =1 {# falha} other {# falhas}})",
+      "summary": "Resumo",
+      "foldersCreated": "Pastas criadas:",
+      "filesSent": "Arquivos enviados:",
+      "failures": "Falhas: {count}",
+      "viewErrors": "Ver erros ({count})",
+      "close": "Fechar"
+    }
+  },
+  "trash": {
+    "title": "Lixeira",
+    "subtitle": "O que é excluído fica aqui por {days, plural, =1 {# dia} other {# dias}} e pode ser restaurado. Depois disso, é apagado de vez.",
+    "panelLabel": "Itens na lixeira",
+    "filterLabel": "Filtrar por tipo",
+    "filters": {
+      "all": "Tudo",
+      "document": "Documentos",
+      "folder": "Pastas",
+      "version": "Versões"
+    },
+    "itemsCount": "{count, plural, =1 {# item} other {# itens}}",
+    "loading": "Carregando lixeira",
+    "loadError": "Não foi possível carregar a lixeira",
+    "emptyAll": "A lixeira está vazia",
+    "emptyAllHint": "Documentos, pastas e versões excluídos aparecem aqui por {days, plural, =1 {# dia} other {# dias}}.",
+    "emptyFiltered": "Nada deste tipo na lixeira",
+    "emptyFilteredHint": "Escolha “Tudo” para ver os outros itens.",
+    "versionName": "Versão {number}",
+    "origin": {
+      "version": "Versão {number} de {document}",
+      "versionNoNumber": "Versão de {document}",
+      "unknownDocument": "um documento",
+      "document": "Estava em {path}",
+      "documentRoot": "Estava em Todos os documentos",
+      "folder": "Pasta"
+    },
+    "expiry": {
+      "today": "Hoje",
+      "tomorrow": "Amanhã",
+      "inDays": "Em {days} dias"
+    },
+    "deletedBy": "Excluído {when} por {name}",
+    "by": "por {name}",
+    "columns": {
+      "item": "Item",
+      "deleted": "Excluído",
+      "purgeIn": "Apagado de vez",
+      "actions": "Ações"
+    },
+    "restore": "Restaurar",
+    "moreActions": "Mais ações de {name}",
+    "deleteNow": "Apagar agora",
+    "page": "Página {page} de {total}",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "restoreNote": "Ao restaurar, o item volta para a pasta de origem. Se ela também tiver sido excluída, ele volta para Todos os documentos.",
+    "deleteDialog": {
+      "title": "Apagar “{name}” de vez?",
+      "titleGeneric": "Apagar este item de vez?",
+      "description": "{type, select, folder {A pasta e tudo o que havia dentro dela serão apagados agora, sem esperar os {days} dias.} version {Esta versão será apagada agora, sem esperar os {days} dias. As outras versões do documento continuam.} other {O documento e todas as suas versões serão apagados agora, sem esperar os {days} dias.}} Não dá para desfazer.",
+      "confirm": "Apagar {type, select, document {documento} folder {pasta} version {versão} other {item}}"
+    },
+    "empty": {
+      "button": "Esvaziar lixeira",
+      "title": "Esvaziar a lixeira?",
+      "description": "{total, plural, =1 {O item da lixeira será apagado} other {Os # itens da lixeira serão apagados}} de vez, com todos os arquivos e versões. Não dá para desfazer."
+    },
+    "toasts": {
+      "restoreSuccess": "Item restaurado com sucesso",
+      "restoreError": "Erro ao restaurar item. Tente novamente.",
+      "purgeSuccess": "Item excluído permanentemente",
+      "purgeError": "Erro ao excluir item permanentemente. Tente novamente.",
+      "emptySuccess": "Lixeira esvaziada com sucesso",
+      "emptyError": "Erro ao esvaziar lixeira. Tente novamente."
     }
   }
 }

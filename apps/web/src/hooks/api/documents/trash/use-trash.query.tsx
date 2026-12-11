@@ -3,7 +3,8 @@ import { useAxios } from "@/hooks/api/useAxios";
 
 interface TrashItem {
   id: string;
-  name: string;
+  /** Null for versions: label them from `versionNumber`. */
+  name: string | null;
   type: "document" | "folder" | "version";
   deletedAt: string;
   deletedBy: {

@@ -22,11 +22,6 @@ import {
   generateUniqueDepartmentName,
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import {
-  NotFoundException,
-  ForbiddenException,
-  ConflictException,
-} from '@nestjs/common';
 import CustomerSettings from '../../../../../../database/models/customer-settings.model';
 import { CheckProductActiveUseCase } from '../../../products/useCases/check-product-active.useCase';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
@@ -520,9 +515,10 @@ describe('DeleteFolderUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(deleteFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.folderNotFound',
+      });
     });
 
     it('should throw error when folder in different organization', async () => {
@@ -559,9 +555,10 @@ describe('DeleteFolderUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(deleteFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.folderNotFound',
+      });
     });
 
     it('should throw error when folder already deleted', async () => {
@@ -596,9 +593,10 @@ describe('DeleteFolderUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(deleteFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.folders.alreadyInTrash',
+      });
     });
 
     it('should throw error when user has no access (department restricted)', async () => {
@@ -661,9 +659,10 @@ describe('DeleteFolderUseCase', () => {
         userId: user2.id,
       };
 
-      await expect(deleteFolderUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(deleteFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.folders.noPermissionDelete',
+      });
     });
 
     it('should throw error when user not member of organization', async () => {
@@ -700,9 +699,10 @@ describe('DeleteFolderUseCase', () => {
         userId: nonMemberUser.id,
       };
 
-      await expect(deleteFolderUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(deleteFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.folders.noPermissionDelete',
+      });
     });
   });
 
@@ -766,7 +766,10 @@ describe('DeleteFolderUseCase', () => {
           organizationId: organization.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(new ConflictException(MESSAGE));
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.folders.usedAsCustomerFolder',
+      });
       expect(
         (await folderModel.scope('withDeleted').findByPk(parent.id))!.deletedAt,
       ).toBeNull();
@@ -781,7 +784,10 @@ describe('DeleteFolderUseCase', () => {
           organizationId: organization.id,
           userId: user.id,
         }),
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.folders.usedAsCustomerFolder',
+      });
     });
 
     it('allows trashing a client folder inside the parent', async () => {

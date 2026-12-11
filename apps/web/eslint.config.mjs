@@ -50,6 +50,15 @@ const MIGRATED_I18N_DIRS = [
   "src/hooks/api/documents/use-upload-version.mutation.tsx",
   "src/hooks/api/documents/use-folder-upload.ts",
   "src/utils/folder-upload-helpers.ts",
+  "src/components/documents/folders/**",
+  "src/components/documents/departments/AssignDepartmentsDialog.tsx",
+  "src/components/trash/**",
+  "src/app/dashboard/[[]orgId]/trash/**",
+  "src/hooks/api/documents/trash/**",
+  "src/hooks/api/documents/use-create-folder.mutation.tsx",
+  "src/hooks/api/documents/use-update-folder.mutation.tsx",
+  "src/hooks/api/documents/use-delete-folder.mutation.tsx",
+  "src/hooks/api/documents/use-move-folder.mutation.tsx",
 ];
 
 const __filename = fileURLToPath(import.meta.url);
@@ -98,6 +107,7 @@ const eslintConfig = [
       "src/app/auth/**",
       "src/components/auth/**",
       "src/components/documents/documents/**",
+      "src/components/documents/folders/**",
     ],
     rules: {
       "i18next/no-literal-string": [

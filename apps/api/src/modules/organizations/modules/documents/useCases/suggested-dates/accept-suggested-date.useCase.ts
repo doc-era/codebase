@@ -2,8 +2,9 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  ForbiddenException,
+  HttpStatus,
 } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -69,9 +70,10 @@ export class AcceptSuggestedDateUseCase implements IUseCase<Params, Response> {
     });
 
     if (!hasAccess.hasAccess) {
-      throw new ForbiddenException(
-        hasAccess.reason ||
-          'Você não tem permissão para aceitar esta data sugerida',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        hasAccess.reasonCode ??
+          'errors.documents.access.noPermissionAcceptSuggestedDate',
       );
     }
 

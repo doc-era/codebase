@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
@@ -300,18 +299,35 @@ describe('Purged documents are unreachable for the organization', () => {
       const access = module.get(TrashAccessService);
       const restore = module.get(RestoreItemUseCase);
       const purge = module.get(PermanentDeleteUseCase);
-      for (const [itemType, itemId] of [
-        ['document', f.purged.document.id],
-        ['version', f.withOld.versions[0].id],
+      for (const [itemType, itemId, restoreCode, purgeCode] of [
+        [
+          'document',
+          f.purged.document.id,
+          'errors.trash.documentNotFound',
+          'errors.trash.documentNotFound',
+        ],
+        [
+          'version',
+          f.withOld.versions[0].id,
+          'errors.trash.versionOrDocumentDeleted',
+          'errors.trash.versionNotFound',
+        ],
       ] as const) {
         const target = { organizationId: f.organizationId, itemType, itemId };
         await expect(
           access.assertVisible({ ...target, userId: f.user.id }),
-        ).rejects.toThrow(NotFoundException);
-        await expect(restore.execute(target)).rejects.toThrow(
-          NotFoundException,
-        );
-        await expect(purge.execute(target)).rejects.toThrow(NotFoundException);
+        ).rejects.toMatchObject({
+          status: 404,
+          code: 'errors.trash.itemNotFound',
+        });
+        await expect(restore.execute(target)).rejects.toMatchObject({
+          status: 404,
+          code: restoreCode,
+        });
+        await expect(purge.execute(target)).rejects.toMatchObject({
+          status: 404,
+          code: purgeCode,
+        });
       }
       expect(
         (await rows.document(f.purged.document.id))!.purgedAt,
@@ -388,7 +404,7 @@ describe('Purged documents are unreachable for the organization', () => {
             organizationId: f.organizationId,
             signatureRequestId: request.id,
           } as any),
-        ).rejects.toThrow(NotFoundException);
+        ).rejects.toMatchObject({ status: 404 });
       }
     });
 
@@ -416,7 +432,7 @@ describe('Purged documents are unreachable for the organization', () => {
         module
           .get(ListSignedVersionsUseCase)
           .execute(f.organizationId, f.purged.document.id),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({ status: 404 });
     });
 
     it('public validation of the signed file still works (evidence for third parties)', async () => {

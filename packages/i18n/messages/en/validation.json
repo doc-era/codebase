@@ -121,5 +121,9 @@
     "departmentIdItemUuid": "Each department ID must be a valid UUID",
     "targetFolderIdUuid": "Destination folder ID must be a valid UUID",
     "uploadNotesString": "Upload notes must be a string"
+  },
+  "folders": {
+    "parentFolderUuid": "Parent folder ID must be a valid UUID",
+    "targetParentFolderUuid": "Destination parent folder ID must be a valid UUID"
   }
 }

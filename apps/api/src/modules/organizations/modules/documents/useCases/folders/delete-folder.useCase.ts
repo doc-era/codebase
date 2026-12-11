@@ -1,10 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  Logger,
-  ForbiddenException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -71,11 +66,17 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
     });
 
     if (!folder) {
-      throw new NotFoundException('Pasta não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.documents.folderNotFound',
+      );
     }
 
     if (folder.deletedAt) {
-      throw new NotFoundException('Pasta já está na lixeira');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.folders.alreadyInTrash',
+      );
     }
 
     await this.assertNotClientFoldersParent(
@@ -95,8 +96,9 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
     );
 
     if (!accessCheck.hasAccess) {
-      throw new ForbiddenException(
-        'Você não tem permissão para deletar esta pasta',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.folders.noPermissionDelete',
       );
     }
 
@@ -109,7 +111,10 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
         });
 
     if (!member) {
-      throw new ForbiddenException('Membro da organização não encontrado');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.documents.orgMemberNotFound',
+      );
     }
 
     this.logger.debug(
@@ -160,8 +165,9 @@ export class DeleteFolderUseCase implements IUseCase<Params, Response> {
     let currentId: string | null = parentId;
     while (currentId && !visited.has(currentId)) {
       if (currentId === folderId) {
-        throw new ConflictException(
-          'Esta pasta é usada como pasta de clientes. Desative a opção em Configurações > Cadastros para excluí-la.',
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'errors.folders.usedAsCustomerFolder',
         );
       }
       visited.add(currentId);

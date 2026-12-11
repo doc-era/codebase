@@ -75,7 +75,6 @@ describe('DeleteCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -136,7 +135,6 @@ describe('DeleteCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -188,7 +186,6 @@ describe('DeleteCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const transaction = await sequelize.transaction();
@@ -290,7 +287,6 @@ describe('DeleteCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -350,7 +346,6 @@ describe('DeleteCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -408,7 +403,6 @@ describe('DeleteCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {
@@ -471,7 +465,6 @@ describe('DeleteCommentUseCase', () => {
       // Mock CheckDocumentAccessUseCase
       jest.spyOn(checkDocumentAccessUseCase, 'execute').mockResolvedValue({
         hasAccess: true,
-        reason: 'Access granted',
       });
 
       const params = {

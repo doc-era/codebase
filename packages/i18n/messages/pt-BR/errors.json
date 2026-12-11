@@ -156,7 +156,14 @@
   },
   "organizations": {
     "userNotFound": "Usuário não encontrado.",
-    "alreadyInOrganization": "Sua conta já participa de uma organização."
+    "alreadyInOrganization": "Sua conta já participa de uma organização.",
+    "readOnly": {
+      "expired": "Seu período de teste terminou. Ative sua assinatura para continuar editando.",
+      "canceled": "A assinatura da organização foi cancelada. Reative a assinatura para continuar editando.",
+      "pastDue": "A assinatura da organização está com pagamento pendente. Regularize o pagamento para continuar editando.",
+      "paused": "A assinatura da organização está pausada. Reative a assinatura para continuar editando.",
+      "default": "A assinatura da organização não permite alterações no momento."
+    }
   },
   "documents": {
     "notFound": "Documento não encontrado",
@@ -175,6 +182,35 @@
     "noPermissionMove": "Você não tem permissão para mover este documento",
     "targetFolderNotFound": "Pasta de destino não encontrada",
     "noPermissionTargetFolder": "Você não tem permissão para acessar a pasta de destino",
-    "noPermissionEdit": "Você não tem permissão para editar este documento"
+    "noPermissionEdit": "Você não tem permissão para editar este documento",
+    "access": {
+      "notFound": "Documento não encontrado",
+      "notMember": "Usuário não é membro desta organização",
+      "directDepartment": "Acesso direto ao departamento do documento",
+      "notInDocumentDepartment": "Usuário não está no departamento do documento",
+      "visibleToAll": "Documento e pastas não têm departamentos (visível para todos)",
+      "parentFolderDepartment": "Acesso através do departamento da pasta pai",
+      "notInParentFolderDepartment": "Usuário não está no departamento da pasta pai",
+      "noPermissionAcceptSuggestedDate": "Você não tem permissão para aceitar esta data sugerida"
+    }
+  },
+  "folders": {
+    "parentNotFound": "Pasta pai não encontrada",
+    "alreadyHere": "A pasta já está neste local",
+    "alreadyInTrash": "Pasta já está na lixeira",
+    "noPermissionMove": "Você não tem permissão para mover esta pasta",
+    "noPermissionDelete": "Você não tem permissão para deletar esta pasta",
+    "noPermissionEdit": "Você não tem permissão para editar esta pasta",
+    "moveIntoSelf": "Não é possível mover pasta para dentro de si mesma",
+    "moveIntoDescendant": "Não é possível mover pasta para dentro de suas subpastas",
+    "nameConflict": "Já existe uma pasta com este nome neste local",
+    "usedAsCustomerFolder": "Esta pasta é usada como pasta de clientes. Desative a opção em Configurações > Cadastros para excluí-la."
+  },
+  "trash": {
+    "documentNotFound": "Documento não encontrado na lixeira",
+    "versionNotFound": "Versão não encontrada na lixeira",
+    "versionOrDocumentDeleted": "Versão não encontrada na lixeira ou documento foi deletado",
+    "folderNotFound": "Pasta não encontrada na lixeira",
+    "itemNotFound": "Item não encontrado na lixeira"
   }
 }

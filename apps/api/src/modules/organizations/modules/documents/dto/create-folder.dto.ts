@@ -7,23 +7,23 @@ import {
 } from 'class-validator';
 
 export class CreateFolderDto {
-  @IsString({ message: 'Nome deve ser uma string' })
-  @MaxLength(255, { message: 'Nome deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.documents.nameString' })
+  @MaxLength(255, { message: 'validation.documents.nameMax' })
   name!: string;
 
   @IsOptional()
-  @IsString({ message: 'Descrição deve ser uma string' })
+  @IsString({ message: 'validation.documents.descriptionString' })
   description?: string;
 
   @IsOptional()
-  @IsUUID('4', { message: 'ID da pasta pai deve ser um UUID válido' })
+  @IsUUID('4', { message: 'validation.folders.parentFolderUuid' })
   parentFolderId?: string;
 
   @IsOptional()
-  @IsArray({ message: 'Departamentos deve ser um array' })
+  @IsArray({ message: 'validation.documents.departmentsArray' })
   @IsUUID('4', {
     each: true,
-    message: 'Cada departamento deve ser um UUID válido',
+    message: 'validation.documents.departmentUuid',
   })
   departmentIds?: string[];
 }

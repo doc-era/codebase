@@ -76,7 +76,7 @@ import { DeclineSignatureByTokenUseCase } from '../modules/document-signer/useCa
 import { createSubscription } from '../../../../tests/factories/subscription.factory';
 import { SubscriptionStatus } from '../../../database/enums/SubscriptionStatus';
 import { ALLOW_WHEN_READ_ONLY_KEY } from '../decorators/allow-when-read-only.decorator';
-import { readOnlyMessage } from '../modules/subscriptions/subscription-access';
+import { readOnlyCode } from '../modules/subscriptions/subscription-access';
 
 /**
  * Org write routes that still work while the organization is read-only
@@ -464,7 +464,7 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
         .send({});
     };
 
-    const EXPIRED = readOnlyMessage('expired');
+    const EXPIRED = readOnlyCode('expired');
 
     it('the routes allowed while read-only are exactly the reviewed list', () => {
       expect(
@@ -485,7 +485,7 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
       const notRefused: string[] = [];
       for (const route of blocked) {
         const res = await call(route, org.id, user.id);
-        if (res.status !== 403 || res.body?.message !== EXPIRED) {
+        if (res.status !== 403 || res.body?.code !== EXPIRED) {
           notRefused.push(`${route.key} → ${res.status}`);
         }
       }
@@ -499,11 +499,34 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
 
       for (const route of allowed) {
         const res = await call(route, org.id, user.id);
-        expect({ route: route.key, message: res.body?.message }).not.toEqual({
+        expect({ route: route.key, code: res.body?.code }).not.toEqual({
           route: route.key,
-          message: EXPIRED,
+          code: EXPIRED,
         });
       }
+    });
+
+    it('answers the read-only refusal in the request language, still 403', async () => {
+      const { org, user } = await expiredTrialOrg();
+      const route = orgWrites.find(
+        (r) => r.key === 'POST organizations/:orgId/folders',
+      )!;
+
+      const en = await call(route, org.id, user.id).set(
+        'Accept-Language',
+        'en',
+      );
+      expect(en.status).toBe(403);
+      expect(en.body.code).toBe('errors.organizations.readOnly.expired');
+      expect(en.body.message).toBe(
+        'Your trial has ended. Activate your subscription to keep editing.',
+      );
+
+      const pt = await call(route, org.id, user.id);
+      expect(pt.status).toBe(403);
+      expect(pt.body.message).toBe(
+        'Seu período de teste terminou. Ative sua assinatura para continuar editando.',
+      );
     });
 
     it('reads still work and report the expired trial', async () => {
@@ -530,7 +553,7 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
       ]) {
         const { org, user } = await orgWith(subscription);
         const res = await call(route, org.id, user.id);
-        expect(res.body?.message).not.toBe(EXPIRED);
+        expect(res.body?.code).not.toBe(EXPIRED);
         // no folder permission: refused by permissions, not by read-only
         expect(res.body?.message).toBe('Permissão insuficiente para esta ação');
       }
@@ -550,7 +573,7 @@ describe('OrganizationPermissionsGuard (org-scoped routes)', () => {
 
         const res = await call(route, org.id, user.id).expect(403);
 
-        expect(res.body.message).toBe(readOnlyMessage(reason));
+        expect(res.body.code).toBe(readOnlyCode(reason));
       },
     );
   });

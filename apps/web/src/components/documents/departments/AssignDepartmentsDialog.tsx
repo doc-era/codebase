@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2, Building2 } from "lucide-react";
 import {
   Dialog,
@@ -35,6 +36,7 @@ export function AssignDepartmentsDialog({
   documentName,
   currentDepartmentIds,
 }: AssignDepartmentsDialogProps) {
+  const t = useTranslations();
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
 
   const {
@@ -95,11 +97,12 @@ export function AssignDepartmentsDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Building2 className="h-5 w-5" />
-            Gerenciar departamentos
+            {t("documents.dialogs.assignDepartments.title")}
           </DialogTitle>
           <DialogDescription>
-            Selecione os departamentos que terão acesso ao documento &quot;
-            {documentName}&quot;.
+            {t("documents.dialogs.assignDepartments.description", {
+              name: documentName,
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -107,7 +110,7 @@ export function AssignDepartmentsDialog({
           {updateDocumentMutation.isError && (
             <Alert variant="destructive">
               <AlertDescription>
-                Erro ao atualizar departamentos. Tente novamente.
+                {t("documents.dialogs.assignDepartments.error")}
               </AlertDescription>
             </Alert>
           )}
@@ -118,14 +121,13 @@ export function AssignDepartmentsDialog({
             </div>
           ) : departmentsFailed && !departmentsData ? (
             <InlineError onRetry={refetchDepartments} retrying={isRefetchingDepartments}>
-              Não foi possível carregar os departamentos.
+              {t("documents.dialogs.fields.departmentsLoadError")}
             </InlineError>
           ) : departmentsData?.departments &&
             departmentsData.departments.length > 0 ? (
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">
-                Se nenhum departamento for selecionado, todos os membros da
-                organização terão acesso ao documento.
+                {t("documents.dialogs.assignDepartments.hint")}
               </p>
               <div className="space-y-2 max-h-[400px] overflow-y-auto border rounded-md p-3">
                 {departmentsData.departments.map((department) => (
@@ -159,7 +161,7 @@ export function AssignDepartmentsDialog({
           ) : (
             <div className="text-center py-8">
               <p className="text-sm text-muted-foreground">
-                Nenhum departamento disponível.
+                {t("documents.dialogs.assignDepartments.empty")}
               </p>
             </div>
           )}
@@ -172,7 +174,7 @@ export function AssignDepartmentsDialog({
             onClick={handleClose}
             disabled={updateDocumentMutation.isPending}
           >
-            Cancelar
+            {t("documents.dialogs.cancel")}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -186,10 +188,10 @@ export function AssignDepartmentsDialog({
             {updateDocumentMutation.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Salvando...
+                {t("documents.dialogs.edit.saving")}
               </>
             ) : (
-              "Salvar alterações"
+              t("documents.dialogs.edit.submit")
             )}
           </Button>
         </DialogFooter>

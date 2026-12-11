@@ -16,7 +16,6 @@ import {
   generateUniqueDepartmentName,
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 
 describe('CreateFolderUseCase', () => {
   let module: TestingModule;
@@ -392,9 +391,10 @@ describe('CreateFolderUseCase', () => {
         creator: { userId: user.id },
       };
 
-      await expect(createFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(createFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.folders.parentNotFound',
+      });
     });
 
     it('should throw error when parent folder in different organization', async () => {
@@ -432,9 +432,10 @@ describe('CreateFolderUseCase', () => {
         creator: { userId: user.id },
       };
 
-      await expect(createFolderUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(createFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.folders.parentNotFound',
+      });
     });
 
     it('should throw error when invalid department IDs', async () => {
@@ -460,9 +461,10 @@ describe('CreateFolderUseCase', () => {
         creator: { userId: user.id },
       };
 
-      await expect(createFolderUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(createFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.invalidDepartments',
+      });
     });
 
     it('should throw error when some departments not found', async () => {
@@ -495,9 +497,10 @@ describe('CreateFolderUseCase', () => {
         creator: { userId: user.id },
       };
 
-      await expect(createFolderUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(createFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.invalidDepartments',
+      });
     });
 
     it('should throw error with duplicate department IDs', async () => {
@@ -531,9 +534,10 @@ describe('CreateFolderUseCase', () => {
       };
 
       // Should throw error because of duplicate department IDs
-      await expect(createFolderUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(createFolderUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.invalidDepartments',
+      });
     });
   });
 

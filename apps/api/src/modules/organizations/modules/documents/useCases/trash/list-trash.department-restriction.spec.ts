@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
@@ -130,7 +129,7 @@ describe('ListTrashUseCase (department-restricted deleted folders)', () => {
         itemType: 'document',
         itemId: document.id,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.trash.itemNotFound' });
     await expect(
       trashAccess.assertVisible({
         organizationId: organization.id,
@@ -138,7 +137,7 @@ describe('ListTrashUseCase (department-restricted deleted folders)', () => {
         itemType: 'folder',
         itemId: folder.id,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.trash.itemNotFound' });
 
     await expect(
       trashAccess.assertVisible({

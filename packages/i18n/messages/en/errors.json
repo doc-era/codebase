@@ -156,7 +156,14 @@
   },
   "organizations": {
     "userNotFound": "User not found.",
-    "alreadyInOrganization": "Your account is already part of an organization."
+    "alreadyInOrganization": "Your account is already part of an organization.",
+    "readOnly": {
+      "expired": "Your trial has ended. Activate your subscription to keep editing.",
+      "canceled": "The organization's subscription was canceled. Reactivate the subscription to keep editing.",
+      "pastDue": "The organization's subscription has a pending payment. Settle the payment to keep editing.",
+      "paused": "The organization's subscription is paused. Reactivate the subscription to keep editing.",
+      "default": "The organization's subscription does not allow changes right now."
+    }
   },
   "documents": {
     "notFound": "Document not found.",
@@ -175,6 +182,35 @@
     "noPermissionMove": "You don't have permission to move this document.",
     "targetFolderNotFound": "Destination folder not found.",
     "noPermissionTargetFolder": "You don't have permission to access the destination folder.",
-    "noPermissionEdit": "You don't have permission to edit this document."
+    "noPermissionEdit": "You don't have permission to edit this document.",
+    "access": {
+      "notFound": "Document not found.",
+      "notMember": "User is not a member of this organization.",
+      "directDepartment": "Direct access through the document's department.",
+      "notInDocumentDepartment": "User is not in the document's department.",
+      "visibleToAll": "The document and its folders have no departments (visible to everyone).",
+      "parentFolderDepartment": "Access through the parent folder's department.",
+      "notInParentFolderDepartment": "User is not in the parent folder's department.",
+      "noPermissionAcceptSuggestedDate": "You do not have permission to accept this suggested date."
+    }
+  },
+  "folders": {
+    "parentNotFound": "Parent folder not found.",
+    "alreadyHere": "The folder is already in this location.",
+    "alreadyInTrash": "The folder is already in the trash.",
+    "noPermissionMove": "You do not have permission to move this folder.",
+    "noPermissionDelete": "You do not have permission to delete this folder.",
+    "noPermissionEdit": "You do not have permission to edit this folder.",
+    "moveIntoSelf": "A folder cannot be moved into itself.",
+    "moveIntoDescendant": "A folder cannot be moved into one of its own subfolders.",
+    "nameConflict": "A folder with this name already exists in this location.",
+    "usedAsCustomerFolder": "This folder is used as the customers folder. Turn the option off in Settings > Registries to delete it."
+  },
+  "trash": {
+    "documentNotFound": "Document not found in the trash.",
+    "versionNotFound": "Version not found in the trash.",
+    "versionOrDocumentDeleted": "Version not found in the trash, or the document was deleted.",
+    "folderNotFound": "Folder not found in the trash.",
+    "itemNotFound": "Item not found in the trash."
   }
 }

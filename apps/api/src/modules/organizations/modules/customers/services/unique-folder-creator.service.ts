@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op, Transaction, UniqueConstraintError } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -61,7 +61,8 @@ export class UniqueFolderCreatorService {
         });
         const nameClash =
           error instanceof UniqueConstraintError ||
-          error instanceof ConflictException;
+          (error instanceof HttpException &&
+            error.getStatus() === HttpStatus.CONFLICT);
         // A concurrent request took this name: try the next one
         if (!nameClash || attempt >= MAX_ATTEMPTS) throw error;
         n += 1;

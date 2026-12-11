@@ -121,5 +121,9 @@
     "departmentIdItemUuid": "Cada ID de departamento deve ser um UUID válido",
     "targetFolderIdUuid": "ID da pasta de destino deve ser um UUID válido",
     "uploadNotesString": "Notas de upload devem ser uma string"
+  },
+  "folders": {
+    "parentFolderUuid": "ID da pasta pai deve ser um UUID válido",
+    "targetParentFolderUuid": "ID da pasta pai de destino deve ser um UUID válido"
   }
 }

@@ -1,4 +1,5 @@
-import { ConflictException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { UniqueConstraintError } from 'sequelize';
 
 /** Unique (organization_id, parent_folder_id, name) among live folders. */
@@ -20,8 +21,9 @@ export const withFolderNameConflict = async <T>(
       (error.parent as { constraint?: string } | undefined)?.constraint ===
         FOLDER_NAME_UNIQUE_INDEX
     ) {
-      throw new ConflictException(
-        'Já existe uma pasta com este nome neste local',
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'errors.folders.nameConflict',
       );
     }
     throw error;
