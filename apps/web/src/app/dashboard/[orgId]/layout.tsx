@@ -8,6 +8,7 @@ import { AppSidebar } from "@/components/layout/AppSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { SubscriptionAccessProvider } from "@/components/providers/SubscriptionAccessProvider";
 import { Button } from "@/components/ui/button";
+import { hasUserSession } from "@/lib/session";
 
 type Props = {
   children: React.ReactNode;
@@ -35,8 +36,8 @@ export default function OrganizationLayout({ children, params }: Props) {
     }
 
     if (!organizations || organizations.length === 0) {
-      // No organizations loaded, redirect to login
-      router.push("/auth/login");
+      // Logged out: login. Logged in without organizations: /dashboard says so.
+      router.replace(hasUserSession() ? "/dashboard" : "/auth/login");
       return;
     }
 

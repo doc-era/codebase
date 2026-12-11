@@ -11,5 +11,24 @@
     "codeSent": "Código de acesso enviado para seu email",
     "downloadCodeSent": "Código de acesso enviado para seu email.",
     "codeVerified": "Código verificado com sucesso."
+  },
+  "dashboard": {
+    "loading": "Carregando",
+    "loadError": "Não foi possível carregar suas organizações.",
+    "loadErrorHint": "Verifique sua conexão e tente novamente.",
+    "retry": "Tentar novamente",
+    "noOrganization": {
+      "title": "Sua conta não participa de nenhuma organização",
+      "create": "Crie uma organização para começar a usar o Doc Era, com período de teste grátis.",
+      "nameLabel": "Nome da organização",
+      "namePlaceholder": "Ex.: Escritório Silva",
+      "nameInvalid": "Use entre 2 e 100 caracteres.",
+      "submit": "Criar organização",
+      "submitting": "Criando…",
+      "createError": "Não foi possível criar a organização. Tente novamente.",
+      "invite": "Vai trabalhar com uma equipe que já usa o Doc Era? Peça a um administrador dela um convite para {email} e abra o link que chegar por e-mail.",
+      "otherAccount": "Se você recebeu o convite em outro e-mail, saia e entre com essa conta.",
+      "signOut": "Sair"
+    }
   }
 }

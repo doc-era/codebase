@@ -119,5 +119,9 @@
       "taskNotFound": "Tarefa não encontrada",
       "notOpen": "Esta tarefa não está mais em aberto"
     }
+  },
+  "organizations": {
+    "userNotFound": "Usuário não encontrado.",
+    "alreadyInOrganization": "Sua conta já participa de uma organização."
   }
 }

@@ -988,6 +988,14 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
     id: () => null,
     details: (c) => ({ email: c.body?.email }),
   },
+  // Only for a user in no organization (otherwise 409); the user becomes Owner.
+  'POST /users/me/organizations': {
+    action: A.CREATE,
+    resource: R.ORGANIZATION,
+    org: 'none',
+    id: (c) => c.result?.id,
+    name: nameFromResult,
+  },
   'POST /users/me/certificates': {
     action: A.UPLOAD,
     resource: R.CERTIFICATE,

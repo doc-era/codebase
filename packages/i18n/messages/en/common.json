@@ -11,5 +11,24 @@
     "codeSent": "Access code sent to your email",
     "downloadCodeSent": "Access code sent to your email.",
     "codeVerified": "Code verified successfully."
+  },
+  "dashboard": {
+    "loading": "Loading",
+    "loadError": "We couldn't load your organizations.",
+    "loadErrorHint": "Check your connection and try again.",
+    "retry": "Try again",
+    "noOrganization": {
+      "title": "Your account isn't part of any organization",
+      "create": "Create an organization to start using Doc Era, with a free trial.",
+      "nameLabel": "Organization name",
+      "namePlaceholder": "E.g. Silva Law Office",
+      "nameInvalid": "Use between 2 and 100 characters.",
+      "submit": "Create organization",
+      "submitting": "Creating…",
+      "createError": "We couldn't create the organization. Please try again.",
+      "invite": "Joining a team that already uses Doc Era? Ask one of its administrators to invite {email}, then open the link in the email.",
+      "otherAccount": "If you were invited at a different email address, sign out and sign in with that account.",
+      "signOut": "Sign out"
+    }
   }
 }

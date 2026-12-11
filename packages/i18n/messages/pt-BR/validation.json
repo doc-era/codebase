@@ -53,5 +53,11 @@
       "cpfInvalid": "CPF inválido",
       "signatureImageInvalid": "Imagem de assinatura inválida"
     }
+  },
+  "organizations": {
+    "nameString": "Nome deve ser um texto",
+    "nameRequired": "Nome é obrigatório",
+    "nameMin": "Nome deve ter pelo menos 2 caracteres",
+    "nameMax": "Nome deve ter no máximo 100 caracteres"
   }
 }

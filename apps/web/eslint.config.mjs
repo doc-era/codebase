@@ -16,6 +16,7 @@ const MIGRATED_I18N_DIRS = [
   "src/app/biometric-verification/**",
   "src/components/validation/**",
   "src/components/biometric-verification/**",
+  "src/app/dashboard/page.tsx",
 ];
 
 const __filename = fileURLToPath(import.meta.url);
