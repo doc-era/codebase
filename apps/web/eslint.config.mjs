@@ -25,6 +25,7 @@ const MIGRATED_I18N_DIRS = [
   "src/components/landing/**",
   "src/components/public/**",
   "src/app/global-error.tsx",
+  "src/app/dashboard/page.tsx",
 ];
 
 const __filename = fileURLToPath(import.meta.url);

@@ -15,7 +15,7 @@ export const useCTAButtonClick = (preCtaCallback?: () => void) => {
         // Redirect to the current organization
         router.push(`/dashboard/${currentOrgId}`);
       } else {
-        // No organization saved, redirect to dashboard (will auto-select first org)
+        // No organization saved: /dashboard opens the first one
         router.push("/dashboard");
       }
     } else {

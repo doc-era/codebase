@@ -111,7 +111,7 @@ export default function LoginPage() {
 
           go(`/dashboard/${firstOrg.id}`);
         } else {
-          // No organizations, redirect to a setup page or dashboard
+          // No organizations: /dashboard explains what to do next
           go("/dashboard");
         }
       },

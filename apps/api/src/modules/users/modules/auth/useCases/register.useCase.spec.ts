@@ -7,6 +7,7 @@ import { InitializeOrganizationDepartmentsUseCase } from '../../../../organizati
 import { InitializeOrganizationPermissionSetsUseCase } from '../../../../organizations/useCases/initialize-organization-permission-sets.useCase';
 import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
 import { RegisterUseCase } from './register.useCase';
+import { CreateOrganizationUseCase } from '../../../../organizations/useCases/create-organization.useCase';
 import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { createOrganizationInvitation } from '../../../../../../tests/factories/organizationInvitation.factory';
@@ -40,6 +41,7 @@ describe('RegisterUseCase', () => {
       imports: [MockEmailModule],
       providers: [
         AcceptInvitationUseCase,
+        CreateOrganizationUseCase,
         CreateSubscriptionUseCase,
         InitializeOrganizationDepartmentsUseCase,
         InitializeOrganizationPermissionSetsUseCase,

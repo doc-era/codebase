@@ -85,5 +85,11 @@
     "cpfString": "O CPF deve ser uma string",
     "permissionSetIdUuid": "ID do conjunto de permissões deve ser um UUID válido",
     "permissionSetIdRequired": "ID do conjunto de permissões é obrigatório"
+  },
+  "organizations": {
+    "nameString": "Nome deve ser um texto",
+    "nameRequired": "Nome é obrigatório",
+    "nameMin": "Nome deve ter pelo menos 2 caracteres",
+    "nameMax": "Nome deve ter no máximo 100 caracteres"
   }
 }

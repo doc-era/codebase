@@ -153,5 +153,9 @@
   },
   "common": {
     "tooManyRequests": "Muitas tentativas. Aguarde alguns minutos e tente novamente."
+  },
+  "organizations": {
+    "userNotFound": "Usuário não encontrado.",
+    "alreadyInOrganization": "Sua conta já participa de uma organização."
   }
 }
