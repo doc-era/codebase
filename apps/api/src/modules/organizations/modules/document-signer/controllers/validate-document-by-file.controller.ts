@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   UploadedFile,
+  Req,
   UseInterceptors,
   HttpStatus,
 } from '@nestjs/common';
@@ -14,6 +15,8 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { AppException } from '../../../../../shared/i18n/app.exception';
 import { ValidateSignedDocumentUseCase } from '../useCases/validate-signed-document.useCase';
 
@@ -109,7 +112,10 @@ export class ValidateDocumentByFileController {
     status: 429,
     description: 'Too many requests',
   })
-  async validate(@UploadedFile() file: Express.Multer.File) {
+  async validate(
+    @UploadedFile() file: Express.Multer.File,
+    @Req() req: Request,
+  ) {
     if (!file) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
@@ -119,6 +125,7 @@ export class ValidateDocumentByFileController {
 
     return this.validateSignedDocumentUseCase.execute({
       fileBuffer: file.buffer,
+      locale: requestLocale(req),
     });
   }
 }

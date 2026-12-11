@@ -279,7 +279,7 @@ export class SignatureCoreService {
     ) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
-        'errors.signing.requestCancelledAlt',
+        'errors.signing.requestCancelledForSigning',
       );
     }
 
@@ -297,7 +297,7 @@ export class SignatureCoreService {
     ) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
-        'errors.signing.requestExpiredAlt',
+        'errors.signing.requestExpiredForSigning',
       );
     }
   }

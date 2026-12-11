@@ -83,7 +83,7 @@ export class RequestDownloadCodeUseCase implements IUseCase<Params, Response> {
     if (signer.email.toLowerCase() !== email.toLowerCase()) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
-        'errors.signing.emailMismatchSignee',
+        'errors.signing.emailMismatchForDownload',
       );
     }
 

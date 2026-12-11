@@ -29,7 +29,7 @@ export async function findActiveSignerByToken(
   if (!signer) {
     throw new AppException(
       HttpStatus.NOT_FOUND,
-      'errors.signing.tokenInvalidOrNotFound',
+      'errors.signing.signerLinkInvalidOrNotFound',
     );
   }
 

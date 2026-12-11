@@ -268,7 +268,11 @@ function ClientSignerDialog({
                 id="client-signer-language"
                 value={language}
                 onChange={setLanguage}
-                defaultOptionLabel={t("signing.sender.languageDefault")}
+                defaultOptionLabel={t(
+                  customer.language
+                    ? "signing.sender.languageCustomerDefault"
+                    : "signing.sender.languageDefault"
+                )}
               />
             </div>
           </div>

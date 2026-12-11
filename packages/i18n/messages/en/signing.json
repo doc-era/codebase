@@ -206,12 +206,7 @@
     "signedAt": "Signed on",
     "hashLabel": "Verification code (SHA-256)",
     "copy": "Copy code",
-    "signatures": "Signatures · {count}",
-    "authMethod": {
-      "emailCode": "Email code",
-      "certificate": "Digital certificate",
-      "portalSession": "Client portal session"
-    }
+    "signatures": "Signatures · {count}"
   },
   "biometric": {
     "shell": "Identity verification",
@@ -316,6 +311,7 @@
   },
   "sender": {
     "languageLabel": "Signer's language",
-    "languageDefault": "Organization default"
+    "languageDefault": "Organization default",
+    "languageCustomerDefault": "Client's language"
   }
 }

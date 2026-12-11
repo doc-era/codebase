@@ -56,7 +56,7 @@ describe('External signer errors (HTTP)', () => {
       .get('/public/sign/nope/info')
       .set('Accept-Language', 'en');
     expect(res.status).toBe(404);
-    expect(res.body.code).toBe('errors.signing.tokenInvalidOrNotFound');
+    expect(res.body.code).toBe('errors.signing.signerLinkInvalidOrNotFound');
     expect(res.body.message).toBe(
       'This signing link is invalid or could not be found. Please check the link in your email.',
     );
@@ -67,7 +67,7 @@ describe('External signer errors (HTTP)', () => {
       '/public/sign/nope/info',
     );
     expect(res.status).toBe(404);
-    expect(res.body.code).toBe('errors.signing.tokenInvalidOrNotFound');
+    expect(res.body.code).toBe('errors.signing.signerLinkInvalidOrNotFound');
     expect(res.body.message).toBe(
       'Token de assinatura inválido ou não encontrado',
     );
@@ -79,7 +79,7 @@ describe('External signer errors (HTTP)', () => {
       .set('Accept-Language', 'en')
       .send({ language: 'en' });
     expect(res.status).toBe(404);
-    expect(res.body.code).toBe('errors.signing.tokenInvalidOrNotFound');
+    expect(res.body.code).toBe('errors.signing.signerLinkInvalidOrNotFound');
   });
 
   it('translates DTO validation messages', async () => {

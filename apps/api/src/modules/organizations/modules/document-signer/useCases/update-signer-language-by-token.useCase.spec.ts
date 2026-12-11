@@ -87,7 +87,7 @@ describe('UpdateSignerLanguageByTokenUseCase', () => {
       useCase.execute({ token: 'invalid-token', language: 'en' }),
     ).rejects.toMatchObject({
       status: 404,
-      code: 'errors.signing.tokenInvalidOrNotFound',
+      code: 'errors.signing.signerLinkInvalidOrNotFound',
     });
   });
 

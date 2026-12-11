@@ -120,6 +120,9 @@ export class SignatureImageGeneratorService {
     } catch (error: any) {
       this.logger.error(`Error generating text signature: ${error.message}`);
       if (error.code === 'MODULE_NOT_FOUND') {
+        this.logger.error(
+          'The canvas library is not installed. Run: npm install canvas',
+        );
         throw new AppException(
           HttpStatus.BAD_REQUEST,
           'errors.signing.signatureImage.canvasMissing',

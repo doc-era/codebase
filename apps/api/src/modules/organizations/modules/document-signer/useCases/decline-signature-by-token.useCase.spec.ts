@@ -109,7 +109,7 @@ describe('DeclineSignatureByTokenUseCase', () => {
       useCase.execute({ token: randomUUID(), reason: 'nope' }),
     ).rejects.toMatchObject({
       status: 404,
-      code: 'errors.signing.tokenInvalidOrNotFound',
+      code: 'errors.signing.signerLinkInvalidOrNotFound',
     });
 
     await signer.reload();

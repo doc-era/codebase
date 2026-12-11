@@ -206,12 +206,7 @@
     "signedAt": "Assinado em",
     "hashLabel": "Código de verificação (SHA-256)",
     "copy": "Copiar código",
-    "signatures": "Assinaturas · {count}",
-    "authMethod": {
-      "emailCode": "Código por e-mail",
-      "certificate": "Certificado digital",
-      "portalSession": "Sessão do portal do cliente"
-    }
+    "signatures": "Assinaturas · {count}"
   },
   "biometric": {
     "shell": "Verificação de identidade",
@@ -316,6 +311,7 @@
   },
   "sender": {
     "languageLabel": "Idioma do assinante",
-    "languageDefault": "Padrão da organização"
+    "languageDefault": "Padrão da organização",
+    "languageCustomerDefault": "Idioma do cliente"
   }
 }

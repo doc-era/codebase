@@ -283,7 +283,7 @@ describe('GetSignatureInfoByTokenUseCase', () => {
         }),
       ).rejects.toMatchObject({
         status: 404,
-        code: 'errors.signing.tokenInvalidOrNotFound',
+        code: 'errors.signing.signerLinkInvalidOrNotFound',
       });
       await expect(
         useCase.execute({

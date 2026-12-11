@@ -8,11 +8,13 @@ import { SignatureRequestSigner } from '../../../../../database/models/signature
 import { Signature } from '../../../../../database/models/signature.model';
 import { Document } from '../../../../../database/models/document.model';
 import { Organization } from '../../../../../database/models/organization.model';
+import { Locale } from '@doc-era/i18n';
 import { EmailPasswordSignatureProvider } from '../services/email-password-signature-provider.service';
 
 type Params = {
   visualDocumentHash?: string;
   fileBuffer?: Buffer;
+  locale?: Locale;
 };
 
 type SignatureInfo = {
@@ -39,7 +41,7 @@ export class ValidateSignedDocumentUseCase {
   ) {}
 
   async execute(params: Params): Promise<Response> {
-    const { visualDocumentHash, fileBuffer } = params;
+    const { visualDocumentHash, fileBuffer, locale } = params;
 
     // Determine which hash to search by
     let whereCondition: { visualDocumentHash?: string; documentHash?: string };
@@ -117,6 +119,7 @@ export class ValidateSignedDocumentUseCase {
         signingDate: signer.signature!.createdAt,
         authenticationMethod: this.emailPasswordProvider.getAuthMethodLabel(
           signer.signature!.authenticationMethod,
+          locale,
         ),
       }));
 

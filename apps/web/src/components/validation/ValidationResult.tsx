@@ -3,18 +3,10 @@
 import { Check, Copy, ShieldCheck } from "lucide-react";
 import { format } from "date-fns";
 import { useTranslations } from "next-intl";
-import type { MessageKey } from "@doc-era/i18n";
 import { toast } from "sonner";
 import { FactList, PublicCard } from "@/components/public/PublicShell";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import type { SignedDocumentValidation } from "@/types/validation";
-
-const AUTH_METHOD: Record<string, MessageKey> = {
-  email_password: "signing.validation.authMethod.emailCode",
-  certificate: "signing.validation.authMethod.certificate",
-  external_email_code: "signing.validation.authMethod.emailCode",
-  portal_session: "signing.validation.authMethod.portalSession",
-};
 
 export function ValidationResult({ result }: { result: SignedDocumentValidation }) {
   const t = useTranslations();
@@ -72,7 +64,7 @@ export function ValidationResult({ result }: { result: SignedDocumentValidation 
                 <p className="m-0 font-medium">{s.signerName}</p>
                 <p className="m-0 text-xs text-de-ink-muted">
                   {formatDateTime(s.signingDate)} ·{" "}
-                  {AUTH_METHOD[s.authenticationMethod] ? t(AUTH_METHOD[s.authenticationMethod]) : s.authenticationMethod}
+                  {s.authenticationMethod}
                 </p>
               </div>
             </li>

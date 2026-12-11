@@ -327,7 +327,7 @@ describe('RequestDownloadCodeUseCase', () => {
         }),
       ).rejects.toMatchObject({
         status: 400,
-        code: 'errors.signing.emailMismatchSignee',
+        code: 'errors.signing.emailMismatchForDownload',
       });
       await expect(
         useCase.execute({

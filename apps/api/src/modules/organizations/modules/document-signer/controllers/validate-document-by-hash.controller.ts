@@ -1,7 +1,9 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { ValidateSignedDocumentUseCase } from '../useCases/validate-signed-document.useCase';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { ValidateDocumentByHashDto } from '../dto/validate-document.dto';
 
 @ApiTags('Public - Document Validation')
@@ -62,9 +64,10 @@ export class ValidateDocumentByHashController {
     status: 429,
     description: 'Too many requests',
   })
-  async validate(@Body() dto: ValidateDocumentByHashDto) {
+  async validate(@Body() dto: ValidateDocumentByHashDto, @Req() req: Request) {
     return this.validateSignedDocumentUseCase.execute({
       visualDocumentHash: dto.hash,
+      locale: requestLocale(req),
     });
   }
 }
