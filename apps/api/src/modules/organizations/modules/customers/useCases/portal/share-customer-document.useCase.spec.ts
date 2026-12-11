@@ -186,6 +186,30 @@ describe('Client portal document sharing', () => {
       expect(arg.data.portalLink).toMatch(/\/documentos$/);
     });
 
+    it('emails in the customer language, else the organization default', async () => {
+      const s = await setupPortalOrg();
+      await s.organization.update({ defaultLanguage: 'en' });
+      await createCustomerAccount({
+        organizationId: s.organization.id,
+        customerId: s.customer.id,
+        email: 'cliente@example.com',
+      });
+      const { document } = await linkNewDocument(s);
+
+      await share.execute(p(s, document.id, { notify: true }));
+      expect(emailSpy.mock.calls[0][0]).toMatchObject({
+        locale: 'en',
+        subject: 'New document available on the portal',
+      });
+
+      emailSpy.mockClear();
+      await s.customer.update({ language: 'pt-BR' });
+      await share.execute(p(s, document.id, { notify: true }));
+      expect(emailSpy.mock.calls[0][0]).toMatchObject({
+        locale: 'pt-BR',
+        subject: 'Novo documento disponível no portal',
+      });
+    });
     it('does not email without notify, or when the account is not active', async () => {
       const s = await setupPortalOrg();
       await createCustomerAccount({

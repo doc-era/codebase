@@ -129,4 +129,37 @@ describe('ResendPortalInviteUseCase', () => {
       }),
     ).rejects.toThrow(NotFoundException);
   });
+
+  it('emails in the customer language, else the organization default', async () => {
+    // Jest restores spies between tests: spy again
+    sendSpy = jest
+      .spyOn(module.get(PortalInvitationEmailUseCase), 'execute')
+      .mockResolvedValue();
+    const invited = async (language: 'en' | 'pt-BR' | null) => {
+      const s = await setupPortalOrg();
+      await s.organization.update({ defaultLanguage: 'en' });
+      await s.customer.update({ language });
+      await createCustomerAccount({
+        organizationId: s.organization.id,
+        customerId: s.customer.id,
+        status: 'invited',
+        password: null,
+      });
+      sendSpy.mockClear();
+      await run(s);
+      return { s, arg: sendSpy.mock.calls[0][0] };
+    };
+
+    const en = await invited(null);
+    expect(en.arg.locale).toBe('en');
+    expect(en.arg.subject).toBe(
+      `${en.s.organization.name} has invited you to the client portal`,
+    );
+
+    const pt = await invited('pt-BR');
+    expect(pt.arg.locale).toBe('pt-BR');
+    expect(pt.arg.subject).toBe(
+      `${pt.s.organization.name} convidou você para o portal do cliente`,
+    );
+  });
 });

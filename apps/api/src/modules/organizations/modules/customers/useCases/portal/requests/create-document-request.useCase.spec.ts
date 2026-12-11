@@ -294,4 +294,24 @@ describe('CreateDocumentRequestUseCase', () => {
       ).rejects.toThrow(BadRequestException);
     });
   });
+
+  it('emails in the customer language with the due date in that format', async () => {
+    const s = await setup();
+    await s.customer.update({ language: 'en' });
+    await create.execute(p(s, { dueDate: '2999-03-01' }));
+    expect(emailSpy.mock.calls[0][0]).toMatchObject({
+      locale: 'en',
+      subject: `${s.organization.name}: new document requested`,
+      data: { dueDate: '03/01/2999' },
+    });
+
+    emailSpy.mockClear();
+    await s.customer.update({ language: null });
+    await create.execute(p(s, { dueDate: '2999-03-01' }));
+    expect(emailSpy.mock.calls[0][0]).toMatchObject({
+      locale: 'pt-BR',
+      subject: `${s.organization.name}: novo documento solicitado`,
+      data: { dueDate: '01/03/2999' },
+    });
+  });
 });

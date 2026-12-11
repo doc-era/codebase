@@ -140,4 +140,14 @@ describe('RejectDocumentRequestUseCase', () => {
       await CustomerServiceFlowStepDocument.findByPk(otherLink.id),
     ).not.toBeNull();
   });
+
+  it('emails in the customer language', async () => {
+    const s = await setupRequest('submitted');
+    await s.customer.update({ language: 'en' });
+    await useCase.execute({ ...params(s), reason: 'Ilegível' });
+    expect(emailSpy.mock.calls[0][0]).toMatchObject({
+      locale: 'en',
+      subject: `${s.organization.name}: please upload the document again`,
+    });
+  });
 });

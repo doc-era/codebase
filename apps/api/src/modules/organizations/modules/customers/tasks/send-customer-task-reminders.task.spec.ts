@@ -154,6 +154,34 @@ describe('SendCustomerTaskRemindersTask', () => {
       expect(await kinds(far.id)).toEqual([]);
     });
 
+    it('sends the reminder in the language the customer has now, not when the task was created', async () => {
+      const s = await setup();
+      await s.organization.update({ defaultLanguage: 'en' });
+      await s.customer.update({ language: 'pt-BR' });
+      const task = await mk(s, { title: 'Extrato', dueDate: '2026-12-13' });
+      // The customer switches to English in the portal after the task exists
+      await s.customer.update({ language: 'en' });
+
+      await job.handleCron(NOW);
+
+      const [mail] = mailsTo(s.to);
+      expect(mail).toMatchObject({
+        locale: 'en',
+        subject: `${s.organization.name}: reminder — Extrato is due in 3 days`,
+        data: { dueLabel: 'in 3 days', dueDate: '12/13/2026' },
+      });
+      expect(await remindersOf(task.id)).toHaveLength(1);
+
+      // Back to the organization default (English): the next one follows it
+      await s.customer.update({ language: null });
+      await task.update({ dueDate: '2026-12-11' });
+      send.mockClear();
+      await job.handleCron(NOW);
+      expect(mailsTo(s.to)[0]).toMatchObject({
+        locale: 'en',
+        data: { dueLabel: 'tomorrow' },
+      });
+    });
     it('a rerun the same day sends nothing new; one reminder per kind as the days pass', async () => {
       const s = await setup();
       const task = await mk(s, { dueDate: '2026-12-13' });

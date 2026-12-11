@@ -1,11 +1,11 @@
-Seu acesso ao portal do cliente
+{{{t "emails.portal.invitation.heading"}}}
 
-Olá, {{customerName}}!
+{{{t "emails.portal.shared.greeting" name=customerName}}}
 
-{{organizationName}} convidou você para acessar o portal do cliente, onde você acompanha seus documentos e serviços.
+{{{t "emails.portal.invitation.intro" organizationName=organizationName}}}
 
-Para criar sua senha e ativar o acesso, acesse o link abaixo:
+{{{t "emails.portal.invitation.promptText"}}}
 
 {{{activationLink}}}
 
-Este link é válido por 7 dias. Se você não esperava este convite, pode ignorar este email com segurança.
+{{{t "emails.portal.invitation.validity"}}}

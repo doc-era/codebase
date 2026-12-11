@@ -26,6 +26,7 @@ export class PortalDocumentRequestedEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'portal-document-requested',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

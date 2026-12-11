@@ -25,6 +25,7 @@ export class PortalDocumentRequestRejectedEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'portal-document-request-rejected',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

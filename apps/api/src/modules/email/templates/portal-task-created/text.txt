@@ -1,13 +1,13 @@
-Nova tarefa
+{{{t "emails.portal.taskCreated.heading"}}}
 
-Olá, {{customerName}}!
+{{{t "emails.portal.shared.greeting" name=customerName}}}
 
-{{organizationName}} criou uma tarefa para você no portal do cliente: {{title}}.
+{{{t "emails.portal.taskCreated.intro" organizationName=organizationName title=title}}}
 {{#if description}}
-{{description}}
+{{{description}}}
 {{/if}}
-Prazo: {{dueDate}}
+{{{t "emails.portal.shared.deadline"}}} {{{dueDate}}}
 
-Para ver a tarefa, acesse o link abaixo:
+{{{t "emails.portal.shared.taskPrompt"}}}
 
 {{{portalLink}}}

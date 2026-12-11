@@ -1,3 +1,6 @@
+import type { Locale } from '@doc-era/i18n';
+import { formatDate } from '@doc-era/i18n/format';
+
 /**
  * Calendar days as 'YYYY-MM-DD' strings, independent of the server's time
  * zone (the API runs in UTC; users are in Brazil).
@@ -47,4 +50,17 @@ export function lastMonths(day: string, count: number): string[] {
       .toISOString()
       .slice(0, 7),
   );
+}
+
+/**
+ * A calendar day (YYYY-MM-DD) as dd/mm/yyyy (pt-BR) or mm/dd/yyyy (en). The
+ * day is read as UTC midnight and formatted in UTC, so it never shifts.
+ */
+export function formatCalendarDay(day: string, locale: Locale): string {
+  return formatDate(`${day}T00:00:00Z`, locale, {
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 }

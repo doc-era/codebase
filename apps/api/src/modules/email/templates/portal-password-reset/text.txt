@@ -1,11 +1,11 @@
-Redefinição de senha do portal do cliente
+{{{t "emails.portal.passwordReset.headingText"}}}
 
-Olá, {{customerName}}!
+{{{t "emails.portal.shared.greeting" name=customerName}}}
 
-Recebemos uma solicitação para redefinir a senha do seu acesso ao portal de {{organizationName}}.
+{{{t "emails.portal.passwordReset.intro" organizationName=organizationName}}}
 
-Para criar uma nova senha, acesse o link abaixo:
+{{{t "emails.portal.passwordReset.promptText"}}}
 
 {{{resetLink}}}
 
-Este link é válido por 1 hora. Se você não fez esta solicitação, ignore este email com segurança: sua senha atual permanecerá inalterada.
+{{{t "emails.portal.passwordReset.validity"}}}

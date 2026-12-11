@@ -495,6 +495,28 @@ describe('portal auth use cases', () => {
       expect(ttl).toBeLessThanOrEqual(60 * 60_000);
     });
 
+    it('emails the reset link in the customer language', async () => {
+      const { organization, customer } = await setupPortalOrg();
+      await customer.update({ language: 'en' });
+      await createCustomerAccount({
+        organizationId: organization.id,
+        customerId: customer.id,
+        email: 'cliente@example.com',
+      });
+
+      await forgot.execute({
+        organizationId: organization.id,
+        document: VALID_CPF,
+      });
+
+      await eventually(() => expect(send).toHaveBeenCalledTimes(1));
+      const arg = send.mock.calls[0][0] as any;
+      expect(arg.subject).toBe(
+        `Password reset for the ${organization.name} portal`,
+      );
+      expect(arg.text).toContain('Client portal password reset');
+      expect(arg.html).toContain('Reset password');
+    });
     it('survives an email failure (still resolves)', async () => {
       const { organization, customer } = await setupPortalOrg();
       await createCustomerAccount({

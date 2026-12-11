@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { I18nService } from '../../../../../../shared/i18n/i18n.service';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../../database/models/customer.model';
 import CustomerAccount from '../../../../../../database/models/customer-account.model';
@@ -62,6 +63,7 @@ export class InviteCustomerToPortalUseCase
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
     private readonly getCustomerPortalAccessUseCase: GetCustomerPortalAccessUseCase,
     private readonly portalInvitationEmailUseCase: PortalInvitationEmailUseCase,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(params: Params): Promise<PortalAccessResponse> {
@@ -209,9 +211,14 @@ export class InviteCustomerToPortalUseCase
     // The account and token are committed: a mail failure must not turn into a
     // 500 (a retry would rotate the token). The user can resend the invite.
     try {
+      // Resolved at send time, in the customer's own language
+      const locale = await this.i18n.localeForCustomer(customerId);
       await this.portalInvitationEmailUseCase.execute({
         to: email,
-        subject: `${issued.organization.name} convidou você para o portal do cliente`,
+        subject: this.i18n.t(locale, 'emails.portal.invitation.subject', {
+          organizationName: issued.organization.name,
+        }),
+        locale,
         data: {
           organizationName: issued.organization.name,
           customerName: issued.customerName,
