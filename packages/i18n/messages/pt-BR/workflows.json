@@ -2,7 +2,7 @@
   "approvals": {
     "status": {
       "pending": "Pendente",
-      "in_progress": "Em Andamento",
+      "in_progress": "Em andamento",
       "approved": "Aprovado",
       "rejected": "Rejeitado",
       "cancelled": "Cancelado",

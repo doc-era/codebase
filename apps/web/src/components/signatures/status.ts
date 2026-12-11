@@ -5,12 +5,8 @@ import { SignatureFlowType, SignatureRequestStatus, SignerStatus } from "@/types
 
 /**
  * The one place that maps signature request, signer and flow statuses to
- * catalog keys and badge tones. Keys stay literal so the unused-key check sees them.
- *
- * Some screens always used different pt words for the same status, so there is
- * one map per wording: `REQUEST_STATUS_LABEL` (lists, batches) vs
- * `REQUEST_STATUS_CARD_LABEL` (the request card: "Pendente", "Em Andamento"), and
- * `SIGNER_STATUS_LABEL` (badge) vs `SIGNER_STATUS_LINE` (card) vs `SIGNER_STATUS_TITLE` (tooltip).
+ * catalog keys and badge tones. Every screen uses the same wording for a status.
+ * Keys stay literal so the unused-key check sees them.
  */
 export const REQUEST_STATUS_LABEL: Record<SignatureRequestStatus, MessageKey> = {
   [SignatureRequestStatus.PENDING]: "signing.sender.status.request.pending",
@@ -18,14 +14,6 @@ export const REQUEST_STATUS_LABEL: Record<SignatureRequestStatus, MessageKey> = 
   [SignatureRequestStatus.COMPLETED]: "signing.sender.status.request.completed",
   [SignatureRequestStatus.CANCELLED]: "signing.sender.status.request.cancelled",
   [SignatureRequestStatus.EXPIRED]: "signing.sender.status.request.expired",
-};
-
-export const REQUEST_STATUS_CARD_LABEL: Record<SignatureRequestStatus, MessageKey> = {
-  [SignatureRequestStatus.PENDING]: "signing.sender.status.requestCard.pending",
-  [SignatureRequestStatus.IN_PROGRESS]: "signing.sender.status.requestCard.inProgress",
-  [SignatureRequestStatus.COMPLETED]: "signing.sender.status.requestCard.completed",
-  [SignatureRequestStatus.CANCELLED]: "signing.sender.status.requestCard.cancelled",
-  [SignatureRequestStatus.EXPIRED]: "signing.sender.status.requestCard.expired",
 };
 
 export const REQUEST_STATUS_TONE: Record<SignatureRequestStatus, BadgeTone> = {
@@ -40,18 +28,6 @@ export const SIGNER_STATUS_LABEL: Record<SignerStatus, MessageKey> = {
   [SignerStatus.PENDING]: "signing.sender.status.signer.pending",
   [SignerStatus.SIGNED]: "signing.sender.status.signer.signed",
   [SignerStatus.DECLINED]: "signing.sender.status.signer.declined",
-};
-
-export const SIGNER_STATUS_LINE: Record<SignerStatus, MessageKey> = {
-  [SignerStatus.PENDING]: "signing.sender.status.signerLine.pending",
-  [SignerStatus.SIGNED]: "signing.sender.status.signerLine.signed",
-  [SignerStatus.DECLINED]: "signing.sender.status.signerLine.declined",
-};
-
-export const SIGNER_STATUS_TITLE: Record<SignerStatus, MessageKey> = {
-  [SignerStatus.PENDING]: "signing.sender.status.signerTitle.pending",
-  [SignerStatus.SIGNED]: "signing.sender.status.signerTitle.signed",
-  [SignerStatus.DECLINED]: "signing.sender.status.signerTitle.declined",
 };
 
 export const FLOW_TYPE_LABEL: Record<SignatureFlowType, MessageKey> = {

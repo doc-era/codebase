@@ -10,7 +10,7 @@ import type { MessageKey } from "@doc-era/i18n";
 import { cn } from "@/lib/utils";
 import { Badge, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
 import { SignaturesShell, Pager, chipClass } from "@/components/signatures/SignaturesShell";
-import { FLOW_TYPE_INLINE, REQUEST_STATUS_LABEL, SIGNER_STATUS_TITLE, statusOf } from "@/components/signatures/status";
+import { FLOW_TYPE_INLINE, REQUEST_STATUS_LABEL, SIGNER_STATUS_LABEL, statusOf } from "@/components/signatures/status";
 import { useSignatureRequestsQuery } from "@/hooks/api/signatures/use-signature-requests.query";
 import { SignatureFlowType, SignatureRequestStatus, SignerStatus, type SignatureRequestListItem } from "@/types/signature";
 
@@ -43,7 +43,7 @@ function Signers({ request }: { request: SignatureRequestListItem }) {
               "inline-flex max-w-[180px] items-center gap-1",
               signed ? "text-de-success" : declined ? "text-de-danger" : "text-de-ink-muted"
             )}
-            title={t("signing.sender.list.signerTitle", { name: s.name, status: t(SIGNER_STATUS_TITLE[s.status]) })}
+            title={t("signing.sender.list.signerTitle", { name: s.name, status: t(SIGNER_STATUS_LABEL[s.status]) })}
           >
             <Icon className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">{s.name}</span>

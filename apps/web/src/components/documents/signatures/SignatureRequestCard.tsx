@@ -31,7 +31,7 @@ import { format } from "date-fns";
 import type { Locale as DateFnsLocale } from "date-fns";
 import { useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
-import { FLOW_TYPE_INLINE, REQUEST_STATUS_CARD_LABEL, REQUEST_STATUS_TONE, SIGNER_STATUS_LINE } from "@/components/signatures/status";
+import { FLOW_TYPE_INLINE, REQUEST_STATUS_LABEL, REQUEST_STATUS_TONE, SIGNER_STATUS_LABEL } from "@/components/signatures/status";
 import { useDateTime } from "@/i18n/use-date-time";
 import { cn } from "@/lib/utils";
 import { Badge, Button, InlineError } from "@/components/de";
@@ -225,7 +225,7 @@ export function SignatureRequestCard({
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <Badge tone={REQUEST_STATUS_TONE[request.status] ?? "neutral"}>
-                {REQUEST_STATUS_CARD_LABEL[request.status] ? t(REQUEST_STATUS_CARD_LABEL[request.status]) : request.status}
+                {REQUEST_STATUS_LABEL[request.status] ? t(REQUEST_STATUS_LABEL[request.status]) : request.status}
               </Badge>
               <span className="text-xs text-de-ink-muted tabular-nums">
                 {t("signing.sender.card.progress", { signed: signedCount, total: signers.length })}
@@ -308,17 +308,17 @@ export function SignatureRequestCard({
                   {signed ? (
                     <>
                       <Check className="size-3.5" aria-hidden="true" />
-                      {signer.signedAt ? shortDate(signer.signedAt, dateLocale) : t(SIGNER_STATUS_LINE[SignerStatus.SIGNED])}
+                      {signer.signedAt ? shortDate(signer.signedAt, dateLocale) : t(SIGNER_STATUS_LABEL[SignerStatus.SIGNED])}
                     </>
                   ) : declined ? (
                     <>
                       <X className="size-3.5" aria-hidden="true" />
-                      {t(SIGNER_STATUS_LINE[SignerStatus.DECLINED])}
+                      {t(SIGNER_STATUS_LABEL[SignerStatus.DECLINED])}
                     </>
                   ) : (
                     <>
                       <Clock className="size-3.5" aria-hidden="true" />
-                      {isTurn ? t("signing.sender.card.turn") : t(SIGNER_STATUS_LINE[SignerStatus.PENDING])}
+                      {isTurn ? t("signing.sender.card.turn") : t(SIGNER_STATUS_LABEL[SignerStatus.PENDING])}
                     </>
                   )}
                 </span>

@@ -493,27 +493,10 @@
         "cancelled": "Cancelled",
         "expired": "Expired"
       },
-      "requestCard": {
-        "pending": "Pending",
-        "inProgress": "In progress",
-        "completed": "Completed",
-        "cancelled": "Cancelled",
-        "expired": "Expired"
-      },
       "signer": {
         "pending": "Pending",
         "signed": "Signed",
         "declined": "Declined"
-      },
-      "signerLine": {
-        "pending": "Waiting",
-        "signed": "Signed",
-        "declined": "Declined"
-      },
-      "signerTitle": {
-        "pending": "waiting",
-        "signed": "signed",
-        "declined": "declined"
       },
       "flow": {
         "sequential": "Sequential",

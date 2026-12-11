@@ -487,15 +487,8 @@
     },
     "status": {
       "request": {
-        "pending": "Aguardando",
-        "inProgress": "Em andamento",
-        "completed": "Concluída",
-        "cancelled": "Cancelada",
-        "expired": "Expirada"
-      },
-      "requestCard": {
         "pending": "Pendente",
-        "inProgress": "Em Andamento",
+        "inProgress": "Em andamento",
         "completed": "Concluída",
         "cancelled": "Cancelada",
         "expired": "Expirada"
@@ -504,16 +497,6 @@
         "pending": "Aguardando",
         "signed": "Assinado",
         "declined": "Recusado"
-      },
-      "signerLine": {
-        "pending": "Aguardando",
-        "signed": "Assinou",
-        "declined": "Recusou"
-      },
-      "signerTitle": {
-        "pending": "aguardando",
-        "signed": "assinou",
-        "declined": "recusou"
       },
       "flow": {
         "sequential": "Sequencial",
