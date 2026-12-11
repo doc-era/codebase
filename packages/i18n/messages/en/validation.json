@@ -101,6 +101,25 @@
     "pageMin": "Page must be at least 1",
     "limitInt": "Limit must be an integer",
     "limitMin": "Limit must be at least 1",
-    "limitMax": "Limit must be at most 100"
+    "limitMax": "Limit must be at most 100",
+    "dateLabelString": "Label must be a string",
+    "dateLabelMax": "Label must be at most 255 characters",
+    "dateIso": "Date must be a valid date (ISO format)",
+    "nameString": "Name must be a string",
+    "nameMax": "Name must be at most 255 characters",
+    "nameMin": "Name must be at least 1 character",
+    "descriptionString": "Description must be a string",
+    "folderUuid": "Folder ID must be a valid UUID",
+    "departmentsArray": "Departments must be an array",
+    "departmentUuid": "Each department must be a valid UUID",
+    "storageFileIdUuid": "File ID must be a valid UUID",
+    "storageFileIdRequired": "File ID is required",
+    "datesArray": "Dates must be an array",
+    "documentTypesArray": "Document types must be an array",
+    "documentTypeUuid": "Each document type must be a valid UUID",
+    "departmentIdsListArray": "Department IDs must be an array",
+    "departmentIdItemUuid": "Each department ID must be a valid UUID",
+    "targetFolderIdUuid": "Destination folder ID must be a valid UUID",
+    "uploadNotesString": "Upload notes must be a string"
   }
 }

@@ -101,6 +101,25 @@
     "pageMin": "Page deve ser no mínimo 1",
     "limitInt": "Limit deve ser um número inteiro",
     "limitMin": "Limit deve ser no mínimo 1",
-    "limitMax": "Limit deve ser no máximo 100"
+    "limitMax": "Limit deve ser no máximo 100",
+    "dateLabelString": "Label deve ser uma string",
+    "dateLabelMax": "Label deve ter no máximo 255 caracteres",
+    "dateIso": "Data deve ser uma data válida (formato ISO)",
+    "nameString": "Nome deve ser uma string",
+    "nameMax": "Nome deve ter no máximo 255 caracteres",
+    "nameMin": "Nome deve ter pelo menos 1 caractere",
+    "descriptionString": "Descrição deve ser uma string",
+    "folderUuid": "ID da pasta deve ser um UUID válido",
+    "departmentsArray": "Departamentos deve ser um array",
+    "departmentUuid": "Cada departamento deve ser um UUID válido",
+    "storageFileIdUuid": "ID do arquivo deve ser um UUID válido",
+    "storageFileIdRequired": "ID do arquivo é obrigatório",
+    "datesArray": "Datas deve ser um array",
+    "documentTypesArray": "Tipos de documento deve ser um array",
+    "documentTypeUuid": "Cada tipo de documento deve ser um UUID válido",
+    "departmentIdsListArray": "IDs de departamentos deve ser um array",
+    "departmentIdItemUuid": "Cada ID de departamento deve ser um UUID válido",
+    "targetFolderIdUuid": "ID da pasta de destino deve ser um UUID válido",
+    "uploadNotesString": "Notas de upload devem ser uma string"
   }
 }

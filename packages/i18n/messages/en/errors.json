@@ -157,5 +157,24 @@
   "organizations": {
     "userNotFound": "User not found.",
     "alreadyInOrganization": "Your account is already part of an organization."
+  },
+  "documents": {
+    "notFound": "Document not found.",
+    "alreadyInTrash": "The document is already in the trash.",
+    "fileNotFound": "File not found.",
+    "folderNotFound": "Folder not found.",
+    "memberNotFound": "Member not found.",
+    "invalidDepartments": "One or more departments are invalid.",
+    "invalidDocumentTypes": "One or more document types are invalid.",
+    "versionNotFound": "Version not found.",
+    "onlyAuthorCanDeleteVersion": "Only the author of a version can delete it.",
+    "cannotDeleteOnlyVersion": "You can't delete the only active version of a document.",
+    "storageFileNotFound": "Storage file not found.",
+    "noPermissionDelete": "You don't have permission to delete this document.",
+    "orgMemberNotFound": "Organization member not found.",
+    "noPermissionMove": "You don't have permission to move this document.",
+    "targetFolderNotFound": "Destination folder not found.",
+    "noPermissionTargetFolder": "You don't have permission to access the destination folder.",
+    "noPermissionEdit": "You don't have permission to edit this document."
   }
 }

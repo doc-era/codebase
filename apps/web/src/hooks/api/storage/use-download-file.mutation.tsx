@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface SignedUrlResponse {
@@ -10,6 +11,7 @@ interface SignedUrlResponse {
 
 export const useDownloadFileMutation = () => {
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (storageFileId: string): Promise<SignedUrlResponse> => {
@@ -22,7 +24,7 @@ export const useDownloadFileMutation = () => {
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao fazer download do arquivo"
+        error.response?.data?.message || t("documents.toasts.downloadError")
       );
     },
   });

@@ -157,7 +157,7 @@ describe('Trash journeys', () => {
         () => purgeRoute(a.organization.id, b.user.id, 'document', documentId),
       ];
       for (const attempt of attempts) {
-        await expect(attempt()).rejects.toThrow(NotFoundException);
+        await expect(attempt()).rejects.toMatchObject({ status: 404 });
       }
     };
 

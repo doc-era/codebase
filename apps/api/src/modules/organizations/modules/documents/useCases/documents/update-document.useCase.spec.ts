@@ -18,11 +18,6 @@ import {
   generateUniqueDepartmentName,
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import {
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
 
 describe('UpdateDocumentUseCase', () => {
   let module: TestingModule;
@@ -511,8 +506,8 @@ describe('UpdateDocumentUseCase', () => {
         name: 'Updated Name',
       };
 
-      await expect(updateDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+      await expect(updateDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.documents.notFound' },
       );
     });
 
@@ -551,8 +546,8 @@ describe('UpdateDocumentUseCase', () => {
         name: 'Updated Name',
       };
 
-      await expect(updateDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+      await expect(updateDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.documents.notFound' },
       );
     });
 
@@ -593,8 +588,8 @@ describe('UpdateDocumentUseCase', () => {
         name: 'Updated Name',
       };
 
-      await expect(updateDocumentUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
+      await expect(updateDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 403, code: 'errors.documents.noPermissionEdit' },
       );
     });
 
@@ -635,8 +630,8 @@ describe('UpdateDocumentUseCase', () => {
         departmentIds: [randomUUID(), randomUUID()],
       };
 
-      await expect(updateDocumentUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
+      await expect(updateDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 400, code: 'errors.documents.invalidDepartments' },
       );
     });
 
@@ -684,8 +679,8 @@ describe('UpdateDocumentUseCase', () => {
         departmentIds: [department.id, randomUUID()],
       };
 
-      await expect(updateDocumentUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
+      await expect(updateDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 400, code: 'errors.documents.invalidDepartments' },
       );
     });
   });

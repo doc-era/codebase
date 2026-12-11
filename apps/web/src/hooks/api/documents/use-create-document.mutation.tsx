@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CreateDocumentData, Document } from "@/types/document";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useAxios } from "../useAxios";
 import { AxiosError } from "axios";
 
@@ -13,6 +14,7 @@ export const useCreateDocumentMutation = ({
 }: UseCreateDocumentMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: CreateDocumentData) => {
@@ -29,10 +31,10 @@ export const useCreateDocumentMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "folders", "tree"],
       });
-      toast.success("Documento criado com sucesso");
+      toast.success(t("documents.toasts.createSuccess"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(error.response?.data?.message || "Erro ao criar documento");
+      toast.error(error.response?.data?.message || t("documents.toasts.createError"));
     },
   });
 };

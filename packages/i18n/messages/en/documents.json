@@ -131,5 +131,142 @@
       "ocrPending": "OCR pending",
       "versionFile": "v{version} · {file}"
     }
+  },
+  "dialogs": {
+    "cancel": "Cancel",
+    "fields": {
+      "file": "File",
+      "name": "Name",
+      "namePlaceholder": "Document name",
+      "nameRequired": "Name is required",
+      "nameTooLong": "Name is too long",
+      "description": "Description",
+      "descriptionPlaceholder": "Describe what this document contains (optional)",
+      "departments": "Departments (optional)",
+      "departmentsLoadError": "Couldn't load the departments."
+    },
+    "create": {
+      "title": "New document",
+      "description": "Upload a file and create a new document.",
+      "selectFile": "Select a file to upload",
+      "error": "Error creating the document. Please try again.",
+      "departmentsHint": "Select the departments that will have access to this document. If none is selected, permissions are based on the parent folder.",
+      "typesLabel": "Document types (optional)",
+      "typesHint": "Select the types that classify this document.",
+      "typesSelected": "{count, plural, =1 {# type selected} other {# types selected}}",
+      "typesPlaceholder": "Select document types",
+      "typesSearch": "Search document types...",
+      "typesEmpty": "No types found.",
+      "typesLoadError": "Couldn't load the document types.",
+      "removeType": "Remove {name}",
+      "uploading": "Uploading...",
+      "creating": "Creating...",
+      "submit": "Create document"
+    },
+    "edit": {
+      "title": "Edit document",
+      "description": "Update the document details.",
+      "error": "Error updating the document. Please try again.",
+      "departmentsHint": "Select the departments that will have access to this document.",
+      "datesLoadError": "Couldn't load the document's dates.",
+      "saving": "Saving...",
+      "submit": "Save changes"
+    },
+    "delete": {
+      "title": "Delete document",
+      "description": "This action can't be undone.",
+      "error": "Error deleting the document. Please try again.",
+      "toDelete": "Document to be deleted:",
+      "afterDelete": "Once deleted, the following items will be permanently removed:",
+      "versions": "<b>{count}</b> {count, plural, =1 {version} other {versions}}",
+      "size": "<b>{size} MB</b> of files will be removed",
+      "storageNote": "All files will be removed from storage.",
+      "statsError": "Couldn't load what will be deleted. All versions and files of this document will be removed.",
+      "confirmWord": "Delete",
+      "confirmLabel": "To confirm, type: <code>{word}</code>",
+      "confirmMismatch": "Type exactly: {word}",
+      "deleting": "Deleting...",
+      "submit": "Delete permanently"
+    },
+    "uploadVersion": {
+      "title": "New version",
+      "description": "Upload a new version of the document \"{name}\"",
+      "error": "Upload failed. Please try again.",
+      "selectFile": "Please select a file.",
+      "notes": "Notes (optional)",
+      "notesPlaceholder": "Describe the changes in this version...",
+      "uploading": "Uploading...",
+      "creating": "Creating version...",
+      "submit": "Create version"
+    }
+  },
+  "dropzone": {
+    "remove": "Remove file",
+    "drop": "Drop the file here",
+    "prompt": "Drag a file here or click to select",
+    "accepted": "PDF, DOC, DOCX, XLS, XLSX, TXT, JPG, PNG (max. 50MB)"
+  },
+  "versions": {
+    "title": "Version history",
+    "loadError": "Couldn't load the versions.",
+    "emptyTitle": "No versions found",
+    "emptyHint": "This document doesn't have any versions yet.",
+    "current": "Current",
+    "viewApproval": "View approval details",
+    "signaturesLabel": "View signatures ({count})",
+    "signaturesTitle": "Signatures",
+    "viewWithComments": "View document and comments",
+    "view": "View",
+    "download": "Download",
+    "deleteLabel": "Delete version v{version}",
+    "delete": "Delete",
+    "uploadedBy": "Uploaded by {name} · {when}",
+    "deleteDialog": {
+      "title": "Delete version?",
+      "body": "Are you sure you want to delete version v{version}? This action can't be undone and the file will be permanently removed.",
+      "deleting": "Deleting..."
+    },
+    "number": "v{version}"
+  },
+  "documentTypes": {
+    "title": "Types",
+    "loadError": "Couldn't load the types.",
+    "empty": "No types assigned to this document."
+  },
+  "toasts": {
+    "createSuccess": "Document created successfully",
+    "createError": "Error creating the document",
+    "deleteSuccess": "Document deleted successfully",
+    "deleteError": "Error deleting the document. Please try again.",
+    "moveSuccess": "Document moved successfully",
+    "moveError": "Error moving the document. Please try again.",
+    "updateSuccess": "Document updated successfully",
+    "updateError": "Error updating the document",
+    "versionDeleteSuccess": "Version deleted successfully!",
+    "versionDeleteError": "Error deleting the version.",
+    "versionCreateSuccess": "New version created successfully!",
+    "versionCreateError": "Error creating the new version.",
+    "downloadError": "Error downloading the file",
+    "uploadFileError": "Error uploading the file"
+  },
+  "upload": {
+    "success": "Upload completed successfully!",
+    "partial": "{count, plural, =1 {Upload completed with # failure} other {Upload completed with # failures}}",
+    "failed": "Upload failed",
+    "errorDuring": "Error during the upload",
+    "cancelled": "Upload cancelled",
+    "report": {
+      "folder": "Folder: {name}",
+      "file": "File: {name}",
+      "rootFolder": "Root folder: {name}",
+      "general": "General",
+      "folderFailed": "Error creating the folder",
+      "fileFailed": "Error uploading the file",
+      "rootFolderFailed": "Error creating the root folder",
+      "rootFolderAbort": "Failed to create the root folder",
+      "cancelledByUser": "Upload cancelled by the user",
+      "unknown": "Unknown error",
+      "unsupportedType": "Unsupported file type: {type}"
+    }
   }
 }

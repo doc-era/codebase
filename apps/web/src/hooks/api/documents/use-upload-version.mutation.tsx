@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 interface UploadVersionParams {
   organizationId: string;
@@ -35,6 +36,7 @@ export const useUploadVersionMutation = ({
 }) => {
   const axios = useAxios();
   const queryClient = useQueryClient();
+  const t = useTranslations();
 
   return useMutation<
     UploadVersionResponse,
@@ -51,7 +53,7 @@ export const useUploadVersionMutation = ({
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Nova versão criada com sucesso!");
+      toast.success(t("documents.toasts.versionCreateSuccess"));
       // Invalidate versions query
       queryClient.invalidateQueries({
         queryKey: [
@@ -69,7 +71,7 @@ export const useUploadVersionMutation = ({
     },
     onError: (error) => {
       toast.error(
-        error.response?.data?.message || "Erro ao criar nova versão."
+        error.response?.data?.message || t("documents.toasts.versionCreateError")
       );
     },
   });

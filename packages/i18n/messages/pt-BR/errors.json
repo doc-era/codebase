@@ -157,5 +157,24 @@
   "organizations": {
     "userNotFound": "Usuário não encontrado.",
     "alreadyInOrganization": "Sua conta já participa de uma organização."
+  },
+  "documents": {
+    "notFound": "Documento não encontrado",
+    "alreadyInTrash": "Documento já está na lixeira",
+    "fileNotFound": "Arquivo não encontrado",
+    "folderNotFound": "Pasta não encontrada",
+    "memberNotFound": "Membro não encontrado",
+    "invalidDepartments": "Um ou mais departamentos inválidos",
+    "invalidDocumentTypes": "Um ou mais tipos de documento são inválidos",
+    "versionNotFound": "Versão não encontrada",
+    "onlyAuthorCanDeleteVersion": "Apenas o autor da versão pode excluí-la",
+    "cannotDeleteOnlyVersion": "Não é possível excluir a única versão ativa do documento",
+    "storageFileNotFound": "Arquivo de armazenamento não encontrado",
+    "noPermissionDelete": "Você não tem permissão para deletar este documento",
+    "orgMemberNotFound": "Membro da organização não encontrado",
+    "noPermissionMove": "Você não tem permissão para mover este documento",
+    "targetFolderNotFound": "Pasta de destino não encontrada",
+    "noPermissionTargetFolder": "Você não tem permissão para acessar a pasta de destino",
+    "noPermissionEdit": "Você não tem permissão para editar este documento"
   }
 }

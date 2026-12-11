@@ -35,6 +35,21 @@ const MIGRATED_I18N_DIRS = [
   "src/components/documents/preview/**",
   "src/components/documents/search/**",
   "src/app/dashboard/[[]orgId]/documents/**",
+  "src/components/documents/documents/**",
+  "src/components/documents/DocumentDetailsPanel/VersionHistorySection.tsx",
+  "src/components/documents/DocumentDetailsPanel/VersionItem.tsx",
+  "src/components/documents/DocumentDetailsPanel/DeleteVersionDialog.tsx",
+  "src/components/documents/DocumentDetailsPanel/DocumentTypesSection.tsx",
+  "src/components/documents/DocumentDetailsPanel/SignatureSection.tsx",
+  "src/hooks/api/storage/**",
+  "src/hooks/api/documents/use-create-document.mutation.tsx",
+  "src/hooks/api/documents/use-delete-document.mutation.tsx",
+  "src/hooks/api/documents/use-delete-version.mutation.tsx",
+  "src/hooks/api/documents/use-move-document.mutation.tsx",
+  "src/hooks/api/documents/use-update-document.mutation.tsx",
+  "src/hooks/api/documents/use-upload-version.mutation.tsx",
+  "src/hooks/api/documents/use-folder-upload.ts",
+  "src/utils/folder-upload-helpers.ts",
 ];
 
 const __filename = fileURLToPath(import.meta.url);
@@ -79,7 +94,11 @@ const eslintConfig = [
     // react-hook-form's `{...register("field")}` is code, not text, but the
     // plugin reads its literal argument as a string. Setting `callees.exclude`
     // replaces the plugin's defaults, so they are repeated here.
-    files: ["src/app/auth/**", "src/components/auth/**"],
+    files: [
+      "src/app/auth/**",
+      "src/components/auth/**",
+      "src/components/documents/documents/**",
+    ],
     rules: {
       "i18next/no-literal-string": [
         "error",

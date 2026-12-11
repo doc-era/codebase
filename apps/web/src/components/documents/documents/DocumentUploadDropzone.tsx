@@ -2,9 +2,11 @@
 
 import { useCallback } from "react";
 import { useDropzone } from "react-dropzone";
+import { useLocale, useTranslations } from "next-intl";
 import { Upload, X, FileIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { formatBytes } from "@/lib/baseUtils";
 
 interface DocumentUploadDropzoneProps {
   onFileSelect: (file: File | null) => void;
@@ -33,6 +35,8 @@ export function DocumentUploadDropzone({
   file,
   disabled,
 }: DocumentUploadDropzoneProps) {
+  const t = useTranslations();
+  const locale = useLocale();
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
       if (acceptedFiles.length > 0) {
@@ -55,14 +59,6 @@ export function DocumentUploadDropzone({
     onFileSelect(null);
   };
 
-  const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return "0 Bytes";
-    const k = 1024;
-    const sizes = ["Bytes", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
-  };
-
   if (file) {
     return (
       <div className="border-2 border-dashed rounded-lg p-4 bg-muted/50">
@@ -73,12 +69,12 @@ export function DocumentUploadDropzone({
               {file.name}
             </p>
             <p className="text-xs text-muted-foreground">
-              {formatFileSize(file.size)}
+              {formatBytes(file.size, locale)}
             </p>
           </div>
           {!disabled && (
             <Button
-              aria-label="Remover arquivo"
+              aria-label={t("documents.dropzone.remove")}
               variant="ghost"
               size="icon"
               onClick={handleRemove}
@@ -106,11 +102,11 @@ export function DocumentUploadDropzone({
       <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
       <p className="text-sm font-medium mb-1">
         {isDragActive
-          ? "Solte o arquivo aqui"
-          : "Arraste um arquivo ou clique para selecionar"}
+          ? t("documents.dropzone.drop")
+          : t("documents.dropzone.prompt")}
       </p>
       <p className="text-xs text-muted-foreground">
-        PDF, DOC, DOCX, XLS, XLSX, TXT, JPG, PNG (máx. 50MB)
+        {t("documents.dropzone.accepted")}
       </p>
     </div>
   );

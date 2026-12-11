@@ -1,11 +1,11 @@
 import { IsString, IsOptional, IsUUID, IsNotEmpty } from 'class-validator';
 
 export class UploadVersionDto {
-  @IsNotEmpty({ message: 'ID do arquivo é obrigatório' })
-  @IsUUID('4', { message: 'ID do arquivo deve ser um UUID válido' })
+  @IsNotEmpty({ message: 'validation.documents.storageFileIdRequired' })
+  @IsUUID('4', { message: 'validation.documents.storageFileIdUuid' })
   storageFileId!: string;
 
   @IsOptional()
-  @IsString({ message: 'Notas de upload devem ser uma string' })
+  @IsString({ message: 'validation.documents.uploadNotesString' })
   uploadNotes?: string;
 }

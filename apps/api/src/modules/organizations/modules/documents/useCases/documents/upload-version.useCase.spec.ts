@@ -13,7 +13,6 @@ import { createOrganizationMember } from '../../../../../../../tests/factories/o
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { DOCUMENT_EXCHANGE } from '../../../../../events/exchanges';
 
@@ -347,7 +346,10 @@ describe('UploadVersionUseCase', () => {
           storageFileId: foreignFile.id,
           uploadedByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.storageFileNotFound',
+      });
 
       expect(
         await DocumentVersion.unscoped().count({
@@ -388,9 +390,10 @@ describe('UploadVersionUseCase', () => {
         uploadedByUserId: user.id,
       };
 
-      await expect(uploadVersionUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(uploadVersionUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when storage file not found', async () => {
@@ -424,9 +427,10 @@ describe('UploadVersionUseCase', () => {
         uploadedByUserId: user.id,
       };
 
-      await expect(uploadVersionUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(uploadVersionUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documents.storageFileNotFound',
+      });
     });
 
     it('should throw error when document is deleted', async () => {
@@ -472,9 +476,10 @@ describe('UploadVersionUseCase', () => {
         uploadedByUserId: user.id,
       };
 
-      await expect(uploadVersionUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(uploadVersionUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when storage file is deleted', async () => {
@@ -520,8 +525,8 @@ describe('UploadVersionUseCase', () => {
         uploadedByUserId: user.id,
       };
 
-      return expect(uploadVersionUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
+      return expect(uploadVersionUseCase.execute(params)).rejects.toMatchObject(
+        { status: 400, code: 'errors.documents.storageFileNotFound' },
       );
     });
   });

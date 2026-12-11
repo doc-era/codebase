@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -34,7 +35,7 @@ import {
   UploadProgress,
   UploadResult,
 } from "@/types/document";
-import { formatBytes } from "@/utils/folder-upload-helpers";
+import { formatBytes, renderReportText } from "@/utils/folder-upload-helpers";
 
 interface FolderUploadProgressDialogProps {
   open: boolean;
@@ -57,6 +58,7 @@ export function FolderUploadProgressDialog({
   result,
   onCancel,
 }: FolderUploadProgressDialogProps) {
+  const t = useTranslations();
   const [foldersExpanded, setFoldersExpanded] = useState(true);
   const [filesExpanded, setFilesExpanded] = useState(true);
 
@@ -221,7 +223,7 @@ export function FolderUploadProgressDialog({
                         </div>
                         {file.error && (
                           <div className="text-xs text-de-danger dark:text-red-400 truncate">
-                            {file.error}
+                            {renderReportText(t, file.error)}
                           </div>
                         )}
                         <div className="text-xs text-muted-foreground">
@@ -280,8 +282,10 @@ export function FolderUploadProgressDialog({
                           key={idx}
                           className="text-de-danger dark:text-red-400"
                         >
-                          <span className="font-medium">{err.item}:</span>{" "}
-                          {err.error}
+                          <span className="font-medium">
+                            {renderReportText(t, err.item)}:
+                          </span>{" "}
+                          {renderReportText(t, err.error)}
                         </div>
                       ))}
                     </div>

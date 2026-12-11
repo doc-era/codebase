@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -83,7 +79,7 @@ export class UpdateDocumentUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // Check if user has access to this document
@@ -97,8 +93,9 @@ export class UpdateDocumentUseCase implements IUseCase<Params, Response> {
     );
 
     if (!accessCheck.hasAccess) {
-      throw new ForbiddenException(
-        'Você não tem permissão para editar este documento',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.documents.noPermissionEdit',
       );
     }
 
@@ -122,7 +119,10 @@ export class UpdateDocumentUseCase implements IUseCase<Params, Response> {
         });
 
         if (departments.length !== departmentIds.length) {
-          throw new BadRequestException('Um ou mais departamentos inválidos');
+          throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            'errors.documents.invalidDepartments',
+          );
         }
 
         // Replace departments

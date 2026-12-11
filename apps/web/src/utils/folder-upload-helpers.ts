@@ -1,4 +1,6 @@
-import { FolderItem, FileItem } from "@/types/document";
+import type { MessageKey } from "@doc-era/i18n";
+import type { Translate } from "@/i18n/translate";
+import { FolderItem, FileItem, ReportText } from "@/types/document";
 
 /**
  * Parse FileList to extract folder structure and files
@@ -191,7 +193,10 @@ export function filterValidFiles(files: FileItem[]): {
       invalid.push({
         ...fileItem,
         status: "error",
-        error: `Tipo de arquivo não suportado: ${fileItem.file.type}`,
+        error: {
+          key: "documents.upload.report.unsupportedType",
+          params: { type: fileItem.file.type },
+        },
       });
     }
   });
@@ -224,15 +229,34 @@ export function getFolderStructureSummary(
   };
 }
 
+/** An error that already knows which catalog message describes it. */
+export class UploadReportError extends Error {
+  constructor(readonly reportKey: MessageKey) {
+    super(reportKey);
+  }
+}
+
 /**
- * Extract a user-facing message from an API (axios) error
+ * Extract the report text from an API (axios) error: the server's message (it
+ * answers in the request language), else the error's own message, else the
+ * catalog fallback.
  */
-export function getUploadErrorMessage(error: unknown, fallback: string): string {
+export function getUploadErrorMessage(
+  error: unknown,
+  fallback: MessageKey
+): ReportText {
+  if (error instanceof UploadReportError) return { key: error.reportKey };
   const err = error as {
     response?: { data?: { message?: string } };
     message?: string;
   };
-  return err.response?.data?.message || err.message || fallback;
+  const text = err.response?.data?.message || err.message;
+  return text ? { text } : { key: fallback };
+}
+
+/** Render a report text in the active language. */
+export function renderReportText(t: Translate, report: ReportText): string {
+  return "text" in report ? report.text : t(report.key, report.params);
 }
 
 /**

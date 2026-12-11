@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, useRef } from "react";
+import { useTranslations } from "next-intl";
 import {
   Upload,
   FolderOpen,
@@ -23,6 +24,7 @@ import {
   getFolderStructureSummary,
   formatBytes,
   filterValidFiles,
+  renderReportText,
 } from "@/utils/folder-upload-helpers";
 import { FolderItem, FileItem } from "@/types/document";
 
@@ -44,6 +46,7 @@ export function FolderUploadDropzone({
   onFolderSelect,
   disabled,
 }: FolderUploadDropzoneProps) {
+  const t = useTranslations();
   const [isDragActive, setIsDragActive] = useState(false);
   const [selectedData, setSelectedData] = useState<{
     folders: FolderItem[];
@@ -312,7 +315,7 @@ export function FolderUploadDropzone({
                       </div>
                       {file.error && (
                         <div className="text-xs text-de-warning dark:text-orange-400 mt-0.5">
-                          {file.error}
+                          {renderReportText(t, file.error)}
                         </div>
                       )}
                       <div className="text-xs text-muted-foreground mt-0.5">

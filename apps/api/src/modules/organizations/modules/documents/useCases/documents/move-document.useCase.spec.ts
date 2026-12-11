@@ -14,7 +14,6 @@ import { createOrganizationMember } from '../../../../../../../tests/factories/o
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException } from '@nestjs/common';
 
 describe('MoveDocumentUseCase', () => {
   let module: TestingModule;
@@ -252,9 +251,10 @@ describe('MoveDocumentUseCase', () => {
         userId: user.id,
       };
 
-      await expect(moveDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(moveDocumentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when target folder not found', async () => {
@@ -288,9 +288,10 @@ describe('MoveDocumentUseCase', () => {
         userId: user.id,
       };
 
-      await expect(moveDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(moveDocumentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.targetFolderNotFound',
+      });
     });
 
     it('should throw error when target folder in different organization', async () => {
@@ -343,9 +344,10 @@ describe('MoveDocumentUseCase', () => {
         userId: user.id,
       };
 
-      await expect(moveDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(moveDocumentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.targetFolderNotFound',
+      });
     });
 
     it('should allow moving to same folder (no-op)', async () => {
@@ -439,9 +441,10 @@ describe('MoveDocumentUseCase', () => {
         userId: user.id,
       };
 
-      await expect(moveDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(moveDocumentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.targetFolderNotFound',
+      });
     });
   });
 

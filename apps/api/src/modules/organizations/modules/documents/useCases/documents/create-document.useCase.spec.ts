@@ -23,7 +23,6 @@ import {
   generateUniqueDepartmentName,
 } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 
 describe('CreateDocumentUseCase', () => {
   let module: TestingModule;
@@ -540,7 +539,10 @@ describe('CreateDocumentUseCase', () => {
           createdByUserId: user.id,
           storageFileId: foreignFile.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.fileNotFound',
+      });
 
       expect(
         await versionModel.count({ where: { storageFileId: foreignFile.id } }),
@@ -570,8 +572,8 @@ describe('CreateDocumentUseCase', () => {
         createdByUserId: user.id,
       };
 
-      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+      await expect(createDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.documents.fileNotFound' },
       );
     });
 
@@ -598,8 +600,8 @@ describe('CreateDocumentUseCase', () => {
         createdByUserId: user.id,
       };
 
-      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+      await expect(createDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.documents.folderNotFound' },
       );
     });
 
@@ -638,8 +640,8 @@ describe('CreateDocumentUseCase', () => {
         createdByUserId: user.id,
       };
 
-      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
+      await expect(createDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.documents.folderNotFound' },
       );
     });
 
@@ -666,8 +668,8 @@ describe('CreateDocumentUseCase', () => {
         createdByUserId: user.id,
       };
 
-      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
+      await expect(createDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 400, code: 'errors.documents.invalidDepartments' },
       );
     });
 
@@ -701,8 +703,8 @@ describe('CreateDocumentUseCase', () => {
         createdByUserId: user.id,
       };
 
-      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
+      await expect(createDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 400, code: 'errors.documents.invalidDepartments' },
       );
     });
   });
@@ -767,8 +769,8 @@ describe('CreateDocumentUseCase', () => {
       };
 
       // Should throw error for duplicate department IDs
-      await expect(createDocumentUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
+      await expect(createDocumentUseCase.execute(params)).rejects.toMatchObject(
+        { status: 400, code: 'errors.documents.invalidDepartments' },
       );
     });
 

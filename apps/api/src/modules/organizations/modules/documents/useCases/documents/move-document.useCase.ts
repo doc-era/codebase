@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -59,7 +56,7 @@ export class MoveDocumentUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // Verificar acesso ao documento
@@ -73,8 +70,9 @@ export class MoveDocumentUseCase implements IUseCase<Params, Response> {
     );
 
     if (!documentAccessCheck.hasAccess) {
-      throw new ForbiddenException(
-        'Você não tem permissão para mover este documento',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.documents.noPermissionMove',
       );
     }
 
@@ -86,7 +84,10 @@ export class MoveDocumentUseCase implements IUseCase<Params, Response> {
       });
 
       if (!targetFolder) {
-        throw new NotFoundException('Pasta de destino não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.documents.targetFolderNotFound',
+        );
       }
 
       // Verificar acesso à pasta destino
@@ -100,8 +101,9 @@ export class MoveDocumentUseCase implements IUseCase<Params, Response> {
       );
 
       if (!folderAccessCheck.hasAccess) {
-        throw new ForbiddenException(
-          'Você não tem permissão para acessar a pasta de destino',
+        throw new AppException(
+          HttpStatus.FORBIDDEN,
+          'errors.documents.noPermissionTargetFolder',
         );
       }
     }

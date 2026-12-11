@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import {
   FolderItem,
   FileItem,
@@ -15,6 +16,7 @@ import {
   generateUniqueName,
   getFolderIdFromPath,
   getUploadErrorMessage,
+  UploadReportError,
   runWithConcurrency,
 } from "@/utils/folder-upload-helpers";
 import { buildFolderTreeQueryKey } from "./use-folder-tree.query";
@@ -46,6 +48,7 @@ export function useFolderUpload({
   onComplete,
 }: UseFolderUploadParams) {
   const queryClient = useQueryClient();
+  const t = useTranslations();
   const [state, setState] = useState<UploadState>({
     folders: [],
     files: [],
@@ -69,7 +72,7 @@ export function useFolderUpload({
 
   const cancelledRef = useRef(false);
   const folderIdMapRef = useRef<Map<string, string>>(new Map());
-  const errorsRef = useRef<Array<{ item: string; error: string }>>([]);
+  const errorsRef = useRef<UploadResult["errors"]>([]);
 
   /**
    * Get existing folder and document names in a specific folder
@@ -233,12 +236,15 @@ export function useFolderUpload({
           } catch (error) {
             const errorMessage = getUploadErrorMessage(
               error,
-              "Erro ao criar pasta"
+              "documents.upload.report.folderFailed"
             );
             folder.status = "error";
             folder.error = errorMessage;
             errorsRef.current.push({
-              item: `Pasta: ${folder.name}`,
+              item: {
+                key: "documents.upload.report.folder",
+                params: { name: folder.name },
+              },
               error: errorMessage,
             });
 
@@ -319,12 +325,15 @@ export function useFolderUpload({
             } catch (error) {
               const errorMessage = getUploadErrorMessage(
                 error,
-                "Erro ao fazer upload"
+                "documents.upload.report.fileFailed"
               );
               fileItem.status = "error";
               fileItem.error = errorMessage;
               errorsRef.current.push({
-                item: `Arquivo: ${fileItem.name}`,
+                item: {
+                  key: "documents.upload.report.file",
+                  params: { name: fileItem.name },
+                },
                 error: errorMessage,
               });
               failedCount++;
@@ -354,14 +363,20 @@ export function useFolderUpload({
           reportProgress({ completedFolders: 1 });
         } catch (error) {
           errorsRef.current.push({
-            item: `Pasta raiz: ${rootFolderName}`,
-            error: getUploadErrorMessage(error, "Erro ao criar pasta raiz"),
+            item: {
+              key: "documents.upload.report.rootFolder",
+              params: { name: rootFolderName },
+            },
+            error: getUploadErrorMessage(
+              error,
+              "documents.upload.report.rootFolderFailed"
+            ),
           });
-          throw new Error("Falha ao criar pasta raiz");
+          throw new UploadReportError("documents.upload.report.rootFolderAbort");
         }
 
         if (cancelledRef.current) {
-          throw new Error("Upload cancelado pelo usuário");
+          throw new UploadReportError("documents.upload.report.cancelledByUser");
         }
 
         // Step 2: Create subfolders sequentially inside the root folder
@@ -371,7 +386,7 @@ export function useFolderUpload({
         );
 
         if (cancelledRef.current) {
-          throw new Error("Upload cancelado pelo usuário");
+          throw new UploadReportError("documents.upload.report.cancelledByUser");
         }
 
         // Step 3: Upload files in parallel (root-level files go into the root folder)
@@ -410,16 +425,21 @@ export function useFolderUpload({
         onComplete?.(result);
 
         if (result.success) {
-          toast.success("Upload concluído com sucesso!");
+          toast.success(t("documents.upload.success"));
         } else if (result.uploadedFiles > 0) {
-          toast.warning(`Upload concluído com ${result.failedFiles} falha(s)`);
+          toast.warning(
+            t("documents.upload.partial", { count: result.failedFiles })
+          );
         } else {
-          toast.error("Falha no upload");
+          toast.error(t("documents.upload.failed"));
         }
 
         return result;
       } catch (error) {
-        const err = error as { message?: string };
+        const reason = getUploadErrorMessage(
+          error,
+          "documents.upload.report.unknown"
+        );
         const errorResult: UploadResult = {
           success: false,
           totalFolders: folders.length + 1, // +1 for root folder
@@ -430,7 +450,7 @@ export function useFolderUpload({
           failedFiles: files.filter((f) => f.status === "error").length,
           errors: [
             ...errorsRef.current,
-            { item: "Geral", error: err.message || "Erro desconhecido" },
+            { item: { key: "documents.upload.report.general" }, error: reason },
           ],
         };
 
@@ -442,7 +462,7 @@ export function useFolderUpload({
         }));
 
         onComplete?.(errorResult);
-        toast.error("Erro durante o upload");
+        toast.error(t("documents.upload.errorDuring"));
 
         return errorResult;
       }
@@ -458,6 +478,7 @@ export function useFolderUpload({
       organizationId,
       parentFolderId,
       queryClient,
+      t,
     ]
   );
 
@@ -470,8 +491,8 @@ export function useFolderUpload({
       ...prev,
       isCancelled: true,
     }));
-    toast.info("Upload cancelado");
-  }, []);
+    toast.info(t("documents.upload.cancelled"));
+  }, [t]);
 
   return {
     ...state,

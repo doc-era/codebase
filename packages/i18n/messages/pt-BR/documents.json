@@ -131,5 +131,142 @@
       "ocrPending": "OCR Pendente",
       "versionFile": "v{version} · {file}"
     }
+  },
+  "dialogs": {
+    "cancel": "Cancelar",
+    "fields": {
+      "file": "Arquivo",
+      "name": "Nome",
+      "namePlaceholder": "Nome do documento",
+      "nameRequired": "Nome é obrigatório",
+      "nameTooLong": "Nome muito longo",
+      "description": "Descrição",
+      "descriptionPlaceholder": "Descreva o conteúdo deste documento (opcional)",
+      "departments": "Departamentos (opcional)",
+      "departmentsLoadError": "Não foi possível carregar os departamentos."
+    },
+    "create": {
+      "title": "Novo documento",
+      "description": "Faça upload de um arquivo e crie um novo documento.",
+      "selectFile": "Selecione um arquivo para fazer upload",
+      "error": "Erro ao criar documento. Tente novamente.",
+      "departmentsHint": "Selecione os departamentos que terão acesso a este documento. Se nenhum for selecionado, as permissões serão baseadas na pasta pai.",
+      "typesLabel": "Tipos de documento (opcional)",
+      "typesHint": "Selecione os tipos que classificam este documento.",
+      "typesSelected": "{count} tipo(s) selecionado(s)",
+      "typesPlaceholder": "Selecione tipos de documento",
+      "typesSearch": "Buscar tipo de documento...",
+      "typesEmpty": "Nenhum tipo encontrado.",
+      "typesLoadError": "Não foi possível carregar os tipos de documento.",
+      "removeType": "Remover {name}",
+      "uploading": "Fazendo upload...",
+      "creating": "Criando...",
+      "submit": "Criar documento"
+    },
+    "edit": {
+      "title": "Editar documento",
+      "description": "Atualize as informações do documento.",
+      "error": "Erro ao atualizar documento. Tente novamente.",
+      "departmentsHint": "Selecione os departamentos que terão acesso a este documento.",
+      "datesLoadError": "Não foi possível carregar as datas do documento.",
+      "saving": "Salvando...",
+      "submit": "Salvar alterações"
+    },
+    "delete": {
+      "title": "Excluir documento",
+      "description": "Esta ação não pode ser desfeita.",
+      "error": "Erro ao deletar documento. Tente novamente.",
+      "toDelete": "Documento a ser excluído:",
+      "afterDelete": "Após a exclusão, os seguintes itens serão deletados permanentemente:",
+      "versions": "<b>{count}</b> {count, plural, =1 {versão} other {versões}}",
+      "size": "<b>{size} MB</b> de arquivos serão removidos",
+      "storageNote": "Todos os arquivos serão removidos do armazenamento.",
+      "statsError": "Não foi possível carregar o que será excluído. Todas as versões e arquivos deste documento serão removidos.",
+      "confirmWord": "Deletar",
+      "confirmLabel": "Para confirmar, digite: <code>{word}</code>",
+      "confirmMismatch": "Digite exatamente: {word}",
+      "deleting": "Deletando...",
+      "submit": "Excluir permanentemente"
+    },
+    "uploadVersion": {
+      "title": "Nova versão",
+      "description": "Faça upload de uma nova versão para o documento \"{name}\"",
+      "error": "Erro ao fazer upload. Tente novamente.",
+      "selectFile": "Por favor, selecione um arquivo.",
+      "notes": "Notas (opcional)",
+      "notesPlaceholder": "Descreva as mudanças nesta versão...",
+      "uploading": "Fazendo upload...",
+      "creating": "Criando versão...",
+      "submit": "Criar versão"
+    }
+  },
+  "dropzone": {
+    "remove": "Remover arquivo",
+    "drop": "Solte o arquivo aqui",
+    "prompt": "Arraste um arquivo ou clique para selecionar",
+    "accepted": "PDF, DOC, DOCX, XLS, XLSX, TXT, JPG, PNG (máx. 50MB)"
+  },
+  "versions": {
+    "title": "Histórico de versões",
+    "loadError": "Não foi possível carregar as versões.",
+    "emptyTitle": "Nenhuma versão encontrada",
+    "emptyHint": "Este documento ainda não tem versões.",
+    "current": "Atual",
+    "viewApproval": "Ver detalhes da aprovação",
+    "signaturesLabel": "Ver assinaturas ({count})",
+    "signaturesTitle": "Assinaturas",
+    "viewWithComments": "Ver documento e comentários",
+    "view": "Visualizar",
+    "download": "Baixar",
+    "deleteLabel": "Excluir versão v{version}",
+    "delete": "Excluir",
+    "uploadedBy": "Enviado por {name} · {when}",
+    "deleteDialog": {
+      "title": "Excluir versão?",
+      "body": "Tem certeza que deseja excluir a versão v{version}? Esta ação não pode ser desfeita e o arquivo será permanentemente removido.",
+      "deleting": "Excluindo..."
+    },
+    "number": "v{version}"
+  },
+  "documentTypes": {
+    "title": "Tipos",
+    "loadError": "Não foi possível carregar os tipos.",
+    "empty": "Nenhum tipo atribuído a este documento."
+  },
+  "toasts": {
+    "createSuccess": "Documento criado com sucesso",
+    "createError": "Erro ao criar documento",
+    "deleteSuccess": "Documento excluído com sucesso",
+    "deleteError": "Erro ao excluir documento. Tente novamente.",
+    "moveSuccess": "Documento movido com sucesso",
+    "moveError": "Erro ao mover documento. Tente novamente.",
+    "updateSuccess": "Documento atualizado com sucesso",
+    "updateError": "Erro ao atualizar documento",
+    "versionDeleteSuccess": "Versão excluída com sucesso!",
+    "versionDeleteError": "Erro ao excluir versão.",
+    "versionCreateSuccess": "Nova versão criada com sucesso!",
+    "versionCreateError": "Erro ao criar nova versão.",
+    "downloadError": "Erro ao fazer download do arquivo",
+    "uploadFileError": "Erro ao fazer upload do arquivo"
+  },
+  "upload": {
+    "success": "Upload concluído com sucesso!",
+    "partial": "Upload concluído com {count} falha(s)",
+    "failed": "Falha no upload",
+    "errorDuring": "Erro durante o upload",
+    "cancelled": "Upload cancelado",
+    "report": {
+      "folder": "Pasta: {name}",
+      "file": "Arquivo: {name}",
+      "rootFolder": "Pasta raiz: {name}",
+      "general": "Geral",
+      "folderFailed": "Erro ao criar pasta",
+      "fileFailed": "Erro ao fazer upload",
+      "rootFolderFailed": "Erro ao criar pasta raiz",
+      "rootFolderAbort": "Falha ao criar pasta raiz",
+      "cancelledByUser": "Upload cancelado pelo usuário",
+      "unknown": "Erro desconhecido",
+      "unsupportedType": "Tipo de arquivo não suportado: {type}"
+    }
   }
 }

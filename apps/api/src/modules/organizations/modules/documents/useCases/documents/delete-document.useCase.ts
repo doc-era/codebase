@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  Logger,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -75,11 +71,14 @@ export class DeleteDocumentUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     if (document.deletedAt) {
-      throw new NotFoundException('Documento já está na lixeira');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.documents.alreadyInTrash',
+      );
     }
 
     const { hasAccess } = await this.checkDocumentAccessUseCase.execute(
@@ -92,8 +91,9 @@ export class DeleteDocumentUseCase implements IUseCase<Params, Response> {
     );
 
     if (!hasAccess) {
-      throw new ForbiddenException(
-        'Você não tem permissão para deletar este documento',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.documents.noPermissionDelete',
       );
     }
 
@@ -106,7 +106,10 @@ export class DeleteDocumentUseCase implements IUseCase<Params, Response> {
         });
 
     if (!member) {
-      throw new ForbiddenException('Membro da organização não encontrado');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.documents.orgMemberNotFound',
+      );
     }
 
     this.logger.debug(
