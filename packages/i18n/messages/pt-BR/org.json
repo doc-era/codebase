@@ -1,0 +1,154 @@
+{
+  "shell": {
+    "loadError": {
+      "title": "Não foi possível carregar suas organizações.",
+      "hint": "Verifique sua conexão e tente novamente.",
+      "retry": "Tentar novamente"
+    },
+    "loading": "Carregando organização...",
+    "nav": {
+      "groupWorkspace": "Espaço de trabalho",
+      "groupOrganization": "Organização",
+      "home": "Início",
+      "documents": "Documentos",
+      "approvals": "Aprovações",
+      "signatures": "Assinaturas",
+      "customers": "Clientes",
+      "services": "Serviços",
+      "departments": "Departamentos",
+      "audit": "Auditoria",
+      "trash": "Lixeira",
+      "settings": "Configurações"
+    },
+    "sidebar": {
+      "homeAria": "Doc Era, início"
+    },
+    "header": {
+      "toggleMenu": "Mostrar ou ocultar menu",
+      "searchDocuments": "Buscar documentos",
+      "defaultUserName": "Usuário",
+      "accountOf": "Conta de {name}",
+      "profile": "Perfil",
+      "logout": "Sair"
+    },
+    "switcher": {
+      "current": "Organização atual: {name}. Trocar organização",
+      "searchPlaceholder": "Buscar organização...",
+      "heading": "Suas Organizações"
+    }
+  },
+  "profile": {
+    "title": "Meu perfil",
+    "description": "Gerencie suas informações pessoais e segurança da conta",
+    "tabInfo": "Informações",
+    "tabPassword": "Senha",
+    "loadError": "Não foi possível carregar seu perfil.",
+    "email": "E-mail",
+    "emailHint": "O email não pode ser alterado",
+    "firstName": "Primeiro Nome",
+    "firstNamePlaceholder": "Digite seu primeiro nome",
+    "lastName": "Sobrenome",
+    "lastNamePlaceholder": "Digite seu sobrenome",
+    "phone": "Telefone",
+    "phonePlaceholder": "+5511999999999",
+    "phoneHint": "Formato internacional (opcional)",
+    "cpf": "CPF",
+    "cpfPlaceholder": "000.000.000-00",
+    "cpfHint": "CPF (opcional)",
+    "cpfInvalid": "CPF inválido",
+    "cancel": "Cancelar",
+    "save": "Salvar alterações",
+    "currentPassword": "Senha Atual",
+    "currentPasswordPlaceholder": "Digite sua senha atual",
+    "newPassword": "Nova Senha",
+    "newPasswordPlaceholder": "Digite sua nova senha",
+    "newPasswordHint": "Mínimo de 8 caracteres",
+    "confirmPassword": "Confirmar Nova Senha",
+    "confirmPasswordPlaceholder": "Digite novamente a nova senha",
+    "passwordMismatch": "As senhas não coincidem",
+    "passwordTooShort": "A nova senha deve ter no mínimo 8 caracteres",
+    "passwordWarning": "<strong>Atenção:</strong> Ao alterar sua senha, você será desconectado e precisará fazer login novamente com a nova senha.",
+    "changePassword": "Alterar senha",
+    "updated": "Perfil atualizado com sucesso",
+    "updateError": "Erro ao atualizar perfil",
+    "passwordChanged": "Senha alterada com sucesso. Faça login novamente.",
+    "passwordError": "Erro ao alterar senha"
+  },
+  "notifications": {
+    "title": "Notificações",
+    "description": "Acompanhe todas as suas notificações",
+    "markAllRead": "Marcar todas como lidas",
+    "markAll": "Marcar todas",
+    "listAria": "Lista de notificações",
+    "filterReadAria": "Filtrar por leitura",
+    "filterAll": "Todas",
+    "filterUnread": "Não lidas",
+    "filterRead": "Lidas",
+    "severity": "Severidade",
+    "severityAll": "Todas",
+    "severityInfo": "Info",
+    "severitySuccess": "Sucesso",
+    "severityWarning": "Aviso",
+    "severityError": "Erro",
+    "showing": "Mostrando {shown} de {total} {total, plural, =1 {notificação} other {notificações}}",
+    "loadingAria": "Carregando notificações",
+    "loadError": "Não foi possível carregar as notificações",
+    "emptyTitle": "Nenhuma notificação encontrada",
+    "emptyUnread": "Você não tem notificações não lidas",
+    "emptyAll": "Não há notificações para exibir",
+    "dropdownEmpty": "Nenhuma notificação",
+    "newCount": "{count, plural, =1 {# nova} other {# novas}}",
+    "viewAll": "Ver todas as notificações",
+    "unread": "Não lida",
+    "markedRead": "{count} notificação(ões) marcada(s) como lida(s)",
+    "noneToMark": "Nenhuma notificação não lida para marcar",
+    "markAllError": "Erro ao marcar todas as notificações como lidas",
+    "markOneError": "Erro ao marcar notificação como lida",
+    "markManyError": "Erro ao marcar notificações como lidas",
+    "time": {
+      "now": "agora mesmo",
+      "minutes": "{count, plural, =1 {1 minuto atrás} other {# minutos atrás}}",
+      "hours": "{count, plural, =1 {1 hora atrás} other {# horas atrás}}",
+      "days": "{count, plural, =1 {1 dia atrás} other {# dias atrás}}",
+      "weeks": "{count, plural, =1 {1 semana atrás} other {# semanas atrás}}",
+      "months": "{count, plural, =1 {1 mês atrás} other {# meses atrás}}",
+      "years": "{count, plural, =1 {1 ano atrás} other {# anos atrás}}"
+    }
+  },
+  "subscription": {
+    "trialBanner": {
+      "message": "Seu período de teste terminou — ative sua assinatura para continuar editando",
+      "activate": "Ativar assinatura",
+      "askAdmin": "Peça a um administrador da organização para ativar."
+    },
+    "blocked": {
+      "reason": {
+        "canceled": "A assinatura foi cancelada.",
+        "past_due": "A assinatura está com pagamento atrasado.",
+        "paused": "A assinatura está pausada.",
+        "expired": "A assinatura expirou.",
+        "default": "A assinatura não está mais ativa."
+      },
+      "titleManager": "Assinatura expirada",
+      "titleMember": "Acesso bloqueado",
+      "payToContinue": "Para continuar usando o sistema, você precisa atualizar sua forma de pagamento ou reativar sua assinatura.",
+      "contactAdmin": "{reason} Entre em contato com o administrador da organização para reativar o acesso.",
+      "organization": "Organização: {name}",
+      "moreInfo": "Entre em contato com um administrador da organização para mais informações.",
+      "manage": "Gerenciar assinatura"
+    }
+  },
+  "ui": {
+    "active": "Ativo",
+    "inactive": "Inativo",
+    "sortAscending": "crescente",
+    "sortDescending": "decrescente",
+    "perPage": "Por página",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "loading": "Carregando",
+    "planCheckError": "Não foi possível verificar o seu plano",
+    "customerProductInactiveTitle": "Gestão de clientes não está ativa",
+    "customerProductInactive": "O produto Gestão de Clientes não está ativo para esta organização."
+  }
+}

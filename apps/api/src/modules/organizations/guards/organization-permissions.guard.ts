@@ -2,8 +2,6 @@ import {
   Injectable,
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
-  NotFoundException,
   HttpStatus,
 } from '@nestjs/common';
 import { AppException } from '../../../shared/i18n/app.exception';
@@ -58,11 +56,17 @@ export class OrganizationPermissionsGuard implements CanActivate {
     const orgId = request.params?.orgId;
 
     if (!userId) {
-      throw new ForbiddenException('Usuário não autenticado');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.organizations.notAuthenticated',
+      );
     }
 
     if (!orgId) {
-      throw new ForbiddenException('Organization ID não fornecido');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.organizations.orgIdMissing',
+      );
     }
 
     // Find active membership
@@ -90,8 +94,9 @@ export class OrganizationPermissionsGuard implements CanActivate {
     });
 
     if (!member) {
-      throw new NotFoundException(
-        'Usuário não é membro desta organização ou membro inativo',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.notMember',
       );
     }
 
@@ -113,7 +118,10 @@ export class OrganizationPermissionsGuard implements CanActivate {
     );
 
     if (!hasAllPermissions) {
-      throw new ForbiddenException('Permissão insuficiente para esta ação');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.organizations.insufficientPermission',
+      );
     }
 
     return true;

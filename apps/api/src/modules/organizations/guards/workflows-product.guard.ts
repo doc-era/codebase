@@ -2,8 +2,9 @@ import {
   Injectable,
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
+  HttpStatus,
 } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { CheckWorkflowsProductActiveUseCase } from '../modules/products/useCases/check-workflows-product-active.useCase';
 
 @Injectable()
@@ -17,7 +18,10 @@ export class WorkflowsProductGuard implements CanActivate {
     const orgId = request.params?.orgId;
 
     if (!orgId) {
-      throw new ForbiddenException('Organization ID não fornecido');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.organizations.orgIdMissing',
+      );
     }
 
     const isActive = await this.checkWorkflowsProductActiveUseCase.execute({
@@ -25,8 +29,9 @@ export class WorkflowsProductGuard implements CanActivate {
     });
 
     if (!isActive) {
-      throw new ForbiddenException(
-        'O produto Workflows de Aprovação não está ativo para esta organização. Entre em contato com o suporte para habilitar este recurso.',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.organizations.workflowsProductInactive',
       );
     }
 

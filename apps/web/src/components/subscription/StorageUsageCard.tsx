@@ -5,6 +5,7 @@ import { Callout, PanelError, SkeletonLine } from "@/components/de";
 import { PricingNote, PricingNotes, UsageMeter, UsagePanel } from "./UsagePanel";
 import { useAvailableProductsQuery } from "../../hooks/api/stripe/use-available-products.query";
 import { useMemo } from "react";
+import { useLocale } from "next-intl";
 import { formatBRL, formatDecimal2, formatInteger } from "@/lib/format";
 
 interface StorageUsageCardProps {
@@ -12,6 +13,7 @@ interface StorageUsageCardProps {
 }
 
 export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
+  const locale = useLocale();
   const { data: products } = useAvailableProductsQuery(orgId);
 
   const defaultProduct = useMemo(() => {
@@ -148,7 +150,7 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
     <UsagePanel {...panel} description="Acompanhe o uso de armazenamento da sua organização.">
       <UsageMeter
         label="Armazenamento usado"
-        summary={`${formatDecimal2(usedGB)} GB de ${formatInteger(storageIncludedGB)} GB inclusos`}
+        summary={`${formatDecimal2(usedGB, locale)} GB de ${formatInteger(storageIncludedGB, locale)} GB inclusos`}
         percentage={percentageUsed}
         isNearLimit={isNearLimit}
         isOverLimit={isOverLimit}
@@ -169,9 +171,9 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
 
       {isOverLimit && (
         <Callout tone="danger">
-          Você ultrapassou o limite de armazenamento em <strong>{formatDecimal2(overageGB)} GB</strong>.
+          Você ultrapassou o limite de armazenamento em <strong>{formatDecimal2(overageGB, locale)} GB</strong>.
           <br />
-          Custo estimado de excedente este período: <strong>{formatBRL(estimatedCost)}</strong>
+          Custo estimado de excedente este período: <strong>{formatBRL(estimatedCost, locale)}</strong>
         </Callout>
       )}
 
@@ -183,7 +185,7 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
             .map((tier, index) => {
               const tierStart = index === 0 ? storageIncludedGB : tiers[index - 1].up_to || 0;
               const tierEnd = tier.up_to;
-              const pricePerGB = formatBRL(tier.value / 100);
+              const pricePerGB = formatBRL(tier.value / 100, locale);
 
               return (
                 <PricingNote key={index}>
@@ -193,7 +195,7 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
             })
         ) : (
           <PricingNote>
-            Acima de {storageIncludedGB} GB: {formatBRL(overagePricePerGB)}/GB
+            Acima de {storageIncludedGB} GB: {formatBRL(overagePricePerGB, locale)}/GB
           </PricingNote>
         )}
         <PricingNote className="mt-1">A cobrança é calculada ao final do período de faturamento</PricingNote>

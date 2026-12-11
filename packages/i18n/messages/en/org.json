@@ -1,0 +1,154 @@
+{
+  "shell": {
+    "loadError": {
+      "title": "We couldn't load your organizations.",
+      "hint": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "loading": "Loading organization...",
+    "nav": {
+      "groupWorkspace": "Workspace",
+      "groupOrganization": "Organization",
+      "home": "Home",
+      "documents": "Documents",
+      "approvals": "Approvals",
+      "signatures": "Signatures",
+      "customers": "Clients",
+      "services": "Services",
+      "departments": "Departments",
+      "audit": "Audit",
+      "trash": "Trash",
+      "settings": "Settings"
+    },
+    "sidebar": {
+      "homeAria": "Doc Era, home"
+    },
+    "header": {
+      "toggleMenu": "Show or hide menu",
+      "searchDocuments": "Search documents",
+      "defaultUserName": "User",
+      "accountOf": "{name}'s account",
+      "profile": "Profile",
+      "logout": "Sign out"
+    },
+    "switcher": {
+      "current": "Current organization: {name}. Switch organization",
+      "searchPlaceholder": "Search organization...",
+      "heading": "Your organizations"
+    }
+  },
+  "profile": {
+    "title": "My profile",
+    "description": "Manage your personal information and account security",
+    "tabInfo": "Information",
+    "tabPassword": "Password",
+    "loadError": "We couldn't load your profile.",
+    "email": "Email",
+    "emailHint": "Your email can't be changed",
+    "firstName": "First name",
+    "firstNamePlaceholder": "Enter your first name",
+    "lastName": "Last name",
+    "lastNamePlaceholder": "Enter your last name",
+    "phone": "Phone",
+    "phonePlaceholder": "+5511999999999",
+    "phoneHint": "International format (optional)",
+    "cpf": "CPF",
+    "cpfPlaceholder": "000.000.000-00",
+    "cpfHint": "CPF (optional)",
+    "cpfInvalid": "Invalid CPF",
+    "cancel": "Cancel",
+    "save": "Save changes",
+    "currentPassword": "Current password",
+    "currentPasswordPlaceholder": "Enter your current password",
+    "newPassword": "New password",
+    "newPasswordPlaceholder": "Enter your new password",
+    "newPasswordHint": "At least 8 characters",
+    "confirmPassword": "Confirm new password",
+    "confirmPasswordPlaceholder": "Enter the new password again",
+    "passwordMismatch": "The passwords don't match",
+    "passwordTooShort": "The new password must be at least 8 characters",
+    "passwordWarning": "<strong>Note:</strong> When you change your password, you will be signed out and will need to sign in again with the new password.",
+    "changePassword": "Change password",
+    "updated": "Profile updated successfully",
+    "updateError": "Couldn't update your profile",
+    "passwordChanged": "Password changed successfully. Please sign in again.",
+    "passwordError": "Couldn't change your password"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Keep track of all your notifications",
+    "markAllRead": "Mark all as read",
+    "markAll": "Mark all",
+    "listAria": "Notification list",
+    "filterReadAria": "Filter by read status",
+    "filterAll": "All",
+    "filterUnread": "Unread",
+    "filterRead": "Read",
+    "severity": "Severity",
+    "severityAll": "All",
+    "severityInfo": "Info",
+    "severitySuccess": "Success",
+    "severityWarning": "Warning",
+    "severityError": "Error",
+    "showing": "Showing {shown} of {total} {total, plural, =1 {notification} other {notifications}}",
+    "loadingAria": "Loading notifications",
+    "loadError": "We couldn't load the notifications",
+    "emptyTitle": "No notifications found",
+    "emptyUnread": "You have no unread notifications",
+    "emptyAll": "There are no notifications to show",
+    "dropdownEmpty": "No notifications",
+    "newCount": "{count} new",
+    "viewAll": "View all notifications",
+    "unread": "Unread",
+    "markedRead": "{count, plural, =1 {# notification marked as read} other {# notifications marked as read}}",
+    "noneToMark": "No unread notifications to mark",
+    "markAllError": "Couldn't mark all notifications as read",
+    "markOneError": "Couldn't mark the notification as read",
+    "markManyError": "Couldn't mark the notifications as read",
+    "time": {
+      "now": "just now",
+      "minutes": "{count, plural, =1 {1 minute ago} other {# minutes ago}}",
+      "hours": "{count, plural, =1 {1 hour ago} other {# hours ago}}",
+      "days": "{count, plural, =1 {1 day ago} other {# days ago}}",
+      "weeks": "{count, plural, =1 {1 week ago} other {# weeks ago}}",
+      "months": "{count, plural, =1 {1 month ago} other {# months ago}}",
+      "years": "{count, plural, =1 {1 year ago} other {# years ago}}"
+    }
+  },
+  "subscription": {
+    "trialBanner": {
+      "message": "Your trial has ended — activate your subscription to keep editing",
+      "activate": "Activate subscription",
+      "askAdmin": "Ask an organization administrator to activate it."
+    },
+    "blocked": {
+      "reason": {
+        "canceled": "The subscription was canceled.",
+        "past_due": "The subscription has an overdue payment.",
+        "paused": "The subscription is paused.",
+        "expired": "The subscription has expired.",
+        "default": "The subscription is no longer active."
+      },
+      "titleManager": "Subscription expired",
+      "titleMember": "Access blocked",
+      "payToContinue": "To keep using the system, you need to update your payment method or reactivate your subscription.",
+      "contactAdmin": "{reason} Contact the organization administrator to restore access.",
+      "organization": "Organization: {name}",
+      "moreInfo": "Contact an organization administrator for more information.",
+      "manage": "Manage subscription"
+    }
+  },
+  "ui": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "sortAscending": "ascending",
+    "sortDescending": "descending",
+    "perPage": "Per page",
+    "previous": "Previous",
+    "next": "Next",
+    "loading": "Loading",
+    "planCheckError": "We couldn't check your plan",
+    "customerProductInactiveTitle": "Client management is not active",
+    "customerProductInactive": "The Client Management product is not active for this organization."
+  }
+}

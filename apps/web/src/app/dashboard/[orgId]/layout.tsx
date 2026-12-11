@@ -2,6 +2,7 @@
 
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, use, type CSSProperties } from "react";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
@@ -17,6 +18,7 @@ type Props = {
 
 export default function OrganizationLayout({ children, params }: Props) {
   const { orgId } = use(params);
+  const t = useTranslations();
   const router = useRouter();
   const {
     isLoading: isOrganizationsLoading,
@@ -70,13 +72,13 @@ export default function OrganizationLayout({ children, params }: Props) {
       <div className="flex h-screen items-center justify-center px-4">
         <div role="alert" className="max-w-sm text-center">
           <p className="font-medium text-foreground">
-            Não foi possível carregar suas organizações.
+            {t("org.shell.loadError.title")}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Verifique sua conexão e tente novamente.
+            {t("org.shell.loadError.hint")}
           </p>
           <Button className="mt-4" onClick={refetchOrganizations}>
-            Tentar novamente
+            {t("org.shell.loadError.retry")}
           </Button>
         </div>
       </div>
@@ -90,7 +92,7 @@ export default function OrganizationLayout({ children, params }: Props) {
         <div className="text-center">
           <div className="h-32 w-32 animate-spin rounded-full border-b-2 border-primary"></div>
           <p className="mt-4 text-muted-foreground">
-            Carregando organização...
+            {t("org.shell.loading")}
           </p>
         </div>
       </div>

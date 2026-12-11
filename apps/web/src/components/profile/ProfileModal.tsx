@@ -91,7 +91,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     // Validate CPF if provided
     if (cpf && cpf.trim() !== "") {
       if (!isValidCPF(cpf)) {
-        setCpfError("CPF inválido");
+        setCpfError(t("org.profile.cpfInvalid"));
         return;
       }
     }
@@ -147,13 +147,13 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
     // Validate password confirmation
     if (newPassword !== confirmPassword) {
-      setPasswordError("As senhas não coincidem");
+      setPasswordError(t("org.profile.passwordMismatch"));
       return;
     }
 
     // Validate password length
     if (newPassword.length < 8) {
-      setPasswordError("A nova senha deve ter no mínimo 8 caracteres");
+      setPasswordError(t("org.profile.passwordTooShort"));
       return;
     }
 
@@ -170,20 +170,22 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     );
   };
 
+  const passwordWarning = t.rich("org.profile.passwordWarning", { strong: (chunks) => <strong>{chunks}</strong> });
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Meu perfil</DialogTitle>
+          <DialogTitle>{t("org.profile.title")}</DialogTitle>
           <DialogDescription>
-            Gerencie suas informações pessoais e segurança da conta
+            {t("org.profile.description")}
           </DialogDescription>
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="info">Informações</TabsTrigger>
-            <TabsTrigger value="password">Senha</TabsTrigger>
+            <TabsTrigger value="info">{t("org.profile.tabInfo")}</TabsTrigger>
+            <TabsTrigger value="password">{t("org.profile.tabPassword")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="info" className="space-y-4 mt-4">
@@ -193,12 +195,12 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
               </div>
             ) : isProfileError ? (
               <InlineError onRetry={refetchProfile} retrying={isRefetchingProfile}>
-                Não foi possível carregar seu perfil.
+                {t("org.profile.loadError")}
               </InlineError>
             ) : (
               <form onSubmit={handleUpdateProfile} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">E-mail</Label>
+                  <Label htmlFor="email">{t("org.profile.email")}</Label>
                   <Input
                     id="email"
                     type="email"
@@ -207,18 +209,18 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                     className="bg-muted"
                   />
                   <p className="text-xs text-muted-foreground">
-                    O email não pode ser alterado
+                    {t("org.profile.emailHint")}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">Primeiro Nome</Label>
+                  <Label htmlFor="firstName">{t("org.profile.firstName")}</Label>
                   <Input
                     id="firstName"
                     type="text"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Digite seu primeiro nome"
+                    placeholder={t("org.profile.firstNamePlaceholder")}
                     required
                     minLength={2}
                     maxLength={100}
@@ -226,13 +228,13 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Sobrenome</Label>
+                  <Label htmlFor="lastName">{t("org.profile.lastName")}</Label>
                   <Input
                     id="lastName"
                     type="text"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Digite seu sobrenome"
+                    placeholder={t("org.profile.lastNamePlaceholder")}
                     required
                     minLength={2}
                     maxLength={100}
@@ -240,35 +242,35 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Telefone</Label>
+                  <Label htmlFor="phone">{t("org.profile.phone")}</Label>
                   <Input
                     id="phone"
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+5511999999999"
+                    placeholder={t("org.profile.phonePlaceholder")}
                     pattern="^[+]?[1-9][\d]{0,15}$"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Formato internacional (opcional)
+                    {t("org.profile.phoneHint")}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="cpf">CPF</Label>
+                  <Label htmlFor="cpf">{t("org.profile.cpf")}</Label>
                   <Input
                     id="cpf"
                     type="text"
                     value={cpf}
                     onChange={handleCpfChange}
-                    placeholder="000.000.000-00"
+                    placeholder={t("org.profile.cpfPlaceholder")}
                     maxLength={14}
                   />
                   {cpfError && (
                     <p className="text-xs text-destructive">{cpfError}</p>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    CPF (opcional)
+                    {t("org.profile.cpfHint")}
                   </p>
                 </div>
 
@@ -292,7 +294,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                     onClick={() => onOpenChange(false)}
                     disabled={updateProfileMutation.isPending}
                   >
-                    Cancelar
+                    {t("org.profile.cancel")}
                   </Button>
                   <Button
                     type="submit"
@@ -301,7 +303,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                     {updateProfileMutation.isPending && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Salvar alterações
+                    {t("org.profile.save")}
                   </Button>
                 </div>
               </form>
@@ -311,43 +313,43 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
           <TabsContent value="password" className="space-y-4 mt-4">
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="currentPassword">Senha Atual</Label>
+                <Label htmlFor="currentPassword">{t("org.profile.currentPassword")}</Label>
                 <Input
                   id="currentPassword"
                   type="password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Digite sua senha atual"
+                  placeholder={t("org.profile.currentPasswordPlaceholder")}
                   required
                   autoComplete="current-password"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="newPassword">Nova Senha</Label>
+                <Label htmlFor="newPassword">{t("org.profile.newPassword")}</Label>
                 <Input
                   id="newPassword"
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Digite sua nova senha"
+                  placeholder={t("org.profile.newPasswordPlaceholder")}
                   required
                   minLength={8}
                   autoComplete="new-password"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Mínimo de 8 caracteres
+                  {t("org.profile.newPasswordHint")}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirmar Nova Senha</Label>
+                <Label htmlFor="confirmPassword">{t("org.profile.confirmPassword")}</Label>
                 <Input
                   id="confirmPassword"
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Digite novamente a nova senha"
+                  placeholder={t("org.profile.confirmPasswordPlaceholder")}
                   required
                   minLength={8}
                   autoComplete="new-password"
@@ -360,9 +362,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
               <div className="rounded-lg bg-muted p-3">
                 <p className="text-sm text-muted-foreground">
-                  <strong>Atenção:</strong> Ao alterar sua senha, você será
-                  desconectado e precisará fazer login novamente com a nova
-                  senha.
+                  {passwordWarning}
                 </p>
               </div>
 
@@ -373,7 +373,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                   onClick={() => onOpenChange(false)}
                   disabled={changePasswordMutation.isPending}
                 >
-                  Cancelar
+                  {t("org.profile.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -382,7 +382,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                   {changePasswordMutation.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
-                  Alterar senha
+                  {t("org.profile.changePassword")}
                 </Button>
               </div>
             </form>

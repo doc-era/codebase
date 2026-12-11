@@ -25,6 +25,7 @@ type Response = Array<{
   permissionSets: Array<{
     id: string;
     name: string;
+    systemKey: string | null;
     permissions: string[];
   }>;
 }>;
@@ -91,6 +92,7 @@ export class ListUserOrganizationsUseCase
       permissionSets: member.permissionSets.map((set) => ({
         id: set.id,
         name: set.name,
+        systemKey: set.systemKey ?? null,
         permissions: set.permissions.map((p) => p.name),
       })),
     }));

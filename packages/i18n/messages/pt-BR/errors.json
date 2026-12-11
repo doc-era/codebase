@@ -200,7 +200,13 @@
       "pastDue": "A assinatura da organização está com pagamento pendente. Regularize o pagamento para continuar editando.",
       "paused": "A assinatura da organização está pausada. Reative a assinatura para continuar editando.",
       "default": "A assinatura da organização não permite alterações no momento."
-    }
+    },
+    "notAuthenticated": "Usuário não autenticado",
+    "orgIdMissing": "Organization ID não fornecido",
+    "notMember": "Usuário não é membro desta organização ou membro inativo",
+    "insufficientPermission": "Permissão insuficiente para esta ação",
+    "ownMemberOnly": "Você só pode acessar os seus próprios dados de membro",
+    "workflowsProductInactive": "O produto Workflows de Aprovação não está ativo para esta organização. Entre em contato com o suporte para habilitar este recurso."
   },
   "documents": {
     "notFound": "Documento não encontrado",
@@ -305,5 +311,14 @@
     "roleNotFound": "Cargo não encontrado",
     "roleInUse": "Este cargo não pode ser excluído pois está sendo usado em {count} etapa(s) de política(s) de aprovação. Remova o cargo das políticas antes de excluí-lo.",
     "roleAssignmentNotFound": "Atribuição de cargo não encontrada"
+  },
+  "notifications": {
+    "recipientNotFound": "Membro destinatário não encontrado na organização",
+    "senderNotFound": "Membro remetente não encontrado na organização",
+    "titleDescriptionRequired": "title e description são obrigatórios sem messageKey",
+    "memberNotFound": "Membro não encontrado ou inativo na organização",
+    "notFound": "Notificação não encontrada",
+    "noAccessToView": "Você não tem permissão para acessar esta notificação",
+    "noAccessToModify": "Você não tem permissão para modificar esta notificação"
   }
 }

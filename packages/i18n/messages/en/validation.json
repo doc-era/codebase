@@ -238,5 +238,29 @@
     "roleNameString": "Role name must be a string",
     "roleNameRequired": "Role name is required",
     "roleNameMax": "Role name must be at most 255 characters"
+  },
+  "notifications": {
+    "typeInvalid": "Invalid notification type",
+    "typeRequired": "Notification type is required",
+    "severityInvalid": "Invalid severity",
+    "titleString": "Title must be a string",
+    "titleRequired": "Title is required",
+    "titleMax": "Title must be at most 255 characters",
+    "descriptionString": "Description must be a string",
+    "descriptionRequired": "Description is required",
+    "metadataObject": "Metadata must be an object",
+    "shouldSendEmailBoolean": "shouldSendEmail must be a boolean",
+    "priorityInt": "Priority must be an integer",
+    "priorityMin": "Priority must be greater than or equal to 0",
+    "targetMemberIdUuid": "targetMemberId must be a valid UUID",
+    "targetMemberIdRequired": "Recipient ID is required",
+    "notificationIdsArray": "notificationIds must be an array",
+    "notificationIdUuid": "Each notificationId must be a valid UUID",
+    "pageInt": "Page must be an integer",
+    "pageMin": "Page must be greater than or equal to 1",
+    "limitInt": "Limit must be an integer",
+    "limitMin": "Limit must be greater than or equal to 1",
+    "limitMax": "Limit must be less than or equal to 100",
+    "isReadBoolean": "isRead must be a boolean"
   }
 }

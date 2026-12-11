@@ -338,9 +338,12 @@ describe('CreateNotificationUseCase', () => {
         targetMemberId: randomUUID(),
       };
 
-      await expect(createNotificationUseCase.execute(params)).rejects.toThrow(
-        'Membro destinatário não encontrado na organização',
-      );
+      await expect(
+        createNotificationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.recipientNotFound',
+      });
     });
 
     it('should throw error when target member not in organization', async () => {
@@ -373,9 +376,40 @@ describe('CreateNotificationUseCase', () => {
         targetMemberId: member.id,
       };
 
-      await expect(createNotificationUseCase.execute(params)).rejects.toThrow(
-        'Membro destinatário não encontrado na organização',
-      );
+      await expect(
+        createNotificationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.recipientNotFound',
+      });
+    });
+
+    it('should throw 400 when neither messageKey nor title/description is given', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user') },
+      });
+      const member = await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+          isActive: true,
+          joinedAt: new Date(),
+        },
+      });
+
+      await expect(
+        createNotificationUseCase.execute({
+          organizationId: organization.id,
+          type: NotificationType.DOCUMENT_SHARED,
+          targetMemberId: member.id,
+        }),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.notifications.titleDescriptionRequired',
+      });
     });
 
     it('should throw error when sender member not found', async () => {
@@ -405,9 +439,12 @@ describe('CreateNotificationUseCase', () => {
         sentByMemberId: randomUUID(),
       };
 
-      await expect(createNotificationUseCase.execute(params)).rejects.toThrow(
-        'Membro remetente não encontrado na organização',
-      );
+      await expect(
+        createNotificationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.notifications.senderNotFound',
+      });
     });
 
     it('should throw error when sender member not in organization', async () => {
@@ -454,9 +491,12 @@ describe('CreateNotificationUseCase', () => {
         sentByMemberId: senderMember.id,
       };
 
-      await expect(createNotificationUseCase.execute(params)).rejects.toThrow(
-        'Membro remetente não encontrado na organização',
-      );
+      await expect(
+        createNotificationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.notifications.senderNotFound',
+      });
     });
   });
 

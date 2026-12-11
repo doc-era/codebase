@@ -1,10 +1,11 @@
 import {
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import OrganizationMember from '../../../database/models/organization-member.model';
 
 /**
@@ -26,8 +27,9 @@ export class OwnMemberGuard implements CanActivate {
     }
 
     if (member.id !== request.params?.memberId) {
-      throw new ForbiddenException(
-        'Você só pode acessar os seus próprios dados de membro',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.organizations.ownMemberOnly',
       );
     }
 

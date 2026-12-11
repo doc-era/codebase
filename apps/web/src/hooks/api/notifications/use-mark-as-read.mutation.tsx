@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface MarkAsReadParams {
@@ -20,6 +21,7 @@ interface ErrorResponse {
 }
 
 export function useMarkAsReadMutation() {
+  const t = useTranslations();
   const axios = useAxios();
   const queryClient = useQueryClient();
 
@@ -52,7 +54,7 @@ export function useMarkAsReadMutation() {
     },
     onError: (error) => {
       const message =
-        error.response?.data?.message || "Erro ao marcar notificação como lida";
+        error.response?.data?.message || t("org.notifications.markOneError");
       toast.error(message);
     },
   });

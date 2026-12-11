@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface MarkAllAsReadParams {
@@ -18,6 +19,7 @@ interface ErrorResponse {
 }
 
 export function useMarkAllAsReadMutation() {
+  const t = useTranslations();
   const axios = useAxios();
   const queryClient = useQueryClient();
 
@@ -49,17 +51,14 @@ export function useMarkAllAsReadMutation() {
       });
 
       if (data.updatedCount > 0) {
-        toast.success(
-          `${data.updatedCount} notificação(ões) marcada(s) como lida(s)`
-        );
+        toast.success(t("org.notifications.markedRead", { count: data.updatedCount }));
       } else {
-        toast.info("Nenhuma notificação não lida para marcar");
+        toast.info(t("org.notifications.noneToMark"));
       }
     },
     onError: (error) => {
       const message =
-        error.response?.data?.message ||
-        "Erro ao marcar todas as notificações como lidas";
+        error.response?.data?.message || t("org.notifications.markAllError");
       toast.error(message);
     },
   });

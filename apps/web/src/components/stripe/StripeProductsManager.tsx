@@ -10,12 +10,14 @@ import { cn } from "@/lib/utils";
 import { Loader2, Package, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { usePermissions } from "../../hooks/use-permissions";
+import { useLocale } from "next-intl";
 import { formatBRL, formatInteger } from "@/lib/format";
 
 type Props = {
   orgId: string;
 };
 export const StripeProductsManager = ({ orgId }: Props) => {
+  const locale = useLocale();
   const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
 
   const productsQuery = useAvailableProductsQuery(orgId);
@@ -193,7 +195,7 @@ export const StripeProductsManager = ({ orgId }: Props) => {
                       <>
                         {baseIncluded > 0 && (
                           <PricingNote>
-                            {unit === "GB" ? "Primeiros" : "Primeiras"} {formatInteger(baseIncluded)} {unit}:{" "}
+                            {unit === "GB" ? "Primeiros" : "Primeiras"} {formatInteger(baseIncluded, locale)} {unit}:{" "}
                             {unit === "GB" ? "Inclusos" : "Inclusas"} no plano
                           </PricingNote>
                         )}
@@ -205,11 +207,11 @@ export const StripeProductsManager = ({ orgId }: Props) => {
                                 ? 0
                                 : (index > 0 ? tiers[index - 1].up_to : baseIncluded) || 0;
                             const tierEnd = tier.up_to;
-                            const pricePerUnit = formatBRL(tier.value / 100);
+                            const pricePerUnit = formatBRL(tier.value / 100, locale);
 
                             return (
                               <PricingNote key={index}>
-                                {formatInteger(tierStart + 1)} a {tierEnd ? formatInteger(tierEnd) : "∞"} {unit}: {pricePerUnit}/
+                                {formatInteger(tierStart + 1, locale)} a {tierEnd ? formatInteger(tierEnd, locale) : "∞"} {unit}: {pricePerUnit}/
                                 {unit === "páginas" ? "página" : unit === "GB" ? "GB" : "unidade"}
                               </PricingNote>
                             );

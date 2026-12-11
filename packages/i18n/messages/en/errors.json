@@ -200,7 +200,13 @@
       "pastDue": "The organization's subscription has a pending payment. Settle the payment to keep editing.",
       "paused": "The organization's subscription is paused. Reactivate the subscription to keep editing.",
       "default": "The organization's subscription does not allow changes right now."
-    }
+    },
+    "notAuthenticated": "User not authenticated.",
+    "orgIdMissing": "Organization ID not provided.",
+    "notMember": "You are not a member of this organization, or your membership is inactive.",
+    "insufficientPermission": "You do not have permission to perform this action.",
+    "ownMemberOnly": "You can only access your own member data.",
+    "workflowsProductInactive": "The Approval Workflows product is not active for this organization. Contact support to enable this feature."
   },
   "documents": {
     "notFound": "Document not found.",
@@ -305,5 +311,14 @@
     "roleNotFound": "Role not found.",
     "roleInUse": "This role can't be deleted because it's used in {count, plural, =1 {# step} other {# steps}} of approval workflows. Remove the role from the workflows before deleting it.",
     "roleAssignmentNotFound": "Role assignment not found."
+  },
+  "notifications": {
+    "recipientNotFound": "Recipient member not found in the organization.",
+    "senderNotFound": "Sender member not found in the organization.",
+    "titleDescriptionRequired": "title and description are required without a messageKey.",
+    "memberNotFound": "Member not found or inactive in the organization.",
+    "notFound": "Notification not found.",
+    "noAccessToView": "You do not have permission to view this notification.",
+    "noAccessToModify": "You do not have permission to modify this notification."
   }
 }

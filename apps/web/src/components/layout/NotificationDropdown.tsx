@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Bell, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import { getNotificationLink } from "@/lib/notifications";
 import { PanelError } from "@/components/de";
 
 export function NotificationDropdown() {
+  const t = useTranslations();
   const router = useRouter();
   const { currentOrganization } = useOrganization();
   const [open, setOpen] = useState(false);
@@ -103,16 +105,16 @@ export function NotificationDropdown() {
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
-          <span className="sr-only">Notificações</span>
+          <span className="sr-only">{t("org.notifications.title")}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between px-4 py-3">
-          <h3 className="font-semibold">Notificações</h3>
+          <h3 className="font-semibold">{t("org.notifications.title")}</h3>
           <div className="flex items-center gap-2">
             {hasUnread && (
               <span className="text-xs text-muted-foreground">
-                {unreadCount} nova{unreadCount !== 1 ? "s" : ""}
+                {t("org.notifications.newCount", { count: unreadCount })}
               </span>
             )}
             {hasUnread && (
@@ -124,7 +126,7 @@ export function NotificationDropdown() {
                 disabled={markAllAsReadMutation.isPending}
               >
                 <CheckCheck className="mr-1 h-3 w-3" />
-                Marcar todas
+                {t("org.notifications.markAll")}
               </Button>
             )}
           </div>
@@ -146,12 +148,12 @@ export function NotificationDropdown() {
               ))}
             </div>
           ) : isError && !notificationsData ? (
-            <PanelError title="Não foi possível carregar as notificações" onRetry={refetch} retrying={isRefetching} className="py-6" />
+            <PanelError title={t("org.notifications.loadError")} onRetry={refetch} retrying={isRefetching} className="py-6" />
           ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-8 text-center">
               <Bell className="mb-2 h-8 w-8 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
-                Nenhuma notificação
+                {t("org.notifications.dropdownEmpty")}
               </p>
             </div>
           ) : (
@@ -175,7 +177,7 @@ export function NotificationDropdown() {
             className="w-full justify-center text-sm"
             onClick={handleViewAll}
           >
-            Ver todas as notificações
+            {t("org.notifications.viewAll")}
           </Button>
         </div>
       </DropdownMenuContent>

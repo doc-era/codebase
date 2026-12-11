@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface MarkMultipleAsReadParams {
@@ -19,6 +20,7 @@ interface ErrorResponse {
 }
 
 export function useMarkMultipleAsReadMutation() {
+  const t = useTranslations();
   const axios = useAxios();
   const queryClient = useQueryClient();
 
@@ -50,14 +52,11 @@ export function useMarkMultipleAsReadMutation() {
         ],
       });
 
-      toast.success(
-        `${data.updatedCount} notificação(ões) marcada(s) como lida(s)`
-      );
+      toast.success(t("org.notifications.markedRead", { count: data.updatedCount }));
     },
     onError: (error) => {
       const message =
-        error.response?.data?.message ||
-        "Erro ao marcar notificações como lidas";
+        error.response?.data?.message || t("org.notifications.markManyError");
       toast.error(message);
     },
   });

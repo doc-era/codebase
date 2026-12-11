@@ -9,6 +9,7 @@ import {
   useMemo,
 } from "react";
 import type { Locale } from "@doc-era/i18n";
+import type { PermissionSetSystemKey } from "@/lib/permission-sets";
 import { useUserOrganizationsQuery } from "@/hooks/api/organizations/use-user-organizations.query";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useSubscriptionAccessQuery } from "@/hooks/api/organizations/subscriptions/use-subscription-access.query";
@@ -33,6 +34,7 @@ export type Organization = {
   permissionSets: Array<{
     id: string;
     name: string;
+    systemKey?: PermissionSetSystemKey | null;
     permissions: string[];
   }>;
 };

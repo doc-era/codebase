@@ -238,5 +238,29 @@
     "roleNameString": "Nome do cargo deve ser uma string",
     "roleNameRequired": "Nome do cargo é obrigatório",
     "roleNameMax": "Nome do cargo deve ter no máximo 255 caracteres"
+  },
+  "notifications": {
+    "typeInvalid": "Tipo de notificação inválido",
+    "typeRequired": "O tipo da notificação é obrigatório",
+    "severityInvalid": "Severidade inválida",
+    "titleString": "O título deve ser uma string",
+    "titleRequired": "O título é obrigatório",
+    "titleMax": "O título deve ter no máximo 255 caracteres",
+    "descriptionString": "A descrição deve ser uma string",
+    "descriptionRequired": "A descrição é obrigatória",
+    "metadataObject": "Os metadados devem ser um objeto",
+    "shouldSendEmailBoolean": "shouldSendEmail deve ser um booleano",
+    "priorityInt": "A prioridade deve ser um número inteiro",
+    "priorityMin": "A prioridade deve ser maior ou igual a 0",
+    "targetMemberIdUuid": "targetMemberId deve ser um UUID válido",
+    "targetMemberIdRequired": "O ID do destinatário é obrigatório",
+    "notificationIdsArray": "notificationIds deve ser um array",
+    "notificationIdUuid": "Cada notificationId deve ser um UUID válido",
+    "pageInt": "A página deve ser um número inteiro",
+    "pageMin": "A página deve ser maior ou igual a 1",
+    "limitInt": "O limite deve ser um número inteiro",
+    "limitMin": "O limite deve ser maior ou igual a 1",
+    "limitMax": "O limite deve ser menor ou igual a 100",
+    "isReadBoolean": "isRead deve ser um booleano"
   }
 }

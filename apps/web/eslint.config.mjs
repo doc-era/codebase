@@ -87,6 +87,18 @@ const MIGRATED_I18N_DIRS = [
   "src/app/dashboard/[[]orgId]/signatures/**",
   "src/hooks/api/signatures/use-*.mutation.tsx",
   "src/hooks/api/signatures/use-*.query.tsx",
+  "src/app/dashboard/[[]orgId]/layout.tsx",
+  "src/components/layout/**",
+  "src/components/profile/**",
+  "src/hooks/api/auth/update-profile.mutation.tsx",
+  "src/hooks/api/auth/change-password.mutation.tsx",
+  "src/app/dashboard/[[]orgId]/notifications/**",
+  "src/components/notifications/**",
+  "src/lib/notifications.ts",
+  "src/hooks/api/notifications/**",
+  "src/components/subscription/TrialExpiredBanner.tsx",
+  "src/components/subscription/SubscriptionBlockedModal.tsx",
+  "src/components/customers/ui.tsx",
 ];
 
 const __filename = fileURLToPath(import.meta.url);
