@@ -481,6 +481,198 @@
         "pending": "Position all signatures before confirming",
         "confirm": "Confirm positions"
       }
+    },
+    "dateTime": "{date} at {time}",
+    "download": {
+      "signedPrefix": "signed-document"
+    },
+    "status": {
+      "request": {
+        "pending": "Pending",
+        "inProgress": "In progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "expired": "Expired"
+      },
+      "requestCard": {
+        "pending": "Pending",
+        "inProgress": "In progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "expired": "Expired"
+      },
+      "signer": {
+        "pending": "Pending",
+        "signed": "Signed",
+        "declined": "Declined"
+      },
+      "signerLine": {
+        "pending": "Waiting",
+        "signed": "Signed",
+        "declined": "Declined"
+      },
+      "signerTitle": {
+        "pending": "waiting",
+        "signed": "signed",
+        "declined": "declined"
+      },
+      "flow": {
+        "sequential": "Sequential",
+        "parallel": "Parallel"
+      },
+      "flowInline": {
+        "sequential": "in order",
+        "parallel": "in parallel"
+      }
+    },
+    "filters": {
+      "all": "All",
+      "active": "Open",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "batchesAll": "All",
+      "batchesCompleted": "Completed",
+      "batchesCancelled": "Cancelled",
+      "batchesExpired": "Expired"
+    },
+    "shell": {
+      "title": "Signatures",
+      "description": "The organization's signature requests and who still has to sign. To request a signature, open the document in Documents.",
+      "tabsAria": "Signature sections",
+      "tabs": {
+        "requests": "Requests",
+        "batches": "Batches"
+      },
+      "loading": "Loading",
+      "notInPlanTitle": "Signatures are not in your plan",
+      "notInPlanHint": "Turn on the signing module in Settings → Plan and billing.",
+      "pageOf": "Page {page} of {total}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "card": {
+      "toasts": {
+        "cancelReasonRequired": "Please enter the reason for cancelling",
+        "cancelled": "Request cancelled successfully",
+        "downloadError": "Error downloading the signed document",
+        "memberNotFound": "Error: member not found",
+        "identityValidated": "Identity verified successfully!",
+        "biometricError": "Error updating biometric verification"
+      },
+      "progress": "{signed} of {total} {total, plural, =1 {signature} other {signatures}}",
+      "meta": "Version {version} · {flow} · by {requester} on <d>{date}</d>",
+      "menuAria": "More request actions",
+      "viewSent": "View sent version",
+      "cancel": "Cancel request",
+      "signersAria": "Signers",
+      "external": "external",
+      "turn": "Their turn to sign",
+      "generating": "Generating the signed document…",
+      "unavailable": "The signed document is not available yet.",
+      "signedTitle": "Signed document",
+      "completedOn": "Completed on {date}",
+      "hashTitle": "Document hash ({algorithm})",
+      "viewSignedAria": "Preview signed document",
+      "viewTitle": "Preview",
+      "downloadAria": "Download signed document",
+      "downloadTitle": "Download",
+      "verifyError": "Your signature is requested, but we could not check your details.",
+      "needsCpf": "Your signature is requested. Before signing, register your CPF.",
+      "registerCpf": "Register CPF",
+      "needsIdentity": "Your signature is requested. Before your first signature, verify your identity.",
+      "validateIdentity": "Verify identity",
+      "sign": "Sign document",
+      "cancelDialog": {
+        "title": "Cancel this request?",
+        "description": "Anyone who has not signed yet will no longer be able to, and all signers will be notified. This cannot be undone.",
+        "reasonLabel": "Reason for cancelling",
+        "reasonPlaceholder": "Signers will see this reason.",
+        "back": "Back",
+        "confirm": "Cancel request"
+      }
+    },
+    "section": {
+      "title": "Signature requests",
+      "new": "New",
+      "loading": "Loading requests",
+      "loadError": "Could not load the signature requests.",
+      "emptyHint": "Nobody has been invited to sign this document yet.",
+      "requestSignatures": "Request signatures",
+      "signedLoadError": "Could not load the signed files.",
+      "filtersAria": "Filter requests",
+      "empty": {
+        "all": "No signature requests yet.",
+        "active": "No open requests.",
+        "completed": "No completed requests.",
+        "cancelled": "No cancelled requests."
+      }
+    },
+    "view": {
+      "title": "Digital signatures · version {number}",
+      "description": "Digital signatures found in this version of the document",
+      "loadErrorTitle": "Could not load the signatures",
+      "loadErrorBody": "Error loading signatures. Please try again.",
+      "emptyTitle": "No digital signatures",
+      "emptyBody": "No digital signatures were found in this version.",
+      "found": "{count, plural, =1 {# signature found} other {# signatures found}}",
+      "unidentified": "Unidentified signer",
+      "certExpired": "Certificate expired",
+      "organization": "Organization",
+      "signedAt": "Signature date",
+      "certInfo": "Certificate information",
+      "issuer": "Issuer",
+      "serial": "Serial number",
+      "validity": "Certificate validity",
+      "validityRange": "{from} to {to}",
+      "metadata": "Signature metadata",
+      "reason": "Reason",
+      "location": "Location",
+      "contact": "Contact",
+      "fieldName": "Signature field",
+      "extractionError": "Extraction error:"
+    },
+    "list": {
+      "panelAria": "Signature requests",
+      "filterAria": "Filter by status",
+      "count": "{count, plural, =1 {# request} other {# requests}}",
+      "loadError": "Could not load the requests. Please try again in a moment.",
+      "loading": "Loading requests",
+      "emptyTitle": "No requests",
+      "emptyAll": "Open a document in Documents and use the Signatures tab to make the first request.",
+      "emptyFiltered": "No requests with this status.",
+      "byWhen": "by {name} {when}",
+      "byWhenFlow": "by {name} {when} · {flow}",
+      "versionShort": "v{number}",
+      "signerTitle": "{name} · {status}"
+    },
+    "batches": {
+      "panelAria": "Signature batches",
+      "hint": "Batches are created in Documents → Batch signing.",
+      "loadError": "Could not load the batches. Please try again in a moment.",
+      "emptyTitle": "No batches",
+      "emptyAll": "A batch requests the same signature on several documents at once.",
+      "emptyFiltered": "No batches with this status.",
+      "documents": "{count, plural, =1 {# document} other {# documents}}",
+      "byWhen": "by {name} {when}",
+      "progress": "{done} of {total} completed"
+    },
+    "batch": {
+      "backToAll": "All batches",
+      "notFoundTitle": "Batch not found",
+      "notFoundBody": "It may have been removed, or the link is incomplete.",
+      "heading": "Batch of {count, plural, =1 {# document} other {# documents}}",
+      "createdBy": "Created by {name} on <d>{date}</d>",
+      "documentsAria": "Batch documents",
+      "documentsTitle": "Documents",
+      "hidden": "{count, plural, =1 {# document in the batch is restricted to departments you cannot access.} other {# documents in the batch are restricted to departments you cannot access.}}"
+    },
+    "mySignature": {
+      "confirmDelete": "Are you sure you want to delete this signature?",
+      "loading": "Loading",
+      "memberLoadError": "Could not load your member information",
+      "title": "My signature",
+      "description": "Appears on the documents you sign through Doc Era. Draw it, type your name or upload an image. Only you can see and use these signatures.",
+      "imagesLoadError": "Could not load your signatures"
     }
   }
 }

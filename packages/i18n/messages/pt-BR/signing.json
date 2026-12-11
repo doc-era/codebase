@@ -481,6 +481,198 @@
         "pending": "Posicione todas as assinaturas antes de confirmar",
         "confirm": "Confirmar posições"
       }
+    },
+    "dateTime": "{date} às {time}",
+    "download": {
+      "signedPrefix": "documento-assinado"
+    },
+    "status": {
+      "request": {
+        "pending": "Aguardando",
+        "inProgress": "Em andamento",
+        "completed": "Concluída",
+        "cancelled": "Cancelada",
+        "expired": "Expirada"
+      },
+      "requestCard": {
+        "pending": "Pendente",
+        "inProgress": "Em Andamento",
+        "completed": "Concluída",
+        "cancelled": "Cancelada",
+        "expired": "Expirada"
+      },
+      "signer": {
+        "pending": "Aguardando",
+        "signed": "Assinado",
+        "declined": "Recusado"
+      },
+      "signerLine": {
+        "pending": "Aguardando",
+        "signed": "Assinou",
+        "declined": "Recusou"
+      },
+      "signerTitle": {
+        "pending": "aguardando",
+        "signed": "assinou",
+        "declined": "recusou"
+      },
+      "flow": {
+        "sequential": "Sequencial",
+        "parallel": "Paralelo"
+      },
+      "flowInline": {
+        "sequential": "em ordem",
+        "parallel": "em paralelo"
+      }
+    },
+    "filters": {
+      "all": "Todas",
+      "active": "Em aberto",
+      "completed": "Concluídas",
+      "cancelled": "Canceladas",
+      "batchesAll": "Todos",
+      "batchesCompleted": "Concluídos",
+      "batchesCancelled": "Cancelados",
+      "batchesExpired": "Expirados"
+    },
+    "shell": {
+      "title": "Assinaturas",
+      "description": "Os pedidos de assinatura da organização e quem ainda falta assinar. Para pedir uma assinatura, abra o documento em Documentos.",
+      "tabsAria": "Seções de assinaturas",
+      "tabs": {
+        "requests": "Solicitações",
+        "batches": "Lotes"
+      },
+      "loading": "Carregando",
+      "notInPlanTitle": "Assinaturas não estão no seu plano",
+      "notInPlanHint": "Ative o módulo de assinatura em Configurações → Plano e cobrança.",
+      "pageOf": "Página {page} de {total}",
+      "previous": "Anterior",
+      "next": "Próxima"
+    },
+    "card": {
+      "toasts": {
+        "cancelReasonRequired": "Por favor, informe o motivo do cancelamento",
+        "cancelled": "Solicitação cancelada com sucesso",
+        "downloadError": "Erro ao baixar documento assinado",
+        "memberNotFound": "Erro: membro não encontrado",
+        "identityValidated": "Identidade validada com sucesso!",
+        "biometricError": "Erro ao atualizar verificação biométrica"
+      },
+      "progress": "{signed} de {total} {total, plural, =1 {assinatura} other {assinaturas}}",
+      "meta": "Versão {version} · {flow} · por {requester} em <d>{date}</d>",
+      "menuAria": "Mais ações da solicitação",
+      "viewSent": "Ver versão enviada",
+      "cancel": "Cancelar solicitação",
+      "signersAria": "Assinantes",
+      "external": "externo",
+      "turn": "Vez de assinar",
+      "generating": "Gerando documento assinado…",
+      "unavailable": "O documento assinado ainda não está disponível.",
+      "signedTitle": "Documento assinado",
+      "completedOn": "Concluído em {date}",
+      "hashTitle": "Hash do documento ({algorithm})",
+      "viewSignedAria": "Visualizar documento assinado",
+      "viewTitle": "Visualizar",
+      "downloadAria": "Baixar documento assinado",
+      "downloadTitle": "Baixar",
+      "verifyError": "Sua assinatura é solicitada, mas não foi possível verificar seus dados.",
+      "needsCpf": "Sua assinatura é solicitada. Antes de assinar, cadastre seu CPF.",
+      "registerCpf": "Cadastrar CPF",
+      "needsIdentity": "Sua assinatura é solicitada. Antes da primeira assinatura, valide sua identidade.",
+      "validateIdentity": "Validar identidade",
+      "sign": "Assinar documento",
+      "cancelDialog": {
+        "title": "Cancelar esta solicitação?",
+        "description": "Quem ainda não assinou não poderá mais assinar, e todos os assinantes serão avisados. Não dá para desfazer.",
+        "reasonLabel": "Motivo do cancelamento",
+        "reasonPlaceholder": "Os assinantes verão este motivo.",
+        "back": "Voltar",
+        "confirm": "Cancelar solicitação"
+      }
+    },
+    "section": {
+      "title": "Solicitações de assinatura",
+      "new": "Nova",
+      "loading": "Carregando solicitações",
+      "loadError": "Não foi possível carregar as solicitações de assinatura.",
+      "emptyHint": "Ninguém foi convidado a assinar este documento ainda.",
+      "requestSignatures": "Solicitar assinaturas",
+      "signedLoadError": "Não foi possível carregar os arquivos assinados.",
+      "filtersAria": "Filtrar solicitações",
+      "empty": {
+        "all": "Nenhuma solicitação de assinatura ainda.",
+        "active": "Nenhuma solicitação em aberto.",
+        "completed": "Nenhuma solicitação concluída.",
+        "cancelled": "Nenhuma solicitação cancelada."
+      }
+    },
+    "view": {
+      "title": "Assinaturas digitais · versão {number}",
+      "description": "Assinaturas digitais encontradas nesta versão do documento",
+      "loadErrorTitle": "Não foi possível carregar as assinaturas",
+      "loadErrorBody": "Erro ao carregar assinaturas. Tente novamente.",
+      "emptyTitle": "Nenhuma assinatura digital",
+      "emptyBody": "Nenhuma assinatura digital foi encontrada nesta versão.",
+      "found": "{count, plural, =1 {# assinatura encontrada} other {# assinaturas encontradas}}",
+      "unidentified": "Assinante não identificado",
+      "certExpired": "Certificado expirado",
+      "organization": "Organização",
+      "signedAt": "Data da assinatura",
+      "certInfo": "Informações do certificado",
+      "issuer": "Emissor",
+      "serial": "Número de série",
+      "validity": "Validade do certificado",
+      "validityRange": "{from} até {to}",
+      "metadata": "Metadados da assinatura",
+      "reason": "Motivo",
+      "location": "Localização",
+      "contact": "Contato",
+      "fieldName": "Campo de assinatura",
+      "extractionError": "Erro na extração:"
+    },
+    "list": {
+      "panelAria": "Solicitações de assinatura",
+      "filterAria": "Filtrar por situação",
+      "count": "{count, plural, =1 {# solicitação} other {# solicitações}}",
+      "loadError": "Não foi possível carregar as solicitações. Tente novamente em instantes.",
+      "loading": "Carregando solicitações",
+      "emptyTitle": "Nenhuma solicitação",
+      "emptyAll": "Abra um documento em Documentos e use a aba Assinaturas para pedir a primeira.",
+      "emptyFiltered": "Nenhuma solicitação nesta situação.",
+      "byWhen": "por {name} {when}",
+      "byWhenFlow": "por {name} {when} · {flow}",
+      "versionShort": "v{number}",
+      "signerTitle": "{name} · {status}"
+    },
+    "batches": {
+      "panelAria": "Lotes de assinatura",
+      "hint": "Lotes são criados em Documentos → Assinatura em lote.",
+      "loadError": "Não foi possível carregar os lotes. Tente novamente em instantes.",
+      "emptyTitle": "Nenhum lote",
+      "emptyAll": "Um lote pede a mesma assinatura em vários documentos de uma vez.",
+      "emptyFiltered": "Nenhum lote nesta situação.",
+      "documents": "{count, plural, =1 {# documento} other {# documentos}}",
+      "byWhen": "por {name} {when}",
+      "progress": "{done} de {total} concluídos"
+    },
+    "batch": {
+      "backToAll": "Todos os lotes",
+      "notFoundTitle": "Lote não encontrado",
+      "notFoundBody": "Ele pode ter sido removido, ou o link está incompleto.",
+      "heading": "Lote de {count, plural, =1 {# documento} other {# documentos}}",
+      "createdBy": "Criado por {name} em <d>{date}</d>",
+      "documentsAria": "Documentos do lote",
+      "documentsTitle": "Documentos",
+      "hidden": "{count, plural, =1 {# documento do lote é restrito a departamentos que você não acessa.} other {# documentos do lote são restritos a departamentos que você não acessa.}}"
+    },
+    "mySignature": {
+      "confirmDelete": "Tem certeza que deseja deletar esta assinatura?",
+      "loading": "Carregando",
+      "memberLoadError": "Não foi possível carregar suas informações de membro",
+      "title": "Minha assinatura",
+      "description": "Aparece nos documentos que você assina pelo Doc Era. Desenhe, digite seu nome ou envie uma imagem. Só você vê e usa estas assinaturas.",
+      "imagesLoadError": "Não foi possível carregar suas assinaturas"
     }
   }
 }

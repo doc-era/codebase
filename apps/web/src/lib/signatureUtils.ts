@@ -4,48 +4,7 @@ import {
   SignerStatus,
   SignatureRequest,
   SignatureRequestListItem,
-  SignatureRequestSigner,
 } from "@/types/signature";
-
-export function getSignatureStatusLabel(
-  status: SignatureRequestStatus
-): string {
-  const labels: Record<SignatureRequestStatus, string> = {
-    [SignatureRequestStatus.PENDING]: "Pendente",
-    [SignatureRequestStatus.IN_PROGRESS]: "Em Andamento",
-    [SignatureRequestStatus.COMPLETED]: "Concluída",
-    [SignatureRequestStatus.CANCELLED]: "Cancelada",
-    [SignatureRequestStatus.EXPIRED]: "Expirada",
-  };
-  return labels[status] || status;
-}
-
-export function getSignerStatusLabel(status: SignerStatus): string {
-  const labels: Record<SignerStatus, string> = {
-    [SignerStatus.PENDING]: "Aguardando",
-    [SignerStatus.SIGNED]: "Assinado",
-    [SignerStatus.DECLINED]: "Recusado",
-  };
-  return labels[status] || status;
-}
-
-export function getFlowTypeLabel(flowType: SignatureFlowType): string {
-  const labels: Record<SignatureFlowType, string> = {
-    [SignatureFlowType.SEQUENTIAL]: "Sequencial",
-    [SignatureFlowType.PARALLEL]: "Paralelo",
-  };
-  return labels[flowType] || flowType;
-}
-
-export function getSignatureProgress(
-  signers: SignatureRequestSigner[]
-): string {
-  const signedCount = signers.filter(
-    (s) => s.status === SignerStatus.SIGNED
-  ).length;
-  const totalCount = signers.length;
-  return `${signedCount} de ${totalCount}`;
-}
 
 export function isSignatureRequestActive(
   request: SignatureRequest | SignatureRequestListItem

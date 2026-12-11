@@ -3,29 +3,31 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { FileSignature } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
 import { ProductGuard } from "@/components/guards/ProductGuard";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 
-const TABS = [
-  { href: "", label: "Solicitações" },
-  { href: "/batches", label: "Lotes" },
+const TABS: { href: string; label: MessageKey }[] = [
+  { href: "", label: "signing.sender.shell.tabs.requests" },
+  { href: "/batches", label: "signing.sender.shell.tabs.batches" },
 ];
 
 /** Title, tabs and the module/permission checks shared by the Assinaturas pages. */
 export function SignaturesShell({ orgId, children }: { orgId: string; children: ReactNode }) {
+  const t = useTranslations();
   const pathname = usePathname();
   const base = `/dashboard/${orgId}/signatures`;
 
   return (
     <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
       <div className="flex flex-col gap-1.5">
-        <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">Assinaturas</h1>
+        <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">{t("signing.sender.shell.title")}</h1>
         <p className="m-0 max-w-[68ch] text-de-ink-muted">
-          Os pedidos de assinatura da organização e quem ainda falta assinar. Para pedir uma assinatura, abra o
-          documento em Documentos.
+          {t("signing.sender.shell.description")}
         </p>
       </div>
 
@@ -34,21 +36,21 @@ export function SignaturesShell({ orgId, children }: { orgId: string; children: 
         product="document-signer"
         errorVariant="panel"
         loading={
-          <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando">
+          <div className="flex flex-col gap-3" aria-busy="true" aria-label={t("signing.sender.shell.loading")}>
             <SkeletonLine className="h-9 w-48" />
             <SkeletonLine className="h-48 w-full" />
           </div>
         }
         inactive={
           <Panel>
-            <PanelEmpty icon={<FileSignature strokeWidth={1.75} />} title="Assinaturas não estão no seu plano">
-              Ative o módulo de assinatura em Configurações → Plano e cobrança.
+            <PanelEmpty icon={<FileSignature strokeWidth={1.75} />} title={t("signing.sender.shell.notInPlanTitle")}>
+              {t("signing.sender.shell.notInPlanHint")}
             </PanelEmpty>
           </Panel>
         }
       >
         <OrganizationPermissionGuard permission="document_signer.view">
-          <nav aria-label="Seções de assinaturas" className="flex gap-6 border-b border-de-border">
+          <nav aria-label={t("signing.sender.shell.tabsAria")} className="flex gap-6 border-b border-de-border">
             {TABS.map((tab) => {
               const href = base + tab.href;
               const active = tab.href ? pathname.startsWith(href) : pathname === href;
@@ -63,7 +65,7 @@ export function SignaturesShell({ orgId, children }: { orgId: string; children: 
                       "text-de-ink after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-t-sm after:bg-de-brand"
                   )}
                 >
-                  {tab.label}
+                  {t(tab.label)}
                 </Link>
               );
             })}
@@ -84,18 +86,19 @@ export const chipClass = (active: boolean) =>
   );
 
 export function Pager({ page, totalPages, onPage }: { page: number; totalPages: number; onPage: (p: number) => void }) {
+  const t = useTranslations();
   if (totalPages <= 1) return null;
   return (
     <div className="flex items-center justify-between gap-3 border-t border-de-border px-4 py-3">
       <span className="text-xs text-de-ink-muted tabular-nums">
-        Página {page} de {totalPages}
+        {t("signing.sender.shell.pageOf", { page, total: totalPages })}
       </span>
       <div className="flex gap-2">
         <Button size="sm" variant="secondary" onClick={() => onPage(page - 1)} disabled={page === 1}>
-          Anterior
+          {t("signing.sender.shell.previous")}
         </Button>
         <Button size="sm" variant="secondary" onClick={() => onPage(page + 1)} disabled={page >= totalPages}>
-          Próxima
+          {t("signing.sender.shell.next")}
         </Button>
       </div>
     </div>
