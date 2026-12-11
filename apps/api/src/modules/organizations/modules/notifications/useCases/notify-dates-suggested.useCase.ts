@@ -80,8 +80,8 @@ export class NotifyDatesSuggestedUseCase implements IUseCase<Params, Response> {
         organizationId,
         type: NotificationType.DOCUMENT_DATES_SUGGESTED,
         severity: NotificationSeverity.INFO,
-        title: `${datesCount} data${datesCount > 1 ? 's' : ''} encontrada${datesCount > 1 ? 's' : ''} no documento`,
-        description: `Encontramos ${datesCount} data${datesCount > 1 ? 's importantes' : ' importante'} no documento "${document.name}". Revise e aceite as sugestões para criar lembretes.`,
+        messageKey: 'notifications.datesSuggested',
+        messageParams: { count: datesCount, documentName: document.name },
         metadata: {
           documentId,
           documentVersionId,

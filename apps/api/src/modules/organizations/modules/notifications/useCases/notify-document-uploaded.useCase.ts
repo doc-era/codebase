@@ -43,8 +43,8 @@ export class NotifyDocumentUploadedUseCase
         organizationId,
         type: NotificationType.DOCUMENT_UPLOADED,
         severity: NotificationSeverity.INFO,
-        title: 'Novo documento disponível',
-        description: `O documento "${documentName}" foi adicionado e está disponível para você.`,
+        messageKey: 'notifications.documentUploaded',
+        messageParams: { documentName },
         metadata: {
           documentId,
           documentName,

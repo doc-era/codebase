@@ -26,6 +26,8 @@ type Response = {
   severity: NotificationSeverity;
   title: string;
   description: string;
+  messageKey?: string | null;
+  messageParams?: Record<string, unknown> | null;
   metadata?: Record<string, any> | null;
   readAt?: Date | null;
   shouldSendEmail: boolean;
@@ -105,6 +107,8 @@ export class GetNotificationUseCase implements IUseCase<Params, Response> {
       severity: notification.severity,
       title: notification.title,
       description: notification.description,
+      messageKey: notification.messageKey ?? null,
+      messageParams: notification.messageParams ?? null,
       metadata: notification.metadata,
       readAt: notification.readAt,
       shouldSendEmail: notification.shouldSendEmail,
