@@ -8,6 +8,9 @@ import { randomUUID } from 'node:crypto';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniquePhone } from '../../../../../../tests/helpers/phone';
 import { ConflictException } from '@nestjs/common';
+import { ProfileUseCase } from './profile.useCase';
+import { UpdateProfileDto } from '../dtos/update-profile.dto';
+import { validateDto } from '../../../../../../tests/helpers/validation';
 
 describe('UpdateProfileUseCase', () => {
   let module: TestingModule;
@@ -17,7 +20,7 @@ describe('UpdateProfileUseCase', () => {
 
   beforeAll(async () => {
     module = await createTestModuleBuilder({
-      providers: [UpdateProfileUseCase],
+      providers: [UpdateProfileUseCase, ProfileUseCase],
     }).compile();
 
     updateProfileUseCase =
@@ -389,6 +392,42 @@ describe('UpdateProfileUseCase', () => {
       // Verify database was updated
       const updatedUser = await userModel.findByPk(user.id);
       expect(updatedUser?.phone).toBe(internationalPhone);
+    });
+  });
+
+  describe('language', () => {
+    it('persists the language and the profile returns it', async () => {
+      const user = await createUser({
+        data: { email: generateUniqueEmail('lang') },
+      });
+      expect(user.language).toBe('pt-BR');
+
+      const result = await updateProfileUseCase.execute({
+        userId: user.id,
+        language: 'en',
+      });
+      expect(result.language).toBe('en');
+      expect((await userModel.findByPk(user.id))?.language).toBe('en');
+
+      const profile = await module
+        .get(ProfileUseCase)
+        .execute({ userId: user.id });
+      expect(profile.language).toBe('en');
+    });
+
+    it('the DTO accepts the supported locales only (400 otherwise)', async () => {
+      for (const language of ['pt-BR', 'en']) {
+        expect(await validateDto(UpdateProfileDto, { language })).toEqual({
+          ok: true,
+          value: expect.objectContaining({ language }),
+        });
+      }
+      for (const language of ['fr', 'pt', 'EN', '', null, 1]) {
+        expect(await validateDto(UpdateProfileDto, { language })).toEqual({
+          ok: false,
+          keys: ['validation.invalidLanguage'],
+        });
+      }
     });
   });
 });

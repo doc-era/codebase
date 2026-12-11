@@ -6,6 +6,7 @@ import {
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
+import type { Locale } from '@doc-era/i18n';
 import { User } from '../../../../../database/models/user.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { cleanDocument } from '../../../../../shared/validators/document.validator';
@@ -16,6 +17,7 @@ type Params = {
   lastName?: string;
   phone?: string;
   cpf?: string;
+  language?: Locale;
 };
 
 type Response = {
@@ -26,6 +28,7 @@ type Response = {
   phone: string | null;
   cpf: string | null;
   isActive: boolean;
+  language: Locale;
   updatedAt: Date;
 };
 
@@ -47,7 +50,7 @@ export class UpdateProfileUseCase implements IUseCase<Params, Response> {
       });
     }
 
-    const { userId, firstName, lastName, phone, cpf } = params;
+    const { userId, firstName, lastName, phone, cpf, language } = params;
 
     const user = await this.userModel.findByPk(userId, { transaction });
 
@@ -90,6 +93,7 @@ export class UpdateProfileUseCase implements IUseCase<Params, Response> {
     if (firstName !== undefined) updateData.firstName = firstName;
     if (lastName !== undefined) updateData.lastName = lastName;
     if (phone !== undefined) updateData.phone = phone || null;
+    if (language !== undefined) updateData.language = language;
     if (cpf !== undefined) {
       updateData.cpf = cpf ? cleanDocument(cpf) : null;
     }
@@ -104,6 +108,7 @@ export class UpdateProfileUseCase implements IUseCase<Params, Response> {
       phone: user.phone,
       cpf: user.cpf,
       isActive: user.isActive,
+      language: user.language,
       updatedAt: user.updatedAt,
     };
   }

@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
+import type { Locale } from '@doc-era/i18n';
 import { User } from '../../../../../database/models/user.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 
@@ -17,6 +18,7 @@ type Response = {
   phone: string | null;
   cpf: string | null;
   isActive: boolean;
+  language: Locale;
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -51,6 +53,7 @@ export class ProfileUseCase implements IUseCase<Params, Response> {
         'phone',
         'cpf',
         'isActive',
+        'language',
         'lastLoginAt',
         'createdAt',
         'updatedAt',
@@ -70,6 +73,7 @@ export class ProfileUseCase implements IUseCase<Params, Response> {
       phone: user.phone,
       cpf: user.cpf,
       isActive: user.isActive,
+      language: user.language,
       lastLoginAt: user.lastLoginAt,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,

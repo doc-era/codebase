@@ -13,6 +13,7 @@ import { HttpThrottlerGuard } from '../../../shared/throttle/http-throttler.guar
 import { buildThrottlerOptions } from '../../../shared/throttle/throttle-limits';
 import { EmailModule } from '../../email/email.module';
 import { PortalModule } from '../portal.module';
+import Customer from '../../../database/models/customer.model';
 
 jest.setTimeout(60_000);
 
@@ -104,7 +105,10 @@ describe('PortalAuthController (HTTP)', () => {
       .get('/portal/context')
       .set('X-Portal-Slug', slug);
     expect(ctx.status).toBe(200);
-    expect(ctx.body).toEqual({ organizationName: organization.name });
+    expect(ctx.body).toEqual({
+      organizationName: organization.name,
+      defaultLanguage: 'pt-BR',
+    });
 
     const bad = await request(server)
       .post('/portal/auth/login')
@@ -135,6 +139,7 @@ describe('PortalAuthController (HTTP)', () => {
       customerName: 'Cliente Teste',
       organizationName: organization.name,
       representativeName: null,
+      language: 'pt-BR',
     });
 
     // same session on another organization's portal address
@@ -255,5 +260,66 @@ describe('PortalAuthController (HTTP)', () => {
       .set('X-Portal-Slug', organization.slug)
       .send({});
     expect(res2.status).toBe(400);
+  });
+
+  it('PATCH auth/me/language: needs the session and CSRF, validates, and updates the customer', async () => {
+    const server = app.getHttpServer();
+    const { organization, customer } = await setupPortalOrg();
+    await createCustomerAccount({
+      organizationId: organization.id,
+      customerId: customer.id,
+    });
+    const slug = organization.slug;
+    const login = await request(server)
+      .post('/portal/auth/login')
+      .set('X-Portal-Slug', slug)
+      .set(viaProxy())
+      .send({ document: VALID_CPF, password: 'Senha@12345' });
+    expect(login.status).toBe(200);
+    const cookies = setCookies(login);
+    const csrf = cookies.de_portal_csrf.value;
+    const jar = `de_portal_at=${cookies.de_portal_at.value}; de_portal_csrf=${csrf}`;
+    const patch = () =>
+      request(server)
+        .patch('/portal/auth/me/language')
+        .set('X-Portal-Slug', slug);
+
+    expect((await patch().send({ language: 'en' })).status).toBe(401);
+    expect(
+      (await patch().set('Cookie', jar).send({ language: 'en' })).status,
+    ).toBe(403);
+    for (const language of ['fr', 'pt', null]) {
+      const bad = await patch()
+        .set('Cookie', jar)
+        .set('X-CSRF-Token', csrf)
+        .send({ language });
+      expect(bad.status).toBe(400);
+    }
+    expect((await Customer.findByPk(customer.id))?.language).toBeNull();
+
+    const ok = await patch()
+      .set('Cookie', jar)
+      .set('X-CSRF-Token', csrf)
+      .send({ language: 'en' });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({ language: 'en' });
+    expect((await Customer.findByPk(customer.id))?.language).toBe('en');
+
+    const me = await request(server)
+      .get('/portal/auth/me')
+      .set('X-Portal-Slug', slug)
+      .set('Cookie', jar);
+    expect(me.body.language).toBe('en');
+
+    // the same session on another organization's portal is refused
+    const other = await setupPortalOrg();
+    const cross = await request(server)
+      .patch('/portal/auth/me/language')
+      .set('X-Portal-Slug', other.organization.slug)
+      .set('Cookie', jar)
+      .set('X-CSRF-Token', csrf)
+      .send({ language: 'pt-BR' });
+    expect(cross.status).toBe(401);
+    expect((await Customer.findByPk(other.customer.id))?.language).toBeNull();
   });
 });

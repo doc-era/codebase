@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import { Injectable, NestMiddleware, NotFoundException } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import {
@@ -10,6 +11,7 @@ export const PORTAL_SLUG_HEADER = 'x-portal-slug';
 export type PortalRequest = Request & {
   portalOrganizationId?: string;
   portalOrganizationName?: string;
+  portalOrganizationDefaultLanguage?: Locale;
 };
 
 /**
@@ -31,10 +33,11 @@ export class PortalOrgResolverMiddleware implements NestMiddleware {
       return next(new NotFoundException(PORTAL_NOT_FOUND_MESSAGE));
     }
     try {
-      const { organizationId, name } =
+      const { organizationId, name, defaultLanguage } =
         await this.resolvePortalOrganizationUseCase.execute({ slug });
       req.portalOrganizationId = organizationId;
       req.portalOrganizationName = name;
+      req.portalOrganizationDefaultLanguage = defaultLanguage;
       next();
     } catch (error) {
       next(error);

@@ -1,5 +1,15 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { I18nModule } from './i18n.module';
+import { TestingModule } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
+import { createTestModuleBuilder } from '../../../tests/utils/createTestModule';
+import { createOrganization } from '../../../tests/factories/organization.factory';
+import { buildUser, createUser } from '../../../tests/factories/user.factory';
+import { createCustomer } from '../../../tests/factories/customer.factory';
+import { createOrganizationMember } from '../../../tests/factories/organizationMember.factory';
+import { createSignatureRequestSigner } from '../../../tests/factories/signature-request-signer.factory';
+import { createSignatureRequestScenario } from '../../../tests/helpers/signature-request';
+import { generateUniqueEmail } from '../../../tests/helpers/email';
+import Organization from '../../database/models/organization.model';
+import { Sequelize } from 'sequelize-typescript';
 import { I18N_MESSAGES, I18nService } from './i18n.service';
 import { requestLocale } from './request-locale';
 
@@ -29,7 +39,7 @@ describe('I18nService', () => {
   ) => (service.t as any)(locale, key, params) as string;
 
   beforeAll(async () => {
-    module = await Test.createTestingModule({ imports: [I18nModule] })
+    module = await createTestModuleBuilder()
       .overrideProvider(I18N_MESSAGES)
       .useValue((locale: 'pt-BR' | 'en') => fixture[locale])
       .compile();
@@ -57,6 +67,80 @@ describe('I18nService', () => {
   it('has() reports key existence', () => {
     expect(service.has('common.languages.en')).toBe(true);
     expect(service.has('common.nope')).toBe(false);
+  });
+
+  describe('localeFor*', () => {
+    const newOrg = (defaultLanguage: 'pt-BR' | 'en') =>
+      createOrganization({ data: { defaultLanguage } });
+    const newUser = (language?: 'pt-BR' | 'en') =>
+      createUser({
+        data: {
+          email: generateUniqueEmail('i18n'),
+          ...(language && { language }),
+        },
+      });
+
+    it('localeForUser returns the user language, pt-BR when missing', async () => {
+      expect(await service.localeForUser((await newUser('en')).id)).toBe('en');
+      expect(await service.localeForUser((await newUser()).id)).toBe('pt-BR');
+      expect(await service.localeForUser(randomUUID())).toBe('pt-BR');
+    });
+
+    it('localeForOrganization returns the default language, pt-BR when missing', async () => {
+      expect(await service.localeForOrganization((await newOrg('en')).id)).toBe(
+        'en',
+      );
+      expect(
+        await service.localeForOrganization((await newOrg('pt-BR')).id),
+      ).toBe('pt-BR');
+      expect(await service.localeForOrganization(randomUUID())).toBe('pt-BR');
+    });
+
+    it('localeForCustomer prefers the customer language over the org default', async () => {
+      const org = await newOrg('en');
+      const member = await createOrganizationMember({
+        data: { organizationId: org.id, userId: (await newUser()).id },
+      });
+      const base = { organizationId: org.id, createdByMemberId: member.id };
+      const inherits = await createCustomer({ data: base });
+      const own = await createCustomer({
+        data: { ...base, language: 'pt-BR' },
+      });
+      expect(await service.localeForCustomer(inherits.id)).toBe('en');
+      expect(await service.localeForCustomer(own.id)).toBe('pt-BR');
+      expect(await service.localeForCustomer(randomUUID())).toBe('pt-BR');
+    });
+
+    it('localeForSigner falls back to the org default', async () => {
+      const request = await createSignatureRequestScenario();
+      await Organization.update(
+        { defaultLanguage: 'en' },
+        { where: { id: request.organizationId } },
+      );
+      const inherits = await createSignatureRequestSigner({
+        data: { signatureRequestId: request.id },
+      });
+      const own = await createSignatureRequestSigner({
+        data: { signatureRequestId: request.id, language: 'pt-BR' },
+      });
+      expect(await service.localeForSigner(inherits.id)).toBe('en');
+      expect(await service.localeForSigner(own.id)).toBe('pt-BR');
+      expect(await service.localeForSigner(randomUUID())).toBe('pt-BR');
+    });
+
+    it('sees rows of the caller transaction', async () => {
+      const transaction = await module.get(Sequelize).transaction();
+      try {
+        const user = await buildUser({
+          data: { email: generateUniqueEmail('i18n-tx'), language: 'en' },
+        }).save({ transaction });
+        expect(await service.localeForUser(user.id, transaction)).toBe('en');
+        // outside the transaction the row does not exist yet
+        expect(await service.localeForUser(user.id)).toBe('pt-BR');
+      } finally {
+        await transaction.rollback();
+      }
+    });
   });
 });
 

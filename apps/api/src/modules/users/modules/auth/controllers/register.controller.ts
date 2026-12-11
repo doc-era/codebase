@@ -1,7 +1,16 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  Req,
+} from '@nestjs/common';
+import type { Request } from 'express';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { RegisterUseCase } from '../useCases/register.useCase';
 import { RegisterDto } from '../dtos/register.dto';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 
 @ApiTags('Authentication')
 @Controller('auth/register')
@@ -34,7 +43,10 @@ export class RegisterController {
     status: 409,
     description: 'Conflito - usuário já existe',
   })
-  async register(@Body() body: RegisterDto) {
-    return this.registerUseCase.execute(body);
+  async register(@Body() body: RegisterDto, @Req() req: Request) {
+    return this.registerUseCase.execute({
+      ...body,
+      language: requestLocale(req),
+    });
   }
 }

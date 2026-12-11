@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -18,6 +19,8 @@ type Response = Array<{
   slug: string;
   legalName: string | null;
   document: string | null;
+  defaultLanguage: Locale;
+  timezone: string;
   joinedAt: string;
   permissionSets: Array<{
     id: string;
@@ -82,6 +85,8 @@ export class ListUserOrganizationsUseCase
       slug: member.organization.slug,
       legalName: member.organization.legalName || null,
       document: member.organization.document || null,
+      defaultLanguage: member.organization.defaultLanguage,
+      timezone: member.organization.timezone,
       joinedAt: member.joinedAt.toISOString(),
       permissionSets: member.permissionSets.map((set) => ({
         id: set.id,

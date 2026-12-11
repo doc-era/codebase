@@ -43,4 +43,26 @@ describe('ListUserOrganizationsUseCase', () => {
     });
     expect(result[0].slug).toEqual(expect.any(String));
   });
+
+  it('returns the default language and time zone of each organization', async () => {
+    const organization = await createOrganization({
+      data: {
+        name: generateUniqueOrgName(),
+        defaultLanguage: 'en',
+        timezone: 'Europe/Lisbon',
+      },
+    });
+    const user = await createUser({
+      data: { email: generateUniqueEmail('user') },
+    });
+    await createOrganizationMember({
+      data: { organizationId: organization.id, userId: user.id },
+    });
+
+    const [result] = await useCase.execute({ userId: user.id });
+    expect(result).toMatchObject({
+      defaultLanguage: 'en',
+      timezone: 'Europe/Lisbon',
+    });
+  });
 });
