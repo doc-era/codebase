@@ -393,7 +393,10 @@ describe('AcceptSuggestedDateUseCase', () => {
 
       await expect(
         acceptSuggestedDateUseCase.execute(params),
-      ).rejects.toMatchObject({ status: 404 });
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.suggestedNotFound',
+      });
     });
 
     it('should throw error when user has no access to document', async () => {
@@ -555,7 +558,11 @@ describe('AcceptSuggestedDateUseCase', () => {
 
       await expect(
         acceptSuggestedDateUseCase.execute(params),
-      ).rejects.toMatchObject({ status: 400 });
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.dates.suggestedAlreadyHandled',
+        params: { status: 'accepted' },
+      });
     });
 
     it('should throw error when suggested date already rejected', async () => {
@@ -619,7 +626,11 @@ describe('AcceptSuggestedDateUseCase', () => {
 
       await expect(
         acceptSuggestedDateUseCase.execute(params),
-      ).rejects.toMatchObject({ status: 400 });
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.dates.suggestedAlreadyHandled',
+        params: { status: 'rejected' },
+      });
     });
 
     it('should throw error when user not member of organization', async () => {

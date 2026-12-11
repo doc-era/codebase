@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import { useAxios } from "../../useAxios";
 
@@ -22,6 +23,7 @@ export function useDeleteDateNotificationMutation({
 }) {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation<
     DeleteDateNotificationResponse,
@@ -35,14 +37,14 @@ export function useDeleteDateNotificationMutation({
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Notificação removida com sucesso");
+      toast.success(t("documents.dates.toasts.notificationDeleteSuccess"));
       queryClient.invalidateQueries({
         queryKey: ["date-notifications", organizationId, documentId, dateId],
       });
     },
     onError: (error) => {
       toast.error(
-        error.response?.data?.message || "Erro ao remover notificação"
+        error.response?.data?.message || t("documents.dates.toasts.notificationDeleteError")
       );
     },
   });

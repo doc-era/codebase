@@ -26,6 +26,7 @@ export class DateNotificationEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'date-notification',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

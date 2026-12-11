@@ -192,7 +192,8 @@
       "parentFolderDepartment": "Access through the parent folder's department.",
       "notInParentFolderDepartment": "User is not in the parent folder's department.",
       "noPermissionAcceptSuggestedDate": "You do not have permission to accept this suggested date."
-    }
+    },
+    "ocrUnsupportedType": "File type not supported for OCR: {mimeType}."
   },
   "folders": {
     "parentNotFound": "Parent folder not found.",
@@ -212,5 +213,11 @@
     "versionOrDocumentDeleted": "Version not found in the trash, or the document was deleted.",
     "folderNotFound": "Folder not found in the trash.",
     "itemNotFound": "Item not found in the trash."
+  },
+  "dates": {
+    "notFound": "Document date not found.",
+    "notificationNotFound": "Notification not found.",
+    "suggestedNotFound": "Suggested date {id} not found.",
+    "suggestedAlreadyHandled": "{status, select, accepted {This suggested date was already accepted.} rejected {This suggested date was already rejected.} other {This suggested date was already handled.}}"
   }
 }

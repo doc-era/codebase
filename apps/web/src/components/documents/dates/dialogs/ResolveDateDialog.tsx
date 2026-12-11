@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Info, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import { useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import {
   Dialog,
@@ -28,6 +29,7 @@ interface ResolveDateDialogProps {
 }
 
 export function ResolveDateDialog({ open, onOpenChange, date, organizationId, documentId }: ResolveDateDialogProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const [resolved, setResolved] = useState(false);
   const [resolutionNotes, setResolutionNotes] = useState("");
@@ -69,13 +71,13 @@ export function ResolveDateDialog({ open, onOpenChange, date, organizationId, do
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={`${dialogClass} sm:max-w-[500px]`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Resolver data: {date.label}</DialogTitle>
-          <DialogDescription>Gerencie o status de resolução desta data importante.</DialogDescription>
+          <DialogTitle className={dialogTitleClass}>{t("documents.dates.resolveDialog.title", { label: date.label })}</DialogTitle>
+          <DialogDescription>{t("documents.dates.resolveDialog.description")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4 py-2">
           <div className="flex flex-col gap-1.5">
-            <span className={labelClass}>Data</span>
+            <span className={labelClass}>{t("documents.dates.resolveDialog.dateLabel")}</span>
             <div className="rounded-de-md border border-de-border bg-de-surface-sunken px-3 py-2 text-sm text-de-ink">
               {formattedDate}
             </div>
@@ -92,18 +94,18 @@ export function ResolveDateDialog({ open, onOpenChange, date, organizationId, do
               htmlFor="resolved"
               className={`${labelClass} peer-disabled:cursor-not-allowed peer-disabled:opacity-70`}
             >
-              Marcar como resolvida
+              {t("documents.dates.resolveDialog.markResolved")}
             </label>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="notes" className={labelClass}>
-              Notas de resolução (opcional)
+              {t("documents.dates.resolveDialog.notesLabel")}
             </label>
             <textarea
               id="notes"
               className={textareaClass}
-              placeholder="Ex: Documento renovado, prazo estendido, etc."
+              placeholder={t("documents.dates.resolveDialog.notesPlaceholder")}
               value={resolutionNotes}
               onChange={(e) => setResolutionNotes(e.target.value)}
               disabled={resolveMutation.isPending}
@@ -111,7 +113,7 @@ export function ResolveDateDialog({ open, onOpenChange, date, organizationId, do
               maxLength={1000}
             />
             <p className="m-0 font-de-mono text-xs leading-4 text-de-ink-subtle tabular-nums">
-              {resolutionNotes.length}/1000 caracteres
+              {t("documents.dates.resolveDialog.counter", { count: resolutionNotes.length })}
             </p>
           </div>
 
@@ -119,11 +121,15 @@ export function ResolveDateDialog({ open, onOpenChange, date, organizationId, do
             <div className="flex items-start gap-2 rounded-de-md bg-de-brand-soft px-3 py-2 text-[13px] leading-[18px] text-de-brand-ink">
               <Info className="mt-px size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <p className="m-0">
-                <strong className="font-semibold">Resolvida anteriormente por:</strong> {date.resolvedBy.firstName}{" "}
-                {date.resolvedBy.lastName}
-                {date.resolvedAt && (
-                  <> em {format(new Date(date.resolvedAt), "PPP 'às' HH:mm", { locale: dateLocale })}</>
-                )}
+                <strong className="font-semibold">{t("documents.dates.resolveDialog.previouslyLabel")}</strong>{" "}
+                {date.resolvedAt
+                  ? t("documents.dates.resolveDialog.previouslyByAt", {
+                      name: `${date.resolvedBy.firstName} ${date.resolvedBy.lastName}`,
+                      when: format(new Date(date.resolvedAt), "PPp", { locale: dateLocale }),
+                    })
+                  : t("documents.dates.resolveDialog.previouslyBy", {
+                      name: `${date.resolvedBy.firstName} ${date.resolvedBy.lastName}`,
+                    })}
               </p>
             </div>
           )}
@@ -131,16 +137,16 @@ export function ResolveDateDialog({ open, onOpenChange, date, organizationId, do
 
         <DialogFooter>
           <Button variant="secondary" onClick={handleCancel} disabled={resolveMutation.isPending}>
-            Cancelar
+            {t("documents.dates.resolveDialog.cancel")}
           </Button>
           <Button variant="primary" onClick={handleSubmit} disabled={resolveMutation.isPending}>
             {resolveMutation.isPending ? (
               <>
                 <Loader2 className="animate-spin" aria-hidden="true" />
-                Salvando...
+                {t("documents.dates.resolveDialog.saving")}
               </>
             ) : (
-              "Salvar"
+              t("documents.dates.resolveDialog.save")
             )}
           </Button>
         </DialogFooter>

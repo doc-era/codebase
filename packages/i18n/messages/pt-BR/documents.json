@@ -419,5 +419,162 @@
       "emptySuccess": "Lixeira esvaziada com sucesso",
       "emptyError": "Erro ao esvaziar lixeira. Tente novamente."
     }
+  },
+  "suggestedDates": {
+    "labels": {
+      "dueDate": "Vencimento",
+      "deadline": "Prazo",
+      "expiry": "Validade",
+      "delivery": "Entrega",
+      "renewal": "Renovação",
+      "termination": "Término",
+      "important": "Data Importante"
+    }
+  },
+  "dates": {
+    "toasts": {
+      "createSuccess": "Data adicionada com sucesso",
+      "createError": "Erro ao adicionar data",
+      "deleteSuccess": "Data removida com sucesso",
+      "deleteError": "Erro ao remover data",
+      "updateSuccess": "Data atualizada com sucesso",
+      "updateError": "Erro ao atualizar data",
+      "resolveSuccessResolved": "Data resolvida com sucesso",
+      "resolveSuccessPending": "Data marcada como pendente com sucesso",
+      "resolveError": "Erro ao atualizar data",
+      "notificationCreateSuccess": "Notificação criada com sucesso",
+      "notificationCreateError": "Erro ao criar notificação",
+      "notificationUpdateSuccess": "Notificação atualizada com sucesso",
+      "notificationUpdateError": "Erro ao atualizar notificação",
+      "notificationDeleteSuccess": "Notificação removida com sucesso",
+      "notificationDeleteError": "Erro ao remover notificação",
+      "acceptSuccess": "Data aceita com sucesso",
+      "acceptError": "Erro ao aceitar data sugerida",
+      "rejectSuccess": "Data rejeitada com sucesso",
+      "rejectError": "Erro ao rejeitar data sugerida"
+    },
+    "manager": {
+      "title": "Datas importantes",
+      "add": "Adicionar data",
+      "descriptionLabel": "Descrição",
+      "descriptionPlaceholderShort": "Ex: Data de validade",
+      "descriptionPlaceholder": "Ex: Data de validade, Data de assinatura...",
+      "dateLabel": "Data",
+      "save": "Salvar data",
+      "cancelEdit": "Cancelar edição",
+      "edit": "Editar “{label}”",
+      "remove": "Remover “{label}”",
+      "submit": "Adicionar",
+      "cancel": "Cancelar",
+      "empty": "Nenhuma data importante cadastrada."
+    },
+    "add": {
+      "title": "Adicionar data importante",
+      "description": "Adicione uma data importante relacionada a este documento.",
+      "error": "Erro ao adicionar data. Tente novamente.",
+      "descriptionLabel": "Descrição",
+      "placeholder": "Ex: Data de validade, Data de assinatura...",
+      "dateLabel": "Data",
+      "cancel": "Cancelar",
+      "submitting": "Adicionando...",
+      "submit": "Adicionar data"
+    },
+    "notifications": {
+      "title": "Notificações",
+      "add": "Adicionar",
+      "valueLabel": "Valor",
+      "valuePlaceholder": "Ex: 1",
+      "unitLabel": "Unidade",
+      "cancel": "Cancelar",
+      "save": "Salvar notificação",
+      "edit": "Editar notificação",
+      "remove": "Remover notificação",
+      "addNotification": "Adicionar notificação",
+      "empty": "Nenhuma notificação configurada",
+      "loading": "Carregando notificações",
+      "loadError": "Não foi possível carregar as notificações.",
+      "units": {
+        "hours": "Hora(s)",
+        "days": "Dia(s)",
+        "months": "Mês(es)"
+      },
+      "advance": {
+        "hours": "{value, plural, one {# hora} other {# horas}} de antecedência",
+        "days": "{value, plural, one {# dia} other {# dias}} de antecedência",
+        "months": "{value, plural, one {# mês} other {# meses}} de antecedência"
+      }
+    },
+    "suggested": {
+      "title": "Datas sugeridas",
+      "about": "Sobre as datas sugeridas",
+      "aboutText": "Estas datas foram extraídas automaticamente do documento. Revise e aceite ou rejeite cada uma.",
+      "loadError": "Não foi possível carregar as datas sugeridas.",
+      "empty": "Nenhuma data sugerida pendente.",
+      "acceptAria": "Aceitar data sugerida",
+      "acceptTooltip": "Aceitar",
+      "rejectAria": "Rejeitar data sugerida",
+      "rejectTooltip": "Rejeitar"
+    },
+    "acceptDialog": {
+      "title": "Aceitar data sugerida",
+      "description": "A data será adicionada às datas importantes do documento.",
+      "dateLabel": "Data",
+      "labelLabel": "Rótulo da data",
+      "placeholder": "Ex: Vencimento, Prazo, Validade...",
+      "hint": "Você pode personalizar o rótulo ou manter a sugestão",
+      "cancel": "Cancelar",
+      "confirming": "Aceitando...",
+      "confirm": "Aceitar"
+    },
+    "rejectDialog": {
+      "title": "Rejeitar data sugerida",
+      "description": "A data será marcada como rejeitada e não aparecerá mais nas sugestões.",
+      "dateLabel": "Data",
+      "reasonLabel": "Motivo da rejeição (opcional)",
+      "placeholder": "Ex: Data incorreta, não se aplica...",
+      "counter": "{count}/500 caracteres",
+      "cancel": "Cancelar",
+      "confirming": "Rejeitando...",
+      "confirm": "Rejeitar"
+    },
+    "resolveDialog": {
+      "title": "Resolver data: {label}",
+      "description": "Gerencie o status de resolução desta data importante.",
+      "dateLabel": "Data",
+      "markResolved": "Marcar como resolvida",
+      "notesLabel": "Notas de resolução (opcional)",
+      "notesPlaceholder": "Ex: Documento renovado, prazo estendido, etc.",
+      "counter": "{count}/1000 caracteres",
+      "previouslyLabel": "Resolvida anteriormente por:",
+      "previouslyBy": "{name}",
+      "previouslyByAt": "{name} em {when}",
+      "cancel": "Cancelar",
+      "saving": "Salvando...",
+      "save": "Salvar"
+    },
+    "section": {
+      "title": "Datas importantes",
+      "add": "Adicionar",
+      "showResolved": "Mostrar datas resolvidas",
+      "days": "{count, plural, one {# dia} other {# dias}}",
+      "resolved": "Resolvida",
+      "overdue": "Vencida ({days})",
+      "urgent": "Urgente ({days})",
+      "resolveAria": "Resolver “{label}”",
+      "editResolutionAria": "Editar resolução de “{label}”",
+      "resolveTitle": "Resolver",
+      "resolutionTitle": "Resolução",
+      "deleteAria": "Excluir “{label}”",
+      "deleteTitle": "Excluir",
+      "resolvedBy": "Resolvida por {name}",
+      "resolvedByAt": "Resolvida por {name} em {date}",
+      "loadError": "Não foi possível carregar as datas.",
+      "empty": "Nenhuma data importante cadastrada.",
+      "deleteTitleDialog": "Excluir data?",
+      "deleteDescription": "Tem certeza que deseja excluir a data \"{label}\"? Esta ação não pode ser desfeita.",
+      "cancel": "Cancelar",
+      "deleting": "Excluindo...",
+      "delete": "Excluir"
+    }
   }
 }

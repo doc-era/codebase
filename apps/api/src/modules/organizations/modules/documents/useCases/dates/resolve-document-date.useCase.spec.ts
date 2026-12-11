@@ -359,9 +359,12 @@ describe('ResolveDocumentDateUseCase', () => {
         resolvedByUserId: user.id,
       };
 
-      await expect(resolveDocumentDateUseCase.execute(params)).rejects.toThrow(
-        'Documento não encontrado',
-      );
+      await expect(
+        resolveDocumentDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when document date not found', async () => {
@@ -389,9 +392,12 @@ describe('ResolveDocumentDateUseCase', () => {
         resolvedByUserId: user.id,
       };
 
-      await expect(resolveDocumentDateUseCase.execute(params)).rejects.toThrow(
-        'Data do documento não encontrada',
-      );
+      await expect(
+        resolveDocumentDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notFound',
+      });
     });
 
     it('should throw error when document date not in document', async () => {
@@ -437,9 +443,12 @@ describe('ResolveDocumentDateUseCase', () => {
         resolvedByUserId: user.id,
       };
 
-      await expect(resolveDocumentDateUseCase.execute(params)).rejects.toThrow(
-        'Data do documento não encontrada',
-      );
+      await expect(
+        resolveDocumentDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notFound',
+      });
     });
   });
 

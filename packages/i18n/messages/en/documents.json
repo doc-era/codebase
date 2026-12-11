@@ -403,7 +403,7 @@
     "deleteDialog": {
       "title": "Permanently delete “{name}”?",
       "titleGeneric": "Permanently delete this item?",
-      "description": "{type, select, folder {The folder and everything inside it will be deleted now, without waiting for the {days} days.} version {This version will be deleted now, without waiting for the {days} days. The document's other versions remain.} other {The document and all its versions will be deleted now, without waiting for the {days} days.}} This can't be undone.",
+      "description": "{type, select, folder {The folder and everything inside it will be deleted now, before the {days}-day retention period ends.} version {This version will be deleted now, before the {days}-day retention period ends. The document's other versions remain.} other {The document and all its versions will be deleted now, before the {days}-day retention period ends.}} This can't be undone.",
       "confirm": "Delete {type, select, document {document} folder {folder} version {version} other {item}}"
     },
     "empty": {
@@ -418,6 +418,163 @@
       "purgeError": "Couldn't permanently delete the item. Please try again.",
       "emptySuccess": "Trash emptied successfully",
       "emptyError": "Couldn't empty the trash. Please try again."
+    }
+  },
+  "suggestedDates": {
+    "labels": {
+      "dueDate": "Due date",
+      "deadline": "Deadline",
+      "expiry": "Expiry",
+      "delivery": "Delivery",
+      "renewal": "Renewal",
+      "termination": "End date",
+      "important": "Important date"
+    }
+  },
+  "dates": {
+    "toasts": {
+      "createSuccess": "Date added successfully",
+      "createError": "Could not add the date",
+      "deleteSuccess": "Date removed successfully",
+      "deleteError": "Could not remove the date",
+      "updateSuccess": "Date updated successfully",
+      "updateError": "Could not update the date",
+      "resolveSuccessResolved": "Date marked as resolved",
+      "resolveSuccessPending": "Date marked as pending",
+      "resolveError": "Could not update the date",
+      "notificationCreateSuccess": "Reminder created successfully",
+      "notificationCreateError": "Could not create the reminder",
+      "notificationUpdateSuccess": "Reminder updated successfully",
+      "notificationUpdateError": "Could not update the reminder",
+      "notificationDeleteSuccess": "Reminder removed successfully",
+      "notificationDeleteError": "Could not remove the reminder",
+      "acceptSuccess": "Date accepted successfully",
+      "acceptError": "Could not accept the suggested date",
+      "rejectSuccess": "Date rejected successfully",
+      "rejectError": "Could not reject the suggested date"
+    },
+    "manager": {
+      "title": "Important dates",
+      "add": "Add date",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholderShort": "E.g. Expiry date",
+      "descriptionPlaceholder": "E.g. Expiry date, Signing date...",
+      "dateLabel": "Date",
+      "save": "Save date",
+      "cancelEdit": "Cancel editing",
+      "edit": "Edit “{label}”",
+      "remove": "Remove “{label}”",
+      "submit": "Add",
+      "cancel": "Cancel",
+      "empty": "No important dates yet."
+    },
+    "add": {
+      "title": "Add important date",
+      "description": "Add an important date related to this document.",
+      "error": "Could not add the date. Try again.",
+      "descriptionLabel": "Description",
+      "placeholder": "E.g. Expiry date, Signing date...",
+      "dateLabel": "Date",
+      "cancel": "Cancel",
+      "submitting": "Adding...",
+      "submit": "Add date"
+    },
+    "notifications": {
+      "title": "Reminders",
+      "add": "Add",
+      "valueLabel": "Amount",
+      "valuePlaceholder": "E.g. 1",
+      "unitLabel": "Unit",
+      "cancel": "Cancel",
+      "save": "Save reminder",
+      "edit": "Edit reminder",
+      "remove": "Remove reminder",
+      "addNotification": "Add reminder",
+      "empty": "No reminders set",
+      "loading": "Loading reminders",
+      "loadError": "Could not load the reminders.",
+      "units": {
+        "hours": "Hours",
+        "days": "Days",
+        "months": "Months"
+      },
+      "advance": {
+        "hours": "{value, plural, one {# hour} other {# hours}} in advance",
+        "days": "{value, plural, one {# day} other {# days}} in advance",
+        "months": "{value, plural, one {# month} other {# months}} in advance"
+      }
+    },
+    "suggested": {
+      "title": "Suggested dates",
+      "about": "About suggested dates",
+      "aboutText": "These dates were extracted automatically from the document. Review each one and accept or reject it.",
+      "loadError": "Could not load the suggested dates.",
+      "empty": "No pending suggested dates.",
+      "acceptAria": "Accept suggested date",
+      "acceptTooltip": "Accept",
+      "rejectAria": "Reject suggested date",
+      "rejectTooltip": "Reject"
+    },
+    "acceptDialog": {
+      "title": "Accept suggested date",
+      "description": "The date will be added to the document's important dates.",
+      "dateLabel": "Date",
+      "labelLabel": "Date label",
+      "placeholder": "E.g. Due date, Deadline, Expiry...",
+      "hint": "You can customize the label or keep the suggestion",
+      "cancel": "Cancel",
+      "confirming": "Accepting...",
+      "confirm": "Accept"
+    },
+    "rejectDialog": {
+      "title": "Reject suggested date",
+      "description": "The date will be marked as rejected and won't appear in suggestions again.",
+      "dateLabel": "Date",
+      "reasonLabel": "Reason for rejection (optional)",
+      "placeholder": "E.g. Wrong date, doesn't apply...",
+      "counter": "{count}/500 characters",
+      "cancel": "Cancel",
+      "confirming": "Rejecting...",
+      "confirm": "Reject"
+    },
+    "resolveDialog": {
+      "title": "Resolve date: {label}",
+      "description": "Manage the resolution status of this important date.",
+      "dateLabel": "Date",
+      "markResolved": "Mark as resolved",
+      "notesLabel": "Resolution notes (optional)",
+      "notesPlaceholder": "E.g. Document renewed, deadline extended, etc.",
+      "counter": "{count}/1000 characters",
+      "previouslyLabel": "Previously resolved by:",
+      "previouslyBy": "{name}",
+      "previouslyByAt": "{name} on {when}",
+      "cancel": "Cancel",
+      "saving": "Saving...",
+      "save": "Save"
+    },
+    "section": {
+      "title": "Important dates",
+      "add": "Add",
+      "showResolved": "Show resolved dates",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "resolved": "Resolved",
+      "overdue": "Overdue ({days})",
+      "urgent": "Urgent ({days})",
+      "resolveAria": "Resolve “{label}”",
+      "editResolutionAria": "Edit resolution of “{label}”",
+      "resolveTitle": "Resolve",
+      "resolutionTitle": "Resolution",
+      "deleteAria": "Delete “{label}”",
+      "deleteTitle": "Delete",
+      "resolvedBy": "Resolved by {name}",
+      "resolvedByAt": "Resolved by {name} on {date}",
+      "loadError": "Could not load the dates.",
+      "empty": "No important dates yet.",
+      "deleteTitleDialog": "Delete date?",
+      "deleteDescription": "Are you sure you want to delete the date \"{label}\"? This action cannot be undone.",
+      "cancel": "Cancel",
+      "deleting": "Deleting...",
+      "delete": "Delete"
     }
   }
 }

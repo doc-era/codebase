@@ -1,10 +1,10 @@
 import { IsString, IsDateString, MaxLength } from 'class-validator';
 
 export class CreateDocumentDateDto {
-  @IsString({ message: 'Label deve ser uma string' })
-  @MaxLength(255, { message: 'Label deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.documents.dateLabelString' })
+  @MaxLength(255, { message: 'validation.documents.dateLabelMax' })
   label!: string;
 
-  @IsDateString({}, { message: 'Data deve ser uma data válida (formato ISO)' })
+  @IsDateString({}, { message: 'validation.documents.dateIso' })
   date!: string;
 }

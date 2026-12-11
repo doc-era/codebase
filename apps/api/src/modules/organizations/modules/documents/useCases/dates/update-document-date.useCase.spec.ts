@@ -332,9 +332,12 @@ describe('UpdateDocumentDateUseCase', () => {
         label: 'Updated Label',
       };
 
-      await expect(updateDocumentDateUseCase.execute(params)).rejects.toThrow(
-        'Documento não encontrado',
-      );
+      await expect(
+        updateDocumentDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw error when document date not found', async () => {
@@ -361,9 +364,12 @@ describe('UpdateDocumentDateUseCase', () => {
         label: 'Updated Label',
       };
 
-      await expect(updateDocumentDateUseCase.execute(params)).rejects.toThrow(
-        'Data do documento não encontrada',
-      );
+      await expect(
+        updateDocumentDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notFound',
+      });
     });
 
     it('should throw error when document date not in document', async () => {
@@ -407,9 +413,12 @@ describe('UpdateDocumentDateUseCase', () => {
         label: 'Updated Label',
       };
 
-      await expect(updateDocumentDateUseCase.execute(params)).rejects.toThrow(
-        'Data do documento não encontrada',
-      );
+      await expect(
+        updateDocumentDateUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.dates.notFound',
+      });
     });
   });
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
+import { useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import {
   Dialog,
@@ -30,6 +31,7 @@ export function RejectDateDialog({
   onConfirm,
   isLoading = false,
 }: RejectDateDialogProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const [reason, setReason] = useState("");
 
@@ -53,15 +55,13 @@ export function RejectDateDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className={`${dialogClass} sm:max-w-[440px]`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Rejeitar data sugerida</DialogTitle>
-          <DialogDescription>
-            A data será marcada como rejeitada e não aparecerá mais nas sugestões.
-          </DialogDescription>
+          <DialogTitle className={dialogTitleClass}>{t("documents.dates.rejectDialog.title")}</DialogTitle>
+          <DialogDescription>{t("documents.dates.rejectDialog.description")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4 py-2">
           <div className="flex flex-col gap-1">
-            <span className={labelClass}>Data</span>
+            <span className={labelClass}>{t("documents.dates.rejectDialog.dateLabel")}</span>
             <span className="text-base leading-6 font-semibold">
               <span className="font-de-mono tabular-nums">{formattedDate}</span> – {suggestedDate.labelSuggestion}
             </span>
@@ -69,29 +69,29 @@ export function RejectDateDialog({
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="reason" className={labelClass}>
-              Motivo da rejeição (opcional)
+              {t("documents.dates.rejectDialog.reasonLabel")}
             </label>
             <textarea
               id="reason"
               className={textareaClass}
-              placeholder="Ex: Data incorreta, não se aplica..."
+              placeholder={t("documents.dates.rejectDialog.placeholder")}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={500}
               rows={3}
             />
             <p className="m-0 font-de-mono text-xs leading-4 text-de-ink-subtle tabular-nums">
-              {reason.length}/500 caracteres
+              {t("documents.dates.rejectDialog.counter", { count: reason.length })}
             </p>
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="secondary" onClick={() => handleOpenChange(false)} disabled={isLoading}>
-            Cancelar
+            {t("documents.dates.rejectDialog.cancel")}
           </Button>
           <Button variant="danger" onClick={handleConfirm} disabled={isLoading}>
-            {isLoading ? "Rejeitando..." : "Rejeitar"}
+            {isLoading ? t("documents.dates.rejectDialog.confirming") : t("documents.dates.rejectDialog.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

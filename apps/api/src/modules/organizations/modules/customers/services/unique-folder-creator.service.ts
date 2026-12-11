@@ -1,8 +1,9 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op, Transaction, UniqueConstraintError } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import DocumentFolder from '../../../../../database/models/document-folder.model';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { CreateFolderUseCase } from '../../documents/useCases/folders/create-folder.useCase';
 import { withNameSuffix } from './customer-folder-name';
 import { FolderCreator } from './folder-creator';
@@ -61,8 +62,8 @@ export class UniqueFolderCreatorService {
         });
         const nameClash =
           error instanceof UniqueConstraintError ||
-          (error instanceof HttpException &&
-            error.getStatus() === HttpStatus.CONFLICT);
+          (error instanceof AppException &&
+            error.code === 'errors.folders.nameConflict');
         // A concurrent request took this name: try the next one
         if (!nameClash || attempt >= MAX_ATTEMPTS) throw error;
         n += 1;

@@ -1,7 +1,7 @@
 import {
   Injectable,
   Logger,
-  BadRequestException,
+  HttpStatus,
   OnModuleDestroy,
 } from '@nestjs/common';
 import { createScheduler, createWorker, Scheduler } from 'tesseract.js';
@@ -10,6 +10,7 @@ import 'pdf-parse/worker';
 import { PDFParse } from 'pdf-parse';
 import * as mammoth from 'mammoth';
 import { checkPdfProtection } from '../../../../../shared/utils/pdf-protection';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { IOcrService, OcrResult } from './ocr-service.interface';
 
 @Injectable()
@@ -26,6 +27,7 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
   private getScheduler(): Promise<Scheduler> {
     if (!this.scheduler) {
       this.scheduler = (async () => {
+        // 'por': documents are Portuguese whatever the UI language
         const worker = await createWorker('por', 1, {
           logger: (m) => this.logger.debug(JSON.stringify(m)),
         });
@@ -68,8 +70,10 @@ export class TesseractOcrService implements IOcrService, OnModuleDestroy {
         return await this.processTextFile(filePath);
       }
 
-      throw new BadRequestException(
-        `Tipo de arquivo não suportado para OCR: ${mimeType}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.documents.ocrUnsupportedType',
+        { mimeType },
       );
     } catch (error) {
       this.logger.error(

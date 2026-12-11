@@ -121,20 +121,20 @@ describe('ParseTextDatesUseCase', () => {
 
   describe('labels', () => {
     it.each([
-      ['Data de vencimento: 15/03/2027', 'Vencimento'],
-      ['O pagamento deverá ser feito em 15/03/2027', 'Vencimento'],
-      ['Prazo para defesa: 15/03/2027', 'Prazo'],
-      ['Data limite 15/03/2027', 'Prazo'],
-      ['Validade: 15/03/2027', 'Validade'],
-      ['Documento válido até 15/03/2027', 'Validade'],
-      ['A licença expira em 15/03/2027', 'Validade'],
-      ['Entrega prevista para 15/03/2027', 'Entrega'],
-      ['Renovação automática em 15/03/2027', 'Renovação'],
-      ['Término do contrato: 15/03/2027', 'Término'],
-      ['Reunião marcada para 15/03/2027', 'Data Importante'],
+      ['Data de vencimento: 15/03/2027', 'dueDate'],
+      ['O pagamento deverá ser feito em 15/03/2027', 'dueDate'],
+      ['Prazo para defesa: 15/03/2027', 'deadline'],
+      ['Data limite 15/03/2027', 'deadline'],
+      ['Validade: 15/03/2027', 'expiry'],
+      ['Documento válido até 15/03/2027', 'expiry'],
+      ['A licença expira em 15/03/2027', 'expiry'],
+      ['Entrega prevista para 15/03/2027', 'delivery'],
+      ['Renovação automática em 15/03/2027', 'renewal'],
+      ['Término do contrato: 15/03/2027', 'termination'],
+      ['Reunião marcada para 15/03/2027', 'important'],
     ])('labels "%s" as %s', async (text, label) => {
       const [result] = await parse(text);
-      expect(result.labelSuggestion).toBe(label);
+      expect(result.labelCode).toBe(label);
     });
   });
 
@@ -181,7 +181,7 @@ describe('ParseTextDatesUseCase', () => {
         '2027-05-10',
       ]);
       const may = results[1];
-      expect(may.labelSuggestion).toBe('Vencimento');
+      expect(may.labelCode).toBe('dueDate');
       expect(may.confidenceScore).toBeCloseTo(0.9);
     });
 

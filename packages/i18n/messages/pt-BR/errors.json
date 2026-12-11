@@ -192,7 +192,8 @@
       "parentFolderDepartment": "Acesso através do departamento da pasta pai",
       "notInParentFolderDepartment": "Usuário não está no departamento da pasta pai",
       "noPermissionAcceptSuggestedDate": "Você não tem permissão para aceitar esta data sugerida"
-    }
+    },
+    "ocrUnsupportedType": "Tipo de arquivo não suportado para OCR: {mimeType}"
   },
   "folders": {
     "parentNotFound": "Pasta pai não encontrada",
@@ -212,5 +213,11 @@
     "versionOrDocumentDeleted": "Versão não encontrada na lixeira ou documento foi deletado",
     "folderNotFound": "Pasta não encontrada na lixeira",
     "itemNotFound": "Item não encontrado na lixeira"
+  },
+  "dates": {
+    "notFound": "Data do documento não encontrada",
+    "notificationNotFound": "Notificação não encontrada",
+    "suggestedNotFound": "Data sugerida {id} não encontrada",
+    "suggestedAlreadyHandled": "{status, select, accepted {Data sugerida já aceita} rejected {Data sugerida já rejeitada} other {Data sugerida já processada}}"
   }
 }

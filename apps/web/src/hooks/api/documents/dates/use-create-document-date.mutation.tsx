@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import { useAxios } from "../../useAxios";
 import { buildListDocumentDatesQueryKey } from "./use-list-document-dates.query";
@@ -33,6 +34,7 @@ export function useCreateDocumentDateMutation({
 }) {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation<
     CreateDocumentDateResponse,
@@ -47,14 +49,14 @@ export function useCreateDocumentDateMutation({
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Data adicionada com sucesso");
+      toast.success(t("documents.dates.toasts.createSuccess"));
       // Invalidate only the dates query for this specific document
       queryClient.invalidateQueries({
         queryKey: buildListDocumentDatesQueryKey(organizationId, documentId),
       });
     },
     onError: (error) => {
-      toast.error(error.response?.data?.message || "Erro ao adicionar data");
+      toast.error(error.response?.data?.message || t("documents.dates.toasts.createError"));
     },
   });
 }

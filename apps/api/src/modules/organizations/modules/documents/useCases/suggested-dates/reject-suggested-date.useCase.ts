@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -40,15 +37,19 @@ export class RejectSuggestedDateUseCase implements IUseCase<Params, Response> {
     );
 
     if (!suggestedDate) {
-      throw new NotFoundException(
-        `Suggested date ${suggestedDateId} not found`,
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.dates.suggestedNotFound',
+        { id: suggestedDateId },
       );
     }
 
     // Check if already accepted or rejected
     if (suggestedDate.status !== SuggestedDateStatus.PENDING) {
-      throw new BadRequestException(
-        `Suggested date is already ${suggestedDate.status}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.dates.suggestedAlreadyHandled',
+        { status: suggestedDate.status },
       );
     }
 

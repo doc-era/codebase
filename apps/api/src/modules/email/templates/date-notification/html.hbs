@@ -1,10 +1,9 @@
 <h1>{{dateLabel}}</h1>
 
-<p>Olá <strong>{{userName}}</strong>,</p>
+<p>{{tStrong 'emails.documents.dateReminder.greeting' name=userName}}</p>
 
 <p>
-  Este é um lembrete sobre uma data importante relacionada ao documento
-  <strong>"{{documentName}}"</strong>.
+  {{tStrong 'emails.documents.dateReminder.intro' documentName=documentName}}
 </p>
 
 <div class='info-box callout-info'>
@@ -12,28 +11,31 @@
   <p>{{notificationText}}</p>
 </div>
 
-<p>Clique no botão abaixo para visualizar o documento:</p>
+<p>{{t 'emails.documents.dateReminder.prompt'}}</p>
 
 <div class='button-container'>
-  <a href='{{{documentLink}}}' class='button'>Visualizar Documento</a>
+  <a href='{{{documentLink}}}' class='button'>{{t
+      'emails.documents.dateReminder.button'
+    }}</a>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box'>
-  <p><strong>Link alternativo:</strong></p>
+  <p><strong>{{t 'emails.documents.dateReminder.altLink'}}</strong></p>
   <p class='link-alt'>{{{documentLink}}}</p>
 </div>
 
 <div class='info-box callout-warning'>
   <p>
-    <strong>Dica:</strong>
-    Para parar de receber lembretes sobre esta data, acesse o documento e marque
-    a data como
-    <strong>resolvida</strong>.
+    <strong>{{t 'emails.documents.dateReminder.tipLabel'}}</strong>
+    {{tStrong
+      'emails.documents.dateReminder.tip'
+      resolved=(t 'emails.documents.dateReminder.tipResolved')
+    }}
   </p>
 </div>
 
 <p class='muted'>
-  Acesse o documento para ver mais detalhes e gerenciar suas datas importantes.
+  {{t 'emails.documents.dateReminder.footer'}}
 </p>

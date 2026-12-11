@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import { LIST_DOCUMENT_DATES_QUERY_KEY } from "../dates/use-list-document-dates.query";
 import { PENDING_DATES_COUNT_QUERY_KEY } from "./use-pending-dates-count.query";
@@ -24,6 +25,7 @@ interface ErrorResponse {
 
 export function useAcceptDateMutation() {
   const axios = useAxios();
+  const t = useTranslations();
   const queryClient = useQueryClient();
 
   return useMutation<
@@ -39,7 +41,7 @@ export function useAcceptDateMutation() {
       return response.data;
     },
     onSuccess: (_, variables) => {
-      toast.success("Data aceita com sucesso");
+      toast.success(t("documents.dates.toasts.acceptSuccess"));
 
       // Invalidate relevant queries
       queryClient.invalidateQueries({
@@ -57,7 +59,7 @@ export function useAcceptDateMutation() {
     },
     onError: (error: AxiosError<ErrorResponse>) => {
       const message =
-        error.response?.data?.message || "Erro ao aceitar data sugerida";
+        error.response?.data?.message || t("documents.dates.toasts.acceptError");
       toast.error(message);
     },
   });

@@ -200,5 +200,23 @@
       "altLink": "Link alternativo:",
       "ignore": "Se você não esperava este convite, pode ignorar este email com segurança."
     }
+  },
+  "documents": {
+    "dateReminder": {
+      "subject": "Lembrete: {label} - {documentName}",
+      "greeting": "Olá {name},",
+      "intro": "Este é um lembrete sobre uma data importante relacionada ao documento \"{documentName}\".",
+      "timing": "Este lembrete foi configurado para {unit, select, hours {{value, plural, one {# hora} other {# horas}}} days {{value, plural, one {# dia} other {# dias}}} other {{value, plural, one {# mês} other {# meses}}}} antes da data.",
+      "prompt": "Clique no botão abaixo para visualizar o documento:",
+      "textPrompt": "Para visualizar o documento, acesse o link abaixo:",
+      "button": "Visualizar Documento",
+      "altLink": "Link alternativo:",
+      "dateLine": "📆 Data: {date}",
+      "tip": "Para parar de receber lembretes sobre esta data, acesse o documento e marque a data como {resolved}.",
+      "tipLabel": "Dica:",
+      "tipResolved": "resolvida",
+      "textTip": "💡 Dica: Para parar de receber lembretes sobre esta data, acesse o documento e marque a data como resolvida.",
+      "footer": "Acesse o documento para ver mais detalhes e gerenciar suas datas importantes."
+    }
   }
 }

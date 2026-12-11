@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -51,7 +52,7 @@ export class DeleteDateNotificationUseCase
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // Validate document date exists and belongs to document
@@ -61,7 +62,7 @@ export class DeleteDateNotificationUseCase
     });
 
     if (!documentDate) {
-      throw new NotFoundException('Data do documento não encontrada');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.dates.notFound');
     }
 
     // Find and delete the notification
@@ -71,7 +72,10 @@ export class DeleteDateNotificationUseCase
     });
 
     if (!notification) {
-      throw new NotFoundException('Notificação não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.dates.notificationNotFound',
+      );
     }
 
     await notification.destroy({ transaction });

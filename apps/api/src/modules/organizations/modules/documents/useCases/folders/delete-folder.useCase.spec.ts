@@ -707,9 +707,6 @@ describe('DeleteFolderUseCase', () => {
   });
 
   describe('Client folders parent protection', () => {
-    const MESSAGE =
-      'Esta pasta é usada como pasta de clientes. Desative a opção em Configurações > Cadastros para excluí-la.';
-
     const setup = async (
       enabled: boolean,
       { customerProduct = true }: { customerProduct?: boolean } = {},

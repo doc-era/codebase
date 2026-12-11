@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { CalendarDays, CheckCircle2, Loader2, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -28,20 +30,20 @@ import { DateNotificationsManager, ResolveDateDialog, AddDateDialog } from "../d
 import { dialogClass, dialogTitleClass, iconButtonClass } from "../ui";
 import { DocumentSectionProps } from "./types";
 
-function days(n: number) {
-  return `${n} ${n === 1 ? "dia" : "dias"}`;
-}
+/** date-fns token for the two-digit day of the month (not user-facing text). */
+const DAY_NUMBER_FORMAT = "dd";
 
-function urgencyBadge(date: DocumentDate): { tone: BadgeTone; text: string } {
+function urgencyBadge(date: DocumentDate, t: Translate): { tone: BadgeTone; text: string } {
   const urgency = getDateUrgency(date.date, date.resolved);
   const daysUntil = getDaysUntilDate(date.date);
+  const days = (count: number) => t("documents.dates.section.days", { count });
   switch (urgency) {
     case "resolved":
-      return { tone: "success", text: "Resolvida" };
+      return { tone: "success", text: t("documents.dates.section.resolved") };
     case "overdue":
-      return { tone: "danger", text: `Vencida (${days(Math.abs(daysUntil))})` };
+      return { tone: "danger", text: t("documents.dates.section.overdue", { days: days(Math.abs(daysUntil)) }) };
     case "urgent":
-      return { tone: "danger", text: `Urgente (${days(daysUntil)})` };
+      return { tone: "danger", text: t("documents.dates.section.urgent", { days: days(daysUntil) }) };
     case "warning":
       return { tone: "warning", text: days(daysUntil) };
     default:
@@ -50,6 +52,7 @@ function urgencyBadge(date: DocumentDate): { tone: BadgeTone; text: string } {
 }
 
 export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const [addDateDialogOpen, setAddDateDialogOpen] = useState(false);
   const [showResolvedDates, setShowResolvedDates] = useState(true);
@@ -90,14 +93,14 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
   return (
     <OrganizationPermissionGuard permission="dates.view">
       <PanelSection
-        title="Datas importantes"
+        title={t("documents.dates.section.title")}
         count={dates.length || undefined}
         collapsibleId="important-dates"
         action={
           <OrganizationPermissionGuard permission="dates.create">
             <SectionAction onClick={() => setAddDateDialogOpen(true)}>
               <Plus strokeWidth={2} aria-hidden="true" />
-              Adicionar
+              {t("documents.dates.section.add")}
             </SectionAction>
           </OrganizationPermissionGuard>
         }
@@ -111,7 +114,7 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
             />
           </OrganizationPermissionGuard>
           <label htmlFor="show-resolved" className="cursor-pointer text-[13px] text-de-ink-muted">
-            Mostrar datas resolvidas
+            {t("documents.dates.section.showResolved")}
           </label>
         </div>
 
@@ -127,8 +130,9 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
             {dates
               .filter((date) => showResolvedDates || !date.resolved)
               .map((date) => {
-                const badge = urgencyBadge(date);
+                const badge = urgencyBadge(date, t);
                 const day = parseDate(date.date);
+                const dayNumber = format(day, DAY_NUMBER_FORMAT);
                 return (
                   <li key={date.id} className="rounded-de-md border border-de-border p-3">
                     <div className="flex items-start gap-3">
@@ -140,13 +144,13 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
                           {format(day, "MMM", { locale: dateLocale }).replace(".", "")}
                         </span>
                         <span className="font-de-mono text-lg leading-[22px] font-semibold text-de-ink">
-                          {format(day, "dd")}
+                          {dayNumber}
                         </span>
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <p className="m-0 font-medium break-words text-de-ink">{date.label}</p>
                         <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted">
-                          {format(day, "dd 'de' MMMM 'de' yyyy", { locale: dateLocale })}
+                          {format(day, "PPP", { locale: dateLocale })}
                         </p>
                         <Badge tone={badge.tone} className="self-start">
                           {badge.text}
@@ -155,8 +159,16 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
                       <div className="flex shrink-0 gap-0.5">
                         <button
                           type="button"
-                          aria-label={date.resolved ? `Editar resolução de “${date.label}”` : `Resolver “${date.label}”`}
-                          title={date.resolved ? "Resolução" : "Resolver"}
+                          aria-label={
+                            date.resolved
+                              ? t("documents.dates.section.editResolutionAria", { label: date.label })
+                              : t("documents.dates.section.resolveAria", { label: date.label })
+                          }
+                          title={
+                            date.resolved
+                              ? t("documents.dates.section.resolutionTitle")
+                              : t("documents.dates.section.resolveTitle")
+                          }
                           className={cn(iconButtonClass, date.resolved && "text-de-success hover:text-de-success")}
                           onClick={() => setResolveDateDialog({ date })}
                           disabled={deleteDateMutation.isPending}
@@ -165,8 +177,8 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
                         </button>
                         <button
                           type="button"
-                          aria-label={`Excluir “${date.label}”`}
-                          title="Excluir"
+                          aria-label={t("documents.dates.section.deleteAria", { label: date.label })}
+                          title={t("documents.dates.section.deleteTitle")}
                           className={cn(iconButtonClass, "hover:bg-de-danger-soft hover:text-de-danger")}
                           onClick={() => setDeleteDateConfirmation({ dateId: date.id, dateLabel: date.label })}
                           disabled={deleteDateMutation.isPending}
@@ -181,8 +193,14 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <p className="m-0 mt-2 cursor-help text-xs leading-4 text-de-ink-subtle">
-                              Resolvida por {date.resolvedBy.firstName} {date.resolvedBy.lastName}
-                              {date.resolvedAt && ` em ${format(new Date(date.resolvedAt), "dd/MM/yyyy")}`}
+                              {date.resolvedAt
+                                ? t("documents.dates.section.resolvedByAt", {
+                                    name: `${date.resolvedBy.firstName} ${date.resolvedBy.lastName}`,
+                                    date: format(new Date(date.resolvedAt), "P", { locale: dateLocale }),
+                                  })
+                                : t("documents.dates.section.resolvedBy", {
+                                    name: `${date.resolvedBy.firstName} ${date.resolvedBy.lastName}`,
+                                  })}
                             </p>
                           </TooltipTrigger>
                           {date.resolutionNotes && (
@@ -207,14 +225,14 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
 
         {!isLoadingDates && datesFailed && dates.length === 0 && (
           <InlineError onRetry={retryDates} retrying={isRetryingDates}>
-            Não foi possível carregar as datas.
+            {t("documents.dates.section.loadError")}
           </InlineError>
         )}
 
         {!isLoadingDates && !datesFailed && dates.length === 0 && (
           <p className="m-0 flex items-center gap-2 text-[13px] text-de-ink-muted">
             <CalendarDays className="size-4 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
-            Nenhuma data importante cadastrada.
+            {t("documents.dates.section.empty")}
           </p>
         )}
       </PanelSection>
@@ -239,14 +257,13 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
       <AlertDialog open={!!deleteDateConfirmation} onOpenChange={(open) => !open && setDeleteDateConfirmation(null)}>
         <AlertDialogContent className={dialogClass}>
           <AlertDialogHeader>
-            <AlertDialogTitle className={dialogTitleClass}>Excluir data?</AlertDialogTitle>
+            <AlertDialogTitle className={dialogTitleClass}>{t("documents.dates.section.deleteTitleDialog")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir a data &quot;{deleteDateConfirmation?.dateLabel}&quot;? Esta ação não pode
-              ser desfeita.
+              {t("documents.dates.section.deleteDescription", { label: deleteDateConfirmation?.dateLabel ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteDateMutation.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteDateMutation.isPending}>{t("documents.dates.section.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteDateConfirm}
               disabled={deleteDateMutation.isPending}
@@ -255,10 +272,10 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
               {deleteDateMutation.isPending ? (
                 <>
                   <Loader2 className="animate-spin" aria-hidden="true" />
-                  Excluindo...
+                  {t("documents.dates.section.deleting")}
                 </>
               ) : (
-                "Excluir"
+                t("documents.dates.section.delete")
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

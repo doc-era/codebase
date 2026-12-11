@@ -15,6 +15,8 @@ import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { addDays, subDays, startOfDay } from 'date-fns';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
+import { DateNotificationEmailUseCase } from '../../../../email/emails/dateNotification.useCase';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 
 describe('SendDateNotificationsTask', () => {
   let module: TestingModule;
@@ -513,6 +515,124 @@ describe('SendDateNotificationsTask', () => {
       );
 
       expect(sentNotifications).toHaveLength(0);
+    });
+  });
+
+  describe('Email language', () => {
+    const sendTo = async (
+      language: 'pt-BR' | 'en',
+      notificationValue: number,
+    ) => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('lang'), language },
+      });
+      await createOrganizationMember({
+        data: { organizationId: organization.id, userId: user.id },
+      });
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          name: 'Contract',
+          createdByUserId: user.id,
+        },
+      });
+      const documentDate = await documentDateModel.create({
+        documentId: document.id,
+        label: 'Renewal',
+        date: addDays(startOfDay(new Date()), notificationValue) as any,
+        resolved: false,
+        createdByUserId: user.id,
+      });
+      await documentDateNotificationModel.create({
+        documentDateId: documentDate.id,
+        notificationValue,
+        notificationUnit: 'days',
+        createdByUserId: user.id,
+      });
+
+      const email = module.get(DateNotificationEmailUseCase);
+      const execute = jest.spyOn(email, 'execute').mockResolvedValue();
+      try {
+        await sendDateNotificationsTask.handleCron();
+        return execute.mock.calls
+          .map(([params]) => params)
+          .find((params) => params.to === user.email);
+      } finally {
+        execute.mockRestore();
+      }
+    };
+
+    it('sends an English reminder, date and plural to an English user', async () => {
+      const params = await sendTo('en', 1);
+
+      expect(params).toBeDefined();
+      expect(params!.locale).toBe('en');
+      expect(params!.subject).toBe('Reminder: Renewal - Contract');
+      expect(params!.data.formattedDate).toMatch(
+        /^[A-Z][a-z]+ \d{1,2}, \d{4}$/,
+      );
+      expect(params!.data.notificationText).toBe(
+        'This reminder was set for 1 day before the date.',
+      );
+    });
+
+    it('keeps the Portuguese reminder for a pt-BR user', async () => {
+      const params = await sendTo('pt-BR', 2);
+
+      expect(params!.locale).toBe('pt-BR');
+      expect(params!.subject).toBe('Lembrete: Renewal - Contract');
+      expect(params!.data.formattedDate).toMatch(
+        /^\d{1,2} de [a-zç]+ de \d{4}$/,
+      );
+      expect(params!.data.notificationText).toBe(
+        'Este lembrete foi configurado para 2 dias antes da data.',
+      );
+    });
+
+    it.each([
+      [
+        'pt-BR',
+        'hours',
+        1,
+        'Este lembrete foi configurado para 1 hora antes da data.',
+      ],
+      [
+        'pt-BR',
+        'hours',
+        5,
+        'Este lembrete foi configurado para 5 horas antes da data.',
+      ],
+      [
+        'pt-BR',
+        'months',
+        1,
+        'Este lembrete foi configurado para 1 mês antes da data.',
+      ],
+      [
+        'pt-BR',
+        'months',
+        3,
+        'Este lembrete foi configurado para 3 meses antes da data.',
+      ],
+      ['en', 'hours', 1, 'This reminder was set for 1 hour before the date.'],
+      ['en', 'hours', 5, 'This reminder was set for 5 hours before the date.'],
+      ['en', 'months', 1, 'This reminder was set for 1 month before the date.'],
+      [
+        'en',
+        'months',
+        3,
+        'This reminder was set for 3 months before the date.',
+      ],
+      ['en', 'days', 2, 'This reminder was set for 2 days before the date.'],
+    ] as const)('reads %s %s %i correctly', (locale, unit, value, text) => {
+      expect(
+        module
+          .get(I18nService)
+          .t(locale, 'emails.documents.dateReminder.timing', { unit, value }),
+      ).toBe(text);
     });
   });
 });

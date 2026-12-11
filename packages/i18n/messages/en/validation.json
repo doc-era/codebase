@@ -125,5 +125,20 @@
   "folders": {
     "parentFolderUuid": "Parent folder ID must be a valid UUID",
     "targetParentFolderUuid": "Destination parent folder ID must be a valid UUID"
+  },
+  "dates": {
+    "statusInvalid": "Status must be a valid value",
+    "notificationValueInt": "Notification value must be an integer",
+    "notificationValueMin": "Notification value must be at least 1",
+    "notificationValueRequired": "Notification value is required",
+    "notificationUnitInvalid": "Notification unit must be \"hours\", \"days\" or \"months\"",
+    "notificationUnitRequired": "Notification unit is required",
+    "customLabelString": "Custom label must be a string",
+    "customLabelMax": "Custom label must be at most 255 characters",
+    "resolvedBoolean": "Resolved must be a boolean",
+    "resolutionNotesString": "Resolution notes must be a string",
+    "resolutionNotesMax": "Resolution notes must be at most 1000 characters",
+    "reasonString": "Reason must be a string",
+    "reasonMax": "Reason must be at most 500 characters"
   }
 }
