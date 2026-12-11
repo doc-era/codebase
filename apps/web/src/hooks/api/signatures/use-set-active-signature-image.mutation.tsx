@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 type SetActiveSignatureImageParams = {
@@ -11,6 +12,7 @@ type SetActiveSignatureImageParams = {
 
 export const useSetActiveSignatureImageMutation = () => {
   const axios = useAxios();
+  const t = useTranslations();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -28,10 +30,10 @@ export const useSetActiveSignatureImageMutation = () => {
           variables.memberId,
         ],
       });
-      toast.success("Assinatura ativada com sucesso");
+      toast.success(t("signing.sender.dialogs.toasts.imageActivated"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(error.response?.data?.message || "Erro ao ativar assinatura");
+      toast.error(error.response?.data?.message || t("signing.sender.dialogs.toasts.imageActivateError"));
     },
   });
 };

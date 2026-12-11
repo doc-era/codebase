@@ -37,8 +37,6 @@ import {
 import { useCustomerPortalAccess } from "@/hooks/api/customers/use-customer-portal-access.query";
 import { useCustomerSettingsQuery } from "@/hooks/api/customers/use-customer-settings.query";
 
-export const PORTAL_SIGNER_BADGE = "Assina pelo portal";
-
 export interface ClientSignerSelection {
   customerId: string;
   name: string;
@@ -63,6 +61,7 @@ export function ClientSignerPicker({
   existingCustomerIds,
   onSelect,
 }: ClientSignerPickerProps) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<Customer | null>(null);
@@ -82,13 +81,13 @@ export function ClientSignerPicker({
         <PopoverTrigger asChild>
           <Button type="button" variant="outline" className="w-full">
             <Building2 className="h-4 w-4 mr-2" />
-            Adicionar cliente
+            {t("signing.sender.dialogs.clientPicker.add")}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[400px] p-0">
           <Command shouldFilter={false}>
             <CommandInput
-              placeholder="Buscar cliente..."
+              placeholder={t("signing.sender.dialogs.clientPicker.search")}
               value={search}
               onValueChange={setSearch}
             />
@@ -117,15 +116,19 @@ export function ClientSignerPicker({
               ))}
             </CommandGroup>
             {isLoading && (
-              <p className="p-3 text-sm text-muted-foreground">Carregando...</p>
+              <p className="p-3 text-sm text-muted-foreground">
+                {t("signing.sender.dialogs.clientPicker.loading")}
+              </p>
             )}
             {isError && (
               <p className="p-3 text-sm text-destructive">
-                Não foi possível carregar os clientes.
+                {t("signing.sender.dialogs.clientPicker.loadError")}
               </p>
             )}
             {!isLoading && !isError && customers.length === 0 && (
-              <CommandEmpty>Nenhum cliente encontrado.</CommandEmpty>
+              <CommandEmpty>
+                {t("signing.sender.dialogs.clientPicker.empty")}
+              </CommandEmpty>
             )}
           </Command>
         </PopoverContent>
@@ -197,11 +200,11 @@ function ClientSignerDialog({
     e.stopPropagation();
     const value = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      setError("Formato de email inválido");
+      setError(t("signing.sender.dialogs.signers.invalidEmail"));
       return;
     }
     if (existingEmails.includes(value.toLowerCase())) {
-      setError("Este email já está na lista de assinantes");
+      setError(t("signing.sender.dialogs.signers.duplicateEmail"));
       return;
     }
     onConfirm({
@@ -217,16 +220,22 @@ function ClientSignerDialog({
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Adicionar cliente como assinante</DialogTitle>
+          <DialogTitle>
+            {t("signing.sender.dialogs.clientPicker.dialogTitle")}
+          </DialogTitle>
           <DialogDescription>{customer.name}</DialogDescription>
         </DialogHeader>
         <form onSubmit={confirm}>
           <div className="space-y-4 py-4">
             {hasPortal && (
-              <Badge variant="secondary">{PORTAL_SIGNER_BADGE}</Badge>
+              <Badge variant="secondary">
+                {t("signing.sender.dialogs.clientPicker.portalBadge")}
+              </Badge>
             )}
             <div className="space-y-2">
-              <Label htmlFor="client-signer-email">E-mail</Label>
+              <Label htmlFor="client-signer-email">
+                {t("signing.sender.dialogs.email")}
+              </Label>
               <Input
                 id="client-signer-email"
                 type="email"
@@ -243,20 +252,22 @@ function ClientSignerDialog({
               {error && <p className="text-sm text-destructive">{error}</p>}
               {accountEmail && (
                 <p className="text-xs text-muted-foreground">
-                  E-mail da conta do portal do cliente
+                  {t("signing.sender.dialogs.clientPicker.accountEmail")}
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
                 {hasPortal
-                  ? "O cliente receberá um link para assinar pelo portal."
-                  : "O cliente não tem acesso ativo ao portal e receberá o link público de assinatura."}
+                  ? t("signing.sender.dialogs.clientPicker.portalLink")
+                  : t("signing.sender.dialogs.clientPicker.publicLink")}
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="client-signer-label">Papel (opcional)</Label>
+              <Label htmlFor="client-signer-label">
+                {t("signing.sender.dialogs.signers.roleLabel")}
+              </Label>
               <Input
                 id="client-signer-label"
-                placeholder="Ex: Proprietário, Inquilino..."
+                placeholder={t("signing.sender.dialogs.signers.rolePlaceholder")}
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 maxLength={255}
@@ -278,11 +289,11 @@ function ClientSignerDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onCancel}>
-              Cancelar
+              {t("signing.sender.dialogs.cancel")}
             </Button>
             <Button type="submit" disabled={isLoading || settingsLoading}>
               <Plus className="h-4 w-4 mr-2" />
-              Adicionar
+              {t("signing.sender.dialogs.add")}
             </Button>
           </DialogFooter>
         </form>
@@ -291,7 +302,7 @@ function ClientSignerDialog({
   );
 }
 
-/** "Assina pelo portal" badge for a client already in the signers list. */
+/** Portal badge for a client already in the signers list. */
 export function PortalSignerBadge({
   organizationId,
   customerId,
@@ -299,6 +310,7 @@ export function PortalSignerBadge({
   organizationId: string;
   customerId: string;
 }) {
+  const t = useTranslations();
   const { data } = useCustomerPortalAccess(organizationId, customerId);
   const { data: settings } = useCustomerSettingsQuery(organizationId);
   if (data?.status !== "active" || settings?.portalEnabled !== true) {
@@ -306,7 +318,7 @@ export function PortalSignerBadge({
   }
   return (
     <Badge variant="secondary" className="text-[10px]">
-      {PORTAL_SIGNER_BADGE}
+      {t("signing.sender.dialogs.clientPicker.portalBadge")}
     </Badge>
   );
 }

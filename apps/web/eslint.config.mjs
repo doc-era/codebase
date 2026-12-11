@@ -69,6 +69,15 @@ const MIGRATED_I18N_DIRS = [
   "src/hooks/api/documents/use-update-folder.mutation.tsx",
   "src/hooks/api/documents/use-delete-folder.mutation.tsx",
   "src/hooks/api/documents/use-move-folder.mutation.tsx",
+  "src/components/documents/signatures/CreateSignatureRequestDialog.tsx",
+  "src/components/documents/signatures/BatchSignatureRequestDialog.tsx",
+  "src/components/documents/signatures/SignersManager.tsx",
+  "src/components/documents/signatures/ClientSignerPicker.tsx",
+  "src/components/documents/signatures/DocumentSelector.tsx",
+  "src/components/documents/signatures/SignDocumentDialog.tsx",
+  "src/components/documents/signatures/SignaturePositionSelectorClient.tsx",
+  "src/hooks/api/signatures/use-*.mutation.tsx",
+  "src/hooks/api/signatures/use-*.query.tsx",
 ];
 
 const __filename = fileURLToPath(import.meta.url);
@@ -118,6 +127,9 @@ const eslintConfig = [
       "src/components/auth/**",
       "src/components/documents/documents/**",
       "src/components/documents/folders/**",
+      "src/components/documents/signatures/CreateSignatureRequestDialog.tsx",
+      "src/components/documents/signatures/BatchSignatureRequestDialog.tsx",
+      "src/components/documents/signatures/SignDocumentDialog.tsx",
     ],
     rules: {
       "i18next/no-literal-string": [

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -32,28 +32,34 @@ import { useSignDocumentMutation } from "@/hooks/api/signatures/use-sign-documen
 import { useCertificatesQuery } from "@/hooks/api/certificates/use-certificates.query";
 import { toast } from "sonner";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 
-const signDocumentSchema = z
-  .object({
-    email: z.string().email("E-mail inválido"),
-    password: z.string().min(1, "Senha é obrigatória"),
-    authenticationMethod: z.enum(["email_password", "certificate"]),
-    certificateId: z.string().optional(),
-  })
-  .refine(
-    (data) => {
-      if (data.authenticationMethod === "certificate" && !data.certificateId) {
-        return false;
+function makeSignDocumentSchema(t: Translate) {
+  return z
+    .object({
+      email: z.string().email(t("signing.sender.dialogs.sign.validation.email")),
+      password: z
+        .string()
+        .min(1, t("signing.sender.dialogs.sign.validation.passwordRequired")),
+      authenticationMethod: z.enum(["email_password", "certificate"]),
+      certificateId: z.string().optional(),
+    })
+    .refine(
+      (data) => {
+        if (data.authenticationMethod === "certificate" && !data.certificateId) {
+          return false;
+        }
+        return true;
+      },
+      {
+        message: t("signing.sender.dialogs.sign.validation.certificateRequired"),
+        path: ["certificateId"],
       }
-      return true;
-    },
-    {
-      message: "Selecione um certificado para assinar com certificado digital",
-      path: ["certificateId"],
-    }
-  );
+    );
+}
 
-type SignDocumentFormData = z.infer<typeof signDocumentSchema>;
+type SignDocumentFormData = z.infer<ReturnType<typeof makeSignDocumentSchema>>;
 
 interface SignDocumentDialogProps {
   open: boolean;
@@ -72,6 +78,8 @@ export function SignDocumentDialog({
   signerId,
   documentName,
 }: SignDocumentDialogProps) {
+  const t = useTranslations();
+  const signDocumentSchema = useMemo(() => makeSignDocumentSchema(t), [t]);
   const dateLocale = useDateFnsLocale();
   const signMutation = useSignDocumentMutation({
     organizationId,
@@ -127,8 +135,8 @@ export function SignDocumentDialog({
       });
       toast.success(
         data.authenticationMethod === "certificate"
-          ? "Documento assinado com certificado digital ICP-Brasil!"
-          : "Documento assinado com sucesso!"
+          ? t("signing.sender.dialogs.sign.toasts.signedCertificate")
+          : t("signing.sender.dialogs.sign.toasts.signed")
       );
       onOpenChange(false);
       reset();
@@ -150,18 +158,19 @@ export function SignDocumentDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSignature className="h-5 w-5" />
-            Assinar documento
+            {t("signing.sender.dialogs.sign.title")}
           </DialogTitle>
           <DialogDescription>
-            Para assinar &quot;{documentName}&quot;, confirme seus dados de
-            acesso.
+            {t("signing.sender.dialogs.sign.description", {
+              name: documentName,
+            })}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Authentication Method Selection */}
           <div className="space-y-3">
-            <Label>Método de Assinatura</Label>
+            <Label>{t("signing.sender.dialogs.sign.methodLabel")}</Label>
             <Controller
               name="authenticationMethod"
               control={control}
@@ -183,10 +192,10 @@ export function SignDocumentDialog({
                         className="flex items-center gap-2 cursor-pointer"
                       >
                         <Shield className="h-4 w-4" />
-                        Assinatura eletrônica
+                        {t("signing.sender.dialogs.sign.electronic")}
                       </Label>
                       <p className="text-sm text-muted-foreground mt-1">
-                        Assinatura com email e senha da sua conta
+                        {t("signing.sender.dialogs.sign.electronicHint")}
                       </p>
                     </div>
                   </div>
@@ -199,10 +208,10 @@ export function SignDocumentDialog({
                         className="flex items-center gap-2 cursor-pointer"
                       >
                         <FileKey className="h-4 w-4" />
-                        Certificado Digital ICP-Brasil
+                        {t("signing.sender.dialogs.sign.certificate")}
                       </Label>
                       <p className="text-sm text-muted-foreground mt-1">
-                        Assinatura com certificado digital e-CPF ou e-CNPJ
+                        {t("signing.sender.dialogs.sign.certificateHint")}
                       </p>
                     </div>
                   </div>
@@ -214,23 +223,25 @@ export function SignDocumentDialog({
           {/* Certificate Selection (only if certificate method is selected) */}
           {authenticationMethod === "certificate" && (
             <div className="space-y-2">
-              <Label htmlFor="certificateId">Certificado Digital</Label>
+              <Label htmlFor="certificateId">
+                {t("signing.sender.dialogs.sign.certificateLabel")}
+              </Label>
               {isLoadingCertificates ? (
                 <div className="flex items-center justify-center py-4">
                   <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   <span className="ml-2 text-sm text-muted-foreground">
-                    Carregando certificados...
+                    {t("signing.sender.dialogs.sign.loadingCertificates")}
                   </span>
                 </div>
               ) : certificatesFailed && !certificates ? (
                 <InlineError onRetry={refetchCertificates} retrying={isRefetchingCertificates}>
-                  Não foi possível carregar seus certificados.
+                  {t("signing.sender.dialogs.sign.certificatesError")}
                 </InlineError>
               ) : validCertificates.length === 0 ? (
                 <Alert>
                   <FileKey className="h-4 w-4" />
                   <AlertDescription>
-                    Você ainda não possui certificados digitais cadastrados.
+                    {t("signing.sender.dialogs.sign.noCertificates")}
                     <br />
                     <a
                       href={`/dashboard/${organizationId}/settings/certificates`}
@@ -238,7 +249,7 @@ export function SignDocumentDialog({
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Clique aqui para adicionar um certificado
+                      {t("signing.sender.dialogs.sign.addCertificate")}
                     </a>
                   </AlertDescription>
                 </Alert>
@@ -253,7 +264,11 @@ export function SignDocumentDialog({
                       disabled={signMutation.isPending}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Selecione um certificado" />
+                        <SelectValue
+                          placeholder={t(
+                            "signing.sender.dialogs.sign.certificatePlaceholder"
+                          )}
+                        />
                       </SelectTrigger>
                       <SelectContent>
                         {validCertificates.map((cert) => (
@@ -266,14 +281,15 @@ export function SignDocumentDialog({
                                 {cert.name || cert.subjectName.split(":")[0]}
                               </span>
                               <span className="text-xs text-muted-foreground">
-                                Válido até{" "}
-                                {format(
-                                  new Date(cert.validUntil),
-                                  "P",
-                                  {
-                                    locale: dateLocale,
-                                  }
-                                )}
+                                {t("signing.sender.dialogs.sign.validUntil", {
+                                  date: format(
+                                    new Date(cert.validUntil),
+                                    "P",
+                                    {
+                                      locale: dateLocale,
+                                    }
+                                  ),
+                                })}
                               </span>
                             </div>
                           </SelectItem>
@@ -293,12 +309,12 @@ export function SignDocumentDialog({
 
           {/* Email Field (read-only) */}
           <div className="space-y-2">
-            <Label htmlFor="email">E-mail</Label>
+            <Label htmlFor="email">{t("signing.sender.dialogs.email")}</Label>
             <Input
               id="email"
               type="email"
               {...register("email")}
-              placeholder="seu@email.com"
+              placeholder={t("signing.sender.dialogs.sign.emailPlaceholder")}
               disabled={signMutation.isPending}
               readOnly
             />
@@ -309,16 +325,18 @@ export function SignDocumentDialog({
 
           {/* Password Field (always required for security) */}
           <div className="space-y-2">
-            <Label htmlFor="password">Senha da sua conta</Label>
+            <Label htmlFor="password">
+              {t("signing.sender.dialogs.sign.passwordLabel")}
+            </Label>
             <Input
               id="password"
               type="password"
               {...register("password")}
-              placeholder="Digite sua senha"
+              placeholder={t("signing.sender.dialogs.sign.passwordPlaceholder")}
               disabled={signMutation.isPending}
             />
             <p className="text-xs text-muted-foreground">
-              A senha é sempre necessária para confirmar sua identidade
+              {t("signing.sender.dialogs.sign.passwordHint")}
             </p>
             {errors.password && (
               <p className="text-sm text-destructive">
@@ -330,16 +348,14 @@ export function SignDocumentDialog({
           {signMutation.isError && (
             <Alert variant="destructive">
               <AlertDescription>
-                Erro ao assinar documento. Verifique suas credenciais e tente
-                novamente.
+                {t("signing.sender.dialogs.sign.submitError")}
               </AlertDescription>
             </Alert>
           )}
 
           <Alert>
             <AlertDescription className="text-sm">
-              Ao assinar este documento, você confirma que leu e concorda com
-              seu conteúdo. Esta ação não pode ser desfeita.
+              {t("signing.sender.dialogs.sign.disclaimer")}
             </AlertDescription>
           </Alert>
 
@@ -350,13 +366,13 @@ export function SignDocumentDialog({
               onClick={handleClose}
               disabled={signMutation.isPending}
             >
-              Cancelar
+              {t("signing.sender.dialogs.cancel")}
             </Button>
             <Button type="submit" disabled={signMutation.isPending}>
               {signMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Assinar documento
+              {t("signing.sender.dialogs.sign.submit")}
             </Button>
           </DialogFooter>
         </form>

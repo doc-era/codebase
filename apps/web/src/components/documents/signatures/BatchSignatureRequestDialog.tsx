@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -25,15 +25,24 @@ import { SignatureFlowType, BatchDocument } from "@/types/signature";
 import { useCreateSignatureBatchMutation } from "@/hooks/api/signatures/use-create-signature-batch.mutation";
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { InlineError } from "@/components/de";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 
-const batchSignatureRequestSchema = z.object({
-  flowType: z.enum([SignatureFlowType.PARALLEL, SignatureFlowType.SEQUENTIAL]),
-  message: z.string().optional(),
-  expiresAt: z.string().optional(),
-  signers: z.array(z.any()).min(1, "Adicione pelo menos um assinante"),
-});
+function makeBatchSignatureRequestSchema(t: Translate) {
+  return z.object({
+    flowType: z.enum([
+      SignatureFlowType.PARALLEL,
+      SignatureFlowType.SEQUENTIAL,
+    ]),
+    message: z.string().optional(),
+    expiresAt: z.string().optional(),
+    signers: z
+      .array(z.any())
+      .min(1, t("signing.sender.dialogs.create.validation.signersRequired")),
+  });
+}
 
-type FormData = z.infer<typeof batchSignatureRequestSchema>;
+type FormData = z.infer<ReturnType<typeof makeBatchSignatureRequestSchema>>;
 
 interface BatchSignatureRequestDialogProps {
   open: boolean;
@@ -46,6 +55,11 @@ export function BatchSignatureRequestDialog({
   onOpenChange,
   organizationId,
 }: BatchSignatureRequestDialogProps) {
+  const t = useTranslations();
+  const batchSignatureRequestSchema = useMemo(
+    () => makeBatchSignatureRequestSchema(t),
+    [t]
+  );
   const [selectedDocuments, setSelectedDocuments] = useState<BatchDocument[]>(
     []
   );
@@ -135,11 +149,10 @@ export function BatchSignatureRequestDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSignature className="h-5 w-5" />
-            Nova solicitação de assinatura em lote
+            {t("signing.sender.dialogs.batch.title")}
           </DialogTitle>
           <DialogDescription>
-            Crie solicitações de assinatura para múltiplos documentos com os
-            mesmos assinantes
+            {t("signing.sender.dialogs.batch.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -147,9 +160,11 @@ export function BatchSignatureRequestDialog({
           {/* Section 1: Document Selection */}
           <div className="space-y-3">
             <div>
-              <h3 className="text-sm font-medium">1. Selecionar Documentos</h3>
+              <h3 className="text-sm font-medium">
+                {t("signing.sender.dialogs.batch.documentsHeading")}
+              </h3>
               <p className="text-xs text-muted-foreground">
-                Busque e selecione os documentos que deseja incluir no lote
+                {t("signing.sender.dialogs.batch.documentsHint")}
               </p>
             </div>
 
@@ -165,17 +180,17 @@ export function BatchSignatureRequestDialog({
           {/* Section 2: Signers Configuration */}
           <div className="space-y-3">
             <div>
-              <h3 className="text-sm font-medium">2. Configurar Assinantes</h3>
+              <h3 className="text-sm font-medium">
+                {t("signing.sender.dialogs.batch.signersHeading")}
+              </h3>
               <p className="text-xs text-muted-foreground">
-                Adicione os assinantes que assinarão todos os documentos
-                selecionados. Assinaturas em lote aparecem apenas na página de
-                validação.
+                {t("signing.sender.dialogs.batch.signersHint")}
               </p>
             </div>
 
             {membersFailed && (
               <InlineError onRetry={retryMembers} retrying={isRetryingMembers}>
-                Não foi possível carregar os membros da organização.
+                {t("signing.sender.dialogs.membersLoadError")}
               </InlineError>
             )}
 
@@ -199,9 +214,11 @@ export function BatchSignatureRequestDialog({
           {/* Section 3: Flow Type */}
           <div className="space-y-3">
             <div>
-              <h3 className="text-sm font-medium">3. Tipo de Fluxo</h3>
+              <h3 className="text-sm font-medium">
+                {t("signing.sender.dialogs.batch.flowHeading")}
+              </h3>
               <p className="text-xs text-muted-foreground">
-                Defina a ordem de assinatura
+                {t("signing.sender.dialogs.batch.flowHint")}
               </p>
             </div>
 
@@ -219,10 +236,10 @@ export function BatchSignatureRequestDialog({
                 />
                 <div className="space-y-1">
                   <Label htmlFor="parallel" className="font-medium">
-                    Paralelo
+                    {t("signing.sender.dialogs.create.flowParallel")}
                   </Label>
                   <p className="text-sm text-muted-foreground">
-                    Todos os assinantes podem assinar ao mesmo tempo
+                    {t("signing.sender.dialogs.batch.flowParallelHint")}
                   </p>
                 </div>
               </div>
@@ -234,10 +251,10 @@ export function BatchSignatureRequestDialog({
                 />
                 <div className="space-y-1">
                   <Label htmlFor="sequential" className="font-medium">
-                    Sequencial
+                    {t("signing.sender.dialogs.create.flowSequential")}
                   </Label>
                   <p className="text-sm text-muted-foreground">
-                    Assinantes devem assinar em ordem específica
+                    {t("signing.sender.dialogs.batch.flowSequentialHint")}
                   </p>
                 </div>
               </div>
@@ -250,30 +267,34 @@ export function BatchSignatureRequestDialog({
           <div className="space-y-3">
             <div>
               <h3 className="text-sm font-medium">
-                4. Configurações Opcionais
+                {t("signing.sender.dialogs.batch.optionalHeading")}
               </h3>
             </div>
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="message">Mensagem para os Assinantes</Label>
+                <Label htmlFor="message">
+                  {t("signing.sender.dialogs.batch.messageLabel")}
+                </Label>
                 <Textarea
                   id="message"
-                  placeholder="Adicione uma mensagem opcional..."
+                  placeholder={t("signing.sender.dialogs.batch.messagePlaceholder")}
                   {...register("message")}
                   rows={3}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="expiresAt">Data de Expiração</Label>
+                <Label htmlFor="expiresAt">
+                  {t("signing.sender.dialogs.batch.expiresLabel")}
+                </Label>
                 <Input
                   id="expiresAt"
                   type="datetime-local"
                   {...register("expiresAt")}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Opcional: Defina quando as solicitações expiram
+                  {t("signing.sender.dialogs.batch.expiresHint")}
                 </p>
               </div>
             </div>
@@ -286,7 +307,7 @@ export function BatchSignatureRequestDialog({
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
-              Cancelar
+              {t("signing.sender.dialogs.cancel")}
             </Button>
             <Button
               type="submit"
@@ -299,7 +320,7 @@ export function BatchSignatureRequestDialog({
               {isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Criar lote de assinaturas
+              {t("signing.sender.dialogs.batch.submit")}
             </Button>
           </DialogFooter>
         </form>

@@ -37,6 +37,8 @@ import { useCreateSignatureRequestMutation } from "@/hooks/api/signatures/use-cr
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { useGetSignedUrl } from "@/hooks/api/storage/use-get-signed-url.query";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 
 // Color palette for signers
 const SIGNER_COLORS = [
@@ -53,15 +55,21 @@ const SIGNER_COLORS = [
 const getSignerColor = (index: number) =>
   SIGNER_COLORS[index % SIGNER_COLORS.length];
 
-const createSignatureRequestSchema = z.object({
-  documentVersionId: z.string().min(1, "Selecione uma versão do documento"),
-  flowType: z.enum(SignatureFlowType),
-  message: z.string().optional(),
-  pdfPassword: z.string().optional(),
-  signers: z.array(z.any()).min(1, "Adicione pelo menos um assinante"),
-});
+function makeCreateSignatureRequestSchema(t: Translate) {
+  return z.object({
+    documentVersionId: z
+      .string()
+      .min(1, t("signing.sender.dialogs.create.validation.versionRequired")),
+    flowType: z.enum(SignatureFlowType),
+    message: z.string().optional(),
+    pdfPassword: z.string().optional(),
+    signers: z
+      .array(z.any())
+      .min(1, t("signing.sender.dialogs.create.validation.signersRequired")),
+  });
+}
 
-type FormData = z.infer<typeof createSignatureRequestSchema>;
+type FormData = z.infer<ReturnType<typeof makeCreateSignatureRequestSchema>>;
 
 interface DocumentVersion {
   id: string;
@@ -88,6 +96,11 @@ export function CreateSignatureRequestDialog({
   organizationId,
   versions,
 }: CreateSignatureRequestDialogProps) {
+  const t = useTranslations();
+  const createSignatureRequestSchema = useMemo(
+    () => makeCreateSignatureRequestSchema(t),
+    [t]
+  );
   const [positioningOpen, setPositioningOpen] = useState(false);
   const [selectedVersion, setSelectedVersion] = useState<string>("");
 
@@ -173,11 +186,11 @@ export function CreateSignatureRequestDialog({
 
   const handleOpenPositioning = () => {
     if (!selectedVersion) {
-      toast.error("Selecione uma versão do documento primeiro");
+      toast.error(t("signing.sender.dialogs.create.toasts.selectVersionFirst"));
       return;
     }
     if (signers.length === 0) {
-      toast.error("Adicione pelo menos um assinante primeiro");
+      toast.error(t("signing.sender.dialogs.create.toasts.addSignerFirst"));
       return;
     }
     setPositioningOpen(true);
@@ -224,7 +237,7 @@ export function CreateSignatureRequestDialog({
         pdfPassword: data.pdfPassword || undefined,
       });
 
-      toast.success("Solicitação de assinatura criada com sucesso!");
+      toast.success(t("signing.sender.dialogs.create.toasts.created"));
       onOpenChange(false);
       reset();
     } catch (error) {
@@ -241,29 +254,37 @@ export function CreateSignatureRequestDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSignature className="h-5 w-5" />
-            Nova solicitação de assinatura
+            {t("signing.sender.dialogs.create.title")}
           </DialogTitle>
           <DialogDescription>
-            Selecione a versão do documento e adicione os assinantes
+            {t("signing.sender.dialogs.create.description")}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Version Selection */}
           <div className="space-y-2">
-            <Label htmlFor="documentVersionId">Versão do Documento</Label>
+            <Label htmlFor="documentVersionId">
+              {t("signing.sender.dialogs.create.versionLabel")}
+            </Label>
             <Select
               value={watch("documentVersionId")}
               onValueChange={handleVersionChange}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Selecione uma versão" />
+                <SelectValue
+                  placeholder={t(
+                    "signing.sender.dialogs.create.versionPlaceholder"
+                  )}
+                />
               </SelectTrigger>
               <SelectContent>
                 {versions.map((version) => (
                   <SelectItem key={version.id} value={version.id}>
-                    Versão {version.versionNumber} -{" "}
-                    {version.storageFile.originalName}
+                    {t("signing.sender.dialogs.versionOption", {
+                      number: version.versionNumber,
+                      name: version.storageFile.originalName,
+                    })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -278,16 +299,17 @@ export function CreateSignatureRequestDialog({
           {/* PDF Password (conditional) */}
           {isSelectedVersionProtected && (
             <div className="space-y-2">
-              <Label htmlFor="pdfPassword">Senha do PDF</Label>
+              <Label htmlFor="pdfPassword">
+                {t("signing.sender.dialogs.create.passwordLabel")}
+              </Label>
               <Input
                 id="pdfPassword"
                 type="password"
                 {...register("pdfPassword")}
-                placeholder="Digite a senha se o documento exigir"
+                placeholder={t("signing.sender.dialogs.create.passwordPlaceholder")}
               />
               <p className="text-sm text-muted-foreground">
-                Este documento pode estar protegido por senha. Deixe em branco
-                para tentar sem senha, ou forneça a senha se necessário.
+                {t("signing.sender.dialogs.create.passwordHint")}
               </p>
               {errors.pdfPassword && (
                 <p className="text-sm text-destructive">
@@ -299,7 +321,7 @@ export function CreateSignatureRequestDialog({
 
           {/* Flow Type */}
           <div className="space-y-2">
-            <Label>Tipo de Fluxo</Label>
+            <Label>{t("signing.sender.dialogs.create.flowLabel")}</Label>
             <RadioGroup
               value={flowType}
               onValueChange={(value) =>
@@ -316,10 +338,11 @@ export function CreateSignatureRequestDialog({
                   className="font-normal cursor-pointer"
                 >
                   <div>
-                    <p className="font-medium">Paralelo</p>
+                    <p className="font-medium">
+                      {t("signing.sender.dialogs.create.flowParallel")}
+                    </p>
                     <p className="text-sm text-muted-foreground">
-                      Todos os assinantes podem assinar ao mesmo tempo, em
-                      qualquer ordem
+                      {t("signing.sender.dialogs.create.flowParallelHint")}
                     </p>
                   </div>
                 </Label>
@@ -334,9 +357,11 @@ export function CreateSignatureRequestDialog({
                   className="font-normal cursor-pointer"
                 >
                   <div>
-                    <p className="font-medium">Sequencial</p>
+                    <p className="font-medium">
+                      {t("signing.sender.dialogs.create.flowSequential")}
+                    </p>
                     <p className="text-sm text-muted-foreground">
-                      Os assinantes devem assinar na ordem especificada
+                      {t("signing.sender.dialogs.create.flowSequentialHint")}
                     </p>
                   </div>
                 </Label>
@@ -346,7 +371,7 @@ export function CreateSignatureRequestDialog({
 
           {/* Signers Manager */}
           <div className="space-y-2">
-            <Label>Assinantes</Label>
+            <Label>{t("signing.sender.dialogs.create.signersLabel")}</Label>
             {isLoadingMembers ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -355,7 +380,7 @@ export function CreateSignatureRequestDialog({
               <>
                 {membersFailed && !membersData && (
                   <InlineError onRetry={refetchMembers} retrying={isRefetchingMembers}>
-                    Não foi possível carregar os membros da organização.
+                    {t("signing.sender.dialogs.membersLoadError")}
                   </InlineError>
                 )}
                 <SignersManager
@@ -386,12 +411,14 @@ export function CreateSignatureRequestDialog({
               >
                 <MapPin className="mr-2 h-4 w-4" />
                 {allSignersPositioned
-                  ? `✓ Assinaturas Posicionadas (${signers.length})`
-                  : "Posicionar assinaturas no documento"}
+                  ? t("signing.sender.dialogs.create.positioned", {
+                      count: signers.length,
+                    })
+                  : t("signing.sender.dialogs.position.title")}
               </Button>
               {!allSignersPositioned && (
                 <p className="text-sm text-muted-foreground">
-                  É obrigatório posicionar todas as assinaturas no documento
+                  {t("signing.sender.dialogs.create.positionRequired")}
                 </p>
               )}
             </div>
@@ -399,11 +426,13 @@ export function CreateSignatureRequestDialog({
 
           {/* Message */}
           <div className="space-y-2">
-            <Label htmlFor="message">Mensagem (opcional)</Label>
+            <Label htmlFor="message">
+              {t("signing.sender.dialogs.create.messageLabel")}
+            </Label>
             <Textarea
               id="message"
               {...register("message")}
-              placeholder="Adicione uma mensagem para os assinantes..."
+              placeholder={t("signing.sender.dialogs.create.messagePlaceholder")}
               className="min-h-[80px]"
             />
           </div>
@@ -411,7 +440,7 @@ export function CreateSignatureRequestDialog({
           {createMutation.isError && (
             <Alert variant="destructive">
               <AlertDescription>
-                Erro ao criar solicitação de assinatura. Tente novamente.
+                {t("signing.sender.dialogs.create.submitError")}
               </AlertDescription>
             </Alert>
           )}
@@ -423,13 +452,13 @@ export function CreateSignatureRequestDialog({
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
-              Cancelar
+              {t("signing.sender.dialogs.cancel")}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Criar solicitação
+              {t("signing.sender.dialogs.create.submit")}
             </Button>
           </DialogFooter>
         </form>
