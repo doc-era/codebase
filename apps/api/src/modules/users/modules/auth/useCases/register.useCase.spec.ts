@@ -843,7 +843,7 @@ describe('RegisterUseCase', () => {
       await registerIn();
       const arg = send.mock.calls[0][0] as any;
       expect(arg.subject).toBe('Confirme seu email');
-      expect(arg.html).toContain('Bem-vindo ao Sistema de Gestão!');
+      expect(arg.html).toContain('Bem-vindo ao Doc Era!');
     });
 
     it('seeds the default departments in the workspace language', async () => {

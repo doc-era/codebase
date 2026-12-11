@@ -34,8 +34,8 @@ const cases: Case[] = [
     ptGreeting: 'Olá, Ana <Silva>!',
     enGreeting: 'Hi, Ana <Silva>!',
     pt: [
-      'Bem-vindo ao Sistema de Gestão!',
-      'Obrigado por se cadastrar! Para começar a usar o sistema, precisamos confirmar seu endereço de email.',
+      'Bem-vindo ao Doc Era!',
+      'Obrigado por se cadastrar! Para começar a usar o Doc Era, precisamos confirmar seu endereço de email.',
       'Clique no botão abaixo para ativar sua conta:',
       'Confirmar Email',
       'Se você não criou uma conta, pode ignorar este email com segurança.',
@@ -50,9 +50,9 @@ const cases: Case[] = [
       'To confirm your sign-up, open the link below:',
     ],
     htmlOnly: [
-      'Bem-vindo ao Sistema de Gestão!',
+      'Bem-vindo ao Doc Era!',
       'Welcome to Doc Era!',
-      'Obrigado por se cadastrar! Para começar a usar o sistema, precisamos confirmar seu endereço de email.',
+      'Obrigado por se cadastrar! Para começar a usar o Doc Era, precisamos confirmar seu endereço de email.',
       'Thanks for signing up!',
       'Clique no botão abaixo para ativar sua conta:',
       'Click the button below to activate your account:',

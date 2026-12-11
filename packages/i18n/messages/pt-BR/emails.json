@@ -165,9 +165,9 @@
   "auth": {
     "verification": {
       "subject": "Confirme seu email",
-      "heading": "Bem-vindo ao Sistema de Gestão!",
+      "heading": "Bem-vindo ao Doc Era!",
       "greeting": "Olá, {name}!",
-      "intro": "Obrigado por se cadastrar! Para começar a usar o sistema, precisamos confirmar seu endereço de email.",
+      "intro": "Obrigado por se cadastrar! Para começar a usar o Doc Era, precisamos confirmar seu endereço de email.",
       "prompt": "Clique no botão abaixo para ativar sua conta:",
       "button": "Confirmar Email",
       "ignore": "Se você não criou uma conta, pode ignorar este email com segurança.",
