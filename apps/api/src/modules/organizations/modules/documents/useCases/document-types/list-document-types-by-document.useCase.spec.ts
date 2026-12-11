@@ -10,7 +10,6 @@ import { createDocument } from '../../../../../../../tests/factories/document.fa
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('ListDocumentTypesByDocumentUseCase', () => {
@@ -274,7 +273,10 @@ describe('ListDocumentTypesByDocumentUseCase', () => {
 
       await expect(
         listDocumentTypesByDocumentUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('should throw NotFoundException if document belongs to different organization', async () => {
@@ -304,7 +306,10 @@ describe('ListDocumentTypesByDocumentUseCase', () => {
 
       await expect(
         listDocumentTypesByDocumentUseCase.execute(params),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
   });
 });

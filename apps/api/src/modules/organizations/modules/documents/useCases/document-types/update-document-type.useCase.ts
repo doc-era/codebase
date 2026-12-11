@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -53,7 +50,10 @@ export class UpdateDocumentTypeUseCase implements IUseCase<Params, Response> {
     });
 
     if (!documentType) {
-      throw new NotFoundException('Tipo de documento não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.documentTypes.notFound',
+      );
     }
 
     // If name is being updated, check for conflicts
@@ -67,8 +67,9 @@ export class UpdateDocumentTypeUseCase implements IUseCase<Params, Response> {
       });
 
       if (existingType) {
-        throw new ConflictException(
-          'Já existe um tipo de documento com este nome',
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'errors.documentTypes.nameConflict',
         );
       }
 

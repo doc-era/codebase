@@ -11,7 +11,6 @@ import { createDocumentComment } from '../../../../../../../tests/factories/docu
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 
 describe('DeleteCommentUseCase', () => {
@@ -236,9 +235,10 @@ describe('DeleteCommentUseCase', () => {
         userId: user.id,
       };
 
-      await expect(deleteCommentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(deleteCommentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.comments.notFound',
+      });
     });
 
     it('should throw error when user is not the author', async () => {
@@ -295,9 +295,10 @@ describe('DeleteCommentUseCase', () => {
         userId: user2.id, // Different author
       };
 
-      await expect(deleteCommentUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(deleteCommentUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.comments.onlyAuthorCanDelete',
+      });
     });
   });
 

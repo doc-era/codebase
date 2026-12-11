@@ -10,7 +10,6 @@ import { createDocumentComment } from '../../../../../../../tests/factories/docu
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException } from '@nestjs/common';
 import { CheckDocumentAccessUseCase } from '../check-document-access.useCase';
 
 describe('GetCommentRepliesUseCase', () => {
@@ -384,9 +383,12 @@ describe('GetCommentRepliesUseCase', () => {
         userId: user.id,
       };
 
-      await expect(getCommentRepliesUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        getCommentRepliesUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.comments.notFound',
+      });
     });
   });
 

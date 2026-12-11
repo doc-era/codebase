@@ -120,7 +120,22 @@
     "departmentIdsListArray": "Department IDs must be an array",
     "departmentIdItemUuid": "Each department ID must be a valid UUID",
     "targetFolderIdUuid": "Destination folder ID must be a valid UUID",
-    "uploadNotesString": "Upload notes must be a string"
+    "uploadNotesString": "Upload notes must be a string",
+    "commentContentRequired": "Comment content is required",
+    "versionIdUuid": "Version ID must be a valid UUID",
+    "parentCommentIdUuid": "Parent comment ID must be a valid UUID",
+    "isResolvedBoolean": "isResolved must be a boolean value",
+    "paginationPageInt": "Page must be an integer",
+    "paginationPageMin": "Page must be at least 1",
+    "paginationLimitInt": "Limit must be an integer",
+    "paginationLimitMin": "Limit must be at least 1",
+    "paginationLimitMax": "Limit must be at most 100",
+    "sortByCreatedAt": "sortBy must be \"createdAt\"",
+    "sortOrderAscDesc": "sortOrder must be \"ASC\" or \"DESC\"",
+    "documentTypeIdsArray": "Document type IDs must be an array",
+    "documentTypeIdItemUuid": "Each document type ID must be a valid UUID",
+    "nameRequired": "Name is required",
+    "searchString": "Search term must be a string"
   },
   "folders": {
     "parentFolderUuid": "Parent folder ID must be a valid UUID",

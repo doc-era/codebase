@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,6 +36,7 @@ export function AssignDocumentTypesDialog({
   open,
   onOpenChange,
 }: AssignDocumentTypesDialogProps) {
+  const t = useTranslations();
   const [search, setSearch] = useState("");
   const [selectedTypeIds, setSelectedTypeIds] = useState<string[]>([]);
 
@@ -89,22 +91,26 @@ export function AssignDocumentTypesDialog({
     onOpenChange(false);
   };
 
+  const description = t.rich("documents.documentTypes.assign.description", {
+    name: documentName,
+    strong: (chunks) => <strong>{chunks}</strong>,
+  });
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md max-h-[80vh] overflow-y-auto">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Gerenciar tipos de documento</DialogTitle>
+            <DialogTitle>{t("documents.documentTypes.assign.title")}</DialogTitle>
             <DialogDescription>
-              Selecione os tipos de documento para{" "}
-              <strong>{documentName}</strong>.
+              {description}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="relative">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Pesquisar tipos..."
+                placeholder={t("documents.documentTypes.assign.searchPlaceholder")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-8"
@@ -113,7 +119,7 @@ export function AssignDocumentTypesDialog({
 
             {currentTypesFailed && !currentTypesData && (
               <InlineError onRetry={retryCurrentTypes} retrying={isRetryingCurrentTypes}>
-                Não foi possível carregar os tipos atuais deste documento.
+                {t("documents.documentTypes.assign.currentLoadError")}
               </InlineError>
             )}
 
@@ -129,7 +135,7 @@ export function AssignDocumentTypesDialog({
                 </>
               ) : typesFailed ? (
                 <InlineError onRetry={retryTypes} retrying={isRetryingTypes}>
-                  Não foi possível carregar os tipos de documento.
+                  {t("documents.documentTypes.assign.listLoadError")}
                 </InlineError>
               ) : typesData && typesData.documentTypes.length > 0 ? (
                 typesData.documentTypes.map((type) => (
@@ -150,8 +156,8 @@ export function AssignDocumentTypesDialog({
               ) : (
                 <p className="text-sm text-muted-foreground text-center py-4">
                   {search
-                    ? "Nenhum tipo encontrado"
-                    : "Nenhum tipo de documento cadastrado"}
+                    ? t("documents.documentTypes.assign.noResults")
+                    : t("documents.documentTypes.assign.noneRegistered")}
                 </p>
               )}
             </div>
@@ -162,14 +168,16 @@ export function AssignDocumentTypesDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancelar
+              {t("documents.documentTypes.assign.cancel")}
             </Button>
             {/* Saving without the current types would drop the existing ones. */}
             <Button
               type="submit"
               disabled={assignMutation.isPending || (currentTypesFailed && !currentTypesData)}
             >
-              {assignMutation.isPending ? "Salvando..." : "Salvar"}
+              {assignMutation.isPending
+                ? t("documents.documentTypes.assign.saving")
+                : t("documents.documentTypes.assign.save")}
             </Button>
           </DialogFooter>
         </form>

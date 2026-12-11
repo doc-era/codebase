@@ -9,7 +9,7 @@ export class ListDocumentTypesQueryDto {
     example: 'Contrato',
   })
   @IsOptional()
-  @IsString({ message: 'Termo de busca deve ser uma string' })
+  @IsString({ message: 'validation.documents.searchString' })
   search?: string;
 
   @ApiProperty({
@@ -20,8 +20,8 @@ export class ListDocumentTypesQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Página deve ser um número inteiro' })
-  @Min(1, { message: 'Página deve ser no mínimo 1' })
+  @IsInt({ message: 'validation.documents.paginationPageInt' })
+  @Min(1, { message: 'validation.documents.paginationPageMin' })
   page?: number;
 
   @ApiProperty({
@@ -32,7 +32,7 @@ export class ListDocumentTypesQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Limite deve ser um número inteiro' })
-  @Min(1, { message: 'Limite deve ser no mínimo 1' })
+  @IsInt({ message: 'validation.documents.paginationLimitInt' })
+  @Min(1, { message: 'validation.documents.paginationLimitMin' })
   limit?: number;
 }

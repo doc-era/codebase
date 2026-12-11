@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../../useAxios";
 import { DocumentComment } from "@/types/comment";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 import { PdfAnnotation } from "@/types/comment";
@@ -19,6 +20,7 @@ interface CreateCommentParams {
 
 export function useCreateCommentMutation() {
   const api = useAxios();
+  const t = useTranslations();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -33,7 +35,7 @@ export function useCreateCommentMutation() {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      toast.success("Comentário criado com sucesso!");
+      toast.success(t("documents.comments.toasts.createSuccess"));
 
       // Invalidate comments list
       queryClient.invalidateQueries({
@@ -48,7 +50,7 @@ export function useCreateCommentMutation() {
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
         error?.response?.data?.message ||
-          "Erro ao criar comentário. Tente novamente."
+          t("documents.comments.toasts.createError")
       );
     },
   });

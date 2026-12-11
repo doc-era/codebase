@@ -31,6 +31,7 @@ import {
   FileText,
   MapPin,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { formatDistanceToNow } from "date-fns";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { CommentEditor } from "./CommentEditor";
@@ -76,6 +77,7 @@ export function CommentItem({
   canDelete = false,
   canResolve = true,
 }: CommentItemProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const [editMode, setEditMode] = useState(false);
   const [editContent, setEditContent] = useState(comment.content);
@@ -138,11 +140,11 @@ export function CommentItem({
             {comment.isResolved && (
               <Badge variant="secondary" className="text-xs">
                 <CheckCircle2 className="h-3 w-3 mr-1" />
-                Resolvido
+                {t("documents.comments.item.resolved")}
               </Badge>
             )}
             {comment.createdAt !== comment.updatedAt && (
-              <span className="text-xs text-muted-foreground">(editado)</span>
+              <span className="text-xs text-muted-foreground">{t("documents.comments.item.edited")}</span>
             )}
           </div>
 
@@ -154,7 +156,7 @@ export function CommentItem({
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-muted-foreground mb-1">
                     {comment.commentNumber ? `#${comment.commentNumber} - ` : ""}
-                    Anotação na página {comment.annotation.page}
+                    {t("documents.comments.item.annotationOnPage", { page: comment.annotation.page })}
                   </p>
                   <p className="text-sm italic line-clamp-2">
                     &quot;{comment.annotation.text}&quot;
@@ -167,7 +169,7 @@ export function CommentItem({
                       onClick={() => onAnnotationClick(comment.id)}
                     >
                       <MapPin className="h-3 w-3 mr-1" />
-                      Ver no documento
+                      {t("documents.comments.item.viewInDocument")}
                     </Button>
                   )}
                 </div>
@@ -182,8 +184,8 @@ export function CommentItem({
                 onChange={setEditContent}
                 onSubmit={handleEdit}
                 onCancel={handleCancelEdit}
-                placeholder="Edite seu comentário..."
-                submitLabel="Salvar"
+                placeholder={t("documents.comments.item.editPlaceholder")}
+                submitLabel={t("documents.comments.item.save")}
                 isSubmitting={isEditing}
                 members={members}
                 showCancel
@@ -205,7 +207,7 @@ export function CommentItem({
                   onClick={onReply}
                 >
                   <MessageSquare className="h-3 w-3 mr-1" />
-                  Responder
+                  {t("documents.comments.item.reply")}
                 </Button>
               )}
 
@@ -218,8 +220,7 @@ export function CommentItem({
                     className="h-7 text-xs"
                     onClick={onShowReplies}
                   >
-                    {comment.repliesCount}{" "}
-                    {comment.repliesCount === 1 ? "resposta" : "respostas"}
+                    {t("documents.comments.item.replies", { count: comment.repliesCount })}
                   </Button>
                 )}
 
@@ -232,7 +233,7 @@ export function CommentItem({
                   disabled={isResolving}
                 >
                   <Check className="h-3 w-3 mr-1" />
-                  {isResolving ? "Resolvendo..." : "Resolver"}
+                  {isResolving ? t("documents.comments.item.resolving") : t("documents.comments.item.resolve")}
                 </Button>
               )}
             </div>
@@ -254,7 +255,7 @@ export function CommentItem({
               {canEdit && onEdit && (
                 <DropdownMenuItem onClick={() => setEditMode(true)}>
                   <Edit2 className="h-4 w-4 mr-2" />
-                  Editar
+                  {t("documents.comments.item.edit")}
                 </DropdownMenuItem>
               )}
               {canDelete && onDelete && (
@@ -263,7 +264,7 @@ export function CommentItem({
                   className="text-destructive"
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Deletar
+                  {t("documents.comments.item.delete")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -273,24 +274,24 @@ export function CommentItem({
 
       {comment.isResolved && comment.resolvedBy && (
         <div className="text-xs text-muted-foreground ml-11">
-          Resolvido por {comment.resolvedBy.name}
+          {t("documents.comments.item.resolvedBy", { name: comment.resolvedBy.name })}
         </div>
       )}
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Deletar comentário?</AlertDialogTitle>
+            <AlertDialogTitle>{t("documents.comments.item.deleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {comment.repliesCount && comment.repliesCount > 0
-                ? "Este comentário tem respostas. Ele será marcado como deletado em vez de ser removido permanentemente."
-                : "Esta ação não pode ser desfeita. O comentário será removido permanentemente."}
+                ? t("documents.comments.item.deleteWithReplies")
+                : t("documents.comments.item.deleteConfirm")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel>{t("documents.comments.item.cancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
-              {isDeleting ? "Deletando..." : "Deletar"}
+              {isDeleting ? t("documents.comments.item.deleting") : t("documents.comments.item.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

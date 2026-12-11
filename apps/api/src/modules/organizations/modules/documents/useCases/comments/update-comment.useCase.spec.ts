@@ -11,7 +11,6 @@ import { createDocumentComment } from '../../../../../../../tests/factories/docu
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
 
 describe('UpdateCommentUseCase', () => {
   let module: TestingModule;
@@ -258,9 +257,10 @@ describe('UpdateCommentUseCase', () => {
         content: 'Updated content',
       };
 
-      await expect(updateCommentUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(updateCommentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.comments.notFound',
+      });
     });
 
     it('should throw error when user is not the author', async () => {
@@ -313,9 +313,10 @@ describe('UpdateCommentUseCase', () => {
         content: 'Updated content',
       };
 
-      await expect(updateCommentUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(updateCommentUseCase.execute(params)).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.comments.onlyAuthorCanEdit',
+      });
     });
   });
 

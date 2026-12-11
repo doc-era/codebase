@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -74,7 +71,10 @@ export class ResolveCommentUseCase implements IUseCase<Params, Response> {
         });
 
     if (!member) {
-      throw new NotFoundException('Membro não encontrado na organização');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.comments.memberNotFound',
+      );
     }
 
     // Find comment
@@ -97,7 +97,7 @@ export class ResolveCommentUseCase implements IUseCase<Params, Response> {
     });
 
     if (!comment) {
-      throw new NotFoundException('Comentário não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.comments.notFound');
     }
 
     // Validate document access
@@ -111,7 +111,10 @@ export class ResolveCommentUseCase implements IUseCase<Params, Response> {
     );
 
     if (!accessCheck.hasAccess) {
-      throw new ForbiddenException('Você não tem acesso a este documento');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.comments.noDocumentAccess',
+      );
     }
 
     // Resolve comment

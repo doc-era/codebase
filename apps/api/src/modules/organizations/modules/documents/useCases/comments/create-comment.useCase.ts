@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -93,7 +90,10 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
     );
 
     if (!accessCheck.hasAccess) {
-      throw new ForbiddenException('Você não tem acesso a este documento');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.comments.noDocumentAccess',
+      );
     }
 
     // Get the document to ensure it exists
@@ -103,7 +103,7 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // If documentVersionId is provided, validate it exists and belongs to the document
@@ -114,7 +114,10 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
       });
 
       if (!version) {
-        throw new NotFoundException('Versão do documento não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.comments.versionNotFound',
+        );
       }
     }
 
@@ -126,7 +129,10 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
       });
 
       if (!parentComment) {
-        throw new NotFoundException('Comentário pai não encontrado');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.comments.parentNotFound',
+        );
       }
     }
 
@@ -139,7 +145,10 @@ export class CreateCommentUseCase implements IUseCase<Params, Response> {
         });
 
     if (!member) {
-      throw new NotFoundException('Membro não encontrado na organização');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.comments.memberNotFound',
+      );
     }
 
     // Extract mentions from content

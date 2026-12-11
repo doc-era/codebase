@@ -10,7 +10,6 @@ import { createDocument } from '../../../../../../../tests/factories/document.fa
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('DeleteDocumentTypeUseCase', () => {
@@ -129,9 +128,12 @@ describe('DeleteDocumentTypeUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(deleteDocumentTypeUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        deleteDocumentTypeUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documentTypes.notFound',
+      });
     });
 
     it('should throw NotFoundException if document type belongs to different organization', async () => {
@@ -152,9 +154,12 @@ describe('DeleteDocumentTypeUseCase', () => {
         organizationId: org2.id,
       };
 
-      await expect(deleteDocumentTypeUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        deleteDocumentTypeUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documentTypes.notFound',
+      });
 
       // Verify it was not deleted
       const stillExists = await documentTypeModel.findByPk(documentType.id);

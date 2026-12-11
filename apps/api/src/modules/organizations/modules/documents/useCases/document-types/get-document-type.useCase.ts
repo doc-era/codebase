@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import { DocumentType } from '../../../../../../database/models/document-type.model';
@@ -34,7 +35,10 @@ export class GetDocumentTypeUseCase implements IUseCase<Params, Response> {
     });
 
     if (!documentType) {
-      throw new NotFoundException('Tipo de documento não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.documentTypes.notFound',
+      );
     }
 
     return {

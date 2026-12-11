@@ -5,7 +5,6 @@ import { Sequelize } from 'sequelize-typescript';
 import { DocumentType } from '../../../../../../database/models/document-type.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { BadRequestException, ConflictException } from '@nestjs/common';
 
 describe('CreateDocumentTypeUseCase', () => {
   let module: TestingModule;
@@ -113,9 +112,12 @@ describe('CreateDocumentTypeUseCase', () => {
         name: '',
       };
 
-      await expect(createDocumentTypeUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        createDocumentTypeUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documentTypes.nameRequired',
+      });
     });
 
     it('should throw BadRequestException if name is only whitespace', async () => {
@@ -128,9 +130,12 @@ describe('CreateDocumentTypeUseCase', () => {
         name: '   ',
       };
 
-      await expect(createDocumentTypeUseCase.execute(params)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        createDocumentTypeUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.documentTypes.nameRequired',
+      });
     });
 
     it('should throw ConflictException if name already exists in organization', async () => {
@@ -147,9 +152,12 @@ describe('CreateDocumentTypeUseCase', () => {
       await createDocumentTypeUseCase.execute(params);
 
       // Try to create duplicate
-      await expect(createDocumentTypeUseCase.execute(params)).rejects.toThrow(
-        ConflictException,
-      );
+      await expect(
+        createDocumentTypeUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.documentTypes.nameConflict',
+      });
     });
 
     it('should throw ConflictException even with different case', async () => {
@@ -168,7 +176,10 @@ describe('CreateDocumentTypeUseCase', () => {
           organizationId: organization.id,
           name: 'Invoice',
         }),
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.documentTypes.nameConflict',
+      });
     });
   });
 });

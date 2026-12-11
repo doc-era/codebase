@@ -5,7 +5,6 @@ import { Sequelize } from 'sequelize-typescript';
 import { DocumentType } from '../../../../../../database/models/document-type.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException, ConflictException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('UpdateDocumentTypeUseCase', () => {
@@ -132,9 +131,12 @@ describe('UpdateDocumentTypeUseCase', () => {
         name: 'New Name',
       };
 
-      await expect(updateDocumentTypeUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        updateDocumentTypeUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documentTypes.notFound',
+      });
     });
 
     it('should throw NotFoundException if document type belongs to different organization', async () => {
@@ -156,9 +158,12 @@ describe('UpdateDocumentTypeUseCase', () => {
         name: 'Updated',
       };
 
-      await expect(updateDocumentTypeUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        updateDocumentTypeUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documentTypes.notFound',
+      });
     });
 
     it('should throw ConflictException if new name already exists in organization', async () => {
@@ -182,9 +187,12 @@ describe('UpdateDocumentTypeUseCase', () => {
         name: 'Type 2', // Already exists
       };
 
-      await expect(updateDocumentTypeUseCase.execute(params)).rejects.toThrow(
-        ConflictException,
-      );
+      await expect(
+        updateDocumentTypeUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.documentTypes.nameConflict',
+      });
     });
 
     it('should allow updating to same name in different organization', async () => {

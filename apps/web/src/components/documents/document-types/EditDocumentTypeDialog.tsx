@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +29,7 @@ export function EditDocumentTypeDialog({
   open,
   onOpenChange,
 }: EditDocumentTypeDialogProps) {
+  const t = useTranslations();
   const [name, setName] = useState(documentType.name);
 
   const updateMutation = useUpdateDocumentTypeMutation({ organizationId });
@@ -53,17 +55,17 @@ export function EditDocumentTypeDialog({
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Editar tipo de documento</DialogTitle>
+            <DialogTitle>{t("documents.documentTypes.edit.title")}</DialogTitle>
             <DialogDescription>
-              Atualize o nome do tipo de documento.
+              {t("documents.documentTypes.edit.description")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="name">Nome</Label>
+              <Label htmlFor="name">{t("documents.documentTypes.edit.nameLabel")}</Label>
               <Input
                 id="name"
-                placeholder="Ex: Contrato, Nota Fiscal, etc."
+                placeholder={t("documents.documentTypes.edit.namePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -76,7 +78,7 @@ export function EditDocumentTypeDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancelar
+              {t("documents.documentTypes.edit.cancel")}
             </Button>
             <Button
               type="submit"
@@ -86,7 +88,9 @@ export function EditDocumentTypeDialog({
                 name.trim() === documentType.name
               }
             >
-              {updateMutation.isPending ? "Salvando..." : "Salvar"}
+              {updateMutation.isPending
+                ? t("documents.documentTypes.edit.submitting")
+                : t("documents.documentTypes.edit.submit")}
             </Button>
           </DialogFooter>
         </form>

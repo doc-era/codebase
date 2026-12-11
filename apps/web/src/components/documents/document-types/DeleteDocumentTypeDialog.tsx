@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,6 +27,7 @@ export function DeleteDocumentTypeDialog({
   open,
   onOpenChange,
 }: DeleteDocumentTypeDialogProps) {
+  const t = useTranslations();
   const deleteMutation = useDeleteDocumentTypeMutation({ organizationId });
 
   const handleDelete = async () => {
@@ -33,18 +35,21 @@ export function DeleteDocumentTypeDialog({
     onOpenChange(false);
   };
 
+  const description = t.rich("documents.documentTypes.delete.description", {
+    name: documentType.name,
+    strong: (chunks) => <strong>{chunks}</strong>,
+  });
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="h-5 w-5" />
-            Excluir tipo de documento
+            {t("documents.documentTypes.delete.title")}
           </DialogTitle>
           <DialogDescription>
-            Tem certeza que deseja excluir o tipo de documento &quot;
-            <strong>{documentType.name}</strong>&quot;? Esta ação não pode ser
-            desfeita e removerá este tipo de todos os documentos associados.
+            {description}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -53,7 +58,7 @@ export function DeleteDocumentTypeDialog({
             variant="outline"
             onClick={() => onOpenChange(false)}
           >
-            Cancelar
+            {t("documents.documentTypes.delete.cancel")}
           </Button>
           <Button
             type="button"
@@ -61,7 +66,9 @@ export function DeleteDocumentTypeDialog({
             onClick={handleDelete}
             disabled={deleteMutation.isPending}
           >
-            {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
+            {deleteMutation.isPending
+              ? t("documents.documentTypes.delete.confirming")
+              : t("documents.documentTypes.delete.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

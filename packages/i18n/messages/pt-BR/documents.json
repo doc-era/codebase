@@ -238,7 +238,81 @@
   "documentTypes": {
     "title": "Tipos",
     "loadError": "Não foi possível carregar os tipos.",
-    "empty": "Nenhum tipo atribuído a este documento."
+    "empty": "Nenhum tipo atribuído a este documento.",
+    "badges": {
+      "assignedBy": "Atribuído por:",
+      "date": "Data:",
+      "more": "{count, plural, =1 {+# tipo} other {+# tipos}}"
+    },
+    "assign": {
+      "title": "Gerenciar tipos de documento",
+      "description": "Selecione os tipos de documento para <strong>{name}</strong>.",
+      "searchPlaceholder": "Pesquisar tipos...",
+      "currentLoadError": "Não foi possível carregar os tipos atuais deste documento.",
+      "listLoadError": "Não foi possível carregar os tipos de documento.",
+      "noResults": "Nenhum tipo encontrado",
+      "noneRegistered": "Nenhum tipo de documento cadastrado",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "saving": "Salvando..."
+    },
+    "create": {
+      "trigger": "Novo tipo",
+      "title": "Criar tipo de documento",
+      "description": "Crie um novo tipo de documento para categorizar seus arquivos.",
+      "nameLabel": "Nome",
+      "namePlaceholder": "Ex: Contrato, Nota Fiscal, etc.",
+      "cancel": "Cancelar",
+      "submit": "Criar",
+      "submitting": "Criando..."
+    },
+    "edit": {
+      "title": "Editar tipo de documento",
+      "description": "Atualize o nome do tipo de documento.",
+      "nameLabel": "Nome",
+      "namePlaceholder": "Ex: Contrato, Nota Fiscal, etc.",
+      "cancel": "Cancelar",
+      "submit": "Salvar",
+      "submitting": "Salvando..."
+    },
+    "delete": {
+      "title": "Excluir tipo de documento",
+      "description": "Tem certeza que deseja excluir o tipo de documento \"<strong>{name}</strong>\"? Esta ação não pode ser desfeita e removerá este tipo de todos os documentos associados.",
+      "cancel": "Cancelar",
+      "confirm": "Excluir",
+      "confirming": "Excluindo..."
+    },
+    "toasts": {
+      "createSuccess": "Tipo de documento criado com sucesso",
+      "createError": "Erro ao criar tipo de documento",
+      "updateSuccess": "Tipo de documento atualizado com sucesso",
+      "updateError": "Erro ao atualizar tipo de documento",
+      "assignSuccess": "Tipos de documento atribuídos com sucesso",
+      "assignError": "Erro ao atribuir tipos de documento",
+      "deleteSuccess": "Tipo de documento excluído com sucesso",
+      "deleteError": "Erro ao excluir tipo de documento"
+    },
+    "catalog": {
+      "title": "Tipos de documento",
+      "description": "Categorias que organizam os documentos e definem quais fluxos de aprovação se aplicam a cada um.",
+      "newType": "Novo tipo",
+      "searchLabel": "Buscar tipo de documento",
+      "searchPlaceholder": "Buscar tipo",
+      "count": "{count, plural, =1 {# tipo} other {# tipos}}",
+      "loadingAria": "Carregando tipos",
+      "loadError": "Não foi possível carregar os tipos de documento",
+      "emptySearchTitle": "Nenhum tipo encontrado para “{search}”",
+      "emptyTitle": "Nenhum tipo de documento",
+      "emptySearchHint": "Confira a grafia ou limpe a busca.",
+      "emptyHint": "Crie tipos como Contrato, Política ou Procuração para organizar os documentos.",
+      "columnType": "Tipo",
+      "columnFlows": "Fluxos de aprovação",
+      "columnCreated": "Criado em",
+      "columnActions": "Ações",
+      "noFlows": "Nenhum",
+      "editAria": "Editar {name}",
+      "deleteAria": "Excluir {name}"
+    }
   },
   "toasts": {
     "createSuccess": "Documento criado com sucesso",
@@ -575,6 +649,78 @@
       "cancel": "Cancelar",
       "deleting": "Excluindo...",
       "delete": "Excluir"
+    }
+  },
+  "comments": {
+    "sidebar": {
+      "title": "Comentários",
+      "scopeDocument": "No documento",
+      "scopePage": "Na página",
+      "sortNewest": "Mais recentes",
+      "sortOldest": "Mais antigos",
+      "filterAll": "Todos",
+      "filterOpen": "Abertos",
+      "filterResolved": "Resolvidos",
+      "placeholder": "Adicione um comentário...",
+      "submit": "Comentar",
+      "loadError": "Não foi possível carregar os comentários",
+      "countPage": "{count, plural, =1 {# comentário} other {# comentários}} na página {page}",
+      "count": "{count, plural, =1 {# comentário} other {# comentários}}",
+      "emptyTitle": "Nenhum comentário",
+      "emptyPage": "Nenhum comentário nesta página",
+      "emptyDocument": "Seja o primeiro a comentar neste documento",
+      "mentionHint": "Use @ para mencionar membros da organização",
+      "documentVersion": "{name} - v{version}"
+    },
+    "item": {
+      "edited": "(editado)",
+      "resolved": "Resolvido",
+      "annotationOnPage": "Anotação na página {page}",
+      "viewInDocument": "Ver no documento",
+      "editPlaceholder": "Edite seu comentário...",
+      "save": "Salvar",
+      "reply": "Responder",
+      "replies": "{count, plural, =1 {# resposta} other {# respostas}}",
+      "resolve": "Resolver",
+      "resolving": "Resolvendo...",
+      "edit": "Editar",
+      "delete": "Deletar",
+      "resolvedBy": "Resolvido por {name}",
+      "deleteTitle": "Deletar comentário?",
+      "deleteWithReplies": "Este comentário tem respostas. Ele será marcado como deletado em vez de ser removido permanentemente.",
+      "deleteConfirm": "Esta ação não pode ser desfeita. O comentário será removido permanentemente.",
+      "cancel": "Cancelar",
+      "deleting": "Deletando..."
+    },
+    "thread": {
+      "repliesLoadError": "Não foi possível carregar as respostas.",
+      "noReplies": "Nenhuma resposta ainda.",
+      "replyPlaceholder": "Escreva sua resposta...",
+      "reply": "Responder"
+    },
+    "editor": {
+      "placeholder": "Escreva seu comentário... Use @ para mencionar alguém",
+      "submit": "Comentar",
+      "write": "Escrever",
+      "preview": "Visualizar",
+      "bold": "Negrito",
+      "italic": "Itálico",
+      "list": "Lista",
+      "link": "Link",
+      "nothingToPreview": "Nada para visualizar",
+      "hint": "Use **negrito**, *itálico*, @ para mencionar. Ctrl+Enter para enviar",
+      "sending": "Enviando...",
+      "cancel": "Cancelar"
+    },
+    "toasts": {
+      "createSuccess": "Comentário criado com sucesso!",
+      "createError": "Erro ao criar comentário. Tente novamente.",
+      "deleteSuccess": "Comentário deletado com sucesso!",
+      "deleteError": "Erro ao deletar comentário. Tente novamente.",
+      "resolveSuccess": "Comentário resolvido com sucesso!",
+      "resolveError": "Erro ao resolver comentário. Tente novamente.",
+      "updateSuccess": "Comentário atualizado com sucesso!",
+      "updateError": "Erro ao atualizar comentário. Tente novamente."
     }
   }
 }

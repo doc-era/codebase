@@ -120,7 +120,22 @@
     "departmentIdsListArray": "IDs de departamentos deve ser um array",
     "departmentIdItemUuid": "Cada ID de departamento deve ser um UUID válido",
     "targetFolderIdUuid": "ID da pasta de destino deve ser um UUID válido",
-    "uploadNotesString": "Notas de upload devem ser uma string"
+    "uploadNotesString": "Notas de upload devem ser uma string",
+    "commentContentRequired": "O conteúdo do comentário é obrigatório",
+    "versionIdUuid": "ID da versão deve ser um UUID válido",
+    "parentCommentIdUuid": "ID do comentário pai deve ser um UUID válido",
+    "isResolvedBoolean": "isResolved deve ser um valor booleano",
+    "paginationPageInt": "Página deve ser um número inteiro",
+    "paginationPageMin": "Página deve ser no mínimo 1",
+    "paginationLimitInt": "Limite deve ser um número inteiro",
+    "paginationLimitMin": "Limite deve ser no mínimo 1",
+    "paginationLimitMax": "Limite deve ser no máximo 100",
+    "sortByCreatedAt": "sortBy deve ser \"createdAt\"",
+    "sortOrderAscDesc": "sortOrder deve ser \"ASC\" ou \"DESC\"",
+    "documentTypeIdsArray": "IDs de tipos de documento deve ser um array",
+    "documentTypeIdItemUuid": "Cada ID de tipo de documento deve ser um UUID válido",
+    "nameRequired": "Nome é obrigatório",
+    "searchString": "Termo de busca deve ser uma string"
   },
   "folders": {
     "parentFolderUuid": "ID da pasta pai deve ser um UUID válido",

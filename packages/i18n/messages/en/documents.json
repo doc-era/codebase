@@ -238,7 +238,81 @@
   "documentTypes": {
     "title": "Types",
     "loadError": "Couldn't load the types.",
-    "empty": "No types assigned to this document."
+    "empty": "No types assigned to this document.",
+    "badges": {
+      "assignedBy": "Assigned by:",
+      "date": "Date:",
+      "more": "{count, plural, =1 {+# type} other {+# types}}"
+    },
+    "assign": {
+      "title": "Manage document types",
+      "description": "Select the document types for <strong>{name}</strong>.",
+      "searchPlaceholder": "Search types...",
+      "currentLoadError": "Couldn't load this document's current types.",
+      "listLoadError": "Couldn't load the document types.",
+      "noResults": "No types found",
+      "noneRegistered": "No document types yet",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving..."
+    },
+    "create": {
+      "trigger": "New type",
+      "title": "Create document type",
+      "description": "Create a new document type to categorize your files.",
+      "nameLabel": "Name",
+      "namePlaceholder": "E.g. Contract, Invoice, etc.",
+      "cancel": "Cancel",
+      "submit": "Create",
+      "submitting": "Creating..."
+    },
+    "edit": {
+      "title": "Edit document type",
+      "description": "Update the document type's name.",
+      "nameLabel": "Name",
+      "namePlaceholder": "E.g. Contract, Invoice, etc.",
+      "cancel": "Cancel",
+      "submit": "Save",
+      "submitting": "Saving..."
+    },
+    "delete": {
+      "title": "Delete document type",
+      "description": "Are you sure you want to delete the document type \"<strong>{name}</strong>\"? This can't be undone, and it removes this type from all associated documents.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "confirming": "Deleting..."
+    },
+    "toasts": {
+      "createSuccess": "Document type created successfully",
+      "createError": "Couldn't create the document type",
+      "updateSuccess": "Document type updated successfully",
+      "updateError": "Couldn't update the document type",
+      "assignSuccess": "Document types assigned successfully",
+      "assignError": "Couldn't assign the document types",
+      "deleteSuccess": "Document type deleted successfully",
+      "deleteError": "Couldn't delete the document type"
+    },
+    "catalog": {
+      "title": "Document types",
+      "description": "Categories that organize documents and define which approval flows apply to each one.",
+      "newType": "New type",
+      "searchLabel": "Search document types",
+      "searchPlaceholder": "Search types",
+      "count": "{count, plural, =1 {# type} other {# types}}",
+      "loadingAria": "Loading types",
+      "loadError": "Couldn't load the document types",
+      "emptySearchTitle": "No types found for “{search}”",
+      "emptyTitle": "No document types",
+      "emptySearchHint": "Check the spelling or clear the search.",
+      "emptyHint": "Create types such as Contract, Policy or Power of attorney to organize your documents.",
+      "columnType": "Type",
+      "columnFlows": "Approval flows",
+      "columnCreated": "Created on",
+      "columnActions": "Actions",
+      "noFlows": "None",
+      "editAria": "Edit {name}",
+      "deleteAria": "Delete {name}"
+    }
   },
   "toasts": {
     "createSuccess": "Document created successfully",
@@ -575,6 +649,78 @@
       "cancel": "Cancel",
       "deleting": "Deleting...",
       "delete": "Delete"
+    }
+  },
+  "comments": {
+    "sidebar": {
+      "title": "Comments",
+      "scopeDocument": "On the document",
+      "scopePage": "On this page",
+      "sortNewest": "Newest first",
+      "sortOldest": "Oldest first",
+      "filterAll": "All",
+      "filterOpen": "Open",
+      "filterResolved": "Resolved",
+      "placeholder": "Add a comment...",
+      "submit": "Comment",
+      "loadError": "Couldn't load the comments",
+      "countPage": "{count, plural, =1 {# comment} other {# comments}} on page {page}",
+      "count": "{count, plural, =1 {# comment} other {# comments}}",
+      "emptyTitle": "No comments",
+      "emptyPage": "No comments on this page",
+      "emptyDocument": "Be the first to comment on this document",
+      "mentionHint": "Use @ to mention organization members",
+      "documentVersion": "{name} - v{version}"
+    },
+    "item": {
+      "edited": "(edited)",
+      "resolved": "Resolved",
+      "annotationOnPage": "Annotation on page {page}",
+      "viewInDocument": "View in document",
+      "editPlaceholder": "Edit your comment...",
+      "save": "Save",
+      "reply": "Reply",
+      "replies": "{count, plural, =1 {# reply} other {# replies}}",
+      "resolve": "Resolve",
+      "resolving": "Resolving...",
+      "edit": "Edit",
+      "delete": "Delete",
+      "resolvedBy": "Resolved by {name}",
+      "deleteTitle": "Delete comment?",
+      "deleteWithReplies": "This comment has replies. It will be marked as deleted instead of being permanently removed.",
+      "deleteConfirm": "This action can't be undone. The comment will be permanently removed.",
+      "cancel": "Cancel",
+      "deleting": "Deleting..."
+    },
+    "thread": {
+      "repliesLoadError": "Couldn't load the replies.",
+      "noReplies": "No replies yet.",
+      "replyPlaceholder": "Write your reply...",
+      "reply": "Reply"
+    },
+    "editor": {
+      "placeholder": "Write your comment... Use @ to mention someone",
+      "submit": "Comment",
+      "write": "Write",
+      "preview": "Preview",
+      "bold": "Bold",
+      "italic": "Italic",
+      "list": "List",
+      "link": "Link",
+      "nothingToPreview": "Nothing to preview",
+      "hint": "Use **bold**, *italic*, @ to mention. Ctrl+Enter to send",
+      "sending": "Sending...",
+      "cancel": "Cancel"
+    },
+    "toasts": {
+      "createSuccess": "Comment created successfully!",
+      "createError": "Couldn't create the comment. Please try again.",
+      "deleteSuccess": "Comment deleted successfully!",
+      "deleteError": "Couldn't delete the comment. Please try again.",
+      "resolveSuccess": "Comment resolved successfully!",
+      "resolveError": "Couldn't resolve the comment. Please try again.",
+      "updateSuccess": "Comment updated successfully!",
+      "updateError": "Couldn't update the comment. Please try again."
     }
   }
 }

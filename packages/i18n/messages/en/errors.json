@@ -219,5 +219,19 @@
     "notificationNotFound": "Notification not found.",
     "suggestedNotFound": "Suggested date {id} not found.",
     "suggestedAlreadyHandled": "{status, select, accepted {This suggested date was already accepted.} rejected {This suggested date was already rejected.} other {This suggested date was already handled.}}"
+  },
+  "comments": {
+    "notFound": "Comment not found.",
+    "parentNotFound": "Parent comment not found.",
+    "versionNotFound": "Document version not found.",
+    "memberNotFound": "Member not found in the organization.",
+    "noDocumentAccess": "You don't have access to this document.",
+    "onlyAuthorCanDelete": "Only the author can delete this comment.",
+    "onlyAuthorCanEdit": "Only the author can edit this comment."
+  },
+  "documentTypes": {
+    "notFound": "Document type not found.",
+    "nameRequired": "Document type name is required.",
+    "nameConflict": "A document type with this name already exists."
   }
 }

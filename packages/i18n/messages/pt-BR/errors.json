@@ -219,5 +219,19 @@
     "notificationNotFound": "Notificação não encontrada",
     "suggestedNotFound": "Data sugerida {id} não encontrada",
     "suggestedAlreadyHandled": "{status, select, accepted {Data sugerida já aceita} rejected {Data sugerida já rejeitada} other {Data sugerida já processada}}"
+  },
+  "comments": {
+    "notFound": "Comentário não encontrado",
+    "parentNotFound": "Comentário pai não encontrado",
+    "versionNotFound": "Versão do documento não encontrada",
+    "memberNotFound": "Membro não encontrado na organização",
+    "noDocumentAccess": "Você não tem acesso a este documento",
+    "onlyAuthorCanDelete": "Apenas o autor pode deletar este comentário",
+    "onlyAuthorCanEdit": "Apenas o autor pode editar este comentário"
+  },
+  "documentTypes": {
+    "notFound": "Tipo de documento não encontrado",
+    "nameRequired": "Nome do tipo de documento é obrigatório",
+    "nameConflict": "Já existe um tipo de documento com este nome"
   }
 }

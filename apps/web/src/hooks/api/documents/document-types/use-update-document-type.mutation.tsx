@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { UpdateDocumentTypeDto, DocumentType } from "@/types/document";
 import { toast } from "sonner";
 import { useAxios } from "../../useAxios";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface UseUpdateDocumentTypeMutationProps {
@@ -13,6 +14,7 @@ export const useUpdateDocumentTypeMutation = ({
 }: UseUpdateDocumentTypeMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async ({
@@ -32,11 +34,11 @@ export const useUpdateDocumentTypeMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "document-types"],
       });
-      toast.success("Tipo de documento atualizado com sucesso");
+      toast.success(t("documents.documentTypes.toasts.updateSuccess"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao atualizar tipo de documento"
+        error.response?.data?.message || t("documents.documentTypes.toasts.updateError")
       );
     },
   });

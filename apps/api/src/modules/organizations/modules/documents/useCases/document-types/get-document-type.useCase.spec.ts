@@ -5,7 +5,6 @@ import { Sequelize } from 'sequelize-typescript';
 import { DocumentType } from '../../../../../../database/models/document-type.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('GetDocumentTypeUseCase', () => {
@@ -93,9 +92,12 @@ describe('GetDocumentTypeUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(getDocumentTypeUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        getDocumentTypeUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documentTypes.notFound',
+      });
     });
 
     it('should throw NotFoundException if document type belongs to different organization', async () => {
@@ -116,9 +118,12 @@ describe('GetDocumentTypeUseCase', () => {
         organizationId: org2.id,
       };
 
-      await expect(getDocumentTypeUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        getDocumentTypeUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documentTypes.notFound',
+      });
     });
   });
 });
