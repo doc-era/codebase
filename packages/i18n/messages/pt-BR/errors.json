@@ -286,6 +286,24 @@
     "versionNotFound": "Versão do documento não encontrada ou não pertence a este documento",
     "activeWorkflowExists": "Esta versão do documento já possui um workflow de aprovação ativo",
     "policyNotFoundOrInactive": "Política de aprovação não encontrada ou inativa",
-    "policyHasNoSteps": "A política de aprovação não possui etapas configuradas"
+    "policyHasNoSteps": "A política de aprovação não possui etapas configuradas",
+    "policyNotFound": "Política de aprovação não encontrada",
+    "policyNameRequired": "Nome da política é obrigatório",
+    "policyNameEmpty": "Nome da política não pode ser vazio",
+    "policyNeedsStep": "É necessário definir pelo menos uma etapa para a política",
+    "stepNeedsApprover": "Etapa \"{stepName}\" deve ter pelo menos um cargo de aprovador",
+    "approverRolesNotFound": "Um ou mais cargos especificados não foram encontrados ou estão inativos",
+    "documentTypesNotFound": "Um ou mais tipos de documentos especificados não foram encontrados",
+    "rolesNotFound": "Cargos não encontrados: {ids}",
+    "roleMemberNotFound": "Membro não encontrado",
+    "assignerNotFound": "Membro atribuidor não encontrado",
+    "assignRoleRequired": "É necessário fornecer pelo menos um cargo para atribuir",
+    "assignRolesNotFound": "Um ou mais cargos não foram encontrados ou estão inativos",
+    "roleNameRequired": "Nome do cargo é obrigatório",
+    "roleNameEmpty": "Nome do cargo não pode ser vazio",
+    "roleNameExists": "Já existe um cargo com este nome nesta organização",
+    "roleNotFound": "Cargo não encontrado",
+    "roleInUse": "Este cargo não pode ser excluído pois está sendo usado em {count} etapa(s) de política(s) de aprovação. Remova o cargo das políticas antes de excluí-lo.",
+    "roleAssignmentNotFound": "Atribuição de cargo não encontrada"
   }
 }

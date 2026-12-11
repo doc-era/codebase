@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -26,13 +27,16 @@ import {
 } from "@/components/ui/form";
 import { useCreateRoleMutation } from "@/hooks/api/workflows/roles/use-create-role.mutation";
 import { Plus } from "lucide-react";
+import type { Translate } from "@/i18n/translate";
 
-const createRoleSchema = z.object({
-  name: z.string().min(2, "Nome deve ter no mínimo 2 caracteres").max(100),
-  description: z.string().max(500).optional(),
-});
+function makeCreateRoleSchema(t: Translate) {
+  return z.object({
+    name: z.string().min(2, t("workflows.roles.form.nameMin")).max(100),
+    description: z.string().max(500).optional(),
+  });
+}
 
-type CreateRoleFormData = z.infer<typeof createRoleSchema>;
+type CreateRoleFormData = z.infer<ReturnType<typeof makeCreateRoleSchema>>;
 
 interface CreateRoleDialogProps {
   organizationId: string;
@@ -43,6 +47,8 @@ export function CreateRoleDialog({
   organizationId,
   trigger,
 }: CreateRoleDialogProps) {
+  const t = useTranslations();
+  const createRoleSchema = useMemo(() => makeCreateRoleSchema(t), [t]);
   const [open, setOpen] = useState(false);
   const createMutation = useCreateRoleMutation({ organizationId });
 
@@ -69,15 +75,15 @@ export function CreateRoleDialog({
         {trigger || (
           <Button className="w-full @[600px]:w-auto">
             <Plus className="mr-2 h-4 w-4" />
-            Novo cargo
+            {t("workflows.roles.create.trigger")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Criar cargo</DialogTitle>
+          <DialogTitle>{t("workflows.roles.create.title")}</DialogTitle>
           <DialogDescription>
-            Crie um novo cargo personalizado para organizar sua equipe
+            {t("workflows.roles.create.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -88,9 +94,9 @@ export function CreateRoleDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome do Cargo *</FormLabel>
+                  <FormLabel>{t("workflows.roles.form.nameLabel")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ex: Gerente de RH" {...field} />
+                    <Input placeholder={t("workflows.roles.form.namePlaceholder")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -102,10 +108,10 @@ export function CreateRoleDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Descrição</FormLabel>
+                  <FormLabel>{t("workflows.roles.form.descriptionLabel")}</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Descreva as responsabilidades deste cargo..."
+                      placeholder={t("workflows.roles.form.descriptionPlaceholder")}
                       rows={3}
                       {...field}
                     />
@@ -121,10 +127,12 @@ export function CreateRoleDialog({
                 variant="outline"
                 onClick={() => setOpen(false)}
               >
-                Cancelar
+                {t("workflows.roles.form.cancel")}
               </Button>
               <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Criando..." : "Criar cargo"}
+                {createMutation.isPending
+                  ? t("workflows.roles.create.submitting")
+                  : t("workflows.roles.create.submit")}
               </Button>
             </DialogFooter>
           </form>

@@ -125,7 +125,7 @@ describe('Approvals errors (HTTP)', () => {
         policyId: 'nope',
         documentVersionId: randomUUID(),
       }),
-    ).toBe('Policy ID must be a valid UUID');
+    ).toBe('Workflow ID must be a valid UUID');
     expect(
       await message('/test-approvals/initiate', {
         policyId: randomUUID(),

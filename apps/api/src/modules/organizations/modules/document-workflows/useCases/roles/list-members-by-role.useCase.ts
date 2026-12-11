@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import OrganizationRole from '../../../../../../database/models/organization-role.model';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
@@ -74,7 +75,10 @@ export class ListMembersByRoleUseCase implements IUseCase<Params, Response> {
     });
 
     if (!role) {
-      throw new NotFoundException('Cargo não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.roleNotFound',
+      );
     }
 
     return {

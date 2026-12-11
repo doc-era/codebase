@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAxios } from "@/hooks/api/useAxios";
 import { AxiosError } from "axios";
+import { useTranslations } from "next-intl";
 
 interface UseRemoveRoleMutationProps {
   organizationId: string;
@@ -14,6 +15,7 @@ export const useRemoveRoleMutation = ({
 }: UseRemoveRoleMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (roleId: string) => {
@@ -35,10 +37,10 @@ export const useRemoveRoleMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "roles"],
       });
-      toast.success("Cargo removido com sucesso");
+      toast.success(t("workflows.roles.toasts.removeSuccess"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(error.response?.data?.message || "Erro ao remover cargo");
+      toast.error(error.response?.data?.message || t("workflows.roles.toasts.removeError"));
     },
   });
 };

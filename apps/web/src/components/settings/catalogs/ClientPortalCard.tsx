@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Callout, InlineError, Panel, PanelHeader } from "@/components/de";
 import { Switch } from "@/components/ui/switch";
 import { useOrganization } from "@/contexts/OrganizationContext";
@@ -9,6 +10,7 @@ import { buildPortalUrl } from "@/lib/portal-url";
 
 /** Turns the client portal on or off. It needs the client folders, so it is off (and locked) without them. */
 export function ClientPortalCard({ orgId }: { orgId: string }) {
+  const t = useTranslations();
   const { currentOrganization, hasPermission } = useOrganization();
   const canEdit = hasPermission("settings.edit");
 
@@ -29,15 +31,15 @@ export function ClientPortalCard({ orgId }: { orgId: string }) {
   };
 
   return (
-    <Panel id="client-portal" aria-label="Portal do cliente">
+    <Panel id="client-portal" aria-label={t("workflows.catalogs.portal.title")}>
       <PanelHeader
-        title="Portal do cliente"
-        description="Seus clientes acessam os documentos que você compartilhar com eles, em um endereço próprio."
+        title={t("workflows.catalogs.portal.title")}
+        description={t("workflows.catalogs.portal.description")}
       />
       <div className="flex flex-col gap-3 px-4 py-4">
         {isError ? (
           <InlineError onRetry={() => refetch()} retrying={isRefetching}>
-            Não foi possível carregar a configuração.
+            {t("workflows.catalogs.portal.loadError")}
           </InlineError>
         ) : (
           <>
@@ -49,17 +51,17 @@ export function ClientPortalCard({ orgId }: { orgId: string }) {
                 disabled={!settings || !canEdit || !foldersEnabled || updateMutation.isPending}
               />
               <label htmlFor="client-portal-enabled" className="text-sm font-medium">
-                Portal do cliente
+                {t("workflows.catalogs.portal.title")}
               </label>
             </div>
             {settings && !foldersEnabled && (
               <p className="m-0 text-[13px] text-de-ink-muted">
-                Ative as pastas de clientes para usar o portal.
+                {t("workflows.catalogs.portal.enableFolders")}
               </p>
             )}
             {portalEnabled && portalUrl && (
               <p className="m-0 text-[13px] text-de-ink-muted">
-                Endereço do portal:{" "}
+                {t("workflows.catalogs.portal.address")}{" "}
                 <a
                   href={portalUrl}
                   target="_blank"
@@ -72,7 +74,7 @@ export function ClientPortalCard({ orgId }: { orgId: string }) {
             )}
             {portalEnabled && (
               <Callout tone="info">
-                Desativar as pastas de clientes também desativa o portal.
+                {t("workflows.catalogs.portal.disableNote")}
               </Callout>
             )}
           </>

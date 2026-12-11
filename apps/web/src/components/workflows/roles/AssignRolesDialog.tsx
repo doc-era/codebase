@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +34,7 @@ export function AssignRolesDialog({
   open,
   onOpenChange,
 }: AssignRolesDialogProps) {
+  const t = useTranslations();
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
 
   const {
@@ -110,9 +112,9 @@ export function AssignRolesDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Gerenciar cargos de {memberName}</DialogTitle>
+          <DialogTitle>{t("workflows.roles.assign.title", { name: memberName })}</DialogTitle>
           <DialogDescription>
-            Adicione ou remova cargos organizacionais para este membro
+            {t("workflows.roles.assign.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -122,7 +124,7 @@ export function AssignRolesDialog({
           </div>
         ) : loadFailed ? (
           <PanelError
-            title="Não foi possível carregar os cargos"
+            title={t("workflows.roles.assign.loadError")}
             onRetry={retryLoad}
             retrying={isRetryingRoles || isRetryingMemberRoles}
             className="py-6"
@@ -131,7 +133,7 @@ export function AssignRolesDialog({
           <div className="space-y-6">
             {/* Current Roles */}
             <div>
-              <h4 className="text-sm font-medium mb-3">Cargos Atuais</h4>
+              <h4 className="text-sm font-medium mb-3">{t("workflows.roles.assign.current")}</h4>
               {currentRoles.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {currentRoles.map((role) => (
@@ -151,7 +153,7 @@ export function AssignRolesDialog({
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Nenhum cargo atribuído
+                  {t("workflows.roles.assign.noneAssigned")}
                 </p>
               )}
             </div>
@@ -159,7 +161,7 @@ export function AssignRolesDialog({
             {/* Available Roles */}
             <div>
               <h4 className="text-sm font-medium mb-3">
-                Adicionar cargos disponíveis
+                {t("workflows.roles.assign.addTitle")}
               </h4>
               {availableRoles.length > 0 ? (
                 <div className="space-y-2 max-h-60 overflow-y-auto">
@@ -178,7 +180,7 @@ export function AssignRolesDialog({
                           <p className="font-medium">{role.name}</p>
                           {role.isSystemRole && (
                             <Badge variant="secondary" className="text-xs">
-                              Sistema
+                              {t("workflows.roles.assign.system")}
                             </Badge>
                           )}
                         </div>
@@ -193,7 +195,7 @@ export function AssignRolesDialog({
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Todos os cargos disponíveis já foram atribuídos
+                  {t("workflows.roles.assign.allAssigned")}
                 </p>
               )}
             </div>
@@ -205,7 +207,7 @@ export function AssignRolesDialog({
                   onClick={() => onOpenChange(false)}
                   disabled={assignMutation.isPending}
                 >
-                  Fechar
+                  {t("workflows.roles.assign.close")}
                 </Button>
                 <Button
                   onClick={handleAssign}
@@ -214,10 +216,8 @@ export function AssignRolesDialog({
                   }
                 >
                   {assignMutation.isPending
-                    ? "Atribuindo..."
-                    : `Atribuir ${selectedRoles.length} cargo${
-                        selectedRoles.length !== 1 ? "s" : ""
-                      }`}
+                    ? t("workflows.roles.assign.assigning")
+                    : t("workflows.roles.assign.assign", { count: selectedRoles.length })}
                 </Button>
               </div>
             )}

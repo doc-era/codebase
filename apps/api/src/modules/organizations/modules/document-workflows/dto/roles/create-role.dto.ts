@@ -6,10 +6,10 @@ export class CreateRoleDto {
     description: 'Nome do cargo',
     example: 'Coordenador de Projetos',
   })
-  @IsString({ message: 'Nome do cargo deve ser uma string' })
-  @IsNotEmpty({ message: 'Nome do cargo é obrigatório' })
+  @IsString({ message: 'validation.workflows.roleNameString' })
+  @IsNotEmpty({ message: 'validation.workflows.roleNameRequired' })
   @MaxLength(255, {
-    message: 'Nome do cargo deve ter no máximo 255 caracteres',
+    message: 'validation.workflows.roleNameMax',
   })
   name!: string;
 
@@ -18,7 +18,7 @@ export class CreateRoleDto {
     example: 'Responsável por coordenar projetos e equipes',
     required: false,
   })
-  @IsString({ message: 'Descrição deve ser uma string' })
+  @IsString({ message: 'validation.documents.descriptionString' })
   @IsOptional()
   description?: string;
 }

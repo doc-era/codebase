@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/de";
 import { iconButtonClass } from "@/components/customers/ui";
 import {
@@ -11,11 +12,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ApprovalPolicy } from "@/types/approval-workflows";
-import { ApprovalPolicyTriggerType } from "@/types/enums";
 import { MoreHorizontal, Edit, Trash2, Eye, ListOrdered } from "lucide-react";
 import { ViewPolicyDialog } from "./ViewPolicyDialog";
 import { EditPolicyDialog } from "./EditPolicyDialog";
 import { DeletePolicyDialog } from "./DeletePolicyDialog";
+import { TRIGGER_TYPE_LABELS } from "./trigger-type-labels";
 
 interface PolicyCardProps {
   policy: ApprovalPolicy;
@@ -23,20 +24,10 @@ interface PolicyCardProps {
 }
 
 export function PolicyCard({ policy, orgId }: PolicyCardProps) {
+  const t = useTranslations();
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-
-  const getTriggerTypeLabel = (type: ApprovalPolicyTriggerType) => {
-    switch (type) {
-      case ApprovalPolicyTriggerType.MANUAL:
-        return "Manual";
-      case ApprovalPolicyTriggerType.AUTO_ON_UPLOAD:
-        return "Automático no envio";
-      default:
-        return type;
-    }
-  };
 
   return (
     <>
@@ -45,43 +36,43 @@ export function PolicyCard({ policy, orgId }: PolicyCardProps) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium break-words">{policy.name}</span>
             <Badge tone="info" dot={false}>
-              {getTriggerTypeLabel(policy.triggerType)}
+              {t(TRIGGER_TYPE_LABELS[policy.triggerType])}
             </Badge>
-            {!policy.isActive && <Badge>Inativa</Badge>}
+            {!policy.isActive && <Badge>{t("workflows.policies.card.inactive")}</Badge>}
           </div>
           {policy.description && (
             <p className="m-0 line-clamp-2 text-[13px] leading-[18px] text-de-ink-muted">{policy.description}</p>
           )}
           <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-xs leading-4 text-de-ink-subtle">
             <ListOrdered className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-            {policy.steps.length} {policy.steps.length === 1 ? "etapa" : "etapas"}
+            {t("workflows.policies.card.steps", { count: policy.steps.length })}
             <span aria-hidden="true">·</span>
             {policy.documentTypes && policy.documentTypes.length > 0
-              ? `Tipos de documento: ${policy.documentTypes.map((docType) => docType.name).join(", ")}`
-              : "Aplica-se a todos os documentos"}
+              ? t("workflows.policies.card.docTypes", { names: policy.documentTypes.map((docType) => docType.name).join(", ") })
+              : t("workflows.policies.card.allDocuments")}
           </p>
         </div>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" aria-label={`Ações de ${policy.name}`} className={iconButtonClass}>
+            <button type="button" aria-label={t("workflows.policies.card.actions", { name: policy.name })} className={iconButtonClass}>
               <MoreHorizontal />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48 font-de-sans">
             <DropdownMenuItem onClick={() => setViewOpen(true)}>
               <Eye className="mr-2 size-4" />
-              Ver detalhes
+              {t("workflows.policies.card.view")}
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => setEditOpen(true)}>
               <Edit className="mr-2 size-4" />
-              Editar
+              {t("workflows.policies.card.edit")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setDeleteOpen(true)} className="text-de-danger focus:text-de-danger">
               <Trash2 className="mr-2 size-4" />
-              Excluir
+              {t("workflows.policies.card.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

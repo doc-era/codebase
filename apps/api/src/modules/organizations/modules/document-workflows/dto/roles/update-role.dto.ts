@@ -7,10 +7,10 @@ export class UpdateRoleDto {
     example: 'Coordenador de Projetos',
     required: false,
   })
-  @IsString({ message: 'Nome do cargo deve ser uma string' })
+  @IsString({ message: 'validation.workflows.roleNameString' })
   @IsOptional()
   @MaxLength(255, {
-    message: 'Nome do cargo deve ter no máximo 255 caracteres',
+    message: 'validation.workflows.roleNameMax',
   })
   name?: string;
 
@@ -19,7 +19,7 @@ export class UpdateRoleDto {
     example: 'Responsável por coordenar projetos e equipes',
     required: false,
   })
-  @IsString({ message: 'Descrição deve ser uma string' })
+  @IsString({ message: 'validation.documents.descriptionString' })
   @IsOptional()
   description?: string;
 
@@ -28,7 +28,7 @@ export class UpdateRoleDto {
     example: true,
     required: false,
   })
-  @IsBoolean({ message: 'isActive deve ser um booleano' })
+  @IsBoolean({ message: 'validation.workflows.isActiveBoolean' })
   @IsOptional()
   isActive?: boolean;
 }

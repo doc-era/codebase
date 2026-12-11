@@ -15,6 +15,7 @@ import { WorkflowsProductGuard } from '../../../../guards/workflows-product.guar
 import { RequireOrgPermission } from '../../../../decorators/require-org-permission.decorator';
 import { AssignRoleToMemberUseCase } from '../../useCases/roles/assign-role-to-member.useCase';
 import { AssignRolesDto } from '../../dto/roles/assign-roles.dto';
+import { requestLocale } from '../../../../../../shared/i18n/request-locale';
 
 @ApiTags('Organizations - Workflows - Roles')
 @ApiBearerAuth()
@@ -44,6 +45,7 @@ export class AssignRoleController {
       memberId,
       roleIds: body.roleIds,
       assignedByUserId: req.user.id,
+      locale: requestLocale(req),
     });
   }
 }

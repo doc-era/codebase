@@ -285,7 +285,25 @@
     "cannotCancel": "You don't have permission to cancel this workflow.",
     "versionNotFound": "Document version not found, or it doesn't belong to this document.",
     "activeWorkflowExists": "This document version already has an active approval workflow.",
-    "policyNotFoundOrInactive": "Approval policy not found or inactive.",
-    "policyHasNoSteps": "The approval policy has no steps configured."
+    "policyNotFoundOrInactive": "Approval workflow not found or inactive.",
+    "policyHasNoSteps": "The approval workflow has no steps configured.",
+    "policyNotFound": "Approval workflow not found.",
+    "policyNameRequired": "Workflow name is required.",
+    "policyNameEmpty": "Workflow name can't be empty.",
+    "policyNeedsStep": "Define at least one step for the workflow.",
+    "stepNeedsApprover": "Step \"{stepName}\" must have at least one approver role.",
+    "approverRolesNotFound": "One or more of the specified roles were not found or are inactive.",
+    "documentTypesNotFound": "One or more of the specified document types were not found.",
+    "rolesNotFound": "Roles not found: {ids}",
+    "roleMemberNotFound": "Member not found.",
+    "assignerNotFound": "Assigning member not found.",
+    "assignRoleRequired": "Provide at least one role to assign.",
+    "assignRolesNotFound": "One or more roles were not found or are inactive.",
+    "roleNameRequired": "Role name is required.",
+    "roleNameEmpty": "Role name can't be empty.",
+    "roleNameExists": "A role with this name already exists in this organization.",
+    "roleNotFound": "Role not found.",
+    "roleInUse": "This role can't be deleted because it's used in {count, plural, =1 {# step} other {# steps}} of approval workflows. Remove the role from the workflows before deleting it.",
+    "roleAssignmentNotFound": "Role assignment not found."
   }
 }

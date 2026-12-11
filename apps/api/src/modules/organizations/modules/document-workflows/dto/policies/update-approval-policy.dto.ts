@@ -16,10 +16,10 @@ export class UpdateApprovalPolicyDto {
     example: 'Aprovação de Contratos',
     required: false,
   })
-  @IsString({ message: 'Nome da política deve ser uma string' })
+  @IsString({ message: 'validation.workflows.policyNameString' })
   @IsOptional()
   @MaxLength(255, {
-    message: 'Nome da política deve ter no máximo 255 caracteres',
+    message: 'validation.workflows.policyNameMax',
   })
   name?: string;
 
@@ -28,7 +28,7 @@ export class UpdateApprovalPolicyDto {
     example: 'Política para aprovação de contratos comerciais',
     required: false,
   })
-  @IsString({ message: 'Descrição deve ser uma string' })
+  @IsString({ message: 'validation.documents.descriptionString' })
   @IsOptional()
   description?: string;
 
@@ -37,7 +37,7 @@ export class UpdateApprovalPolicyDto {
     example: true,
     required: false,
   })
-  @IsBoolean({ message: 'isActive deve ser um booleano' })
+  @IsBoolean({ message: 'validation.workflows.isActiveBoolean' })
   @IsOptional()
   isActive?: boolean;
 
@@ -48,7 +48,7 @@ export class UpdateApprovalPolicyDto {
     required: false,
   })
   @IsEnum(ApprovalPolicyTriggerType, {
-    message: 'Tipo de gatilho deve ser um valor válido',
+    message: 'validation.workflows.triggerTypeInvalid',
   })
   @IsOptional()
   triggerType?: ApprovalPolicyTriggerType;
@@ -59,8 +59,11 @@ export class UpdateApprovalPolicyDto {
     type: [String],
     required: false,
   })
-  @IsArray({ message: 'IDs de tipos de documentos deve ser um array' })
-  @IsUUID('4', { each: true, message: 'IDs de tipos de documentos inválidos' })
+  @IsArray({ message: 'validation.workflows.documentTypeIdsArray' })
+  @IsUUID('4', {
+    each: true,
+    message: 'validation.workflows.documentTypeIdsInvalid',
+  })
   @IsOptional()
   documentTypeIds?: string[];
 }

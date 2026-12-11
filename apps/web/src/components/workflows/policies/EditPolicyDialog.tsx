@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -43,6 +43,9 @@ import { ApprovalPolicyTriggerType } from "@/types/enums";
 import { DocumentType } from "@/types/document";
 import { X, Plus, Check } from "lucide-react";
 import { PolicyStepsForm, PolicyStepFormData } from "./PolicyStepsForm";
+import { TRIGGER_TYPE_LABELS } from "./trigger-type-labels";
+import type { Translate } from "@/i18n/translate";
+import { useTranslations } from "next-intl";
 import {
   Command,
   CommandEmpty,
@@ -56,18 +59,20 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-const editPolicySchema = z.object({
-  name: z
-    .string()
-    .min(2, "Nome deve ter no mínimo 2 caracteres")
-    .max(255, "Nome deve ter no máximo 255 caracteres"),
-  description: z.string().max(1000).optional(),
-  isActive: z.boolean(),
-  triggerType: z.enum(ApprovalPolicyTriggerType),
-  documentTypeIds: z.array(z.string().uuid()).optional(),
-});
+function makeEditPolicySchema(t: Translate) {
+  return z.object({
+    name: z
+      .string()
+      .min(2, t("workflows.policies.form.nameMin"))
+      .max(255, t("workflows.policies.form.nameMax")),
+    description: z.string().max(1000).optional(),
+    isActive: z.boolean(),
+    triggerType: z.enum(ApprovalPolicyTriggerType),
+    documentTypeIds: z.array(z.string().uuid()).optional(),
+  });
+}
 
-type EditPolicyFormData = z.infer<typeof editPolicySchema>;
+type EditPolicyFormData = z.infer<ReturnType<typeof makeEditPolicySchema>>;
 
 interface EditPolicyDialogProps {
   policy: ApprovalPolicy;
@@ -82,6 +87,8 @@ export function EditPolicyDialog({
   open,
   onOpenChange,
 }: EditPolicyDialogProps) {
+  const t = useTranslations();
+  const editPolicySchema = useMemo(() => makeEditPolicySchema(t), [t]);
   const [documentTypesOpen, setDocumentTypesOpen] = useState(false);
   const [currentTab, setCurrentTab] = useState("info");
   const [steps, setSteps] = useState<PolicyStepFormData[]>([]);
@@ -147,20 +154,18 @@ export function EditPolicyDialog({
 
   const validateSteps = (): boolean => {
     if (steps.length === 0) {
-      setStepsError("Adicione pelo menos uma etapa");
+      setStepsError(t("workflows.policies.stepErrors.none"));
       return false;
     }
 
     for (let i = 0; i < steps.length; i++) {
       const step = steps[i];
       if (!step.stepName.trim()) {
-        setStepsError(`Etapa ${i + 1}: Nome da etapa é obrigatório`);
+        setStepsError(t("workflows.policies.stepErrors.nameRequired", { order: i + 1 }));
         return false;
       }
       if (step.approverRoleIds.length === 0) {
-        setStepsError(
-          `Etapa ${i + 1}: Selecione pelo menos um cargo aprovador`
-        );
+        setStepsError(t("workflows.policies.stepErrors.rolesRequired", { order: i + 1 }));
         return false;
       }
     }
@@ -214,16 +219,16 @@ export function EditPolicyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Editar fluxo de aprovação</DialogTitle>
+          <DialogTitle>{t("workflows.policies.edit.title")}</DialogTitle>
           <DialogDescription>
-            Atualize as informações básicas e as etapas do fluxo.
+            {t("workflows.policies.edit.description")}
           </DialogDescription>
         </DialogHeader>
 
         <Tabs value={currentTab} onValueChange={setCurrentTab}>
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="info">Informações Básicas</TabsTrigger>
-            <TabsTrigger value="steps">Etapas de Aprovação</TabsTrigger>
+            <TabsTrigger value="info">{t("workflows.policies.edit.tabInfo")}</TabsTrigger>
+            <TabsTrigger value="steps">{t("workflows.policies.edit.tabSteps")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="info" className="space-y-4 mt-4">
@@ -239,10 +244,10 @@ export function EditPolicyDialog({
                     <FormItem className="flex items-center justify-between rounded-lg border p-4">
                       <div className="space-y-0.5">
                         <FormLabel className="text-base">
-                          Status do fluxo
+                          {t("workflows.policies.edit.statusLabel")}
                         </FormLabel>
                         <FormDescription>
-                          Fluxo {field.value ? "ativo" : "inativo"}
+                          {field.value ? t("workflows.policies.edit.statusActive") : t("workflows.policies.edit.statusInactive")}
                         </FormDescription>
                       </div>
                       <FormControl>
@@ -260,10 +265,10 @@ export function EditPolicyDialog({
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nome do fluxo</FormLabel>
+                      <FormLabel>{t("workflows.policies.form.nameLabel")}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="Ex: Aprovação de Contratos"
+                          placeholder={t("workflows.policies.form.namePlaceholder")}
                           {...field}
                         />
                       </FormControl>
@@ -277,10 +282,10 @@ export function EditPolicyDialog({
                   name="description"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Descrição (Opcional)</FormLabel>
+                      <FormLabel>{t("workflows.policies.form.descriptionLabel")}</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Descreva o objetivo deste fluxo"
+                          placeholder={t("workflows.policies.form.descriptionPlaceholder")}
                           {...field}
                         />
                       </FormControl>
@@ -294,7 +299,7 @@ export function EditPolicyDialog({
                   name="triggerType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tipo de Gatilho</FormLabel>
+                      <FormLabel>{t("workflows.policies.form.triggerLabel")}</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}
@@ -302,22 +307,22 @@ export function EditPolicyDialog({
                       >
                         <FormControl>
                           <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Selecione o tipo de gatilho" />
+                            <SelectValue placeholder={t("workflows.policies.form.triggerPlaceholder")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
                           <SelectItem value={ApprovalPolicyTriggerType.MANUAL}>
-                            Manual
+                            {t(TRIGGER_TYPE_LABELS[ApprovalPolicyTriggerType.MANUAL])}
                           </SelectItem>
                           <SelectItem
                             value={ApprovalPolicyTriggerType.AUTO_ON_UPLOAD}
                           >
-                            Automático no envio
+                            {t(TRIGGER_TYPE_LABELS[ApprovalPolicyTriggerType.AUTO_ON_UPLOAD])}
                           </SelectItem>
                         </SelectContent>
                       </Select>
                       <FormDescription>
-                        Define quando o fluxo será acionado
+                        {t("workflows.policies.form.triggerHint")}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -329,7 +334,7 @@ export function EditPolicyDialog({
                   name="documentTypeIds"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tipos de documento (Opcional)</FormLabel>
+                      <FormLabel>{t("workflows.policies.form.docTypesLabel")}</FormLabel>
                       <Popover
                         open={documentTypesOpen}
                         onOpenChange={setDocumentTypesOpen}
@@ -342,16 +347,16 @@ export function EditPolicyDialog({
                               className="w-full justify-between"
                             >
                               {field.value && field.value.length > 0
-                                ? `${field.value.length} tipo(s) selecionado(s)`
-                                : "Selecione tipos de documento"}
+                                ? t("workflows.policies.form.docTypesSelected", { count: field.value.length })
+                                : t("workflows.policies.form.docTypesPlaceholder")}
                               <Plus className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
                         <PopoverContent className="w-full p-0">
                           <Command>
-                            <CommandInput placeholder="Buscar tipo de documento..." />
-                            <CommandEmpty>Nenhum tipo encontrado.</CommandEmpty>
+                            <CommandInput placeholder={t("workflows.policies.form.docTypesSearch")} />
+                            <CommandEmpty>{t("workflows.policies.form.docTypesEmpty")}</CommandEmpty>
                             <CommandGroup>
                               {documentTypesData?.documentTypes.map(
                                 (docType: DocumentType) => (
@@ -395,7 +400,7 @@ export function EditPolicyDialog({
                               <Badge key={typeId} variant="secondary">
                                 {docType?.name || typeId}
                                 <button
-                                  aria-label={`Remover ${docType?.name || typeId}`}
+                                  aria-label={t("workflows.policies.form.docTypesRemove", { name: docType?.name || typeId })}
                                   type="button"
                                   onClick={() => {
                                     const newValue = (field.value || []).filter(
@@ -414,11 +419,11 @@ export function EditPolicyDialog({
                       )}
                       {documentTypesFailed && (
                         <InlineError onRetry={retryDocumentTypes} retrying={isRetryingDocumentTypes}>
-                          Não foi possível carregar os tipos de documento.
+                          {t("workflows.policies.form.docTypesLoadError")}
                         </InlineError>
                       )}
                       <FormDescription>
-                        Limite o fluxo a tipos específicos de documentos
+                        {t("workflows.policies.form.docTypesHint")}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -431,12 +436,12 @@ export function EditPolicyDialog({
                     variant="outline"
                     onClick={() => onOpenChange(false)}
                   >
-                    Fechar
+                    {t("workflows.policies.edit.close")}
                   </Button>
                   <Button type="submit" disabled={updateMutation.isPending}>
                     {updateMutation.isPending
-                      ? "Salvando..."
-                      : "Salvar Informações"}
+                      ? t("workflows.policies.edit.saving")
+                      : t("workflows.policies.edit.saveInfo")}
                   </Button>
                 </DialogFooter>
               </form>
@@ -456,15 +461,15 @@ export function EditPolicyDialog({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Fechar
+                {t("workflows.policies.edit.close")}
               </Button>
               <Button
                 onClick={onSubmitSteps}
                 disabled={updateStepsMutation.isPending}
               >
                 {updateStepsMutation.isPending
-                  ? "Salvando..."
-                  : "Salvar Etapas"}
+                  ? t("workflows.policies.edit.saving")
+                  : t("workflows.policies.edit.saveSteps")}
               </Button>
             </DialogFooter>
           </TabsContent>

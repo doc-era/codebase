@@ -1,11 +1,8 @@
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import ApprovalPolicy, {
   ApprovalPolicyTriggerType,
@@ -92,12 +89,16 @@ export class CreateApprovalPolicyUseCase implements IUseCase<Params, Response> {
 
     // Validate inputs
     if (!name || name.trim().length === 0) {
-      throw new BadRequestException('Nome da política é obrigatório');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.policyNameRequired',
+      );
     }
 
     if (!steps || steps.length === 0) {
-      throw new BadRequestException(
-        'É necessário definir pelo menos uma etapa para a política',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.policyNeedsStep',
       );
     }
 
@@ -112,15 +113,20 @@ export class CreateApprovalPolicyUseCase implements IUseCase<Params, Response> {
     });
 
     if (!member) {
-      throw new NotFoundException('Membro não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.roleMemberNotFound',
+      );
     }
 
     // Validate all roles exist
     const allRoleIds = new Set<string>();
     steps.forEach((step) => {
       if (!step.approverRoleIds || step.approverRoleIds.length === 0) {
-        throw new BadRequestException(
-          `Etapa "${step.stepName}" deve ter pelo menos um cargo de aprovador`,
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.workflows.stepNeedsApprover',
+          { stepName: step.stepName },
         );
       }
       step.approverRoleIds.forEach((roleId) => allRoleIds.add(roleId));
@@ -136,8 +142,9 @@ export class CreateApprovalPolicyUseCase implements IUseCase<Params, Response> {
     });
 
     if (roles.length !== allRoleIds.size) {
-      throw new BadRequestException(
-        'Um ou mais cargos especificados não foram encontrados ou estão inativos',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.approverRolesNotFound',
       );
     }
 
@@ -153,8 +160,9 @@ export class CreateApprovalPolicyUseCase implements IUseCase<Params, Response> {
       });
 
       if (documentTypes.length !== documentTypeIds.length) {
-        throw new BadRequestException(
-          'Um ou mais tipos de documentos especificados não foram encontrados',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.workflows.documentTypesNotFound',
         );
       }
     }

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAxios } from "@/hooks/api/useAxios";
 import { AxiosError } from "axios";
+import { useTranslations } from "next-intl";
 import { UpdateApprovalPolicyStepsDto } from "@/types/approval-workflows";
 
 interface UseUpdateApprovalPolicyStepsMutationProps {
@@ -15,6 +16,7 @@ export const useUpdateApprovalPolicyStepsMutation = ({
 }: UseUpdateApprovalPolicyStepsMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: UpdateApprovalPolicyStepsDto) => {
@@ -36,11 +38,11 @@ export const useUpdateApprovalPolicyStepsMutation = ({
           policyId,
         ],
       });
-      toast.success("Etapas do fluxo atualizadas com sucesso");
+      toast.success(t("workflows.policies.toasts.stepsSuccess"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao atualizar etapas do fluxo"
+        error.response?.data?.message || t("workflows.policies.toasts.stepsError")
       );
     },
   });

@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { ValidatePolicyUseCase } from './validate-policy.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { NotFoundException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
@@ -111,10 +110,14 @@ describe('ValidatePolicyUseCase', () => {
       const result = await useCase.execute({
         organizationId: organization.id,
         policyId: policy.id,
+        locale: 'en',
       });
 
       expect(result.isValid).toBe(false);
       expect(result.warnings).toHaveLength(1);
+      expect(result.warnings[0].message).toBe(
+        'The role "Test Role" has no members assigned. This step can\'t be approved.',
+      );
       expect(result.warnings[0].roleName).toBe('Test Role');
       expect(result.warnings[0].stepName).toBe('Approval Step');
       expect(result.summary.stepsWithWarnings).toBe(1);
@@ -241,7 +244,10 @@ describe('ValidatePolicyUseCase', () => {
           organizationId: organization.id,
           policyId: randomUUID(),
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.policyNotFound',
+      });
     });
   });
 });

@@ -2,11 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { UpdateRoleUseCase } from './update-role.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import {
-  NotFoundException,
-  BadRequestException,
-  ConflictException,
-} from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
 import OrganizationRole from '../../../../../../database/models/organization-role.model';
@@ -152,7 +147,10 @@ describe('UpdateRoleUseCase', () => {
           roleId: randomUUID(),
           name: 'New Name',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.roleNotFound',
+      });
     });
 
     it('should throw ConflictException when updating to existing name', async () => {
@@ -180,7 +178,10 @@ describe('UpdateRoleUseCase', () => {
           roleId: roleToUpdate.id,
           name: 'Existing Role',
         }),
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.workflows.roleNameExists',
+      });
     });
 
     it('should throw BadRequestException when name is empty string', async () => {
@@ -199,7 +200,10 @@ describe('UpdateRoleUseCase', () => {
           roleId: role.id,
           name: '',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.roleNameEmpty',
+      });
     });
 
     it('should throw BadRequestException when name is only whitespace', async () => {
@@ -218,7 +222,10 @@ describe('UpdateRoleUseCase', () => {
           roleId: role.id,
           name: '   ',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.roleNameEmpty',
+      });
     });
   });
 

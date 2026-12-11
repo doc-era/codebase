@@ -1,11 +1,10 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction, Op } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
+import { I18nService } from '../../../../../../shared/i18n/i18n.service';
+import { Locale } from '@doc-era/i18n';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import OrganizationRole from '../../../../../../database/models/organization-role.model';
 import ApprovalPolicyStep from '../../../../../../database/models/approval-policy-step.model';
@@ -13,6 +12,7 @@ import ApprovalPolicyStep from '../../../../../../database/models/approval-polic
 type Params = {
   organizationId: string;
   roleId: string;
+  locale?: Locale;
 };
 
 type Response = {
@@ -28,6 +28,7 @@ export class DeleteRoleUseCase implements IUseCase<Params, Response> {
     @InjectModel(ApprovalPolicyStep)
     private readonly approvalPolicyStepModel: typeof ApprovalPolicyStep,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -40,7 +41,7 @@ export class DeleteRoleUseCase implements IUseCase<Params, Response> {
       });
     }
 
-    const { organizationId, roleId } = params;
+    const { organizationId, roleId, locale = 'pt-BR' } = params;
 
     // Find role
     const role = await this.organizationRoleModel.findOne({
@@ -52,7 +53,10 @@ export class DeleteRoleUseCase implements IUseCase<Params, Response> {
     });
 
     if (!role) {
-      throw new NotFoundException('Cargo não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.roleNotFound',
+      );
     }
 
     // Check if role is used in any approval policy steps
@@ -66,8 +70,10 @@ export class DeleteRoleUseCase implements IUseCase<Params, Response> {
     });
 
     if (policyStepsUsingRole.length > 0) {
-      throw new BadRequestException(
-        `Este cargo não pode ser excluído pois está sendo usado em ${policyStepsUsingRole.length} etapa(s) de política(s) de aprovação. Remova o cargo das políticas antes de excluí-lo.`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.roleInUse',
+        { count: policyStepsUsingRole.length },
       );
     }
 
@@ -81,7 +87,7 @@ export class DeleteRoleUseCase implements IUseCase<Params, Response> {
 
     return {
       success: true,
-      message: 'Cargo excluído com sucesso',
+      message: this.i18n.t(locale, 'workflows.api.roleDeleted'),
     };
   }
 }

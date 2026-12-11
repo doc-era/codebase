@@ -1,11 +1,10 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
+import { I18nService } from '../../../../../../shared/i18n/i18n.service';
+import { Locale } from '@doc-era/i18n';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import OrganizationMember from '../../../../../../database/models/organization-member.model';
 import OrganizationRole from '../../../../../../database/models/organization-role.model';
@@ -16,6 +15,7 @@ type Params = {
   memberId: string;
   roleIds: string[];
   assignedByUserId: string;
+  locale?: Locale;
 };
 
 type Response = {
@@ -38,6 +38,7 @@ export class AssignRoleToMemberUseCase implements IUseCase<Params, Response> {
     @InjectModel(OrganizationMemberRole)
     private readonly organizationMemberRoleModel: typeof OrganizationMemberRole,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -50,12 +51,19 @@ export class AssignRoleToMemberUseCase implements IUseCase<Params, Response> {
       });
     }
 
-    const { organizationId, memberId, roleIds, assignedByUserId } = params;
+    const {
+      organizationId,
+      memberId,
+      roleIds,
+      assignedByUserId,
+      locale = 'pt-BR',
+    } = params;
 
     // Validate roleIds
     if (!roleIds || roleIds.length === 0) {
-      throw new BadRequestException(
-        'É necessário fornecer pelo menos um cargo para atribuir',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.assignRoleRequired',
       );
     }
 
@@ -70,7 +78,10 @@ export class AssignRoleToMemberUseCase implements IUseCase<Params, Response> {
     });
 
     if (!member) {
-      throw new NotFoundException('Membro não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.roleMemberNotFound',
+      );
     }
 
     // Find member who is assigning (for tracking)
@@ -84,7 +95,10 @@ export class AssignRoleToMemberUseCase implements IUseCase<Params, Response> {
     });
 
     if (!assigningMember) {
-      throw new NotFoundException('Membro atribuidor não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.workflows.assignerNotFound',
+      );
     }
 
     // Find all roles
@@ -98,8 +112,9 @@ export class AssignRoleToMemberUseCase implements IUseCase<Params, Response> {
     });
 
     if (roles.length !== roleIds.length) {
-      throw new BadRequestException(
-        'Um ou mais cargos não foram encontrados ou estão inativos',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.workflows.assignRolesNotFound',
       );
     }
 
@@ -142,8 +157,10 @@ export class AssignRoleToMemberUseCase implements IUseCase<Params, Response> {
       })),
       message:
         newAssignments.length > 0
-          ? `${newAssignments.length} cargo(s) atribuído(s) com sucesso`
-          : 'Todos os cargos já estavam atribuídos ao membro',
+          ? this.i18n.t(locale, 'workflows.api.rolesAssigned', {
+              count: newAssignments.length,
+            })
+          : this.i18n.t(locale, 'workflows.api.rolesAlreadyAssigned'),
     };
   }
 }

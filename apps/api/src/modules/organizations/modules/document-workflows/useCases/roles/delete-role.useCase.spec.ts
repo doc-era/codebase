@@ -2,7 +2,6 @@ import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { DeleteRoleUseCase } from './delete-role.useCase';
 import { Sequelize } from 'sequelize-typescript';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
 import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
 import { createApprovalPolicy } from '../../../../../../../tests/factories/approval-policy.factory';
@@ -46,9 +45,11 @@ describe('DeleteRoleUseCase', () => {
       const result = await useCase.execute({
         organizationId: organization.id,
         roleId: role.id,
+        locale: 'en',
       });
 
       expect(result.success).toBe(true);
+      expect(result.message).toBe('Role deleted successfully.');
 
       const updatedRole = await roleModel.findByPk(role.id);
       expect(updatedRole?.isActive).toBe(false);
@@ -64,7 +65,10 @@ describe('DeleteRoleUseCase', () => {
           organizationId: organization.id,
           roleId: randomUUID(),
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.workflows.roleNotFound',
+      });
     });
 
     it('should throw BadRequestException when role is used in policy', async () => {
@@ -101,7 +105,10 @@ describe('DeleteRoleUseCase', () => {
           organizationId: organization.id,
           roleId: role.id,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.roleInUse',
+      });
     });
   });
 });

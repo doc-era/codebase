@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,6 +27,7 @@ export function DeletePolicyDialog({
   open,
   onOpenChange,
 }: DeletePolicyDialogProps) {
+  const t = useTranslations();
   const deleteMutation = useDeleteApprovalPolicyMutation({
     organizationId: orgId,
   });
@@ -42,23 +44,21 @@ export function DeletePolicyDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Excluir fluxo de aprovação</AlertDialogTitle>
+          <AlertDialogTitle>{t("workflows.policies.delete.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Tem certeza que deseja excluir o fluxo &quot;{policy.name}&quot;?
-            Esta ação não pode ser desfeita e o fluxo será removido
-            permanentemente.
+            {t("workflows.policies.delete.description", { name: policy.name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteMutation.isPending}>
-            Cancelar
+            {t("workflows.policies.delete.cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
             disabled={deleteMutation.isPending}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
+            {deleteMutation.isPending ? t("workflows.policies.delete.submitting") : t("workflows.policies.delete.submit")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

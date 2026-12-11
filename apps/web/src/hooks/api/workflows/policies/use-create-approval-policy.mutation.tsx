@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAxios } from "@/hooks/api/useAxios";
 import { AxiosError } from "axios";
+import { useTranslations } from "next-intl";
 import {
   CreateApprovalPolicyDto,
   ApprovalPolicy,
@@ -16,6 +17,7 @@ export const useCreateApprovalPolicyMutation = ({
 }: UseCreateApprovalPolicyMutationProps) => {
   const queryClient = useQueryClient();
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async (data: CreateApprovalPolicyDto) => {
@@ -29,11 +31,11 @@ export const useCreateApprovalPolicyMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["organizations", organizationId, "approval-policies"],
       });
-      toast.success("Fluxo de aprovação criado com sucesso");
+      toast.success(t("workflows.policies.toasts.createSuccess"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao criar fluxo de aprovação"
+        error.response?.data?.message || t("workflows.policies.toasts.createError")
       );
     },
   });

@@ -28,7 +28,7 @@
         "title": "Cancel approval workflow",
         "description": "Are you sure you want to cancel this approval workflow? This can't be undone.",
         "back": "Go back",
-        "confirm": "Cancel approval workflow"
+        "confirm": "Cancel approval"
       }
     },
     "decision": {
@@ -95,8 +95,8 @@
       "previous": "Previous",
       "next": "Next",
       "due": {
-        "yesterday": "Was due yesterday",
-        "daysAgo": "Was due {days} days ago",
+        "yesterday": "Overdue since yesterday",
+        "daysAgo": "Overdue by {days} days",
         "today": "Due today",
         "tomorrow": "Due tomorrow",
         "inDays": "Due in {days} days"
@@ -136,6 +136,275 @@
       "cancelError": "Couldn't cancel the workflow",
       "initiateSuccess": "Approval workflow started",
       "initiateError": "Couldn't start the approval workflow"
+    }
+  },
+  "api": {
+    "policyDeleted": "Approval workflow deleted successfully.",
+    "roleDeleted": "Role deleted successfully.",
+    "roleRemovedFromMember": "Role removed from the member.",
+    "rolesAssigned": "{count, plural, =1 {# role assigned successfully.} other {# roles assigned successfully.}}",
+    "rolesAlreadyAssigned": "All of the roles were already assigned to the member.",
+    "roleWithoutMembers": "The role \"{roleName}\" has no members assigned. This step can't be approved."
+  },
+  "policies": {
+    "toasts": {
+      "createSuccess": "Approval workflow created",
+      "createError": "Couldn't create the approval workflow",
+      "deleteSuccess": "Approval workflow deleted",
+      "deleteError": "Couldn't delete the approval workflow",
+      "stepsSuccess": "Workflow steps updated",
+      "stepsError": "Couldn't update the workflow steps",
+      "updateSuccess": "Approval workflow updated",
+      "updateError": "Couldn't update the approval workflow",
+      "validateSuccess": "Workflow validated",
+      "validateWarnings": "Workflow validated with {count, plural, =1 {# warning} other {# warnings}}",
+      "validateError": "Couldn't validate the workflow"
+    },
+    "form": {
+      "nameLabel": "Workflow name",
+      "namePlaceholder": "E.g. Contract Approval",
+      "nameMin": "Name must be at least 2 characters",
+      "nameMax": "Name must be at most 255 characters",
+      "descriptionLabel": "Description (optional)",
+      "descriptionPlaceholder": "Describe the purpose of this workflow",
+      "triggerLabel": "Trigger type",
+      "triggerPlaceholder": "Select the trigger type",
+      "triggerHint": "Sets when the workflow is triggered",
+      "docTypesLabel": "Document types (optional)",
+      "docTypesSelected": "{count, plural, =1 {# type selected} other {# types selected}}",
+      "docTypesPlaceholder": "Select document types",
+      "docTypesSearch": "Search document types...",
+      "docTypesEmpty": "No types found.",
+      "docTypesRemove": "Remove {name}",
+      "docTypesLoadError": "Couldn't load the document types.",
+      "docTypesHint": "Limit the workflow to specific document types"
+    },
+    "trigger": {
+      "manual": "Manual",
+      "autoOnUpload": "Automatic on upload"
+    },
+    "stepErrors": {
+      "none": "Add at least one step",
+      "nameRequired": "Step {order}: Step name is required",
+      "rolesRequired": "Step {order}: Select at least one approver role"
+    },
+    "create": {
+      "trigger": "New workflow",
+      "title": "Create approval workflow · Step {step} of 2",
+      "descriptionInfo": "Set up the basic workflow details",
+      "descriptionSteps": "Define the approval steps",
+      "back": "Back",
+      "next": "Next",
+      "submit": "Create workflow",
+      "submitting": "Creating..."
+    },
+    "edit": {
+      "title": "Edit approval workflow",
+      "description": "Update the basic details and the steps of the workflow.",
+      "tabInfo": "Basic details",
+      "tabSteps": "Approval steps",
+      "statusLabel": "Workflow status",
+      "statusActive": "Workflow active",
+      "statusInactive": "Workflow inactive",
+      "close": "Close",
+      "saveInfo": "Save details",
+      "saveSteps": "Save steps",
+      "saving": "Saving..."
+    },
+    "view": {
+      "description": "Approval workflow details",
+      "loadError": "Couldn't load the workflow",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "descriptionLabel": "Description",
+      "triggerLabel": "Trigger type",
+      "docTypes": "Document types",
+      "allDocuments": "Applies to all documents",
+      "steps": "Approval steps ({count})",
+      "stepBadge": "Step {order}",
+      "required": "Required",
+      "sla": "SLA: {hours, plural, =1 {# hour} other {# hours}}",
+      "approvers": "Approver roles:",
+      "noRoles": "No roles assigned",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "stepsForm": {
+      "title": "Approval steps",
+      "hint": "Set up the approval steps and drag to reorder them",
+      "rolesLoadError": "Couldn't load the approver roles.",
+      "stepBadge": "Step {order}",
+      "stepNamePlaceholder": "Step name",
+      "approversLabel": "Approver roles",
+      "approversRequired": "Select at least one role",
+      "requiredLabel": "Required step",
+      "slaLabel": "SLA (hours, optional)",
+      "slaPlaceholder": "E.g. 24",
+      "add": "Add step"
+    },
+    "card": {
+      "inactive": "Inactive",
+      "steps": "{count, plural, =1 {# step} other {# steps}}",
+      "docTypes": "Document types: {names}",
+      "allDocuments": "Applies to all documents",
+      "actions": "Actions for {name}",
+      "view": "View details",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "management": {
+      "title": "Approval workflows",
+      "description": "Who needs to approve a document before it takes effect. Each step is approved by a role.",
+      "create": "New workflow",
+      "loadError": "Couldn't load the workflows"
+    },
+    "empty": {
+      "title": "No approval workflows yet",
+      "description": "Create the first workflow to organize document approvals."
+    },
+    "delete": {
+      "title": "Delete approval workflow",
+      "description": "Are you sure you want to delete the workflow \"{name}\"? This can't be undone and the workflow will be permanently removed.",
+      "cancel": "Cancel",
+      "submit": "Delete",
+      "submitting": "Deleting..."
+    }
+  },
+  "roles": {
+    "toasts": {
+      "assignSuccess": "Roles assigned",
+      "assignError": "Couldn't assign the roles",
+      "createSuccess": "Role created",
+      "createError": "Couldn't create the role",
+      "deleteSuccess": "Role deleted",
+      "deleteError": "Couldn't delete the role",
+      "removeSuccess": "Role removed",
+      "removeError": "Couldn't remove the role",
+      "updateSuccess": "Role updated",
+      "updateError": "Couldn't update the role"
+    },
+    "form": {
+      "nameLabel": "Role name *",
+      "namePlaceholder": "E.g. HR Manager",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Describe the responsibilities of this role...",
+      "nameMin": "Name must be at least 2 characters",
+      "cancel": "Cancel"
+    },
+    "create": {
+      "trigger": "New role",
+      "title": "Create role",
+      "description": "Create a custom role to organize your team",
+      "submit": "Create role",
+      "submitting": "Creating..."
+    },
+    "edit": {
+      "title": "Edit role",
+      "description": "Update the custom role details",
+      "activeLabel": "Active role",
+      "activeHint": "Inactive roles can't be assigned to new members",
+      "submit": "Save changes",
+      "submitting": "Saving..."
+    },
+    "delete": {
+      "title": "Delete role",
+      "description": "You are about to delete the role \"{name}\".",
+      "warning": "This can't be undone. The role will be permanently removed from the system.",
+      "cancel": "Cancel",
+      "submit": "Delete role",
+      "submitting": "Deleting..."
+    },
+    "card": {
+      "inactive": "Inactive",
+      "members": "{count, plural, =1 {# member} other {# members}}",
+      "actions": "Actions for {name}",
+      "viewMembers": "View members",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "management": {
+      "title": "Approval roles",
+      "description": "The roles that approve each step of a workflow.",
+      "create": "New role",
+      "loadError": "Couldn't load the roles"
+    },
+    "empty": {
+      "title": "No custom roles yet",
+      "description": "Create custom roles to organize your team and define responsibilities in approval workflows"
+    },
+    "assign": {
+      "title": "Manage roles for {name}",
+      "description": "Add or remove organization roles for this member",
+      "loadError": "Couldn't load the roles",
+      "current": "Current roles",
+      "noneAssigned": "No roles assigned",
+      "addTitle": "Add available roles",
+      "system": "System",
+      "allAssigned": "All available roles are already assigned",
+      "close": "Close",
+      "assigning": "Assigning...",
+      "assign": "Assign {count, plural, =1 {# role} other {# roles}}"
+    },
+    "members": {
+      "title": "Members with the role \"{name}\"",
+      "description": "Organization members who have this role",
+      "addToRole": "Add member to role",
+      "addTitle": "Add member",
+      "cancel": "Cancel",
+      "searchPlaceholder": "Search members...",
+      "loadMembersError": "Couldn't load the members.",
+      "noResults": "No members found",
+      "allHaveRole": "All members already have this role",
+      "listTitle": "Members with this role",
+      "listError": "Couldn't load the members with this role",
+      "empty": "No members have this role",
+      "addSuccess": "Member added to the role",
+      "addError": "Couldn't add the member to the role",
+      "removeTitle": "Remove role from member",
+      "removeDescription": "Are you sure you want to remove the role \"{name}\" from this member?",
+      "removeCancel": "Cancel",
+      "removing": "Removing...",
+      "remove": "Remove"
+    }
+  },
+  "catalogs": {
+    "page": {
+      "title": "Catalogs",
+      "description": "Approval roles, document types, workflows and client fields.",
+      "productsError": "Couldn't check the organization's active modules. Some catalogs may not appear."
+    },
+    "portal": {
+      "title": "Client portal",
+      "description": "Your clients access the documents you share with them at an address of their own.",
+      "loadError": "Couldn't load the settings.",
+      "enableFolders": "Turn on client folders to use the portal.",
+      "address": "Portal address:",
+      "disableNote": "Turning off client folders also turns off the portal."
+    },
+    "fields": {
+      "title": "Client fields",
+      "description": "Extra information shown on each client record.",
+      "searchLabel": "Search fields",
+      "searchPlaceholder": "Search field"
+    },
+    "folders": {
+      "title": "Client folders",
+      "description": "Each client gets a folder of their own to keep their documents together.",
+      "loadError": "Couldn't load the settings.",
+      "enableLabel": "Create a folder for each client",
+      "parentLabel": "Folder where client folders will be created",
+      "noParent": "No folder selected",
+      "foldersError": "Couldn't load the folders.",
+      "foldersLoading": "Loading folders…",
+      "parentChanged": "New clients will be created in the new folder. Existing folders will not be moved.",
+      "templateLabel": "Default client folders",
+      "save": "Save",
+      "saving": "Saving…",
+      "apply": "Apply to existing folders",
+      "applying": "Applying…",
+      "rebuild": "Rebuild folders",
+      "rebuilding": "Rebuilding…"
     }
   }
 }

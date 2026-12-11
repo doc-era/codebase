@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -27,14 +28,17 @@ import {
 } from "@/components/ui/form";
 import { useUpdateRoleMutation } from "@/hooks/api/workflows/roles/use-update-role.mutation";
 import { OrganizationRole } from "@/types/approval-workflows";
+import type { Translate } from "@/i18n/translate";
 
-const editRoleSchema = z.object({
-  name: z.string().min(2, "Nome deve ter no mínimo 2 caracteres").max(100),
-  description: z.string().max(500).optional(),
-  isActive: z.boolean(),
-});
+function makeEditRoleSchema(t: Translate) {
+  return z.object({
+    name: z.string().min(2, t("workflows.roles.form.nameMin")).max(100),
+    description: z.string().max(500).optional(),
+    isActive: z.boolean(),
+  });
+}
 
-type EditRoleFormData = z.infer<typeof editRoleSchema>;
+type EditRoleFormData = z.infer<ReturnType<typeof makeEditRoleSchema>>;
 
 interface EditRoleDialogProps {
   role: OrganizationRole;
@@ -49,6 +53,8 @@ export function EditRoleDialog({
   open,
   onOpenChange,
 }: EditRoleDialogProps) {
+  const t = useTranslations();
+  const editRoleSchema = useMemo(() => makeEditRoleSchema(t), [t]);
   const updateMutation = useUpdateRoleMutation({
     organizationId: orgId,
     roleId: role.id,
@@ -85,9 +91,9 @@ export function EditRoleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Editar cargo</DialogTitle>
+          <DialogTitle>{t("workflows.roles.edit.title")}</DialogTitle>
           <DialogDescription>
-            Atualize as informações do cargo personalizado
+            {t("workflows.roles.edit.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -98,9 +104,9 @@ export function EditRoleDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome do Cargo *</FormLabel>
+                  <FormLabel>{t("workflows.roles.form.nameLabel")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ex: Gerente de RH" {...field} />
+                    <Input placeholder={t("workflows.roles.form.namePlaceholder")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -112,10 +118,10 @@ export function EditRoleDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Descrição</FormLabel>
+                  <FormLabel>{t("workflows.roles.form.descriptionLabel")}</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Descreva as responsabilidades deste cargo..."
+                      placeholder={t("workflows.roles.form.descriptionPlaceholder")}
                       rows={3}
                       {...field}
                     />
@@ -131,9 +137,9 @@ export function EditRoleDialog({
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                   <div className="space-y-0.5">
-                    <FormLabel className="text-base">Cargo Ativo</FormLabel>
+                    <FormLabel className="text-base">{t("workflows.roles.edit.activeLabel")}</FormLabel>
                     <FormDescription>
-                      Cargos inativos não podem ser atribuídos a novos membros
+                      {t("workflows.roles.edit.activeHint")}
                     </FormDescription>
                   </div>
                   <FormControl>
@@ -152,10 +158,12 @@ export function EditRoleDialog({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Cancelar
+                {t("workflows.roles.form.cancel")}
               </Button>
               <Button type="submit" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? "Salvando..." : "Salvar alterações"}
+                {updateMutation.isPending
+                  ? t("workflows.roles.edit.submitting")
+                  : t("workflows.roles.edit.submit")}
               </Button>
             </DialogFooter>
           </form>

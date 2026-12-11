@@ -15,10 +15,10 @@ export class ListApprovalPoliciesQueryDto {
     required: false,
     default: 1,
   })
-  @IsNumber({}, { message: 'Página deve ser um número' })
+  @IsNumber({}, { message: 'validation.workflows.pageNumber' })
   @IsOptional()
   @Type(() => Number)
-  @Min(1, { message: 'Página deve ser no mínimo 1' })
+  @Min(1, { message: 'validation.documents.paginationPageMin' })
   page?: number;
 
   @ApiProperty({
@@ -27,10 +27,10 @@ export class ListApprovalPoliciesQueryDto {
     required: false,
     default: 20,
   })
-  @IsNumber({}, { message: 'Limite deve ser um número' })
+  @IsNumber({}, { message: 'validation.workflows.limitNumber' })
   @IsOptional()
   @Type(() => Number)
-  @Min(1, { message: 'Limite deve ser no mínimo 1' })
+  @Min(1, { message: 'validation.documents.paginationLimitMin' })
   limit?: number;
 
   @ApiProperty({
@@ -38,7 +38,7 @@ export class ListApprovalPoliciesQueryDto {
     example: 'contrato',
     required: false,
   })
-  @IsString({ message: 'Termo de busca deve ser uma string' })
+  @IsString({ message: 'validation.documents.searchString' })
   @IsOptional()
   search?: string;
 
@@ -47,7 +47,7 @@ export class ListApprovalPoliciesQueryDto {
     example: true,
     required: false,
   })
-  @IsBoolean({ message: 'isActive deve ser um booleano' })
+  @IsBoolean({ message: 'validation.workflows.isActiveBoolean' })
   @IsOptional()
   @Type(() => Boolean)
   isActive?: boolean;

@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAxios } from "@/hooks/api/useAxios";
 import { AxiosError } from "axios";
+import { useTranslations } from "next-intl";
 import { PolicyValidationResult } from "@/types/approval-workflows";
 
 interface UseValidatePolicyMutationProps {
@@ -14,6 +15,7 @@ export const useValidatePolicyMutation = ({
   policyId,
 }: UseValidatePolicyMutationProps) => {
   const axios = useAxios();
+  const t = useTranslations();
 
   return useMutation({
     mutationFn: async () => {
@@ -24,13 +26,13 @@ export const useValidatePolicyMutation = ({
     },
     onSuccess: (data) => {
       if (data.isValid) {
-        toast.success("Fluxo validado com sucesso");
+        toast.success(t("workflows.policies.toasts.validateSuccess"));
       } else {
-        toast.warning(`Fluxo validado com ${data.warnings.length} ${data.warnings.length === 1 ? "aviso" : "avisos"}`);
+        toast.warning(t("workflows.policies.toasts.validateWarnings", { count: data.warnings.length }));
       }
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(error.response?.data?.message || "Erro ao validar fluxo");
+      toast.error(error.response?.data?.message || t("workflows.policies.toasts.validateError"));
     },
   });
 };

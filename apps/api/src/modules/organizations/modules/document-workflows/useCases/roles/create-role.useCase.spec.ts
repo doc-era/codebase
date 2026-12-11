@@ -4,7 +4,6 @@ import { CreateRoleUseCase } from './create-role.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import OrganizationRole from '../../../../../../database/models/organization-role.model';
 import { createOrganization } from '../../../../../../../tests/factories/organization.factory';
-import { ConflictException, BadRequestException } from '@nestjs/common';
 import { createOrganizationRole } from '../../../../../../../tests/factories/organization-role.factory';
 
 describe('CreateRoleUseCase', () => {
@@ -85,7 +84,10 @@ describe('CreateRoleUseCase', () => {
           organizationId: organization.id,
           name: '',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.roleNameRequired',
+      });
     });
 
     it('should throw BadRequestException when name is only whitespace', async () => {
@@ -96,7 +98,10 @@ describe('CreateRoleUseCase', () => {
           organizationId: organization.id,
           name: '   ',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.workflows.roleNameRequired',
+      });
     });
 
     it('should throw ConflictException when role with same name exists', async () => {
@@ -114,7 +119,10 @@ describe('CreateRoleUseCase', () => {
           organizationId: organization.id,
           name: 'Existing Role',
         }),
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.workflows.roleNameExists',
+      });
     });
 
     it('should allow same role name in different organizations', async () => {

@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import { useTranslations } from "next-intl";
 import { GripVertical, Plus, X } from "lucide-react";
 import { InlineError } from "@/components/de";
 import { useListRolesQuery } from "@/hooks/api/workflows/roles/use-list-roles.query";
@@ -60,6 +61,7 @@ function SortableStepItem({
   onRemove: (id: string) => void;
   canRemove: boolean;
 }) {
+  const t = useTranslations();
   const {
     attributes,
     listeners,
@@ -100,10 +102,10 @@ function SortableStepItem({
         <div className="flex-1 space-y-3">
           <div className="flex items-center gap-3">
             <Badge variant="outline" className="shrink-0">
-              Etapa {index + 1}
+              {t("workflows.policies.stepsForm.stepBadge", { order: index + 1 })}
             </Badge>
             <Input
-              placeholder="Nome da etapa"
+              placeholder={t("workflows.policies.stepsForm.stepNamePlaceholder")}
               value={step.stepName}
               onChange={(e) => onUpdate(step.id, "stepName", e.target.value)}
               className="flex-1"
@@ -121,7 +123,7 @@ function SortableStepItem({
           </div>
 
           <div className="space-y-2">
-            <Label>Cargos Aprovadores</Label>
+            <Label>{t("workflows.policies.stepsForm.approversLabel")}</Label>
             <div className="flex flex-wrap gap-2">
               {roles.map((role) => {
                 const isSelected = step.approverRoleIds.includes(role.id);
@@ -139,7 +141,7 @@ function SortableStepItem({
             </div>
             {step.approverRoleIds.length === 0 && (
               <p className="text-sm text-destructive">
-                Selecione pelo menos um cargo
+                {t("workflows.policies.stepsForm.approversRequired")}
               </p>
             )}
           </div>
@@ -157,19 +159,19 @@ function SortableStepItem({
                 htmlFor={`required-${step.id}`}
                 className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Etapa obrigatória
+                {t("workflows.policies.stepsForm.requiredLabel")}
               </label>
             </div>
 
             <div className="space-y-1">
               <Label htmlFor={`sla-${step.id}`} className="text-xs">
-                SLA (horas - opcional)
+                {t("workflows.policies.stepsForm.slaLabel")}
               </Label>
               <Input
                 id={`sla-${step.id}`}
                 type="number"
                 min="1"
-                placeholder="Ex: 24"
+                placeholder={t("workflows.policies.stepsForm.slaPlaceholder")}
                 value={step.slaHours || ""}
                 onChange={(e) =>
                   onUpdate(
@@ -193,6 +195,7 @@ export function PolicyStepsForm({
   onChange,
   errors,
 }: PolicyStepsFormProps) {
+  const t = useTranslations();
   const {
     data: rolesData,
     isError: rolesFailed,
@@ -250,15 +253,15 @@ export function PolicyStepsForm({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label>Etapas de Aprovação</Label>
+        <Label>{t("workflows.policies.stepsForm.title")}</Label>
         <p className="text-sm text-muted-foreground">
-          Configure as etapas de aprovação e arraste para reordenar
+          {t("workflows.policies.stepsForm.hint")}
         </p>
       </div>
 
       {rolesFailed && (
         <InlineError onRetry={retryRoles} retrying={isRetryingRoles}>
-          Não foi possível carregar os cargos aprovadores.
+          {t("workflows.policies.stepsForm.rolesLoadError")}
         </InlineError>
       )}
 
@@ -296,7 +299,7 @@ export function PolicyStepsForm({
         className="w-full"
       >
         <Plus className="mr-2 h-4 w-4" />
-        Adicionar etapa
+        {t("workflows.policies.stepsForm.add")}
       </Button>
     </div>
   );

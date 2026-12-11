@@ -10,8 +10,8 @@ export class AssignRolesDto {
     ],
     type: [String],
   })
-  @IsArray({ message: 'IDs de cargos deve ser um array' })
-  @ArrayMinSize(1, { message: 'É necessário fornecer pelo menos um cargo' })
-  @IsUUID('4', { each: true, message: 'IDs de cargos inválidos' })
+  @IsArray({ message: 'validation.workflows.roleIdsArray' })
+  @ArrayMinSize(1, { message: 'validation.workflows.roleIdsMin' })
+  @IsUUID('4', { each: true, message: 'validation.workflows.roleIdsInvalid' })
   roleIds!: string[];
 }
