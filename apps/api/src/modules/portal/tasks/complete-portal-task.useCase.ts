@@ -111,8 +111,11 @@ export class CompletePortalTaskUseCase implements IUseCase<Params, Response> {
         await this.createNotificationUseCase.execute({
           organizationId: session.organizationId,
           type: NotificationType.TASK_COMPLETED,
-          title: `${completed.customerName} concluiu uma tarefa`,
-          description: completed.title,
+          messageKey: 'notifications.portal.taskCompleted',
+          messageParams: {
+            customerName: completed.customerName,
+            taskTitle: completed.title,
+          },
           metadata: {
             customerId: session.customerId,
             taskId: completed.taskId,

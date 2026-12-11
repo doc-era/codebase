@@ -36,6 +36,7 @@ import CustomerServiceFlowStepDocument from '../../../database/models/customer-s
 import Document from '../../../database/models/document.model';
 import DocumentFolder from '../../../database/models/document-folder.model';
 import DocumentVersion from '../../../database/models/document-version.model';
+import User from '../../../database/models/user.model';
 import Notification from '../../../database/models/notification.model';
 import StorageFile from '../../../database/models/storage-file.model';
 import { NotificationType } from '../../../database/enums/notification-type.enum';
@@ -258,12 +259,37 @@ describe('SubmitPortalRequestUseCase', () => {
       expect(n).toMatchObject({
         type: NotificationType.DOCUMENT_REQUEST_SUBMITTED,
         dedupKey: `request-submitted:${s.request.id}:${submittedAt}:${n.targetMemberId}`,
+        title: 'Documento enviado pelo cliente',
+        messageKey: 'notifications.portal.documentUploaded',
+        messageParams: {
+          customerName: expect.any(String),
+          documentTitle: expect.any(String),
+        },
       });
+      expect(n.description).toBe(
+        `${(n.messageParams as any).customerName} enviou "${(n.messageParams as any).documentTitle}" pelo portal.`,
+      );
       expect(n.metadata).toMatchObject({
         customerId: s.customer.id,
         requestId: s.request.id,
       });
     }
+  });
+
+  it('renders the upload notification in the recipient language', async () => {
+    const s = await setupPortalRequest();
+    await User.update({ language: 'en' }, { where: { id: s.member.userId } });
+
+    await useCase.execute(uploaded(s));
+
+    const n = await Notification.findOne({
+      where: { organizationId: s.organization.id },
+    });
+    expect(n).toMatchObject({
+      title: 'Document sent by the client',
+      messageKey: 'notifications.portal.documentUploaded',
+    });
+    expect(n!.description).toMatch(/ sent ".+" through the portal\.$/);
   });
 
   it('a notification failure does not undo the committed submission', async () => {
@@ -764,8 +790,10 @@ describe('SubmitPortalRequestUseCase', () => {
       expect(notifications.map((n) => n.targetMemberId)).toEqual([s.member.id]);
       expect(notifications[0]).toMatchObject({
         type: NotificationType.SYSTEM_ANNOUNCEMENT,
+        title: 'Envio do cliente bloqueado',
         description:
           'Um cliente tentou enviar documentos, mas o limite de armazenamento foi atingido.',
+        messageKey: 'notifications.portal.uploadBlocked',
       });
       expect(notifications[0].metadata).toMatchObject({
         customerId: s.customer.id,

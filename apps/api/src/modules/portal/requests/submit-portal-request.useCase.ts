@@ -72,9 +72,6 @@ type Params = {
 type Response = { status: 'submitted' };
 
 const INVALID_FILE_CODE = 'errors.portal.requests.invalidFile';
-// Notification text for the firm: Task 3 moves it to a messageKey
-const QUOTA_BLOCKED_FIRM_MESSAGE =
-  'Um cliente tentou enviar documentos, mas o limite de armazenamento foi atingido.';
 const UUID_V4 =
   '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const ALLOWED_EXTENSIONS = new Set(
@@ -627,8 +624,11 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
         await this.createNotificationUseCase.execute({
           organizationId: session.organizationId,
           type: NotificationType.DOCUMENT_REQUEST_SUBMITTED,
-          title: 'Documento enviado pelo cliente',
-          description: `${submitted.customerName} enviou "${submitted.title}" pelo portal.`,
+          messageKey: 'notifications.portal.documentUploaded',
+          messageParams: {
+            customerName: submitted.customerName,
+            documentTitle: submitted.title,
+          },
           metadata: {
             customerId: session.customerId,
             requestId: submitted.requestId,
@@ -666,8 +666,7 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
             // No dedicated type: a generic one avoids an enum migration
             type: NotificationType.SYSTEM_ANNOUNCEMENT,
             severity: NotificationSeverity.WARNING,
-            title: 'Envio do cliente bloqueado',
-            description: QUOTA_BLOCKED_FIRM_MESSAGE,
+            messageKey: 'notifications.portal.uploadBlocked',
             metadata: { customerId: session.customerId, requestId },
             targetMemberId: memberId,
             isSystem: true,

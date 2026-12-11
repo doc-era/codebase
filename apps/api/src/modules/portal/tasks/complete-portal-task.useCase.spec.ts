@@ -15,6 +15,7 @@ import CustomerTask, {
   CustomerTaskRecurrence,
   CustomerTaskStatus,
 } from '../../../database/models/customer-task.model';
+import User from '../../../database/models/user.model';
 import Notification from '../../../database/models/notification.model';
 import { NotificationType } from '../../../database/enums/notification-type.enum';
 import { AuditService } from '../../audit/audit.service';
@@ -293,6 +294,11 @@ describe('CompletePortalTaskUseCase', () => {
         type: NotificationType.TASK_COMPLETED,
         title: 'Cliente Teste concluiu uma tarefa',
         description: 'Enviar extrato',
+        messageKey: 'notifications.portal.taskCompleted',
+        messageParams: {
+          customerName: 'Cliente Teste',
+          taskTitle: 'Enviar extrato',
+        },
         metadata: { customerId: s.customer.id, taskId: task.id },
       });
       expect(notifications.map((n) => n.dedupKey).sort()).toEqual(
@@ -301,6 +307,23 @@ describe('CompletePortalTaskUseCase', () => {
           `task-completed:${task.id}:${sharer.id}`,
         ].sort(),
       );
+    });
+
+    it('renders the stored text in the recipient language', async () => {
+      const s = await setupPortalRequest();
+      await User.update({ language: 'en' }, { where: { id: s.member.userId } });
+      const task = await taskOf(s, { title: 'Enviar extrato' });
+
+      await useCase.execute({ session: s.session, taskId: task.id });
+
+      const n = await Notification.findOne({
+        where: { organizationId: s.organization.id },
+      });
+      expect(n).toMatchObject({
+        title: 'Cliente Teste completed a task',
+        description: 'Enviar extrato',
+        messageKey: 'notifications.portal.taskCompleted',
+      });
     });
 
     it('a notification failure does not fail the completion', async () => {

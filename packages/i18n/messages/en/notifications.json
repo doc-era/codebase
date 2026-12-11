@@ -14,5 +14,19 @@
   "commentReply": {
     "title": "New reply to your comment",
     "description": "{authorName} replied to your comment on the document \"{documentName}\""
+  },
+  "portal": {
+    "documentUploaded": {
+      "title": "Document sent by the client",
+      "description": "{customerName} sent \"{documentTitle}\" through the portal."
+    },
+    "uploadBlocked": {
+      "title": "Client upload blocked",
+      "description": "A client tried to upload documents, but the storage limit has been reached."
+    },
+    "taskCompleted": {
+      "title": "{customerName} completed a task",
+      "description": "{taskTitle}"
+    }
   }
 }
