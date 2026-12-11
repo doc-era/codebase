@@ -4,5 +4,149 @@
     "title": "Página não encontrada",
     "description": "O endereço que você acessou não existe ou foi movido.",
     "home": "Ir para o início"
-  }
+  },
+  "landing": {
+    "nav": {
+      "sections": "Seções",
+      "mobileSections": "Menu de seções",
+      "features": "Recursos",
+      "pricing": "Planos",
+      "contact": "Contato",
+      "login": "Entrar",
+      "trial": "Testar grátis",
+      "menu": "Menu"
+    },
+    "hero": {
+      "badge": "Gestão documental para empresas",
+      "title": "Os documentos da sua empresa, organizados, versionados e assinados.",
+      "text": "Um lugar só para guardar contratos, políticas e registros, controlar quem vê cada um, pedir aprovações e assinaturas, e não perder nenhum prazo.",
+      "cta": "Começar teste grátis",
+      "contact": "Falar com a gente",
+      "trialNote": "{days} dias grátis. Sem cartão de crédito para começar."
+    },
+    "preview": {
+      "path": "Documentos › Contratos",
+      "rows": {
+        "contract": {
+          "name": "Contrato de fornecimento 2027.pdf",
+          "meta": "v3 · Jurídico",
+          "badge": "Assinado"
+        },
+        "policy": {
+          "name": "Política de férias.docx",
+          "meta": "v1 · RH",
+          "badge": "Em aprovação"
+        },
+        "permit": {
+          "name": "Alvará de funcionamento.pdf",
+          "meta": "v2 · Administrativo",
+          "badge": "Vence em 12 dias"
+        }
+      }
+    },
+    "features": {
+      "title": "O que você faz com o Doc Era",
+      "text": "Feito para a rotina de escritórios, RH, jurídico e administrativo: menos e-mail com anexo, menos planilha de controle.",
+      "history": {
+        "title": "Versões e histórico",
+        "text": "Cada envio vira uma nova versão. Você vê quem enviou, quando, e abre qualquer versão anterior."
+      },
+      "folders": {
+        "title": "Pastas e departamentos",
+        "text": "Organize em pastas e restrinja documentos a departamentos: cada pessoa vê só o que precisa ver."
+      },
+      "signature": {
+        "title": "Assinatura eletrônica",
+        "text": "Peça assinaturas a pessoas de dentro e de fora da empresa, em ordem ou em paralelo, com código por e-mail e verificação de identidade."
+      },
+      "workflows": {
+        "title": "Fluxos de aprovação",
+        "text": "Defina quem precisa aprovar cada tipo de documento, em etapas, e acompanhe onde cada um está parado."
+      },
+      "deadlines": {
+        "title": "Prazos e lembretes",
+        "text": "Registre vencimentos e renovações nos documentos e receba lembretes antes de o prazo chegar."
+      },
+      "audit": {
+        "title": "Auditoria completa",
+        "text": "Tudo o que acontece fica registrado: quem abriu, baixou, alterou, assinou ou excluiu, de onde e quando."
+      }
+    },
+    "extras": {
+      "companies": "Várias empresas na mesma conta, com dados separados.",
+      "permissions": "Permissões por pessoa e por cargo, ajustáveis por organização.",
+      "notifications": "Notificações de prazos, aprovações e assinaturas pendentes."
+    },
+    "pricing": {
+      "title": "Planos",
+      "text": "Comece com {days} dias grátis. Depois, você paga a gestão de documentos e só os módulos que usar."
+    },
+    "contact": {
+      "title": "Fale com a gente",
+      "text": "Quer ver o Doc Era com os documentos da sua empresa, tirar dúvidas sobre planos ou migrar o que já existe? Mande uma mensagem."
+    },
+    "finalCta": {
+      "title": "Comece hoje, sem cartão.",
+      "text": "{days} dias para testar com a sua equipe.",
+      "button": "Começar teste grátis"
+    },
+    "footer": {
+      "label": "Rodapé",
+      "features": "Recursos",
+      "pricing": "Planos",
+      "blog": "Blog",
+      "validate": "Validar documento",
+      "terms": "Termos de uso",
+      "privacy": "Privacidade"
+    }
+  },
+  "pricing": {
+    "baseBadge": "Plano base",
+    "baseFallbackName": "Gestão de Documentos",
+    "perMonth": "{price}/mês",
+    "onRequest": "Sob consulta",
+    "bullets": {
+      "documents": "Documentos, pastas, versões e lixeira",
+      "departments": "Departamentos e permissões",
+      "deadlines": "Prazos, lembretes e notificações",
+      "audit": "Auditoria de tudo o que acontece",
+      "people": "Pessoas ilimitadas na organização"
+    },
+    "storage": {
+      "title": "Armazenamento",
+      "upTo": "Até {max} GB",
+      "between": "De {from} a {to} GB",
+      "above": "Acima de {from} GB",
+      "included": "Incluído",
+      "perGb": "{price} por GB"
+    },
+    "cta": "Começar teste grátis",
+    "modules": "Módulos opcionais",
+    "loadingModules": "Carregando os módulos…",
+    "loadError": "Não foi possível carregar os preços."
+  },
+  "products": {
+    "gestaoDeDocumentos": {
+      "name": "Gestão de documentos",
+      "description": "Acesso completo ao sistema de gestão de documentos"
+    },
+    "documentSigner": {
+      "name": "Assinatura Digital",
+      "description": "Sistema completo de assinatura digital de documentos com suporte a múltiplos signatários, fluxos sequenciais e paralelos, autenticação por email e senha (com suporte futuro para certificados ICP Brasil)."
+    },
+    "documentWorkflows": {
+      "name": "Workflows de Aprovação",
+      "description": "Sistema configurável de fluxos de aprovação para documentos com políticas baseadas em cargos organizacionais. Permite criar workflows sequenciais com aprovadores, prazos (SLA), delegação e histórico completo."
+    },
+    "customerManagement": {
+      "name": "Gestão de Clientes",
+      "description": "Sistema completo de gestão de clientes com campos dinâmicos e integração com documentos"
+    }
+  },
+  "textPage": {
+    "back": "Voltar ao início",
+    "terms": "Termos de uso",
+    "privacy": "Privacidade"
+  },
+  "copyright": "© {year} Doc Era"
 }

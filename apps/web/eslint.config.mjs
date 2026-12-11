@@ -21,6 +21,9 @@ const MIGRATED_I18N_DIRS = [
   "src/app/invitations/**",
   "src/components/dashboard/home/OnboardingPanel.tsx",
   "src/app/not-found.tsx",
+  "src/app/page.tsx",
+  "src/components/landing/**",
+  "src/components/public/**",
   "src/app/global-error.tsx",
 ];
 
