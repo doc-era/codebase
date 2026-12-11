@@ -24,6 +24,7 @@ export class OrganizationInvitationEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'organization-invitation',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

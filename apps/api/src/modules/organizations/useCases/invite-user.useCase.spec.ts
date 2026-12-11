@@ -1,3 +1,4 @@
+import { SendEmailUseCase } from '../../email/sendEmail.useCase';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../tests/mocks/email.mockModule';
@@ -709,6 +710,60 @@ describe('InviteUserUseCase', () => {
         status: 400,
         code: 'errors.invitations.invalidEmail',
       });
+    });
+  });
+
+  describe('email language', () => {
+    let send: jest.SpyInstance;
+    beforeEach(() => {
+      send = jest
+        .spyOn(module.get(SendEmailUseCase), 'execute')
+        .mockResolvedValue(undefined as any);
+    });
+    afterEach(() => send.mockRestore());
+
+    const invite = async (
+      orgLanguage: 'pt-BR' | 'en',
+      invitee: { exists?: 'pt-BR' | 'en' },
+    ) => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName(), defaultLanguage: orgLanguage },
+      });
+      const inviter = await createUser({
+        data: { email: generateUniqueEmail('inviter') },
+      });
+      const permissionSet = await createOrganizationPermissionSet({
+        organization,
+        data: { name: 'Admin' },
+      });
+      const email = generateUniqueEmail('invitee');
+      if (invitee.exists) {
+        await createUser({ data: { email, language: invitee.exists } });
+      }
+      await inviteUserUseCase.execute({
+        organizationId: organization.id,
+        email,
+        invitedBy: inviter.id,
+        permissionSetId: permissionSet.id,
+      });
+      return { arg: send.mock.calls[0][0] as any, organization };
+    };
+
+    it('uses the language of an existing user, whatever the organization', async () => {
+      const { arg, organization } = await invite('pt-BR', { exists: 'en' });
+      expect(arg.subject).toBe(`Invitation to join ${organization.name}`);
+      expect(arg.html).toContain('been invited!');
+      expect(arg.html).not.toContain('Você foi convidado');
+    });
+
+    it('uses the organization default language for a new address', async () => {
+      const pt = await invite('pt-BR', {});
+      expect(pt.arg.subject).toBe(`Convite para ${pt.organization.name}`);
+      expect(pt.arg.html).toContain('Você foi convidado!');
+      send.mockClear();
+      const en = await invite('en', {});
+      expect(en.arg.subject).toBe(`Invitation to join ${en.organization.name}`);
+      expect(en.arg.html).toContain('been invited!');
     });
   });
 });

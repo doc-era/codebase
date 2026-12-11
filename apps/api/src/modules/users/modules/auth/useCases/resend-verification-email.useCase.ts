@@ -89,9 +89,12 @@ export class ResendVerificationEmailUseCase
       const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
       const confirmationLink = `${frontendUrl}/auth/confirm-email?token=${verificationToken}`;
 
+      const emailLocale = await this.i18n.localeForUser(user.id);
+
       await this.emailVerificationEmailUseCase.execute({
         to: user.email,
-        subject: 'Confirme seu email',
+        subject: this.i18n.t(emailLocale, 'emails.auth.verification.subject'),
+        locale: emailLocale,
         data: {
           firstName: user.firstName,
           confirmationLink,

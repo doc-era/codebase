@@ -1,4 +1,5 @@
 import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { I18nService } from '../../../shared/i18n/i18n.service';
 import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -49,6 +50,7 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
     private readonly generateRandomTokenUseCase: GenerateRandomTokenUseCase,
     private readonly invitationEmailUseCase: OrganizationInvitationEmailUseCase,
     private readonly configService: ConfigService,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -166,9 +168,22 @@ export class InviteUserUseCase implements IUseCase<Params, Response> {
           this.configService.getOrThrow<string>('FRONTEND_URL');
         const acceptLink = `${frontendUrl}/invitations/${token}`;
 
+        // An existing account gets its own language; a new address, the
+        // organization's default.
+        const invitee = await this.userModel.findOne({
+          attributes: ['id'],
+          where: { email: email.toLowerCase() },
+        });
+        const locale = invitee
+          ? await this.i18n.localeForUser(invitee.id)
+          : await this.i18n.localeForOrganization(organizationId);
+
         await this.invitationEmailUseCase.execute({
           to: email.toLowerCase(),
-          subject: `Convite para ${organization.name}`,
+          subject: this.i18n.t(locale, 'emails.auth.invitation.subject', {
+            organizationName: organization.name,
+          }),
+          locale,
           data: {
             organizationName: organization.name,
             inviterName: `${inviter.firstName} ${inviter.lastName}`,

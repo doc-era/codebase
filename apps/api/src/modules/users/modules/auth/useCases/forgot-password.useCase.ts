@@ -90,9 +90,16 @@ export class ForgotPasswordUseCase implements IUseCase<Params, Response> {
           this.configService.getOrThrow<string>('FRONTEND_URL');
         const resetLink = `${frontendUrl}/auth/reset-password?token=${resetToken}`;
 
+        // The e-mail follows the user's saved language, not the request's.
+        const emailLocale = await this.i18n.localeForUser(user.id);
+
         await this.resetPasswordEmailUseCase.execute({
           to: user.email,
-          subject: 'Redefinição de Senha',
+          subject: this.i18n.t(
+            emailLocale,
+            'emails.auth.passwordReset.subject',
+          ),
+          locale: emailLocale,
           data: {
             firstName: user.firstName,
             resetLink,

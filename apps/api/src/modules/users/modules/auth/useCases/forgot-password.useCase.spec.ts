@@ -1,3 +1,4 @@
+import { SendEmailUseCase } from '../../../../email/sendEmail.useCase';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
@@ -336,6 +337,39 @@ describe('ForgotPasswordUseCase', () => {
       expect(result.message).toBe(
         'Se uma conta com este email existir, um link de redefinição de senha foi enviado.',
       );
+    });
+  });
+
+  describe('email language', () => {
+    let send: jest.SpyInstance;
+    beforeEach(() => {
+      send = jest
+        .spyOn(module.get(SendEmailUseCase), 'execute')
+        .mockResolvedValue(undefined as any);
+    });
+    afterEach(() => send.mockRestore());
+
+    it("follows the user's saved language, not the request's", async () => {
+      const email = generateUniqueEmail('lang-en');
+      await createUser({ data: { email, isActive: true, language: 'en' } });
+
+      await forgotPasswordUseCase.execute({ email, locale: 'pt-BR' });
+
+      const arg = send.mock.calls[0][0] as any;
+      expect(arg.subject).toBe('Password reset');
+      expect(arg.html).toContain('We received a request');
+      expect(arg.html).not.toContain('Recebemos');
+    });
+
+    it('keeps Portuguese for a pt-BR user even when requested in English', async () => {
+      const email = generateUniqueEmail('lang-pt');
+      await createUser({ data: { email, isActive: true, language: 'pt-BR' } });
+
+      await forgotPasswordUseCase.execute({ email, locale: 'en' });
+
+      const arg = send.mock.calls[0][0] as any;
+      expect(arg.subject).toBe('Redefinição de Senha');
+      expect(arg.html).toContain('Recebemos uma solicitação');
     });
   });
 });

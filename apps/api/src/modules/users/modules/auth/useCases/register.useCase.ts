@@ -1,4 +1,5 @@
 import type { Locale } from '@doc-era/i18n';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { AppException } from '../../../../../shared/i18n/app.exception';
 import { generateUniqueSlug } from '../../../../../shared/utils/slug';
@@ -75,6 +76,7 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
     private readonly createSubscriptionUseCase: CreateSubscriptionUseCase,
     private readonly acceptInvitationUseCase: AcceptInvitationUseCase,
     private readonly configService: ConfigService,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -226,9 +228,12 @@ export class RegisterUseCase implements IUseCase<Params, Response> {
           this.configService.getOrThrow<string>('FRONTEND_URL');
         const confirmationLink = `${frontendUrl}/auth/confirm-email?token=${verificationToken}`;
 
+        const locale = await this.i18n.localeForUser(user.id);
+
         await this.emailVerificationEmailUseCase.execute({
           to: user.email,
-          subject: 'Confirme seu email',
+          subject: this.i18n.t(locale, 'emails.auth.verification.subject'),
+          locale,
           data: {
             firstName: user.firstName,
             confirmationLink,

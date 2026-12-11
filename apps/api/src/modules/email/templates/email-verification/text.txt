@@ -1,5 +1,5 @@
-🎉 Olá, {{firstName}}!
+{{{t "emails.auth.verification.textGreeting" name=firstName}}}
 
-Para confirmar o seu cadastro entre no link:
+{{{t "emails.auth.verification.textPrompt"}}}
 
 {{{confirmationLink}}}

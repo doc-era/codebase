@@ -1,3 +1,4 @@
+import { SendEmailUseCase } from '../../../../email/sendEmail.useCase';
 import { getMessages } from '@doc-era/i18n';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
@@ -351,6 +352,33 @@ describe('ResendVerificationEmailUseCase', () => {
       expect(updatedUser?.emailVerificationToken).not.toBe(expiredToken);
       expect(updatedUser?.emailVerificationExpiresAt).toBeDefined();
       expect(updatedUser?.emailVerificationExpiresAt).toBeAfter(new Date());
+    });
+  });
+
+  describe('email language', () => {
+    it("sends the verification email in the user's language", async () => {
+      const send = jest
+        .spyOn(module.get(SendEmailUseCase), 'execute')
+        .mockResolvedValue(undefined as any);
+      try {
+        for (const [language, subject] of [
+          ['en', 'Confirm your email'],
+          ['pt-BR', 'Confirme seu email'],
+        ] as const) {
+          send.mockClear();
+          const email = generateUniqueEmail(`resend-${language.toLowerCase()}`);
+          await createUser({
+            data: { email, emailVerifiedAt: null, language },
+          });
+          await resendVerificationEmailUseCase.execute({
+            email,
+            locale: language === 'en' ? 'pt-BR' : 'en',
+          });
+          expect((send.mock.calls[0][0] as any).subject).toBe(subject);
+        }
+      } finally {
+        send.mockRestore();
+      }
     });
   });
 });
