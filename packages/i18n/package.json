@@ -1,0 +1,11 @@
+{
+  "name": "@doc-era/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Locales, message catalogs and formatting helpers shared by api, web and portal",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}
