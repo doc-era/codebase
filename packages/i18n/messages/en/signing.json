@@ -322,20 +322,20 @@
       "versionOption": "Version {number} - {name}",
       "toasts": {
         "requestCreated": "Signature request created successfully",
-        "requestCreateError": "Error creating the signature request",
+        "requestCreateError": "Couldn't create the signature request",
         "requestCancelled": "Signature request cancelled",
-        "requestCancelError": "Error cancelling the signature request",
+        "requestCancelError": "Couldn't cancel the signature request",
         "batchCreated": "{count, plural, =1 {# signature request created successfully!} other {# signature requests created successfully!}}",
-        "batchCreateError": "Error creating the batch of signature requests",
+        "batchCreateError": "Couldn't create the batch of signature requests",
         "declined": "Signature declined",
-        "declineError": "Error declining the signature",
+        "declineError": "Couldn't decline the signature",
         "signed": "Document signed successfully",
-        "signError": "Error signing the document",
+        "signError": "Couldn't sign the document",
         "imageCreated": "Signature created successfully",
-        "imageCreateError": "Error creating the signature",
+        "imageCreateError": "Couldn't create the signature",
         "imageActivated": "Signature activated successfully",
-        "imageActivateError": "Error activating the signature",
-        "imageDeleteError": "Error deleting the signature"
+        "imageActivateError": "Couldn't activate the signature",
+        "imageDeleteError": "Couldn't delete the signature"
       },
       "create": {
         "title": "New signature request",
@@ -355,7 +355,7 @@
         "positionRequired": "All signatures must be positioned on the document",
         "messageLabel": "Message (optional)",
         "messagePlaceholder": "Add a message for the signers...",
-        "submitError": "Error creating the signature request. Please try again.",
+        "submitError": "Couldn't create the signature request. Please try again.",
         "submit": "Create request",
         "validation": {
           "versionRequired": "Select a document version",
@@ -455,7 +455,7 @@
         "passwordLabel": "Your account password",
         "passwordPlaceholder": "Enter your password",
         "passwordHint": "The password is always required to confirm your identity",
-        "submitError": "Error signing the document. Check your credentials and try again.",
+        "submitError": "Couldn't sign the document. Check your credentials and try again.",
         "disclaimer": "By signing this document, you confirm that you have read and agree to its contents. This action cannot be undone.",
         "submit": "Sign document",
         "toasts": {
@@ -475,14 +475,13 @@
         "clickToSelect": "Click to select",
         "page": "Page {page}",
         "pageOf": "Page {page} of {total}",
-        "loadError": "Error loading the PDF. Please try again.",
+        "loadError": "Couldn't load the PDF. Please try again.",
         "instructions": "<strong>Instructions:</strong> Select a signer from the list on the left, then click the document where you want to position the signature. You can drag the boxes to reposition them.",
         "allDone": "✓ All signatures positioned",
         "pending": "Position all signatures before confirming",
         "confirm": "Confirm positions"
       }
     },
-    "dateTime": "{date} at {time}",
     "download": {
       "signedPrefix": "signed-document"
     },
@@ -554,10 +553,10 @@
       "toasts": {
         "cancelReasonRequired": "Please enter the reason for cancelling",
         "cancelled": "Request cancelled successfully",
-        "downloadError": "Error downloading the signed document",
-        "memberNotFound": "Error: member not found",
+        "downloadError": "Couldn't download the signed document",
+        "memberNotFound": "Member not found",
         "identityValidated": "Identity verified successfully!",
-        "biometricError": "Error updating biometric verification"
+        "biometricError": "Couldn't update biometric verification"
       },
       "progress": "{signed} of {total} {total, plural, =1 {signature} other {signatures}}",
       "meta": "Version {version} · {flow} · by {requester} on <d>{date}</d>",
@@ -611,7 +610,7 @@
       "title": "Digital signatures · version {number}",
       "description": "Digital signatures found in this version of the document",
       "loadErrorTitle": "Could not load the signatures",
-      "loadErrorBody": "Error loading signatures. Please try again.",
+      "loadErrorBody": "Couldn't load signatures. Please try again.",
       "emptyTitle": "No digital signatures",
       "emptyBody": "No digital signatures were found in this version.",
       "found": "{count, plural, =1 {# signature found} other {# signatures found}}",

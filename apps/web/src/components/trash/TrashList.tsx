@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { MessageKey } from "@doc-era/i18n";
 import type { Translate } from "@/i18n/translate";
-import { formatDistanceToNow, format } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import type { Locale as DateFnsLocale } from "date-fns";
 import { useDateFnsLocale } from "@/i18n/date-locale";
+import { useDateTime } from "@/i18n/use-date-time";
 import { FileText, Folder, History, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Panel, PanelEmpty, PanelError, SkeletonLine, type BadgeTone } from "@/components/de";
@@ -103,12 +104,6 @@ function deletedLabel(item: TrashItem, locale: DateFnsLocale) {
   return formatDistanceToNow(new Date(item.deletedAt), { addSuffix: true, locale });
 }
 
-/** Full date and time, in the active language's own order and separators. */
-function deletedAtTitle(item: TrashItem, locale: DateFnsLocale) {
-  const deletedAt = new Date(item.deletedAt);
-  return `${format(deletedAt, "P", { locale })} ${format(deletedAt, "p", { locale })}`;
-}
-
 function ItemActions({
   item,
   onRestore,
@@ -155,6 +150,7 @@ function ItemActions({
 export function TrashList({ organizationId }: { organizationId: string }) {
   const t = useTranslations();
   const dateLocale = useDateFnsLocale();
+  const formatDateTime = useDateTime();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<Filter>("all");
   const [deleteItem, setDeleteItem] = useState<TrashItem | null>(null);
@@ -285,7 +281,7 @@ export function TrashList({ organizationId }: { organizationId: string }) {
                     </div>
                   </td>
                   <td className="px-4">
-                    <p className="m-0 truncate text-[13px]" title={deletedAtTitle(item, dateLocale)}>
+                    <p className="m-0 truncate text-[13px]" title={formatDateTime(item.deletedAt)}>
                       {deletedLabel(item, dateLocale)}
                     </p>
                     <p className="m-0 truncate text-xs leading-4 text-de-ink-subtle">{t("documents.trash.by", { name: item.deletedBy.name })}</p>

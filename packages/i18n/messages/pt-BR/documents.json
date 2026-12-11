@@ -573,9 +573,9 @@
         "months": "Mês(es)"
       },
       "advance": {
-        "hours": "{value, plural, one {# hora} other {# horas}} de antecedência",
-        "days": "{value, plural, one {# dia} other {# dias}} de antecedência",
-        "months": "{value, plural, one {# mês} other {# meses}} de antecedência"
+        "hours": "{value, plural, =1 {# hora} other {# horas}} de antecedência",
+        "days": "{value, plural, =1 {# dia} other {# dias}} de antecedência",
+        "months": "{value, plural, =1 {# mês} other {# meses}} de antecedência"
       }
     },
     "suggested": {
@@ -630,7 +630,7 @@
       "title": "Datas importantes",
       "add": "Adicionar",
       "showResolved": "Mostrar datas resolvidas",
-      "days": "{count, plural, one {# dia} other {# dias}}",
+      "days": "{count, plural, =1 {# dia} other {# dias}}",
       "resolved": "Resolvida",
       "overdue": "Vencida ({days})",
       "urgent": "Urgente ({days})",

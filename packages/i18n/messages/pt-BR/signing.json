@@ -482,7 +482,6 @@
         "confirm": "Confirmar posições"
       }
     },
-    "dateTime": "{date} às {time}",
     "download": {
       "signedPrefix": "documento-assinado"
     },

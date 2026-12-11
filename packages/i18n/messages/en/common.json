@@ -31,6 +31,7 @@
       "signOut": "Sign out"
     }
   },
+  "dateTime": "{date} at {time}",
   "ui": {
     "close": "Close",
     "more": "More",

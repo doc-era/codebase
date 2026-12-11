@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
+import { useDateTime } from "@/i18n/use-date-time";
 import { CheckCircle2, Download, Eye, FileSignature, Loader2, MoreHorizontal, Pencil, Trash2, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, InlineError, PanelSection, SectionAction } from "@/components/de";
@@ -55,6 +56,7 @@ export function DocumentPanel({
   const t = useTranslations();
   const locale = useLocale();
   const dateLocale = useDateFnsLocale();
+  const formatDateTime = useDateTime();
   const [tab, setTab] = useState<Tab>("details");
   const [preview, setPreview] = useState<PreviewVersion | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -83,7 +85,7 @@ export function DocumentPanel({
 
   const download = useDownloadFileMutation();
   const latest = node.latestVersion;
-  const updatedAt = format(new Date(node.updatedAt), "P p", { locale: dateLocale });
+  const updatedAt = formatDateTime(node.updatedAt);
 
   const previewVersion = (versionId: string) => {
     const v = versions.find((x) => x.id === versionId);

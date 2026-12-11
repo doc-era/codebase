@@ -10,7 +10,7 @@ import { ArrowLeft, ChevronRight, EyeOff, FileText } from "lucide-react";
 import { Badge, Meter, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
 import { SignaturesShell } from "@/components/signatures/SignaturesShell";
 import { REQUEST_STATUS_LABEL, statusOf } from "@/components/signatures/status";
-import { useSignatureDateTime } from "@/components/signatures/useSignatureDateTime";
+import { useDateTime } from "@/i18n/use-date-time";
 import { SignatureRequestStatus } from "@/types/signature";
 import { useGetSignatureBatchQuery } from "@/hooks/api/signatures/use-get-signature-batch.query";
 import { useOrganizationProducts } from "@/hooks/use-product";
@@ -28,7 +28,7 @@ const STATS: { key: "pending" | "inProgress" | "completed" | "cancelled" | "expi
 export default function SignatureBatchDetailPage({ params }: Props) {
   const t = useTranslations();
   const dateLocale = useDateFnsLocale();
-  const dateTime = useSignatureDateTime();
+  const dateTime = useDateTime();
   const { orgId, batchId } = use(params);
   const { hasProduct } = useOrganizationProducts(orgId);
   const { data: batch, isLoading, isError } = useGetSignatureBatchQuery({

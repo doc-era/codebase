@@ -32,7 +32,7 @@ import type { Locale as DateFnsLocale } from "date-fns";
 import { useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { FLOW_TYPE_INLINE, REQUEST_STATUS_CARD_LABEL, REQUEST_STATUS_TONE, SIGNER_STATUS_LINE } from "@/components/signatures/status";
-import { useSignatureDateTime } from "@/components/signatures/useSignatureDateTime";
+import { useDateTime } from "@/i18n/use-date-time";
 import { cn } from "@/lib/utils";
 import { Badge, Button, InlineError } from "@/components/de";
 import { canCancelRequest, canSignRequest, formatSignatureHash } from "@/lib/signatureUtils";
@@ -77,7 +77,7 @@ export function SignatureRequestCard({
 }: SignatureRequestCardProps) {
   const t = useTranslations();
   const dateLocale = useDateFnsLocale();
-  const dateTime = useSignatureDateTime();
+  const dateTime = useDateTime();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [showSignDialog, setShowSignDialog] = useState(false);

@@ -31,6 +31,7 @@
       "signOut": "Sair"
     }
   },
+  "dateTime": "{date} às {time}",
   "ui": {
     "close": "Fechar",
     "more": "Mais",
