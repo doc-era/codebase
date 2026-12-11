@@ -1,8 +1,7 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { LocalizedDate } from "@/components/i18n/LocalizedDate";
 import { Eye, KeyRound, MoreHorizontal, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/de";
 import {
@@ -77,7 +76,7 @@ export const createAdminColumns = (
     header: sortable("Criado em"),
     cell: ({ row }) => (
       <span className="text-de-ink-muted">
-        {format(new Date(row.original.createdAt), "dd/MM/yyyy", { locale: ptBR })}
+        <LocalizedDate value={row.original.createdAt} />
       </span>
     ),
   },

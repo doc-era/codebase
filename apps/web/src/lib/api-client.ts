@@ -1,5 +1,6 @@
 import axios, { AxiosError, type AxiosInstance } from "axios";
 import { env } from "next-runtime-env";
+import { getDocumentLocale } from "@/i18n/locale-cookie";
 
 /** Default request timeout. Uploads override it with `timeout: 0`. */
 export const DEFAULT_TIMEOUT_MS = 30_000;
@@ -62,6 +63,11 @@ export function createApiClient({
 
   instance.interceptors.request.use((config) => {
     config.baseURL ??= getApiUrl();
+
+    // The API translates errors and stores a new account's language from
+    // this header: send the language the page was rendered in.
+    const locale = getDocumentLocale();
+    if (locale) config.headers.set("Accept-Language", locale);
 
     if (!SAFE_METHODS.has((config.method ?? "get").toLowerCase())) {
       const csrf = getCsrfToken();

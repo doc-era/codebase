@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import type { Locale as DateFnsLocale } from "date-fns";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Loader2 } from "lucide-react";
 import { Badge, type BadgeTone, Button, Callout, Panel, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -37,13 +38,14 @@ const STATUS: Record<PortalAccessStatus, { label: string; tone: BadgeTone }> = {
   disabled: { label: "Desativado", tone: "danger" },
 };
 
-const formatDate = (value: string | null) =>
-  value ? format(new Date(value), "dd/MM/yyyy HH:mm", { locale: ptBR }) : null;
+const formatDate = (value: string | null, locale: DateFnsLocale) =>
+  value ? format(new Date(value), "P HH:mm", { locale }) : null;
 
 /** Whether the client's document is a CNPJ (14 digits), which needs a legal representative. */
 const isCnpj = (document: string | null) => cleanDocument(document ?? "").length === 14;
 
 export function CustomerPortalAccessSection({ customer, orgId }: BaseSectionProps) {
+  const dateLocale = useDateFnsLocale();
   const { hasPermission } = useOrganization();
   const canManage = hasPermission("customers.portal_manage");
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -88,22 +90,22 @@ export function CustomerPortalAccessSection({ customer, orgId }: BaseSectionProp
                   <dd className="m-0 break-words">{access.representativeName}</dd>
                 </>
               )}
-              {formatDate(access.invitedAt) && (
+              {formatDate(access.invitedAt, dateLocale) && (
                 <>
                   <dt className="text-de-ink-muted">Convidado em</dt>
-                  <dd className="m-0">{formatDate(access.invitedAt)}</dd>
+                  <dd className="m-0">{formatDate(access.invitedAt, dateLocale)}</dd>
                 </>
               )}
-              {formatDate(access.activatedAt) && (
+              {formatDate(access.activatedAt, dateLocale) && (
                 <>
                   <dt className="text-de-ink-muted">Ativado em</dt>
-                  <dd className="m-0">{formatDate(access.activatedAt)}</dd>
+                  <dd className="m-0">{formatDate(access.activatedAt, dateLocale)}</dd>
                 </>
               )}
-              {formatDate(access.lastLoginAt) && (
+              {formatDate(access.lastLoginAt, dateLocale) && (
                 <>
                   <dt className="text-de-ink-muted">Último acesso</dt>
-                  <dd className="m-0">{formatDate(access.lastLoginAt)}</dd>
+                  <dd className="m-0">{formatDate(access.lastLoginAt, dateLocale)}</dd>
                 </>
               )}
             </dl>

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ClipboardList, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import type { Locale as DateFnsLocale } from "date-fns";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Badge, Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import type { BadgeTone } from "@/components/de";
 import {
@@ -41,7 +42,7 @@ const STATUS: Record<DocumentRequestStatus, { label: string; tone: BadgeTone }> 
   cancelled: { label: "Cancelado", tone: "neutral" },
 };
 
-const formatDueDate = (dueDate: string) => format(new Date(`${dueDate}T12:00:00`), "dd/MM/yyyy", { locale: ptBR });
+const formatDueDate = (dueDate: string, locale: DateFnsLocale) => format(new Date(`${dueDate}T12:00:00`), "P", { locale });
 
 interface CustomerDocumentRequestsSectionProps extends BaseSectionProps {
   orgId: string;
@@ -49,6 +50,7 @@ interface CustomerDocumentRequestsSectionProps extends BaseSectionProps {
 
 /** Documents asked of the client through the portal, and the ones they sent back for review. */
 export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDocumentRequestsSectionProps) {
+  const dateLocale = useDateFnsLocale();
   const { hasPermission } = useOrganization();
   const canShare = hasPermission("customers.portal_share");
   const [createOpen, setCreateOpen] = useState(false);
@@ -156,7 +158,7 @@ export function CustomerDocumentRequestsSection({ customer, orgId }: CustomerDoc
                         )}
                       </td>
                       <td className={`${tdClass} h-auto py-2.5 whitespace-nowrap text-de-ink-muted`}>
-                        {request.dueDate ? formatDueDate(request.dueDate) : "—"}
+                        {request.dueDate ? formatDueDate(request.dueDate, dateLocale) : "—"}
                       </td>
                       <td className={`${tdClass} h-auto py-2.5 whitespace-nowrap`}>
                         <Badge tone={status.tone}>{status.label}</Badge>

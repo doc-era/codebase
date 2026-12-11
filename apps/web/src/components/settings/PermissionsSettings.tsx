@@ -25,11 +25,12 @@ import { useCreateOrganizationPermissionSetMutation } from "@/hooks/api/organiza
 import { useUpdateOrganizationPermissionSetMutation } from "@/hooks/api/organizations/update-organization-permission-set.mutation";
 import { useDeleteOrganizationPermissionSetMutation } from "@/hooks/api/organizations/delete-organization-permission-set.mutation";
 import { SettingsHeader } from "./SettingsSection";
-import { isDefaultPermissionSet } from "@/lib/permission-sets";
+import { isDefaultPermissionSet, usePermissionSetName, type PermissionSetSystemKey } from "@/lib/permission-sets";
 
 type PermissionSet = {
   id: string;
   name: string;
+  systemKey: PermissionSetSystemKey | null;
   description: string;
   isActive: boolean;
   permissions: Array<{ id: string; name: string; description: string; resource: string; action: string }>;
@@ -42,6 +43,7 @@ export const PermissionsSettings = ({ orgId }: { orgId: string }) => {
   const [createOpen, setCreateOpen] = useState(false);
   const [editingSet, setEditingSet] = useState<PermissionSet | null>(null);
   const [deletingSet, setDeletingSet] = useState<PermissionSet | null>(null);
+  const permissionSetName = usePermissionSetName();
 
   const { data: permissionSets, isLoading, error } = useOrganizationPermissionSetsQuery(orgId, !!orgId);
   const createMutation = useCreateOrganizationPermissionSetMutation(orgId);
@@ -121,14 +123,15 @@ export const PermissionsSettings = ({ orgId }: { orgId: string }) => {
                 </thead>
                 <tbody>
                   {sets.map((set) => {
-                    const isDefault = isDefaultPermissionSet(set.name);
+                    const isDefault = !!set.systemKey || isDefaultPermissionSet(set.name);
+                    const displayName = permissionSetName(set);
                     const count = set.permissions.length;
                     const permissionsLabel = count === 1 ? "1 permissão" : `${countFormat.format(count)} permissões`;
                     return (
                       <tr key={set.id} className="border-t border-de-border hover:bg-de-surface-hover">
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium text-de-ink">{set.name}</span>
+                            <span className="font-medium text-de-ink">{displayName}</span>
                             {isDefault && (
                               <Badge dot={false} className="h-5">
                                 Padrão
@@ -161,7 +164,7 @@ export const PermissionsSettings = ({ orgId }: { orgId: string }) => {
                             <DropdownMenuTrigger asChild>
                               <button
                                 type="button"
-                                aria-label={`Ações de ${set.name}`}
+                                aria-label={`Ações de ${displayName}`}
                                 className="grid size-8 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
                               >
                                 <MoreHorizontal className="size-4" strokeWidth={1.75} />

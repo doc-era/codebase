@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Meter, Panel, PanelHeader } from "@/components/de";
 import { ApprovalWorkflow } from "@/types/approval-workflows";
@@ -18,6 +18,7 @@ interface VersionApprovalSheetProps {
 }
 
 export function VersionApprovalSheet({ open, onOpenChange, workflow, versionNumber }: VersionApprovalSheetProps) {
+  const dateLocale = useDateFnsLocale();
   if (!workflow) return null;
 
   const totalSteps = workflow.steps.length;
@@ -60,13 +61,13 @@ export function VersionApprovalSheet({ open, onOpenChange, workflow, versionNumb
               <dd className="m-0 min-w-0 break-words">{workflow.initiatedBy.name}</dd>
               <dt className="text-de-ink-muted">Data de início</dt>
               <dd className="m-0 tabular-nums">
-                {format(new Date(workflow.createdAt), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                {format(new Date(workflow.createdAt), "P HH:mm", { locale: dateLocale })}
               </dd>
               {workflow.completedAt && (
                 <>
                   <dt className="text-de-ink-muted">Data de conclusão</dt>
                   <dd className="m-0 tabular-nums">
-                    {format(new Date(workflow.completedAt), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                    {format(new Date(workflow.completedAt), "P HH:mm", { locale: dateLocale })}
                   </dd>
                 </>
               )}

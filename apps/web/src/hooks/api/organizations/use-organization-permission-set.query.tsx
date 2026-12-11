@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
+import type { PermissionSetSystemKey } from "@/lib/permission-sets";
 
 type OrganizationPermission = {
   id: string;
@@ -12,6 +13,8 @@ type OrganizationPermission = {
 type OrganizationPermissionSet = {
   id: string;
   name: string;
+  /** Set for the default sets; display the name with usePermissionSetName(). */
+  systemKey: PermissionSetSystemKey | null;
   description: string;
   isActive: boolean;
   permissions: OrganizationPermission[];

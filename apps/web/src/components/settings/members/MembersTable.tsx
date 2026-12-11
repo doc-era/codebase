@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
+import { usePermissionSetName } from "@/lib/permission-sets";
 import { ManagePermissionsSheet } from "./ManagePermissionsSheet";
 import { OrganizationPermissionGuard } from "../../guards/OrganizationPermissionGuard";
 import { AssignRolesDialog } from "../../workflows/roles/AssignRolesDialog";
@@ -94,6 +95,10 @@ export function MembersTable({ orgId }: MembersTableProps) {
     orgId,
     true
   );
+  const permissionSetName = usePermissionSetName();
+  // Members' sets carry no systemKey: take it from the org's list by id.
+  const memberSetName = (set: { id: string; name: string }) =>
+    permissionSetName(permissionSets?.find((s) => s.id === set.id) ?? set);
 
   const { data, isLoading, error } = useMembersQuery({
     orgId,
@@ -182,7 +187,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
             <SelectItem value="all">Todas as permissões</SelectItem>
             {permissionSets?.map((set) => (
               <SelectItem key={set.id} value={set.id}>
-                {set.name}
+                {permissionSetName(set)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -288,7 +293,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
                       <div className="flex flex-wrap gap-1">
                         {member.permissionSets.map((set) => (
                           <Badge key={set.id} variant="secondary">
-                            {set.name}
+                            {memberSetName(set)}
                           </Badge>
                         ))}
                       </div>
@@ -413,7 +418,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
                         variant="secondary"
                         className="text-xs"
                       >
-                        {set.name}
+                        {memberSetName(set)}
                       </Badge>
                     ))}
                   </div>

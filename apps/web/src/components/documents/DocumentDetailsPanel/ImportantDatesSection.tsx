@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CalendarDays, CheckCircle2, Loader2, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -50,6 +50,7 @@ function urgencyBadge(date: DocumentDate): { tone: BadgeTone; text: string } {
 }
 
 export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionProps) {
+  const dateLocale = useDateFnsLocale();
   const [addDateDialogOpen, setAddDateDialogOpen] = useState(false);
   const [showResolvedDates, setShowResolvedDates] = useState(true);
   const [deleteDateConfirmation, setDeleteDateConfirmation] = useState<{
@@ -136,7 +137,7 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
                         className="flex w-11 shrink-0 flex-col items-center rounded-de-md border border-de-border bg-de-surface py-1"
                       >
                         <span className="text-[10px] leading-[14px] font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
-                          {format(day, "MMM", { locale: ptBR }).replace(".", "")}
+                          {format(day, "MMM", { locale: dateLocale }).replace(".", "")}
                         </span>
                         <span className="font-de-mono text-lg leading-[22px] font-semibold text-de-ink">
                           {format(day, "dd")}
@@ -145,7 +146,7 @@ export function ImportantDatesSection({ selectedNode, orgId }: DocumentSectionPr
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <p className="m-0 font-medium break-words text-de-ink">{date.label}</p>
                         <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted">
-                          {format(day, "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+                          {format(day, "dd 'de' MMMM 'de' yyyy", { locale: dateLocale })}
                         </p>
                         <Badge tone={badge.tone} className="self-start">
                           {badge.text}

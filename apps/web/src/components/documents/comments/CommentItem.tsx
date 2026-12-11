@@ -32,7 +32,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { CommentEditor } from "./CommentEditor";
 import { renderCommentContent } from "@/lib/safe-text";
 
@@ -76,6 +76,7 @@ export function CommentItem({
   canDelete = false,
   canResolve = true,
 }: CommentItemProps) {
+  const dateLocale = useDateFnsLocale();
   const [editMode, setEditMode] = useState(false);
   const [editContent, setEditContent] = useState(comment.content);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -131,7 +132,7 @@ export function CommentItem({
             <span className="text-xs text-muted-foreground">
               {formatDistanceToNow(new Date(comment.createdAt), {
                 addSuffix: true,
-                locale: ptBR,
+                locale: dateLocale,
               })}
             </span>
             {comment.isResolved && (

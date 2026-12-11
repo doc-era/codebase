@@ -3,7 +3,7 @@
 import * as React from "react";
 import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -30,6 +30,7 @@ export function DatePicker({
   placeholder = "Selecione uma data",
   className,
 }: DatePickerProps) {
+  const dateLocale = useDateFnsLocale();
   const [open, setOpen] = React.useState(false);
 
   // Converte string YYYY-MM-DD para Date (sem timezone issues)
@@ -45,8 +46,8 @@ export function DatePicker({
   // Formata a data para exibição
   const displayValue = React.useMemo(() => {
     if (!dateValue) return placeholder;
-    return format(dateValue, "PPP", { locale: ptBR });
-  }, [dateValue, placeholder]);
+    return format(dateValue, "PPP", { locale: dateLocale });
+  }, [dateValue, placeholder, dateLocale]);
 
   const handleSelect = (date: Date | undefined) => {
     if (!date) {

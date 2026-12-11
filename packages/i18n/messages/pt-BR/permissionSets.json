@@ -1,1 +1,7 @@
-{}
+{
+  "owner": "Proprietário",
+  "admin": "Administrador",
+  "viewer": "Visualizador",
+  "editor": "Editor",
+  "member": "Membro"
+}

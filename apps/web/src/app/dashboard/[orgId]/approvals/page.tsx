@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { differenceInCalendarDays, formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Check, CheckCheck, FileText, X } from "lucide-react";
 import { Badge, Button, Panel, PanelEmpty, SkeletonLine, type BadgeTone } from "@/components/de";
 import { usePendingApprovalsQuery } from "@/hooks/api/workflows/approvals/use-pending-approvals.query";
@@ -32,6 +32,7 @@ function dueBadge(dueAt: string | null): { tone: BadgeTone; label: string } | nu
  * the API's pending list returns).
  */
 export default function ApprovalsPage({ params }: Props) {
+  const dateLocale = useDateFnsLocale();
   const { orgId } = use(params);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<{ workflow: PendingApprovalWorkflow; action: "approve" | "reject" } | null>(
@@ -111,7 +112,7 @@ export default function ApprovalsPage({ params }: Props) {
                           {workflow.policy ? ` · ${workflow.policy.name}` : ""}
                           {" · enviado por "}
                           {workflow.initiatedBy?.name ?? "alguém"}{" "}
-                          {formatDistanceToNow(new Date(workflow.createdAt), { addSuffix: true, locale: ptBR })}
+                          {formatDistanceToNow(new Date(workflow.createdAt), { addSuffix: true, locale: dateLocale })}
                         </p>
                       </div>
                     </div>

@@ -4,7 +4,7 @@ import {
 } from "@/types/approval-workflows";
 import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { User, MessageSquare, Clock, CheckCircle, XCircle } from "lucide-react";
 import { Badge } from "@/components/de";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ interface ApprovalStepsListProps {
 }
 
 function ActionItem({ action }: { action: ApprovalAction }) {
+  const dateLocale = useDateFnsLocale();
   const isApproved = action.action === "approved";
   const Icon = isApproved ? CheckCircle : XCircle;
 
@@ -32,8 +33,8 @@ function ActionItem({ action }: { action: ApprovalAction }) {
             <span className="text-[13px] font-medium">{action.approver.name}</span>
           </div>
           <span className="font-de-mono text-xs text-de-ink-subtle tabular-nums">
-            {format(new Date(action.actionAt), "dd/MM/yyyy HH:mm", {
-              locale: ptBR,
+            {format(new Date(action.actionAt), "P HH:mm", {
+              locale: dateLocale,
             })}
           </span>
         </div>
@@ -55,6 +56,7 @@ function StepItem({
   step: ApprovalWorkflowStep;
   isCurrent: boolean;
 }) {
+  const dateLocale = useDateFnsLocale();
   return (
     <li
       className={cn(
@@ -86,8 +88,8 @@ function StepItem({
           <Clock className="size-3.5" aria-hidden="true" />
           <span>
             Prazo:{" "}
-            {format(new Date(step.dueAt), "dd/MM/yyyy HH:mm", {
-              locale: ptBR,
+            {format(new Date(step.dueAt), "P HH:mm", {
+              locale: dateLocale,
             })}
           </span>
         </div>

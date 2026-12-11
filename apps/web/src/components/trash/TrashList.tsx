@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { formatDistanceToNow, format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import type { Locale as DateFnsLocale } from "date-fns";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { FileText, Folder, History, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Panel, PanelEmpty, PanelError, SkeletonLine, type BadgeTone } from "@/components/de";
@@ -78,8 +79,8 @@ function Expiry({ days }: { days: number }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
-function deletedLabel(item: TrashItem) {
-  return formatDistanceToNow(new Date(item.deletedAt), { addSuffix: true, locale: ptBR });
+function deletedLabel(item: TrashItem, locale: DateFnsLocale) {
+  return formatDistanceToNow(new Date(item.deletedAt), { addSuffix: true, locale });
 }
 
 function ItemActions({
@@ -125,6 +126,7 @@ function ItemActions({
 }
 
 export function TrashList({ organizationId }: { organizationId: string }) {
+  const dateLocale = useDateFnsLocale();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<Filter>("all");
   const [deleteItem, setDeleteItem] = useState<TrashItem | null>(null);
@@ -221,7 +223,7 @@ export function TrashList({ organizationId }: { organizationId: string }) {
                 </div>
                 <div className="flex items-center justify-between gap-2 pl-11">
                   <span className="truncate text-xs text-de-ink-muted">
-                    Excluído {deletedLabel(item)} por {item.deletedBy.name}
+                    Excluído {deletedLabel(item, dateLocale)} por {item.deletedBy.name}
                   </span>
                   <ItemActions item={item} onRestore={restore} onDelete={setDeleteItem} restoring={restoreMutation.isPending} />
                 </div>
@@ -256,7 +258,7 @@ export function TrashList({ organizationId }: { organizationId: string }) {
                   </td>
                   <td className="px-4">
                     <p className="m-0 truncate text-[13px]" title={format(new Date(item.deletedAt), "dd/MM/yyyy 'às' HH:mm")}>
-                      {deletedLabel(item)}
+                      {deletedLabel(item, dateLocale)}
                     </p>
                     <p className="m-0 truncate text-xs leading-4 text-de-ink-subtle">por {item.deletedBy.name}</p>
                   </td>

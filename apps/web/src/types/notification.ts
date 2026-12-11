@@ -27,6 +27,13 @@ export interface Notification {
   severity: NotificationSeverity;
   title: string;
   description: string;
+  /**
+   * Catalog key (e.g. "notifications.datesSuggested") with `.title` and
+   * `.description` children; when present the web renders it in the viewer's
+   * language, else the stored title/description.
+   */
+  messageKey?: string | null;
+  messageParams?: Record<string, string | number> | null;
   metadata?: Record<string, unknown>;
   readAt?: string | null;
   priority: number;

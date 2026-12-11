@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { Locale } from "@doc-era/i18n";
 import { useAxios } from "../useAxios";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
@@ -10,6 +11,8 @@ export type UserOrganization = {
   slug?: string;
   legalName: string | null;
   document: string | null;
+  defaultLanguage: Locale;
+  timezone: string;
   joinedAt: string;
   permissionSets: Array<{
     id: string;
