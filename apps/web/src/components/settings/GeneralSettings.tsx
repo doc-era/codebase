@@ -111,8 +111,9 @@ export function GeneralSettings() {
         name: data.name,
         legalName: data.legalName || undefined,
         document: data.document || undefined,
-        defaultLanguage: data.defaultLanguage,
-        timezone: data.timezone,
+        // Only when changed: an API without these columns rejects unknown fields.
+        ...(data.defaultLanguage !== savedLanguage ? { defaultLanguage: data.defaultLanguage } : {}),
+        ...(data.timezone !== savedTimezone ? { timezone: data.timezone } : {}),
       },
       { onSuccess: () => reset(data) }
     );

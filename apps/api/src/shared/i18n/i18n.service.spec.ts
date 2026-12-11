@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../tests/utils/createTestModule';
@@ -62,6 +63,41 @@ describe('I18nService', () => {
   it('returns the key for unknown keys without throwing', () => {
     expect(t('en', 'common.nope')).toBe('common.nope');
     expect(t('en', 'common.languages')).toBe('common.languages');
+  });
+
+  it('warns about a missing key once per locale and key', () => {
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    try {
+      t('en', 'common.warnOnce');
+      t('en', 'common.warnOnce');
+      t('en', 'common.warnOnce');
+      t('pt-BR', 'common.warnOnce');
+      const calls = warn.mock.calls.filter(([m]) =>
+        String(m).includes('common.warnOnce'),
+      );
+      expect(calls).toHaveLength(2);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('warns about a format error once per locale and key', () => {
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    try {
+      // `count` is required by the plural; formatting without it throws.
+      t('en', 'common.count.items');
+      t('en', 'common.count.items');
+      const calls = warn.mock.calls.filter(([m]) =>
+        String(m).includes('common.count.items'),
+      );
+      expect(calls).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('has() reports key existence', () => {

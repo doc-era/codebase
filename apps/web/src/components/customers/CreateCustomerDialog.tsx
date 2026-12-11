@@ -58,7 +58,8 @@ export function CreateCustomerDialog({
       {
         name: data.name,
         email: data.email || null,
-        language: data.language,
+        // Only when chosen: an API without the column rejects unknown fields.
+        ...(data.language ? { language: data.language } : {}),
       },
       {
         onSuccess: () => {

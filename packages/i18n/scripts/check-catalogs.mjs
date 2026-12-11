@@ -1,13 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { parse, TYPE } from '@formatjs/icu-messageformat-parser';
+
+const require = createRequire(import.meta.url);
+const pkg = require('../index.js');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const packageRoot = path.resolve(here, '..');
 const repoRoot = path.resolve(packageRoot, '../..');
 
-const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.hbs']);
+const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.hbs', '.txt']);
 const IGNORED_DIRS = new Set(['node_modules', '.next', 'dist', '__fixtures__', 'fixtures']);
 const IGNORED_FILE = /\.(spec|test)\.[^/]+$/;
 
@@ -15,6 +19,14 @@ const IGNORED_FILE = /\.(spec|test)\.[^/]+$/;
 // (e.g. `common.languages.${locale}` in LanguageSelect), so no full literal
 // exists in source. Documented, not a general escape hatch.
 const ALWAYS_USED_PREFIXES = ['common.languages.'];
+
+// Literals that start with a namespace but are not catalog references, so the
+// unknown-key check skips them. Org permissions are `<resource>.<action>` and
+// some resources share a namespace name (`settings.edit`): they are recognised
+// by where they appear (permission call sites and props), never by name.
+const PERMISSION_SITE = /[Pp]ermissions?\s*(?:[:=]\s*\[?|\()\s*([^)\]\n]*)/g;
+// Host names (`portal.docera.com.br`, `portal.localhost`), anchored at the end.
+const HOST_NAME = /\.(localhost|com(\.br)?)$/;
 
 function flatten(obj, prefix = '') {
   const out = {};
@@ -70,16 +82,37 @@ function listSourceFiles(root, acc = []) {
   return acc;
 }
 
+const LITERAL = /(["'`])([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)\1/g;
+
 function collectLiterals(sourceRoots) {
   const literals = new Set();
-  const re = /(["'`])([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)\1/g;
+  const permissions = new Set();
   for (const root of sourceRoots) {
     for (const file of listSourceFiles(root)) {
       const text = fs.readFileSync(file, 'utf8');
-      for (const m of text.matchAll(re)) literals.add(m[2]);
+      for (const m of text.matchAll(LITERAL)) literals.add(m[2]);
+      for (const site of text.matchAll(PERMISSION_SITE)) {
+        for (const m of site[1].matchAll(LITERAL)) permissions.add(m[2]);
+      }
     }
   }
-  return literals;
+  return { literals, permissions };
+}
+
+// A literal is a catalog reference when it starts with `<namespace>.`; it must
+// then be a leaf key or an ancestor of one (e.g. `notifications.x` + `.title`).
+function danglingReferences(literals, permissions, allKeys, namespaces) {
+  const known = new Set();
+  for (const key of allKeys) {
+    const segments = key.split('.');
+    for (let n = 2; n <= segments.length; n++) known.add(segments.slice(0, n).join('.'));
+  }
+  const prefixes = namespaces.map((ns) => `${ns}.`);
+  return [...literals]
+    .filter((lit) => prefixes.some((p) => lit.startsWith(p) && lit.length > p.length))
+    .filter((lit) => !known.has(lit))
+    .filter((lit) => !permissions.has(lit) && !HOST_NAME.test(lit))
+    .sort();
 }
 
 function isUsed(key, literals) {
@@ -92,10 +125,22 @@ function isUsed(key, literals) {
   return false;
 }
 
-export function checkCatalogs({ messagesDir, sourceRoots }) {
+export function checkCatalogs({
+  messagesDir,
+  sourceRoots,
+  locales: expectedLocales = pkg.locales,
+  namespaces = pkg.namespaces,
+}) {
   const errors = [];
   const catalogs = readCatalogs(messagesDir);
   const locales = Object.keys(catalogs).sort();
+
+  for (const locale of expectedLocales) {
+    if (!locales.includes(locale)) errors.push(`missing locale directory: messages/${locale} (listed in locales)`);
+  }
+  for (const locale of locales) {
+    if (!expectedLocales.includes(locale)) errors.push(`extra locale directory: messages/${locale} (not in locales)`);
+  }
   const allKeys = new Set(locales.flatMap((l) => Object.keys(catalogs[l])));
 
   for (const locale of locales) {
@@ -130,9 +175,12 @@ export function checkCatalogs({ messagesDir, sourceRoots }) {
     }
   }
 
-  const literals = collectLiterals(sourceRoots);
+  const { literals, permissions } = collectLiterals(sourceRoots);
   for (const key of [...allKeys].sort()) {
     if (!isUsed(key, literals)) errors.push(`unused key (no full literal in source): ${key}`);
+  }
+  for (const lit of danglingReferences(literals, permissions, allKeys, namespaces)) {
+    errors.push(`unknown key referenced in source (not a key or key prefix): ${lit}`);
   }
 
   return { errors };

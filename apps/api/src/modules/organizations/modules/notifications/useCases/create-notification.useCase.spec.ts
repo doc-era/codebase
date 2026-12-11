@@ -1,6 +1,9 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
-import { CreateNotificationUseCase } from './create-notification.useCase';
+import {
+  CreateNotificationUseCase,
+  NotificationMessageKey,
+} from './create-notification.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import Notification from '../../../../../database/models/notification.model';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
@@ -712,5 +715,16 @@ describe('CreateNotificationUseCase', () => {
       expect(result.messageKey).toBeNull();
       expect(result.messageParams).toBeNull();
     });
+  });
+});
+
+describe('NotificationMessageKey', () => {
+  it('accepts only `notifications.<name>` prefixes that have .title and .description', () => {
+    const valid: NotificationMessageKey = 'notifications.commentReply';
+    // @ts-expect-error a leaf key is not a prefix
+    const leaf: NotificationMessageKey = 'notifications.commentReply.title';
+    // @ts-expect-error unknown notification
+    const unknown: NotificationMessageKey = 'notifications.nope';
+    expect([valid, leaf, unknown]).toHaveLength(3);
   });
 });

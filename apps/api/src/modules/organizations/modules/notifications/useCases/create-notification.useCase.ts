@@ -14,9 +14,17 @@ import OrganizationMember from '../../../../../database/models/organization-memb
 import { NotificationType } from '../../../../../database/enums/notification-type.enum';
 import { NotificationSeverity } from '../../../../../database/enums/notification-severity.enum';
 
-/** Catalog prefix of a notification: `notifications.<name>` (has `.title` and `.description`). */
-export type NotificationMessageKey =
-  `notifications.${keyof Messages['notifications'] & string}`;
+type NotificationCatalog = Messages['notifications'];
+
+/** Catalog prefix of a notification: `notifications.<name>`, valid only when it has both `.title` and `.description`. */
+export type NotificationMessageKey = {
+  [K in keyof NotificationCatalog & string]: NotificationCatalog[K] extends {
+    title: string;
+    description: string;
+  }
+    ? `notifications.${K}`
+    : never;
+}[keyof NotificationCatalog & string];
 
 type Params = {
   organizationId: string;
