@@ -1,12 +1,13 @@
 import {
   Controller,
   Get,
-  NotFoundException,
+  HttpStatus,
   Param,
   Query,
   Request,
   UseGuards,
 } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -45,7 +46,11 @@ export class GetSignedUrlController {
       storageFileId,
       req.user.id,
     );
-    if (!owner) throw new NotFoundException('Arquivo não encontrado');
+    if (!owner)
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.documents.fileNotFound',
+      );
 
     const { url, expiresIn } = await this.getSignedUrlUseCase.execute({
       storageFileId,

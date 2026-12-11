@@ -320,5 +320,10 @@
     "notFound": "Notification not found.",
     "noAccessToView": "You do not have permission to view this notification.",
     "noAccessToModify": "You do not have permission to modify this notification."
+  },
+  "storage": {
+    "trialLimit": "Your trial period has reached the 40GB limit. Activate a subscription to continue.",
+    "noFile": "No file provided",
+    "organizationNotFound": "Organization {id} not found"
   }
 }

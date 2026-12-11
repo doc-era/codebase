@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { Sequelize } from 'sequelize-typescript';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
@@ -42,11 +41,12 @@ describe('StorageQuotaService', () => {
     await expect(quota.assertCanStore(organization.id, 20)).resolves.toBe(
       undefined,
     );
-    await expect(quota.assertCanStore(organization.id, 21)).rejects.toThrow(
-      new BadRequestException(
-        'Seu período trial atingiu o limite de 40GB. Ative uma assinatura para continuar.',
-      ),
-    );
+    await expect(
+      quota.assertCanStore(organization.id, 21),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.storage.trialLimit',
+    });
   });
 
   it('does not limit an organization with a Stripe subscription', async () => {
@@ -76,6 +76,9 @@ describe('StorageQuotaService', () => {
         }).save({ transaction });
         await quota.assertCanStore(organization.id, 11, transaction);
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.storage.trialLimit',
+    });
   });
 });

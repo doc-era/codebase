@@ -1,6 +1,7 @@
 "use client";
 
 import { use } from "react";
+import { useTranslations } from "next-intl";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { useDashboardStatsQuery } from "@/hooks/api/dashboard/use-dashboard-stats.query";
 import { useImportantDatesQuery } from "@/hooks/api/dashboard/use-important-dates.query";
@@ -22,6 +23,7 @@ type Props = {
 
 export default function DashboardPage({ params }: Props) {
   const { orgId } = use(params);
+  const t = useTranslations();
   const { currentOrganization, hasPermission, isLoading: orgLoading } = useOrganization();
   const orgName = currentOrganization?.name;
   // Permissions are known once the organization is loaded; until then nothing
@@ -62,10 +64,9 @@ export default function DashboardPage({ params }: Props) {
 
       {!permissionsReady ? null : !canViewDocuments && !canViewDates ? (
         <>
-          <Panel aria-label="Painel">
-            <PanelEmpty icon={<LayoutDashboard strokeWidth={1.75} />} title="Sem acesso a documentos e prazos">
-              Seu perfil de acesso não permite ver documentos nem prazos, por isso o resumo do painel não aparece. Se precisar, peça acesso a um
-              administrador da organização.
+          <Panel aria-label={t("org.home.page.panelAria")}>
+            <PanelEmpty icon={<LayoutDashboard strokeWidth={1.75} />} title={t("org.home.page.noAccessTitle")}>
+              {t("org.home.page.noAccessBody")}
             </PanelEmpty>
           </Panel>
           <OrganizationPermissionGuard permission="workflows.read">
@@ -80,8 +81,8 @@ export default function DashboardPage({ params }: Props) {
         <>
           {canViewDocuments &&
             (statsError && !stats ? (
-              <Panel aria-label="Resumo">
-                <PanelError title="Não foi possível carregar o resumo" onRetry={refetchStats} retrying={statsRefetching} />
+              <Panel aria-label={t("org.home.summary.aria")}>
+                <PanelError title={t("org.home.summary.loadError")} onRetry={refetchStats} retrying={statsRefetching} />
               </Panel>
             ) : (
               <SummaryStrip stats={stats} overdue={overdue} loading={statsLoading} showOverdue={canViewDates} />

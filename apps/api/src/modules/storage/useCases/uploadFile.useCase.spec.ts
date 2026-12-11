@@ -1,5 +1,4 @@
 import { PutObjectCommand } from '@aws-sdk/client-s3';
-import { BadRequestException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { createStorageFile } from '../../../../tests/factories/storageFile.factory';
@@ -61,7 +60,10 @@ describe('UploadFileUseCase', () => {
   it('rejects a request without a file and sends nothing to S3', async () => {
     await expect(
       useCase.execute({ file: undefined as any, folder: 'documents' }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.storage.noFile',
+    });
     expect(s3.send).not.toHaveBeenCalled();
   });
 
@@ -182,7 +184,10 @@ describe('UploadFileUseCase', () => {
 
       await expect(
         useCase.execute({ ...params, file: file('over.pdf', 21) }),
-      ).rejects.toThrow(/limite de 40GB/);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.storage.trialLimit',
+      });
       expect(s3.send).not.toHaveBeenCalled();
 
       await expect(

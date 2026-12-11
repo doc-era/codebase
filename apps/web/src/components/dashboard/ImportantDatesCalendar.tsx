@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import { useDateFnsLocale } from "@/i18n/date-locale";
@@ -30,6 +31,7 @@ type Props = {
 };
 
 export const ImportantDatesCalendar = ({ orgId }: Props) => {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
@@ -109,15 +111,22 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
   };
 
   const urgencyLabels: Record<UrgencyType, string> = {
-    overdue: "Vencida",
-    urgent: "Urgente (até 7 dias)",
-    soon: "Próxima (até 30 dias)",
-    future: "Futura",
+    overdue: t("org.home.calendar.legendOverdue"),
+    urgent: t("org.home.calendar.legendUrgent"),
+    soon: t("org.home.calendar.legendSoon"),
+    future: t("org.home.calendar.legendFuture"),
+  };
+
+  const urgencyShortLabels: Record<UrgencyType, string> = {
+    overdue: t("org.home.calendar.legendOverdue"),
+    urgent: t("org.home.calendar.shortUrgent"),
+    soon: t("org.home.calendar.shortSoon"),
+    future: t("org.home.calendar.legendFuture"),
   };
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 @[900px]:grid-cols-[300px_1fr]" aria-busy="true" aria-label="Carregando calendário">
+      <div className="grid gap-4 @[900px]:grid-cols-[300px_1fr]" aria-busy="true" aria-label={t("org.home.calendar.loading")}>
         <SkeletonLine className="h-[320px] w-full" />
         <div className="flex flex-col gap-3">
           <SkeletonLine className="h-20 w-full" />
@@ -151,20 +160,14 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                 {label}
               </span>
               <span className="text-de-ink-muted @[400px]:hidden">
-                {key === "overdue"
-                  ? "Vencida"
-                  : key === "urgent"
-                    ? "Urgente"
-                    : key === "soon"
-                      ? "Próxima"
-                      : "Futura"}
+                {urgencyShortLabels[key as UrgencyType]}
               </span>
             </div>
           ))}
         </div>
         {isError && (
           <InlineError onRetry={refetch} retrying={isRefetching}>
-            Não foi possível carregar as datas deste mês.
+            {t("org.home.calendar.loadError")}
           </InlineError>
         )}
       </div>
@@ -221,8 +224,11 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                       >
                         <div className="space-y-2">
                           <p className="font-semibold text-sm">
-                            {format(day.date, "dd 'de' MMMM 'de' yyyy", {
-                              locale: dateLocale,
+                            {t("org.home.dates.fullDate", {
+                              day: format(day.date, "d", { locale: dateLocale }),
+                              dayPadded: format(day.date, "dd", { locale: dateLocale }),
+                              month: format(day.date, "MMMM", { locale: dateLocale }),
+                              year: format(day.date, "yyyy", { locale: dateLocale }),
                             })}
                           </p>
                           <div className="space-y-2">
@@ -246,19 +252,15 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                                   {date.daysUntil < 0 ? (
                                     <p className="text-de-danger flex items-center gap-1 mt-1">
                                       <AlertCircle className="h-3 w-3" />
-                                      Vencida há {Math.abs(date.daysUntil)}{" "}
-                                      {Math.abs(date.daysUntil) === 1
-                                        ? "dia"
-                                        : "dias"}
+                                      {t("org.home.calendar.overdueFor", { days: Math.abs(date.daysUntil) })}
                                     </p>
                                   ) : date.daysUntil === 0 ? (
                                     <p className="text-de-warning font-medium">
-                                      Vence hoje
+                                      {t("org.home.calendar.dueToday")}
                                     </p>
                                   ) : (
                                     <p className="opacity-80">
-                                      Em {date.daysUntil}{" "}
-                                      {date.daysUntil === 1 ? "dia" : "dias"}
+                                      {t("org.home.calendar.inDays", { days: date.daysUntil })}
                                     </p>
                                   )}
                                 </div>
@@ -300,12 +302,12 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                         <p className="m-0 mt-0.5 text-xs leading-4 text-de-ink-muted">{date.label}</p>
                       </div>
                       {isOverdue ? (
-                        <Badge tone="danger">Vencida</Badge>
+                        <Badge tone="danger">{t("org.home.calendar.legendOverdue")}</Badge>
                       ) : isToday ? (
-                        <Badge tone="warning">Hoje</Badge>
+                        <Badge tone="warning">{t("org.home.calendar.badgeToday")}</Badge>
                       ) : (
                         <Badge tone="info">
-                          {date.daysUntil} {date.daysUntil === 1 ? "dia" : "dias"}
+                          {t("org.home.calendar.badgeDays", { days: date.daysUntil })}
                         </Badge>
                       )}
                     </div>
@@ -315,17 +317,16 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                         {isOverdue ? (
                           <p className="m-0 flex items-center gap-1.5 text-xs text-de-danger">
                             <AlertCircle className="size-3.5" aria-hidden="true" />
-                            Vencida há {Math.abs(date.daysUntil)}{" "}
-                            {Math.abs(date.daysUntil) === 1 ? "dia" : "dias"}
+                            {t("org.home.calendar.overdueFor", { days: Math.abs(date.daysUntil) })}
                           </p>
                         ) : isToday ? (
                           <p className="m-0 flex items-center gap-1.5 text-xs font-medium text-de-warning">
                             <AlertCircle className="size-3.5" aria-hidden="true" />
-                            Esta data vence hoje
+                            {t("org.home.calendar.dueTodayLong")}
                           </p>
                         ) : (
                           <p className="m-0 text-xs text-de-ink-muted">
-                            Faltam {date.daysUntil} {date.daysUntil === 1 ? "dia" : "dias"} para esta data
+                            {t("org.home.calendar.remaining", { days: date.daysUntil })}
                           </p>
                         )}
 
@@ -349,7 +350,7 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
                         }}
                         className="w-full @[500px]:w-auto"
                       >
-                        Ver documento
+                        {t("org.home.calendar.viewDocument")}
                       </Button>
                     </div>
                   </li>
@@ -358,12 +359,12 @@ export const ImportantDatesCalendar = ({ orgId }: Props) => {
             </ul>
           ) : selectedDate ? (
             <div className="flex min-h-[300px] items-center justify-center @[900px]:min-h-[320px]">
-              <PanelEmpty icon={<FileText strokeWidth={1.75} />} title="Nenhuma data importante neste dia" />
+              <PanelEmpty icon={<FileText strokeWidth={1.75} />} title={t("org.home.calendar.noDatesDay")} />
             </div>
           ) : (
             <div className="flex min-h-[300px] items-center justify-center @[900px]:min-h-[320px]">
-              <PanelEmpty icon={<FileText strokeWidth={1.75} />} title="Selecione um dia no calendário">
-                para ver as datas importantes
+              <PanelEmpty icon={<FileText strokeWidth={1.75} />} title={t("org.home.calendar.selectDay")}>
+                {t("org.home.calendar.selectDayHint")}
               </PanelEmpty>
             </div>
           )}

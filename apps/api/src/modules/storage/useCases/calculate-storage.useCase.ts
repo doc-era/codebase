@@ -1,4 +1,5 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import Organization from '../../../database/models/organization.model';
@@ -37,7 +38,11 @@ export class CalculateStorageUseCase {
     const organization = await this.organizationModel.findByPk(organizationId);
 
     if (!organization) {
-      throw new NotFoundException(`Organization ${organizationId} not found`);
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.storage.organizationNotFound',
+        { id: organizationId },
+      );
     }
 
     // Calculate total storage for this organization. Files of purged

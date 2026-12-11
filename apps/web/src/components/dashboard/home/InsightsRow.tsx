@@ -1,6 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
+import { useLocale, useTranslations } from "next-intl";
 import type { Locale as DateFnsLocale } from "date-fns";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import type { ReactNode } from "react";
@@ -27,8 +28,15 @@ function DocumentsPerMonth({
   loading: boolean;
   error?: ReactNode;
 }) {
+  const t = useTranslations();
+  const locale = useLocale();
   const dateLocale = useDateFnsLocale();
   const months = data ?? [];
+  const monthYear = (month: string) =>
+    t("org.home.dates.monthYear", {
+      month: monthLabel(month, "MMMM", dateLocale),
+      year: monthLabel(month, "yyyy", dateLocale),
+    });
   const max = Math.max(1, ...months.map((m) => m.count));
   const last = months[months.length - 1];
   const prev = months[months.length - 2];
@@ -39,26 +47,25 @@ function DocumentsPerMonth({
       <PanelHeader
         size="sm"
         titleId="home-mes"
-        title="Documentos adicionados"
-        description={months.length ? `Últimos ${months.length} meses` : undefined}
+        title={t("org.home.insights.perMonthTitle")}
+        description={months.length ? t("org.home.insights.lastMonths", { count: months.length }) : undefined}
         actions={
           last ? (
             <div className="text-right">
               <div className="font-de-display text-[22px] leading-7 font-semibold text-de-ink tabular-nums">
-                {formatCount(last.count)}
+                {formatCount(last.count, locale)}
               </div>
               <div className="text-xs leading-4 text-de-ink-muted">
-                em {monthLabel(last.month, "MMMM", dateLocale)}
-                {change !== null && (
-                  <>
-                    ,{" "}
-                    <span className={cn("font-medium", change >= 0 ? "text-de-success" : "text-de-danger")}>
-                      {change >= 0 ? "+" : ""}
-                      {change}%
-                    </span>{" "}
-                    sobre {monthLabel(prev!.month, "MMMM", dateLocale)}
-                  </>
-                )}
+                {change !== null
+                  ? t.rich("org.home.insights.inMonthChange", {
+                      month: monthLabel(last.month, "MMMM", dateLocale),
+                      previous: monthLabel(prev!.month, "MMMM", dateLocale),
+                      change: `${change >= 0 ? "+" : ""}${change}%`,
+                      delta: (chunks) => (
+                        <span className={cn("font-medium", change >= 0 ? "text-de-success" : "text-de-danger")}>{chunks}</span>
+                      ),
+                    })
+                  : t("org.home.insights.inMonth", { month: monthLabel(last.month, "MMMM", dateLocale) })}
               </div>
             </div>
           ) : undefined
@@ -70,14 +77,14 @@ function DocumentsPerMonth({
         ) : error ? (
           error
         ) : months.length === 0 ? (
-          <p className="m-0 py-10 text-center text-[13px] text-de-ink-muted">Ainda não há documentos para mostrar.</p>
+          <p className="m-0 py-10 text-center text-[13px] text-de-ink-muted">{t("org.home.insights.emptyChart")}</p>
         ) : (
           <>
             <div
               role="img"
-              aria-label={`Documentos adicionados por mês: ${months
-                .map((m) => `${monthLabel(m.month, "MMMM 'de' yyyy", dateLocale)}, ${m.count}`)
-                .join("; ")}.`}
+              aria-label={t("org.home.insights.chartAria", {
+                items: months.map((m) => t("org.home.insights.chartItem", { month: monthYear(m.month), count: m.count })).join("; "),
+              })}
               className="flex items-end gap-2 border-b border-de-border-strong"
               style={{
                 height: CHART_HEIGHT + 10,
@@ -88,7 +95,7 @@ function DocumentsPerMonth({
               {months.map((m, i) => (
                 <div
                   key={m.month}
-                  title={`${monthLabel(m.month, "MMMM 'de' yyyy", dateLocale)}: ${m.count}`}
+                  title={t("org.home.insights.chartBar", { month: monthYear(m.month), count: m.count })}
                   className={cn(
                     "min-w-0 flex-1 rounded-t-[3px]",
                     i === months.length - 1 ? "bg-de-brand" : "bg-de-brand-ink/70"
@@ -120,28 +127,30 @@ function ByDepartment({
   loading: boolean;
   error?: ReactNode;
 }) {
+  const t = useTranslations();
+  const locale = useLocale();
   const sorted = [...items].sort((a, b) => b.count - a.count).slice(0, 6);
   const max = Math.max(1, ...sorted.map((d) => d.count));
   return (
     <Panel aria-labelledby="home-dep" className="flex-[1_1_300px]">
-      <PanelHeader size="sm" titleId="home-dep" title="Por departamento" />
+      <PanelHeader size="sm" titleId="home-dep" title={t("org.home.insights.byDepartment")} />
       <div className="flex flex-col gap-3.5 px-6 pt-4 pb-5">
         {loading ? (
           [0, 1, 2].map((i) => <SkeletonLine key={i} className="h-7 w-full" />)
         ) : error ? (
           error
         ) : sorted.length === 0 ? (
-          <p className="m-0 py-6 text-center text-[13px] text-de-ink-muted">Nenhum documento associado a departamentos.</p>
+          <p className="m-0 py-6 text-center text-[13px] text-de-ink-muted">{t("org.home.insights.noDepartments")}</p>
         ) : (
           sorted.map((d) => (
             <div key={d.departmentName} className="flex flex-col gap-1.5">
               <div className="flex justify-between gap-3 text-[13px] leading-[18px]">
                 <span className="truncate text-de-ink">{d.departmentName}</span>
-                <span className="font-de-mono text-xs text-de-ink-muted tabular-nums">{formatCount(d.count)}</span>
+                <span className="font-de-mono text-xs text-de-ink-muted tabular-nums">{formatCount(d.count, locale)}</span>
               </div>
               <Meter
                 value={(d.count / max) * 100}
-                label={`${d.departmentName}: ${d.count} ${d.count === 1 ? "documento" : "documentos"}`}
+                label={t("org.home.insights.departmentMeter", { name: d.departmentName, count: d.count })}
                 barClassName="bg-de-brand-ink"
               />
             </div>
@@ -163,23 +172,25 @@ function DatesResolved({
   loading: boolean;
   error?: ReactNode;
 }) {
+  const t = useTranslations();
+  const locale = useLocale();
   const total = resolved + pending;
   const pct = total > 0 ? Math.round((resolved / total) * 100) : 0;
   return (
     <Panel aria-labelledby="home-res" className="flex-[1_1_260px]">
-      <PanelHeader size="sm" titleId="home-res" title="Prazos resolvidos" />
+      <PanelHeader size="sm" titleId="home-res" title={t("org.home.insights.resolvedTitle")} />
       <div className="flex flex-col gap-3.5 px-6 py-5">
         {loading ? (
           <SkeletonLine className="h-24 w-full" />
         ) : error ? (
           error
         ) : total === 0 ? (
-          <p className="m-0 py-6 text-center text-[13px] text-de-ink-muted">Nenhum prazo cadastrado ainda.</p>
+          <p className="m-0 py-6 text-center text-[13px] text-de-ink-muted">{t("org.home.insights.noDeadlines")}</p>
         ) : (
           <>
             <div className="flex items-baseline gap-2">
               <span className="font-de-display text-4xl leading-[44px] font-semibold text-de-ink tabular-nums">{pct}%</span>
-              <span className="text-de-ink-muted">dos prazos já resolvidos</span>
+              <span className="text-de-ink-muted">{t("org.home.insights.resolvedPct")}</span>
             </div>
             <div aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
               {resolved > 0 && <span className="bg-de-success" style={{ flex: resolved }} />}
@@ -188,13 +199,13 @@ function DatesResolved({
             <dl className="m-0 flex flex-col gap-2 text-[13px]">
               <div className="flex items-center gap-2">
                 <span aria-hidden="true" className="size-2.5 rounded-[2px] bg-de-success" />
-                <dt className="flex-1">Resolvidos</dt>
-                <dd className="m-0 font-de-mono tabular-nums">{formatCount(resolved)}</dd>
+                <dt className="flex-1">{t("org.home.insights.resolved")}</dt>
+                <dd className="m-0 font-de-mono tabular-nums">{formatCount(resolved, locale)}</dd>
               </div>
               <div className="flex items-center gap-2">
                 <span aria-hidden="true" className="size-2.5 rounded-[2px] bg-de-warning" />
-                <dt className="flex-1">Pendentes</dt>
-                <dd className="m-0 font-de-mono tabular-nums">{formatCount(pending)}</dd>
+                <dt className="flex-1">{t("org.home.insights.pending")}</dt>
+                <dd className="m-0 font-de-mono tabular-nums">{formatCount(pending, locale)}</dd>
               </div>
             </dl>
           </>

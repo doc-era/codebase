@@ -32,3 +32,19 @@ describe('GetSignedUrlUseCase disposition', () => {
     expect(res).toEqual({ url: 'https://signed.test/file', expiresIn: 900 });
   });
 });
+
+describe('GetSignedUrlUseCase missing file', () => {
+  it('throws 404 with a catalog code', async () => {
+    const useCase = new GetSignedUrlUseCase(
+      { findByPk: async () => null } as any,
+      {} as any,
+      { getOrThrow: () => 'bucket' } as any,
+    );
+    await expect(useCase.execute({ storageFileId: 'x' })).rejects.toMatchObject(
+      {
+        status: 404,
+        code: 'errors.documents.fileNotFound',
+      },
+    );
+  });
+});

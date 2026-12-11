@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { useLocale, useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { CalendarCheck, CalendarDays, Check, List, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ function toneFor(daysUntil: number): BadgeTone {
 }
 
 function DeadlineRow({ orgId, item }: { orgId: string; item: ImportantDate }) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const queryClient = useQueryClient();
   const resolve = useResolveDocumentDateMutation({
@@ -33,6 +35,7 @@ function DeadlineRow({ orgId, item }: { orgId: string; item: ImportantDate }) {
     dateId: item.id,
   });
   const date = parseDate(item.date);
+  const dayOfMonth = format(date, "dd");
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-de-border px-6 py-3 hover:bg-de-surface-hover">
@@ -43,12 +46,14 @@ function DeadlineRow({ orgId, item }: { orgId: string; item: ImportantDate }) {
         <span className="text-[10px] leading-[14px] font-semibold tracking-[0.06em] text-de-ink-muted uppercase">
           {format(date, "MMM", { locale: dateLocale }).replace(".", "")}
         </span>
-        <span className="font-de-mono text-lg leading-[22px] font-semibold text-de-ink">{format(date, "dd")}</span>
+        <span className="font-de-mono text-lg leading-[22px] font-semibold text-de-ink">{dayOfMonth}</span>
       </div>
       <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-0.5">
         <span className="font-medium text-de-ink">
           {item.label}
-          <span className="sr-only">, {format(date, "d 'de' MMMM", { locale: dateLocale })}</span>
+          <span className="sr-only">
+            {`, ${t("org.home.dates.dayMonth", { day: format(date, "d", { locale: dateLocale }), month: format(date, "MMMM", { locale: dateLocale }) })}`}
+          </span>
         </span>
         <span className="truncate text-[13px] leading-[18px] text-de-ink-muted">
           <Link
@@ -60,12 +65,12 @@ function DeadlineRow({ orgId, item }: { orgId: string; item: ImportantDate }) {
           {item.departments.length > 0 && ` · ${item.departments.join(", ")}`}
         </span>
       </div>
-      <Badge tone={toneFor(item.daysUntil)}>{describeDaysUntil(item.daysUntil)}</Badge>
+      <Badge tone={toneFor(item.daysUntil)}>{describeDaysUntil(t, item.daysUntil)}</Badge>
       <Button
         variant="ghost"
         size="sm"
         disabled={resolve.isPending}
-        aria-label={`Marcar “${item.label}” como resolvido`}
+        aria-label={t("org.home.deadlines.resolveAria", { label: item.label })}
         onClick={() =>
           resolve.mutate(
             { resolved: true },
@@ -78,7 +83,7 @@ function DeadlineRow({ orgId, item }: { orgId: string; item: ImportantDate }) {
         ) : (
           <Check strokeWidth={2} aria-hidden="true" />
         )}
-        Resolver
+        {t("org.home.deadlines.resolve")}
       </Button>
     </li>
   );
@@ -95,6 +100,8 @@ function Section({
   orgId: string;
   danger?: boolean;
 }) {
+  const t = useTranslations();
+  const locale = useLocale();
   if (items.length === 0) return null;
   const shown = items.slice(0, VISIBLE_ROWS);
   return (
@@ -105,9 +112,9 @@ function Section({
           danger && "bg-de-danger-soft text-de-danger"
         )}
       >
-        {title} · {formatCount(items.length)}
+        {t("org.home.deadlines.sectionHeading", { title, count: formatCount(items.length, locale) })}
         {items.length > shown.length && (
-          <span className="font-normal tracking-normal normal-case"> (mostrando {shown.length})</span>
+          <span className="font-normal tracking-normal normal-case"> {t("org.home.deadlines.showing", { count: shown.length })}</span>
         )}
       </h3>
       <ul className="m-0 list-none p-0">
@@ -134,6 +141,7 @@ export function DeadlinesPanel({
   onRetryOverdue?: () => void;
   documentsWithoutDates?: number;
 }) {
+  const t = useTranslations();
   const [view, setView] = useState<"list" | "calendar">("list");
   const {
     data: upcomingData,
@@ -156,14 +164,14 @@ export function DeadlinesPanel({
     <Panel aria-labelledby="home-prazos" className="flex flex-[2_1_560px] flex-col">
       <PanelHeader
         titleId="home-prazos"
-        title="Prazos de documentos"
-        description="Vencimentos, renovações e revisões que você acompanha"
+        title={t("org.home.deadlines.title")}
+        description={t("org.home.deadlines.description")}
         actions={
-          <div role="group" aria-label="Visualização" className="inline-flex rounded-de-md border border-de-border bg-de-surface-sunken p-0.5">
+          <div role="group" aria-label={t("org.home.deadlines.viewGroup")} className="inline-flex rounded-de-md border border-de-border bg-de-surface-sunken p-0.5">
             {(
               [
-                { id: "list", label: "Lista", icon: List },
-                { id: "calendar", label: "Calendário", icon: CalendarDays },
+                { id: "list", label: t("org.home.deadlines.list"), icon: List },
+                { id: "calendar", label: t("org.home.deadlines.calendar"), icon: CalendarDays },
               ] as const
             ).map(({ id, label, icon: Icon }) => (
               <button
@@ -186,14 +194,14 @@ export function DeadlinesPanel({
           <ImportantDatesCalendar orgId={orgId} />
         </div>
       ) : loading ? (
-        <div className="flex flex-col gap-3 px-6 py-5" aria-busy="true" aria-label="Carregando prazos">
+        <div className="flex flex-col gap-3 px-6 py-5" aria-busy="true" aria-label={t("org.home.deadlines.loading")}>
           {[0, 1, 2, 3].map((i) => (
             <SkeletonLine key={i} className="h-11 w-full" />
           ))}
         </div>
       ) : failed ? (
         <PanelError
-          title="Não foi possível carregar os prazos"
+          title={t("org.home.deadlines.loadError")}
           retrying={upcomingRefetching}
           onRetry={() => {
             if (overdueError) onRetryOverdue?.();
@@ -201,21 +209,19 @@ export function DeadlinesPanel({
           }}
         />
       ) : isEmpty ? (
-        <PanelEmpty icon={<CalendarCheck strokeWidth={1.75} />} title="Nenhum prazo nos próximos 30 dias">
-          Quando um documento tiver vencimento, renovação ou revisão, o prazo aparece aqui.
+        <PanelEmpty icon={<CalendarCheck strokeWidth={1.75} />} title={t("org.home.deadlines.emptyTitle")}>
+          {t("org.home.deadlines.emptyBody")}
         </PanelEmpty>
       ) : (
         <>
-          <Section title="Vencidos" items={overdue ?? []} orgId={orgId} danger />
-          <Section title="Próximos 30 dias" items={upcoming} orgId={orgId} />
+          <Section title={t("org.home.deadlines.overdueSection")} items={overdue ?? []} orgId={orgId} danger />
+          <Section title={t("org.home.deadlines.upcomingSection")} items={upcoming} orgId={orgId} />
         </>
       )}
 
       {view === "list" && !!documentsWithoutDates && (
         <p className="m-0 mt-auto border-t border-de-border px-6 py-3 text-[13px] leading-[18px] text-de-ink-muted">
-          {documentsWithoutDates === 1
-            ? "1 documento ainda não tem prazo definido."
-            : `${formatCount(documentsWithoutDates)} documentos ainda não têm prazo definido.`}
+          {t("org.home.deadlines.withoutDates", { count: documentsWithoutDates })}
         </p>
       )}
     </Panel>

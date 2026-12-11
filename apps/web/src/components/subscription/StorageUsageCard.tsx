@@ -4,8 +4,8 @@ import { useStorageUsageQuery } from "@/hooks/api/organizations/storage/use-stor
 import { Callout, PanelError, SkeletonLine } from "@/components/de";
 import { PricingNote, PricingNotes, UsageMeter, UsagePanel } from "./UsagePanel";
 import { useAvailableProductsQuery } from "../../hooks/api/stripe/use-available-products.query";
-import { useMemo } from "react";
-import { useLocale } from "next-intl";
+import { useMemo, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { formatBRL, formatDecimal2, formatInteger } from "@/lib/format";
 
 interface StorageUsageCardProps {
@@ -13,6 +13,7 @@ interface StorageUsageCardProps {
 }
 
 export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
+  const t = useTranslations();
   const locale = useLocale();
   const { data: products } = useAvailableProductsQuery(orgId);
 
@@ -115,12 +116,16 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
     return totalCost;
   }, [isOverLimit, tiers, usedGB, storageIncludedGB, overageGB]);
 
-  const panel = { id: "storage-usage-title", title: "Uso de armazenamento" };
+  const strong = (chunks: ReactNode) => <strong>{chunks}</strong>;
+  const overLimitMessage = t.rich("org.usage.storage.overLimit", { gb: formatDecimal2(overageGB, locale), strong });
+  const estimatedCostMessage = t.rich("org.usage.estimatedCost", { cost: formatBRL(estimatedCost, locale), strong });
+
+  const panel = { id: "storage-usage-title", title: t("org.usage.storage.title") };
 
   if (isLoading) {
     return (
-      <UsagePanel {...panel} description="Carregando dados de armazenamento…">
-        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando">
+      <UsagePanel {...panel} description={t("org.usage.storage.loadingDescription")}>
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label={t("org.ui.loading")}>
           <SkeletonLine className="h-4 w-2/3" />
           <SkeletonLine className="h-1.5 w-full" />
           <SkeletonLine className="h-16 w-full" />
@@ -134,51 +139,48 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
       <UsagePanel {...panel}>
         {isError ? (
           <PanelError
-            title="Não foi possível carregar o uso de armazenamento"
+            title={t("org.usage.storage.loadError")}
             onRetry={refetch}
             retrying={isRefetching}
             className="py-4"
           />
         ) : (
-          <p className="m-0 text-[13px] text-de-ink-muted">Nenhum dado disponível</p>
+          <p className="m-0 text-[13px] text-de-ink-muted">{t("org.usage.noData")}</p>
         )}
       </UsagePanel>
     );
   }
 
   return (
-    <UsagePanel {...panel} description="Acompanhe o uso de armazenamento da sua organização.">
+    <UsagePanel {...panel} description={t("org.usage.storage.description")}>
       <UsageMeter
-        label="Armazenamento usado"
-        summary={`${formatDecimal2(usedGB, locale)} GB de ${formatInteger(storageIncludedGB, locale)} GB inclusos`}
+        label={t("org.usage.storage.meterLabel")}
+        summary={t("org.usage.storage.summary", { used: formatDecimal2(usedGB, locale), included: formatInteger(storageIncludedGB, locale) })}
         percentage={percentageUsed}
         isNearLimit={isNearLimit}
         isOverLimit={isOverLimit}
       />
 
       <p className="m-0 text-[13px] text-de-ink-muted tabular-nums">
-        {storageData.fileCount.toLocaleString()} arquivo
-        {storageData.fileCount !== 1 ? "s" : ""} armazenado
-        {storageData.fileCount !== 1 ? "s" : ""}
+        {t("org.usage.storage.files", { count: storageData.fileCount })}
       </p>
 
       {isNearLimit && (
         <Callout tone="warning">
-          Você está próximo do limite de armazenamento incluído. Considere limpar arquivos antigos ou esteja ciente de
-          que cobranças adicionais podem ser aplicadas.
+          {t("org.usage.storage.nearLimit")}
         </Callout>
       )}
 
       {isOverLimit && (
         <Callout tone="danger">
-          Você ultrapassou o limite de armazenamento em <strong>{formatDecimal2(overageGB, locale)} GB</strong>.
+          {overLimitMessage}
           <br />
-          Custo estimado de excedente este período: <strong>{formatBRL(estimatedCost, locale)}</strong>
+          {estimatedCostMessage}
         </Callout>
       )}
 
-      <PricingNotes title="Informações de cobrança">
-        <PricingNote>Primeiros {storageIncludedGB} GB: Inclusos no plano</PricingNote>
+      <PricingNotes title={t("org.usage.billingTitle")}>
+        <PricingNote>{t("org.usage.storage.firstIncluded", { gb: storageIncludedGB })}</PricingNote>
         {tiers.length > 0 ? (
           tiers
             .filter((tier) => Boolean(tier.value))
@@ -189,21 +191,23 @@ export function StorageUsageCard({ orgId }: StorageUsageCardProps) {
 
               return (
                 <PricingNote key={index}>
-                  {tierStart + 1} GB a {tierEnd ? `${tierEnd} GB` : "∞"}: {pricePerGB}/GB
+                  {tierEnd
+                    ? t("org.usage.storage.tierRange", { from: tierStart + 1, to: tierEnd, price: pricePerGB })
+                    : t("org.usage.storage.tierOpen", { from: tierStart + 1, price: pricePerGB })}
                 </PricingNote>
               );
             })
         ) : (
           <PricingNote>
-            Acima de {storageIncludedGB} GB: {formatBRL(overagePricePerGB, locale)}/GB
+            {t("org.usage.storage.above", { gb: storageIncludedGB, price: formatBRL(overagePricePerGB, locale) })}
           </PricingNote>
         )}
-        <PricingNote className="mt-1">A cobrança é calculada ao final do período de faturamento</PricingNote>
+        <PricingNote className="mt-1">{t("org.usage.billingNote")}</PricingNote>
       </PricingNotes>
 
       {storageData.lastSyncAt && (
         <p className="m-0 text-xs text-de-ink-subtle">
-          Última atualização: {new Date(storageData.lastSyncAt).toLocaleString("pt-BR")}
+          {t("org.usage.storage.lastUpdate", { date: new Date(storageData.lastSyncAt).toLocaleString(locale) })}
         </p>
       )}
     </UsagePanel>

@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -75,8 +76,9 @@ export class StorageQuotaService {
       this.logger.warn(
         `Upload blocked: Organization ${organizationId} would exceed 40GB storage limit (${totalStorageGB}GB)`,
       );
-      throw new BadRequestException(
-        'Seu período trial atingiu o limite de 40GB. Ative uma assinatura para continuar.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.storage.trialLimit',
       );
     }
   }

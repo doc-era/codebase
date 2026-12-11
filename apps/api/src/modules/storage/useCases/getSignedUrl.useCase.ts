@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, Inject } from '@nestjs/common';
+import { Injectable, HttpStatus, Inject } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { ConfigService } from '@nestjs/config';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
@@ -35,7 +36,10 @@ export class GetSignedUrlUseCase implements IUseCase<Params, Response> {
     const storageFile = await this.storageFileModel.findByPk(storageFileId);
 
     if (!storageFile) {
-      throw new NotFoundException('Arquivo não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.documents.fileNotFound',
+      );
     }
 
     // Get bucket name

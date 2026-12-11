@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertCircle, FileText, Folder, HardDrive } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SkeletonLine } from "@/components/de";
@@ -60,60 +63,61 @@ export function SummaryStrip({
   /** False when the member cannot see dates (no dates.view). */
   showOverdue?: boolean;
 }) {
+  const t = useTranslations();
+  const locale = useLocale();
   const overdueCount = overdue?.length ?? 0;
   const oldestOverdueDays = overdue?.reduce((max, d) => Math.max(max, Math.abs(d.daysUntil)), 0) ?? 0;
 
   return (
     <section
-      aria-label="Resumo"
+      aria-label={t("org.home.summary.aria")}
       className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-px overflow-hidden rounded-de-lg border border-de-border bg-de-border font-de-sans"
     >
       <Cell
         icon={<FileText strokeWidth={1.75} aria-hidden="true" />}
-        label="Documentos"
+        label={t("org.home.summary.documents")}
         loading={loading}
-        value={formatCount(stats?.totalDocuments ?? 0)}
+        value={formatCount(stats?.totalDocuments ?? 0, locale)}
         meta={
           stats?.recentDocuments ? (
-            <>
-              <span className="font-medium text-de-success">+{formatCount(stats.recentDocuments)}</span> nos últimos 7 dias
-            </>
+            t.rich("org.home.summary.recent", {
+              count: formatCount(stats.recentDocuments, locale),
+              positive: (chunks) => <span className="font-medium text-de-success">{chunks}</span>,
+            })
           ) : (
-            "Nenhum novo nos últimos 7 dias"
+            t("org.home.summary.noneRecent")
           )
         }
       />
       <Cell
         icon={<Folder strokeWidth={1.75} aria-hidden="true" />}
-        label="Pastas"
+        label={t("org.home.summary.folders")}
         loading={loading}
-        value={formatCount(stats?.totalFolders ?? 0)}
+        value={formatCount(stats?.totalFolders ?? 0, locale)}
       />
       {showOverdue && (
         <Cell
           icon={<AlertCircle strokeWidth={1.75} aria-hidden="true" />}
-          label="Prazos vencidos"
+          label={t("org.home.summary.overdue")}
           alert={overdueCount > 0}
-          value={formatCount(overdueCount)}
+          value={formatCount(overdueCount, locale)}
           meta={
             overdueCount > 0 ? (
               <span className="text-de-ink">
-                {oldestOverdueDays === 1
-                  ? "O mais antigo venceu ontem"
-                  : `O mais antigo venceu há ${oldestOverdueDays} dias`}
+                {t("org.home.summary.oldestOverdue", { days: oldestOverdueDays })}
               </span>
             ) : (
-              "Nenhum prazo vencido"
+              t("org.home.summary.noneOverdue")
             )
           }
         />
       )}
       <Cell
         icon={<HardDrive strokeWidth={1.75} aria-hidden="true" />}
-        label="Armazenamento"
+        label={t("org.home.summary.storage")}
         loading={loading}
-        value={formatStorage(stats?.storageUsed ?? 0)}
-        meta="usados pela organização"
+        value={formatStorage(stats?.storageUsed ?? 0, locale)}
+        meta={t("org.home.summary.storageMeta")}
       />
     </section>
   );

@@ -262,5 +262,16 @@
     "limitMin": "Limit must be greater than or equal to 1",
     "limitMax": "Limit must be less than or equal to 100",
     "isReadBoolean": "isRead must be a boolean"
+  },
+  "dashboard": {
+    "typeEnum": "Type must be \"upcoming\", \"overdue\" or \"all\"",
+    "limitInt": "Limit must be an integer",
+    "limitMin": "Limit must be at least 1",
+    "limitMax": "Limit must be at most 100",
+    "startDateFormat": "startDate must be in the YYYY-MM-DD format",
+    "endDateFormat": "endDate must be in the YYYY-MM-DD format",
+    "daysInt": "Days must be an integer",
+    "daysMin": "Days must be at least 1",
+    "daysMax": "Days must be at most 90"
   }
 }
