@@ -1,0 +1,133 @@
+{
+  "shell": {
+    "label": "Document signing"
+  },
+  "link": {
+    "checking": "Checking your link…",
+    "invalid": {
+      "title": "This link is no longer valid",
+      "description": "It may have expired, been canceled or be incomplete. Ask the person who requested your signature for a new link."
+    },
+    "signed": {
+      "title": "You have already signed this document",
+      "description": "{documentName} already has your signature. Once everyone has signed, you will get an email with a link to download the signed version.",
+      "descriptionNoName": "The document already has your signature. Once everyone has signed, you will get an email with a link to download the signed version."
+    },
+    "declined": {
+      "title": "Signature declined",
+      "description": "The signature for this document was declined. If this was a mistake, contact the person who sent the request."
+    }
+  },
+  "loading": "Loading…",
+  "errors": {
+    "requestCode": "Could not request the code. Please try again.",
+    "verifyCode": "The code is invalid or has expired. Please try again.",
+    "execute": "Could not complete the signature. Please try again.",
+    "createSignature": "Could not create the signature. Please try again.",
+    "biometricUpdate": "Could not update the identity verification",
+    "pdfLoad": "Could not load the PDF. Please try again.",
+    "signerStatus": "We could not load the signature details."
+  },
+  "toast": {
+    "signatureCreated": "Signature created successfully!",
+    "identityValidated": "Identity verified successfully!",
+    "pngOnly": "Please select a PNG file."
+  },
+  "info": {
+    "title": "You have been invited to sign a document",
+    "description": "{requesterName} from {organizationName} has asked for your signature.",
+    "document": "Document",
+    "signer": "Signer",
+    "deadline": "Deadline",
+    "emailLabel": "Confirm your email",
+    "emailHint": "Use the email address where you received this invitation. We will send a 6-digit code to it.",
+    "emailPlaceholder": "name@company.com",
+    "sending": "Sending code…",
+    "sendCode": "Send code"
+  },
+  "verifyCode": {
+    "title": "Enter the code",
+    "description": "We sent a 6-digit code to <strong>{email}</strong>. It is valid for 15 minutes.",
+    "checking": "Checking…",
+    "continue": "Continue",
+    "changeEmail": "Change email",
+    "resend": "I didn't get the code",
+    "spamHint": "Check your spam folder. Do not share this code with anyone."
+  },
+  "configure": {
+    "title": "How your signature will look",
+    "description": "Type your name, draw with your finger or mouse, or upload an image. It will appear on the signed document.",
+    "tabWrite": "Type",
+    "tabDraw": "Draw",
+    "tabUpload": "Upload image",
+    "ready": "Signature ready.",
+    "continue": "Continue to the document",
+    "back": "Back"
+  },
+  "document": {
+    "label": "Document",
+    "readTitle": "Read the document",
+    "readHint": "Review the content before you sign."
+  },
+  "viewer": {
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {total}"
+  },
+  "identity": {
+    "title": "Confirm your identity",
+    "description": "Before you sign, we need a photo of your ID document and a selfie. It takes about a minute.",
+    "start": "Get started"
+  },
+  "signatureReady": {
+    "label": "Your signature is ready",
+    "change": "Change"
+  },
+  "confirm": {
+    "title": "Sign",
+    "description": "Enter your CPF (Brazilian taxpayer ID) to confirm it is you.",
+    "cpfLabel": "CPF",
+    "cpfInvalid": "This CPF is not valid. Please check the digits.",
+    "consent": "By signing, you declare that you have read the document and agree to its content.",
+    "signing": "Signing…",
+    "submit": "Sign document"
+  },
+  "success": {
+    "title": "Document signed",
+    "description": "Your signature has been recorded. You can close this page now.",
+    "note": "Once everyone has signed, you will receive an email with a link to download the signed document."
+  },
+  "tabs": {
+    "nameLabel": "Name",
+    "namePlaceholder": "Type your name",
+    "fontLabel": "Font",
+    "preview": "Preview",
+    "creating": "Creating...",
+    "create": "Create signature",
+    "drawLabel": "Draw your signature",
+    "clear": "Clear",
+    "uploadLabel": "Select a PNG image",
+    "uploadHint": "Only PNG files are accepted (max. 2 MB)"
+  },
+  "settings": {
+    "createTitle": "Create a new signature",
+    "createDescription": "Choose a method to create your signature.",
+    "tabText": "Text",
+    "tabUpload": "Upload image",
+    "tabDraw": "Draw",
+    "typeText": "Text",
+    "typeUpload": "Image",
+    "typeDraw": "Drawing",
+    "active": "Active",
+    "createdOn": "Created on {date}",
+    "activate": "Activate",
+    "delete": "Delete signature",
+    "imageAlt": "Signature",
+    "imageFailed": "Could not load the image.",
+    "listTitle": "Your signatures",
+    "listDescription": "Manage the signatures you have created.",
+    "loadingList": "Loading signatures",
+    "emptyTitle": "No signatures yet",
+    "emptyDescription": "Create a signature next to this panel to use it on your documents."
+  }
+}

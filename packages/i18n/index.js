@@ -12,6 +12,7 @@ const namespaces = Object.freeze([
   'settings',
   'portal',
   'pdf',
+  'signing',
 ]);
 
 function isLocale(value) {

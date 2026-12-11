@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/de";
 import { inputClass, labelClass } from "@/components/customers/ui";
 import {
@@ -23,6 +24,7 @@ export function TextSignatureTab({
   onCreate,
   isCreating,
 }: TextSignatureTabProps) {
+  const t = useTranslations();
   const [textName, setTextName] = useState("");
   const [selectedFont, setSelectedFont] = useState(AVAILABLE_FONTS[0]);
   const [textPreview, setTextPreview] = useState<string | null>(null);
@@ -64,19 +66,19 @@ export function TextSignatureTab({
     <TabsContent value="text" className="flex flex-col gap-4 font-de-sans text-de-ink">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="text-name" className={labelClass}>
-          Nome
+          {t("signing.tabs.nameLabel")}
         </label>
         <input
           id="text-name"
           className={inputClass}
-          placeholder="Digite seu nome"
+          placeholder={t("signing.tabs.namePlaceholder")}
           value={textName}
           onChange={(e) => setTextName(e.target.value)}
         />
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="font-select" className={labelClass}>
-          Fonte
+          {t("signing.tabs.fontLabel")}
         </label>
         <Select value={selectedFont} onValueChange={setSelectedFont}>
           <SelectTrigger id="font-select" className={inputClass}>
@@ -93,12 +95,12 @@ export function TextSignatureTab({
       </div>
       {textPreview && (
         <div className="flex flex-col gap-1.5">
-          <span className={labelClass}>Preview</span>
+          <span className={labelClass}>{t("signing.tabs.preview")}</span>
           <div className={signaturePreviewClass}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={textPreview}
-              alt="Preview"
+              alt={t("signing.tabs.preview")}
               className="max-w-full h-auto"
             />
           </div>
@@ -113,10 +115,10 @@ export function TextSignatureTab({
         {isCreating ? (
           <>
             <Loader2 className="animate-spin" aria-hidden="true" />
-            Criando...
+            {t("signing.tabs.creating")}
           </>
         ) : (
-          "Criar assinatura"
+          t("signing.tabs.create")
         )}
       </Button>
     </TabsContent>

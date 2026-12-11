@@ -12,11 +12,14 @@ import { DocEraLogo } from "@/components/auth/DocEraLogo";
  */
 export function PublicShell({
   label,
+  actions,
   width = "narrow",
   children,
 }: {
   /** What this page is, shown at the right of the top bar. */
   label: string;
+  /** Extra controls next to the label (e.g. the language switcher). */
+  actions?: ReactNode;
   width?: "narrow" | "wide" | "full";
   children: ReactNode;
 }) {
@@ -24,10 +27,13 @@ export function PublicShell({
     <div className="flex min-h-dvh flex-col bg-de-canvas font-de-sans text-sm text-de-ink">
       <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-de-border bg-de-surface px-4 py-3 sm:px-6">
         <DocEraLogo />
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-de-ink-muted">
-          <ShieldCheck className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          {label}
-        </span>
+        <div className="flex items-center gap-3">
+          {actions}
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-de-ink-muted">
+            <ShieldCheck className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            {label}
+          </span>
+        </div>
       </header>
       <main
         className={cn(

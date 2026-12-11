@@ -10,6 +10,7 @@ interface SignatureInfoResponse {
   status: "pending" | "signed" | "declined";
   expiresAt: string | null;
   message: string | null;
+  language: "pt-BR" | "en";
 }
 
 interface UseSignatureInfoProps {

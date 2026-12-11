@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Panel, PanelHeader } from "@/components/de";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Type, Upload, PenTool } from "lucide-react";
@@ -21,23 +22,24 @@ export function CreateSignatureCard({
   onCreateDraw,
   isCreating,
 }: CreateSignatureCardProps) {
+  const t = useTranslations();
   return (
-    <Panel aria-label="Criar nova assinatura" className="self-start">
-      <PanelHeader size="sm" title="Criar nova assinatura" description="Escolha um método para criar sua assinatura." />
+    <Panel aria-label={t("signing.settings.createTitle")} className="self-start">
+      <PanelHeader size="sm" title={t("signing.settings.createTitle")} description={t("signing.settings.createDescription")} />
       <div className="p-5">
         <Tabs defaultValue="text" className="w-full">
           <TabsList className="flex h-auto w-full gap-1 rounded-de-md bg-de-surface-sunken p-1">
             <TabsTrigger value="text" className={signatureTabClass}>
               <Type strokeWidth={1.75} aria-hidden="true" />
-              Texto
+              {t("signing.settings.tabText")}
             </TabsTrigger>
             <TabsTrigger value="upload" className={signatureTabClass}>
               <Upload strokeWidth={1.75} aria-hidden="true" />
-              Enviar imagem
+              {t("signing.settings.tabUpload")}
             </TabsTrigger>
             <TabsTrigger value="draw" className={signatureTabClass}>
               <PenTool strokeWidth={1.75} aria-hidden="true" />
-              Desenhar
+              {t("signing.settings.tabDraw")}
             </TabsTrigger>
           </TabsList>
 

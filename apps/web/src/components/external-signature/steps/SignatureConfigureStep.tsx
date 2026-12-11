@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, PenTool, Type, Upload } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/de";
@@ -29,6 +30,7 @@ export function SignatureConfigureStep({
   isCreating,
   signatureImageId,
 }: SignatureConfigureStepProps) {
+  const t = useTranslations();
   const [created, setCreated] = useState(false);
   const done = (fn: () => Promise<void>) => async () => {
     await fn();
@@ -39,22 +41,22 @@ export function SignatureConfigureStep({
   return (
     <PublicCard
       icon={<PenTool strokeWidth={1.75} />}
-      title="Como vai ficar a sua assinatura"
-      description="Escreva o seu nome, desenhe com o dedo ou o mouse, ou envie uma imagem. Ela aparece no documento assinado."
+      title={t("signing.configure.title")}
+      description={t("signing.configure.description")}
     >
       <Tabs defaultValue="text" className="w-full">
         <TabsList className="flex h-auto w-full gap-1 rounded-de-md bg-de-surface-sunken p-1">
           <TabsTrigger value="text" className={tabClass}>
             <Type strokeWidth={1.75} aria-hidden="true" />
-            Escrever
+            {t("signing.configure.tabWrite")}
           </TabsTrigger>
           <TabsTrigger value="draw" className={tabClass}>
             <PenTool strokeWidth={1.75} aria-hidden="true" />
-            Desenhar
+            {t("signing.configure.tabDraw")}
           </TabsTrigger>
           <TabsTrigger value="upload" className={tabClass}>
             <Upload strokeWidth={1.75} aria-hidden="true" />
-            Enviar imagem
+            {t("signing.configure.tabUpload")}
           </TabsTrigger>
         </TabsList>
         <div className="mt-4">
@@ -68,15 +70,15 @@ export function SignatureConfigureStep({
         <div className="flex flex-col gap-3 border-t border-de-border pt-4">
           <p className="m-0 inline-flex items-center gap-2 text-de-success">
             <Check className="size-4" aria-hidden="true" />
-            Assinatura pronta.
+            {t("signing.configure.ready")}
           </p>
           <Button variant="primary" size="lg" className="w-full" onClick={onConfirm}>
-            Continuar para o documento
+            {t("signing.configure.continue")}
           </Button>
         </div>
       )}
       <Button variant="ghost" size="sm" className="self-start" onClick={onBack}>
-        Voltar
+        {t("signing.configure.back")}
       </Button>
     </PublicCard>
   );

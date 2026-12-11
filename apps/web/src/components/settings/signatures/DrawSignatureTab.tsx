@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/de";
 import { labelClass } from "@/components/customers/ui";
 import { Loader2 } from "lucide-react";
@@ -16,6 +17,7 @@ export function DrawSignatureTab({
   onCreate,
   isCreating,
 }: DrawSignatureTabProps) {
+  const t = useTranslations();
   const { canvasRef, preview, clearCanvas } = useSignatureCanvas();
 
   const handleCreate = async () => {
@@ -28,7 +30,7 @@ export function DrawSignatureTab({
   return (
     <TabsContent value="draw" className="flex flex-col gap-4 font-de-sans text-de-ink">
       <div className="flex flex-col gap-1.5">
-        <span className={labelClass}>Desenhe sua assinatura</span>
+        <span className={labelClass}>{t("signing.tabs.drawLabel")}</span>
         <div className={signaturePreviewClass}>
           <canvas
             ref={canvasRef}
@@ -39,15 +41,15 @@ export function DrawSignatureTab({
           />
         </div>
         <Button onClick={clearCanvas} className="w-full">
-          Limpar
+          {t("signing.tabs.clear")}
         </Button>
       </div>
       {preview && (
         <div className="flex flex-col gap-1.5">
-          <span className={labelClass}>Preview</span>
+          <span className={labelClass}>{t("signing.tabs.preview")}</span>
           <div className={signaturePreviewClass}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={preview} alt="Preview" className="max-w-full h-auto" />
+            <img src={preview} alt={t("signing.tabs.preview")} className="max-w-full h-auto" />
           </div>
         </div>
       )}
@@ -60,10 +62,10 @@ export function DrawSignatureTab({
         {isCreating ? (
           <>
             <Loader2 className="animate-spin" aria-hidden="true" />
-            Criando...
+            {t("signing.tabs.creating")}
           </>
         ) : (
-          "Criar assinatura"
+          t("signing.tabs.create")
         )}
       </Button>
     </TabsContent>

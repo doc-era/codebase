@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { DocumentViewer } from "../document/DocumentViewer";
 import { SignatureConfirmForm } from "../document/SignatureConfirmForm";
 import { BiometricVerificationModal } from "@/components/biometric-verification";
@@ -30,6 +31,7 @@ export function SignatureViewDocumentStep({
   isLoading,
   signatureImageId,
 }: SignatureViewDocumentStepProps) {
+  const t = useTranslations();
   const [showBiometricModal, setShowBiometricModal] = useState(false);
 
   const {
@@ -47,13 +49,12 @@ export function SignatureViewDocumentStep({
     useUpdateSignerBiometricVerificationMutation({
       token,
       onSuccess: () => {
-        toast.success("Identidade validada com sucesso!");
+        toast.success(t("signing.toast.identityValidated"));
         setShowBiometricModal(false);
       },
       onError: (error) => {
         toast.error(
-          error.response?.data?.message ||
-            "Erro ao atualizar verificação biométrica"
+          error.response?.data?.message || t("signing.errors.biometricUpdate")
         );
       },
     });
@@ -80,7 +81,7 @@ export function SignatureViewDocumentStep({
         {signerStatusFailed && !signerStatus ? (
           // Without the status we can't tell whether identity check is needed.
           <InlineError className="lg:self-start" onRetry={retrySignerStatus} retrying={isRetryingSigner}>
-            Não foi possível carregar os dados da assinatura.
+            {t("signing.errors.signerStatus")}
           </InlineError>
         ) : needsBiometricVerification ? (
           <section className="flex flex-col gap-4 rounded-de-lg border border-de-border bg-de-surface p-5 lg:self-start">
@@ -89,14 +90,14 @@ export function SignatureViewDocumentStep({
                 <ScanFace className="size-[18px]" strokeWidth={1.75} />
               </span>
               <div>
-                <h2 className="m-0 font-de-display text-base leading-6 font-semibold">Confirme sua identidade</h2>
+                <h2 className="m-0 font-de-display text-base leading-6 font-semibold">{t("signing.identity.title")}</h2>
                 <p className="m-0 text-[13px] text-de-ink-muted">
-                  Antes de assinar, precisamos de uma foto do seu documento e de uma selfie. Leva cerca de um minuto.
+                  {t("signing.identity.description")}
                 </p>
               </div>
             </div>
             <Button variant="primary" size="lg" className="w-full" onClick={() => setShowBiometricModal(true)} disabled={isLoadingSigner}>
-              Começar
+              {t("signing.identity.start")}
             </Button>
           </section>
         ) : (
@@ -105,11 +106,11 @@ export function SignatureViewDocumentStep({
               <div className="flex items-center justify-between gap-3 rounded-de-lg border border-de-border bg-de-surface px-5 py-3.5">
                 <span className="inline-flex items-center gap-2 text-[13px]">
                   <Check className="size-4 text-de-success" aria-hidden="true" />
-                  Sua assinatura está pronta
+                  {t("signing.signatureReady.label")}
                 </span>
                 <Button variant="ghost" size="sm" onClick={onEditSignature}>
                   <Pencil strokeWidth={1.75} aria-hidden="true" />
-                  Alterar
+                  {t("signing.signatureReady.change")}
                 </Button>
               </div>
             )}

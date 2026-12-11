@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { usePublicAxios } from "../../usePublicAxios";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
 
@@ -24,6 +25,7 @@ type CreateExternalSignatureImageResponse = {
 
 export function useCreateExternalSignatureImageMutation() {
   const axios = usePublicAxios();
+  const t = useTranslations();
 
   return useMutation<
     CreateExternalSignatureImageResponse,
@@ -62,12 +64,11 @@ export function useCreateExternalSignatureImageMutation() {
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Assinatura criada com sucesso!");
+      toast.success(t("signing.toast.signatureCreated"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message ||
-          "Erro ao criar assinatura. Tente novamente."
+        error.response?.data?.message || t("signing.errors.createSignature")
       );
     },
   });

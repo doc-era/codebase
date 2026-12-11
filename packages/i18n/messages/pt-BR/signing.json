@@ -1,0 +1,133 @@
+{
+  "shell": {
+    "label": "Assinatura de documento"
+  },
+  "link": {
+    "checking": "Conferindo o link…",
+    "invalid": {
+      "title": "Este link não é mais válido",
+      "description": "Ele pode ter expirado, sido cancelado ou estar incompleto. Peça um novo link a quem solicitou a sua assinatura."
+    },
+    "signed": {
+      "title": "Você já assinou este documento",
+      "description": "{documentName} já tem a sua assinatura. Quando todos assinarem, você recebe o link para baixar a versão assinada por e-mail.",
+      "descriptionNoName": "O documento já tem a sua assinatura. Quando todos assinarem, você recebe o link para baixar a versão assinada por e-mail."
+    },
+    "declined": {
+      "title": "Assinatura recusada",
+      "description": "A assinatura deste documento foi recusada. Se foi um engano, fale com quem enviou o pedido."
+    }
+  },
+  "loading": "Carregando…",
+  "errors": {
+    "requestCode": "Erro ao solicitar código. Tente novamente.",
+    "verifyCode": "Código inválido ou expirado. Tente novamente.",
+    "execute": "Erro ao executar assinatura. Tente novamente.",
+    "createSignature": "Erro ao criar assinatura. Tente novamente.",
+    "biometricUpdate": "Erro ao atualizar verificação biométrica",
+    "pdfLoad": "Erro ao carregar PDF. Tente novamente.",
+    "signerStatus": "Não foi possível carregar os dados da assinatura."
+  },
+  "toast": {
+    "signatureCreated": "Assinatura criada com sucesso!",
+    "identityValidated": "Identidade validada com sucesso!",
+    "pngOnly": "Por favor, selecione apenas arquivos PNG."
+  },
+  "info": {
+    "title": "Você foi convidado a assinar um documento",
+    "description": "{requesterName}, de {organizationName}, pediu a sua assinatura.",
+    "document": "Documento",
+    "signer": "Assinante",
+    "deadline": "Prazo",
+    "emailLabel": "Confirme o seu e-mail",
+    "emailHint": "Use o e-mail em que você recebeu este convite. Vamos enviar um código de 6 dígitos para ele.",
+    "emailPlaceholder": "nome@empresa.com.br",
+    "sending": "Enviando código…",
+    "sendCode": "Enviar código"
+  },
+  "verifyCode": {
+    "title": "Digite o código",
+    "description": "Enviamos um código de 6 dígitos para <strong>{email}</strong>. Ele vale por 15 minutos.",
+    "checking": "Conferindo…",
+    "continue": "Continuar",
+    "changeEmail": "Trocar e-mail",
+    "resend": "Não recebi o código",
+    "spamHint": "Confira a caixa de spam. Não compartilhe este código com ninguém."
+  },
+  "configure": {
+    "title": "Como vai ficar a sua assinatura",
+    "description": "Escreva o seu nome, desenhe com o dedo ou o mouse, ou envie uma imagem. Ela aparece no documento assinado.",
+    "tabWrite": "Escrever",
+    "tabDraw": "Desenhar",
+    "tabUpload": "Enviar imagem",
+    "ready": "Assinatura pronta.",
+    "continue": "Continuar para o documento",
+    "back": "Voltar"
+  },
+  "document": {
+    "label": "Documento",
+    "readTitle": "Leia o documento",
+    "readHint": "Confira o conteúdo antes de assinar."
+  },
+  "viewer": {
+    "previous": "Anterior",
+    "next": "Próxima",
+    "page": "Página {page} de {total}"
+  },
+  "identity": {
+    "title": "Confirme sua identidade",
+    "description": "Antes de assinar, precisamos de uma foto do seu documento e de uma selfie. Leva cerca de um minuto.",
+    "start": "Começar"
+  },
+  "signatureReady": {
+    "label": "Sua assinatura está pronta",
+    "change": "Alterar"
+  },
+  "confirm": {
+    "title": "Assinar",
+    "description": "Informe o seu CPF para confirmar que é você.",
+    "cpfLabel": "CPF",
+    "cpfInvalid": "Este CPF não é válido. Confira os números.",
+    "consent": "Ao assinar, você declara que leu o documento e concorda com o conteúdo dele.",
+    "signing": "Assinando…",
+    "submit": "Assinar documento"
+  },
+  "success": {
+    "title": "Documento assinado",
+    "description": "Sua assinatura foi registrada. Você já pode fechar esta página.",
+    "note": "Quando todas as pessoas tiverem assinado, você recebe por e-mail um link para baixar o documento assinado."
+  },
+  "tabs": {
+    "nameLabel": "Nome",
+    "namePlaceholder": "Digite seu nome",
+    "fontLabel": "Fonte",
+    "preview": "Preview",
+    "creating": "Criando...",
+    "create": "Criar assinatura",
+    "drawLabel": "Desenhe sua assinatura",
+    "clear": "Limpar",
+    "uploadLabel": "Selecionar imagem PNG",
+    "uploadHint": "Apenas arquivos PNG são aceitos (máx. 2MB)"
+  },
+  "settings": {
+    "createTitle": "Criar nova assinatura",
+    "createDescription": "Escolha um método para criar sua assinatura.",
+    "tabText": "Texto",
+    "tabUpload": "Enviar imagem",
+    "tabDraw": "Desenhar",
+    "typeText": "Texto",
+    "typeUpload": "Imagem",
+    "typeDraw": "Desenho",
+    "active": "Ativa",
+    "createdOn": "Criada em {date}",
+    "activate": "Ativar",
+    "delete": "Excluir assinatura",
+    "imageAlt": "Assinatura",
+    "imageFailed": "Não foi possível carregar a imagem.",
+    "listTitle": "Suas assinaturas",
+    "listDescription": "Gerencie suas assinaturas criadas.",
+    "loadingList": "Carregando assinaturas",
+    "emptyTitle": "Nenhuma assinatura criada ainda",
+    "emptyDescription": "Crie uma assinatura ao lado para usá-la nos documentos."
+  }
+}
