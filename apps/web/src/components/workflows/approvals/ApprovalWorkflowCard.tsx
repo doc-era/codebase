@@ -6,7 +6,7 @@ import {
   ApprovalWorkflowStepStatus,
 } from "@/types/approval-workflows";
 import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
-import { format } from "date-fns";
+import { formatApprovalDateTime } from "./format-approval-date";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { useCancelWorkflowMutation } from "@/hooks/api/workflows/approvals/use-cancel-workflow.mutation";
@@ -45,7 +45,7 @@ export function ApprovalWorkflowCard({
   } | null>(null);
   const cancelMutation = useCancelWorkflowMutation();
 
-  const createdAt = format(new Date(workflow.createdAt), "Pp", { locale: dateLocale });
+  const createdAt = formatApprovalDateTime(workflow.createdAt, dateLocale);
   const totalSteps = workflow.steps.length;
   const completedSteps = workflow.steps.filter(
     (s) =>

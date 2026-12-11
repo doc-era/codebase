@@ -4,7 +4,7 @@ import {
 } from "@/types/approval-workflows";
 import { ApprovalStatusBadge } from "./ApprovalStatusBadge";
 import { useTranslations } from "next-intl";
-import { format } from "date-fns";
+import { formatApprovalDateTime } from "./format-approval-date";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { User, MessageSquare, Clock, CheckCircle, XCircle } from "lucide-react";
 import { Badge } from "@/components/de";
@@ -19,7 +19,7 @@ function ActionItem({ action }: { action: ApprovalAction }) {
   const dateLocale = useDateFnsLocale();
   const isApproved = action.action === "approved";
   const Icon = isApproved ? CheckCircle : XCircle;
-  const actionAt = format(new Date(action.actionAt), "Pp", { locale: dateLocale });
+  const actionAt = formatApprovalDateTime(action.actionAt, dateLocale);
 
   return (
     <div className="flex items-start gap-3 rounded-de-md bg-de-surface-sunken p-3">
@@ -89,9 +89,7 @@ function StepItem({
           <Clock className="size-3.5" aria-hidden="true" />
           <span>
             {t("workflows.approvals.steps.due", {
-              date: format(new Date(step.dueAt), "Pp", {
-                locale: dateLocale,
-              }),
+              date: formatApprovalDateTime(step.dueAt, dateLocale),
             })}
           </span>
         </div>

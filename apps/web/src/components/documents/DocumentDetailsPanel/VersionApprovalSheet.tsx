@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { format } from "date-fns";
+import { formatApprovalDateTime } from "@/components/workflows/approvals/format-approval-date";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Meter, Panel, PanelHeader } from "@/components/de";
@@ -28,8 +28,8 @@ export function VersionApprovalSheet({ open, onOpenChange, workflow, versionNumb
     (s) => s.status === "approved" || s.status === "rejected" || s.status === "skipped"
   ).length;
   const progress = (completedSteps / totalSteps) * 100;
-  const startedAt = format(new Date(workflow.createdAt), "Pp", { locale: dateLocale });
-  const completedAt = workflow.completedAt ? format(new Date(workflow.completedAt), "Pp", { locale: dateLocale }) : "";
+  const startedAt = formatApprovalDateTime(workflow.createdAt, dateLocale);
+  const completedAt = workflow.completedAt ? formatApprovalDateTime(workflow.completedAt, dateLocale) : "";
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

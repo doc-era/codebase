@@ -22,7 +22,7 @@ import { useListApprovalPoliciesQuery } from "@/hooks/api/workflows/policies/use
 import { useInitiateWorkflowMutation } from "@/hooks/api/workflows/approvals/use-initiate-workflow.mutation";
 import { useDocumentVersionsQuery } from "@/hooks/api/documents/use-document-versions.query";
 import { ApprovalPolicy } from "@/types/approval-workflows";
-import { format } from "date-fns";
+import { formatApprovalDateTime } from "./format-approval-date";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 
 interface InitiateApprovalDialogProps {
@@ -195,12 +195,12 @@ export function InitiateApprovalDialog({
                         {version.uploadNotes
                           ? t("workflows.approvals.initiate.versionOptionWithNotes", {
                               version: version.versionNumber,
-                              date: format(new Date(version.createdAt), "Pp", { locale: dateLocale }),
+                              date: formatApprovalDateTime(version.createdAt, dateLocale),
                               notes: version.uploadNotes,
                             })
                           : t("workflows.approvals.initiate.versionOption", {
                               version: version.versionNumber,
-                              date: format(new Date(version.createdAt), "Pp", { locale: dateLocale }),
+                              date: formatApprovalDateTime(version.createdAt, dateLocale),
                             })}
                       </SelectItem>
                     ))
