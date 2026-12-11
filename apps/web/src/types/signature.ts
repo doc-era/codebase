@@ -1,3 +1,5 @@
+import type { Locale } from "@doc-era/i18n";
+
 export enum SignatureRequestStatus {
   PENDING = 'pending',
   IN_PROGRESS = 'in_progress',
@@ -126,6 +128,8 @@ export interface CreateSignatureRequestDto {
     name: string;
     isExternal: boolean;
     order: number;
+    /** Omitted = customer's / organization default language. */
+    language?: Locale;
     signaturePosition?: SignaturePosition;
   }[];
   message?: string;
@@ -185,6 +189,7 @@ export interface CreateSignatureBatchDto {
     name: string;
     isExternal: boolean;
     order: number;
+    language?: Locale;
   }[];
   message?: string;
   expiresAt?: string;

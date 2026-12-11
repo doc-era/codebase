@@ -313,5 +313,9 @@
   },
   "language": {
     "saveError": "Não foi possível salvar o seu idioma. Ele vale só nesta página; os próximos e-mails podem chegar no idioma anterior."
+  },
+  "sender": {
+    "languageLabel": "Idioma do assinante",
+    "languageDefault": "Padrão da organização"
   }
 }

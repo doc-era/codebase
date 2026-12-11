@@ -313,5 +313,9 @@
   },
   "language": {
     "saveError": "Couldn't save your language. It only applies to this page; upcoming emails may arrive in your previous language."
+  },
+  "sender": {
+    "languageLabel": "Signer's language",
+    "languageDefault": "Organization default"
   }
 }

@@ -25,6 +25,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useTranslations } from "next-intl";
+import type { Locale } from "@doc-era/i18n";
+import { LanguageSelect } from "@/components/i18n/LanguageSelect";
 import { Label } from "@/components/ui/label";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
@@ -41,6 +44,8 @@ export interface ClientSignerSelection {
   name: string;
   email: string;
   label?: string;
+  /** Only set when chosen; omitted = the API inherits the customer's language. */
+  language?: Locale;
 }
 
 interface ClientSignerPickerProps {
@@ -158,6 +163,7 @@ function ClientSignerDialog({
   onCancel,
   onConfirm,
 }: ClientSignerDialogProps) {
+  const t = useTranslations();
   const { data: access, isLoading } = useCustomerPortalAccess(
     organizationId,
     customer.id
@@ -177,6 +183,7 @@ function ClientSignerDialog({
   const [typedEmail, setEmail] = useState(suggestedEmail);
   const [emailTouched, setEmailTouched] = useState(false);
   const [label, setLabel] = useState("");
+  const [language, setLanguage] = useState<Locale | null>(customer.language ?? null);
   const [error, setError] = useState("");
   const email = accountEmail ?? typedEmail;
 
@@ -202,6 +209,7 @@ function ClientSignerDialog({
       name: customer.name,
       email: value,
       label: label.trim() || undefined,
+      ...(language ? { language } : {}),
     });
   };
 
@@ -252,6 +260,15 @@ function ClientSignerDialog({
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 maxLength={255}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="client-signer-language">{t("signing.sender.languageLabel")}</Label>
+              <LanguageSelect
+                id="client-signer-language"
+                value={language}
+                onChange={setLanguage}
+                defaultOptionLabel={t("signing.sender.languageDefault")}
               />
             </div>
           </div>

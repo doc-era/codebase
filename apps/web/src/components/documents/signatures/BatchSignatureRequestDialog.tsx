@@ -111,6 +111,7 @@ export function BatchSignatureRequestDialog({
           name: signer.name,
           isExternal: signer.isExternal,
           order: signer.order,
+          language: signer.language,
           // No signaturePosition for batch signatures
         })),
         message: data.message,
