@@ -14,6 +14,10 @@
     "emailMismatchForDownload": "Email não corresponde ao assinante",
     "alreadySigned": "Documento já foi assinado",
     "declined": "Assinatura foi recusada",
+    "declineSignerNotFound": "Signatário não encontrado",
+    "declineRequestCancelled": "Solicitação foi cancelada",
+    "declineAlreadySigned": "Você já assinou este documento",
+    "declineAlreadyDeclined": "Você já recusou a assinatura deste documento",
     "notYourTurn": "Ainda não é a sua vez de assinar",
     "signatureImageNotFound": "Imagem de assinatura não encontrada",
     "codeRequestLimit": "Limite de solicitações de código excedido. Tente novamente mais tarde.",
@@ -109,11 +113,7 @@
       "alreadySigned": "Documento já foi assinado",
       "cpfMismatch": "O CPF informado não confere com o cadastro",
       "noCpfOnFile": "Seu cadastro não tem CPF. Fale com o escritório para atualizar.",
-      "invalidCpf": "CPF inválido",
-      "declineSignerNotFound": "Signatário não encontrado",
-      "declineRequestCancelled": "Solicitação foi cancelada",
-      "declineAlreadySigned": "Você já assinou este documento",
-      "declineAlreadyDeclined": "Você já recusou a assinatura deste documento"
+      "invalidCpf": "CPF inválido"
     },
     "tasks": {
       "taskNotFound": "Tarefa não encontrada",

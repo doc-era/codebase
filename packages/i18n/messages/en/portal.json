@@ -59,7 +59,7 @@
       "firstAccess": "First time here? Use the invitation link the firm sent to your email.",
       "forgotLink": "Forgot your password?",
       "submit": "Sign in",
-      "invalidCredentials": "Incorrect CPF/CNPJ or password"
+      "invalidCredentials": "Invalid CPF/CNPJ or password"
     },
     "forgot": {
       "title": "Forgot your password",

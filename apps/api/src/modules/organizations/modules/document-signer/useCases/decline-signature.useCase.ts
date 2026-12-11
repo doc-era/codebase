@@ -72,7 +72,7 @@ export class DeclineSignatureUseCase implements IUseCase<Params, Response> {
     if (signatureRequest.status === SignatureRequestStatus.CANCELLED) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
-        'errors.portal.signatures.declineRequestCancelled',
+        'errors.signing.declineRequestCancelled',
       );
     }
 
@@ -90,21 +90,21 @@ export class DeclineSignatureUseCase implements IUseCase<Params, Response> {
     if (!signer) {
       throw new AppException(
         HttpStatus.NOT_FOUND,
-        'errors.portal.signatures.declineSignerNotFound',
+        'errors.signing.declineSignerNotFound',
       );
     }
 
     if (signer.status === SignerStatus.SIGNED) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
-        'errors.portal.signatures.declineAlreadySigned',
+        'errors.signing.declineAlreadySigned',
       );
     }
 
     if (signer.status === SignerStatus.DECLINED) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
-        'errors.portal.signatures.declineAlreadyDeclined',
+        'errors.signing.declineAlreadyDeclined',
       );
     }
 

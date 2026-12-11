@@ -3,8 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MessageKey } from "@doc-era/i18n";
 import { useTranslations } from "next-intl";
 import { api } from "@/lib/api";
-import { usePortalMe } from "@/hooks/use-portal-me";
-import { daysBetween, todayIn } from "@/lib/dates";
+import { daysBetween, dueToday } from "@/lib/dates";
 
 export type PortalTaskRecurrence = "none" | "monthly" | "quarterly" | "yearly";
 
@@ -33,13 +32,11 @@ export function usePortalTasks() {
 
 /** Open tasks that are overdue or due within 3 days, for the nav badge; shares the tasks query. */
 export function useUrgentTaskCount() {
-  const { data: me } = usePortalMe();
-  const timeZone = me?.timezone;
   return useQuery({
     queryKey: TASKS_KEY,
     queryFn: fetchTasks,
     select: (items) => {
-      const today = todayIn(timeZone);
+      const today = dueToday();
       return items.filter((t) => t.status === "open" && (t.overdue || daysBetween(today, t.dueDate) <= 3)).length;
     },
   });

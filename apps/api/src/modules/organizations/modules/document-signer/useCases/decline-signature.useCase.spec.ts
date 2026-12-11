@@ -171,7 +171,7 @@ describe('DeclineSignatureUseCase', () => {
       const error = await decline;
       expect(error).toMatchObject({
         status: 400,
-        code: 'errors.portal.signatures.declineAlreadySigned',
+        code: 'errors.signing.declineAlreadySigned',
       });
       const reloaded = await signerModel.findByPk(signer.id);
       expect(reloaded!.status).toBe(SignerStatus.SIGNED);
@@ -249,7 +249,7 @@ describe('DeclineSignatureUseCase', () => {
         declineSignatureUseCase.execute(params),
       ).rejects.toMatchObject({
         status: 404,
-        code: 'errors.portal.signatures.declineSignerNotFound',
+        code: 'errors.signing.declineSignerNotFound',
       });
     });
 
@@ -405,7 +405,7 @@ describe('DeclineSignatureUseCase', () => {
         declineSignatureUseCase.execute(params),
       ).rejects.toMatchObject({
         status: 400,
-        code: 'errors.portal.signatures.declineAlreadySigned',
+        code: 'errors.signing.declineAlreadySigned',
       });
     });
 
@@ -484,7 +484,7 @@ describe('DeclineSignatureUseCase', () => {
         declineSignatureUseCase.execute(params),
       ).rejects.toMatchObject({
         status: 400,
-        code: 'errors.portal.signatures.declineAlreadyDeclined',
+        code: 'errors.signing.declineAlreadyDeclined',
       });
     });
   });

@@ -218,7 +218,7 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
   const loadFailed = !!sigError && !isNotFound(sigError);
   const alreadySigned = status === "signed" || done === "signed";
   const expired = !!sig && sig.status === "pending" && isExpired(sig.expiresAt);
-  const sender = sig?.requestedBy ?? me?.organizationName ?? "";
+  const sender = sig?.requestedBy || me?.organizationName || "";
   const blocked = !!sig && sig.status === "pending" && !sig.canSignNow && !expired;
 
   return (

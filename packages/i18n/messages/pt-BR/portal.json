@@ -267,7 +267,7 @@
     "notFoundTitle": "Assinatura não encontrada",
     "notFoundBody": "Ela pode ter sido cancelada ou já ter sido concluída. Fale com o escritório se precisar.",
     "detailLoadError": "Não foi possível carregar esta assinatura. Recarregue a página para tentar de novo.",
-    "sentByLine": "{hasSender, select, yes {Enviado por {sender}} other {Enviado por o escritório}}",
+    "sentByLine": "{hasSender, select, yes {Enviado por {sender}} other {Enviado pelo escritório}}",
     "viewFailed": "Não foi possível exibir o documento.",
     "doneTitle": "Assinatura concluída",
     "declinedTitle": "Assinatura recusada",

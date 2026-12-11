@@ -3,12 +3,13 @@
 import { useCallback, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePortalMe } from "@/hooks/use-portal-me";
-import { DEFAULT_TIME_ZONE, dayIn, dueArgs, formatDay, todayIn } from "@/lib/dates";
+import { DEFAULT_TIME_ZONE, dayIn, dueArgs, dueDayOf, dueToday, formatDay } from "@/lib/dates";
 import { fileTypeKey, formatFileSize } from "@/lib/format";
 
 /**
- * Dates and numbers in the portal's language and the organization's time zone
- * (from `me`; the default zone only while it loads). `formatDay` takes a date-only
+ * Dates and numbers in the portal's language. Instants are displayed in the organization's
+ * time zone (from `me`; the default zone only while it loads); `today`/`dayOf` use the API's
+ * due-date calendar (São Paulo) instead. `formatDay` takes a date-only
  * `YYYY-MM-DD` and never shifts it; `formatDateTime` takes an instant.
  */
 export function usePortalFormat() {
@@ -33,10 +34,10 @@ export function usePortalFormat() {
       formatDateTime: (iso: string) => dateTime.format(new Date(iso)),
       formatNumber: (n: number) => number.format(n),
       formatFileSize: (bytes: number) => formatFileSize(bytes, locale),
-      /** Today in the organization's zone, `YYYY-MM-DD`. */
-      today: () => todayIn(timeZone),
-      /** The organization's calendar day of an instant, `YYYY-MM-DD`. */
-      dayOf: (iso: string) => dayIn(iso, timeZone),
+      /** Today on the API's due-date calendar (São Paulo), `YYYY-MM-DD`; for overdue/due-day counts. */
+      today: () => dueToday(),
+      /** The day of an instant on the API's due-date calendar (São Paulo), `YYYY-MM-DD`. */
+      dayOf: (iso: string) => dueDayOf(iso),
       /** An instant shown as the organization's calendar day ("10/12/2026" / "12/10/2026"). */
       formatInstantDay: (iso: string) => formatDay(dayIn(iso, timeZone), locale),
     };

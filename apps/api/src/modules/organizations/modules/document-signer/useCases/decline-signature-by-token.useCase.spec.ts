@@ -141,7 +141,7 @@ describe('DeclineSignatureByTokenUseCase', () => {
       useCase.execute({ token: signer.accessToken, reason: 'changed mind' }),
     ).rejects.toMatchObject({
       status: 400,
-      code: 'errors.portal.signatures.declineAlreadySigned',
+      code: 'errors.signing.declineAlreadySigned',
     });
   });
 });

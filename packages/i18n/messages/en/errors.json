@@ -14,6 +14,10 @@
     "emailMismatchForDownload": "That email doesn't match the signer on this request.",
     "alreadySigned": "This document has already been signed.",
     "declined": "The signature was declined.",
+    "declineSignerNotFound": "Signer not found.",
+    "declineRequestCancelled": "This request was cancelled.",
+    "declineAlreadySigned": "You have already signed this document.",
+    "declineAlreadyDeclined": "You have already declined to sign this document.",
     "notYourTurn": "It isn't your turn to sign yet. Please wait for the previous signers.",
     "signatureImageNotFound": "Signature image not found.",
     "codeRequestLimit": "You've requested too many codes. Please try again later.",
@@ -109,11 +113,7 @@
       "alreadySigned": "This document has already been signed.",
       "cpfMismatch": "The CPF you entered doesn't match our records.",
       "noCpfOnFile": "Your record has no CPF. Please contact the firm to update it.",
-      "invalidCpf": "Invalid CPF.",
-      "declineSignerNotFound": "Signer not found.",
-      "declineRequestCancelled": "This request was cancelled.",
-      "declineAlreadySigned": "You have already signed this document.",
-      "declineAlreadyDeclined": "You have already declined to sign this document."
+      "invalidCpf": "Invalid CPF."
     },
     "tasks": {
       "taskNotFound": "Task not found.",

@@ -48,7 +48,7 @@ const STORAGE_ERROR_KEYS: Record<StorageUploadFailure, MessageKey> = {
   network: "portal.upload.storageNetwork",
 };
 
-/** Deadline chip: the date-only `dueDate` is compared with today in the organization's zone. */
+/** Deadline chip: the date-only `dueDate` is compared with today on the API's due-date calendar (São Paulo). */
 function dueBadge(
   dueDate: string | null,
   today: string,
