@@ -93,6 +93,9 @@ export const AUDIT_ROUTES: Record<string, AuditRouteEntry> = {
   'POST /portal/auth/reset-password': skip(
     'Customer-facing, no member or user: no audit actor',
   ),
+  'PATCH /portal/auth/me/language': skip(
+    'Customer-facing, no member or user: no audit actor',
+  ),
   'POST /portal/requests/:requestId/upload-url': skip(
     'Only signs an upload URL; nothing is stored until the submit',
   ),

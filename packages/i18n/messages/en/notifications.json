@@ -1,0 +1,18 @@
+{
+  "datesSuggested": {
+    "title": "{count, plural, one {{count} date found} other {{count} dates found}} in the document",
+    "description": "We found {count} important {count, plural, one {date} other {dates}} in the document \"{documentName}\". Review and accept the suggestions to create reminders."
+  },
+  "documentUploaded": {
+    "title": "New document available",
+    "description": "The document \"{documentName}\" was added and is available to you."
+  },
+  "commentMention": {
+    "title": "You were mentioned in a comment",
+    "description": "{authorName} mentioned you in a comment on the document \"{documentName}\""
+  },
+  "commentReply": {
+    "title": "New reply to your comment",
+    "description": "{authorName} replied to your comment on the document \"{documentName}\""
+  }
+}

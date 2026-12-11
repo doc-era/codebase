@@ -433,7 +433,24 @@ import {
 | `UnauthorizedException` | Usuário não autenticado                       | 401         |
 | `ConflictException`     | Conflito com estado existente (ex: duplicado) | 409         |
 
-### Exemplos
+### Texto para o usuário: `AppException`
+
+Texto visível ao usuário vem dos catálogos de `@doc-era/i18n`. Em código novo,
+lance `AppException` com uma chave de catálogo (o `AllExceptionsFilter` traduz
+pelo `Accept-Language` e responde `code` + `message`):
+
+```typescript
+import { HttpStatus } from "@nestjs/common";
+import { AppException } from "src/shared/i18n/app.exception";
+
+throw new AppException(HttpStatus.NOT_FOUND, "errors.<area>.<nome>");
+```
+
+As exceções do Nest com texto literal abaixo seguem funcionando (sem `code`),
+mas são o padrão legado: migre-as quando a área for internacionalizada. Veja
+`documentation/i18n.md`.
+
+### Exemplos (legado, texto literal)
 
 ```typescript
 // Not Found

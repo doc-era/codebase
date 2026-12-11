@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { format, isPast } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { ShieldCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge, InlineError, Panel, PanelEmpty, PanelError, PanelHeader, SectionTitle, SkeletonLine } from "@/components/de";
@@ -31,6 +31,7 @@ function Field({ label, children, mono }: { label: string; children: ReactNode; 
 const dlClass = "m-0 grid grid-cols-[150px_1fr] gap-x-3 gap-y-2 text-[13px] leading-[18px]";
 
 function SignatureCard({ signature }: { signature: ExistingSignature }) {
+  const dateLocale = useDateFnsLocale();
   const isCertExpired = signature.certificateValidTo ? isPast(new Date(signature.certificateValidTo)) : false;
   const hasCertificate = signature.certificateIssuer || signature.certificateSerialNumber;
   const hasMetadata = signature.signatureReason || signature.signatureLocation || signature.signatureContactInfo;
@@ -48,7 +49,7 @@ function SignatureCard({ signature }: { signature: ExistingSignature }) {
             {signature.signerOrganization && <Field label="Organização">{signature.signerOrganization}</Field>}
             {signature.signingTime && (
               <Field label="Data da assinatura">
-                {format(new Date(signature.signingTime), "PPpp", { locale: ptBR })}
+                {format(new Date(signature.signingTime), "PPpp", { locale: dateLocale })}
               </Field>
             )}
           </dl>
@@ -70,8 +71,8 @@ function SignatureCard({ signature }: { signature: ExistingSignature }) {
               )}
               {signature.certificateValidFrom && signature.certificateValidTo && (
                 <Field label="Validade do certificado">
-                  {format(new Date(signature.certificateValidFrom), "P", { locale: ptBR })} até{" "}
-                  {format(new Date(signature.certificateValidTo), "P", { locale: ptBR })}
+                  {format(new Date(signature.certificateValidFrom), "P", { locale: dateLocale })} até{" "}
+                  {format(new Date(signature.certificateValidTo), "P", { locale: dateLocale })}
                 </Field>
               )}
             </dl>

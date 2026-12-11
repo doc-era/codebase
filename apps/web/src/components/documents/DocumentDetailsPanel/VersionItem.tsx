@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { format, formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Download, Eye, Loader2, MessageSquare, ShieldCheck, Trash2 } from "lucide-react";
 import { Badge } from "@/components/de";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
@@ -44,6 +44,7 @@ export function VersionItem({
   /** Extra content under the row (the approvals block). */
   children?: ReactNode;
 }) {
+  const dateLocale = useDateFnsLocale();
   const createdAt = new Date(version.createdAt);
 
   return (
@@ -140,7 +141,7 @@ export function VersionItem({
         </p>
         <p className="m-0 text-xs leading-4 text-de-ink-muted">
           Enviado por {contentCreatorName(version.uploadedBy)} ·{" "}
-          {formatDistanceToNow(createdAt, { addSuffix: true, locale: ptBR })}{" "}
+          {formatDistanceToNow(createdAt, { addSuffix: true, locale: dateLocale })}{" "}
           <span className="tabular-nums text-de-ink-subtle">({format(createdAt, "dd/MM/yyyy HH:mm:ss")})</span>
         </p>
       </div>

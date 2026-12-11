@@ -9,6 +9,7 @@ import { createCustomer } from '../../../../../../tests/factories/customer.facto
 import { createCustomerAccount } from '../../../../../../tests/factories/customerAccount.factory';
 import { createDocumentComment } from '../../../../../../tests/factories/documentComment.factory';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
+import User from '../../../../../database/models/user.model';
 import Notification from '../../../../../database/models/notification.model';
 import { NotificationType } from '../../../../../database/enums/notification-type.enum';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
@@ -198,6 +199,65 @@ describe('Notification listeners', () => {
   });
 
   describe('comment.created → CommentCreatedListener', () => {
+    it('stores mention and reply notifications in the recipient language with their keys', async () => {
+      const { organization, members } = await createOrgWithMembers(2);
+      const [author, recipient] = members;
+      await User.update(
+        { language: 'en' },
+        { where: { id: recipient.userId } },
+      );
+      const document = await createDocument({
+        data: {
+          organizationId: organization.id,
+          createdByUserId: author.userId,
+        },
+      });
+      const parent = await createDocumentComment({
+        data: {
+          documentId: document.id,
+          authorMemberId: recipient.member.id,
+        },
+      });
+      const reply = await createDocumentComment({
+        data: {
+          documentId: document.id,
+          authorMemberId: author.member.id,
+          parentCommentId: parent.id,
+        },
+      });
+
+      await module.get(CommentCreatedListener).execute({
+        organizationId: organization.id,
+        documentId: document.id,
+        documentName: 'Contract',
+        commentId: reply.id,
+        authorMemberId: author.member.id,
+        authorName: 'Ana',
+        parentCommentId: parent.id,
+        mentions: [recipient.member.id],
+      });
+
+      const [mention] = await notificationsFor(
+        organization.id,
+        NotificationType.COMMENT_MENTION,
+      );
+      expect(mention.title).toBe('You were mentioned in a comment');
+      expect(mention.description).toBe(
+        'Ana mentioned you in a comment on the document "Contract"',
+      );
+      expect(mention.messageKey).toBe('notifications.commentMention');
+      expect(mention.messageParams).toEqual({
+        authorName: 'Ana',
+        documentName: 'Contract',
+      });
+      const [replyN] = await notificationsFor(
+        organization.id,
+        NotificationType.COMMENT_REPLY,
+      );
+      expect(replyN.title).toBe('New reply to your comment');
+      expect(replyN.messageKey).toBe('notifications.commentReply');
+    });
+
     it('notifies mentioned members of the same organization only', async () => {
       const { organization, members } = await createOrgWithMembers(2);
       const [author, mentioned] = members;

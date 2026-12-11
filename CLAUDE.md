@@ -74,6 +74,8 @@ organizations. The product UI and most docs are in Portuguese.
 - Portal auth: separate JWT audience `portal`, host-only cookies `de_portal_at` + readable `de_portal_csrf`
   (no `Domain`); every portal controller carries `@PortalRoute()` (CsrfGuard picks the portal CSRF pair by
   route) and every query is scoped by the session's `organizationId` + `customerId`.
+- User-facing API text (errors, validation, emails, notifications) comes from `@doc-era/i18n` catalogs:
+  throw `AppException` with a catalog key; see `documentation/i18n.md`.
 - Schema changes go through a new migration in `apps/api/db/migrations/`
   (`pnpm --filter api db:migrate`); never edit a migration that has shipped.
   In deploys, the migrations image runs before the API is released.
@@ -82,7 +84,8 @@ organizations. The product UI and most docs are in Portuguese.
 
 - Follow `documentation/frontend/components-and-structure.md` (structure, React Query hooks,
   Shadcn components, permission guards).
-- All user-facing text is in Portuguese (pt-BR).
+- All user-facing text comes from `@doc-era/i18n` catalogs (pt-BR source, en kept in parity); keys, lint
+  guard and migration checklist in `documentation/i18n.md`.
 - Runtime config comes from `NEXT_PUBLIC_*` env vars read at runtime via `env()` from `next-runtime-env`.
 
 ## Repo hygiene

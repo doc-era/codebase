@@ -1,8 +1,7 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { LocalizedDate } from "@/components/i18n/LocalizedDate";
 import { Copy, Check } from "lucide-react";
 import { useState } from "react";
 import { Badge, type BadgeTone } from "@/components/de";
@@ -134,9 +133,7 @@ export const createOrganizationColumns = (): ColumnDef<Organization>[] => [
     header: sortable("Criado em"),
     cell: ({ row }) => (
       <span className="text-de-ink-muted">
-        {format(new Date(row.original.createdAt), "dd/MM/yyyy", {
-          locale: ptBR,
-        })}
+        <LocalizedDate value={row.original.createdAt} />
       </span>
     ),
   },

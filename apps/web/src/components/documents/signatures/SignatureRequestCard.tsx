@@ -29,7 +29,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AlertCircle, Check, Clock, Download, Eye, FileCheck, MoreHorizontal, PenLine, ShieldCheck, X, Loader2 } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import type { Locale as DateFnsLocale } from "date-fns";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { cn } from "@/lib/utils";
 import { Badge, Button, InlineError, type BadgeTone } from "@/components/de";
 import { canCancelRequest, canSignRequest, formatSignatureHash, getSignatureStatusLabel } from "@/lib/signatureUtils";
@@ -62,8 +63,8 @@ const STATUS_TONE: Record<SignatureRequestStatus, BadgeTone> = {
   [SignatureRequestStatus.EXPIRED]: "danger",
 };
 
-const dateTime = (iso: string) => format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
-const shortDate = (iso: string) => format(new Date(iso), "dd/MM/yyyy", { locale: ptBR });
+const dateTime = (iso: string, locale: DateFnsLocale) => format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale });
+const shortDate = (iso: string, locale: DateFnsLocale) => format(new Date(iso), "P", { locale });
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -81,6 +82,7 @@ export function SignatureRequestCard({
   signedVersion,
   signedFileState,
 }: SignatureRequestCardProps) {
+  const dateLocale = useDateFnsLocale();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [showSignDialog, setShowSignDialog] = useState(false);
@@ -226,7 +228,7 @@ export function SignatureRequestCard({
             </div>
             <p className="m-0 text-xs leading-4 text-de-ink-subtle">
               Versão {request.version.versionNumber} · {sequential ? "em ordem" : "em paralelo"} · por {requester} em{" "}
-              <span title={dateTime(request.createdAt)}>{shortDate(request.createdAt)}</span>
+              <span title={dateTime(request.createdAt, dateLocale)}>{shortDate(request.createdAt, dateLocale)}</span>
             </p>
           </div>
 
@@ -297,12 +299,12 @@ export function SignatureRequestCard({
                     "inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap",
                     signed ? "text-de-success" : declined ? "text-de-danger" : isTurn ? "text-de-ink" : "text-de-ink-subtle"
                   )}
-                  title={signed && signer.signedAt ? dateTime(signer.signedAt) : undefined}
+                  title={signed && signer.signedAt ? dateTime(signer.signedAt, dateLocale) : undefined}
                 >
                   {signed ? (
                     <>
                       <Check className="size-3.5" aria-hidden="true" />
-                      {signer.signedAt ? shortDate(signer.signedAt) : "Assinou"}
+                      {signer.signedAt ? shortDate(signer.signedAt, dateLocale) : "Assinou"}
                     </>
                   ) : declined ? (
                     <>
@@ -349,7 +351,7 @@ export function SignatureRequestCard({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <p className="m-0 cursor-help truncate text-xs text-de-ink-muted">
-                      {request.completedAt ? `Concluído em ${shortDate(request.completedAt)} · ` : ""}
+                      {request.completedAt ? `Concluído em ${shortDate(request.completedAt, dateLocale)} · ` : ""}
                       <span className="font-de-mono">{formatSignatureHash(signedVersion.documentHash)}</span>
                     </p>
                   </TooltipTrigger>

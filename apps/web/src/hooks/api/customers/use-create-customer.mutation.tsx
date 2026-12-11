@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
+import type { Locale } from "@doc-era/i18n";
 import { Customer } from "./use-customers-list.query";
 
 type CreateCustomerData = {
@@ -10,6 +11,8 @@ type CreateCustomerData = {
   phone?: string | null;
   document?: string | null;
   isActive?: boolean;
+  /** null = the organization's default language. */
+  language?: Locale | null;
   metadata?: Record<string, unknown>;
 };
 

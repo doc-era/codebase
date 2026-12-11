@@ -1,0 +1,17 @@
+{
+  "profile": {
+    "language": "Language",
+    "languageHint": "Language of the interface and of the emails you receive."
+  },
+  "organization": {
+    "language": "Default language",
+    "languageHint": "Used in emails to customers and signers and in the portal when they have not chosen a language.",
+    "timezone": "Time zone",
+    "timezoneHint": "Used for the organization's dates and reminders."
+  },
+  "customer": {
+    "language": "Language",
+    "languageDefault": "Organization default",
+    "languageHint": "Language of this customer's emails and portal."
+  }
+}

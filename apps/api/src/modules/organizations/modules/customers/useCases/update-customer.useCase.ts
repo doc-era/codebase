@@ -1,3 +1,4 @@
+import type { Locale } from '@doc-era/i18n';
 import {
   Injectable,
   NotFoundException,
@@ -25,6 +26,8 @@ type Params = {
   document?: string;
   isActive?: boolean;
   metadata?: Record<string, any>;
+  /** null = back to the organization's default; omitted = unchanged. */
+  language?: Locale | null;
   updatedByUserId: string;
 };
 
@@ -37,6 +40,7 @@ type Response = {
   document: string | null;
   isActive: boolean;
   metadata: Record<string, any>;
+  language: Locale | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -74,6 +78,7 @@ export class UpdateCustomerUseCase implements IUseCase<Params, Response> {
       document,
       isActive,
       metadata,
+      language,
       updatedByUserId,
     } = params;
 
@@ -106,6 +111,7 @@ export class UpdateCustomerUseCase implements IUseCase<Params, Response> {
       document: customer.document,
       isActive: customer.isActive,
       metadata: customer.metadata,
+      language: customer.language,
     };
 
     // Check for duplicate email if changing email
@@ -167,6 +173,7 @@ export class UpdateCustomerUseCase implements IUseCase<Params, Response> {
         ...(document !== undefined && { document: document || null }),
         ...(isActive !== undefined && { isActive }),
         ...(metadata !== undefined && { metadata: finalMetadata }),
+        ...(language !== undefined && { language }),
       },
       { transaction },
     );
@@ -191,6 +198,7 @@ export class UpdateCustomerUseCase implements IUseCase<Params, Response> {
             document: customer.document,
             isActive: customer.isActive,
             metadata: customer.metadata,
+            language: customer.language,
           },
         },
       },
@@ -217,6 +225,7 @@ export class UpdateCustomerUseCase implements IUseCase<Params, Response> {
       document: customer.document,
       isActive: customer.isActive,
       metadata: customer.metadata,
+      language: customer.language,
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
     };

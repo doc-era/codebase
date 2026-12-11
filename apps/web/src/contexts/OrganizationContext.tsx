@@ -8,6 +8,7 @@ import {
   ReactNode,
   useMemo,
 } from "react";
+import type { Locale } from "@doc-era/i18n";
 import { useUserOrganizationsQuery } from "@/hooks/api/organizations/use-user-organizations.query";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useSubscriptionAccessQuery } from "@/hooks/api/organizations/subscriptions/use-subscription-access.query";
@@ -24,6 +25,10 @@ export type Organization = {
   slug?: string;
   legalName?: string | null;
   document?: string | null;
+  /** Language of org-wide content (customer/signer emails, portal). */
+  defaultLanguage?: Locale;
+  /** IANA time zone, e.g. America/Sao_Paulo. */
+  timezone?: string;
   joinedAt: string;
   permissionSets: Array<{
     id: string;

@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Check, Clock, FileSignature, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
@@ -53,6 +53,7 @@ function Signers({ request }: { request: SignatureRequestListItem }) {
 }
 
 export default function SignatureRequestsPage({ params }: Props) {
+  const dateLocale = useDateFnsLocale();
   const { orgId } = use(params);
   const [status, setStatus] = useState<SignatureRequestStatus | "all">("all");
   const [page, setPage] = useState(1);
@@ -127,7 +128,7 @@ export default function SignatureRequestsPage({ params }: Props) {
                       </div>
                       <p className="m-0 truncate text-xs leading-5 text-de-ink-subtle">
                         por {r.requestedBy.firstName} {r.requestedBy.lastName}{" "}
-                        {formatDistanceToNow(new Date(r.createdAt), { addSuffix: true, locale: ptBR })}
+                        {formatDistanceToNow(new Date(r.createdAt), { addSuffix: true, locale: dateLocale })}
                         {r.flowType === "sequential" ? " · em ordem" : ""}
                       </p>
                     </div>

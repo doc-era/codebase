@@ -1,6 +1,9 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
-import { CreateNotificationUseCase } from './create-notification.useCase';
+import {
+  CreateNotificationUseCase,
+  NotificationMessageKey,
+} from './create-notification.useCase';
 import { Sequelize } from 'sequelize-typescript';
 import Notification from '../../../../../database/models/notification.model';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
@@ -644,5 +647,84 @@ describe('CreateNotificationUseCase', () => {
 
       expect(result.metadata).toBeNull();
     });
+  });
+
+  describe('Message keys', () => {
+    const setup = async (language: 'pt-BR' | 'en') => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      const user = await createUser({
+        data: { email: generateUniqueEmail('user'), language },
+      });
+      const member = await createOrganizationMember({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+          isActive: true,
+          joinedAt: new Date(),
+        },
+      });
+      return { organization, member };
+    };
+
+    it('renders title and description in the recipient language and stores key and params', async () => {
+      const { organization, member } = await setup('en');
+      const result = await createNotificationUseCase.execute({
+        organizationId: organization.id,
+        type: NotificationType.DOCUMENT_UPLOADED,
+        messageKey: 'notifications.documentUploaded',
+        messageParams: { documentName: 'Contract' },
+        targetMemberId: member.id,
+      });
+
+      expect(result.title).toBe('New document available');
+      expect(result.description).toBe(
+        'The document "Contract" was added and is available to you.',
+      );
+      expect(result.messageKey).toBe('notifications.documentUploaded');
+      expect(result.messageParams).toEqual({ documentName: 'Contract' });
+      const stored = await notificationModel.findByPk(result.id);
+      expect(stored?.messageKey).toBe('notifications.documentUploaded');
+      expect(stored?.messageParams).toEqual({ documentName: 'Contract' });
+    });
+
+    it('renders Portuguese for a pt-BR recipient', async () => {
+      const { organization, member } = await setup('pt-BR');
+      const result = await createNotificationUseCase.execute({
+        organizationId: organization.id,
+        type: NotificationType.DOCUMENT_UPLOADED,
+        messageKey: 'notifications.documentUploaded',
+        messageParams: { documentName: 'Contrato' },
+        targetMemberId: member.id,
+      });
+      expect(result.title).toBe('Novo documento disponível');
+    });
+
+    it('keeps the given title and description when no key is passed', async () => {
+      const { organization, member } = await setup('en');
+      const result = await createNotificationUseCase.execute({
+        organizationId: organization.id,
+        type: NotificationType.SYSTEM_ANNOUNCEMENT,
+        title: 'Plain title',
+        description: 'Plain description',
+        targetMemberId: member.id,
+      });
+      expect(result.title).toBe('Plain title');
+      expect(result.description).toBe('Plain description');
+      expect(result.messageKey).toBeNull();
+      expect(result.messageParams).toBeNull();
+    });
+  });
+});
+
+describe('NotificationMessageKey', () => {
+  it('accepts only `notifications.<name>` prefixes that have .title and .description', () => {
+    const valid: NotificationMessageKey = 'notifications.commentReply';
+    // @ts-expect-error a leaf key is not a prefix
+    const leaf: NotificationMessageKey = 'notifications.commentReply.title';
+    // @ts-expect-error unknown notification
+    const unknown: NotificationMessageKey = 'notifications.nope';
+    expect([valid, leaf, unknown]).toHaveLength(3);
   });
 });

@@ -5,6 +5,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { HttpThrottlerGuard } from './shared/throttle/http-throttler.guard';
 import { buildThrottlerOptions } from './shared/throttle/throttle-limits';
 import { SharedModule } from './shared/shared.module';
+import { I18nModule } from './shared/i18n/i18n.module';
 import { UsersModule } from './modules/users/users.modules';
 import { DatabaseModule } from './database/database.module';
 import { StorageModule } from './modules/storage/storage.module';
@@ -51,6 +52,7 @@ import { SentryModule } from '@sentry/nestjs/setup';
     EventsModule,
     AuditModule,
     SharedModule,
+    I18nModule,
     StorageModule,
     UsersModule,
     AdminModule,

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { format, differenceInDays } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Badge, Callout, Panel, PanelHeader, type BadgeTone } from "@/components/de";
 import { Subscription, SubscriptionStatus } from "@/types/subscription";
 
@@ -37,6 +37,7 @@ function Field({ label, children, wide }: { label: string; children: ReactNode; 
 
 /** Current plan: status, active products, next charge and provider. */
 export function SubscriptionCard({ subscription }: SubscriptionCardProps) {
+  const dateLocale = useDateFnsLocale();
   const trialDaysRemaining =
     subscription.trialEndsAt && subscription.status === "trial"
       ? differenceInDays(new Date(subscription.trialEndsAt), new Date())
@@ -63,7 +64,7 @@ export function SubscriptionCard({ subscription }: SubscriptionCardProps) {
             }
           >
             {subscription.trialEndsAt &&
-              `Termina em ${format(new Date(subscription.trialEndsAt), "dd 'de' MMMM", { locale: ptBR })}`}
+              `Termina em ${format(new Date(subscription.trialEndsAt), "dd 'de' MMMM", { locale: dateLocale })}`}
           </Callout>
         </div>
       )}
@@ -88,7 +89,7 @@ export function SubscriptionCard({ subscription }: SubscriptionCardProps) {
         {subscription.currentPeriodEnd && (
           <Field label="Próxima cobrança">
             <span className="font-medium tabular-nums">
-              {format(new Date(subscription.currentPeriodEnd), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+              {format(new Date(subscription.currentPeriodEnd), "dd 'de' MMMM 'de' yyyy", { locale: dateLocale })}
             </span>
           </Field>
         )}

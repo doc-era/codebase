@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { format, formatDistanceToNow, startOfDay, subDays } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Check, FileDown, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -54,6 +54,7 @@ function Stat({ label, value, tone }: { label: string; value: number | undefined
 }
 
 function AlertRow({ alert, onResolve }: { alert: SecurityAlert; onResolve: () => void }) {
+  const dateLocale = useDateFnsLocale();
   const sev = ALERT_SEVERITY[alert.severity];
   const resolved = !!alert.resolvedAt;
   return (
@@ -67,7 +68,7 @@ function AlertRow({ alert, onResolve }: { alert: SecurityAlert; onResolve: () =>
         <p className="m-0 text-xs text-de-ink-subtle">
           {alert.memberName ? `${alert.memberName} · ` : ""}
           <span title={format(new Date(alert.createdAt), "dd/MM/yyyy 'às' HH:mm")}>
-            {formatDistanceToNow(new Date(alert.createdAt), { addSuffix: true, locale: ptBR })}
+            {formatDistanceToNow(new Date(alert.createdAt), { addSuffix: true, locale: dateLocale })}
           </span>
         </p>
         {resolved && (

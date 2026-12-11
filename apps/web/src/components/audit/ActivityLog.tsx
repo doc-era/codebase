@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { endOfDay, format, isToday, isYesterday, startOfDay, subDays } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import type { Locale as DateFnsLocale } from "date-fns";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { ChevronRight, Download, ScrollText } from "lucide-react";
 import { toast } from "sonner";
 import { Badge, Button, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
@@ -35,10 +36,10 @@ const selectClass =
 const dateInputClass =
   "h-8 rounded-de-sm border border-de-border-strong bg-de-surface px-2 font-de-mono text-xs text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring";
 
-function dayLabel(date: Date) {
+function dayLabel(date: Date, locale: DateFnsLocale) {
   if (isToday(date)) return "Hoje";
   if (isYesterday(date)) return "Ontem";
-  return format(date, "EEEE, dd 'de' MMMM", { locale: ptBR });
+  return format(date, "EEEE, dd 'de' MMMM", { locale });
 }
 
 function parseDateInput(value: string) {
@@ -92,6 +93,7 @@ function LogRow({ log, onOpen }: { log: AuditLog; onOpen: () => void }) {
 }
 
 export function ActivityLog({ orgId }: { orgId: string }) {
+  const dateLocale = useDateFnsLocale();
   const [page, setPage] = useState(1);
   const [period, setPeriod] = useState<Period>("30");
   const [customFrom, setCustomFrom] = useState("");
@@ -142,10 +144,10 @@ export function ActivityLog({ orgId }: { orgId: string }) {
       const key = format(date, "yyyy-MM-dd");
       const last = out[out.length - 1];
       if (last?.key === key) last.logs.push(log);
-      else out.push({ key, label: dayLabel(date), logs: [log] });
+      else out.push({ key, label: dayLabel(date, dateLocale), logs: [log] });
     }
     return out;
-  }, [logs]);
+  }, [logs, dateLocale]);
 
   const update = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);

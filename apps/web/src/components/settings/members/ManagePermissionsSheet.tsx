@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { InlineError } from "@/components/de";
 import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
+import { usePermissionSetName } from "@/lib/permission-sets";
 import { useUpdateMemberPermissionSetsMutation } from "@/hooks/api/organizations/use-update-member-permission-sets.mutation";
 
 type Member = {
@@ -65,6 +66,7 @@ export function ManagePermissionsSheet({
     refetch: refetchPermissionSets,
     isRefetching: isRefetchingPermissionSets,
   } = useOrganizationPermissionSetsQuery(orgId, open);
+  const permissionSetName = usePermissionSetName();
 
   const updateMutation = useUpdateMemberPermissionSetsMutation(
     orgId,
@@ -169,7 +171,7 @@ export function ManagePermissionsSheet({
                         htmlFor={permissionSet.id}
                         className="text-sm font-medium cursor-pointer"
                       >
-                        {permissionSet.name}
+                        {permissionSetName(permissionSet)}
                       </Label>
                       <p className="text-xs text-muted-foreground">
                         {permissionSet.description}

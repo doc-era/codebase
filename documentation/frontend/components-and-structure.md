@@ -14,6 +14,7 @@ Este documento descreve como o frontend da aplicação está estruturado, inclui
 - [Guards de Permissão](#guards-de-permissão)
 - [Tipos TypeScript](#tipos-typescript)
 - [Padrões de Código](#padrões-de-código)
+- [Textos e i18n](#textos-e-i18n)
 - [Checklist](#checklist)
 
 ---
@@ -1139,6 +1140,14 @@ if (isLoading) {
 ```
 
 ---
+
+## Textos e i18n
+
+Todo texto visível vem dos catálogos de `@doc-era/i18n` via `useTranslations()`,
+sempre com a chave completa (`t("settings.profile.language")`), nunca em texto
+fixo, e datas via `useDateFnsLocale()`. Em diretórios já migrados
+(`MIGRATED_I18N_DIRS` em `eslint.config.mjs`) o lint barra texto literal.
+Detalhes e checklist em `documentation/i18n.md`.
 
 ## Checklist
 

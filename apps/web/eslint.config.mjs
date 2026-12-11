@@ -1,6 +1,14 @@
 import { dirname } from "path";
 import { fileURLToPath } from "url";
 import { FlatCompat } from "@eslint/eslintrc";
+import i18next from "eslint-plugin-i18next";
+
+// Files whose user-facing text already comes from @doc-era/i18n catalogs. Add a
+// path here when an area is migrated (see documentation/i18n.md).
+const MIGRATED_I18N_DIRS = [
+  "src/components/i18n/**",
+  "src/i18n/**",
+];
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -19,6 +27,26 @@ const eslintConfig = [
       "build/**",
       "next-env.d.ts",
     ],
+  },
+  {
+    files: MIGRATED_I18N_DIRS,
+    ...i18next.configs["flat/recommended"],
+  },
+  {
+    files: MIGRATED_I18N_DIRS,
+    rules: {
+      "i18next/no-literal-string": [
+        "error",
+        {
+          mode: "jsx-only",
+          // With only `include`, every other attribute (className, type, key,
+          // href, data-*, ...) is skipped: only these user-facing ones are checked.
+          "jsx-attributes": {
+            include: ["placeholder", "title", "aria-label", "alt", "label"],
+          },
+        },
+      ],
+    },
   },
   {
     rules: {

@@ -50,6 +50,7 @@ export class InitializeOrganizationPermissionSetsUseCase
       {
         organizationId,
         name: 'Proprietário',
+        systemKey: 'owner',
         description: 'Acesso completo à organização com todas as permissões',
         isActive: true,
       },
@@ -61,6 +62,7 @@ export class InitializeOrganizationPermissionSetsUseCase
       {
         organizationId,
         name: 'Administrador',
+        systemKey: 'admin',
         description:
           'Acesso administrativo exceto gerenciamento de faturamento',
         isActive: true,
@@ -72,6 +74,7 @@ export class InitializeOrganizationPermissionSetsUseCase
       {
         organizationId,
         name: 'Visualizador',
+        systemKey: 'viewer',
         description: 'Acesso de visualização com permissões de visualização',
         isActive: true,
       },
@@ -82,6 +85,7 @@ export class InitializeOrganizationPermissionSetsUseCase
       {
         organizationId,
         name: 'Editor',
+        systemKey: 'editor',
         description: 'Acesso de edição com permissões de edição',
         isActive: true,
       },

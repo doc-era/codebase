@@ -3,7 +3,7 @@
 import { use } from "react";
 import Link from "next/link";
 import { format, formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { ArrowLeft, ChevronRight, EyeOff, FileText } from "lucide-react";
 import { Badge, Meter, Panel, PanelEmpty, SkeletonLine } from "@/components/de";
 import { SignaturesShell } from "@/components/signatures/SignaturesShell";
@@ -22,6 +22,7 @@ const STATS: { key: "pending" | "inProgress" | "completed" | "cancelled" | "expi
 ];
 
 export default function SignatureBatchDetailPage({ params }: Props) {
+  const dateLocale = useDateFnsLocale();
   const { orgId, batchId } = use(params);
   const { hasProduct } = useOrganizationProducts(orgId);
   const { data: batch, isLoading, isError } = useGetSignatureBatchQuery({
@@ -70,8 +71,8 @@ export default function SignatureBatchDetailPage({ params }: Props) {
                   </div>
                   <p className="m-0 text-[13px] text-de-ink-muted">
                     Criado por {batch.createdBy.firstName} {batch.createdBy.lastName} em{" "}
-                    <span title={formatDistanceToNow(new Date(batch.createdAt), { addSuffix: true, locale: ptBR })}>
-                      {format(new Date(batch.createdAt), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                    <span title={formatDistanceToNow(new Date(batch.createdAt), { addSuffix: true, locale: dateLocale })}>
+                      {format(new Date(batch.createdAt), "dd/MM/yyyy 'às' HH:mm", { locale: dateLocale })}
                     </span>
                   </p>
                 </div>

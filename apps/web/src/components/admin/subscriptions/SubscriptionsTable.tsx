@@ -5,7 +5,7 @@ import { Badge, type BadgeTone, PanelEmpty } from "@/components/de";
 import { linkClass, tdClass, thClass } from "@/components/customers/ui";
 import { Subscription, SubscriptionStatus } from "@/types/subscription";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import Link from "next/link";
 
 interface SubscriptionsTableProps {
@@ -29,6 +29,7 @@ const statusLabels: Record<SubscriptionStatus, string> = {
 };
 
 export function SubscriptionsTable({ subscriptions }: SubscriptionsTableProps) {
+  const dateLocale = useDateFnsLocale();
   if (subscriptions.length === 0) {
     return <PanelEmpty icon={<CreditCard strokeWidth={1.75} />} title="Nenhuma assinatura encontrada" />;
   }
@@ -58,14 +59,14 @@ export function SubscriptionsTable({ subscriptions }: SubscriptionsTableProps) {
               <td className={`${tdClass} text-de-ink-muted`}>{subscription.products?.length || 0} produto(s)</td>
               <td className={`${tdClass} text-de-ink-muted`}>
                 {subscription.trialEndsAt
-                  ? format(new Date(subscription.trialEndsAt), "dd/MM/yyyy", {
-                      locale: ptBR,
+                  ? format(new Date(subscription.trialEndsAt), "P", {
+                      locale: dateLocale,
                     })
                   : "-"}
               </td>
               <td className={`${tdClass} text-de-ink-muted`}>
                 {subscription.currentPeriodEnd
-                  ? format(new Date(subscription.currentPeriodEnd), "dd/MM/yyyy", { locale: ptBR })
+                  ? format(new Date(subscription.currentPeriodEnd), "P", { locale: dateLocale })
                   : "-"}
               </td>
               <td className={`${tdClass} text-right`}>

@@ -1,0 +1,9 @@
+{
+  "languages": {
+    "pt-BR": "Português (Brasil)",
+    "en": "English"
+  },
+  "languageSwitcher": {
+    "label": "Idioma"
+  }
+}

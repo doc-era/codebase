@@ -1,7 +1,8 @@
 "use client";
 
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import type { Locale as DateFnsLocale } from "date-fns";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Meter, Panel, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
@@ -11,10 +12,10 @@ import { formatCount } from "./format";
 
 const CHART_HEIGHT = 140;
 
-function monthLabel(month: string, pattern: string) {
+function monthLabel(month: string, pattern: string, locale: DateFnsLocale) {
   // API sends "YYYY-MM"
   const [year, m] = month.split("-").map(Number);
-  return format(new Date(year, m - 1, 1), pattern, { locale: ptBR }).replace(".", "");
+  return format(new Date(year, m - 1, 1), pattern, { locale }).replace(".", "");
 }
 
 function DocumentsPerMonth({
@@ -26,6 +27,7 @@ function DocumentsPerMonth({
   loading: boolean;
   error?: ReactNode;
 }) {
+  const dateLocale = useDateFnsLocale();
   const months = data ?? [];
   const max = Math.max(1, ...months.map((m) => m.count));
   const last = months[months.length - 1];
@@ -46,7 +48,7 @@ function DocumentsPerMonth({
                 {formatCount(last.count)}
               </div>
               <div className="text-xs leading-4 text-de-ink-muted">
-                em {monthLabel(last.month, "MMMM")}
+                em {monthLabel(last.month, "MMMM", dateLocale)}
                 {change !== null && (
                   <>
                     ,{" "}
@@ -54,7 +56,7 @@ function DocumentsPerMonth({
                       {change >= 0 ? "+" : ""}
                       {change}%
                     </span>{" "}
-                    sobre {monthLabel(prev!.month, "MMMM")}
+                    sobre {monthLabel(prev!.month, "MMMM", dateLocale)}
                   </>
                 )}
               </div>
@@ -74,7 +76,7 @@ function DocumentsPerMonth({
             <div
               role="img"
               aria-label={`Documentos adicionados por mês: ${months
-                .map((m) => `${monthLabel(m.month, "MMMM 'de' yyyy")}, ${m.count}`)
+                .map((m) => `${monthLabel(m.month, "MMMM 'de' yyyy", dateLocale)}, ${m.count}`)
                 .join("; ")}.`}
               className="flex items-end gap-2 border-b border-de-border-strong"
               style={{
@@ -86,7 +88,7 @@ function DocumentsPerMonth({
               {months.map((m, i) => (
                 <div
                   key={m.month}
-                  title={`${monthLabel(m.month, "MMMM 'de' yyyy")}: ${m.count}`}
+                  title={`${monthLabel(m.month, "MMMM 'de' yyyy", dateLocale)}: ${m.count}`}
                   className={cn(
                     "min-w-0 flex-1 rounded-t-[3px]",
                     i === months.length - 1 ? "bg-de-brand" : "bg-de-brand-ink/70"
@@ -98,7 +100,7 @@ function DocumentsPerMonth({
             <div aria-hidden="true" className="flex gap-2">
               {months.map((m) => (
                 <span key={m.month} className="min-w-0 flex-1 text-center font-de-mono text-[11px] leading-4 text-de-ink-subtle">
-                  {monthLabel(m.month, "MMM")}
+                  {monthLabel(m.month, "MMM", dateLocale)}
                 </span>
               ))}
             </div>

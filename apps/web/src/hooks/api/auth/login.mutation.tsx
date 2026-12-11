@@ -7,7 +7,7 @@ type LoginData = {
   password: string;
 };
 
-type LoginResponse = {
+export type LoginResponse = {
   user: {
     id: string;
     email: string;
@@ -26,6 +26,8 @@ type LoginResponse = {
       permissions: string[];
     }>;
   }>;
+  /** The account's language, read from the profile right after login (null if that read failed). */
+  language: string | null;
 };
 
 export const useLoginMutation = () => {
@@ -33,8 +35,14 @@ export const useLoginMutation = () => {
 
   return useMutation<LoginResponse, Error, LoginData>({
     mutationFn: async (data: LoginData) => {
-      const response = await axios.post("/auth/login", data);
-      return response.data;
+      const response = await axios.post<Omit<LoginResponse, "language">>("/auth/login", data);
+      // The login response has no language: read it now (the session cookie is
+      // set) so the dashboard opens in the account's language. Best effort.
+      const language = await axios
+        .get<{ language?: string }>("/auth/profile")
+        .then((r) => r.data.language ?? null)
+        .catch(() => null);
+      return { ...response.data, language };
     },
     onSuccess: (data) => {
       // The API set the session cookie; store the user and drop any data cached for a previous user

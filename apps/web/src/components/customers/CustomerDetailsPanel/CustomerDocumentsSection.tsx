@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ExternalLink, FileText, X } from "lucide-react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import { useCustomerDocumentsQuery } from "@/hooks/api/customers/use-customer-documents.query";
 import { useUnlinkDocumentMutation } from "@/hooks/api/customers/use-unlink-document.mutation";
@@ -31,6 +31,7 @@ export function CustomerDocumentsSection({
   customer,
   orgId,
 }: CustomerDocumentsSectionProps) {
+  const dateLocale = useDateFnsLocale();
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const { hasPermission } = useOrganization();
@@ -117,7 +118,7 @@ export function CustomerDocumentsSection({
                   <tr key={customerDoc.id} className="hover:bg-de-surface-hover">
                     <td className={`${tdClass} font-medium`}>{customerDoc.documentName}</td>
                     <td className={`${tdClass} text-de-ink-muted`}>
-                      {format(new Date(customerDoc.linkedAt), "dd/MM/yyyy", { locale: ptBR })}
+                      {format(new Date(customerDoc.linkedAt), "P", { locale: dateLocale })}
                     </td>
                     {showPortal && (
                       <td className={`${tdClass} whitespace-nowrap`}>

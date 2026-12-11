@@ -14,6 +14,7 @@ import { ActivatePortalAccountUseCase } from './auth/activate-portal-account.use
 import { PortalForgotPasswordUseCase } from './auth/portal-forgot-password.useCase';
 import { PortalResetPasswordUseCase } from './auth/portal-reset-password.useCase';
 import { GetPortalMeUseCase } from './auth/get-portal-me.useCase';
+import { UpdatePortalLanguageUseCase } from './auth/update-portal-language.useCase';
 import { PortalAttemptLimiter } from './auth/portal-attempt-limiter';
 import { StorageModule } from '../storage/storage.module';
 import { PortalDocumentsController } from './documents/portal-documents.controller';
@@ -77,6 +78,7 @@ import { CompletePortalTaskUseCase } from './tasks/complete-portal-task.useCase'
     PortalForgotPasswordUseCase,
     PortalResetPasswordUseCase,
     GetPortalMeUseCase,
+    UpdatePortalLanguageUseCase,
     PortalAttemptLimiter,
     ListPortalDocumentsUseCase,
     GetPortalDocumentFileUseCase,
