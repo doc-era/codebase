@@ -76,16 +76,17 @@ export class ValidateTokenUseCase implements IUseCase<Params, Response> {
         },
       };
     } catch (error) {
-      if (error instanceof jwt.JsonWebTokenError) {
-        throw new AppException(
-          HttpStatus.UNAUTHORIZED,
-          'errors.auth.tokenInvalid',
-        );
-      }
+      // TokenExpiredError extends JsonWebTokenError: check it first.
       if (error instanceof jwt.TokenExpiredError) {
         throw new AppException(
           HttpStatus.UNAUTHORIZED,
           'errors.auth.tokenExpired',
+        );
+      }
+      if (error instanceof jwt.JsonWebTokenError) {
+        throw new AppException(
+          HttpStatus.UNAUTHORIZED,
+          'errors.auth.tokenInvalid',
         );
       }
       throw error;

@@ -6,7 +6,11 @@ import { randomUUID } from 'node:crypto';
 import * as jwt from 'jsonwebtoken';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateValidToken } from '../../../../../../tests/helpers/token';
-import { signAdminAccessToken } from '../../../../../shared/auth/jwt-config';
+import {
+  getJwtSecret,
+  JWT_ALGORITHM,
+  signAdminAccessToken,
+} from '../../../../../shared/auth/jwt-config';
 
 describe('ValidateTokenUseCase', () => {
   let module: TestingModule;
@@ -135,7 +139,25 @@ describe('ValidateTokenUseCase', () => {
 
       await expect(validateTokenUseCase.execute(params)).rejects.toMatchObject({
         status: 401,
-        code: 'errors.auth.tokenInvalid',
+        code: 'errors.auth.tokenExpired',
+      });
+    });
+
+    it('should throw tokenExpired for a correctly signed but expired token', async () => {
+      const user = await createUser({
+        data: { email: generateUniqueEmail('expired-signed'), isActive: true },
+      });
+      const expiredToken = jwt.sign(
+        { sub: user.id, email: user.email },
+        getJwtSecret(),
+        { algorithm: JWT_ALGORITHM, audience: 'user', expiresIn: '-1h' },
+      );
+
+      await expect(
+        validateTokenUseCase.execute({ token: expiredToken }),
+      ).rejects.toMatchObject({
+        status: 401,
+        code: 'errors.auth.tokenExpired',
       });
     });
 
@@ -212,7 +234,7 @@ describe('ValidateTokenUseCase', () => {
       // Should fail at exact expiry
       await expect(validateTokenUseCase.execute(params)).rejects.toMatchObject({
         status: 401,
-        code: 'errors.auth.tokenInvalid',
+        code: 'errors.auth.tokenExpired',
       });
     });
 

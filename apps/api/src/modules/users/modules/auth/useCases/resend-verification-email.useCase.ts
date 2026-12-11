@@ -86,20 +86,31 @@ export class ResendVerificationEmailUseCase
 
     // Send verification email after commit (don't fail if email fails)
     transaction.afterCommit(async () => {
-      const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
-      const confirmationLink = `${frontendUrl}/auth/confirm-email?token=${verificationToken}`;
+      try {
+        const frontendUrl =
+          this.configService.getOrThrow<string>('FRONTEND_URL');
+        const confirmationLink = `${frontendUrl}/auth/confirm-email?token=${verificationToken}`;
 
-      const emailLocale = await this.i18n.localeForUser(user.id);
+        const emailLocale = await this.i18n.localeForUser(user.id);
 
-      await this.emailVerificationEmailUseCase.execute({
-        to: user.email,
-        subject: this.i18n.t(emailLocale, 'emails.auth.verification.subject'),
-        locale: emailLocale,
-        data: {
-          firstName: user.firstName,
-          confirmationLink,
-        },
-      });
+        await this.emailVerificationEmailUseCase.execute({
+          to: user.email,
+          subject: this.i18n.t(emailLocale, 'emails.auth.verification.subject'),
+          locale: emailLocale,
+          data: {
+            firstName: user.firstName,
+            confirmationLink,
+          },
+        });
+      } catch (error) {
+        this.logger.error(
+          'Failed to send verification email',
+          error instanceof Error ? error.stack : '',
+          {
+            email: user.email,
+          },
+        );
+      }
     });
 
     return {
