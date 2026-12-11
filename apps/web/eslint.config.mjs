@@ -18,6 +18,10 @@ const MIGRATED_I18N_DIRS = [
   "src/components/biometric-verification/**",
   "src/app/auth/**",
   "src/components/auth/**",
+  "src/app/invitations/**",
+  "src/components/dashboard/home/OnboardingPanel.tsx",
+  "src/app/not-found.tsx",
+  "src/app/global-error.tsx",
 ];
 
 const __filename = fileURLToPath(import.meta.url);

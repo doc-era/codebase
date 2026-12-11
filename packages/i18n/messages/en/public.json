@@ -1,0 +1,8 @@
+{
+  "notFound": {
+    "label": "Doc Era",
+    "title": "Page not found",
+    "description": "The address you followed doesn't exist or has been moved.",
+    "home": "Go to the home page"
+  }
+}
