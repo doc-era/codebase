@@ -97,10 +97,15 @@ services:
 
   api.docera.local:
     container_name: api.docera.local
+    # Dev mode with hot reload: reuse the deps stage (Alpine-native node_modules,
+    # dev dependencies included) and run `nest start --watch` against the
+    # bind-mounted source. The production image is still `target: api-runner`.
     build:
       context: .
       dockerfile: dockerfiles/production.Dockerfile
-      target: api-runner
+      target: api-deps
+    working_dir: /app/apps/api
+    command: ["pnpm", "exec", "nest", "start", "--watch"]
     depends_on:
       database.docera.local:
         condition: service_healthy
@@ -113,13 +118,24 @@ services:
     ports:
       - 3030:3030
     volumes:
-      # Local TLS cert (mkcert), read by apps/api/src/main.ts when ENABLE_HTTPS=true
-      - ./apps/api/certificates:/app/certificates:ro
+      # Source (also brings the local TLS cert in ./certificates, read by
+      # src/main.ts when ENABLE_HTTPS=true)
+      - ./apps/api:/app/apps/api
+      # Keep the container's own node_modules instead of the host's (macOS binaries).
+      # dist is not a volume: nest's deleteOutDir can't remove a mountpoint, and the
+      # compiled JS is the same on both sides.
+      - /app/apps/api/node_modules
+      # Shared catalogs: edits apply on the next reload (they are not watched)
+      - ./packages/i18n:/app/packages/i18n
+      - /app/packages/i18n/node_modules
       # PDF signing certificate (.p12). Defaults to ~/.doc-era/certificates; override
       # the folder with PDF_SIGNATURE_CERTIFICATES_DIR in .env
       - ${PDF_SIGNATURE_CERTIFICATES_DIR:-${HOME}/.doc-era/certificates}:/app/signing-certificates:ro
     environment:
       - NODE_ENV=development
+      # The source mount brings apps/api/.env (meant for running outside Docker);
+      # keep this service configured only by the variables below
+      - DOTENV_CONFIG_PATH=/dev/null
       - ENABLE_HTTPS=true
       - SMTP_HOST=mailhog.docera.local
       - SMTP_PORT=1025
@@ -164,7 +180,8 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      # First start compiles the whole API
+      start_period: 120s
 
   web.docera.local:
     container_name: web.docera.local
