@@ -37,8 +37,21 @@ export function usePortalFormat() {
       today: () => todayIn(timeZone),
       /** The organization's calendar day of an instant, `YYYY-MM-DD`. */
       dayOf: (iso: string) => dayIn(iso, timeZone),
+      /** An instant shown as the organization's calendar day ("10/12/2026" / "12/10/2026"). */
+      formatInstantDay: (iso: string) => formatDay(dayIn(iso, timeZone), locale),
     };
   }, [locale, timeZone]);
+}
+
+/**
+ * Arguments for the messages that name the firm (`hasFirm` picks the sentence that
+ * says "o escritório" / "your firm" while the organization's name is unknown).
+ */
+export function usePortalFirm(): { firm: string; hasFirm: "yes" | "no" } {
+  const { data: me } = usePortalMe();
+  return me?.organizationName
+    ? { firm: me.organizationName, hasFirm: "yes" }
+    : { firm: "", hasFirm: "no" };
 }
 
 /** "Vence hoje" / "Due in 3 days" for a day count (`daysBetween(today, due)`). */

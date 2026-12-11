@@ -89,12 +89,31 @@
     }
   },
   "tasks": {
-    "due": "{state, select, overdue {Due {n, plural, one {# day} other {# days}} ago} today {Due today} tomorrow {Due tomorrow} other {Due in {n, plural, one {# day} other {# days}}}}",
+    "due": "{state, select, overdue {Overdue by {n, plural, one {# day} other {# days}}} today {Due today} tomorrow {Due tomorrow} other {Due in {n, plural, one {# day} other {# days}}}}",
     "recurrence": {
       "monthly": "Repeats every month",
       "quarterly": "Repeats every quarter",
       "yearly": "Repeats every year"
-    }
+    },
+    "title": "Tasks",
+    "subtitle": "{hasFirm, select, yes {What {firm} has agreed with you to follow up on.} other {What your firm has agreed with you to follow up on.}}",
+    "loadError": "We couldn't load your tasks. Reload the page to try again.",
+    "emptyTitle": "No tasks right now.",
+    "emptyBody": "{hasFirm, select, yes {When {firm} creates a task for you, it will show up here.} other {When your firm creates a task for you, it will show up here.}}",
+    "openTitle": "Open",
+    "noOpen": "No open tasks right now.",
+    "doneTitle": "Completed",
+    "last90": "Last 90 days.",
+    "deadline": "Due {date}",
+    "deadlineRecurring": "Due {date} · {recurrence}",
+    "deadlineCompleted": "Due {date} · Completed on {completed}",
+    "completedToast": "Task completed.",
+    "confirmLabel": "Confirm completion of {title}",
+    "confirmQuestion": "Mark as completed?",
+    "confirmQuestionRecurring": "Mark as completed? The next occurrence will be created automatically.",
+    "back": "Back",
+    "confirm": "Confirm",
+    "complete": "Mark as completed"
   },
   "fileTypes": {
     "pdf": "PDF",
@@ -134,5 +153,97 @@
     "sent": "Documents sent to the firm.",
     "submit": "Send to the firm",
     "wait": "Wait for the uploads to finish to continue."
+  },
+  "common": {
+    "breadcrumb": "You are here",
+    "overdue": "Overdue"
+  },
+  "home": {
+    "greeting": "Hello, {name}",
+    "greetingAnonymous": "Hello",
+    "summaryNone": "{hasFirm, select, yes {No pending items with {firm}.} other {No pending items with your firm.}}",
+    "summary": "{hasFirm, select, yes {You have {count, plural, one {# pending item} other {# pending items}} with {firm}.} other {You have {count, plural, one {# pending item} other {# pending items}} with your firm.}}",
+    "pendingTitle": "To do",
+    "noDue": "No due date",
+    "loadError": "We couldn't load your to-do list. Reload the page to try again.",
+    "allDone": "You're all caught up. Nothing pending.",
+    "kind": {
+      "task": "Task",
+      "request": "Request",
+      "signature": "Signature"
+    },
+    "action": {
+      "task": "View task",
+      "request": "Upload documents",
+      "signature": "Sign"
+    },
+    "actionLabel": "{action}: {title}",
+    "recentTitle": "Recent documents",
+    "seeAll": "View all",
+    "documentsLoadError": "We couldn't load the documents.",
+    "noDocuments": "No documents have been shared yet.",
+    "sharedOn": "Shared on {date}"
+  },
+  "documents": {
+    "title": "Documents",
+    "subtitle": "{hasFirm, select, yes {Files {firm} has shared with you.} other {Files your firm has shared with you.}}",
+    "searchPlaceholder": "Search by name",
+    "searchLabel": "Search documents",
+    "folderNotFoundTitle": "Folder not found",
+    "folderNotFoundBody": "It may no longer be shared with you. Contact your firm if you need it.",
+    "seeAll": "View all documents",
+    "loadError": "We couldn't load the documents. Reload the page to try again.",
+    "emptySearchTitle": "No documents found",
+    "emptyFolderTitle": "No documents in this folder",
+    "emptyTitle": "No documents yet",
+    "emptySearchBody": "Nothing with “{search}” in its name. Check the spelling or try another word.",
+    "emptyFolderBody": "{hasFirm, select, yes {When {firm} shares a file in this folder, it will show up here.} other {When your firm shares a file in this folder, it will show up here.}}",
+    "emptyBody": "{hasFirm, select, yes {When {firm} shares a file with you, it will show up here.} other {When your firm shares a file with you, it will show up here.}}",
+    "colDocument": "Document",
+    "colSharedAt": "Shared on",
+    "colSize": "Size",
+    "colActions": "Actions",
+    "count": "{count, plural, one {# document} other {# documents}}",
+    "footer": "{count, plural, one {# document} other {# documents}}. If one is missing, ask your firm to share it on the portal.",
+    "signed": "Signed",
+    "download": "Download {name}",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "{page, number} of {total, number}"
+  },
+  "document": {
+    "notFoundCrumb": "Not found",
+    "notFoundTitle": "Document not found",
+    "notFoundBody": "It may no longer be shared with you. Contact your firm if you need it.",
+    "sharedBy": "Shared by {firm} on {date}",
+    "downloadPdf": "Download PDF",
+    "download": "Download",
+    "previewLabel": "Document preview",
+    "noPreviewTitle": "This file type can't be opened in the browser",
+    "noPreviewBody": "Download the file to open it on your computer or phone.",
+    "pages": "{count, plural, one {# page} other {# pages}}",
+    "loading": "Loading…",
+    "viewFailed": "We couldn't display the document. Use the Download button to open it.",
+    "details": "Details",
+    "format": "Format",
+    "size": "Size",
+    "shared": "Shared",
+    "pagesLabel": "Pages"
+  },
+  "requests": {
+    "title": "Requests",
+    "subtitle": "{hasFirm, select, yes {Documents {firm} has asked you to upload.} other {Documents your firm has asked you to upload.}}",
+    "loadError": "We couldn't load your requests. Reload the page to try again.",
+    "emptyTitle": "No requests right now.",
+    "emptyBody": "{hasFirm, select, yes {When {firm} requests a document, it will show up here for you to upload.} other {When your firm requests a document, it will show up here for you to upload.}}",
+    "pendingTitle": "Waiting for upload",
+    "sentTitle": "Sent",
+    "colRequest": "Request",
+    "colSentAt": "Sent on",
+    "colStatus": "Status",
+    "files": "{count, plural, one {# file} other {# files}}",
+    "accepted": "Accepted",
+    "inReview": "Under review",
+    "nonePending": "No requests waiting for upload right now."
   }
 }

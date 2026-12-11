@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ClipboardCheck, FileText } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePortalMe } from "@/hooks/use-portal-me";
 import {
   useRecurrenceCaption,
   useCompleteTask,
@@ -16,15 +16,16 @@ import {
   type PortalTask,
 } from "@/hooks/use-portal-tasks";
 import { getErrorMessage } from "@/lib/api";
-import { usePortalDueLabel } from "@/i18n/use-portal-format";
-import { daysBetween, formatDay, todayIn } from "@/lib/dates";
+import { usePortalDueLabel, usePortalFirm, usePortalFormat } from "@/i18n/use-portal-format";
+import { daysBetween } from "@/lib/dates";
 
 function DueBadge({ task, today }: { task: PortalTask; today: string }) {
+  const t = useTranslations();
   const dueLabel = usePortalDueLabel();
   if (task.overdue) {
     return (
       <span className="inline-flex rounded-de-sm bg-de-danger-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-de-danger">
-        Atrasada
+        {t("portal.common.overdue")}
       </span>
     );
   }
@@ -41,6 +42,8 @@ function DueBadge({ task, today }: { task: PortalTask; today: string }) {
 }
 
 function OpenCard({ task, today }: { task: PortalTask; today: string }) {
+  const t = useTranslations();
+  const { formatDay } = usePortalFormat();
   const [confirming, setConfirming] = useState(false);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -70,7 +73,7 @@ function OpenCard({ task, today }: { task: PortalTask; today: string }) {
         skipRestore.current = true;
         focusHeading();
         setConfirming(false);
-        toast.success("Tarefa concluída.");
+        toast.success(t("portal.tasks.completedToast"));
       },
       onError: (error) => {
         toast.error(getErrorMessage(error));
@@ -94,8 +97,9 @@ function OpenCard({ task, today }: { task: PortalTask; today: string }) {
           <DueBadge task={task} today={today} />
         </div>
         <p className="m-0 text-[13px] text-de-ink-muted">
-          Prazo {formatDay(task.dueDate)}
-          {caption && <> · {caption}</>}
+          {caption
+            ? t("portal.tasks.deadlineRecurring", { date: formatDay(task.dueDate), recurrence: caption })
+            : t("portal.tasks.deadline", { date: formatDay(task.dueDate) })}
         </p>
         {task.description && <p className="m-0 text-sm whitespace-pre-line text-de-ink">{task.description}</p>}
         {task.document && (
@@ -111,26 +115,27 @@ function OpenCard({ task, today }: { task: PortalTask; today: string }) {
       {confirming ? (
         <div
           role="group"
-          aria-label={`Confirmar conclusão de ${task.title}`}
+          aria-label={t("portal.tasks.confirmLabel", { title: task.title })}
           className="flex flex-col gap-2 rounded-de-md bg-de-surface-sunken p-3 sm:flex-row sm:items-center sm:justify-between"
         >
           <p className="m-0 text-sm text-de-ink">
-            Marcar como concluída?
-            {task.recurrence !== "none" && " A próxima ocorrência será criada automaticamente."}
+            {task.recurrence !== "none"
+              ? t("portal.tasks.confirmQuestionRecurring")
+              : t("portal.tasks.confirmQuestion")}
           </p>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={complete.isPending}>
-              Voltar
+              {t("portal.tasks.back")}
             </Button>
             <Button ref={confirmRef} size="sm" onClick={confirm} disabled={complete.isPending}>
-              Confirmar
+              {t("portal.tasks.confirm")}
             </Button>
           </div>
         </div>
       ) : (
         <Button ref={triggerRef} className="w-full sm:w-auto sm:self-start" onClick={() => setConfirming(true)}>
           <CheckCircle2 />
-          Marcar como concluída
+          {t("portal.tasks.complete")}
         </Button>
       )}
     </article>
@@ -138,10 +143,11 @@ function OpenCard({ task, today }: { task: PortalTask; today: string }) {
 }
 
 export default function TasksPage() {
+  const t = useTranslations();
+  const { today: todayInZone, formatDay, formatInstantDay } = usePortalFormat();
+  const firmArgs = usePortalFirm();
   const { data, isLoading, isError } = usePortalTasks();
-  const { data: me } = usePortalMe();
-  const firm = me?.organizationName ?? "o escritório";
-  const today = todayIn(me?.timezone);
+  const today = todayInZone();
   const open = (data?.filter((t) => t.status === "open") ?? []).sort(
     (a, b) => Number(b.overdue) - Number(a.overdue) || a.dueDate.localeCompare(b.dueDate),
   );
@@ -150,8 +156,8 @@ export default function TasksPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-2">
-        <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold tracking-[-0.005em]">Tarefas</h1>
-        <p className="m-0 text-sm text-de-ink-muted">O que {firm} combinou com você para acompanhar.</p>
+        <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold tracking-[-0.005em]">{t("portal.tasks.title")}</h1>
+        <p className="m-0 text-sm text-de-ink-muted">{t("portal.tasks.subtitle", firmArgs)}</p>
       </div>
 
       {isLoading ? (
@@ -161,26 +167,26 @@ export default function TasksPage() {
         </div>
       ) : isError ? (
         <p className="m-0 rounded-de-md bg-de-danger-soft px-4 py-3 text-sm text-de-ink">
-          Não foi possível carregar as tarefas. Recarregue a página para tentar de novo.
+          {t("portal.tasks.loadError")}
         </p>
       ) : data && data.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-de-lg border border-de-border bg-de-surface px-6 py-12 text-center">
           <span aria-hidden="true" className="grid size-12 place-items-center rounded-de-lg bg-de-brand-soft text-de-brand-ink">
             <ClipboardCheck className="size-5" />
           </span>
-          <h2 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">Nenhuma tarefa no momento.</h2>
+          <h2 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">{t("portal.tasks.emptyTitle")}</h2>
           <p className="m-0 max-w-[40ch] text-sm text-de-ink-muted">
-            Quando {firm} criar uma tarefa para você, ela aparece aqui.
+            {t("portal.tasks.emptyBody", firmArgs)}
           </p>
         </div>
       ) : (
         <>
           <section aria-labelledby="em-aberto" className="flex flex-col gap-3">
             <h2 id="em-aberto" tabIndex={-1} className="m-0 outline-none font-de-display text-[15px] leading-[22px] font-semibold">
-              Em aberto
+              {t("portal.tasks.openTitle")}
             </h2>
             {open.length === 0 ? (
-              <p className="m-0 text-sm text-de-ink-muted">Nenhuma tarefa em aberto no momento.</p>
+              <p className="m-0 text-sm text-de-ink-muted">{t("portal.tasks.noOpen")}</p>
             ) : (
               open.map((task) => <OpenCard key={task.id} task={task} today={today} />)
             )}
@@ -189,9 +195,9 @@ export default function TasksPage() {
             <section aria-labelledby="concluidas" className="flex flex-col gap-3">
               <div className="flex flex-col gap-0.5">
                 <h2 id="concluidas" className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">
-                  Concluídas
+                  {t("portal.tasks.doneTitle")}
                 </h2>
-                <p className="m-0 text-xs text-de-ink-subtle">Últimos 90 dias.</p>
+                <p className="m-0 text-xs text-de-ink-subtle">{t("portal.tasks.last90")}</p>
               </div>
               <ul className="m-0 flex list-none flex-col divide-y divide-de-border rounded-de-lg border border-de-border bg-de-surface p-0">
                 {done.map((task) => (
@@ -200,8 +206,12 @@ export default function TasksPage() {
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-sm font-medium">{task.title}</span>
                       <span className="text-xs text-de-ink-subtle">
-                        Prazo {formatDay(task.dueDate)}
-                        {task.completedAt && <> · Concluída em {new Date(task.completedAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</>}
+                        {task.completedAt
+                          ? t("portal.tasks.deadlineCompleted", {
+                              date: formatDay(task.dueDate),
+                              completed: formatInstantDay(task.completedAt),
+                            })
+                          : t("portal.tasks.deadline", { date: formatDay(task.dueDate) })}
                       </span>
                     </span>
                   </li>

@@ -54,6 +54,8 @@ api.interceptors.response.use(undefined, (error: AxiosError) => {
 
 // Default messages for errors that carry no API message, translated by
 // <ErrorMessageDefaults/> (mounted in Providers) in the page's language.
+// Until then (an error before the first effect) the pt-BR last resort applies.
+const LAST_RESORT_MESSAGE = "Algo deu errado. Tente novamente.";
 let errorDefaults: { generic: string; network: string } = { generic: "", network: "" };
 
 export function setErrorDefaults(defaults: { generic: string; network: string }) {
@@ -64,7 +66,7 @@ export function setErrorDefaults(defaults: { generic: string; network: string })
  * The API's message (already in the page's language: axios sends
  * Accept-Language), or a translated generic/network fallback.
  */
-export function getErrorMessage(error: unknown, fallback: string = errorDefaults.generic): string {
+export function getErrorMessage(error: unknown, fallback: string = errorDefaults.generic || LAST_RESORT_MESSAGE): string {
   if (axios.isAxiosError(error)) {
     const message = (error.response?.data as { message?: string | string[] } | undefined)?.message;
     if (Array.isArray(message) && message.length) return message[0];

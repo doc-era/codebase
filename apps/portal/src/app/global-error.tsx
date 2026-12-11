@@ -29,16 +29,16 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const [locale, setLocale] = useState<CopyLocale>("pt-BR");
+  // Read the page's language up front (no pt-BR flash before an effect runs).
+  const [locale] = useState<CopyLocale>(() => {
+    if (typeof document === "undefined") return "pt-BR";
+    const lang = document.documentElement.lang;
+    return Object.hasOwn(COPY, lang) ? (lang as CopyLocale) : "pt-BR";
+  });
 
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);
-
-  useEffect(() => {
-    const lang = document.documentElement.lang;
-    if (lang in COPY) setLocale(lang as CopyLocale);
-  }, []);
 
   const copy = COPY[locale];
 

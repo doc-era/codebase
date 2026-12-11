@@ -25,6 +25,10 @@ const MIGRATED_I18N_DIRS = [
   "src/lib/dates.ts",
   "src/hooks/use-portal-tasks.ts",
   "src/hooks/use-portal-requests.ts",
+  "src/app/(app)/inicio/**",
+  "src/app/(app)/documentos/**",
+  "src/app/(app)/tarefas/**",
+  "src/app/(app)/solicitacoes/**",
 ];
 
 const __filename = fileURLToPath(import.meta.url);
