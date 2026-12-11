@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { Test, TestingModule, TestingModuleBuilder } from '@nestjs/testing';
 import { SharedModule } from '../../src/shared/shared.module';
+import { I18nModule } from '../../src/shared/i18n/i18n.module';
 import { MockEventsModule } from '../mocks/events.mockModule';
 import { loadAllModels } from './models';
 import { testDatabaseOptions } from './testDatabase';
@@ -59,6 +60,7 @@ export const baseTestImports = () => [
   TestDatabaseModule,
   MockEventsModule,
   SharedModule,
+  I18nModule,
   MockExternalClientsModule,
 ];
 

@@ -66,6 +66,7 @@
     "dotenv": "^17.2.3",
     "handlebars": "^4.7.8",
     "helmet": "^8",
+    "intl-messageformat": "^10.7.18",
     "jsonwebtoken": "^9.0.2",
     "lexorank": "^1.0.5",
     "mammoth": "^1.11.0",
