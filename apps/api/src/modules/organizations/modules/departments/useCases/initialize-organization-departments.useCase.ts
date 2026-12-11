@@ -1,10 +1,19 @@
+import { defaultLocale, isLocale, type MessageKey } from '@doc-era/i18n';
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
 import { Sequelize } from 'sequelize-typescript';
 import Organization from '../../../../../database/models/organization.model';
+
+const DEFAULT_DEPARTMENT_KEYS: MessageKey[] = [
+  'auth.defaults.departments.hr',
+  'auth.defaults.departments.finance',
+  'auth.defaults.departments.accounting',
+  'auth.defaults.departments.directors',
+];
 
 type Params = {
   organizationId: string;
@@ -24,6 +33,7 @@ export class InitializeOrganizationDepartmentsUseCase
     private readonly sequelize: Sequelize,
     @InjectModel(Organization)
     private readonly organizationModel: typeof Organization,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(
@@ -45,12 +55,14 @@ export class InitializeOrganizationDepartmentsUseCase
       throw new NotFoundException('Organização não encontrada');
     }
 
-    const defaultDepartments = [
-      { name: 'RH', description: null },
-      { name: 'Financeiro', description: null },
-      { name: 'Contabilidade', description: null },
-      { name: 'Diretores', description: null },
-    ];
+    // Seeded in the organization's language; plain user data afterwards.
+    const locale = isLocale(organization.defaultLanguage)
+      ? organization.defaultLanguage
+      : defaultLocale;
+    const defaultDepartments = DEFAULT_DEPARTMENT_KEYS.map((key) => ({
+      name: this.i18n.t(locale, key),
+      description: null,
+    }));
 
     const createdDepartments =
       await this.organizationDepartmentModel.bulkCreate(

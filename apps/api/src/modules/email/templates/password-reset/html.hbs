@@ -1,23 +1,22 @@
-<h1>Redefinição de Senha</h1>
+<h1>{{t "emails.auth.passwordReset.heading"}}</h1>
 
-<p>Olá, <strong>{{firstName}}</strong>!</p>
+<p>{{tStrong "emails.auth.passwordReset.greeting" name=firstName}}</p>
 
-<p>Recebemos uma solicitação para redefinir a senha da sua conta.</p>
+<p>{{t "emails.auth.passwordReset.intro"}}</p>
 
-<p>Clique no botão abaixo para criar uma nova senha:</p>
+<p>{{t "emails.auth.passwordReset.prompt"}}</p>
 
 <div class='button-container'>
-  <a href='{{{resetLink}}}' class='button'>Redefinir Senha</a>
+  <a href='{{{resetLink}}}' class='button'>{{t "emails.auth.passwordReset.button"}}</a>
 </div>
 
 <div class='info-box callout-warning'>
-  <p><strong>Este link expira em 24 horas.</strong></p>
+  <p><strong>{{t "emails.auth.passwordReset.expiry"}}</strong></p>
 </div>
 
 <div class='divider'></div>
 
 <p class='muted'>
-  <strong>Não solicitou esta redefinição?</strong><br />
-  Se você não solicitou esta alteração, pode ignorar este email com segurança.
-  Sua senha atual permanecerá inalterada.
+  <strong>{{t "emails.auth.passwordReset.ignoreTitle"}}</strong><br />
+  {{t "emails.auth.passwordReset.ignore"}}
 </p>

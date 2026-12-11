@@ -1,9 +1,12 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { useResendVerificationMutation } from "@/hooks/api/auth/resend-verification.mutation";
 import {
   AuthField,
@@ -15,10 +18,14 @@ import {
   authLinkClass,
 } from "@/components/auth/AuthKit";
 
-const schema = z.object({ email: z.email("Digite um e-mail completo, como nome@empresa.com.br.") });
-type FormData = z.infer<typeof schema>;
+function makeSchema(t: Translate) {
+  return z.object({ email: z.email(t("auth.validation.emailInvalid")) });
+}
+type FormData = z.infer<ReturnType<typeof makeSchema>>;
 
 export default function ResendVerificationPage() {
+  const t = useTranslations();
+  const schema = useMemo(() => makeSchema(t), [t]);
   const mutation = useResendVerificationMutation();
   const {
     register,
@@ -28,35 +35,35 @@ export default function ResendVerificationPage() {
 
   return (
     <AuthPage>
-      <AuthHeading title="Reenviar a confirmação">
-        Digite o e-mail da sua conta. Enviamos um novo link para ativá-la, válido por 24 horas.
+      <AuthHeading title={t("auth.resendVerification.title")}>
+        {t("auth.resendVerification.description")}
       </AuthHeading>
       {mutation.isSuccess && (
-        <AuthNotice tone="success" title="E-mail enviado">
-          {mutation.data?.message || "Confira a sua caixa de entrada e a de spam."}
+        <AuthNotice tone="success" title={t("auth.resendVerification.successTitle")}>
+          {mutation.data?.message || t("auth.resendVerification.successFallback")}
         </AuthNotice>
       )}
       {mutation.isError && (
-        <AuthNotice tone="danger">{apiErrorMessage(mutation.error, "Não foi possível enviar agora. Tente de novo.")}</AuthNotice>
+        <AuthNotice tone="danger">{apiErrorMessage(mutation.error, t("auth.resendVerification.error"))}</AuthNotice>
       )}
       <form noValidate className="flex flex-col gap-4" onSubmit={handleSubmit((d) => mutation.mutate(d))}>
         <AuthField
           id="email"
           type="email"
-          label="E-mail"
+          label={t("auth.fields.email")}
           autoComplete="email"
-          placeholder="nome@empresa.com.br"
+          placeholder={t("auth.fields.emailPlaceholder")}
           error={errors.email?.message}
           {...register("email")}
         />
-        <AuthSubmit pending={mutation.isPending} pendingLabel="Enviando…">
-          Enviar e-mail
+        <AuthSubmit pending={mutation.isPending} pendingLabel={t("auth.resendVerification.submitting")}>
+          {t("auth.resendVerification.submit")}
         </AuthSubmit>
       </form>
       <p className="m-0 text-center text-de-ink-muted">
-        Já confirmou?{" "}
+        {t("auth.resendVerification.confirmed")}{" "}
         <Link href="/auth/login" className={authLinkClass}>
-          Entrar
+          {t("auth.resendVerification.login")}
         </Link>
       </p>
     </AuthPage>

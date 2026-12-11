@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
+import type { PermissionSetSystemKey } from "@/lib/permission-sets";
 
 type InvitationResponse = {
   id: string;
@@ -12,6 +13,7 @@ type InvitationResponse = {
   permissionSet: {
     id: string;
     name: string;
+    systemKey?: PermissionSetSystemKey | null;
     description: string;
   };
   invitedBy: {

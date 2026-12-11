@@ -24,7 +24,7 @@ export class IsValidCPFConstraint implements ValidatorConstraintInterface {
   }
 
   defaultMessage() {
-    return 'CPF inválido';
+    return 'validation.portal.signatures.cpfInvalid';
   }
 }
 
@@ -37,10 +37,10 @@ export class UpdateProfileDto {
     maxLength: 100,
   })
   @IsOptional()
-  @IsString({ message: 'O primeiro nome deve ser uma string' })
-  @MinLength(2, { message: 'O primeiro nome deve ter no mínimo 2 caracteres' })
+  @IsString({ message: 'validation.auth.profileFirstNameString' })
+  @MinLength(2, { message: 'validation.auth.profileFirstNameMin' })
   @MaxLength(100, {
-    message: 'O primeiro nome deve ter no máximo 100 caracteres',
+    message: 'validation.auth.profileFirstNameMax',
   })
   firstName?: string;
 
@@ -52,10 +52,10 @@ export class UpdateProfileDto {
     maxLength: 100,
   })
   @IsOptional()
-  @IsString({ message: 'O sobrenome deve ser uma string' })
-  @MinLength(2, { message: 'O sobrenome deve ter no mínimo 2 caracteres' })
+  @IsString({ message: 'validation.auth.profileLastNameString' })
+  @MinLength(2, { message: 'validation.auth.profileLastNameMin' })
   @MaxLength(100, {
-    message: 'O sobrenome deve ter no máximo 100 caracteres',
+    message: 'validation.auth.profileLastNameMax',
   })
   lastName?: string;
 
@@ -65,9 +65,9 @@ export class UpdateProfileDto {
     required: false,
   })
   @IsOptional()
-  @IsString({ message: 'O telefone deve ser uma string' })
+  @IsString({ message: 'validation.auth.phoneString' })
   @Matches(/^[+]?[1-9][\d]{0,15}$/, {
-    message: 'O telefone deve estar no formato internacional válido',
+    message: 'validation.auth.phoneFormat',
   })
   phone?: string;
 
@@ -78,7 +78,7 @@ export class UpdateProfileDto {
   })
   @IsOptional()
   @ValidateIf((o) => o.cpf !== null && o.cpf !== undefined && o.cpf !== '')
-  @IsString({ message: 'O CPF deve ser uma string' })
+  @IsString({ message: 'validation.auth.cpfString' })
   @Validate(IsValidCPFConstraint)
   cpf?: string;
 

@@ -161,5 +161,44 @@
         "today": "today"
       }
     }
+  },
+  "auth": {
+    "verification": {
+      "subject": "Confirm your email",
+      "heading": "Welcome to Doc Era!",
+      "greeting": "Hi, {name}!",
+      "intro": "Thanks for signing up! To start using Doc Era, we need to confirm your email address.",
+      "prompt": "Click the button below to activate your account:",
+      "button": "Confirm email",
+      "ignore": "If you didn't create an account, you can safely ignore this email.",
+      "textGreeting": "🎉 Hi, {name}!",
+      "textPrompt": "To confirm your sign-up, open the link below:"
+    },
+    "passwordReset": {
+      "subject": "Password reset",
+      "heading": "Password reset",
+      "greeting": "Hi, {name}!",
+      "intro": "We received a request to reset the password for your account.",
+      "prompt": "Click the button below to create a new password:",
+      "promptText": "Open the link below to create a new password:",
+      "button": "Reset password",
+      "expiry": "This link expires in 24 hours.",
+      "expiryText": "IMPORTANT: This link expires in 24 hours.",
+      "ignoreTitle": "Didn't request this reset?",
+      "ignore": "If you didn't request this change, you can safely ignore this email. Your current password will stay the same.",
+      "ignoreText": "If you didn't request this reset, safely ignore this email. Your current password will stay the same.",
+      "automatedNotice": "This is an automated email, please do not reply to this message."
+    },
+    "invitation": {
+      "subject": "Invitation to join {organizationName}",
+      "heading": "You've been invited!",
+      "greeting": "Hello,",
+      "intro": "{inviterName} has invited you to join the organization {organizationName} on Doc Era.",
+      "prompt": "Click the button below to accept the invitation and start collaborating:",
+      "promptText": "To accept the invitation and start collaborating, open the link below:",
+      "button": "Accept invitation",
+      "altLink": "Alternative link:",
+      "ignore": "If you weren't expecting this invitation, you can safely ignore this email."
+    }
   }
 }

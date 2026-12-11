@@ -120,6 +120,40 @@
       "notOpen": "This task is no longer open."
     }
   },
+  "auth": {
+    "invalidCredentials": "Invalid email or password.",
+    "accountDisabled": "This account is disabled.",
+    "emailNotConfirmed": "Please confirm your email before signing in.",
+    "accountLocked": "This account is temporarily locked.",
+    "userNotFound": "User not found.",
+    "verificationTokenInvalid": "Invalid verification token.",
+    "emailAlreadyVerified": "This email has already been verified.",
+    "verificationTokenExpired": "The verification token has expired.",
+    "resetTokenInvalid": "The reset token is invalid or has expired.",
+    "emailAlreadyRegistered": "A user with this email already exists.",
+    "currentPasswordIncorrect": "Current password is incorrect.",
+    "newPasswordSameAsCurrent": "The new password must be different from the current one.",
+    "phoneInUse": "This phone number is already in use.",
+    "cpfInUse": "This CPF is already in use.",
+    "sessionPasswordChanged": "Your password was changed. Please sign in again.",
+    "tokenInvalid": "Invalid token.",
+    "tokenExpired": "The token has expired."
+  },
+  "invitations": {
+    "notFound": "Invitation not found.",
+    "alreadyAccepted": "This invitation has already been accepted.",
+    "alreadyCancelled": "This invitation has already been cancelled.",
+    "expired": "This invitation has expired. Ask the person who invited you for a new one.",
+    "wrongEmail": "This invitation was sent to a different email address. Sign in with the invited email account to accept it.",
+    "alreadyMember": "You are already a member of this organization.",
+    "invalidEmail": "Invalid email format.",
+    "permissionSetNotFound": "Permission set not found.",
+    "userAlreadyMember": "This user is already a member of this organization.",
+    "pending": "There is already a pending invitation for this email."
+  },
+  "common": {
+    "tooManyRequests": "Too many attempts. Please wait a few minutes and try again."
+  },
   "organizations": {
     "userNotFound": "User not found.",
     "alreadyInOrganization": "Your account is already part of an organization."

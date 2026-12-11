@@ -217,9 +217,10 @@ describe('ResetPasswordUseCase', () => {
         newPassword: 'newPassword123',
       };
 
-      await expect(resetPasswordUseCase.execute(params)).rejects.toThrow(
-        'Token de redefinição inválido ou expirado',
-      );
+      await expect(resetPasswordUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.auth.resetTokenInvalid',
+      });
     });
 
     it('should throw error for expired token', async () => {
@@ -242,9 +243,10 @@ describe('ResetPasswordUseCase', () => {
         newPassword: 'newPassword123',
       };
 
-      await expect(resetPasswordUseCase.execute(params)).rejects.toThrow(
-        'Token de redefinição inválido ou expirado',
-      );
+      await expect(resetPasswordUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.auth.resetTokenInvalid',
+      });
     });
 
     it('should throw error for inactive user', async () => {
@@ -267,9 +269,10 @@ describe('ResetPasswordUseCase', () => {
         newPassword: 'newPassword123',
       };
 
-      await expect(resetPasswordUseCase.execute(params)).rejects.toThrow(
-        'Conta está desativada',
-      );
+      await expect(resetPasswordUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.auth.accountDisabled',
+      });
     });
   });
 
@@ -398,9 +401,10 @@ describe('ResetPasswordUseCase', () => {
         newPassword: 'newPassword123',
       };
 
-      await expect(resetPasswordUseCase.execute(params)).rejects.toThrow(
-        'Token de redefinição inválido ou expirado',
-      );
+      await expect(resetPasswordUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.auth.resetTokenInvalid',
+      });
     });
 
     it('should handle user with no reset token', async () => {
@@ -421,9 +425,10 @@ describe('ResetPasswordUseCase', () => {
         newPassword: 'newPassword123',
       };
 
-      await expect(resetPasswordUseCase.execute(params)).rejects.toThrow(
-        'Token de redefinição inválido ou expirado',
-      );
+      await expect(resetPasswordUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.auth.resetTokenInvalid',
+      });
     });
 
     it('should handle empty password', async () => {

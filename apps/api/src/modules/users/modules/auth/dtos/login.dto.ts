@@ -12,17 +12,17 @@ export class LoginDto {
     description: 'Endereço de email do usuário',
     example: 'usuario@exemplo.com',
   })
-  @IsEmail({}, { message: 'Por favor, forneça um endereço de email válido' })
-  @IsNotEmpty({ message: 'Email é obrigatório' })
+  @IsEmail({}, { message: 'validation.auth.emailInvalid' })
+  @IsNotEmpty({ message: 'validation.auth.emailRequired' })
   email!: string;
 
   @ApiProperty({
     description: 'Senha do usuário',
     example: 'SenhaSegura123!',
   })
-  @IsString({ message: 'Senha deve ser uma string' })
-  @IsNotEmpty({ message: 'Senha é obrigatória' })
-  @MinLength(1, { message: 'Senha é obrigatória' })
-  @MaxLength(255, { message: 'Senha não pode exceder 255 caracteres' })
+  @IsString({ message: 'validation.portal.auth.passwordString' })
+  @IsNotEmpty({ message: 'validation.portal.auth.passwordRequired' })
+  @MinLength(1, { message: 'validation.portal.auth.passwordRequired' })
+  @MaxLength(255, { message: 'validation.portal.auth.passwordMax' })
   password!: string;
 }

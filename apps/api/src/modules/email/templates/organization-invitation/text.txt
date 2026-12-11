@@ -1,12 +1,11 @@
-Você foi convidado!
+{{{t "emails.auth.invitation.heading"}}}
 
-Olá,
+{{{t "emails.auth.invitation.greeting"}}}
 
-{{inviterName}} convidou você para se juntar à organização {{organizationName}} no Doc Era.
+{{{t "emails.auth.invitation.intro" inviterName=inviterName organizationName=organizationName}}}
 
-Para aceitar o convite e começar a colaborar, acesse o link abaixo:
+{{{t "emails.auth.invitation.promptText"}}}
 
 {{{acceptLink}}}
 
-Se você não esperava este convite, pode ignorar este email com segurança.
-
+{{{t "emails.auth.invitation.ignore"}}}

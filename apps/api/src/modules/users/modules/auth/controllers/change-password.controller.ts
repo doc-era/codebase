@@ -9,6 +9,7 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { clearAuthCookies } from '../../../../../shared/auth/auth-cookies';
 import {
   ApiTags,
@@ -64,6 +65,7 @@ export class ChangePasswordController {
     const result = await this.changePasswordUseCase.execute({
       userId: req.user.id,
       ...body,
+      locale: requestLocale(req),
     });
     // The web app signs out after a password change: end the session here too
     clearAuthCookies(req, res, 'user');

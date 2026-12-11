@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -62,7 +63,7 @@ export class ProfileUseCase implements IUseCase<Params, Response> {
     });
 
     if (!user) {
-      throw new NotFoundException('Usuário não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.auth.userNotFound');
     }
 
     return {

@@ -270,4 +270,26 @@ describe('InitializeOrganizationDepartmentsUseCase', () => {
       expect(departments).toHaveLength(4);
     });
   });
+
+  describe('Language', () => {
+    it("seeds the names in the organization's default language", async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName(), defaultLanguage: 'en' },
+      });
+
+      await initializeOrganizationDepartmentsUseCase.execute({
+        organizationId: organization.id,
+      });
+
+      const departments = await departmentModel.findAll({
+        where: { organizationId: organization.id },
+      });
+      expect(departments.map((d) => d.name).sort()).toEqual([
+        'Accounting',
+        'Directors',
+        'Finance',
+        'HR',
+      ]);
+    });
+  });
 });

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { useForgotPasswordMutation } from "@/hooks/api/auth/forgot-password.mutation";
 import {
   AuthField,
@@ -17,10 +19,14 @@ import {
   authSecondaryClass,
 } from "@/components/auth/AuthKit";
 
-const schema = z.object({ email: z.email("Digite um e-mail completo, como nome@empresa.com.br.") });
-type FormData = z.infer<typeof schema>;
+function makeSchema(t: Translate) {
+  return z.object({ email: z.email(t("auth.validation.emailInvalid")) });
+}
+type FormData = z.infer<ReturnType<typeof makeSchema>>;
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations();
+  const schema = useMemo(() => makeSchema(t), [t]);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const mutation = useForgotPasswordMutation();
   const {
@@ -30,15 +36,16 @@ export default function ForgotPasswordPage() {
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   if (sentTo) {
+    const sentDescription = t.rich("auth.forgotPassword.sent.description", {
+      email: sentTo,
+      strong: (chunks) => <strong className="text-de-ink">{chunks}</strong>,
+    });
     return (
       <AuthPage>
-        <AuthHeading title="Confira o seu e-mail">
-          Se existir uma conta com <strong className="text-de-ink">{sentTo}</strong>, enviamos um link para criar uma
-          nova senha. Ele vale por 24 horas.
-        </AuthHeading>
-        <AuthNotice tone="info">Não chegou em alguns minutos? Confira a caixa de spam.</AuthNotice>
+        <AuthHeading title={t("auth.forgotPassword.sent.title")}>{sentDescription}</AuthHeading>
+        <AuthNotice tone="info">{t("auth.forgotPassword.sent.notice")}</AuthNotice>
         <Link href="/auth/login" className={authSecondaryClass}>
-          Voltar para o login
+          {t("auth.forgotPassword.sent.back")}
         </Link>
       </AuthPage>
     );
@@ -46,9 +53,9 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthPage>
-      <AuthHeading title="Esqueceu a senha?">Digite o e-mail da sua conta. Enviamos um link para criar uma nova.</AuthHeading>
+      <AuthHeading title={t("auth.forgotPassword.title")}>{t("auth.forgotPassword.description")}</AuthHeading>
       {mutation.error && (
-        <AuthNotice tone="danger">{apiErrorMessage(mutation.error, "Não foi possível enviar agora. Tente de novo.")}</AuthNotice>
+        <AuthNotice tone="danger">{apiErrorMessage(mutation.error, t("auth.forgotPassword.error"))}</AuthNotice>
       )}
       <form
         noValidate
@@ -58,20 +65,20 @@ export default function ForgotPasswordPage() {
         <AuthField
           id="email"
           type="email"
-          label="E-mail"
+          label={t("auth.fields.email")}
           autoComplete="email"
-          placeholder="nome@empresa.com.br"
+          placeholder={t("auth.fields.emailPlaceholder")}
           error={errors.email?.message}
           {...register("email")}
         />
-        <AuthSubmit pending={mutation.isPending} pendingLabel="Enviando…">
-          Enviar link
+        <AuthSubmit pending={mutation.isPending} pendingLabel={t("auth.forgotPassword.submitting")}>
+          {t("auth.forgotPassword.submit")}
         </AuthSubmit>
       </form>
       <p className="m-0 text-center text-de-ink-muted">
-        Lembrou?{" "}
+        {t("auth.forgotPassword.remembered")}{" "}
         <Link href="/auth/login" className={authLinkClass}>
-          Voltar para o login
+          {t("auth.forgotPassword.backLink")}
         </Link>
       </p>
     </AuthPage>

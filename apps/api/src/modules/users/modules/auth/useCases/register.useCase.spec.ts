@@ -1,3 +1,4 @@
+import { SendEmailUseCase } from '../../../../email/sendEmail.useCase';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { AcceptInvitationUseCase } from '../../../../organizations/useCases/accept-invitation.useCase';
@@ -21,7 +22,6 @@ import Subscription from '../../../../../database/models/subscription.model';
 import { InvitationStatus } from '../../../../../database/models/organization-invitation.model';
 import { isValidSlug } from '../../../../../shared/utils/slug';
 import * as bcrypt from 'bcrypt';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 
 describe('RegisterUseCase', () => {
@@ -567,9 +567,10 @@ describe('RegisterUseCase', () => {
         lastName: 'Doe',
       };
 
-      await expect(registerUseCase.execute(params)).rejects.toThrow(
-        'Usuário com este email já existe',
-      );
+      await expect(registerUseCase.execute(params)).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.auth.emailAlreadyRegistered',
+      });
     });
 
     it('should rollback transaction on duplicate email', async () => {
@@ -599,9 +600,10 @@ describe('RegisterUseCase', () => {
         invitationToken: 'invalid-token',
       };
 
-      await expect(registerUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(registerUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should throw error when non-pending invitation is provided', async () => {
@@ -639,9 +641,10 @@ describe('RegisterUseCase', () => {
         invitationToken: invitation.token,
       };
 
-      expect(registerUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Convite já foi cancelado'),
-      );
+      expect(registerUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.alreadyCancelled',
+      });
     });
   });
 
@@ -806,6 +809,66 @@ describe('RegisterUseCase', () => {
       const result = await register();
       expect((await userModel.findByPk(result.id))?.language).toBe('pt-BR');
       expect((await workspaceOf(result.id))?.defaultLanguage).toBe('pt-BR');
+    });
+  });
+
+  describe('emails and departments in the registrant language', () => {
+    const registerIn = (language?: 'pt-BR' | 'en') =>
+      registerUseCase.execute({
+        email: generateUniqueEmail('register-mail'),
+        password: 'password123',
+        firstName: 'Ana',
+        lastName: 'Lima',
+        ...(language && { language }),
+      });
+
+    let send: jest.SpyInstance;
+    beforeEach(() => {
+      send = jest
+        .spyOn(module.get(SendEmailUseCase), 'execute')
+        .mockResolvedValue(undefined as any);
+    });
+    afterEach(() => send.mockRestore());
+
+    it('sends the verification email in English for an en registrant', async () => {
+      await registerIn('en');
+      const arg = send.mock.calls[0][0] as any;
+      expect(arg.subject).toBe('Confirm your email');
+      expect(arg.html).toContain('Welcome to Doc Era!');
+      expect(arg.html).not.toContain('Bem-vindo');
+      expect(arg.text).toContain('To confirm your sign-up');
+    });
+
+    it('sends it in Portuguese by default', async () => {
+      await registerIn();
+      const arg = send.mock.calls[0][0] as any;
+      expect(arg.subject).toBe('Confirme seu email');
+      expect(arg.html).toContain('Bem-vindo ao Doc Era!');
+    });
+
+    it('seeds the default departments in the workspace language', async () => {
+      const names = async (language?: 'pt-BR' | 'en') => {
+        const result = await registerIn(language);
+        const member = await organizationMemberModel.findOne({
+          where: { userId: result.id },
+        });
+        const departments = await organizationDepartmentModel.findAll({
+          where: { organizationId: member!.organizationId },
+        });
+        return departments.map((d) => d.name).sort();
+      };
+      expect(await names('en')).toEqual([
+        'Accounting',
+        'Directors',
+        'Finance',
+        'HR',
+      ]);
+      expect(await names()).toEqual([
+        'Contabilidade',
+        'Diretores',
+        'Financeiro',
+        'RH',
+      ]);
     });
   });
 });

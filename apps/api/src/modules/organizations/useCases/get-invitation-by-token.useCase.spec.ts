@@ -8,7 +8,6 @@ import { createOrganizationInvitation } from '../../../../tests/factories/organi
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
 import { InvitationStatus } from '../../../database/models/organization-invitation.model';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('GetInvitationByTokenUseCase', () => {
@@ -48,6 +47,7 @@ describe('GetInvitationByTokenUseCase', () => {
         data: {
           name: 'Admin',
           description: 'Administrator permissions',
+          systemKey: 'admin',
         },
       });
 
@@ -79,6 +79,7 @@ describe('GetInvitationByTokenUseCase', () => {
           id: permissionSet.id,
           name: permissionSet.name,
           description: permissionSet.description,
+          systemKey: 'admin',
         },
         invitedBy: {
           firstName: inviter.firstName,
@@ -224,9 +225,12 @@ describe('GetInvitationByTokenUseCase', () => {
         token: 'non-existent-token',
       };
 
-      await expect(getInvitationByTokenUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        getInvitationByTokenUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should throw error when token is empty', async () => {
@@ -234,9 +238,12 @@ describe('GetInvitationByTokenUseCase', () => {
         token: '',
       };
 
-      await expect(getInvitationByTokenUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        getInvitationByTokenUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should throw error when token is whitespace', async () => {
@@ -244,9 +251,12 @@ describe('GetInvitationByTokenUseCase', () => {
         token: '   ',
       };
 
-      await expect(getInvitationByTokenUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        getInvitationByTokenUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should throw error when token has wrong format', async () => {
@@ -254,9 +264,12 @@ describe('GetInvitationByTokenUseCase', () => {
         token: 'invalid-format-token',
       };
 
-      await expect(getInvitationByTokenUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        getInvitationByTokenUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should throw error when token is null', async () => {
@@ -264,9 +277,12 @@ describe('GetInvitationByTokenUseCase', () => {
         token: null as any,
       };
 
-      await expect(getInvitationByTokenUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        getInvitationByTokenUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
   });
 

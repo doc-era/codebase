@@ -1,3 +1,6 @@
+import { SendEmailUseCase } from '../../../../email/sendEmail.useCase';
+import { getMessages } from '@doc-era/i18n';
+import { Logger } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
@@ -50,7 +53,7 @@ describe('ResendVerificationEmailUseCase', () => {
       const result = await resendVerificationEmailUseCase.execute(params);
 
       expect(result).toMatchObject({
-        message: 'Email de verificação enviado com sucesso',
+        message: getMessages('pt-BR').auth.api.verificationSent,
       });
 
       // Verify user was updated with new token
@@ -131,7 +134,10 @@ describe('ResendVerificationEmailUseCase', () => {
 
       await expect(
         resendVerificationEmailUseCase.execute(params),
-      ).rejects.toThrow('Usuário não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.auth.userNotFound',
+      });
     });
 
     it('should throw error if email already verified', async () => {
@@ -150,7 +156,10 @@ describe('ResendVerificationEmailUseCase', () => {
 
       await expect(
         resendVerificationEmailUseCase.execute(params),
-      ).rejects.toThrow('Email já foi verificado');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.auth.emailAlreadyVerified',
+      });
     });
   });
 
@@ -298,7 +307,7 @@ describe('ResendVerificationEmailUseCase', () => {
       const result = await resendVerificationEmailUseCase.execute(params);
 
       expect(result).toMatchObject({
-        message: 'Email de verificação enviado com sucesso',
+        message: getMessages('pt-BR').auth.api.verificationSent,
       });
     });
 
@@ -309,7 +318,10 @@ describe('ResendVerificationEmailUseCase', () => {
 
       await expect(
         resendVerificationEmailUseCase.execute(params),
-      ).rejects.toThrow('Usuário não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.auth.userNotFound',
+      });
     });
 
     it('should handle user with expired verification token', async () => {
@@ -333,7 +345,7 @@ describe('ResendVerificationEmailUseCase', () => {
       const result = await resendVerificationEmailUseCase.execute(params);
 
       expect(result).toMatchObject({
-        message: 'Email de verificação enviado com sucesso',
+        message: getMessages('pt-BR').auth.api.verificationSent,
       });
 
       const updatedUser = await userModel.findByPk(user.id);
@@ -341,6 +353,65 @@ describe('ResendVerificationEmailUseCase', () => {
       expect(updatedUser?.emailVerificationToken).not.toBe(expiredToken);
       expect(updatedUser?.emailVerificationExpiresAt).toBeDefined();
       expect(updatedUser?.emailVerificationExpiresAt).toBeAfter(new Date());
+    });
+  });
+
+  describe('email failure', () => {
+    it('still succeeds and logs when the e-mail send throws', async () => {
+      const send = jest
+        .spyOn(module.get(SendEmailUseCase), 'execute')
+        .mockRejectedValue(new Error('smtp down'));
+      const logError = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      try {
+        const email = generateUniqueEmail('resend-mail-fail');
+        const user = await createUser({
+          data: { email, emailVerifiedAt: null },
+        });
+
+        const result = await resendVerificationEmailUseCase.execute({ email });
+
+        expect(result).toMatchObject({
+          message: getMessages('pt-BR').auth.api.verificationSent,
+        });
+        expect(send).toHaveBeenCalled();
+        expect(logError).toHaveBeenCalledWith(
+          'Failed to send verification email',
+          expect.any(String),
+          { email: user.email },
+        );
+      } finally {
+        send.mockRestore();
+        logError.mockRestore();
+      }
+    });
+  });
+
+  describe('email language', () => {
+    it("sends the verification email in the user's language", async () => {
+      const send = jest
+        .spyOn(module.get(SendEmailUseCase), 'execute')
+        .mockResolvedValue(undefined as any);
+      try {
+        for (const [language, subject] of [
+          ['en', 'Confirm your email'],
+          ['pt-BR', 'Confirme seu email'],
+        ] as const) {
+          send.mockClear();
+          const email = generateUniqueEmail(`resend-${language.toLowerCase()}`);
+          await createUser({
+            data: { email, emailVerifiedAt: null, language },
+          });
+          await resendVerificationEmailUseCase.execute({
+            email,
+            locale: language === 'en' ? 'pt-BR' : 'en',
+          });
+          expect((send.mock.calls[0][0] as any).subject).toBe(subject);
+        }
+      } finally {
+        send.mockRestore();
+      }
     });
   });
 });

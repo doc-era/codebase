@@ -1,4 +1,5 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import OrganizationInvitation, {
@@ -24,6 +25,7 @@ type Response = {
     id: string;
     name: string;
     description: string;
+    systemKey: string | null;
   };
   invitedBy: {
     firstName: string;
@@ -57,7 +59,7 @@ export class GetInvitationByTokenUseCase implements IUseCase<Params, Response> {
         {
           model: OrganizationPermissionSet,
           as: 'permissionSet',
-          attributes: ['id', 'name', 'description'],
+          attributes: ['id', 'name', 'description', 'systemKey'],
         },
         {
           model: User,
@@ -68,7 +70,10 @@ export class GetInvitationByTokenUseCase implements IUseCase<Params, Response> {
     });
 
     if (!invitation) {
-      throw new NotFoundException('Convite não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.invitations.notFound',
+      );
     }
 
     return {
@@ -83,6 +88,7 @@ export class GetInvitationByTokenUseCase implements IUseCase<Params, Response> {
         id: invitation.permissionSet.id,
         name: invitation.permissionSet.name,
         description: invitation.permissionSet.description,
+        systemKey: invitation.permissionSet.systemKey ?? null,
       },
       invitedBy: {
         firstName: invitation.inviter.firstName,

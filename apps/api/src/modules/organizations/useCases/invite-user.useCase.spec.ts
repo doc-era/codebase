@@ -1,3 +1,4 @@
+import { SendEmailUseCase } from '../../email/sendEmail.useCase';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../tests/mocks/email.mockModule';
@@ -12,7 +13,6 @@ import { createOrganizationInvitation } from '../../../../tests/factories/organi
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
 import { InvitationStatus } from '../../../database/models/organization-invitation.model';
-import { BadRequestException, ConflictException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('InviteUserUseCase', () => {
@@ -259,9 +259,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: randomUUID(),
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Conjunto de permissões não encontrado'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.permissionSetNotFound',
+      });
     });
 
     it('should throw error when permission set belongs to different organization', async () => {
@@ -291,9 +292,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Conjunto de permissões não encontrado'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.permissionSetNotFound',
+      });
     });
 
     it('should throw error when user is already a member', async () => {
@@ -329,9 +331,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new ConflictException('Usuário já é membro desta organização'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.invitations.userAlreadyMember',
+      });
     });
 
     it('should throw error when pending invitation already exists', async () => {
@@ -368,9 +371,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new ConflictException('Já existe um convite pendente para este email'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.invitations.pending',
+      });
     });
 
     it('should allow a new invitation when the pending one has expired', async () => {
@@ -539,9 +543,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params2)).rejects.toThrow(
-        new ConflictException('Já existe um convite pendente para este email'),
-      );
+      await expect(inviteUserUseCase.execute(params2)).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.invitations.pending',
+      });
 
       expect(result1.email).toBe(lowerEmail);
     });
@@ -674,9 +679,10 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Formato de email inválido'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.invalidEmail',
+      });
     });
 
     it('should handle whitespace in email', async () => {
@@ -700,9 +706,64 @@ describe('InviteUserUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(inviteUserUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Formato de email inválido'),
-      );
+      await expect(inviteUserUseCase.execute(params)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.invalidEmail',
+      });
+    });
+  });
+
+  describe('email language', () => {
+    let send: jest.SpyInstance;
+    beforeEach(() => {
+      send = jest
+        .spyOn(module.get(SendEmailUseCase), 'execute')
+        .mockResolvedValue(undefined as any);
+    });
+    afterEach(() => send.mockRestore());
+
+    const invite = async (
+      orgLanguage: 'pt-BR' | 'en',
+      invitee: { exists?: 'pt-BR' | 'en' },
+    ) => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName(), defaultLanguage: orgLanguage },
+      });
+      const inviter = await createUser({
+        data: { email: generateUniqueEmail('inviter') },
+      });
+      const permissionSet = await createOrganizationPermissionSet({
+        organization,
+        data: { name: 'Admin' },
+      });
+      const email = generateUniqueEmail('invitee');
+      if (invitee.exists) {
+        await createUser({ data: { email, language: invitee.exists } });
+      }
+      await inviteUserUseCase.execute({
+        organizationId: organization.id,
+        email,
+        invitedBy: inviter.id,
+        permissionSetId: permissionSet.id,
+      });
+      return { arg: send.mock.calls[0][0] as any, organization };
+    };
+
+    it('uses the language of an existing user, whatever the organization', async () => {
+      const { arg, organization } = await invite('pt-BR', { exists: 'en' });
+      expect(arg.subject).toBe(`Invitation to join ${organization.name}`);
+      expect(arg.html).toContain('been invited!');
+      expect(arg.html).not.toContain('Você foi convidado');
+    });
+
+    it('uses the organization default language for a new address', async () => {
+      const pt = await invite('pt-BR', {});
+      expect(pt.arg.subject).toBe(`Convite para ${pt.organization.name}`);
+      expect(pt.arg.html).toContain('Você foi convidado!');
+      send.mockClear();
+      const en = await invite('en', {});
+      expect(en.arg.subject).toBe(`Invitation to join ${en.organization.name}`);
+      expect(en.arg.html).toContain('been invited!');
     });
   });
 });

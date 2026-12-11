@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 interface DocEraLogoProps {
@@ -12,10 +13,11 @@ interface DocEraLogoProps {
  * Navy files on light surfaces, white files under `.dark`.
  */
 export function DocEraLogo({ className, href = "/" }: DocEraLogoProps) {
+  const t = useTranslations();
   return (
     <Link
       href={href}
-      aria-label="Doc Era, página inicial"
+      aria-label={t("auth.kit.logoLabel")}
       className={cn(
         "inline-flex items-center gap-3 rounded-de-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring",
         className

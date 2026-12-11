@@ -1,4 +1,13 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ConfirmEmailUseCase } from '../useCases/confirm-email.useCase';
 import { ConfirmEmailDto } from '../dtos/confirm-email.dto';
@@ -23,9 +32,10 @@ export class ConfirmEmailController {
     status: 400,
     description: 'Email já foi verificado ou token expirado',
   })
-  async confirmEmail(@Body() dto: ConfirmEmailDto) {
+  async confirmEmail(@Body() dto: ConfirmEmailDto, @Req() req: Request) {
     return this.confirmEmailUseCase.execute({
       token: dto.token,
+      locale: requestLocale(req),
     });
   }
 }

@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
 import { User } from '../../../../../database/models/user.model';
@@ -31,19 +32,26 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const user = await User.findByPk(payload.sub);
 
     if (!user) {
-      throw new UnauthorizedException('Usuário não encontrado');
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        'errors.auth.userNotFound',
+      );
     }
 
     if (!user.isActive) {
-      throw new UnauthorizedException('Conta está desativada');
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        'errors.auth.accountDisabled',
+      );
     }
 
     // Reject token if password was changed after token was issued
     if (user.lastPasswordChangedAt) {
       const tokenIssuedAt = new Date(payload.iat * 1000);
       if (tokenIssuedAt < user.lastPasswordChangedAt) {
-        throw new UnauthorizedException(
-          'Sua senha foi alterada. Faça login novamente.',
+        throw new AppException(
+          HttpStatus.UNAUTHORIZED,
+          'errors.auth.sessionPasswordChanged',
         );
       }
     }

@@ -1,0 +1,152 @@
+{
+  "notFound": {
+    "label": "Doc Era",
+    "title": "Page not found",
+    "description": "The address you followed doesn't exist or has been moved.",
+    "home": "Go to the home page"
+  },
+  "landing": {
+    "nav": {
+      "sections": "Sections",
+      "mobileSections": "Section menu",
+      "features": "Features",
+      "pricing": "Pricing",
+      "contact": "Contact",
+      "login": "Log in",
+      "trial": "Try for free",
+      "menu": "Menu"
+    },
+    "hero": {
+      "badge": "Document management for businesses",
+      "title": "Your company's documents, organized, versioned and signed.",
+      "text": "One place to keep contracts, policies and records, control who sees each one, request approvals and signatures, and never miss a deadline.",
+      "cta": "Start free trial",
+      "contact": "Talk to us",
+      "trialNote": "{days} days free. No credit card needed to start."
+    },
+    "preview": {
+      "path": "Documents › Contracts",
+      "rows": {
+        "contract": {
+          "name": "Supply agreement 2027.pdf",
+          "meta": "v3 · Legal",
+          "badge": "Signed"
+        },
+        "policy": {
+          "name": "Vacation policy.docx",
+          "meta": "v1 · HR",
+          "badge": "In approval"
+        },
+        "permit": {
+          "name": "Business license.pdf",
+          "meta": "v2 · Administrative",
+          "badge": "Due in 12 days"
+        }
+      }
+    },
+    "features": {
+      "title": "What you can do with Doc Era",
+      "text": "Built for the daily routine of offices, HR, legal and administrative teams: fewer emails with attachments, fewer tracking spreadsheets.",
+      "history": {
+        "title": "Versions and history",
+        "text": "Every upload becomes a new version. See who uploaded it and when, and open any earlier version."
+      },
+      "folders": {
+        "title": "Folders and departments",
+        "text": "Organize in folders and restrict documents to departments: each person sees only what they need to see."
+      },
+      "signature": {
+        "title": "Electronic signature",
+        "text": "Request signatures from people inside and outside the company, in order or in parallel, with an email code and identity verification."
+      },
+      "workflows": {
+        "title": "Approval workflows",
+        "text": "Define who must approve each type of document, in steps, and track where each one is stuck."
+      },
+      "deadlines": {
+        "title": "Deadlines and reminders",
+        "text": "Record due dates and renewals on documents and get reminders before the deadline arrives."
+      },
+      "audit": {
+        "title": "Complete audit trail",
+        "text": "Everything that happens is recorded: who opened, downloaded, changed, signed or deleted, from where and when."
+      }
+    },
+    "extras": {
+      "companies": "Several companies in the same account, with separate data.",
+      "permissions": "Permissions per person and per role, adjustable per organization.",
+      "notifications": "Notifications for deadlines, approvals and pending signatures."
+    },
+    "pricing": {
+      "title": "Pricing",
+      "text": "Start with {days} days free. After that, you pay for document management and only the modules you use."
+    },
+    "contact": {
+      "title": "Talk to us",
+      "text": "Want to see Doc Era with your company's documents, ask about plans or migrate what you already have? Send us a message."
+    },
+    "finalCta": {
+      "title": "Start today, no card needed.",
+      "text": "{days} days to try it with your team.",
+      "button": "Start free trial"
+    },
+    "footer": {
+      "label": "Footer",
+      "features": "Features",
+      "pricing": "Pricing",
+      "blog": "Blog",
+      "validate": "Validate document",
+      "terms": "Terms of use",
+      "privacy": "Privacy"
+    }
+  },
+  "pricing": {
+    "baseBadge": "Base plan",
+    "baseFallbackName": "Document Management",
+    "perMonth": "{price}/mo",
+    "onRequest": "Pricing on request",
+    "bullets": {
+      "documents": "Documents, folders, versions and trash",
+      "departments": "Departments and permissions",
+      "deadlines": "Deadlines, reminders and notifications",
+      "audit": "Audit trail of everything that happens",
+      "people": "Unlimited people in the organization"
+    },
+    "storage": {
+      "title": "Storage",
+      "upTo": "Up to {max} GB",
+      "between": "From {from} to {to} GB",
+      "above": "Over {from} GB",
+      "included": "Included",
+      "perGb": "{price} per GB"
+    },
+    "cta": "Start free trial",
+    "modules": "Optional modules",
+    "loadingModules": "Loading modules…",
+    "loadError": "Couldn't load the prices."
+  },
+  "products": {
+    "gestaoDeDocumentos": {
+      "name": "Document Management",
+      "description": "Full access to the document management system"
+    },
+    "documentSigner": {
+      "name": "Digital Signature",
+      "description": "Complete digital document signing with support for multiple signers, sequential and parallel flows, and email and password authentication (with future support for ICP-Brasil certificates)."
+    },
+    "documentWorkflows": {
+      "name": "Approval Workflows",
+      "description": "Configurable document approval flows with policies based on organizational roles. Lets you create sequential workflows with approvers, deadlines (SLA), delegation and a complete history."
+    },
+    "customerManagement": {
+      "name": "Customer Management",
+      "description": "Complete customer management with dynamic fields and integration with documents"
+    }
+  },
+  "textPage": {
+    "back": "Back to home",
+    "terms": "Terms of use",
+    "privacy": "Privacy"
+  },
+  "copyright": "© {year} Doc Era"
+}

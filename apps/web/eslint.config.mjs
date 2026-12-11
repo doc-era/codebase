@@ -16,6 +16,15 @@ const MIGRATED_I18N_DIRS = [
   "src/app/biometric-verification/**",
   "src/components/validation/**",
   "src/components/biometric-verification/**",
+  "src/app/auth/**",
+  "src/components/auth/**",
+  "src/app/invitations/**",
+  "src/components/dashboard/home/OnboardingPanel.tsx",
+  "src/app/not-found.tsx",
+  "src/app/page.tsx",
+  "src/components/landing/**",
+  "src/components/public/**",
+  "src/app/global-error.tsx",
   "src/app/dashboard/page.tsx",
 ];
 
@@ -52,6 +61,41 @@ const eslintConfig = [
           // href, data-*, ...) is skipped: only these user-facing ones are checked.
           "jsx-attributes": {
             include: ["placeholder", "title", "aria-label", "alt", "label"],
+          },
+        },
+      ],
+    },
+  },
+  {
+    // react-hook-form's `{...register("field")}` is code, not text, but the
+    // plugin reads its literal argument as a string. Setting `callees.exclude`
+    // replaces the plugin's defaults, so they are repeated here.
+    files: ["src/app/auth/**", "src/components/auth/**"],
+    rules: {
+      "i18next/no-literal-string": [
+        "error",
+        {
+          mode: "jsx-only",
+          "jsx-attributes": {
+            include: ["placeholder", "title", "aria-label", "alt", "label"],
+          },
+          callees: {
+            exclude: [
+              "i18n(ext)?",
+              "t",
+              "require",
+              "addEventListener",
+              "removeEventListener",
+              "postMessage",
+              "getElementById",
+              "dispatch",
+              "commit",
+              "includes",
+              "indexOf",
+              "endsWith",
+              "startsWith",
+              "register",
+            ],
           },
         },
       ],

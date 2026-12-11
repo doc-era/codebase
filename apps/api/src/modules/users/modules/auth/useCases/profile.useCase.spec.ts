@@ -91,9 +91,10 @@ describe('ProfileUseCase', () => {
         userId: randomUUID(),
       };
 
-      await expect(profileUseCase.execute(params)).rejects.toThrow(
-        'Usuário não encontrado',
-      );
+      await expect(profileUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.auth.userNotFound',
+      });
     });
   });
 

@@ -1,4 +1,13 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  Req,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ResetPasswordUseCase } from '../useCases/reset-password.useCase';
 import { ResetPasswordDto } from '../dtos/reset-password.dto';
@@ -29,7 +38,10 @@ export class ResetPasswordController {
     status: 401,
     description: 'Não autorizado - token inválido ou expirado',
   })
-  async resetPassword(@Body() body: ResetPasswordDto) {
-    return this.resetPasswordUseCase.execute(body);
+  async resetPassword(@Body() body: ResetPasswordDto, @Req() req: Request) {
+    return this.resetPasswordUseCase.execute({
+      ...body,
+      locale: requestLocale(req),
+    });
   }
 }

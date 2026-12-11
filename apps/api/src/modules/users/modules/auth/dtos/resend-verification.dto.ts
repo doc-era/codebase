@@ -6,7 +6,7 @@ export class ResendVerificationDto {
     description: 'Email do usuário',
     example: 'usuario@exemplo.com',
   })
-  @IsEmail({}, { message: 'Email inválido' })
-  @IsNotEmpty({ message: 'Email é obrigatório' })
+  @IsEmail({}, { message: 'validation.auth.emailInvalidShort' })
+  @IsNotEmpty({ message: 'validation.auth.emailRequired' })
   email!: string;
 }

@@ -161,5 +161,44 @@
         "today": "hoje"
       }
     }
+  },
+  "auth": {
+    "verification": {
+      "subject": "Confirme seu email",
+      "heading": "Bem-vindo ao Doc Era!",
+      "greeting": "Olá, {name}!",
+      "intro": "Obrigado por se cadastrar! Para começar a usar o Doc Era, precisamos confirmar seu endereço de email.",
+      "prompt": "Clique no botão abaixo para ativar sua conta:",
+      "button": "Confirmar Email",
+      "ignore": "Se você não criou uma conta, pode ignorar este email com segurança.",
+      "textGreeting": "🎉 Olá, {name}!",
+      "textPrompt": "Para confirmar o seu cadastro entre no link:"
+    },
+    "passwordReset": {
+      "subject": "Redefinição de Senha",
+      "heading": "Redefinição de Senha",
+      "greeting": "Olá, {name}!",
+      "intro": "Recebemos uma solicitação para redefinir a senha da sua conta.",
+      "prompt": "Clique no botão abaixo para criar uma nova senha:",
+      "promptText": "Clique no link abaixo para criar uma nova senha:",
+      "button": "Redefinir Senha",
+      "expiry": "Este link expira em 24 horas.",
+      "expiryText": "IMPORTANTE: Este link expira em 24 horas.",
+      "ignoreTitle": "Não solicitou esta redefinição?",
+      "ignore": "Se você não solicitou esta alteração, pode ignorar este email com segurança. Sua senha atual permanecerá inalterada.",
+      "ignoreText": "Se você não solicitou esta redefinição, ignore este email com segurança. Sua senha atual permanecerá inalterada.",
+      "automatedNotice": "Este é um email automático, não responda a esta mensagem."
+    },
+    "invitation": {
+      "subject": "Convite para {organizationName}",
+      "heading": "Você foi convidado!",
+      "greeting": "Olá,",
+      "intro": "{inviterName} convidou você para se juntar à organização {organizationName} no Doc Era.",
+      "prompt": "Clique no botão abaixo para aceitar o convite e começar a colaborar:",
+      "promptText": "Para aceitar o convite e começar a colaborar, acesse o link abaixo:",
+      "button": "Aceitar Convite",
+      "altLink": "Link alternativo:",
+      "ignore": "Se você não esperava este convite, pode ignorar este email com segurança."
+    }
   }
 }

@@ -181,8 +181,8 @@ describe('ChangePasswordUseCase', () => {
         newPassword: 'newPassword123',
       };
 
-      await expect(changePasswordUseCase.execute(params)).rejects.toThrow(
-        'Usuário não encontrado',
+      await expect(changePasswordUseCase.execute(params)).rejects.toMatchObject(
+        { status: 404, code: 'errors.auth.userNotFound' },
       );
     });
 
@@ -206,8 +206,8 @@ describe('ChangePasswordUseCase', () => {
         newPassword,
       };
 
-      await expect(changePasswordUseCase.execute(params)).rejects.toThrow(
-        'Senha atual incorreta',
+      await expect(changePasswordUseCase.execute(params)).rejects.toMatchObject(
+        { status: 400, code: 'errors.auth.currentPasswordIncorrect' },
       );
     });
 
@@ -229,8 +229,8 @@ describe('ChangePasswordUseCase', () => {
         newPassword: currentPassword, // Same as current
       };
 
-      await expect(changePasswordUseCase.execute(params)).rejects.toThrow(
-        'A nova senha deve ser diferente da senha atual',
+      await expect(changePasswordUseCase.execute(params)).rejects.toMatchObject(
+        { status: 400, code: 'errors.auth.newPasswordSameAsCurrent' },
       );
     });
   });
@@ -350,8 +350,8 @@ describe('ChangePasswordUseCase', () => {
         newPassword,
       };
 
-      await expect(changePasswordUseCase.execute(params)).rejects.toThrow(
-        'Senha atual incorreta',
+      await expect(changePasswordUseCase.execute(params)).rejects.toMatchObject(
+        { status: 400, code: 'errors.auth.currentPasswordIncorrect' },
       );
     });
 

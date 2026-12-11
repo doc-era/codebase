@@ -11,12 +11,6 @@ import { createUser } from '../../../../tests/factories/user.factory';
 
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
-import {
-  NotFoundException,
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { createOrganization } from '../../../../tests/factories/organization.factory';
 import { createOrganizationPermissionSet } from '../../../../tests/factories/organizationPermissionSet.factory';
@@ -379,9 +373,12 @@ describe('AcceptInvitationUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptInvitationUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        acceptInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should throw error when invitation is already accepted', async () => {
@@ -417,9 +414,12 @@ describe('AcceptInvitationUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptInvitationUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Convite já foi aceito'),
-      );
+      await expect(
+        acceptInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.alreadyAccepted',
+      });
     });
 
     it('should throw error when invitation is cancelled', async () => {
@@ -455,9 +455,12 @@ describe('AcceptInvitationUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptInvitationUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Convite já foi cancelado'),
-      );
+      await expect(
+        acceptInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.alreadyCancelled',
+      });
     });
 
     it('should throw error when user is already a member', async () => {
@@ -501,9 +504,12 @@ describe('AcceptInvitationUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptInvitationUseCase.execute(params)).rejects.toThrow(
-        new ConflictException('Você já é membro desta organização'),
-      );
+      await expect(
+        acceptInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.invitations.alreadyMember',
+      });
     });
 
     it('should reject a user whose email is not the invited email', async () => {
@@ -539,9 +545,12 @@ describe('AcceptInvitationUseCase', () => {
         userId: differentUser.id,
       };
 
-      await expect(acceptInvitationUseCase.execute(params)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        acceptInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.invitations.wrongEmail',
+      });
 
       const member = await memberModel.findOne({
         where: { organizationId: organization.id, userId: differentUser.id },
@@ -610,11 +619,10 @@ describe('AcceptInvitationUseCase', () => {
           token: invitation.token,
           userId: user.id,
         }),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Este convite expirou. Peça um novo convite a quem te convidou.',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.invitations.expired',
+      });
     });
   });
 
@@ -696,9 +704,12 @@ describe('AcceptInvitationUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptInvitationUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        acceptInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should handle empty token', async () => {
@@ -711,9 +722,12 @@ describe('AcceptInvitationUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptInvitationUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        acceptInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
 
     it('should handle whitespace in token', async () => {
@@ -726,9 +740,12 @@ describe('AcceptInvitationUseCase', () => {
         userId: user.id,
       };
 
-      await expect(acceptInvitationUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Convite não encontrado'),
-      );
+      await expect(
+        acceptInvitationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.notFound',
+      });
     });
   });
 });

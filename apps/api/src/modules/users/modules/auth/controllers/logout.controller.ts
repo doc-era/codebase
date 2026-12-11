@@ -11,11 +11,15 @@ import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { clearAuthCookies } from '../../../../../shared/auth/auth-cookies';
 import { SkipCsrf } from '../../../../../shared/csrf/csrf.guard';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import { requestLocale } from '../../../../../shared/i18n/request-locale';
 import { OptionalJwtAuthGuard } from '../guards/optional-jwt-auth.guard';
 
 @ApiTags('Authentication')
 @Controller('auth/logout')
 export class LogoutController {
+  constructor(private readonly i18n: I18nService) {}
+
   @Post()
   @SkipCsrf()
   @HttpCode(HttpStatus.OK)
@@ -38,7 +42,7 @@ export class LogoutController {
   logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     clearAuthCookies(req, res, 'user');
     return {
-      message: 'Logout realizado com sucesso',
+      message: this.i18n.t(requestLocale(req), 'auth.api.loggedOut'),
     };
   }
 }

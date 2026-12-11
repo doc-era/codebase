@@ -22,6 +22,7 @@ export class EmailVerificationEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'email-verification',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

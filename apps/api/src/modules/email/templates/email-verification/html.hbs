@@ -1,20 +1,19 @@
-<h1>Bem-vindo ao Sistema de Gestão!</h1>
+<h1>{{t "emails.auth.verification.heading"}}</h1>
 
-<p>Olá, <strong>{{firstName}}</strong>!</p>
+<p>{{tStrong "emails.auth.verification.greeting" name=firstName}}</p>
 
 <p>
-  Obrigado por se cadastrar! Para começar a usar o sistema, precisamos confirmar
-  seu endereço de email.
+  {{t "emails.auth.verification.intro"}}
 </p>
 
-<p>Clique no botão abaixo para ativar sua conta:</p>
+<p>{{t "emails.auth.verification.prompt"}}</p>
 
 <div class='button-container'>
-  <a href='{{{confirmationLink}}}' class='button'>Confirmar Email</a>
+  <a href='{{{confirmationLink}}}' class='button'>{{t "emails.auth.verification.button"}}</a>
 </div>
 
 <div class='divider'></div>
 
 <p class='muted'>
-  Se você não criou uma conta, pode ignorar este email com segurança.
+  {{t "emails.auth.verification.ignore"}}
 </p>

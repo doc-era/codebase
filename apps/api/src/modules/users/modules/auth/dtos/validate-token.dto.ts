@@ -6,8 +6,8 @@ export class ValidateTokenDto {
     description: 'Token JWT para validação',
     example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
   })
-  @IsString({ message: 'Token deve ser uma string' })
-  @IsNotEmpty({ message: 'Token é obrigatório' })
-  @IsJWT({ message: 'Token deve ser um JWT válido' })
+  @IsString({ message: 'validation.portal.auth.tokenString' })
+  @IsNotEmpty({ message: 'validation.portal.auth.tokenRequired' })
+  @IsJWT({ message: 'validation.auth.tokenJwt' })
   token!: string;
 }

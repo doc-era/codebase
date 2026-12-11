@@ -6,7 +6,7 @@ export class ForgotPasswordDto {
     description: 'Endereço de email do usuário',
     example: 'usuario@exemplo.com',
   })
-  @IsEmail({}, { message: 'Por favor, forneça um endereço de email válido' })
-  @IsNotEmpty({ message: 'Email é obrigatório' })
+  @IsEmail({}, { message: 'validation.auth.emailInvalid' })
+  @IsNotEmpty({ message: 'validation.auth.emailRequired' })
   email!: string;
 }

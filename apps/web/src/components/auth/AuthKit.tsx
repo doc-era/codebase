@@ -2,6 +2,7 @@
 
 import { forwardRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Info, Loader2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AuthBrandPanel } from "./AuthBrandPanel";
@@ -34,6 +35,7 @@ export function apiErrorMessage(error: unknown, fallback: string) {
 
 /** Page frame: logo, a centered column for `children`, footer, brand panel. */
 export function AuthPage({ children }: { children: ReactNode }) {
+  const t = useTranslations();
   return (
     <>
       <main className="flex min-h-dvh min-w-0 flex-col gap-8 bg-de-surface px-6 py-10 font-de-sans text-sm text-de-ink sm:px-[clamp(24px,5vw,72px)]">
@@ -42,12 +44,12 @@ export function AuthPage({ children }: { children: ReactNode }) {
           <div className="flex w-full max-w-[400px] flex-col gap-6">{children}</div>
         </div>
         <footer className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-de-ink-subtle">
-          <span>© {new Date().getFullYear()} Doc Era</span>
+          <span>{`© ${new Date().getFullYear()} Doc Era`}</span>
           <Link href="/terms" className="text-de-ink-muted hover:underline">
-            Termos de uso
+            {t("auth.kit.terms")}
           </Link>
           <Link href="/privacy" className="text-de-ink-muted hover:underline">
-            Política de privacidade
+            {t("auth.kit.privacy")}
           </Link>
         </footer>
       </main>
@@ -140,6 +142,7 @@ export const AuthPasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, "
   { label, error, hint, id, ...props },
   ref
 ) {
+  const t = useTranslations();
   const [show, setShow] = useState(false);
   const errorId = `${id}-error`;
   return (
@@ -160,7 +163,7 @@ export const AuthPasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, "
         <button
           type="button"
           onClick={() => setShow((v) => !v)}
-          aria-label={show ? "Ocultar senha" : "Mostrar senha"}
+          aria-label={show ? t("auth.kit.hidePassword") : t("auth.kit.showPassword")}
           aria-pressed={show}
           className="absolute top-2 right-2 grid size-7 place-items-center rounded-de-sm text-de-ink-muted transition-colors hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-de-focus-ring"
         >

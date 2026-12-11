@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -11,24 +11,29 @@ import { AlertCircle, Eye, EyeOff, Loader2, Mail, UserPlus } from "lucide-react"
 import { cn } from "@/lib/utils";
 import { useLoginMutation } from "@/hooks/api/auth/login.mutation";
 import { setCurrentOrgId } from "@/lib/session";
-import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
-import { DocEraLogo } from "@/components/auth/DocEraLogo";
+import { AuthPage } from "@/components/auth/AuthKit";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { setLocaleCookie } from "@/i18n/locale-cookie";
 import { isSupportedLocale } from "@/components/i18n/LanguageSelect";
 
-const loginSchema = z.object({
-  email: z.email("Digite um e-mail completo, como nome@empresa.com.br."),
-  password: z.string().min(8, "A senha tem pelo menos 8 caracteres."),
-});
+function makeLoginSchema(t: Translate) {
+  return z.object({
+    email: z.email(t("auth.validation.emailInvalid")),
+    password: z.string().min(8, t("auth.validation.loginPasswordMin")),
+  });
+}
 
-type LoginFormData = z.infer<typeof loginSchema>;
+type LoginFormData = z.infer<ReturnType<typeof makeLoginSchema>>;
+
+const EMAIL_NOT_CONFIRMED_CODE = "errors.auth.emailNotConfirmed";
 
 interface ApiError {
   response?: {
     data?: {
       message?: string;
+      code?: string;
     };
   };
   message: string;
@@ -52,6 +57,8 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 export default function LoginPage() {
+  const t = useTranslations();
+  const loginSchema = useMemo(() => makeLoginSchema(t), [t]);
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const locale = useLocale();
@@ -120,29 +127,24 @@ export default function LoginPage() {
     ? (loginMutation.error as ApiError)?.response?.data?.message ||
       loginMutation.error.message
     : undefined;
-  const isUnverified = !!apiErrorMessage
-    ?.toLowerCase()
-    .includes("confirme seu email");
+  const isUnverified =
+    (loginMutation.error as ApiError | null)?.response?.data?.code === EMAIL_NOT_CONFIRMED_CODE;
   const typedEmail = watch("email");
 
   return (
-    <>
-      <main className="flex min-h-dvh min-w-0 flex-col gap-8 bg-de-surface px-6 py-10 font-de-sans text-sm text-de-ink sm:px-[clamp(24px,5vw,72px)]">
-        <DocEraLogo className="self-start" />
-
-        <div className="flex flex-1 items-center justify-center">
+    <AuthPage>
           <form
             onSubmit={handleSubmit(onSubmit)}
             onChange={() => trackLoginStart()}
             noValidate
-            className="flex w-full max-w-[400px] flex-col gap-6"
+            className="flex flex-col gap-6"
           >
             <div className="flex flex-col gap-2">
               <h1 className="m-0 font-de-display text-[32px] leading-10 font-semibold tracking-[-0.01em] text-de-ink">
-                Entrar na sua conta
+                {t("auth.login.title")}
               </h1>
               <p className="m-0 text-base leading-6 text-de-ink-muted">
-                Use o e-mail e a senha da sua conta Doc Era.
+                {t("auth.login.subtitle")}
               </p>
             </div>
 
@@ -155,14 +157,14 @@ export default function LoginPage() {
                   <Mail className="mt-0.5 size-4 shrink-0 text-de-warning" strokeWidth={1.75} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <strong className="block font-semibold">
-                      Confirme seu e-mail para entrar
+                      {t("auth.login.unverified.title")}
                     </strong>
                     {typedEmail
-                      ? `Enviamos um link de confirmação para ${typedEmail}. Abra o e-mail e clique no link para ativar sua conta.`
-                      : "Enviamos um link de confirmação para o seu e-mail. Abra o e-mail e clique no link para ativar sua conta."}
+                      ? t("auth.login.unverified.withEmail", { email: typedEmail })
+                      : t("auth.login.unverified.withoutEmail")}
                     <div className="mt-2">
                       <Link href="/auth/resend-verification" className={linkClass}>
-                        Reenviar e-mail de confirmação
+                        {t("auth.login.unverified.resend")}
                       </Link>
                     </div>
                   </div>
@@ -180,13 +182,13 @@ export default function LoginPage() {
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="email" className="text-[13px] leading-[18px] font-medium text-de-ink">
-                  E-mail
+                  {t("auth.fields.email")}
                 </label>
                 <input
                   id="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="nome@empresa.com.br"
+                  placeholder={t("auth.fields.emailPlaceholder")}
                   aria-invalid={!!errors.email}
                   aria-describedby={errors.email ? "email-error" : undefined}
                   className={inputClass}
@@ -198,14 +200,14 @@ export default function LoginPage() {
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <label htmlFor="password" className="text-[13px] leading-[18px] font-medium text-de-ink">
-                    Senha
+                    {t("auth.fields.password")}
                   </label>
                   <Link
                     href="/auth/forgot-password"
                     onClick={() => trackForgotPasswordClick()}
                     className={cn(linkClass, "text-[13px] leading-[18px]")}
                   >
-                    Esqueci minha senha
+                    {t("auth.login.forgot")}
                   </Link>
                 </div>
                 <div className="relative">
@@ -213,7 +215,7 @@ export default function LoginPage() {
                     id="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
-                    placeholder="Sua senha"
+                    placeholder={t("auth.login.passwordPlaceholder")}
                     aria-invalid={!!errors.password}
                     aria-describedby={errors.password ? "password-error" : undefined}
                     className={cn(inputClass, "pr-11")}
@@ -222,7 +224,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    aria-label={showPassword ? t("auth.kit.hidePassword") : t("auth.kit.showPassword")}
                     aria-pressed={showPassword}
                     className="absolute top-2 right-2 grid size-7 place-items-center rounded-de-sm text-de-ink-muted transition-colors hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-de-focus-ring"
                   >
@@ -245,42 +247,27 @@ export default function LoginPage() {
               {loginMutation.isPending ? (
                 <>
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                  Entrando…
+                  {t("auth.login.submitting")}
                 </>
               ) : (
-                "Entrar"
+                t("auth.login.submit")
               )}
             </button>
 
             <p className="m-0 text-center text-de-ink-muted">
-              Não tem uma conta?{" "}
+              {t("auth.login.noAccount")}{" "}
               <Link href="/auth/register" className={linkClass}>
-                Criar conta
+                {t("auth.login.createAccount")}
               </Link>
             </p>
 
             <div className="flex items-start gap-3 border-t border-de-border pt-5 text-[13px] leading-[18px] text-de-ink-muted">
               <UserPlus className="mt-px size-4 shrink-0 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
               <span>
-                Sua empresa já usa o Doc Era? Peça um convite ao administrador da
-                organização para acessar os documentos da equipe.
+                {t("auth.login.inviteHint")}
               </span>
             </div>
           </form>
-        </div>
-
-        <footer className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-de-ink-subtle">
-          <span>© {new Date().getFullYear()} Doc Era</span>
-          <Link href="/terms" className="text-de-ink-muted hover:underline">
-            Termos de uso
-          </Link>
-          <Link href="/privacy" className="text-de-ink-muted hover:underline">
-            Política de privacidade
-          </Link>
-        </footer>
-      </main>
-
-      <AuthBrandPanel />
-    </>
+    </AuthPage>
   );
 }

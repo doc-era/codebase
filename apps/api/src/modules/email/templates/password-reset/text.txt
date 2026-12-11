@@ -1,14 +1,14 @@
-Olá, {{firstName}}!
+{{{t "emails.auth.passwordReset.greeting" name=firstName}}}
 
-Recebemos uma solicitação para redefinir a senha da sua conta.
+{{{t "emails.auth.passwordReset.intro"}}}
 
-Clique no link abaixo para criar uma nova senha:
+{{{t "emails.auth.passwordReset.promptText"}}}
 
 {{{resetLink}}}
 
-IMPORTANTE: Este link expira em 24 horas.
+{{{t "emails.auth.passwordReset.expiryText"}}}
 
-Se você não solicitou esta redefinição, ignore este email com segurança. Sua senha atual permanecerá inalterada.
+{{{t "emails.auth.passwordReset.ignoreText"}}}
 
 ---
-Este é um email automático, não responda a esta mensagem.
+{{{t "emails.auth.passwordReset.automatedNotice"}}}

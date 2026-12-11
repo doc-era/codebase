@@ -7,6 +7,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useGoogleAnalytics } from "@/hooks/use-google-analytics";
 import { useCTAButtonClick } from "@/hooks/use-cta-button-click";
 
@@ -46,11 +47,22 @@ export function PricingNavLink({ className, children }: { className?: string; ch
 }
 
 /** Footer link that records which link was clicked. */
-export function FooterLink({ name, href, className }: { name: string; href: string; className?: string }) {
+export function FooterLink({
+  trackingName,
+  href,
+  className,
+  children,
+}: {
+  /** Stable analytics id, not the (translated) visible label. */
+  trackingName: string;
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
   const { trackFooterLinkClick } = useGoogleAnalytics();
   return (
-    <Link href={href} className={className} onClick={() => trackFooterLinkClick(name)}>
-      {name}
+    <Link href={href} className={className} onClick={() => trackFooterLinkClick(trackingName)}>
+      {children}
     </Link>
   );
 }
@@ -70,6 +82,7 @@ export function TrackPageView({ title }: { title: string }) {
  * so it opens without JS; this only closes it after a link is followed.
  */
 export function LandingMobileMenu({ children }: { children: ReactNode }) {
+  const t = useTranslations();
   const ref = useRef<HTMLDetailsElement>(null);
   return (
     <details
@@ -80,7 +93,7 @@ export function LandingMobileMenu({ children }: { children: ReactNode }) {
       }}
     >
       <summary
-        aria-label="Menu"
+        aria-label={t("public.landing.nav.menu")}
         className="grid size-9 cursor-pointer list-none place-items-center rounded-de-sm text-de-ink hover:bg-de-surface-hover focus-visible:outline-2 focus-visible:outline-de-focus-ring [&::-webkit-details-marker]:hidden"
       >
         <Menu className="size-5 group-open:hidden" strokeWidth={1.75} aria-hidden="true" />
