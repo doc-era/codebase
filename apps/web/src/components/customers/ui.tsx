@@ -6,7 +6,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ChevronRight, Lock, Search } from "lucide-react";
 import { Badge, Button, buttonClass, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
-import { PRODUCTS_ERROR_MESSAGE, type ProductStatus } from "@/hooks/use-product";
+import { useProductsErrorMessage, type ProductStatus } from "@/hooks/use-product";
 import { deInputClass } from "@/components/settings/SettingsSection";
 import { cn } from "@/lib/utils";
 
@@ -188,6 +188,7 @@ export function CustomerProductFallback({
   onRetry: () => void;
   retrying: boolean;
 }) {
+  const productsError = useProductsErrorMessage();
   if (status === "loading") {
     return (
       <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando">
@@ -200,7 +201,7 @@ export function CustomerProductFallback({
     return (
       <Panel>
         <PanelError title="Não foi possível verificar o seu plano" onRetry={onRetry} retrying={retrying}>
-          {PRODUCTS_ERROR_MESSAGE}
+          {productsError}
         </PanelError>
       </Panel>
     );

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { MessageSquarePlus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PdfAnnotation } from "@/types/comment";
 
@@ -24,6 +25,7 @@ export function PdfTextSelector({
   pageHeight,
   onAnnotationCreate,
 }: PdfTextSelectorProps) {
+  const t = useTranslations();
   const [selection, setSelection] = useState<Selection | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
 
@@ -148,7 +150,7 @@ export function PdfTextSelector({
         className="shadow-lg gap-1 h-8"
       >
         <MessageSquarePlus className="h-3 w-3" />
-        Comentar
+        {t("documents.preview.comment")}
       </Button>
     </div>
   );

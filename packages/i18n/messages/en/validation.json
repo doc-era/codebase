@@ -91,5 +91,16 @@
     "nameRequired": "Name is required",
     "nameMin": "Name must be at least 2 characters",
     "nameMax": "Name can't exceed 100 characters"
+  },
+  "documents": {
+    "queryString": "Query must be a string",
+    "folderIdUuid": "FolderId must be a valid UUID",
+    "departmentIdsArray": "DepartmentIds must be an array",
+    "departmentIdUuid": "Each departmentId must be a valid UUID",
+    "pageInt": "Page must be an integer",
+    "pageMin": "Page must be at least 1",
+    "limitInt": "Limit must be an integer",
+    "limitMin": "Limit must be at least 1",
+    "limitMax": "Limit must be at most 100"
   }
 }

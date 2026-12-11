@@ -5,7 +5,7 @@ import { Callout, PanelError, SkeletonLine } from "@/components/de";
 import { PricingNote, PricingNotes, UsageMeter, UsagePanel } from "./UsagePanel";
 import { useAvailableProductsQuery } from "../../hooks/api/stripe/use-available-products.query";
 import { useMemo } from "react";
-import { PRODUCTS_ERROR_MESSAGE, useOrganizationProducts } from "../../hooks/use-product";
+import { useOrganizationProducts, useProductsErrorMessage } from "../../hooks/use-product";
 import { formatBRL, formatInteger } from "@/lib/format";
 
 interface PagesProcessedCardProps {
@@ -13,6 +13,7 @@ interface PagesProcessedCardProps {
 }
 
 export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
+  const productsError = useProductsErrorMessage();
   const { data: products } = useAvailableProductsQuery(orgId);
 
   const documentIntelligenceProduct = useMemo(() => {
@@ -143,7 +144,7 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
           retrying={isRetryingProducts}
           className="py-4"
         >
-          {PRODUCTS_ERROR_MESSAGE}
+          {productsError}
         </PanelError>
       </UsagePanel>
     );

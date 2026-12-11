@@ -1,5 +1,6 @@
 import { differenceInCalendarDays } from "date-fns";
 import { parseDate } from "@/lib/baseUtils";
+import type { Translate } from "@/i18n/translate";
 import type { DocumentDate, TreeNode } from "@/types/document";
 
 export type TreeIndex = {
@@ -58,26 +59,26 @@ export function nextDeadline(node: TreeNode, today = new Date()): Deadline | nul
   return { date: earliest, daysUntil: differenceInCalendarDays(parseDate(earliest.date), today) };
 }
 
-export function describeDeadline(daysUntil: number) {
-  if (daysUntil < -1) return `Venceu há ${Math.abs(daysUntil)} dias`;
-  if (daysUntil === -1) return "Venceu ontem";
-  if (daysUntil === 0) return "Vence hoje";
-  if (daysUntil === 1) return "Amanhã";
-  if (daysUntil <= 60) return `Em ${daysUntil} dias`;
-  return `Em ${Math.round(daysUntil / 30)} meses`;
+export function describeDeadline(daysUntil: number, t: Translate) {
+  if (daysUntil < -1) return t("documents.explorer.deadline.overdueDays", { days: Math.abs(daysUntil) });
+  if (daysUntil === -1) return t("documents.explorer.deadline.yesterday");
+  if (daysUntil === 0) return t("documents.explorer.deadline.today");
+  if (daysUntil === 1) return t("documents.explorer.deadline.tomorrow");
+  if (daysUntil <= 60) return t("documents.explorer.deadline.inDays", { days: daysUntil });
+  return t("documents.explorer.deadline.inMonths", { months: Math.round(daysUntil / 30) });
 }
 
-export function formatFileSize(bytes?: number) {
+export function formatFileSize(bytes: number | undefined, locale: string) {
   if (!bytes) return "";
   const units = ["B", "KB", "MB", "GB"];
   const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
   const value = bytes / Math.pow(1024, i);
-  return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: value < 10 && i > 0 ? 1 : 0 }).format(value)} ${units[i]}`;
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: value < 10 && i > 0 ? 1 : 0 }).format(value)} ${units[i]}`;
 }
 
 /** Short label for the file type tile: "PDF", "DOCX"… */
-export function fileKind(node: TreeNode) {
+export function fileKind(node: TreeNode, t: Translate) {
   const name = node.latestVersion?.storageFile.originalName ?? "";
   const ext = name.includes(".") ? name.split(".").pop() : "";
-  return (ext || "arq").slice(0, 4).toUpperCase();
+  return (ext || t("documents.explorer.fileKindFallback")).slice(0, 4).toUpperCase();
 }

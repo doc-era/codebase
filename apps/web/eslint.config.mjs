@@ -26,6 +26,15 @@ const MIGRATED_I18N_DIRS = [
   "src/components/public/**",
   "src/app/global-error.tsx",
   "src/app/dashboard/page.tsx",
+  "src/components/de/**",
+  "src/components/ui/dialog.tsx",
+  "src/components/ui/sheet.tsx",
+  "src/components/ui/breadcrumb.tsx",
+  "src/components/ui/date-picker.tsx",
+  "src/components/documents/explorer/**",
+  "src/components/documents/preview/**",
+  "src/components/documents/search/**",
+  "src/app/dashboard/[[]orgId]/documents/**",
 ];
 
 const __filename = fileURLToPath(import.meta.url);

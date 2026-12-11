@@ -1,10 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { InlineError, Panel, PanelError } from "@/components/de";
 import {
-  PRODUCTS_ERROR_MESSAGE,
   useOrganizationProducts,
+  useProductsErrorMessage,
   type OrganizationProductSlugs,
 } from "@/hooks/use-product";
 
@@ -32,6 +33,8 @@ export function ProductGuard({
   loading = null,
   errorVariant = "inline",
 }: ProductGuardProps) {
+  const t = useTranslations();
+  const productsError = useProductsErrorMessage();
   const { productStatus, refetch, isRefetching } = useOrganizationProducts(orgId);
   const status = productStatus(product);
 
@@ -40,13 +43,13 @@ export function ProductGuard({
   if (status === "error") {
     return errorVariant === "panel" ? (
       <Panel>
-        <PanelError title="Não foi possível verificar o seu plano" onRetry={() => refetch()} retrying={isRefetching}>
-          {PRODUCTS_ERROR_MESSAGE}
+        <PanelError title={t("common.ui.productsError.title")} onRetry={() => refetch()} retrying={isRefetching}>
+          {productsError}
         </PanelError>
       </Panel>
     ) : (
       <InlineError onRetry={() => refetch()} retrying={isRefetching}>
-        {PRODUCTS_ERROR_MESSAGE}
+        {productsError}
       </InlineError>
     );
   }

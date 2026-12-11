@@ -6,6 +6,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { CircleAlert, Lock } from "lucide-react";
 import { isAxiosError } from "axios";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /* ---------- Button ---------- */
@@ -218,8 +219,8 @@ const isForbiddenError = (error: unknown) => isAxiosError(error) && error.respon
  * never looks like an empty list. `onRetry` is usually the query's `refetch`.
  */
 export function PanelError({
-  title = "Não foi possível carregar",
-  children = "Verifique sua conexão e tente novamente.",
+  title,
+  children,
   onRetry,
   retrying = false,
   className,
@@ -233,15 +234,18 @@ export function PanelError({
   /** The query's error. A 403 gets a "no permission" message and no retry button, since retrying can't help. */
   error?: unknown;
 }) {
+  const t = useTranslations();
+  if (title === undefined) title = t("common.ui.loadError.title");
+  if (children === undefined) children = t("common.ui.loadError.hint");
   if (isForbiddenError(error)) {
     return (
       <div role="alert" className={cn("flex flex-col items-center gap-2 px-6 py-10 text-center font-de-sans", className)}>
         <span className="grid size-10 place-items-center rounded-de-lg bg-de-surface-sunken text-de-ink-muted [&_svg]:size-5">
           <Lock strokeWidth={1.75} aria-hidden="true" />
         </span>
-        <p className="m-0 font-de-display text-[15px] leading-[22px] font-semibold text-de-ink">Você não tem acesso a esta área</p>
+        <p className="m-0 font-de-display text-[15px] leading-[22px] font-semibold text-de-ink">{t("common.ui.noAccess.title")}</p>
         <p className="m-0 max-w-[38ch] text-[13px] leading-[18px] text-de-ink-muted">
-          Peça a um administrador da organização para incluir esta permissão no seu conjunto de permissões.
+          {t("common.ui.noAccess.hint")}
         </p>
       </div>
     );
@@ -256,7 +260,7 @@ export function PanelError({
       {children && <p className="m-0 max-w-[38ch] text-[13px] leading-[18px] text-de-ink-muted">{children}</p>}
       {onRetry && (
         <Button size="sm" className="mt-2" onClick={() => onRetry()} disabled={retrying}>
-          {retrying ? "Tentando…" : "Tentar novamente"}
+          {retrying ? t("common.ui.retrying") : t("common.ui.retry")}
         </Button>
       )}
     </div>
@@ -268,7 +272,7 @@ export function PanelError({
  * Use PanelError when a whole panel or list failed to load.
  */
 export function InlineError({
-  children = "Não foi possível carregar.",
+  children,
   onRetry,
   retrying = false,
   className,
@@ -278,6 +282,7 @@ export function InlineError({
   retrying?: boolean;
   className?: string;
 }) {
+  const t = useTranslations();
   return (
     <div
       role="alert"
@@ -287,7 +292,7 @@ export function InlineError({
       )}
     >
       <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      <span className="min-w-0 flex-1">{children}</span>
+      <span className="min-w-0 flex-1">{children === undefined ? t("common.ui.loadError.inline") : children}</span>
       {onRetry && (
         <button
           type="button"
@@ -295,7 +300,7 @@ export function InlineError({
           disabled={retrying}
           className="shrink-0 rounded-de-sm font-medium underline underline-offset-2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring disabled:cursor-not-allowed disabled:opacity-45"
         >
-          {retrying ? "Tentando…" : "Tentar novamente"}
+          {retrying ? t("common.ui.retrying") : t("common.ui.retry")}
         </button>
       )}
     </div>

@@ -4,6 +4,7 @@ import { type MouseEvent, useMemo, useState } from "react";
 import { useElementWidth } from "@/hooks/use-element-width";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { format } from "date-fns";
+import { useLocale, useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { ChevronRight, FileText, Folder, FolderPlus, MoreHorizontal, Pencil, Search, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,10 +32,6 @@ export type RowActions = {
   onDelete: (node: TreeNode) => void;
 };
 
-const countFormat = new Intl.NumberFormat("pt-BR");
-
-const docCountLabel = (count: number) => (count === 1 ? "1 documento" : `${countFormat.format(count)} documentos`);
-
 /**
  * Columns are chosen by the width the list actually gets (it shares the row
  * with the folder tree and, on wide screens, the details panel), so the table
@@ -47,25 +44,27 @@ function columnsFor(width: number): Columns {
 }
 
 function DeadlineCell({ node }: { node: TreeNode }) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const next = nextDeadline(node);
-  if (!next) return <span className="text-[13px] text-de-ink-subtle">Sem prazo</span>;
+  if (!next) return <span className="text-[13px] text-de-ink-subtle">{t("documents.explorer.contents.noDeadline")}</span>;
   const tone = next.daysUntil < 0 ? "danger" : next.daysUntil <= 7 ? "warning" : "neutral";
   return (
     <span title={`${next.date.label} · ${format(new Date(`${next.date.date}T00:00:00`), "P", { locale: dateLocale })}`}>
-      <Badge tone={tone}>{describeDeadline(next.daysUntil)}</Badge>
+      <Badge tone={tone}>{describeDeadline(next.daysUntil, t)}</Badge>
     </span>
   );
 }
 
 function RowMenu({ node, actions }: { node: TreeNode; actions: RowActions }) {
+  const t = useTranslations();
   const isFolder = node.type === "folder";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`Ações de ${node.name}`}
+          aria-label={t("documents.explorer.contents.rowActions", { name: node.name })}
           className="grid size-8 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
         >
           <MoreHorizontal className="size-4" strokeWidth={1.75} />
@@ -74,19 +73,19 @@ function RowMenu({ node, actions }: { node: TreeNode; actions: RowActions }) {
       <DropdownMenuContent align="end" className="w-48 font-de-sans">
         <DropdownMenuItem onClick={() => (isFolder ? actions.onOpenFolder(node.id) : actions.onSelectDocument(node.id))}>
           {isFolder ? <Folder className="mr-2 size-4" /> : <FileText className="mr-2 size-4" />}
-          {isFolder ? "Abrir pasta" : "Ver detalhes"}
+          {isFolder ? t("documents.explorer.actions.openFolder") : t("documents.explorer.actions.viewDetails")}
         </DropdownMenuItem>
         <OrganizationPermissionGuard permission={isFolder ? "folders.edit" : "documents.edit"}>
           <DropdownMenuItem onClick={() => actions.onEdit(node)}>
             <Pencil className="mr-2 size-4" />
-            Editar
+            {t("documents.explorer.actions.edit")}
           </DropdownMenuItem>
         </OrganizationPermissionGuard>
         <OrganizationPermissionGuard permission={isFolder ? "folders.delete" : "documents.delete"}>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => actions.onDelete(node)} className="text-de-danger focus:text-de-danger">
             <Trash2 className="mr-2 size-4" />
-            Excluir
+            {t("documents.explorer.actions.delete")}
           </DropdownMenuItem>
         </OrganizationPermissionGuard>
       </DropdownMenuContent>
@@ -105,12 +104,14 @@ function NameCell({
   actions: RowActions;
   selected: boolean;
 }) {
+  const t = useTranslations();
+  const locale = useLocale();
   const isFolder = node.type === "folder";
   const meta = isFolder
-    ? docCountLabel(index.docCount.get(node.id) ?? 0)
+    ? t("documents.explorer.page.documentsCount", { count: index.docCount.get(node.id) ?? 0 })
     : [
         node.latestVersion && `v${node.latestVersion.versionNumber}`,
-        formatFileSize(node.latestVersion?.storageFile.size),
+        formatFileSize(node.latestVersion?.storageFile.size, locale),
         node.createdBy && contentCreatorName(node.createdBy),
       ]
         .filter(Boolean)
@@ -191,6 +192,7 @@ function TableRow({
   selected: boolean;
   columns: Columns;
 }) {
+  const t = useTranslations();
   const dnd = useRowDnd(node);
   const dateLocale = useDateFnsLocale();
   const isFolder = node.type === "folder";
@@ -211,7 +213,7 @@ function TableRow({
       </td>
       {columns.departments && (
         <td className="truncate px-4 text-[13px] text-de-ink-muted">
-          {node.departments.length ? node.departments.map((d) => d.name).join(", ") : "Todos"}
+          {node.departments.length ? node.departments.map((d) => d.name).join(", ") : t("documents.explorer.contents.allDepartments")}
         </td>
       )}
       <td className="px-4 whitespace-nowrap">{!isFolder && <DeadlineCell node={node} />}</td>
@@ -274,6 +276,8 @@ export function FolderContents({
   onUpload: () => void;
   onCreateFolder: () => void;
 }) {
+  const t = useTranslations();
+  const locale = useLocale();
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("all");
   const [deadline, setDeadline] = useState<DeadlineFilter>("all");
@@ -281,14 +285,14 @@ export function FolderContents({
   const departments = useMemo(() => {
     const names = new Set<string>();
     items.forEach((n) => n.departments.forEach((d) => names.add(d.name)));
-    return [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  }, [items]);
+    return [...names].sort((a, b) => a.localeCompare(b, locale));
+  }, [items, locale]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase("pt-BR");
+    const q = query.trim().toLocaleLowerCase(locale);
     const filtering = department !== "all" || deadline !== "all";
     const rows = items.filter((node) => {
-      if (q && !node.name.toLocaleLowerCase("pt-BR").includes(q)) return false;
+      if (q && !node.name.toLocaleLowerCase(locale).includes(q)) return false;
       if (!filtering) return true;
       // Filters describe documents; folders are hidden while they are on.
       if (node.type === "folder") return false;
@@ -300,10 +304,10 @@ export function FolderContents({
       return true;
     });
     return [
-      ...rows.filter((n) => n.type === "folder").sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+      ...rows.filter((n) => n.type === "folder").sort((a, b) => a.name.localeCompare(b.name, locale)),
       ...rows.filter((n) => n.type === "document").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     ];
-  }, [items, query, department, deadline]);
+  }, [items, query, department, deadline, locale]);
 
   const [measureRef, width] = useElementWidth<HTMLElement>();
   // Until measured, keep the page's own breakpoint so the first paint matches.
@@ -316,25 +320,25 @@ export function FolderContents({
   return (
     <section
       ref={measureRef}
-      aria-label="Conteúdo da pasta"
+      aria-label={t("documents.explorer.contents.label")}
       className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-de-lg border border-de-border bg-de-surface font-de-sans text-sm text-de-ink"
     >
       {!isEmptyFolder && (
         <div className="flex flex-wrap items-center gap-2 border-b border-de-border px-4 py-3">
           <label className="relative flex min-w-[180px] flex-[1_1_200px] items-center sm:max-w-[300px]">
-            <span className="sr-only">Buscar nesta pasta</span>
+            <span className="sr-only">{t("documents.explorer.contents.searchInFolder")}</span>
             <Search className="pointer-events-none absolute left-2.5 size-4 text-de-ink-subtle" strokeWidth={1.75} aria-hidden="true" />
             <input
               id="busca-pasta"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar nesta pasta"
+              placeholder={t("documents.explorer.contents.searchInFolder")}
               className="h-8 w-full rounded-de-sm border border-de-border-strong bg-de-surface pr-2.5 pl-8 text-[13px] text-de-ink placeholder:text-de-ink-subtle focus:border-de-focus-ring focus:outline-2 focus:outline-offset-0 focus:outline-de-focus-ring"
             />
           </label>
           {departments.length > 0 && (
-            <select aria-label="Filtrar por departamento" value={department} onChange={(e) => setDepartment(e.target.value)} className={selectClass}>
-              <option value="all">Todos os departamentos</option>
+            <select aria-label={t("documents.explorer.contents.filterDepartment")} value={department} onChange={(e) => setDepartment(e.target.value)} className={selectClass}>
+              <option value="all">{t("documents.explorer.contents.allDepartmentsOption")}</option>
               {departments.map((d) => (
                 <option key={d} value={d}>
                   {d}
@@ -343,15 +347,15 @@ export function FolderContents({
             </select>
           )}
           <select
-            aria-label="Filtrar por prazo"
+            aria-label={t("documents.explorer.contents.filterDeadline")}
             value={deadline}
             onChange={(e) => setDeadline(e.target.value as DeadlineFilter)}
             className={selectClass}
           >
-            <option value="all">Qualquer prazo</option>
-            <option value="overdue">Vencidos</option>
-            <option value="next30">Próximos 30 dias</option>
-            <option value="none">Sem prazo</option>
+            <option value="all">{t("documents.explorer.contents.anyDeadline")}</option>
+            <option value="overdue">{t("documents.explorer.contents.overdue")}</option>
+            <option value="next30">{t("documents.explorer.contents.next30")}</option>
+            <option value="none">{t("documents.explorer.contents.noDeadline")}</option>
           </select>
           {hasFilters && (
             <Button
@@ -363,11 +367,11 @@ export function FolderContents({
                 setDeadline("all");
               }}
             >
-              Limpar filtros
+              {t("documents.explorer.contents.clearFilters")}
             </Button>
           )}
           <span className="ml-auto font-de-mono text-xs text-de-ink-subtle tabular-nums">
-            {filtered.length === 1 ? "1 item" : `${countFormat.format(filtered.length)} itens`}
+            {t("documents.explorer.contents.itemCount", { count: filtered.length })}
           </span>
         </div>
       )}
@@ -378,26 +382,26 @@ export function FolderContents({
             <span className="grid size-12 place-items-center rounded-de-lg bg-de-brand-soft text-de-brand-ink">
               <Upload className="size-5" strokeWidth={1.75} aria-hidden="true" />
             </span>
-            <h2 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">Esta pasta ainda não tem documentos</h2>
-            <p className="m-0 max-w-[42ch] text-de-ink-muted">Envie arquivos do seu computador ou crie uma subpasta para organizar.</p>
+            <h2 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">{t("documents.explorer.contents.emptyTitle")}</h2>
+            <p className="m-0 max-w-[42ch] text-de-ink-muted">{t("documents.explorer.contents.emptyHint")}</p>
             <div className="flex flex-wrap justify-center gap-2">
               <OrganizationPermissionGuard permission="documents.create">
                 <Button variant="primary" onClick={onUpload}>
                   <Upload strokeWidth={1.75} aria-hidden="true" />
-                  Enviar documento
+                  {t("documents.explorer.actions.uploadDocument")}
                 </Button>
               </OrganizationPermissionGuard>
               <OrganizationPermissionGuard permission="folders.create">
                 <Button variant="secondary" onClick={onCreateFolder}>
                   <FolderPlus strokeWidth={1.75} aria-hidden="true" />
-                  Criar subpasta
+                  {t("documents.explorer.actions.createSubfolder")}
                 </Button>
               </OrganizationPermissionGuard>
             </div>
           </div>
         </div>
       ) : filtered.length === 0 ? (
-        <p className="m-0 px-6 py-12 text-center text-de-ink-muted">Nenhum item corresponde aos filtros.</p>
+        <p className="m-0 px-6 py-12 text-center text-de-ink-muted">{t("documents.explorer.contents.noMatches")}</p>
       ) : asList ? (
         <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0">
           {filtered.map((node) => (
@@ -410,12 +414,12 @@ export function FolderContents({
           <table className="w-full table-fixed border-collapse text-sm">
             <thead className="sticky top-0 z-10 bg-de-surface-sunken">
               <tr className="text-left text-[11px] leading-4 font-semibold tracking-[0.06em] whitespace-nowrap text-de-ink-muted uppercase">
-                <th className="px-4 py-2.5">Nome</th>
-                {columns.departments && <th className="w-[160px] px-4 py-2.5">Departamentos</th>}
-                <th className="w-[148px] px-4 py-2.5">Próximo prazo</th>
-                {columns.updated && <th className="w-[120px] px-4 py-2.5">Atualizado</th>}
+                <th className="px-4 py-2.5">{t("documents.explorer.contents.columnName")}</th>
+                {columns.departments && <th className="w-[160px] px-4 py-2.5">{t("documents.explorer.contents.columnDepartments")}</th>}
+                <th className="w-[148px] px-4 py-2.5">{t("documents.explorer.contents.columnDeadline")}</th>
+                {columns.updated && <th className="w-[120px] px-4 py-2.5">{t("documents.explorer.contents.columnUpdated")}</th>}
                 <th className="w-14 px-4 py-2.5">
-                  <span className="sr-only">Ações</span>
+                  <span className="sr-only">{t("documents.explorer.contents.columnActions")}</span>
                 </th>
               </tr>
             </thead>

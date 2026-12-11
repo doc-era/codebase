@@ -10,7 +10,7 @@ import { PoliciesManagement } from "@/components/workflows/policies/PoliciesMana
 import { RolesManagement } from "@/components/workflows/roles/RolesManagement";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { InlineError } from "@/components/de";
-import { PRODUCTS_ERROR_MESSAGE, useOrganizationProducts } from "@/hooks/use-product";
+import { useOrganizationProducts, useProductsErrorMessage } from "@/hooks/use-product";
 
 type Props = {
   params: Promise<{ orgId: string }>;
@@ -21,6 +21,7 @@ export default function CatalogsPage({ params }: Props) {
   const { orgId } = use(params);
   const { hasProduct, isError: productsFailed, refetch: retryProducts, isRefetching: isRetryingProducts } =
     useOrganizationProducts(orgId);
+  const productsError = useProductsErrorMessage();
 
   return (
     <div className="flex flex-col gap-5">
@@ -31,7 +32,7 @@ export default function CatalogsPage({ params }: Props) {
       {/* Without the plan we can't tell which module cards apply: say so instead of hiding them silently. */}
       {productsFailed && (
         <InlineError onRetry={() => retryProducts()} retrying={isRetryingProducts}>
-          {PRODUCTS_ERROR_MESSAGE} Alguns cadastros podem não aparecer.
+          {productsError} Alguns cadastros podem não aparecer.
         </InlineError>
       )}
       {hasProduct("document-workflows") && (

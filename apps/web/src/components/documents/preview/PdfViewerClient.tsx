@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Document, Page } from "react-pdf";
@@ -36,6 +37,7 @@ const PageManager = ({
   goToPrevPage: () => void;
   goToNextPage: () => void;
 }) => {
+  const t = useTranslations();
   if (numPages <= 1) return null;
   return (
     <div className="flex items-center gap-4 bg-muted px-4 py-2 rounded-lg">
@@ -49,7 +51,7 @@ const PageManager = ({
       </Button>
 
       <span className="text-sm text-muted-foreground">
-        Página {pageNumber} de {numPages}
+        {t("documents.preview.pageOf", { page: pageNumber, total: numPages })}
       </span>
 
       <Button
@@ -73,6 +75,7 @@ export function PdfViewerClient({
   onPageChange,
   onReady,
 }: PdfViewerClientProps) {
+  const t = useTranslations();
   const [numPages, setNumPages] = useState<number>(0);
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [pageWidth, setPageWidth] = useState<number>(0);
@@ -170,7 +173,7 @@ export function PdfViewerClient({
         error={
           <Alert variant="destructive">
             <AlertDescription>
-              Erro ao carregar PDF. Tente novamente.
+              {t("documents.preview.pdfError")}
             </AlertDescription>
           </Alert>
         }

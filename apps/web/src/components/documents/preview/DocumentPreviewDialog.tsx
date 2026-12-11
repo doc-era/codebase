@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Download, Eye, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -48,6 +49,7 @@ export function DocumentPreviewDialog({
   documentId,
   documentName,
 }: DocumentPreviewDialogProps) {
+  const t = useTranslations();
   const currentUserId = useCurrentUser()?.id ?? "";
   const [currentMemberId, setCurrentMemberId] = useState<string>("");
   const [focusedCommentId, setFocusedCommentId] = useState<string | null>(null);
@@ -160,8 +162,9 @@ export function DocumentPreviewDialog({
           <DialogHeader className="px-6 py-4 border-b flex-shrink-0">
             <DialogTitle className="flex items-center gap-2">
               <Eye className="h-5 w-5" />
-              Visualizar documento
-              {versionNumber ? ` - Versão ${versionNumber}` : ""}
+              {versionNumber
+                ? t("documents.preview.titleVersion", { version: versionNumber })
+                : t("documents.preview.title")}
             </DialogTitle>
             <DialogDescription>{fileName}</DialogDescription>
           </DialogHeader>
@@ -181,7 +184,7 @@ export function DocumentPreviewDialog({
                 {isError && (
                   <Alert variant="destructive">
                     <AlertDescription>
-                      Erro ao carregar preview. Tente novamente.
+                      {t("documents.preview.loadError")}
                     </AlertDescription>
                   </Alert>
                 )}
@@ -189,8 +192,7 @@ export function DocumentPreviewDialog({
                 {data?.url && !canPreview && (
                   <Alert>
                     <AlertDescription>
-                      Preview não disponível para este tipo de arquivo. Use o
-                      botão abaixo para fazer o download.
+                      {t("documents.preview.unavailable")}
                     </AlertDescription>
                   </Alert>
                 )}
@@ -232,7 +234,7 @@ export function DocumentPreviewDialog({
 
               <DialogFooter className="px-4 py-3 border-t bg-muted/50 flex-shrink-0">
                 <Button variant="outline" onClick={() => onOpenChange(false)}>
-                  Fechar
+                  {t("documents.preview.close")}
                 </Button>
 
                 <OrganizationPermissionGuard permission="documents.download">
@@ -245,7 +247,7 @@ export function DocumentPreviewDialog({
                     ) : (
                       <Download className="mr-2 h-4 w-4" />
                     )}
-                    Baixar
+                    {t("documents.preview.download")}
                   </Button>
                 </OrganizationPermissionGuard>
               </DialogFooter>

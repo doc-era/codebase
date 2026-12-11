@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { format, formatDistanceToNow } from "date-fns";
+import { useLocale } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Download, Eye, Loader2, MessageSquare, ShieldCheck, Trash2 } from "lucide-react";
 import { Badge } from "@/components/de";
@@ -45,6 +46,7 @@ export function VersionItem({
   children?: ReactNode;
 }) {
   const dateLocale = useDateFnsLocale();
+  const locale = useLocale();
   const createdAt = new Date(version.createdAt);
 
   return (
@@ -137,7 +139,7 @@ export function VersionItem({
           {version.storageFile.originalName}
         </p>
         <p className="m-0 truncate font-de-mono text-xs leading-4 text-de-ink-subtle">
-          {version.storageFile.mimeType} · {formatBytes(version.storageFile.size)}
+          {version.storageFile.mimeType} · {formatBytes(version.storageFile.size, locale)}
         </p>
         <p className="m-0 text-xs leading-4 text-de-ink-muted">
           Enviado por {contentCreatorName(version.uploadedBy)} ·{" "}

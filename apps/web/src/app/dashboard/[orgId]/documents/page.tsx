@@ -2,6 +2,7 @@
 
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   DndContext,
   DragEndEvent,
@@ -31,7 +32,7 @@ import { buildTreeIndex, folderPath, nextDeadline } from "@/components/documents
 import { useFolderTreeQuery } from "@/hooks/api/documents/use-folder-tree.query";
 import { useMoveDocumentMutation } from "@/hooks/api/documents/use-move-document.mutation";
 import { useMoveFolderMutation } from "@/hooks/api/documents/use-move-folder.mutation";
-import { PRODUCTS_ERROR_MESSAGE, useOrganizationProducts } from "@/hooks/use-product";
+import { useOrganizationProducts, useProductsErrorMessage } from "@/hooks/use-product";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { TreeNode } from "@/types/document";
 
@@ -41,14 +42,10 @@ type Props = {
 
 type DragData = { type: "folder" | "document"; id: string; name: string };
 
-const countFormat = new Intl.NumberFormat("pt-BR");
-
-function plural(n: number, one: string, many: string) {
-  return `${countFormat.format(n)} ${n === 1 ? one : many}`;
-}
-
 export default function DocumentsPage({ params }: Props) {
   const { orgId } = use(params);
+  const t = useTranslations();
+  const productsError = useProductsErrorMessage();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -157,12 +154,13 @@ export default function DocumentsPage({ params }: Props) {
     const next = nextDeadline(d);
     return next && next.daysUntil <= 30;
   }).length;
-  const summary = [
-    plural(docs.length, "documento", "documentos"),
-    subfolders.length ? plural(subfolders.length, "pasta", "pastas") : null,
-  ]
-    .filter(Boolean)
-    .join(" e ");
+  const documentsSummary = t("documents.explorer.page.documentsCount", { count: docs.length });
+  const summary = subfolders.length
+    ? t("documents.explorer.page.summaryBoth", {
+        documents: documentsSummary,
+        folders: t("documents.explorer.page.foldersCount", { count: subfolders.length }),
+      })
+    : documentsSummary;
 
   const panel = selectedDoc ? (
     <DocumentPanel
@@ -180,16 +178,16 @@ export default function DocumentsPage({ params }: Props) {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <nav aria-label="Caminho da pasta">
+          <nav aria-label={t("documents.explorer.page.pathLabel")}>
             <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 text-[13px] leading-[18px] text-de-ink-muted">
               <li>
                 {currentFolder ? (
                   <button type="button" onClick={() => go(null)} className="hover:text-de-brand-ink hover:underline">
-                    Documentos
+                    {t("documents.explorer.page.title")}
                   </button>
                 ) : (
                   <span aria-current="page" className="font-medium text-de-ink">
-                    Documentos
+                    {t("documents.explorer.page.title")}
                   </span>
                 )}
               </li>
@@ -210,7 +208,7 @@ export default function DocumentsPage({ params }: Props) {
             </ol>
           </nav>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">{currentFolder?.name ?? "Documentos"}</h1>
+            <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold">{currentFolder?.name ?? t("documents.explorer.page.title")}</h1>
             {currentFolder?.departments.map((d) => (
               <span key={d.id} className="inline-flex h-[22px] items-center rounded-de-sm bg-de-surface-sunken px-2 text-xs font-medium text-de-ink-muted">
                 {d.name}
@@ -219,8 +217,12 @@ export default function DocumentsPage({ params }: Props) {
           </div>
           {!isLoading && !loadFailed && (
             <p className="m-0 text-de-ink-muted">
-              {summary}
-              {dueSoon > 0 && ` · ${plural(dueSoon, "prazo vencido ou nos próximos 30 dias", "prazos vencidos ou nos próximos 30 dias")}`}
+              {dueSoon > 0
+                ? t("documents.explorer.page.summaryWithDue", {
+                    summary,
+                    due: t("documents.explorer.page.dueSoon", { count: dueSoon }),
+                  })
+                : summary}
             </p>
           )}
         </div>
@@ -230,26 +232,26 @@ export default function DocumentsPage({ params }: Props) {
             <OrganizationPermissionGuard permission="document_signer.create_request">
               <Button variant="secondary" onClick={() => setBatchSignatureOpen(true)} className="max-sm:hidden">
                 <FileSignature strokeWidth={1.75} aria-hidden="true" />
-                Assinatura em lote
+                {t("documents.explorer.page.batchSignature")}
               </Button>
             </OrganizationPermissionGuard>
           )}
           <OrganizationPermissionGuard permission="folders.create">
             <Button variant="secondary" onClick={() => setCreateFolderOpen(true)}>
               <FolderPlus strokeWidth={1.75} aria-hidden="true" />
-              Nova pasta
+              {t("documents.explorer.actions.newFolder")}
             </Button>
           </OrganizationPermissionGuard>
           <OrganizationPermissionGuard permission="documents.create">
             <Button variant="primary" onClick={() => setCreateDocumentOpen(true)}>
               <Upload strokeWidth={1.75} aria-hidden="true" />
-              Enviar documento
+              {t("documents.explorer.actions.uploadDocument")}
             </Button>
           </OrganizationPermissionGuard>
           {currentFolder && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="secondary" aria-label={`Ações da pasta ${currentFolder.name}`}>
+                <Button variant="secondary" aria-label={t("documents.explorer.page.folderActions", { name: currentFolder.name })}>
                   <MoreHorizontal strokeWidth={1.75} aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
@@ -257,13 +259,13 @@ export default function DocumentsPage({ params }: Props) {
                 <OrganizationPermissionGuard permission="folders.edit">
                   <DropdownMenuItem onClick={() => setEditing(currentFolder)}>
                     <Pencil className="mr-2 size-4" />
-                    Editar pasta
+                    {t("documents.explorer.page.editFolder")}
                   </DropdownMenuItem>
                 </OrganizationPermissionGuard>
                 <OrganizationPermissionGuard permission="folders.delete">
                   <DropdownMenuItem onClick={() => setDeleting(currentFolder)} className="text-de-danger focus:text-de-danger">
                     <Trash2 className="mr-2 size-4" />
-                    Excluir pasta
+                    {t("documents.explorer.page.deleteFolder")}
                   </DropdownMenuItem>
                 </OrganizationPermissionGuard>
               </DropdownMenuContent>
@@ -274,7 +276,7 @@ export default function DocumentsPage({ params }: Props) {
 
       {productsFailed && (
         <InlineError onRetry={() => retryProducts()} retrying={isRetryingProducts}>
-          {PRODUCTS_ERROR_MESSAGE} Assinaturas e aprovações ficam indisponíveis até carregar.
+          {t("documents.explorer.page.productsUnavailable", { message: productsError })}
         </InlineError>
       )}
 
@@ -294,10 +296,10 @@ export default function DocumentsPage({ params }: Props) {
             />
           )}
           {isLoading ? (
-            <div className="flex-1 animate-pulse rounded-de-lg border border-de-border bg-de-surface" aria-busy="true" aria-label="Carregando documentos" />
+            <div className="flex-1 animate-pulse rounded-de-lg border border-de-border bg-de-surface" aria-busy="true" aria-label={t("documents.explorer.page.loading")} />
           ) : loadFailed ? (
             <Panel className="flex-1 self-start">
-              <PanelError title="Não foi possível carregar os documentos" onRetry={refetch} retrying={isRefetching} />
+              <PanelError title={t("documents.explorer.page.loadError")} onRetry={refetch} retrying={isRefetching} />
             </Panel>
           ) : (
             <FolderContents
@@ -331,7 +333,7 @@ export default function DocumentsPage({ params }: Props) {
       {!inlineDetails && (
         <Sheet open={!!selectedDoc} onOpenChange={(open) => !open && go(currentFolderId, currentFolderId ? "folder" : undefined)}>
           <SheetContent side={compactList ? "bottom" : "right"} className="flex h-[90dvh] flex-col gap-0 p-0 sm:h-full sm:max-w-[420px] [&>button]:hidden">
-            <SheetTitle className="sr-only">{selectedDoc?.name ?? "Documento"}</SheetTitle>
+            <SheetTitle className="sr-only">{selectedDoc?.name ?? t("documents.explorer.page.documentFallback")}</SheetTitle>
             {panel}
           </SheetContent>
         </Sheet>

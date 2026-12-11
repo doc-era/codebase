@@ -10,6 +10,7 @@ import type pdf from './messages/pt-BR/pdf.json';
 import type signing from './messages/pt-BR/signing.json';
 import type auth from './messages/pt-BR/auth.json';
 import type publicPages from './messages/pt-BR/public.json';
+import type documents from './messages/pt-BR/documents.json';
 
 export declare const locales: readonly ['pt-BR', 'en'];
 export type Locale = (typeof locales)[number];
@@ -38,6 +39,7 @@ export type Messages = {
   signing: typeof signing;
   auth: typeof auth;
   public: typeof publicPages;
+  documents: typeof documents;
 };
 
 type Paths<T> = {

@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, FileText, FolderOpen, Sparkles } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Badge, Button, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
 import { SearchDocumentResult, SearchDocumentsResponse } from "@/types/document";
@@ -28,9 +29,10 @@ export function DocumentSearchResults({
   onPageChange,
   currentPage = 1,
 }: DocumentSearchResultsProps) {
+  const t = useTranslations();
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-2" aria-busy="true" aria-label="Buscando documentos">
+      <div className="flex flex-col gap-2" aria-busy="true" aria-label={t("documents.search.results.loading")}>
         {[1, 2, 3].map((i) => (
           <SkeletonLine key={i} className="h-[84px] w-full rounded-de-md" />
         ))}
@@ -40,16 +42,16 @@ export function DocumentSearchResults({
 
   if (error) {
     return (
-      <PanelError title="Não foi possível buscar os documentos" onRetry={onRetry} retrying={retrying}>
-        Erro ao buscar documentos. Tente novamente.
+      <PanelError title={t("documents.search.results.errorTitle")} onRetry={onRetry} retrying={retrying}>
+        {t("documents.search.results.errorBody")}
       </PanelError>
     );
   }
 
   if (!data || data.documents.length === 0) {
     return (
-      <PanelEmpty icon={<FolderOpen strokeWidth={1.75} />} title="Nenhum documento encontrado">
-        Tente usar outros termos de busca.
+      <PanelEmpty icon={<FolderOpen strokeWidth={1.75} />} title={t("documents.search.results.noneTitle")}>
+        {t("documents.search.results.noneHint")}
       </PanelEmpty>
     );
   }
@@ -59,7 +61,7 @@ export function DocumentSearchResults({
       {data.searchedContent && (
         <Badge tone="info" dot={false} className="self-start">
           <Sparkles className="size-3" aria-hidden="true" />
-          Busca com conteúdo inteligente ativa
+          {t("documents.search.results.smartBadge")}
         </Badge>
       )}
 
@@ -77,13 +79,13 @@ export function DocumentSearchResults({
       {data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-between gap-2">
           <span className="font-de-mono text-xs text-de-ink-muted tabular-nums">
-            Página {data.pagination.page} de {data.pagination.totalPages}
+            {t("documents.search.results.pageOf", { page: data.pagination.page, total: data.pagination.totalPages })}
           </span>
           <div className="flex gap-2">
             <Button
               size="sm"
               className="w-8 px-0"
-              aria-label="Página anterior"
+              aria-label={t("documents.search.results.previousPage")}
               onClick={() => onPageChange?.(currentPage - 1)}
               disabled={currentPage === 1}
             >
@@ -92,7 +94,7 @@ export function DocumentSearchResults({
             <Button
               size="sm"
               className="w-8 px-0"
-              aria-label="Próxima página"
+              aria-label={t("documents.search.results.nextPage")}
               onClick={() => onPageChange?.(currentPage + 1)}
               disabled={!data.pagination.hasMore}
             >
@@ -114,6 +116,7 @@ function DocumentResultRow({
   onClick: () => void;
   searchedContent: boolean;
 }) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const ocrStatus = document.latestVersion?.ocrStatus;
 
@@ -165,12 +168,12 @@ function DocumentResultRow({
               </Badge>
             ))
           ) : (
-            <Badge dot={false}>Todos os departamentos</Badge>
+            <Badge dot={false}>{t("documents.search.results.allDepartments")}</Badge>
           )}
 
           {searchedContent && ocrStatus && (
             <Badge tone={ocrStatus === "completed" ? "success" : "neutral"}>
-              {ocrStatus === "completed" ? "OCR Processado" : "OCR Pendente"}
+              {ocrStatus === "completed" ? t("documents.search.results.ocrProcessed") : t("documents.search.results.ocrPending")}
               {document.latestVersion?.ocrConfidence &&
                 ` (${Math.round(document.latestVersion.ocrConfidence)}%)`}
             </Badge>
@@ -178,7 +181,10 @@ function DocumentResultRow({
 
           {document.latestVersion && (
             <span className="min-w-0 truncate font-de-mono text-xs text-de-ink-subtle">
-              v{document.latestVersion.versionNumber} · {document.latestVersion.originalFilename}
+              {t("documents.search.results.versionFile", {
+                version: document.latestVersion.versionNumber,
+                file: document.latestVersion.originalFilename,
+              })}
             </span>
           )}
         </span>
