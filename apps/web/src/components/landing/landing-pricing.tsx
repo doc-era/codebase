@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
-import type { MessageKey } from "@doc-era/i18n";
+import { defaultLocale, type MessageKey } from "@doc-era/i18n";
 import { ArrowRight, Check } from "lucide-react";
 import { buttonClass } from "@/components/de";
 import type { PublicProduct } from "@/hooks/api/public/use-public-products.query";
@@ -69,8 +69,16 @@ export function TrialCTA({ label, variant = "primary" }: { label: string; varian
 export function LandingPricing({ products }: { products: PublicProduct[] | undefined }) {
   const t = useTranslations();
   const locale = useLocale();
-  const productName = (p: PublicProduct) => (PRODUCT_TEXT[p.slug] ? t(PRODUCT_TEXT[p.slug].name) : p.name);
-  const productDescription = (p: PublicProduct) => (PRODUCT_TEXT[p.slug] ? t(PRODUCT_TEXT[p.slug].description) : p.description);
+  // pt-BR and unknown slugs show the DB text (admins can edit it); other languages use the catalog.
+  const translated = (p: PublicProduct) => (locale === defaultLocale ? undefined : PRODUCT_TEXT[p.slug]);
+  const productName = (p: PublicProduct) => {
+    const text = translated(p);
+    return text ? t(text.name) : p.name;
+  };
+  const productDescription = (p: PublicProduct) => {
+    const text = translated(p);
+    return text ? t(text.description) : p.description;
+  };
   const available = (products ?? []).filter((p) => p.isAvailable);
   const base = available.find((p) => p.slug === BASE_PRODUCT_SLUG);
   const modules = available.filter((p) => p.slug !== BASE_PRODUCT_SLUG);
@@ -81,7 +89,9 @@ export function LandingPricing({ products }: { products: PublicProduct[] | undef
       <article className="flex flex-col gap-5 rounded-de-lg border-2 border-de-brand bg-de-surface p-6">
         <div className="flex flex-col gap-1">
           <span className="text-[11px] font-semibold tracking-[0.06em] text-de-brand-ink uppercase">{t("public.pricing.baseBadge")}</span>
-          <h3 className="m-0 font-de-display text-xl leading-7 font-semibold">{base ? productName(base) : t("public.pricing.baseFallbackName")}</h3>
+          <h3 className="m-0 font-de-display text-xl leading-7 font-semibold">
+            {base ? productName(base) : t("public.pricing.baseFallbackName")}
+          </h3>
           {base && <p className="m-0 font-de-display text-[28px] leading-9 font-semibold">{priceLabel(base, t, locale)}</p>}
         </div>
         <ul className="m-0 flex list-none flex-col gap-2 p-0">

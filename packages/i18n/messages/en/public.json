@@ -104,7 +104,7 @@
     "baseBadge": "Base plan",
     "baseFallbackName": "Document Management",
     "perMonth": "{price}/mo",
-    "onRequest": "Contact us for pricing",
+    "onRequest": "Pricing on request",
     "bullets": {
       "documents": "Documents, folders, versions and trash",
       "departments": "Departments and permissions",
@@ -127,7 +127,7 @@
   },
   "products": {
     "gestaoDeDocumentos": {
-      "name": "Document management",
+      "name": "Document Management",
       "description": "Full access to the document management system"
     },
     "documentSigner": {

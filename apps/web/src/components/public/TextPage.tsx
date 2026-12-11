@@ -23,14 +23,14 @@ export async function TextPage({
         <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-4 px-5 py-3 sm:px-8">
           <DocEraLogo />
           <div className="flex items-center gap-3">
-          <PublicLanguageSwitcher />
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-de-xs text-[13px] font-medium text-de-ink-muted hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
-          >
-            <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            {t("public.textPage.back")}
-          </Link>
+            <PublicLanguageSwitcher />
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-de-xs text-[13px] font-medium text-de-ink-muted hover:text-de-ink focus-visible:outline-2 focus-visible:outline-de-focus-ring"
+            >
+              <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              {t("public.textPage.back")}
+            </Link>
           </div>
         </div>
       </header>
