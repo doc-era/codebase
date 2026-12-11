@@ -7,7 +7,6 @@ import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { createCustomerField } from '../../../../../../tests/factories/customerField.factory';
 import { CustomerFieldType } from '../../../../../database/models/customer-field.model';
 import { randomUUID } from 'node:crypto';
@@ -141,7 +140,10 @@ describe('GetCustomerFieldUseCase', () => {
           fieldId: randomUUID(),
           userId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.fieldNotFound',
+      });
     });
 
     it('should throw NotFoundException when field belongs to different organization', async () => {
@@ -191,7 +193,10 @@ describe('GetCustomerFieldUseCase', () => {
           fieldId: field.id,
           userId: user2.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.fieldNotFound',
+      });
     });
   });
 });

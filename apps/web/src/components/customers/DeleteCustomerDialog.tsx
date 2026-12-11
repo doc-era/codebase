@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,24 +29,24 @@ export function DeleteCustomerDialog({
   customerName,
   isLoading = false,
 }: DeleteCustomerDialogProps) {
+  const t = useTranslations();
   return (
     <AlertDialog open={open} onOpenChange={onClose}>
       <AlertDialogContent className={dialogClass}>
         <AlertDialogHeader>
-          <AlertDialogTitle className={dialogTitleClass}>Excluir cliente</AlertDialogTitle>
+          <AlertDialogTitle className={dialogTitleClass}>{t("customers.delete.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Tem certeza que deseja excluir o cliente &quot;{customerName}&quot;? Esta
-            ação não pode ser desfeita.
+            {t("customers.delete.description", { name: customerName })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading}>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel disabled={isLoading}>{t("customers.delete.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             disabled={isLoading}
             className={buttonClass({ variant: "danger" })}
           >
-            {isLoading ? "Excluindo..." : "Excluir cliente"}
+            {isLoading ? t("customers.delete.deleting") : t("customers.delete.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

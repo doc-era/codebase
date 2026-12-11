@@ -347,7 +347,10 @@ describe('UpdateCustomerSettingsUseCase', () => {
           clientFoldersParentFolderId: folder.id,
           clientFolderTemplate: ['Fiscal', 'fiscal'],
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.folderTemplate.repeated',
+      });
       expect(await CustomerSettings.findByPk(organization.id)).toBeNull();
       expect(publishedFor(organization.id)).toEqual([]);
     });

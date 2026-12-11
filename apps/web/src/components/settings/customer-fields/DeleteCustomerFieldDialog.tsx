@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +30,7 @@ export function DeleteCustomerFieldDialog({
   open,
   onOpenChange,
 }: DeleteCustomerFieldDialogProps) {
+  const t = useTranslations();
   const deleteMutation = useDeleteCustomerFieldMutation({ organizationId });
 
   const handleDelete = async () => {
@@ -44,15 +46,14 @@ export function DeleteCustomerFieldDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent className={dialogClass}>
         <AlertDialogHeader>
-          <AlertDialogTitle className={dialogTitleClass}>Excluir campo</AlertDialogTitle>
+          <AlertDialogTitle className={dialogTitleClass}>{t("customers.fields.delete.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Tem certeza que deseja excluir o campo &quot;{field.name}&quot;?
-            Esta ação não pode ser desfeita e todos os dados armazenados neste campo serão perdidos.
+            {t("customers.fields.delete.description", { name: field.name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteMutation.isPending}>
-            Cancelar
+            {t("customers.fields.delete.cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
@@ -62,7 +63,7 @@ export function DeleteCustomerFieldDialog({
             {deleteMutation.isPending && (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             )}
-            Excluir campo
+            {t("customers.fields.delete.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

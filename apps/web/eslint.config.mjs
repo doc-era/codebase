@@ -103,6 +103,26 @@ const MIGRATED_I18N_DIRS = [
   "src/components/subscription/TrialExpiredBanner.tsx",
   "src/components/subscription/SubscriptionBlockedModal.tsx",
   "src/components/customers/ui.tsx",
+  "src/app/dashboard/[[]orgId]/customers/page.tsx",
+  "src/app/dashboard/[[]orgId]/customers/[[]customerId]/**",
+  "src/components/customers/customer-columns.tsx",
+  "src/components/customers/customer-filters.tsx",
+  "src/components/customers/CreateCustomerDialog.tsx",
+  "src/components/customers/DeleteCustomerDialog.tsx",
+  "src/components/customers/FolderTemplateEditor.tsx",
+  "src/components/customers/CustomerDetailsPanel/index.tsx",
+  "src/components/customers/CustomerDetailsPanel/EmptyState.tsx",
+  "src/components/customers/CustomerDetailsPanel/CustomerHeader.tsx",
+  "src/components/customers/CustomerDetailsPanel/CustomerBasicInfoSection.tsx",
+  "src/components/customers/CustomerDetailsPanel/CustomerMetadataSection.tsx",
+  "src/components/customers/CustomerDetailsPanel/CustomerMetadataFields/**",
+  "src/components/settings/customer-fields/**",
+  "src/hooks/api/customers/use-create-customer.mutation.tsx",
+  "src/hooks/api/customers/use-update-customer.mutation.tsx",
+  "src/hooks/api/customers/use-delete-customer.mutation.tsx",
+  "src/hooks/api/customers/use-create-customer-field.mutation.tsx",
+  "src/hooks/api/customers/use-update-customer-field.mutation.tsx",
+  "src/hooks/api/customers/use-delete-customer-field.mutation.tsx",
 ];
 
 const __filename = fileURLToPath(import.meta.url);
@@ -153,6 +173,8 @@ const eslintConfig = [
       "src/components/documents/documents/**",
       "src/components/documents/folders/**",
       "src/components/documents/signatures/**",
+      "src/components/customers/CreateCustomerDialog.tsx",
+      "src/components/settings/customer-fields/**",
     ],
     rules: {
       "i18next/no-literal-string": [

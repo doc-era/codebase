@@ -1,5 +1,5 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../../../tests/mocks/email.mockModule';
 import { createCustomerAccount } from '../../../../../../../../tests/factories/customerAccount.factory';
@@ -194,7 +194,10 @@ describe('CreateDocumentRequestUseCase', () => {
     const t = await setup();
     await expect(
       create.execute(p(t, { organizationId: s.organization.id })),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.notifications.memberNotFound',
+    });
   });
 
   it('rejects past due dates and missing titles', async () => {

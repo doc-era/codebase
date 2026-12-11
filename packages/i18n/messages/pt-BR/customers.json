@@ -1,0 +1,190 @@
+{
+  "toast": {
+    "created": "Cliente criado com sucesso",
+    "createError": "Erro ao criar cliente",
+    "updated": "Cliente atualizado com sucesso",
+    "updateError": "Erro ao atualizar cliente",
+    "deleted": "Cliente excluído com sucesso",
+    "deleteError": "Erro ao excluir cliente"
+  },
+  "list": {
+    "title": "Clientes",
+    "description": "Seus clientes, os documentos e os serviços de cada um.",
+    "new": "Novo cliente",
+    "panelAria": "Lista de clientes",
+    "count": "{count} {count, plural, =1 {cliente} other {clientes}}",
+    "loadingAria": "Carregando clientes",
+    "loadError": "Não foi possível carregar os clientes",
+    "noResults": "Nenhum cliente encontrado",
+    "noResultsHint": "Ajuste a busca ou o filtro de status.",
+    "empty": "Nenhum cliente ainda",
+    "emptyAction": "Cadastrar o primeiro",
+    "emptyHint": "Cadastre um cliente para vincular documentos e contratar serviços."
+  },
+  "columns": {
+    "name": "Nome",
+    "email": "E-mail",
+    "phone": "Telefone",
+    "status": "Status",
+    "createdAt": "Criado em",
+    "actions": "Ações",
+    "actionsOf": "Ações de {name}",
+    "view": "Ver detalhes",
+    "delete": "Excluir"
+  },
+  "filters": {
+    "searchLabel": "Buscar clientes",
+    "searchPlaceholder": "Buscar por nome, e-mail ou telefone",
+    "statusAria": "Filtrar por status",
+    "statusAll": "Status: todos",
+    "active": "Ativos",
+    "inactive": "Inativos",
+    "clear": "Limpar filtros"
+  },
+  "validation": {
+    "nameRequired": "Nome é obrigatório",
+    "nameTooLong": "Nome muito longo",
+    "emailInvalid": "E-mail inválido"
+  },
+  "create": {
+    "title": "Novo cliente",
+    "description": "Você poderá completar as informações depois.",
+    "error": "Não foi possível criar o cliente. Tente novamente.",
+    "name": "Nome",
+    "namePlaceholder": "Nome do cliente",
+    "email": "E-mail",
+    "optional": "(opcional)",
+    "emailPlaceholder": "email@exemplo.com",
+    "cancel": "Cancelar",
+    "submit": "Criar cliente"
+  },
+  "delete": {
+    "title": "Excluir cliente",
+    "description": "Tem certeza que deseja excluir o cliente \"{name}\"? Esta ação não pode ser desfeita.",
+    "cancel": "Cancelar",
+    "deleting": "Excluindo...",
+    "confirm": "Excluir cliente"
+  },
+  "detail": {
+    "noPermissionTitle": "Sem permissão",
+    "noPermission": "Você não tem permissão para ver clientes.",
+    "notFound": "Cliente não encontrado",
+    "notFoundHint": "Ele pode ter sido excluído.",
+    "loadingAria": "Carregando cliente",
+    "loadError": "Não foi possível carregar o cliente",
+    "nameLabel": "Nome do cliente",
+    "active": "Cliente ativo",
+    "since": "cliente desde {date}",
+    "cancel": "Cancelar",
+    "saving": "Salvando...",
+    "save": "Salvar cliente",
+    "openFolder": "Abrir pasta",
+    "edit": "Editar cliente",
+    "moreActions": "Mais ações",
+    "delete": "Excluir"
+  },
+  "basicInfo": {
+    "title": "Contato",
+    "email": "E-mail",
+    "emailPlaceholder": "email@exemplo.com",
+    "phone": "Telefone",
+    "phonePlaceholder": "(00) 00000-0000",
+    "document": "Documento",
+    "documentPlaceholder": "CPF ou CNPJ",
+    "portalLoginWarning": "Este cliente acessa o portal com este CPF/CNPJ",
+    "updated": "Atualizado"
+  },
+  "metadata": {
+    "title": "Campos personalizados",
+    "configure": "Configurar",
+    "loadError": "Não foi possível carregar os campos personalizados.",
+    "empty": "Nenhum campo configurado. Crie campos para guardar outras informações sobre seus clientes.",
+    "yes": "Sim",
+    "no": "Não",
+    "select": "Selecione {name}"
+  },
+  "fields": {
+    "toast": {
+      "created": "Campo personalizado criado com sucesso!",
+      "createError": "Erro ao criar campo personalizado",
+      "updated": "Campo personalizado atualizado com sucesso!",
+      "updateError": "Erro ao atualizar campo personalizado",
+      "deleted": "Campo personalizado excluído com sucesso!",
+      "deleteError": "Erro ao excluir campo personalizado"
+    },
+    "list": {
+      "loadingAria": "Carregando campos",
+      "loadError": "Não foi possível carregar os campos"
+    },
+    "empty": {
+      "noneFound": "Nenhum campo encontrado",
+      "none": "Nenhum campo personalizado",
+      "hintSearch": "Ajuste a busca.",
+      "hint": "Crie um campo para guardar outras informações sobre seus clientes."
+    },
+    "card": {
+      "required": "Obrigatório",
+      "inactive": "Inativo",
+      "edit": "Editar {name}",
+      "delete": "Excluir {name}"
+    },
+    "types": {
+      "text": "Texto",
+      "number": "Número",
+      "date": "Data",
+      "boolean": "Sim/Não",
+      "select": "Seleção única",
+      "multi_select": "Seleção múltipla"
+    },
+    "typeOptions": {
+      "text": "Texto",
+      "number": "Número",
+      "date": "Data",
+      "boolean": "Sim/Não",
+      "select": "Seleção Única",
+      "multi_select": "Seleção Múltipla"
+    },
+    "delete": {
+      "title": "Excluir campo",
+      "description": "Tem certeza que deseja excluir o campo \"{name}\"? Esta ação não pode ser desfeita e todos os dados armazenados neste campo serão perdidos.",
+      "cancel": "Cancelar",
+      "confirm": "Excluir campo"
+    },
+    "form": {
+      "new": "Novo campo",
+      "createTitle": "Criar campo",
+      "createDescription": "Crie um novo campo personalizado para adicionar informações extras aos clientes.",
+      "editTitle": "Editar campo",
+      "editDescription": "Edite as informações do campo personalizado.",
+      "name": "Nome do Campo",
+      "namePlaceholder": "Ex: Data de Nascimento",
+      "key": "Chave (Key)",
+      "keyPlaceholder": "Ex: birth_date",
+      "keyHint": "Chave única usada internamente. Deve começar com letra minúscula e conter apenas letras minúsculas, números e underscores.",
+      "type": "Tipo",
+      "options": "Opções",
+      "createOptionsPlaceholder": "Uma opção por linha\nEx:\nOpção 1\nOpção 2\nOpção 3",
+      "editOptionsPlaceholder": "Uma opção por linha",
+      "optionsHint": "Digite uma opção por linha. Essas opções aparecerão no formulário de cliente.",
+      "defaultValue": "Valor Padrão (Opcional)",
+      "defaultValuePlaceholder": "Valor padrão para o campo",
+      "required": "Campo obrigatório",
+      "active": "Campo ativo",
+      "cancel": "Cancelar",
+      "createSubmit": "Criar campo",
+      "save": "Salvar alterações",
+      "nameMin": "Nome deve ter pelo menos 2 caracteres",
+      "keyMin": "Chave deve ter pelo menos 2 caracteres",
+      "keyFormat": "Chave deve começar com letra minúscula e conter apenas letras minúsculas, números e underscores"
+    }
+  },
+  "folderTemplate": {
+    "namePlaceholder": "Nome da pasta",
+    "nameAria": "Nome da nova pasta",
+    "add": "Adicionar pasta",
+    "moveUp": "Mover pasta {name} para cima",
+    "moveDown": "Mover pasta {name} para baixo",
+    "remove": "Remover pasta {name}",
+    "helper": "Criadas dentro de cada pasta nova. Nunca renomeamos nem apagamos pastas."
+  }
+}

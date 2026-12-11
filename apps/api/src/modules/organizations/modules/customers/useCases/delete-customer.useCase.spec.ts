@@ -12,7 +12,6 @@ import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
 import { createCustomerAccount } from '../../../../../../tests/factories/customerAccount.factory';
@@ -195,14 +194,10 @@ describe('DeleteCustomerUseCase', () => {
           customerId: randomUUID(),
           deletedByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        deleteCustomerUseCase.execute({
-          organizationId: organization.id,
-          customerId: randomUUID(),
-          deletedByUserId: user.id,
-        }),
-      ).rejects.toThrow('Cliente não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
 
     it('should throw NotFoundException when customer belongs to different organization', async () => {
@@ -251,14 +246,10 @@ describe('DeleteCustomerUseCase', () => {
           customerId: customer.id,
           deletedByUserId: user2.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        deleteCustomerUseCase.execute({
-          organizationId: organization2.id,
-          customerId: customer.id,
-          deletedByUserId: user2.id,
-        }),
-      ).rejects.toThrow('Cliente não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
+import { useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import Link from "next/link";
 import { FolderOpen, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
@@ -41,20 +42,21 @@ export function CustomerHeader({
   onFormDataChange,
   isSaving = false,
 }: CustomerHeaderProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
 
   const since = format(new Date(customer.createdAt), "P", { locale: dateLocale });
 
   return (
     <PageHeader
-      crumbs={[{ label: "Clientes", href: `/dashboard/${orgId}/customers` }, { label: customer.name }]}
+      crumbs={[{ label: t("customers.list.title"), href: `/dashboard/${orgId}/customers` }, { label: customer.name }]}
       title={
         isEditing ? (
           <input
-            aria-label="Nome do cliente"
+            aria-label={t("customers.detail.nameLabel")}
             value={formData.name}
             onChange={(e) => onFormDataChange({ name: e.target.value })}
-            placeholder="Nome do cliente"
+            placeholder={t("customers.create.namePlaceholder")}
             className={`${inputClass} h-10 w-[min(420px,80vw)] text-lg`}
           />
         ) : (
@@ -70,21 +72,21 @@ export function CustomerHeader({
               checked={formData.isActive}
               onChange={(e) => onFormDataChange({ isActive: e.target.checked })}
             />
-            Cliente ativo
+            {t("customers.detail.active")}
           </label>
         ) : (
           <ActiveBadge active={customer.isActive} />
         )
       }
-      description={[customer.document, `cliente desde ${since}`].filter(Boolean).join(" · ")}
+      description={[customer.document, t("customers.detail.since", { date: since })].filter(Boolean).join(" · ")}
       actions={
         isEditing ? (
           <>
             <Button onClick={onCancel} disabled={isSaving}>
-              Cancelar
+              {t("customers.detail.cancel")}
             </Button>
             <Button variant="primary" onClick={onSave} disabled={isSaving}>
-              {isSaving ? "Salvando..." : "Salvar cliente"}
+              {isSaving ? t("customers.detail.saving") : t("customers.detail.save")}
             </Button>
           </>
         ) : (
@@ -96,19 +98,19 @@ export function CustomerHeader({
                   className={buttonClass()}
                 >
                   <FolderOpen aria-hidden="true" />
-                  Abrir pasta
+                  {t("customers.detail.openFolder")}
                 </Link>
               </OrganizationPermissionGuard>
             )}
             <OrganizationPermissionGuard permission="customers.update">
               <Button onClick={onEdit}>
                 <Pencil aria-hidden="true" />
-                Editar cliente
+                {t("customers.detail.edit")}
               </Button>
             </OrganizationPermissionGuard>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" aria-label="Mais ações" className={buttonClass({ className: "w-9 px-0" })}>
+                <button type="button" aria-label={t("customers.detail.moreActions")} className={buttonClass({ className: "w-9 px-0" })}>
                   <MoreHorizontal />
                 </button>
               </DropdownMenuTrigger>
@@ -116,7 +118,7 @@ export function CustomerHeader({
                 <OrganizationPermissionGuard permission="customers.delete">
                   <DropdownMenuItem onClick={onDelete} className="text-de-danger focus:text-de-danger">
                     <Trash2 className="mr-2 size-4" />
-                    Excluir
+                    {t("customers.detail.delete")}
                   </DropdownMenuItem>
                 </OrganizationPermissionGuard>
               </DropdownMenuContent>

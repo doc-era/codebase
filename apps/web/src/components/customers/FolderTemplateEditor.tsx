@@ -1,23 +1,29 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Folder, X } from "lucide-react";
 import { Button } from "@/components/de";
 import { inputClass } from "@/components/customers/ui";
+import type { Translate } from "@/i18n/translate";
 
 export const MAX_TEMPLATE_FOLDERS = 20;
 const MAX_NAME_LENGTH = 120;
 
 /** Mirrors the API validation so the user sees the problem before saving. */
-function validateName(raw: string, current: string[]): string | null {
+function validateName(t: Translate, raw: string, current: string[]): string | null {
   const name = raw.trim();
-  if (!name) return "O nome da pasta não pode ficar vazio";
-  if (name.includes("/")) return 'O nome da pasta não pode ter "/"';
-  if (name.length > MAX_NAME_LENGTH) return "O nome da pasta pode ter até 120 caracteres";
-  if (current.some((existing) => existing.toLowerCase() === name.toLowerCase())) {
-    return `Pastas repetidas: ${name}`;
+  if (!name) return t("errors.customers.folderTemplate.nameEmpty");
+  if (name.includes("/")) return t("errors.customers.folderTemplate.nameSlash");
+  if (name.length > MAX_NAME_LENGTH) {
+    return t("errors.customers.folderTemplate.nameMax", { max: MAX_NAME_LENGTH });
   }
-  if (current.length >= MAX_TEMPLATE_FOLDERS) return "Use até 20 pastas padrão";
+  if (current.some((existing) => existing.toLowerCase() === name.toLowerCase())) {
+    return t("errors.customers.folderTemplate.repeated", { names: name });
+  }
+  if (current.length >= MAX_TEMPLATE_FOLDERS) {
+    return t("errors.customers.folderTemplate.max", { max: MAX_TEMPLATE_FOLDERS });
+  }
   return null;
 }
 
@@ -32,11 +38,12 @@ type Props = {
 
 /** Editable ordered list of folder names (add, remove, reorder). */
 export function FolderTemplateEditor({ value, onChange, disabled, helperText, id = "folder-template" }: Props) {
+  const t = useTranslations();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const add = () => {
-    const message = validateName(draft, value);
+    const message = validateName(t, draft, value);
     if (message) {
       setError(message);
       return;
@@ -72,7 +79,7 @@ export function FolderTemplateEditor({ value, onChange, disabled, helperText, id
                     className={iconButton}
                     onClick={() => move(index, -1)}
                     disabled={index === 0}
-                    aria-label={`Mover pasta ${name} para cima`}
+                    aria-label={t("customers.folderTemplate.moveUp", { name })}
                   >
                     <ChevronUp className="size-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -81,7 +88,7 @@ export function FolderTemplateEditor({ value, onChange, disabled, helperText, id
                     className={iconButton}
                     onClick={() => move(index, 1)}
                     disabled={index === value.length - 1}
-                    aria-label={`Mover pasta ${name} para baixo`}
+                    aria-label={t("customers.folderTemplate.moveDown", { name })}
                   >
                     <ChevronDown className="size-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -89,7 +96,7 @@ export function FolderTemplateEditor({ value, onChange, disabled, helperText, id
                     type="button"
                     className={iconButton}
                     onClick={() => onChange(value.filter((_, i) => i !== index))}
-                    aria-label={`Remover pasta ${name}`}
+                    aria-label={t("customers.folderTemplate.remove", { name })}
                   >
                     <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -120,12 +127,12 @@ export function FolderTemplateEditor({ value, onChange, disabled, helperText, id
               // Commit a pending valid name so Save never drops it; keep an invalid one and show why
               if (draft.trim()) add();
             }}
-            placeholder="Nome da pasta"
-            aria-label="Nome da nova pasta"
+            placeholder={t("customers.folderTemplate.namePlaceholder")}
+            aria-label={t("customers.folderTemplate.nameAria")}
             aria-invalid={error ? true : undefined}
           />
           <Button size="sm" onClick={add} disabled={!draft.trim()}>
-            Adicionar pasta
+            {t("customers.folderTemplate.add")}
           </Button>
         </div>
       )}
@@ -135,7 +142,7 @@ export function FolderTemplateEditor({ value, onChange, disabled, helperText, id
         </p>
       )}
       <p className="text-[13px] text-de-ink-muted">
-        {helperText ?? "Criadas dentro de cada pasta nova. Nunca renomeamos nem apagamos pastas."}
+        {helperText ?? t("customers.folderTemplate.helper")}
       </p>
     </div>
   );

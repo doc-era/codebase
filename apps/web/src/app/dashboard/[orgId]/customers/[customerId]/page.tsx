@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Lock } from "lucide-react";
 import { CustomerProductFallback, Notice } from "@/components/customers/ui";
 import { CustomerDetailsPanel } from "@/components/customers/CustomerDetailsPanel";
@@ -15,6 +16,7 @@ type Props = {
 
 export default function CustomerDetailPage({ params }: Props) {
   const { orgId, customerId } = use(params);
+  const t = useTranslations();
   const router = useRouter();
   const { hasPermission } = useOrganization();
   const {
@@ -36,8 +38,8 @@ export default function CustomerDetailPage({ params }: Props) {
 
   if (!canViewCustomers) {
     return (
-      <Notice icon={<Lock strokeWidth={1.75} />} title="Sem permissão">
-        Você não tem permissão para ver clientes.
+      <Notice icon={<Lock strokeWidth={1.75} />} title={t("customers.detail.noPermissionTitle")}>
+        {t("customers.detail.noPermission")}
       </Notice>
     );
   }

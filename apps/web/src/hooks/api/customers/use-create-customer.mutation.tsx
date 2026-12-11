@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import type { Locale } from "@doc-era/i18n";
 import { Customer } from "./use-customers-list.query";
@@ -23,6 +24,7 @@ interface UseCreateCustomerMutationProps {
 export const useCreateCustomerMutation = ({
   organizationId,
 }: UseCreateCustomerMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -41,12 +43,12 @@ export const useCreateCustomerMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["customers", "stats", organizationId],
       });
-      toast.success("Cliente criado com sucesso");
+      toast.success(t("customers.toast.created"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao criar cliente"
+        axiosError.response?.data?.message || t("customers.toast.createError")
       );
     },
   });

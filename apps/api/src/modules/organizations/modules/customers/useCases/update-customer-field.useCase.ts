@@ -1,10 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -16,6 +10,7 @@ import { AuditService } from '../../../../audit/audit.service';
 import { AuditAction } from '../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -104,7 +99,10 @@ export class UpdateCustomerFieldUseCase implements IUseCase<Params, Response> {
     });
 
     if (!field) {
-      throw new NotFoundException('Campo não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.fieldNotFound',
+      );
     }
 
     const before = {
@@ -120,8 +118,9 @@ export class UpdateCustomerFieldUseCase implements IUseCase<Params, Response> {
     if (key !== undefined && key !== field.key) {
       const keyRegex = /^[a-z][a-z0-9_]*$/;
       if (!keyRegex.test(key)) {
-        throw new BadRequestException(
-          'Key deve começar com letra minúscula e conter apenas letras minúsculas, números e underscores',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.fieldKeyFormat',
         );
       }
 
@@ -136,8 +135,9 @@ export class UpdateCustomerFieldUseCase implements IUseCase<Params, Response> {
       });
 
       if (existingField) {
-        throw new ConflictException(
-          'Já existe um campo com esta key nesta organização',
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'errors.customers.fieldKeyExists',
         );
       }
     }
@@ -147,13 +147,15 @@ export class UpdateCustomerFieldUseCase implements IUseCase<Params, Response> {
     if (finalType === CustomerFieldType.SELECT) {
       const finalOptions = options !== undefined ? options : field.options;
       if (!finalOptions || finalOptions.length === 0) {
-        throw new BadRequestException(
-          'Campos do tipo select devem ter pelo menos uma opção',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.selectNeedsOptions',
         );
       }
     } else if (options !== undefined && options?.length > 0) {
-      throw new BadRequestException(
-        'Opções só são permitidas para campos do tipo select',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.optionsOnlySelect',
       );
     }
 

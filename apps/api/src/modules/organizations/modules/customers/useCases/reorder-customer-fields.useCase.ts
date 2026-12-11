@@ -1,15 +1,11 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import CustomerField from '../../../../../database/models/customer-field.model';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -64,15 +60,19 @@ export class ReorderCustomerFieldsUseCase
     });
 
     if (fields.length !== fieldIds.length) {
-      throw new NotFoundException('Um ou mais campos não encontrados');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.fieldsNotFound',
+      );
     }
 
     // Validate no duplicate display orders
     const orders = fieldOrders.map((fo) => fo.displayOrder);
     const uniqueOrders = new Set(orders);
     if (uniqueOrders.size !== orders.length) {
-      throw new BadRequestException(
-        'Não é permitido ter campos com a mesma ordem de exibição',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.duplicateDisplayOrder',
       );
     }
 

@@ -11,11 +11,6 @@ import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import {
-  NotFoundException,
-  ConflictException,
-  BadRequestException,
-} from '@nestjs/common';
 import { createCustomerField } from '../../../../../../tests/factories/customerField.factory';
 import { CustomerFieldType } from '../../../../../database/models/customer-field.model';
 import { randomUUID } from 'node:crypto';
@@ -228,7 +223,10 @@ describe('UpdateCustomerFieldUseCase', () => {
           name: 'New Name',
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.fieldNotFound',
+      });
     });
 
     it('should throw ConflictException when key already exists', async () => {
@@ -274,7 +272,10 @@ describe('UpdateCustomerFieldUseCase', () => {
           key: 'existing_key',
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.customers.fieldKeyExists',
+      });
     });
 
     it('should throw BadRequestException when select field has no options', async () => {
@@ -311,7 +312,10 @@ describe('UpdateCustomerFieldUseCase', () => {
           options: [],
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.selectNeedsOptions',
+      });
     });
   });
 });

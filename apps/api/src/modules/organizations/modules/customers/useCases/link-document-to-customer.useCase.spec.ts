@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../tests/mocks/email.mockModule';
 import { ShareCustomerDocumentUseCase } from './portal/share-customer-document.useCase';
@@ -142,7 +141,10 @@ describe('LinkDocumentToCustomerUseCase', () => {
     const { params } = await setup();
     await useCase.execute(params);
 
-    await expect(useCase.execute(params)).rejects.toThrow(ConflictException);
+    await expect(useCase.execute(params)).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.customers.documentAlreadyLinked',
+    });
   });
 
   it('throws NotFoundException without access to the document', async () => {
@@ -151,7 +153,10 @@ describe('LinkDocumentToCustomerUseCase', () => {
       .spyOn(checkDocumentAccessUseCase, 'execute')
       .mockResolvedValue({ hasAccess: false });
 
-    await expect(useCase.execute(params)).rejects.toThrow(NotFoundException);
+    await expect(useCase.execute(params)).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.customers.documentNotFoundOrNoAccess',
+    });
     expect(
       await CustomerDocument.count({
         where: { customerId: params.customerId },

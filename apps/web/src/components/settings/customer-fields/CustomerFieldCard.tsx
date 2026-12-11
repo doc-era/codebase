@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/de";
 import { iconButtonClass } from "@/components/customers/ui";
 import { Pencil, Trash2 } from "lucide-react";
@@ -8,25 +9,18 @@ import { CustomerField } from "@/hooks/api/customers/use-customer-fields.query";
 import { EditCustomerFieldDialog } from "./EditCustomerFieldDialog";
 import { DeleteCustomerFieldDialog } from "./DeleteCustomerFieldDialog";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
+import { fieldTypeLabels, type FieldTypeValue } from "./field-types";
 
 interface CustomerFieldCardProps {
   field: CustomerField;
   organizationId: string;
 }
 
-const typeLabels: Record<string, string> = {
-  text: "Texto",
-  number: "Número",
-  date: "Data",
-  boolean: "Sim/Não",
-  select: "Seleção única",
-  multi_select: "Seleção múltipla",
-};
-
 export function CustomerFieldCard({
   field,
   organizationId,
 }: CustomerFieldCardProps) {
+  const t = useTranslations();
   const [editingField, setEditingField] = useState<CustomerField | null>(null);
   const [deletingField, setDeletingField] = useState<CustomerField | null>(
     null
@@ -40,21 +34,21 @@ export function CustomerFieldCard({
             <span className="font-medium break-words">{field.name}</span>
             {field.isRequired && (
               <Badge tone="info" dot={false}>
-                Obrigatório
+                {t("customers.fields.card.required")}
               </Badge>
             )}
-            {!field.isActive && <Badge>Inativo</Badge>}
+            {!field.isActive && <Badge>{t("customers.fields.card.inactive")}</Badge>}
           </div>
           <p className="m-0 text-xs leading-4 text-de-ink-subtle">
-            {typeLabels[field.type] || field.type} · <span className="font-de-mono">{field.key}</span>
+            {fieldTypeLabels[field.type as FieldTypeValue] ? t(fieldTypeLabels[field.type as FieldTypeValue]) : field.type} · <span className="font-de-mono">{field.key}</span>
             {field.options && field.options.length > 0 && ` · ${field.options.join(", ")}`}
           </p>
         </div>
         <OrganizationPermissionGuard permission="customers.manage_fields">
-          <button type="button" aria-label={`Editar ${field.name}`} className={iconButtonClass} onClick={() => setEditingField(field)}>
+          <button type="button" aria-label={t("customers.fields.card.edit", { name: field.name })} className={iconButtonClass} onClick={() => setEditingField(field)}>
             <Pencil />
           </button>
-          <button type="button" aria-label={`Excluir ${field.name}`} className={iconButtonClass} onClick={() => setDeletingField(field)}>
+          <button type="button" aria-label={t("customers.fields.card.delete", { name: field.name })} className={iconButtonClass} onClick={() => setDeletingField(field)}>
             <Trash2 />
           </button>
         </OrganizationPermissionGuard>

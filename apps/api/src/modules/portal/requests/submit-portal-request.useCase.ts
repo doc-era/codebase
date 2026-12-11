@@ -186,7 +186,11 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
         transaction,
       );
     } catch (error) {
-      if (error instanceof BadRequestException) {
+      // The quota check throws a 400 (an `AppException` since the storage i18n).
+      if (
+        error instanceof BadRequestException ||
+        (error instanceof AppException && error.getStatus() === 400)
+      ) {
         throw new StorageQuotaBlockedException();
       }
       throw error;

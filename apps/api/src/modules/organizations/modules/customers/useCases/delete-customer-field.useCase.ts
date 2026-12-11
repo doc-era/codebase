@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -14,6 +9,7 @@ import { AuditService } from '../../../../audit/audit.service';
 import { AuditAction } from '../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -68,7 +64,10 @@ export class DeleteCustomerFieldUseCase implements IUseCase<Params, Response> {
     });
 
     if (!field) {
-      throw new NotFoundException('Campo não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.fieldNotFound',
+      );
     }
 
     // Check if any customers have non-null values for this field
@@ -81,8 +80,10 @@ export class DeleteCustomerFieldUseCase implements IUseCase<Params, Response> {
     });
 
     if (customersWithFieldValue > 0) {
-      throw new BadRequestException(
-        `Não é possível deletar este campo pois ${customersWithFieldValue} cliente(s) possuem valores para ele`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldInUse',
+        { count: customersWithFieldValue },
       );
     }
 

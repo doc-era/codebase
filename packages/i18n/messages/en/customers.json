@@ -1,0 +1,190 @@
+{
+  "toast": {
+    "created": "Customer created successfully",
+    "createError": "Could not create the customer",
+    "updated": "Customer updated successfully",
+    "updateError": "Could not update the customer",
+    "deleted": "Customer deleted successfully",
+    "deleteError": "Could not delete the customer"
+  },
+  "list": {
+    "title": "Customers",
+    "description": "Your customers, their documents and the services for each one.",
+    "new": "New customer",
+    "panelAria": "Customer list",
+    "count": "{count} {count, plural, =1 {customer} other {customers}}",
+    "loadingAria": "Loading customers",
+    "loadError": "Could not load the customers",
+    "noResults": "No customers found",
+    "noResultsHint": "Adjust the search or the status filter.",
+    "empty": "No customers yet",
+    "emptyAction": "Add the first one",
+    "emptyHint": "Add a customer to link documents and contract services."
+  },
+  "columns": {
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "status": "Status",
+    "createdAt": "Created on",
+    "actions": "Actions",
+    "actionsOf": "Actions for {name}",
+    "view": "View details",
+    "delete": "Delete"
+  },
+  "filters": {
+    "searchLabel": "Search customers",
+    "searchPlaceholder": "Search by name, email or phone",
+    "statusAria": "Filter by status",
+    "statusAll": "Status: all",
+    "active": "Active",
+    "inactive": "Inactive",
+    "clear": "Clear filters"
+  },
+  "validation": {
+    "nameRequired": "Name is required",
+    "nameTooLong": "Name is too long",
+    "emailInvalid": "Invalid email"
+  },
+  "create": {
+    "title": "New customer",
+    "description": "You can fill in the rest later.",
+    "error": "Could not create the customer. Try again.",
+    "name": "Name",
+    "namePlaceholder": "Customer name",
+    "email": "Email",
+    "optional": "(optional)",
+    "emailPlaceholder": "email@example.com",
+    "cancel": "Cancel",
+    "submit": "Create customer"
+  },
+  "delete": {
+    "title": "Delete customer",
+    "description": "Are you sure you want to delete the customer \"{name}\"? This action cannot be undone.",
+    "cancel": "Cancel",
+    "deleting": "Deleting...",
+    "confirm": "Delete customer"
+  },
+  "detail": {
+    "noPermissionTitle": "No permission",
+    "noPermission": "You do not have permission to view customers.",
+    "notFound": "Customer not found",
+    "notFoundHint": "It may have been deleted.",
+    "loadingAria": "Loading customer",
+    "loadError": "Could not load the customer",
+    "nameLabel": "Customer name",
+    "active": "Active customer",
+    "since": "customer since {date}",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save": "Save customer",
+    "openFolder": "Open folder",
+    "edit": "Edit customer",
+    "moreActions": "More actions",
+    "delete": "Delete"
+  },
+  "basicInfo": {
+    "title": "Contact",
+    "email": "Email",
+    "emailPlaceholder": "email@example.com",
+    "phone": "Phone",
+    "phonePlaceholder": "(000) 000-0000",
+    "document": "Document",
+    "documentPlaceholder": "CPF or CNPJ",
+    "portalLoginWarning": "This customer signs in to the portal with this CPF/CNPJ",
+    "updated": "Updated"
+  },
+  "metadata": {
+    "title": "Custom fields",
+    "configure": "Configure",
+    "loadError": "Could not load the custom fields.",
+    "empty": "No fields configured. Create fields to store other information about your customers.",
+    "yes": "Yes",
+    "no": "No",
+    "select": "Select {name}"
+  },
+  "fields": {
+    "toast": {
+      "created": "Custom field created successfully!",
+      "createError": "Could not create the custom field",
+      "updated": "Custom field updated successfully!",
+      "updateError": "Could not update the custom field",
+      "deleted": "Custom field deleted successfully!",
+      "deleteError": "Could not delete the custom field"
+    },
+    "list": {
+      "loadingAria": "Loading fields",
+      "loadError": "Could not load the fields"
+    },
+    "empty": {
+      "noneFound": "No fields found",
+      "none": "No custom fields",
+      "hintSearch": "Adjust the search.",
+      "hint": "Create a field to store other information about your customers."
+    },
+    "card": {
+      "required": "Required",
+      "inactive": "Inactive",
+      "edit": "Edit {name}",
+      "delete": "Delete {name}"
+    },
+    "types": {
+      "text": "Text",
+      "number": "Number",
+      "date": "Date",
+      "boolean": "Yes/No",
+      "select": "Single select",
+      "multi_select": "Multiple select"
+    },
+    "typeOptions": {
+      "text": "Text",
+      "number": "Number",
+      "date": "Date",
+      "boolean": "Yes/No",
+      "select": "Single select",
+      "multi_select": "Multiple select"
+    },
+    "delete": {
+      "title": "Delete field",
+      "description": "Are you sure you want to delete the field \"{name}\"? This action cannot be undone and all the data stored in this field will be lost.",
+      "cancel": "Cancel",
+      "confirm": "Delete field"
+    },
+    "form": {
+      "new": "New field",
+      "createTitle": "Create field",
+      "createDescription": "Create a new custom field to add extra information to customers.",
+      "editTitle": "Edit field",
+      "editDescription": "Edit the custom field information.",
+      "name": "Field name",
+      "namePlaceholder": "E.g. Date of birth",
+      "key": "Key",
+      "keyPlaceholder": "E.g. birth_date",
+      "keyHint": "Unique key used internally. It must start with a lowercase letter and contain only lowercase letters, numbers and underscores.",
+      "type": "Type",
+      "options": "Options",
+      "createOptionsPlaceholder": "One option per line\nE.g.:\nOption 1\nOption 2\nOption 3",
+      "editOptionsPlaceholder": "One option per line",
+      "optionsHint": "Enter one option per line. These options will appear in the customer form.",
+      "defaultValue": "Default value (optional)",
+      "defaultValuePlaceholder": "Default value for the field",
+      "required": "Required field",
+      "active": "Active field",
+      "cancel": "Cancel",
+      "createSubmit": "Create field",
+      "save": "Save changes",
+      "nameMin": "Name must be at least 2 characters",
+      "keyMin": "Key must be at least 2 characters",
+      "keyFormat": "Key must start with a lowercase letter and contain only lowercase letters, numbers and underscores"
+    }
+  },
+  "folderTemplate": {
+    "namePlaceholder": "Folder name",
+    "nameAria": "New folder name",
+    "add": "Add folder",
+    "moveUp": "Move folder {name} up",
+    "moveDown": "Move folder {name} down",
+    "remove": "Remove folder {name}",
+    "helper": "Created inside each new folder. We never rename or delete folders."
+  }
+}

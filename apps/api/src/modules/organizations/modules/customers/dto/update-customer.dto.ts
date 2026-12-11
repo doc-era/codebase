@@ -19,9 +19,9 @@ export class UpdateCustomerDto {
     maxLength: 255,
   })
   @IsOptional()
-  @IsString({ message: 'Nome deve ser uma string' })
-  @MinLength(2, { message: 'Nome deve ter pelo menos 2 caracteres' })
-  @MaxLength(255, { message: 'Nome deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.documents.nameString' })
+  @MinLength(2, { message: 'validation.organizations.nameMin' })
+  @MaxLength(255, { message: 'validation.documents.nameMax' })
   name?: string;
 
   @ApiPropertyOptional({
@@ -30,8 +30,8 @@ export class UpdateCustomerDto {
     maxLength: 255,
   })
   @IsOptional()
-  @IsEmail({}, { message: 'Email deve ser um email válido' })
-  @MaxLength(255, { message: 'Email deve ter no máximo 255 caracteres' })
+  @IsEmail({}, { message: 'validation.customers.emailInvalid' })
+  @MaxLength(255, { message: 'validation.customers.emailMax' })
   email?: string;
 
   @ApiPropertyOptional({
@@ -40,8 +40,8 @@ export class UpdateCustomerDto {
     maxLength: 50,
   })
   @IsOptional()
-  @IsString({ message: 'Telefone deve ser uma string' })
-  @MaxLength(50, { message: 'Telefone deve ter no máximo 50 caracteres' })
+  @IsString({ message: 'validation.customers.phoneString' })
+  @MaxLength(50, { message: 'validation.customers.phoneMax' })
   phone?: string;
 
   @ApiPropertyOptional({
@@ -50,8 +50,8 @@ export class UpdateCustomerDto {
     maxLength: 50,
   })
   @IsOptional()
-  @IsString({ message: 'Documento deve ser uma string' })
-  @MaxLength(50, { message: 'Documento deve ter no máximo 50 caracteres' })
+  @IsString({ message: 'validation.customers.documentString' })
+  @MaxLength(50, { message: 'validation.customers.documentMax' })
   document?: string;
 
   @ApiPropertyOptional({
@@ -59,7 +59,7 @@ export class UpdateCustomerDto {
     example: true,
   })
   @IsOptional()
-  @IsBoolean({ message: 'isActive deve ser um booleano' })
+  @IsBoolean({ message: 'validation.workflows.isActiveBoolean' })
   isActive?: boolean;
 
   @ApiPropertyOptional({
@@ -67,7 +67,7 @@ export class UpdateCustomerDto {
     example: { birthDate: '1990-01-01', childrenCount: 2 },
   })
   @IsOptional()
-  @IsObject({ message: 'Metadata deve ser um objeto' })
+  @IsObject({ message: 'validation.customers.metadataObject' })
   metadata?: Record<string, any>;
 
   @ApiPropertyOptional({

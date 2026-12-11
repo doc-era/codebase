@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -11,6 +11,7 @@ import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { CustomerDeletedPublisher } from '../events/customer-deleted.publisher';
 import CustomerAccount from '../../../../../database/models/customer-account.model';
 import CustomerAccountToken from '../../../../../database/models/customer-account-token.model';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -68,7 +69,7 @@ export class DeleteCustomerUseCase implements IUseCase<Params, Response> {
     });
 
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     const before = {

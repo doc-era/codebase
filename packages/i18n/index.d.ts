@@ -13,6 +13,7 @@ import type publicPages from './messages/pt-BR/public.json';
 import type documents from './messages/pt-BR/documents.json';
 import type workflows from './messages/pt-BR/workflows.json';
 import type org from './messages/pt-BR/org.json';
+import type customers from './messages/pt-BR/customers.json';
 
 export declare const locales: readonly ['pt-BR', 'en'];
 export type Locale = (typeof locales)[number];
@@ -44,6 +45,7 @@ export type Messages = {
   documents: typeof documents;
   workflows: typeof workflows;
   org: typeof org;
+  customers: typeof customers;
 };
 
 type Paths<T> = {

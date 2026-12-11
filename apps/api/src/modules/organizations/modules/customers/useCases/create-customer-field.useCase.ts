@@ -1,10 +1,4 @@
-import {
-  Injectable,
-  ConflictException,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -18,6 +12,7 @@ import { AuditAction } from '../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { CustomerFieldCreatedPublisher } from '../events/customer-field-created.publisher';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -93,7 +88,10 @@ export class CreateCustomerFieldUseCase implements IUseCase<Params, Response> {
       transaction,
     });
     if (!organization) {
-      throw new NotFoundException('Organização não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.portal.requests.organizationNotFound',
+      );
     }
 
     // Get member ID
@@ -108,8 +106,9 @@ export class CreateCustomerFieldUseCase implements IUseCase<Params, Response> {
     // Validate key format (lowercase, underscore, no spaces)
     const keyRegex = /^[a-z][a-z0-9_]*$/;
     if (!keyRegex.test(key)) {
-      throw new BadRequestException(
-        'Key deve começar com letra minúscula e conter apenas letras minúsculas, números e underscores',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldKeyFormat',
       );
     }
 
@@ -123,21 +122,24 @@ export class CreateCustomerFieldUseCase implements IUseCase<Params, Response> {
     });
 
     if (existingField) {
-      throw new ConflictException(
-        'Já existe um campo com esta key nesta organização',
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'errors.customers.fieldKeyExists',
       );
     }
 
     // Validate type-specific requirements
     if (type === CustomerFieldType.SELECT) {
       if (!options || options.length === 0) {
-        throw new BadRequestException(
-          'Campos do tipo select devem ter pelo menos uma opção',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.selectNeedsOptions',
         );
       }
     } else if (options && options.length > 0) {
-      throw new BadRequestException(
-        'Opções só são permitidas para campos do tipo select',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.optionsOnlySelect',
       );
     }
 

@@ -1,5 +1,5 @@
 import type { Locale } from '@doc-era/i18n';
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../database/models/customer.model';
@@ -7,6 +7,7 @@ import { AuditService } from '../../../../audit/audit.service';
 import { AuditAction } from '../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -58,7 +59,7 @@ export class GetCustomerUseCase implements IUseCase<Params, Response> {
     });
 
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     // Audit log

@@ -325,5 +325,50 @@
     "trialLimit": "Your trial period has reached the 40GB limit. Activate a subscription to continue.",
     "noFile": "No file provided",
     "organizationNotFound": "Organization {id} not found"
+  },
+  "customers": {
+    "notFound": "Customer not found",
+    "fieldNotFound": "Field not found",
+    "fieldsNotFound": "One or more fields not found",
+    "emailExists": "A customer with this email already exists in this organization",
+    "documentExists": "A customer with this document already exists in this organization",
+    "fieldKeyFormat": "Key must start with a lowercase letter and contain only lowercase letters, numbers and underscores",
+    "fieldKeyExists": "A field with this key already exists in this organization",
+    "selectNeedsOptions": "Select fields must have at least one option",
+    "optionsOnlySelect": "Options are only allowed for select fields",
+    "duplicateDisplayOrder": "Fields cannot share the same display order",
+    "documentNotLinked": "The document is not linked to this customer",
+    "documentAlreadyLinked": "The document is already linked to this customer",
+    "documentNotFoundOrNoAccess": "Document not found or you do not have access",
+    "noPermissionLinkDocuments": "You do not have permission to link documents to customers",
+    "serviceFlowNotFound": "Service contract not found",
+    "selectFolder": "Select a folder",
+    "productInactive": "The Customer Management product is not active for this organization. Contact support to enable this feature.",
+    "folderTemplate": {
+      "invalid": "Invalid folder list",
+      "nameEmpty": "The folder name cannot be empty",
+      "nameSlash": "The folder name cannot contain \"/\"",
+      "max": "Use up to {max} default folders",
+      "nameMax": "The folder name can have up to {max} characters",
+      "repeated": "Duplicate folders: {names}"
+    },
+    "fieldInUse": "This field cannot be deleted because {count, plural, =1 {1 customer has} other {# customers have}} values for it",
+    "fieldValue": {
+      "required": "Field \"{name}\" is required",
+      "invalidType": "Invalid field type: {type}",
+      "notString": "Field \"{name}\" must be a string",
+      "minLength": "Field \"{name}\" must have at least {min} characters",
+      "maxLength": "Field \"{name}\" must have at most {max} characters",
+      "pattern": "Field \"{name}\" does not match the expected pattern",
+      "notNumber": "Field \"{name}\" must be a number",
+      "min": "Field \"{name}\" must be at least {min}",
+      "max": "Field \"{name}\" must be at most {max}",
+      "notDate": "Field \"{name}\" must be a valid date",
+      "after": "Field \"{name}\" must be after {date}",
+      "before": "Field \"{name}\" must be before {date}",
+      "notBoolean": "Field \"{name}\" must be a boolean",
+      "noOptions": "Field \"{name}\" has no options configured",
+      "notOption": "Field \"{name}\" must be one of the options: {options}"
+    }
   }
 }

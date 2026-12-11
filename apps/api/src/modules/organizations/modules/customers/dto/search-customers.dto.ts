@@ -7,7 +7,7 @@ export class SearchCustomersDto {
     description: 'Termo de busca',
     example: 'João',
   })
-  @IsString({ message: 'Query deve ser uma string' })
+  @IsString({ message: 'validation.documents.queryString' })
   query!: string;
 
   @ApiPropertyOptional({
@@ -19,8 +19,8 @@ export class SearchCustomersDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Limit deve ser um número inteiro' })
-  @Min(1, { message: 'Limit deve ser pelo menos 1' })
-  @Max(50, { message: 'Limit deve ser no máximo 50' })
+  @IsInt({ message: 'validation.documents.limitInt' })
+  @Min(1, { message: 'validation.customers.limitMin' })
+  @Max(50, { message: 'validation.customers.limitMax50' })
   limit?: number;
 }

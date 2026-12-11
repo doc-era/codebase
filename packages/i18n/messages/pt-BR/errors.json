@@ -325,5 +325,50 @@
     "trialLimit": "Seu período trial atingiu o limite de 40GB. Ative uma assinatura para continuar.",
     "noFile": "Nenhum arquivo enviado",
     "organizationNotFound": "Organização {id} não encontrada"
+  },
+  "customers": {
+    "notFound": "Cliente não encontrado",
+    "fieldNotFound": "Campo não encontrado",
+    "fieldsNotFound": "Um ou mais campos não encontrados",
+    "emailExists": "Já existe um cliente com este email nesta organização",
+    "documentExists": "Já existe um cliente com este documento nesta organização",
+    "fieldKeyFormat": "Key deve começar com letra minúscula e conter apenas letras minúsculas, números e underscores",
+    "fieldKeyExists": "Já existe um campo com esta key nesta organização",
+    "selectNeedsOptions": "Campos do tipo select devem ter pelo menos uma opção",
+    "optionsOnlySelect": "Opções só são permitidas para campos do tipo select",
+    "duplicateDisplayOrder": "Não é permitido ter campos com a mesma ordem de exibição",
+    "documentNotLinked": "Documento não está vinculado a este cliente",
+    "documentAlreadyLinked": "Documento já está vinculado a este cliente",
+    "documentNotFoundOrNoAccess": "Documento não encontrado ou sem acesso",
+    "noPermissionLinkDocuments": "Você não tem permissão para vincular documentos a clientes",
+    "serviceFlowNotFound": "Contratação de serviço não encontrada",
+    "selectFolder": "Selecione uma pasta",
+    "productInactive": "O produto Gestão de Clientes não está ativo para esta organização. Entre em contato com o suporte para habilitar este recurso.",
+    "folderTemplate": {
+      "invalid": "Lista de pastas inválida",
+      "nameEmpty": "O nome da pasta não pode ficar vazio",
+      "nameSlash": "O nome da pasta não pode ter \"/\"",
+      "max": "Use até {max} pastas padrão",
+      "nameMax": "O nome da pasta pode ter até {max} caracteres",
+      "repeated": "Pastas repetidas: {names}"
+    },
+    "fieldInUse": "Não é possível deletar este campo pois {count, plural, =1 {1 cliente possui valores} other {# clientes possuem valores}} para ele",
+    "fieldValue": {
+      "required": "Campo \"{name}\" é obrigatório",
+      "invalidType": "Tipo de campo inválido: {type}",
+      "notString": "Campo \"{name}\" deve ser uma string",
+      "minLength": "Campo \"{name}\" deve ter pelo menos {min} caracteres",
+      "maxLength": "Campo \"{name}\" deve ter no máximo {max} caracteres",
+      "pattern": "Campo \"{name}\" não corresponde ao padrão esperado",
+      "notNumber": "Campo \"{name}\" deve ser um número",
+      "min": "Campo \"{name}\" deve ser pelo menos {min}",
+      "max": "Campo \"{name}\" deve ser no máximo {max}",
+      "notDate": "Campo \"{name}\" deve ser uma data válida",
+      "after": "Campo \"{name}\" deve ser após {date}",
+      "before": "Campo \"{name}\" deve ser antes de {date}",
+      "notBoolean": "Campo \"{name}\" deve ser um booleano",
+      "noOptions": "Campo \"{name}\" não possui opções configuradas",
+      "notOption": "Campo \"{name}\" deve ser uma das opções: {options}"
+    }
   }
 }

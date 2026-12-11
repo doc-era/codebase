@@ -35,7 +35,7 @@ const MAX_DEPTH = 50;
 /**
  * What a client can navigate: the live subtree of its own folder, pruned to
  * folders that (transitively) hold something shared with it. The recursion
- * starts at `customers.folder_id` and is scoped by organization and
+ * starts at the customer's `folder_id` and is scoped by organization and
  * `deleted_at IS NULL` at every level, so a sibling client's folder, or
  * anything trashed, is simply not in the index.
  */

@@ -11,7 +11,6 @@ import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { createCustomerField } from '../../../../../../tests/factories/customerField.factory';
 import { CustomerFieldType } from '../../../../../database/models/customer-field.model';
 import { randomUUID } from 'node:crypto';
@@ -108,7 +107,10 @@ describe('DeleteCustomerFieldUseCase', () => {
           fieldId: randomUUID(),
           deletedByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.fieldNotFound',
+      });
     });
   });
 });

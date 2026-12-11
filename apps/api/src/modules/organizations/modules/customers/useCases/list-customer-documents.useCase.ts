@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../database/models/customer.model';
@@ -6,6 +6,7 @@ import CustomerDocument from '../../../../../database/models/customer-document.m
 import Document from '../../../../../database/models/document.model';
 import DocumentVersion from '../../../../../database/models/document-version.model';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -60,7 +61,7 @@ export class ListCustomerDocumentsUseCase
     });
 
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     // Get linked documents

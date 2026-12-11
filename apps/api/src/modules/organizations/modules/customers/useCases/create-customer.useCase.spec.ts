@@ -13,7 +13,6 @@ import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { NotFoundException, ConflictException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
 import { CreateCustomerDto } from '../dto/create-customer.dto';
@@ -329,11 +328,11 @@ describe('CreateCustomerUseCase', () => {
         createdByUserId: user.id,
       };
 
-      await expect(createCustomerUseCase.execute(params)).rejects.toThrow(
-        NotFoundException,
-      );
-      await expect(createCustomerUseCase.execute(params)).rejects.toThrow(
-        'Organização não encontrada',
+      await expect(createCustomerUseCase.execute(params)).rejects.toMatchObject(
+        {
+          status: 404,
+          code: 'errors.portal.requests.organizationNotFound',
+        },
       );
     });
 
@@ -369,11 +368,11 @@ describe('CreateCustomerUseCase', () => {
         createdByUserId: user.id,
       };
 
-      await expect(createCustomerUseCase.execute(params)).rejects.toThrow(
-        ConflictException,
-      );
-      await expect(createCustomerUseCase.execute(params)).rejects.toThrow(
-        'Já existe um cliente com este email nesta organização',
+      await expect(createCustomerUseCase.execute(params)).rejects.toMatchObject(
+        {
+          status: 409,
+          code: 'errors.customers.emailExists',
+        },
       );
     });
 
@@ -409,11 +408,11 @@ describe('CreateCustomerUseCase', () => {
         createdByUserId: user.id,
       };
 
-      await expect(createCustomerUseCase.execute(params)).rejects.toThrow(
-        ConflictException,
-      );
-      await expect(createCustomerUseCase.execute(params)).rejects.toThrow(
-        'Já existe um cliente com este documento nesta organização',
+      await expect(createCustomerUseCase.execute(params)).rejects.toMatchObject(
+        {
+          status: 409,
+          code: 'errors.customers.documentExists',
+        },
       );
     });
   });

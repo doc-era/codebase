@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { DatePicker } from "@/components/ui/date-picker";
 import { CustomerField } from "@/hooks/api/customers/use-customer-fields.query";
 import { parseDate, formatDateToString } from "@/lib/baseUtils";
@@ -38,6 +39,7 @@ function dateStringToIso(dateString: string): string {
 }
 
 export function DateField({ field, value, onChange }: DateFieldProps) {
+  const t = useTranslations();
   // Converte o valor (ISO string ou number timestamp) para YYYY-MM-DD
   const dateString = React.useMemo(() => {
     if (!value) return undefined;
@@ -69,7 +71,7 @@ export function DateField({ field, value, onChange }: DateFieldProps) {
     <DatePicker
       value={dateString}
       onChange={handleChange}
-      placeholder={`Selecione ${field.name.toLowerCase()}`}
+      placeholder={t("customers.metadata.select", { name: field.name.toLowerCase() })}
       className="w-full max-w-md"
     />
   );

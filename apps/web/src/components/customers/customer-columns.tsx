@@ -1,6 +1,7 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
+import type { Translate } from "@/i18n/translate";
 import { LocalizedDate } from "@/components/i18n/LocalizedDate";
 import { Eye, MoreHorizontal, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/de";
@@ -33,10 +34,13 @@ const sortable = (label: string): ColumnDef<Customer>["header"] =>
 
 const dash = <span className="text-de-ink-subtle">—</span>;
 
-export const createCustomerColumns = (config: ColumnConfig): ColumnDef<Customer>[] => [
+export const createCustomerColumns = (
+  t: Translate,
+  config: ColumnConfig
+): ColumnDef<Customer>[] => [
   {
     accessorKey: "name",
-    header: sortable("Nome"),
+    header: sortable(t("customers.columns.name")),
     cell: ({ row }) => (
       <div className="flex min-w-[220px] items-center gap-3">
         <Avatar initials={initialsOf(row.original.name)} />
@@ -54,12 +58,12 @@ export const createCustomerColumns = (config: ColumnConfig): ColumnDef<Customer>
   },
   {
     accessorKey: "email",
-    header: sortable("E-mail"),
+    header: sortable(t("customers.columns.email")),
     cell: ({ row }) => <span className="text-de-ink-muted">{row.original.email || dash}</span>,
   },
   {
     accessorKey: "phone",
-    header: "Telefone",
+    header: t("customers.columns.phone"),
     cell: ({ row }) => (
       <span className="font-de-mono text-[13px] whitespace-nowrap text-de-ink-muted">{row.original.phone || dash}</span>
     ),
@@ -67,32 +71,32 @@ export const createCustomerColumns = (config: ColumnConfig): ColumnDef<Customer>
   },
   {
     accessorKey: "isActive",
-    header: sortable("Status"),
+    header: sortable(t("customers.columns.status")),
     cell: ({ row }) => <ActiveBadge active={row.original.isActive} />,
   },
   {
     accessorKey: "createdAt",
-    header: sortable("Criado em"),
+    header: sortable(t("customers.columns.createdAt")),
     cell: ({ row }) => (
       <span className="text-de-ink-muted"><LocalizedDate value={row.original.createdAt} /></span>
     ),
   },
   {
     id: "actions",
-    header: () => <span className="sr-only">Ações</span>,
+    header: () => <span className="sr-only">{t("customers.columns.actions")}</span>,
     cell: ({ row }) => {
       const customer = row.original;
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" aria-label={`Ações de ${customer.name}`} className={iconButtonClass}>
+            <button type="button" aria-label={t("customers.columns.actionsOf", { name: customer.name })} className={iconButtonClass}>
               <MoreHorizontal />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48 font-de-sans">
             <DropdownMenuItem onClick={() => config.onViewDetails(customer)}>
               <Eye className="mr-2 size-4" />
-              Ver detalhes
+              {t("customers.columns.view")}
             </DropdownMenuItem>
             {config.canDelete && config.onDelete && (
               <>
@@ -102,7 +106,7 @@ export const createCustomerColumns = (config: ColumnConfig): ColumnDef<Customer>
                   onClick={() => config.onDelete?.(customer)}
                 >
                   <Trash2 className="mr-2 size-4" />
-                  Excluir
+                  {t("customers.columns.delete")}
                 </DropdownMenuItem>
               </>
             )}

@@ -1,8 +1,9 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import CustomerField, {
   CustomerFieldType,
 } from '../../../../../database/models/customer-field.model';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 @Injectable()
 export class CustomerFieldValidationService {
@@ -37,7 +38,11 @@ export class CustomerFieldValidationService {
         field.isRequired &&
         (value === undefined || value === null || value === '')
       ) {
-        throw new BadRequestException(`Campo "${field.name}" é obrigatório`);
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.fieldValue.required',
+          { name: field.name },
+        );
       }
 
       // Skip validation if value is not provided and field is not required
@@ -72,7 +77,11 @@ export class CustomerFieldValidationService {
         this.validateSelectValue(field, value);
         break;
       default:
-        throw new BadRequestException(`Tipo de campo inválido: ${field.type}`);
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.fieldValue.invalidType',
+          { type: field.type },
+        );
     }
   }
 
@@ -81,8 +90,10 @@ export class CustomerFieldValidationService {
    */
   private validateTextValue(field: CustomerField, value: any): void {
     if (typeof value !== 'string') {
-      throw new BadRequestException(
-        `Campo "${field.name}" deve ser uma string`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.notString',
+        { name: field.name },
       );
     }
 
@@ -92,22 +103,28 @@ export class CustomerFieldValidationService {
     const pattern = rules.pattern;
 
     if (minLength !== undefined && value.length < minLength) {
-      throw new BadRequestException(
-        `Campo "${field.name}" deve ter pelo menos ${minLength} caracteres`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.minLength',
+        { name: field.name, min: minLength },
       );
     }
 
     if (maxLength !== undefined && value.length > maxLength) {
-      throw new BadRequestException(
-        `Campo "${field.name}" deve ter no máximo ${maxLength} caracteres`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.maxLength',
+        { name: field.name, max: maxLength },
       );
     }
 
     if (pattern) {
       const regex = new RegExp(pattern);
       if (!regex.test(value)) {
-        throw new BadRequestException(
-          `Campo "${field.name}" não corresponde ao padrão esperado`,
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.customers.fieldValue.pattern',
+          { name: field.name },
         );
       }
     }
@@ -120,7 +137,11 @@ export class CustomerFieldValidationService {
     const numValue = typeof value === 'string' ? parseFloat(value) : value;
 
     if (isNaN(numValue) || typeof numValue !== 'number') {
-      throw new BadRequestException(`Campo "${field.name}" deve ser um número`);
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.notNumber',
+        { name: field.name },
+      );
     }
 
     const rules = field.validationRules || {};
@@ -128,14 +149,18 @@ export class CustomerFieldValidationService {
     const max = rules.max;
 
     if (min !== undefined && numValue < min) {
-      throw new BadRequestException(
-        `Campo "${field.name}" deve ser pelo menos ${min}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.min',
+        { name: field.name, min },
       );
     }
 
     if (max !== undefined && numValue > max) {
-      throw new BadRequestException(
-        `Campo "${field.name}" deve ser no máximo ${max}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.max',
+        { name: field.name, max },
       );
     }
   }
@@ -147,8 +172,10 @@ export class CustomerFieldValidationService {
     const dateValue = typeof value === 'string' ? new Date(value) : value;
 
     if (!(dateValue instanceof Date) || isNaN(dateValue.getTime())) {
-      throw new BadRequestException(
-        `Campo "${field.name}" deve ser uma data válida`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.notDate',
+        { name: field.name },
       );
     }
 
@@ -157,14 +184,18 @@ export class CustomerFieldValidationService {
     const maxDate = rules.maxDate ? new Date(rules.maxDate) : null;
 
     if (minDate && dateValue < minDate) {
-      throw new BadRequestException(
-        `Campo "${field.name}" deve ser após ${minDate.toISOString()}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.after',
+        { name: field.name, date: minDate.toISOString() },
       );
     }
 
     if (maxDate && dateValue > maxDate) {
-      throw new BadRequestException(
-        `Campo "${field.name}" deve ser antes de ${maxDate.toISOString()}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.before',
+        { name: field.name, date: maxDate.toISOString() },
       );
     }
   }
@@ -174,8 +205,10 @@ export class CustomerFieldValidationService {
    */
   private validateBooleanValue(field: CustomerField, value: any): void {
     if (typeof value !== 'boolean') {
-      throw new BadRequestException(
-        `Campo "${field.name}" deve ser um booleano`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.notBoolean',
+        { name: field.name },
       );
     }
   }
@@ -185,14 +218,18 @@ export class CustomerFieldValidationService {
    */
   private validateSelectValue(field: CustomerField, value: any): void {
     if (!field.options || field.options.length === 0) {
-      throw new BadRequestException(
-        `Campo "${field.name}" não possui opções configuradas`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.noOptions',
+        { name: field.name },
       );
     }
 
     if (!field.options.includes(value)) {
-      throw new BadRequestException(
-        `Campo "${field.name}" deve ser uma das opções: ${field.options.join(', ')}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.fieldValue.notOption',
+        { name: field.name, options: field.options.join(', ') },
       );
     }
   }

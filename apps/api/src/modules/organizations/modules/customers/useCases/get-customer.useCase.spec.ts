@@ -9,7 +9,6 @@ import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -146,14 +145,10 @@ describe('GetCustomerUseCase', () => {
           customerId: randomUUID(),
           userId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        getCustomerUseCase.execute({
-          organizationId: organization.id,
-          customerId: randomUUID(),
-          userId: user.id,
-        }),
-      ).rejects.toThrow('Cliente não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
 
     it('should throw NotFoundException when customer belongs to different organization', async () => {
@@ -202,14 +197,10 @@ describe('GetCustomerUseCase', () => {
           customerId: customer.id,
           userId: user2.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        getCustomerUseCase.execute({
-          organizationId: organization2.id,
-          customerId: customer.id,
-          userId: user2.id,
-        }),
-      ).rejects.toThrow('Cliente não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
   });
 });

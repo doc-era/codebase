@@ -1,4 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 export const FOLDER_TEMPLATE_MAX = 20;
 export const FOLDER_TEMPLATE_NAME_MAX = 120;
@@ -9,25 +10,38 @@ export const FOLDER_TEMPLATE_NAME_MAX = 120;
  */
 export function normalizeFolderTemplate(names: unknown): string[] {
   if (!Array.isArray(names) || names.some((n) => typeof n !== 'string')) {
-    throw new BadRequestException('Lista de pastas inválida');
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.customers.folderTemplate.invalid',
+    );
   }
   if (names.length > FOLDER_TEMPLATE_MAX) {
-    throw new BadRequestException(
-      `Use até ${FOLDER_TEMPLATE_MAX} pastas padrão`,
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.customers.folderTemplate.max',
+      { max: FOLDER_TEMPLATE_MAX },
     );
   }
 
   const trimmed = (names as string[]).map((n) => n.trim());
   for (const name of trimmed) {
     if (!name) {
-      throw new BadRequestException('O nome da pasta não pode ficar vazio');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.folderTemplate.nameEmpty',
+      );
     }
     if (name.includes('/')) {
-      throw new BadRequestException('O nome da pasta não pode ter "/"');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.folderTemplate.nameSlash',
+      );
     }
     if (Array.from(name).length > FOLDER_TEMPLATE_NAME_MAX) {
-      throw new BadRequestException(
-        `O nome da pasta pode ter até ${FOLDER_TEMPLATE_NAME_MAX} caracteres`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.folderTemplate.nameMax',
+        { max: FOLDER_TEMPLATE_NAME_MAX },
       );
     }
   }
@@ -44,8 +58,10 @@ export function normalizeFolderTemplate(names: unknown): string[] {
     }
   }
   if (repeated.size > 0) {
-    throw new BadRequestException(
-      `Pastas repetidas: ${[...repeated].map((k) => firstSpelling.get(k)).join(', ')}`,
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.customers.folderTemplate.repeated',
+      { names: [...repeated].map((k) => firstSpelling.get(k)).join(', ') },
     );
   }
 

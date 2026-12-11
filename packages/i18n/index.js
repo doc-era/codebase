@@ -18,6 +18,7 @@ const namespaces = Object.freeze([
   'documents',
   'workflows',
   'org',
+  'customers',
 ]);
 
 function isLocale(value) {
