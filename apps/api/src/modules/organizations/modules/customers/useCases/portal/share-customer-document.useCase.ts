@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { I18nService } from '../../../../../../shared/i18n/i18n.service';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../../database/models/customer.model';
 import CustomerAccount from '../../../../../../database/models/customer-account.model';
@@ -57,6 +58,7 @@ export class ShareCustomerDocumentUseCase
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
     private readonly checkDocumentAccessUseCase: CheckDocumentAccessUseCase,
     private readonly portalDocumentSharedEmailUseCase: PortalDocumentSharedEmailUseCase,
+    private readonly i18n: I18nService,
   ) {}
 
   /**
@@ -79,9 +81,11 @@ export class ShareCustomerDocumentUseCase
     // Committed: a mail failure must not turn the share into a 500.
     if (email) {
       try {
+        const locale = await this.i18n.localeForCustomer(params.customerId);
         await this.portalDocumentSharedEmailUseCase.execute({
           to: email.to,
-          subject: 'Novo documento disponível no portal',
+          subject: this.i18n.t(locale, 'emails.portal.documentShared.subject'),
+          locale,
           data: {
             organizationName: email.organizationName,
             customerName: email.customerName,

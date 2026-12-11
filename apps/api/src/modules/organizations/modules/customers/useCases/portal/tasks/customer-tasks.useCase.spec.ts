@@ -1,6 +1,5 @@
 import { randomUUID } from 'crypto';
 import { TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createCustomerTask } from '../../../../../../../../tests/factories/customerTask.factory';
 import { linkNewDocument } from '../../../../../../../../tests/helpers/portal';
 import { createCustomer } from '../../../../../../../../tests/factories/customer.factory';
@@ -144,8 +143,10 @@ describe('customer tasks: update, cancel, list', () => {
         const err = await update
           .execute(taskParams(s, { taskId: task.id, title: 'x' }))
           .catch((e) => e);
-        expect(err).toBeInstanceOf(ConflictException);
-        expect(err.message).toBe('Esta tarefa não está mais em aberto');
+        expect(err).toMatchObject({
+          status: 409,
+          code: 'errors.portal.tasks.notOpen',
+        });
       },
     );
 
@@ -172,7 +173,10 @@ describe('customer tasks: update, cancel, list', () => {
       for (const t of [t1, t2]) {
         await expect(
           update.execute(taskParams(s, { taskId: t.id, title: 'x' })),
-        ).rejects.toThrow(NotFoundException);
+        ).rejects.toMatchObject({
+          status: 404,
+          code: 'errors.portal.tasks.taskNotFound',
+        });
         expect((await CustomerTask.findByPk(t.id))?.title).not.toBe('x');
       }
     });
@@ -283,7 +287,10 @@ describe('customer tasks: update, cancel, list', () => {
       await cancel.execute(taskParams(s, { taskId: task.id }));
       await expect(
         cancel.execute(taskParams(s, { taskId: task.id })),
-      ).rejects.toThrow('Esta tarefa não está mais em aberto');
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.portal.tasks.notOpen',
+      });
 
       const other = await setupTasksOrg();
       const foreign = await createCustomerTask({
@@ -293,7 +300,10 @@ describe('customer tasks: update, cancel, list', () => {
       });
       await expect(
         cancel.execute(taskParams(s, { taskId: foreign.id })),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.portal.tasks.taskNotFound',
+      });
       expect((await CustomerTask.findByPk(foreign.id))?.status).toBe('open');
     });
   });

@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -60,15 +56,24 @@ export class DeclineSignatureUseCase implements IUseCase<Params, Response> {
     );
 
     if (!signatureRequest) {
-      throw new NotFoundException('Solicitação de assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.requestNotFound',
+      );
     }
 
     if (signatureRequest.status === SignatureRequestStatus.COMPLETED) {
-      throw new BadRequestException('Solicitação já foi concluída');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.requestCompleted',
+      );
     }
 
     if (signatureRequest.status === SignatureRequestStatus.CANCELLED) {
-      throw new BadRequestException('Solicitação foi cancelada');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.declineRequestCancelled',
+      );
     }
 
     // Locked FOR UPDATE, as the sign flows lock it: a signature committing
@@ -83,16 +88,23 @@ export class DeclineSignatureUseCase implements IUseCase<Params, Response> {
     });
 
     if (!signer) {
-      throw new NotFoundException('Signatário não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.signing.declineSignerNotFound',
+      );
     }
 
     if (signer.status === SignerStatus.SIGNED) {
-      throw new BadRequestException('Você já assinou este documento');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.declineAlreadySigned',
+      );
     }
 
     if (signer.status === SignerStatus.DECLINED) {
-      throw new BadRequestException(
-        'Você já recusou a assinatura deste documento',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.signing.declineAlreadyDeclined',
       );
     }
 

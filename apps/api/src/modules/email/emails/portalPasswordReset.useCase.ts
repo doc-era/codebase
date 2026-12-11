@@ -23,6 +23,7 @@ export class PortalPasswordResetEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'portal-password-reset',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

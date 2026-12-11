@@ -23,6 +23,8 @@ import { createSignatureRequest } from '../../../../tests/factories/signature-re
 import SignedDocumentVersion from '../../../database/models/signed-document-version.model';
 import { EmailModule } from '../../email/email.module';
 import { GetSignedUrlUseCase } from '../../storage/useCases/getSignedUrl.useCase';
+import { AllExceptionsFilter } from '../../../shared/filters/all-exceptions.filter';
+import { I18nService } from '../../../shared/i18n/i18n.service';
 import { PortalModule } from '../portal.module';
 
 jest.setTimeout(60_000);
@@ -53,6 +55,14 @@ describe('PortalDocumentsController (HTTP)', () => {
         transform: true,
       }),
     );
+    app.useGlobalFilters(
+      new AllExceptionsFilter(
+        { log: jest.fn() } as any,
+        { memberId: jest.fn() } as any,
+        module.get(I18nService),
+      ),
+    );
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await app.init();
   });
 
@@ -185,7 +195,7 @@ describe('PortalDocumentsController (HTTP)', () => {
     });
     const file = await get(`/portal/documents/${a.document.id}/file`);
     expect(file.status).toBe(404);
-    expect(file.body.message).toBe('Documento não encontrado');
+    expect(file.body.code).toBe('errors.portal.documents.documentNotFound');
   });
 
   it('paginates, searches case-insensitively and treats wildcards literally', async () => {
@@ -350,7 +360,7 @@ describe('PortalDocumentsController (HTTP)', () => {
     ]) {
       const res = await get(`/portal/documents/${id}/file`);
       expect(res.status).toBe(404);
-      expect(res.body.message).toBe('Documento não encontrado');
+      expect(res.body.code).toBe('errors.portal.documents.documentNotFound');
     }
     expect(signed).not.toHaveBeenCalled();
     expect((await get('/portal/documents/not-a-uuid/file')).status).toBe(400);
@@ -408,7 +418,7 @@ describe('PortalDocumentsController (HTTP)', () => {
     ]) {
       const res = await get(`/portal/documents/${id}`);
       expect(res.status).toBe(404);
-      expect(res.body.message).toBe('Documento não encontrado');
+      expect(res.body.code).toBe('errors.portal.documents.documentNotFound');
     }
     expect((await get('/portal/documents/not-a-uuid')).status).toBe(400);
   });
@@ -516,7 +526,7 @@ describe('PortalDocumentsController (HTTP)', () => {
       ]) {
         const res = await f.get(`/portal/documents?folderId=${id}`);
         expect(res.status).toBe(404);
-        expect(res.body.message).toBe('Pasta não encontrada');
+        expect(res.body.code).toBe('errors.portal.documents.folderNotFound');
       }
       expect((await f.get('/portal/documents?folderId=nope')).status).toBe(400);
       // the doc linked from the sibling client's folder shows at the root
@@ -533,7 +543,7 @@ describe('PortalDocumentsController (HTTP)', () => {
       );
       const res = await f.get(`/portal/documents?folderId=${f.fiscal.id}`);
       expect(res.status).toBe(404);
-      expect(res.body.message).toBe('Pasta não encontrada');
+      expect(res.body.code).toBe('errors.portal.documents.folderNotFound');
     });
 
     it('search ignores folders and flattens all shared documents', async () => {

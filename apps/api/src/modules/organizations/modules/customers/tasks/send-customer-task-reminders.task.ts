@@ -13,7 +13,12 @@ import CustomerTaskReminderSent, {
   CustomerTaskReminderKind,
 } from '../../../../../database/models/customer-task-reminder-sent.model';
 import Organization from '../../../../../database/models/organization.model';
-import { addDays } from '../../../../../shared/utils/calendar-date';
+import { I18nService } from '../../../../../shared/i18n/i18n.service';
+import {
+  addDays,
+  formatCalendarDay,
+} from '../../../../../shared/utils/calendar-date';
+import { MessageKey } from '@doc-era/i18n';
 import { PortalTaskReminderEmailUseCase } from '../../../../email/emails/portalTaskReminder.useCase';
 import { buildPortalUrl } from '../../../../portal/portal-url';
 import { CheckCustomerProductActiveUseCase } from '../useCases/check-customer-product-active.useCase';
@@ -25,11 +30,20 @@ const PAGE_SIZE = 200;
 /** Days left until the due date → reminder kind and how the email says it. */
 const REMINDERS: Record<
   number,
-  { kind: CustomerTaskReminderKind; label: string }
+  { kind: CustomerTaskReminderKind; labelKey: MessageKey }
 > = {
-  3: { kind: CustomerTaskReminderKind.DAYS_3, label: 'em 3 dias' },
-  1: { kind: CustomerTaskReminderKind.DAYS_1, label: 'amanhã' },
-  0: { kind: CustomerTaskReminderKind.DUE_DAY, label: 'hoje' },
+  3: {
+    kind: CustomerTaskReminderKind.DAYS_3,
+    labelKey: 'emails.portal.taskReminder.due.days3',
+  },
+  1: {
+    kind: CustomerTaskReminderKind.DAYS_1,
+    labelKey: 'emails.portal.taskReminder.due.tomorrow',
+  },
+  0: {
+    kind: CustomerTaskReminderKind.DUE_DAY,
+    labelKey: 'emails.portal.taskReminder.due.today',
+  },
 };
 const REMINDER_OFFSETS = Object.keys(REMINDERS).map(Number);
 
@@ -71,6 +85,7 @@ export class SendCustomerTaskRemindersTask {
     private readonly sequelize: Sequelize,
     private readonly reminderEmail: PortalTaskReminderEmailUseCase,
     private readonly checkProductActive: CheckCustomerProductActiveUseCase,
+    private readonly i18n: I18nService,
   ) {}
 
   async handleCron(
@@ -301,16 +316,28 @@ export class SendCustomerTaskRemindersTask {
         { customerTaskId: task.id, kind: reminder.kind, sentAt: new Date() },
         { transaction },
       );
+      // Resolved at send time: a language the client picked since the task was
+      // created applies to this reminder
+      const locale = await this.i18n.localeForCustomer(
+        task.customerId,
+        transaction,
+      );
+      const dueLabel = this.i18n.t(locale, reminder.labelKey);
       await this.reminderEmail.execute({
         to: recipient.email,
-        subject: `${recipient.organizationName}: lembrete — ${task.title} vence ${reminder.label}`,
+        subject: this.i18n.t(locale, 'emails.portal.taskReminder.subject', {
+          organizationName: recipient.organizationName,
+          title: task.title,
+          dueLabel,
+        }),
+        locale,
         data: {
           organizationName: recipient.organizationName,
           customerName: recipient.customerName,
           title: task.title,
           description: task.description,
-          dueDate: task.dueDate.split('-').reverse().join('/'),
-          dueLabel: reminder.label,
+          dueDate: formatCalendarDay(task.dueDate, locale),
+          dueLabel,
           portalLink: buildPortalUrl(recipient.slug, '/tarefas'),
         },
       });

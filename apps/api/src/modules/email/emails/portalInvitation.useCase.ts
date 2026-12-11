@@ -23,6 +23,7 @@ export class PortalInvitationEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'portal-invitation',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

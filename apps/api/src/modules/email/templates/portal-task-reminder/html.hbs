@@ -1,26 +1,24 @@
-<h1>Lembrete de tarefa</h1>
+<h1>{{t "emails.portal.taskReminder.heading"}}</h1>
 
-<p>Olá, {{customerName}}!</p>
+<p>{{t "emails.portal.shared.greeting" name=customerName}}</p>
 
 <p>
-  A tarefa
-  <strong>{{title}}</strong>, de
-  <strong>{{organizationName}}</strong>, vence {{dueLabel}}.
+  {{tStrong "emails.portal.taskReminder.intro" title=title organizationName=organizationName dueLabelPlain=dueLabel}}
 </p>
 
 {{#if description}}
   <p>{{description}}</p>
 {{/if}}
 
-<p><strong>Prazo:</strong> {{dueDate}}</p>
+<p><strong>{{t "emails.portal.shared.deadline"}}</strong> {{dueDate}}</p>
 
 <div class='button-container'>
-  <a href='{{{portalLink}}}' class='button'>Ver tarefa</a>
+  <a href='{{{portalLink}}}' class='button'>{{t "emails.portal.shared.viewTaskButton"}}</a>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box'>
-  <p><strong>Link alternativo:</strong></p>
+  <p><strong>{{t "emails.portal.shared.altLink"}}</strong></p>
   <p class='link-alt'>{{{portalLink}}}</p>
 </div>

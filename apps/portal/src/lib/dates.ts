@@ -1,14 +1,32 @@
-const TZ = "America/Sao_Paulo";
+/** Fallback for displaying instants while the organization's time zone is still loading. */
+export const DEFAULT_TIME_ZONE = "America/Sao_Paulo";
+
+/**
+ * The API's due-date calendar: it decides "overdue", reminders and the request due check in
+ * São Paulo, whatever the organization's time zone. Day counts for due dates use it too, so
+ * the portal and the API agree on what "today" is. The org zone is only for displaying instants.
+ */
+export const DUE_CALENDAR_TIME_ZONE = DEFAULT_TIME_ZONE;
+
+/** Today on the API's due-date calendar (São Paulo), `YYYY-MM-DD`. */
+export function dueToday(now: Date = new Date()): string {
+  return todayIn(DUE_CALENDAR_TIME_ZONE, now);
+}
+
+/** The day of an instant on the API's due-date calendar (São Paulo), `YYYY-MM-DD`. */
+export function dueDayOf(iso: string): string {
+  return dayIn(iso, DUE_CALENDAR_TIME_ZONE);
+}
 const DEFAULT_LOCALE = "pt-BR";
 
-/** Today's calendar day in São Paulo as `YYYY-MM-DD` (the day the API uses for "overdue"). */
-export function todayInSaoPaulo(now: Date = new Date(), timeZone: string = TZ): string {
+/** Today's calendar day in `timeZone` as `YYYY-MM-DD`. */
+export function todayIn(timeZone: string = DEFAULT_TIME_ZONE, now: Date = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone });
 }
 
-/** The São Paulo calendar day of an instant (ISO timestamp) as `YYYY-MM-DD`. */
-export function saoPauloDay(iso: string, timeZone: string = TZ): string {
-  return todayInSaoPaulo(new Date(iso), timeZone);
+/** The calendar day of an instant (ISO timestamp) in `timeZone`, as `YYYY-MM-DD`. */
+export function dayIn(iso: string, timeZone: string = DEFAULT_TIME_ZONE): string {
+  return todayIn(timeZone, new Date(iso));
 }
 
 function dayNumber(date: string): number {
@@ -32,10 +50,10 @@ export function formatDay(date: string, locale: string = DEFAULT_LOCALE): string
   }).format(Date.UTC(y, m - 1, d));
 }
 
-/** "Atrasada" is a separate badge; this is the label for a day count that is not overdue. */
-export function dueLabel(days: number): string {
-  if (days < 0) return `Venceu há ${-days} ${-days === 1 ? "dia" : "dias"}`;
-  if (days === 0) return "Vence hoje";
-  if (days === 1) return "Vence amanhã";
-  return `Vence em ${days} dias`;
+/** Arguments of the `portal.tasks.due` message for a day count that is not overdue-by-badge. */
+export function dueArgs(days: number): { state: "overdue" | "today" | "tomorrow" | "later"; n: number } {
+  if (days < 0) return { state: "overdue", n: -days };
+  if (days === 0) return { state: "today", n: 0 };
+  if (days === 1) return { state: "tomorrow", n: 1 };
+  return { state: "later", n: days };
 }

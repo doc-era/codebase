@@ -16,14 +16,23 @@ import { NotificationSeverity } from '../../../../../database/enums/notification
 
 type NotificationCatalog = Messages['notifications'];
 
-/** Catalog prefix of a notification: `notifications.<name>`, valid only when it has both `.title` and `.description`. */
+type HasTitleDescription = { title: string; description: string };
+
+/**
+ * Catalog prefix of a notification, valid only when it has both `.title` and
+ * `.description`: `notifications.<name>` or one group deeper
+ * (`notifications.<group>.<name>`, e.g. `notifications.portal.taskCompleted`).
+ */
 export type NotificationMessageKey = {
-  [K in keyof NotificationCatalog & string]: NotificationCatalog[K] extends {
-    title: string;
-    description: string;
-  }
+  [K in keyof NotificationCatalog &
+    string]: NotificationCatalog[K] extends HasTitleDescription
     ? `notifications.${K}`
-    : never;
+    : {
+        [N in keyof NotificationCatalog[K] &
+          string]: NotificationCatalog[K][N] extends HasTitleDescription
+          ? `notifications.${K}.${N}`
+          : never;
+      }[keyof NotificationCatalog[K] & string];
 }[keyof NotificationCatalog & string];
 
 type Params = {

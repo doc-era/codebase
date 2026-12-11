@@ -1,19 +1,18 @@
-<h1>Novo documento disponível no portal</h1>
+<h1>{{t "emails.portal.documentShared.heading"}}</h1>
 
-<p>Olá, {{customerName}}!</p>
+<p>{{t "emails.portal.shared.greeting" name=customerName}}</p>
 
 <p>
-  <strong>{{organizationName}}</strong>
-  disponibilizou um novo documento para você no portal do cliente.
+  {{tStrong "emails.portal.documentShared.intro" organizationName=organizationName}}
 </p>
 
 <div class='button-container'>
-  <a href='{{{portalLink}}}' class='button'>Ver documentos</a>
+  <a href='{{{portalLink}}}' class='button'>{{t "emails.portal.documentShared.button"}}</a>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box'>
-  <p><strong>Link alternativo:</strong></p>
+  <p><strong>{{t "emails.portal.shared.altLink"}}</strong></p>
   <p class='link-alt'>{{{portalLink}}}</p>
 </div>

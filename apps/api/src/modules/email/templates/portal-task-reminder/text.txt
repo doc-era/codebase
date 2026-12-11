@@ -1,13 +1,13 @@
-Lembrete de tarefa
+{{{t "emails.portal.taskReminder.heading"}}}
 
-Olá, {{customerName}}!
+{{{t "emails.portal.shared.greeting" name=customerName}}}
 
-A tarefa {{title}}, de {{organizationName}}, vence {{dueLabel}}.
+{{{t "emails.portal.taskReminder.intro" title=title organizationName=organizationName dueLabelPlain=dueLabel}}}
 {{#if description}}
-{{description}}
+{{{description}}}
 {{/if}}
-Prazo: {{dueDate}}
+{{{t "emails.portal.shared.deadline"}}} {{{dueDate}}}
 
-Para ver a tarefa, acesse o link abaixo:
+{{{t "emails.portal.shared.taskPrompt"}}}
 
 {{{portalLink}}}

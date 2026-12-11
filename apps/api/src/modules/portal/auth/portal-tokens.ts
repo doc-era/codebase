@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { BadRequestException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { Op, type Transaction } from 'sequelize';
 import CustomerAccount, {
   CustomerAccountStatus,
@@ -39,7 +40,7 @@ export async function createPortalToken(
   return rawToken;
 }
 
-export const INVALID_PORTAL_LINK_MESSAGE = 'Link inválido ou expirado';
+export const INVALID_PORTAL_LINK_CODE = 'errors.portal.auth.invalidLink';
 
 /**
  * Validates and consumes a single-use token inside `transaction`: looked up by
@@ -56,7 +57,8 @@ export async function consumePortalToken(params: {
   transaction: Transaction;
 }): Promise<CustomerAccount> {
   const { rawToken, type, organizationId, accountStatus, transaction } = params;
-  const invalid = () => new BadRequestException(INVALID_PORTAL_LINK_MESSAGE);
+  const invalid = () =>
+    new AppException(HttpStatus.BAD_REQUEST, INVALID_PORTAL_LINK_CODE);
 
   const token = await CustomerAccountToken.findOne({
     where: {

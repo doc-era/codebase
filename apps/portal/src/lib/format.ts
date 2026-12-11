@@ -1,30 +1,42 @@
-const sizeFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+import type { MessageKey } from "@doc-era/i18n";
 
-/** "182 KB", "1,2 MB" (pt-BR decimal comma). */
-export function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${sizeFormat.format(bytes / (1024 * 1024))} MB`;
-  return `${sizeFormat.format(bytes / (1024 * 1024 * 1024))} GB`;
+const sizeFormats = new Map<string, Intl.NumberFormat>();
+
+function sizeFormat(locale: string): Intl.NumberFormat {
+  let format = sizeFormats.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    sizeFormats.set(locale, format);
+  }
+  return format;
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  "application/pdf": "PDF",
-  "image/jpeg": "Imagem JPG",
-  "image/png": "Imagem PNG",
-  "application/zip": "Arquivo ZIP",
-  "text/plain": "Texto",
-  "text/csv": "Planilha CSV",
-  "application/msword": "Documento Word",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "Documento Word",
-  "application/vnd.ms-excel": "Planilha Excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "Planilha Excel",
-  "application/xml": "XML",
-  "text/xml": "XML",
+/** "182 KB", "1,2 MB" (pt-BR decimal comma) or "1.2 MB" (en). */
+export function formatFileSize(bytes: number, locale: string = "pt-BR"): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${sizeFormat(locale).format(bytes / (1024 * 1024))} MB`;
+  return `${sizeFormat(locale).format(bytes / (1024 * 1024 * 1024))} GB`;
+}
+
+const TYPE_LABEL_KEYS: Record<string, MessageKey> = {
+  "application/pdf": "portal.fileTypes.pdf",
+  "image/jpeg": "portal.fileTypes.jpeg",
+  "image/png": "portal.fileTypes.png",
+  "application/zip": "portal.fileTypes.zip",
+  "text/plain": "portal.fileTypes.text",
+  "text/csv": "portal.fileTypes.csv",
+  "application/msword": "portal.fileTypes.word",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "portal.fileTypes.word",
+  "application/vnd.ms-excel": "portal.fileTypes.excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "portal.fileTypes.excel",
+  "application/xml": "portal.fileTypes.xml",
+  "text/xml": "portal.fileTypes.xml",
 };
 
-export function fileTypeLabel(mimeType: string): string {
-  return TYPE_LABELS[mimeType] ?? "Arquivo";
+/** Catalog key of a mime type's label (render it with `t(...)`). */
+export function fileTypeKey(mimeType: string): MessageKey {
+  return TYPE_LABEL_KEYS[mimeType] ?? "portal.fileTypes.other";
 }
 
 /** Up to two initials: "Martins Contabilidade" → "MC". */
@@ -72,8 +84,8 @@ export function uploadMimeType(file: { name: string; type: string }): string | n
   return UPLOAD_MIMES.has(file.type) ? file.type : null;
 }
 
-/** "O arquivo tem 52,3 MB e o limite é 50 MB" (same text as the server). */
-export function uploadSizeMessage(size: number): string {
+/** Arguments of `portal.upload.tooLarge` (same as the API's `errors.portal.requests.uploadTooLarge`). */
+export function uploadTooLargeParams(size: number): { mb: number; maxMb: number } {
   const mb = Math.ceil((size / (1024 * 1024)) * 10) / 10;
-  return `O arquivo tem ${mb.toLocaleString("pt-BR")} MB e o limite é 50 MB`;
+  return { mb, maxMb: UPLOAD_MAX_BYTES / (1024 * 1024) };
 }

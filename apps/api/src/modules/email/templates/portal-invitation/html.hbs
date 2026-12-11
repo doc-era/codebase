@@ -1,27 +1,24 @@
-<h1>Seu acesso ao portal do cliente</h1>
+<h1>{{t "emails.portal.invitation.heading"}}</h1>
 
-<p>Olá, {{customerName}}!</p>
+<p>{{t "emails.portal.shared.greeting" name=customerName}}</p>
 
 <p>
-  <strong>{{organizationName}}</strong>
-  convidou você para acessar o portal do cliente, onde você acompanha seus
-  documentos e serviços.
+  {{tStrong "emails.portal.invitation.intro" organizationName=organizationName}}
 </p>
 
-<p>Clique no botão abaixo para criar sua senha e ativar o acesso:</p>
+<p>{{t "emails.portal.invitation.prompt"}}</p>
 
 <div class='button-container'>
-  <a href='{{{activationLink}}}' class='button'>Ativar acesso</a>
+  <a href='{{{activationLink}}}' class='button'>{{t "emails.portal.invitation.button"}}</a>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box'>
-  <p><strong>Link alternativo:</strong></p>
+  <p><strong>{{t "emails.portal.shared.altLink"}}</strong></p>
   <p class='link-alt'>{{{activationLink}}}</p>
 </div>
 
 <p class='muted'>
-  Este link é válido por 7 dias. Se você não esperava este convite, pode ignorar
-  este email com segurança.
+  {{t "emails.portal.invitation.validity"}}
 </p>

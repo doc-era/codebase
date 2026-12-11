@@ -26,6 +26,7 @@ export class PortalTaskCreatedEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'portal-task-created',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

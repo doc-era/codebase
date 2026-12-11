@@ -297,4 +297,29 @@ describe('InviteCustomerToPortalUseCase', () => {
     expect(tokens).toHaveLength(2);
     expect(tokens.filter((t) => !t.usedAt)).toHaveLength(1);
   });
+
+  it('emails in the customer language, else the organization default', async () => {
+    // No language of its own in an English organization: English
+    const s = await setupPortalOrg();
+    await s.organization.update({ defaultLanguage: 'en' });
+    await useCase.execute(params(s));
+    expect(sendSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        locale: 'en',
+        subject: `${s.organization.name} has invited you to the client portal`,
+      }),
+    );
+
+    // The customer's own language wins over the organization's
+    const t = await setupPortalOrg();
+    await t.organization.update({ defaultLanguage: 'en' });
+    await t.customer.update({ language: 'pt-BR' });
+    await useCase.execute(params(t));
+    expect(sendSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        locale: 'pt-BR',
+        subject: `${t.organization.name} convidou você para o portal do cliente`,
+      }),
+    );
+  });
 });

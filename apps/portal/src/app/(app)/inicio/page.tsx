@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { ClipboardCheck, ClipboardList, FileText, PartyPopper, PenLine } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePortalDocuments } from "@/hooks/use-portal-documents";
@@ -9,26 +11,42 @@ import { usePortalMe } from "@/hooks/use-portal-me";
 import { usePortalRequests } from "@/hooks/use-portal-requests";
 import { usePortalSignatures } from "@/hooks/use-portal-signatures";
 import { usePortalTasks } from "@/hooks/use-portal-tasks";
-import { daysBetween, dueLabel, formatDay, saoPauloDay, todayInSaoPaulo } from "@/lib/dates";
+import { usePortalDueLabel, usePortalFirm, usePortalFormat } from "@/i18n/use-portal-format";
+import { daysBetween } from "@/lib/dates";
+
+type PendingKind = "task" | "request" | "signature";
+
+const KIND_LABEL: Record<PendingKind, MessageKey> = {
+  task: "portal.home.kind.task",
+  request: "portal.home.kind.request",
+  signature: "portal.home.kind.signature",
+};
+
+const KIND_ACTION: Record<PendingKind, MessageKey> = {
+  task: "portal.home.action.task",
+  request: "portal.home.action.request",
+  signature: "portal.home.action.signature",
+};
 
 type Pending = {
   key: string;
-  kind: "Tarefa" | "Solicitação" | "Assinatura";
+  kind: PendingKind;
   title: string;
   /** `YYYY-MM-DD`, null when there is no deadline. */
   due: string | null;
   href: string;
-  action: string;
   icon: typeof ClipboardCheck;
 };
 
 function DueTag({ due, today }: { due: string | null; today: string }) {
-  if (!due) return <span className="text-xs text-de-ink-subtle">Sem prazo</span>;
+  const t = useTranslations();
+  const dueLabel = usePortalDueLabel();
+  if (!due) return <span className="text-xs text-de-ink-subtle">{t("portal.home.noDue")}</span>;
   const days = daysBetween(today, due);
   if (days < 0) {
     return (
       <span className="inline-flex rounded-de-sm bg-de-danger-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-de-danger">
-        Atrasada
+        {t("portal.common.overdue")}
       </span>
     );
   }
@@ -44,13 +62,15 @@ function DueTag({ due, today }: { due: string | null; today: string }) {
 }
 
 export default function HomePage() {
+  const t = useTranslations();
+  const { today: todayInZone, dayOf, formatDay, formatInstantDay } = usePortalFormat();
+  const firmArgs = usePortalFirm();
   const { data: me } = usePortalMe();
   const tasks = usePortalTasks();
   const requests = usePortalRequests();
   const signatures = usePortalSignatures();
   const documents = usePortalDocuments({ page: 1, limit: 3, search: "" });
-  const today = todayInSaoPaulo();
-  const firm = me?.organizationName ?? "o escritório";
+  const today = todayInZone();
   const name = me?.representativeName || me?.customerName;
 
   const loading = tasks.isLoading || requests.isLoading || signatures.isLoading;
@@ -58,36 +78,33 @@ export default function HomePage() {
 
   const pending: Pending[] = [
     ...(tasks.data ?? [])
-      .filter((t) => t.status === "open")
-      .map<Pending>((t) => ({
-        key: `task-${t.id}`,
-        kind: "Tarefa",
-        title: t.title,
-        due: t.dueDate,
+      .filter((task) => task.status === "open")
+      .map<Pending>((task) => ({
+        key: `task-${task.id}`,
+        kind: "task",
+        title: task.title,
+        due: task.dueDate,
         href: "/tarefas",
-        action: "Ver tarefa",
         icon: ClipboardCheck,
       })),
     ...(requests.data ?? [])
       .filter((r) => r.status === "pending")
       .map<Pending>((r) => ({
         key: `request-${r.id}`,
-        kind: "Solicitação",
+        kind: "request",
         title: r.title,
         due: r.dueDate ? r.dueDate.slice(0, 10) : null,
         href: "/solicitacoes",
-        action: "Enviar documentos",
         icon: ClipboardList,
       })),
     ...(signatures.data ?? [])
       .filter((s) => s.status === "pending" && s.canSignNow)
       .map<Pending>((s) => ({
         key: `signature-${s.signerId}`,
-        kind: "Assinatura",
+        kind: "signature",
         title: s.documentName,
-        due: s.expiresAt ? saoPauloDay(s.expiresAt) : null,
+        due: s.expiresAt ? dayOf(s.expiresAt) : null,
         href: `/assinaturas/${s.signerId}`,
-        action: "Assinar",
         icon: PenLine,
       })),
   ].sort((a, b) => {
@@ -103,20 +120,20 @@ export default function HomePage() {
     <div className="flex flex-col gap-8">
       <div className="flex min-w-0 flex-col gap-2">
         <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold tracking-[-0.005em]">
-          {name ? `Olá, ${name}` : "Olá"}
+          {name ? t("portal.home.greeting", { name }) : t("portal.home.greetingAnonymous")}
         </h1>
         {!loading && !failed && (
           <p className="m-0 text-sm text-de-ink-muted">
             {pending.length === 0
-              ? `Nenhuma pendência com ${firm}.`
-              : `Você tem ${pending.length} ${pending.length === 1 ? "pendência" : "pendências"} com ${firm}.`}
+              ? t("portal.home.summaryNone", firmArgs)
+              : t("portal.home.summary", { ...firmArgs, count: pending.length })}
           </p>
         )}
       </div>
 
       <section aria-labelledby="pendencias" className="flex flex-col gap-3">
         <h2 id="pendencias" className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">
-          Pendências
+          {t("portal.home.pendingTitle")}
         </h2>
         {loading ? (
           <div className="flex flex-col gap-3">
@@ -125,14 +142,14 @@ export default function HomePage() {
           </div>
         ) : failed ? (
           <p className="m-0 rounded-de-md bg-de-danger-soft px-4 py-3 text-sm text-de-ink">
-            Não foi possível carregar suas pendências. Recarregue a página para tentar de novo.
+            {t("portal.home.loadError")}
           </p>
         ) : pending.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-de-lg border border-de-border bg-de-surface px-6 py-10 text-center">
             <span aria-hidden="true" className="grid size-12 place-items-center rounded-de-lg bg-de-success-soft text-de-success">
               <PartyPopper className="size-5" />
             </span>
-            <h3 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">Tudo em dia. Nenhuma pendência.</h3>
+            <h3 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">{t("portal.home.allDone")}</h3>
           </div>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -146,7 +163,7 @@ export default function HomePage() {
                     <item.icon className="size-4" />
                   </span>
                   <div className="flex min-w-0 flex-col gap-1">
-                    <span className="text-xs font-medium tracking-[0.04em] text-de-ink-muted uppercase">{item.kind}</span>
+                    <span className="text-xs font-medium tracking-[0.04em] text-de-ink-muted uppercase">{t(KIND_LABEL[item.kind])}</span>
                     <span className="font-de-display text-[15px] leading-[22px] font-semibold break-words">{item.title}</span>
                     <span className="flex flex-wrap items-center gap-2">
                       <DueTag due={item.due} today={today} />
@@ -155,8 +172,8 @@ export default function HomePage() {
                   </div>
                 </div>
                 <Button asChild variant="outline" className="w-full shrink-0 sm:w-auto">
-                  <Link href={item.href} aria-label={`${item.action}: ${item.title}`}>
-                    {item.action}
+                  <Link href={item.href} aria-label={t("portal.home.actionLabel", { action: t(KIND_ACTION[item.kind]), title: item.title })}>
+                    {t(KIND_ACTION[item.kind])}
                   </Link>
                 </Button>
               </li>
@@ -168,20 +185,20 @@ export default function HomePage() {
       <section aria-labelledby="recentes" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 id="recentes" className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">
-            Documentos recentes
+            {t("portal.home.recentTitle")}
           </h2>
           <Link href="/documentos" className="rounded-de-sm text-sm font-medium text-de-brand-ink hover:underline">
-            Ver todos
+            {t("portal.home.seeAll")}
           </Link>
         </div>
         {documents.isLoading ? (
           <Skeleton className="h-36 w-full rounded-de-lg" />
         ) : documents.isError ? (
           <p className="m-0 rounded-de-md bg-de-danger-soft px-4 py-3 text-sm text-de-ink">
-            Não foi possível carregar os documentos.
+            {t("portal.home.documentsLoadError")}
           </p>
         ) : recent.length === 0 ? (
-          <p className="m-0 text-sm text-de-ink-muted">Nenhum documento compartilhado ainda.</p>
+          <p className="m-0 text-sm text-de-ink-muted">{t("portal.home.noDocuments")}</p>
         ) : (
           <ul className="m-0 flex list-none flex-col divide-y divide-de-border rounded-de-lg border border-de-border bg-de-surface p-0">
             {recent.map((doc) => (
@@ -191,7 +208,7 @@ export default function HomePage() {
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm font-medium">{doc.name}</span>
                     <span className="text-xs text-de-ink-subtle">
-                      Compartilhado em {new Date(doc.sharedAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+                      {t("portal.home.sharedOn", { date: formatInstantDay(doc.sharedAt) })}
                     </span>
                   </span>
                 </Link>

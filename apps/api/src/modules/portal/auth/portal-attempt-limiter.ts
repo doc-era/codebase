@@ -1,10 +1,11 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { normalizeTaxId } from '../../../shared/utils/tax-id';
 
 export const PORTAL_DOCUMENT_ATTEMPT_LIMIT = 5;
 export const PORTAL_DOCUMENT_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
-export const PORTAL_TOO_MANY_ATTEMPTS_MESSAGE =
-  'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
+export const PORTAL_TOO_MANY_ATTEMPTS_CODE =
+  'errors.portal.auth.tooManyAttempts';
 
 type Bucket = { count: number; resetAt: number };
 
@@ -31,9 +32,9 @@ export class PortalAttemptLimiter {
   assertAllowed(key: string): void {
     const bucket = this.current(key);
     if (bucket && bucket.count >= this.limit) {
-      throw new HttpException(
-        PORTAL_TOO_MANY_ATTEMPTS_MESSAGE,
+      throw new AppException(
         HttpStatus.TOO_MANY_REQUESTS,
+        PORTAL_TOO_MANY_ATTEMPTS_CODE,
       );
     }
   }

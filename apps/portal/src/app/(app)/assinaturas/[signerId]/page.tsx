@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
 import { CheckCircle2, ChevronLeft, Download, FileText, PenLine } from "lucide-react";
 import { toast } from "sonner";
 import { BiometricStep } from "@/components/biometric-step";
@@ -21,6 +22,7 @@ import {
   usePortalSignature,
   useSignDocument,
 } from "@/hooks/use-portal-signatures";
+import { usePortalFormat } from "@/i18n/use-portal-format";
 import { getErrorMessage, isNotFound } from "@/lib/api";
 
 // pdfjs touches browser APIs on import: load it only on the client.
@@ -67,6 +69,7 @@ function DeclineDialog({
   signerId: string;
   onDeclined: () => void;
 }) {
+  const t = useTranslations();
   const ref = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -99,11 +102,11 @@ function DeclineDialog({
     >
       <form onSubmit={submit} className="flex flex-col gap-4 p-5">
         <h2 id="decline-title" className="m-0 font-de-display text-lg leading-[26px] font-semibold">
-          Recusar assinatura
+          {t("portal.signatures.declineDialog.title")}
         </h2>
-        <p className="m-0 text-sm text-de-ink-muted">Conte ao escritório por que você não vai assinar este documento.</p>
+        <p className="m-0 text-sm text-de-ink-muted">{t("portal.signatures.declineDialog.body")}</p>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Motivo
+          {t("portal.signatures.declineDialog.reason")}
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -120,11 +123,11 @@ function DeclineDialog({
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={onClose} disabled={decline.isPending}>
-            Voltar
+            {t("signing.configure.back")}
           </Button>
           <Button type="submit" variant="destructive" disabled={!reason.trim() || decline.isPending}>
             {decline.isPending && <Spinner className="size-4" />}
-            Recusar documento
+            {t("portal.signatures.declineDialog.submit")}
           </Button>
         </div>
       </form>
@@ -133,6 +136,8 @@ function DeclineDialog({
 }
 
 export default function SignaturePage({ params }: { params: Promise<{ signerId: string }> }) {
+  const t = useTranslations();
+  const { formatInstantDay } = usePortalFormat();
   const { signerId } = use(params);
   const { data: sig, error: sigError, refetch } = usePortalSignature(signerId);
   const { data: me } = usePortalMe();
@@ -176,7 +181,7 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
 
   const isVerified = verified || Boolean(sig?.biometricVerified);
   const cpfDigits = cpf.replace(/\D/g, "");
-  const cpfLabel = me?.representativeName ? "CPF do representante legal" : "CPF";
+  const cpfLabel = me?.representativeName ? t("portal.signatures.cpfRepresentative") : t("signing.confirm.cpfLabel");
   const canSubmit = isVerified && !!png && cpfDigits.length === 11 && consent && !busy;
 
   async function submit(e: React.FormEvent) {
@@ -192,7 +197,7 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
       }
       const res = await sign.mutateAsync({ cpf: cpfDigits, signatureImageId: imageId });
       setDone("signed");
-      toast.success(res.requestCompleted ? "Documento assinado por todos." : "Documento assinado.");
+      toast.success(res.requestCompleted ? t("portal.signatures.toastSignedAll") : t("portal.signatures.toastSigned"));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -213,17 +218,18 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
   const loadFailed = !!sigError && !isNotFound(sigError);
   const alreadySigned = status === "signed" || done === "signed";
   const expired = !!sig && sig.status === "pending" && isExpired(sig.expiresAt);
+  const sender = sig?.requestedBy || me?.organizationName || "";
   const blocked = !!sig && sig.status === "pending" && !sig.canSignNow && !expired;
 
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="Você está em">
+      <nav aria-label={t("portal.common.breadcrumb")}>
         <Link
           href="/assinaturas"
           className="inline-flex items-center gap-1 rounded-de-xs text-[13px] text-de-ink-muted hover:text-de-brand-ink hover:underline"
         >
           <ChevronLeft className="size-3.5" aria-hidden="true" />
-          Assinaturas
+          {t("portal.nav.signatures")}
         </Link>
       </nav>
 
@@ -232,17 +238,17 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
           <span aria-hidden="true" className="grid size-12 place-items-center rounded-de-lg bg-de-brand-soft text-de-brand-ink">
             <FileText className="size-5" />
           </span>
-          <h1 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">Assinatura não encontrada</h1>
+          <h1 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">{t("portal.signatures.notFoundTitle")}</h1>
           <p className="m-0 max-w-[40ch] text-sm text-de-ink-muted">
-            Ela pode ter sido cancelada ou já ter sido concluída. Fale com o escritório se precisar.
+            {t("portal.signatures.notFoundBody")}
           </p>
           <Button asChild variant="outline" size="sm">
-            <Link href="/assinaturas">Ver assinaturas</Link>
+            <Link href="/assinaturas">{t("portal.signatures.seeAll")}</Link>
           </Button>
         </div>
       ) : loadFailed ? (
         <p className="m-0 rounded-de-md bg-de-danger-soft px-4 py-3 text-sm text-de-ink">
-          Não foi possível carregar esta assinatura. Recarregue a página para tentar de novo.
+          {t("portal.signatures.detailLoadError")}
         </p>
       ) : (
         <>
@@ -256,25 +262,28 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
             )}
             {sig && (
               <span className="text-[13px] text-de-ink-muted">
-                {sig.requestedBy ? `Enviado por ${sig.requestedBy}` : `Enviado por ${me?.organizationName ?? "o escritório"}`}
-                {sig.expiresAt && <> · Prazo {new Date(sig.expiresAt).toLocaleDateString("pt-BR")}</>}
+                {t("portal.signatures.sentByLine", {
+                  hasSender: sender ? "yes" : "no",
+                  sender,
+                })}
+                {sig.expiresAt && <> · {t("portal.signatures.deadline", { date: formatInstantDay(sig.expiresAt) })}</>}
               </span>
             )}
           </div>
 
           <div className="flex flex-wrap items-start gap-6">
             <section
-              aria-label="Visualização do documento"
+              aria-label={t("portal.document.previewLabel")}
               className="min-w-0 flex-[999_1_560px] overflow-hidden rounded-de-lg border border-de-border bg-de-surface"
             >
               <div className="flex items-center justify-between gap-3 border-b border-de-border px-4 py-2.5">
                 <span className="font-de-mono text-[13px] text-de-ink-muted">
-                  {pageCount ? `${pageCount} ${pageCount === 1 ? "página" : "páginas"}` : "Carregando…"}
+                  {pageCount ? t("portal.document.pages", { count: pageCount }) : t("signing.loading")}
                 </span>
               </div>
               <div className="bg-de-surface-sunken p-3 sm:p-8">
                 {failed ? (
-                  <p className="m-0 py-12 text-center text-sm text-de-ink-muted">Não foi possível exibir o documento.</p>
+                  <p className="m-0 py-12 text-center text-sm text-de-ink-muted">{t("portal.signatures.viewFailed")}</p>
                 ) : viewUrl ? (
                   <PdfViewer url={viewUrl} onError={onPdfError} onLoaded={onPdfLoaded} />
                 ) : (
@@ -286,15 +295,19 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
             <aside className="min-w-0 flex-[1_1_340px] overflow-hidden rounded-de-lg border border-de-border bg-de-surface">
               <div className="border-b border-de-border px-5 py-4">
                 <h2 className="m-0 font-de-display text-lg leading-[26px] font-semibold">
-                  {alreadySigned ? "Assinatura concluída" : done === "declined" ? "Assinatura recusada" : "Assinar documento"}
+                  {alreadySigned
+                    ? t("portal.signatures.doneTitle")
+                    : done === "declined"
+                      ? t("portal.signatures.declinedTitle")
+                      : t("signing.confirm.submit")}
                 </h2>
               </div>
 
               {done === "declined" ? (
                 <div className="flex flex-col gap-3 px-5 py-4" aria-live="polite">
-                  <p className="m-0 text-sm text-de-ink-muted">Você recusou este documento. O escritório foi avisado.</p>
+                  <p className="m-0 text-sm text-de-ink-muted">{t("portal.signatures.declinedBody")}</p>
                   <Button asChild variant="outline" className="w-full sm:w-fit">
-                    <Link href="/assinaturas">Voltar às assinaturas</Link>
+                    <Link href="/assinaturas">{t("portal.signatures.backToList")}</Link>
                   </Button>
                 </div>
               ) : !sig ? (
@@ -306,45 +319,46 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
                 <div className="flex flex-col gap-3 px-5 py-4" aria-live="polite">
                   <p className="m-0 flex items-center gap-2 text-sm text-de-success">
                     <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                    Você assinou este documento{sig.signedAt ? ` em ${new Date(sig.signedAt).toLocaleDateString("pt-BR")}` : ""}.
+                    {t("portal.signatures.youSigned", {
+                      hasDate: sig.signedAt ? "yes" : "no",
+                      date: sig.signedAt ? formatInstantDay(sig.signedAt) : "",
+                    })}
                   </p>
                   {sig.signedCopyAvailable ? (
                     <Button onClick={downloadSigned} className="w-full sm:w-fit">
                       <Download />
-                      Baixar assinado
+                      {t("portal.signatures.downloadSigned")}
                     </Button>
                   ) : (
                     <p className="m-0 text-sm text-de-ink-muted">
-                      {sig.requestCompleted
-                        ? "Gerando o documento assinado. Ele estará disponível em instantes."
-                        : "Aguardando os demais signatários. O documento assinado fica disponível quando todos assinarem."}
+                      {sig.requestCompleted ? t("portal.signatures.generatingBody") : t("portal.signatures.waitingRestBody")}
                     </p>
                   )}
                   <Button asChild variant="outline" className="w-full sm:w-fit">
-                    <Link href="/assinaturas">Voltar às assinaturas</Link>
+                    <Link href="/assinaturas">{t("portal.signatures.backToList")}</Link>
                   </Button>
                 </div>
               ) : expired ? (
                 <p className="m-0 px-5 py-4 text-sm text-de-ink-muted">
-                  Prazo expirado. Este documento não pode mais ser assinado. Fale com o escritório para pedir um novo envio.
+                  {t("portal.signatures.expiredBody")}
                 </p>
               ) : blocked ? (
                 <p className="m-0 px-5 py-4 text-sm text-de-ink-muted">
-                  Ainda não é a sua vez de assinar. Você poderá assinar quando os signatários anteriores terminarem.
+                  {t("portal.signatures.blockedBody")}
                 </p>
               ) : (
                 <form onSubmit={submit} noValidate>
-                  <Step n={1} title="Verificação de identidade" done={isVerified}>
+                  <Step n={1} title={t("signing.biometric.shell")} done={isVerified}>
                     <BiometricStep signerId={signerId} verified={isVerified} onVerified={onVerified} />
                   </Step>
-                  <Step n={2} title="Sua assinatura" done={!!png}>
+                  <Step n={2} title={t("portal.signatures.stepSignature")} done={!!png}>
                     <SignaturePad
                       defaultName={me?.representativeName || me?.customerName || ""}
                       onChange={setPng}
                       disabled={busy}
                     />
                   </Step>
-                  <Step n={3} title="Confirme seu CPF" done={cpfDigits.length === 11}>
+                  <Step n={3} title={t("portal.signatures.stepCpf")} done={cpfDigits.length === 11}>
                     <label className="flex flex-col gap-1.5 text-sm font-medium">
                       {cpfLabel}
                       <Input
@@ -364,7 +378,7 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
                         disabled={busy}
                         className="mt-0.5 size-4 shrink-0 accent-[var(--color-de-brand)]"
                       />
-                      Li o documento e concordo em assiná-lo eletronicamente.
+                      {t("portal.signatures.consent")}
                     </label>
                     <div aria-live="polite">
                       {error && (
@@ -375,10 +389,10 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
                     </div>
                     <Button type="submit" disabled={!canSubmit} className="w-full">
                       {busy ? <Spinner className="size-4" /> : <PenLine />}
-                      Assinar documento
+                      {t("signing.confirm.submit")}
                     </Button>
                     <Button type="button" variant="ghost" onClick={() => setDeclineOpen(true)} disabled={busy} className="w-full">
-                      Recusar
+                      {t("portal.signatures.decline")}
                     </Button>
                   </Step>
                 </form>
@@ -395,7 +409,7 @@ export default function SignaturePage({ params }: { params: Promise<{ signerId: 
         onDeclined={() => {
           setDeclineOpen(false);
           setDone("declined");
-          toast.success("Assinatura recusada.");
+          toast.success(t("portal.signatures.toastDeclined"));
         }}
       />
     </div>

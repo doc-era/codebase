@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import CustomerDocument from '../../../database/models/customer-document.model';
 import type { PortalSession } from '../auth/portal-jwt.strategy';
@@ -65,7 +66,10 @@ export class ListPortalDocumentsUseCase implements IUseCase<Params, Response> {
       );
       const current = folderId ?? null;
       if (current && !index.folders.has(current)) {
-        throw new NotFoundException('Pasta não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.portal.documents.folderNotFound',
+        );
       }
       scope = {
         documentIds: [...index.folderOfDocument]

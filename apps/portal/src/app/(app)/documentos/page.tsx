@@ -3,16 +3,15 @@
 import { Fragment, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { format } from "date-fns";
+import { useTranslations } from "next-intl";
 import { ChevronRight, Download, FileText, Folder, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchDocumentFileUrl, usePortalDocuments } from "@/hooks/use-portal-documents";
-import { usePortalMe } from "@/hooks/use-portal-me";
 import { getErrorMessage, isNotFound } from "@/lib/api";
-import { fileTypeLabel, formatFileSize } from "@/lib/format";
+import { useFileTypeLabel, usePortalFirm, usePortalFormat } from "@/i18n/use-portal-format";
 
 const LIMIT = 20;
 const TH = "px-4 py-2.5 text-left text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-muted uppercase whitespace-nowrap";
@@ -36,14 +35,17 @@ function Documents({ folderId }: { folderId?: string }) {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const { data, isLoading, isError, error } = usePortalDocuments({ page, limit: LIMIT, search, folderId });
-  const { data: me } = usePortalMe();
+  const t = useTranslations();
+  const { formatInstantDay, formatFileSize } = usePortalFormat();
+  const firmArgs = usePortalFirm();
+  const fileTypeLabel = useFileTypeLabel();
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       setSearch(searchInput.trim());
       setPage(1);
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [searchInput]);
 
   async function download(id: string) {
@@ -56,7 +58,6 @@ function Documents({ folderId }: { folderId?: string }) {
 
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / LIMIT));
-  const firm = me?.organizationName ?? "o escritório";
   const searching = search !== "";
   const folders = !searching && page === 1 ? (data?.folders ?? []) : [];
   const trail = !searching ? (data?.breadcrumb ?? []) : [];
@@ -67,11 +68,11 @@ function Documents({ folderId }: { folderId?: string }) {
   return (
     <div className="flex flex-col gap-6">
       {trail.length > 0 && (
-        <nav aria-label="Você está em">
+        <nav aria-label={t("portal.common.breadcrumb")}>
           <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 text-[13px] leading-[18px] text-de-ink-muted">
             <li>
               <Link href="/documentos" className="rounded-de-xs text-de-ink-muted hover:text-de-brand-ink hover:underline">
-                Documentos
+                {t("portal.documents.title")}
               </Link>
             </li>
             {trail.map((folder, i) => (
@@ -105,10 +106,10 @@ function Documents({ folderId }: { folderId?: string }) {
             <Skeleton className="h-8 w-48" />
           ) : (
             <h1 className="m-0 font-de-display text-2xl leading-8 font-semibold tracking-[-0.005em] break-words">
-              {folderMissing ? "Documentos" : (currentFolder?.name ?? "Documentos")}
+              {folderMissing ? t("portal.documents.title") : (currentFolder?.name ?? t("portal.documents.title"))}
             </h1>
           )}
-          <p className="m-0 text-sm text-de-ink-muted">Arquivos que {firm} compartilhou com você.</p>
+          <p className="m-0 text-sm text-de-ink-muted">{t("portal.documents.subtitle", firmArgs)}</p>
         </div>
         <div className="relative w-full sm:w-80">
           <Search
@@ -119,8 +120,8 @@ function Documents({ folderId }: { folderId?: string }) {
             type="search"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Buscar pelo nome"
-            aria-label="Buscar documentos"
+            placeholder={t("portal.documents.searchPlaceholder")}
+            aria-label={t("portal.documents.searchLabel")}
             className="pl-9"
           />
         </div>
@@ -140,17 +141,17 @@ function Documents({ folderId }: { folderId?: string }) {
           <span aria-hidden="true" className="grid size-12 place-items-center rounded-de-lg bg-de-brand-soft text-de-brand-ink">
             <Folder className="size-5" />
           </span>
-          <h2 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">Pasta não encontrada</h2>
+          <h2 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">{t("portal.documents.folderNotFoundTitle")}</h2>
           <p className="m-0 max-w-[40ch] text-sm text-de-ink-muted">
-            Ela pode ter deixado de ser compartilhada com você. Fale com o escritório se precisar dela.
+            {t("portal.documents.folderNotFoundBody")}
           </p>
           <Button asChild variant="outline" size="sm">
-            <Link href="/documentos">Ver todos os documentos</Link>
+            <Link href="/documentos">{t("portal.documents.seeAll")}</Link>
           </Button>
         </div>
       ) : isError ? (
         <p className="m-0 rounded-de-md bg-de-danger-soft px-4 py-3 text-sm text-de-ink">
-          Não foi possível carregar os documentos. Recarregue a página para tentar de novo.
+          {t("portal.documents.loadError")}
         </p>
       ) : data && !hasRows ? (
         <div className="flex flex-col items-center gap-3 rounded-de-lg border border-de-border bg-de-surface px-6 py-12 text-center">
@@ -158,14 +159,18 @@ function Documents({ folderId }: { folderId?: string }) {
             <FileText className="size-5" />
           </span>
           <h2 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">
-            {search ? "Nenhum documento encontrado" : folderId ? "Nenhum documento nesta pasta" : "Nenhum documento ainda"}
+            {search
+              ? t("portal.documents.emptySearchTitle")
+              : folderId
+                ? t("portal.documents.emptyFolderTitle")
+                : t("portal.documents.emptyTitle")}
           </h2>
           <p className="m-0 max-w-[38ch] text-sm text-de-ink-muted">
             {search
-              ? `Nada com “${search}” no nome. Confira a grafia ou busque por outra palavra.`
+              ? t("portal.documents.emptySearchBody", { search })
               : folderId
-                ? `Quando ${firm} compartilhar um arquivo nesta pasta, ele aparece aqui.`
-                : `Quando ${firm} compartilhar um arquivo com você, ele aparece aqui.`}
+                ? t("portal.documents.emptyFolderBody", firmArgs)
+                : t("portal.documents.emptyBody", firmArgs)}
           </p>
         </div>
       ) : (
@@ -173,11 +178,11 @@ function Documents({ folderId }: { folderId?: string }) {
           <table className="w-full table-fixed border-collapse text-sm text-de-ink">
             <thead className="border-b border-de-border bg-de-surface-sunken">
               <tr>
-                <th scope="col" className={TH}>Documento</th>
-                <th scope="col" className={`${TH} hidden w-44 sm:table-cell`}>Compartilhado em</th>
-                <th scope="col" className={`${TH} hidden w-28 text-right sm:table-cell`}>Tamanho</th>
+                <th scope="col" className={TH}>{t("portal.documents.colDocument")}</th>
+                <th scope="col" className={`${TH} hidden w-44 sm:table-cell`}>{t("portal.documents.colSharedAt")}</th>
+                <th scope="col" className={`${TH} hidden w-28 text-right sm:table-cell`}>{t("portal.documents.colSize")}</th>
                 <th scope="col" className={`${TH} w-14 sm:w-16`}>
-                  <span className="sr-only">Ações</span>
+                  <span className="sr-only">{t("portal.documents.colActions")}</span>
                 </th>
               </tr>
             </thead>
@@ -198,7 +203,7 @@ function Documents({ folderId }: { folderId?: string }) {
                       <span className="flex min-w-0 flex-col">
                         <span className="truncate font-medium">{folder.name}</span>
                         <span className="text-xs text-de-ink-subtle">
-                          {folder.documentCount} {folder.documentCount === 1 ? "documento" : "documentos"}
+                          {t("portal.documents.count", { count: folder.documentCount })}
                         </span>
                       </span>
                     </Link>
@@ -209,7 +214,7 @@ function Documents({ folderId }: { folderId?: string }) {
                 </tr>
               ))}
               {data?.items.map((doc) => {
-                const sharedAt = format(new Date(doc.sharedAt), "dd/MM/yyyy");
+                const sharedAt = formatInstantDay(doc.sharedAt);
                 return (
                   <tr key={doc.id} className="border-b border-de-border last:border-0 hover:bg-de-surface-hover">
                     <td className="h-14 px-4 py-2 sm:h-12">
@@ -228,7 +233,7 @@ function Documents({ folderId }: { folderId?: string }) {
                           <span className="text-xs text-de-ink-subtle">
                             {doc.signed && (
                               <span className="mr-1.5 rounded-de-sm bg-de-success-soft px-1.5 py-0.5 font-medium text-de-success">
-                                Assinado
+                                {t("portal.documents.signed")}
                               </span>
                             )}
                             {fileTypeLabel(doc.mimeType)}
@@ -246,7 +251,7 @@ function Documents({ folderId }: { folderId?: string }) {
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => download(doc.id)}
-                        aria-label={`Baixar ${doc.name}`}
+                        aria-label={t("portal.documents.download", { name: doc.name })}
                         className="size-11 sm:size-8"
                       >
                         <Download />
@@ -263,18 +268,18 @@ function Documents({ folderId }: { folderId?: string }) {
       {data && data.items.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-de-ink-subtle">
           <span>
-            {total} {total === 1 ? "documento" : "documentos"}. Se faltar algum, peça ao escritório para compartilhá-lo no portal.
+            {t("portal.documents.footer", { count: total })}
           </span>
           {total > LIMIT && (
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                Anterior
+                {t("portal.documents.previous")}
               </Button>
               <span className="font-de-mono text-de-ink-muted">
-                {page} de {totalPages}
+                {t("portal.documents.pageOf", { page, total: totalPages })}
               </span>
               <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-                Próxima
+                {t("portal.documents.next")}
               </Button>
             </div>
           )}

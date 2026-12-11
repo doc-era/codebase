@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { I18nService } from '../../../../../../../shared/i18n/i18n.service';
 import { IUseCase } from '../../../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../../../database/models/customer.model';
 import CustomerAccount from '../../../../../../../database/models/customer-account.model';
@@ -67,6 +68,7 @@ export class RejectDocumentRequestUseCase
     @InjectModel(Organization)
     private readonly organizationModel: typeof Organization,
     private readonly rejectedEmail: PortalDocumentRequestRejectedEmailUseCase,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(params: Params): Promise<DocumentRequestResponse> {
@@ -77,9 +79,15 @@ export class RejectDocumentRequestUseCase
     // Committed: a mail failure must not turn the rejection into a 500.
     if (email) {
       try {
+        const locale = await this.i18n.localeForCustomer(params.customerId);
         await this.rejectedEmail.execute({
           to: email.to,
-          subject: `${email.organizationName}: envie o documento novamente`,
+          subject: this.i18n.t(
+            locale,
+            'emails.portal.documentRequestRejected.subject',
+            { organizationName: email.organizationName },
+          ),
+          locale,
           data: {
             organizationName: email.organizationName,
             customerName: email.customerName,

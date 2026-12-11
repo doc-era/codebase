@@ -3,7 +3,7 @@ import {
   detectContent,
   PORTAL_UPLOAD_MAX_BYTES,
   PORTAL_UPLOAD_MAX_FILES,
-  uploadSizeMessage,
+  uploadTooLargeException,
 } from './upload-content-check';
 
 const bytes = (...values: number[]) => Buffer.from(values);
@@ -95,12 +95,15 @@ describe('upload-content-check', () => {
     });
   });
 
-  it('formats the size message in MB, rounding up', () => {
-    expect(uploadSizeMessage(PORTAL_UPLOAD_MAX_BYTES + 1)).toBe(
-      'O arquivo tem 50,1 MB e o limite é 50 MB',
-    );
-    expect(uploadSizeMessage(60 * 1024 * 1024)).toBe(
-      'O arquivo tem 60 MB e o limite é 50 MB',
-    );
+  it('reports the size in MB (rounded up) and the limit as catalog params', () => {
+    const over = uploadTooLargeException(PORTAL_UPLOAD_MAX_BYTES + 1);
+    expect(over.code).toBe('errors.portal.requests.uploadTooLarge');
+    expect(over.getStatus()).toBe(400);
+    expect(over.params).toEqual({ mb: 50.1, maxMb: 50 });
+    expect(over.message).toBe('O arquivo tem 50,1 MB e o limite é 50 MB');
+    expect(uploadTooLargeException(60 * 1024 * 1024).params).toEqual({
+      mb: 60,
+      maxMb: 50,
+    });
   });
 });

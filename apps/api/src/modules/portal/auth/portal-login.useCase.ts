@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { Sequelize } from 'sequelize-typescript';
 import * as bcrypt from 'bcrypt';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
@@ -8,7 +9,7 @@ import { findPortalAccountByDocument } from './portal-account-lookup';
 type Params = { organizationId: string; document: string; password: string };
 type Response = { accessToken: string; customerName: string };
 
-export const PORTAL_INVALID_LOGIN_MESSAGE = 'CPF/CNPJ ou senha inválidos';
+export const PORTAL_INVALID_LOGIN_CODE = 'errors.portal.auth.invalidLogin';
 export const PORTAL_MAX_FAILED_LOGINS = 5;
 export const PORTAL_LOCK_MS = 15 * 60 * 1000;
 
@@ -84,7 +85,10 @@ export class PortalLoginUseCase implements IUseCase<Params, Response> {
     );
 
     if (!outcome) {
-      throw new UnauthorizedException(PORTAL_INVALID_LOGIN_MESSAGE);
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        PORTAL_INVALID_LOGIN_CODE,
+      );
     }
     return outcome;
   }

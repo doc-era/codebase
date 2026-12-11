@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -14,13 +16,21 @@ import { Spinner } from "@/components/ui/spinner";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { api, getErrorMessage } from "@/lib/api";
 
-const schema = z.object({
-  document: z.string().trim().min(1, "Informe seu CPF ou CNPJ").max(30, "CPF/CNPJ inválido"),
-});
-type Values = z.infer<typeof schema>;
+function makeForgotSchema(t: Translate) {
+  return z.object({
+    document: z
+      .string()
+      .trim()
+      .min(1, t("portal.auth.validation.documentRequired"))
+      .max(30, t("portal.auth.validation.documentInvalid")),
+  });
+}
+type Values = z.infer<ReturnType<typeof makeForgotSchema>>;
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations();
   const [sent, setSent] = useState(false);
+  const schema = useMemo(() => makeForgotSchema(t), [t]);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { document: "" },
@@ -41,22 +51,22 @@ export default function ForgotPasswordPage() {
       className="inline-flex items-center gap-1.5 self-center text-[13px] leading-[18px] font-medium text-de-brand-ink hover:underline"
     >
       <ChevronLeft className="size-3.5" aria-hidden="true" />
-      Voltar para entrar
+      {t("portal.auth.forgot.back")}
     </Link>
   );
 
   return (
     <AuthShell
-      title="Esqueci minha senha"
-      description="Informe seu CPF ou CNPJ e enviaremos um link para criar uma nova senha."
+      title={t("portal.auth.forgot.title")}
+      description={t("portal.auth.forgot.description")}
     >
       {sent ? (
         <>
           <div role="status" className="flex gap-3 rounded-de-md bg-de-success-soft px-4 py-3 text-sm text-de-ink">
             <CircleCheck className="mt-0.5 size-4 shrink-0 text-de-success" aria-hidden="true" />
             <div>
-              <strong className="block font-semibold">Verifique seu e-mail</strong>
-              Se o CPF ou CNPJ tiver acesso ao portal, enviamos um link para o e-mail cadastrado. O link vale por 1 hora.
+              <strong className="block font-semibold">{t("portal.auth.forgot.sentTitle")}</strong>
+              {t("portal.auth.forgot.sentBody")}
             </div>
           </div>
           {back}
@@ -70,12 +80,12 @@ export default function ForgotPasswordPage() {
                 name="document"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>CPF ou CNPJ</FormLabel>
+                    <FormLabel>{t("portal.auth.documentLabel")}</FormLabel>
                     <FormControl>
                       <Input
                         autoComplete="username"
                         inputMode="numeric"
-                        placeholder="000.000.000-00"
+                        placeholder={t("portal.auth.documentPlaceholder")}
                         className="h-11 text-[15px]"
                         {...field}
                       />
@@ -86,7 +96,7 @@ export default function ForgotPasswordPage() {
               />
               <Button type="submit" size="lg" className="mt-2 w-full" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting && <Spinner />}
-                Enviar link
+                {t("portal.auth.forgot.submit")}
               </Button>
             </form>
           </Form>

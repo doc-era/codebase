@@ -1,10 +1,11 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import type { Request } from 'express';
 import CustomerAccount from '../../../database/models/customer-account.model';
 import Customer from '../../../database/models/customer.model';
 import CustomerSettings from '../../../database/models/customer-settings.model';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { readPortalAuthCookie } from '../../../shared/auth/auth-cookies';
 import {
   getJwtSecret,
@@ -18,7 +19,7 @@ export type PortalSession = {
   customerId: string;
 };
 
-const UNAUTHORIZED_MESSAGE = 'Sessão inválida. Faça login novamente.';
+const UNAUTHORIZED_CODE = 'errors.portal.auth.invalidSession';
 
 @Injectable()
 export class PortalJwtStrategy extends PassportStrategy(
@@ -46,14 +47,14 @@ export class PortalJwtStrategy extends PassportStrategy(
   }): Promise<PortalSession> {
     const { sub, org, cust } = payload;
     if (!sub || !org || !cust) {
-      throw new UnauthorizedException(UNAUTHORIZED_MESSAGE);
+      throw new AppException(HttpStatus.UNAUTHORIZED, UNAUTHORIZED_CODE);
     }
 
     const account = await CustomerAccount.findOne({
       where: { id: sub, organizationId: org, customerId: cust },
     });
     if (!account || account.status !== 'active') {
-      throw new UnauthorizedException(UNAUTHORIZED_MESSAGE);
+      throw new AppException(HttpStatus.UNAUTHORIZED, UNAUTHORIZED_CODE);
     }
 
     // Default scope hides soft-deleted customers
@@ -61,12 +62,12 @@ export class PortalJwtStrategy extends PassportStrategy(
       where: { id: cust, organizationId: org },
     });
     if (!customer || !customer.isActive) {
-      throw new UnauthorizedException(UNAUTHORIZED_MESSAGE);
+      throw new AppException(HttpStatus.UNAUTHORIZED, UNAUTHORIZED_CODE);
     }
 
     const settings = await CustomerSettings.findByPk(org);
     if (!settings?.portalEnabled) {
-      throw new UnauthorizedException(UNAUTHORIZED_MESSAGE);
+      throw new AppException(HttpStatus.UNAUTHORIZED, UNAUTHORIZED_CODE);
     }
 
     // iat has whole-second precision, lastPasswordChangedAt has milliseconds:
@@ -77,7 +78,7 @@ export class PortalJwtStrategy extends PassportStrategy(
         account.lastPasswordChangedAt.getTime() / 1000,
       );
       if (typeof payload.iat !== 'number' || payload.iat < changedAtSeconds) {
-        throw new UnauthorizedException(UNAUTHORIZED_MESSAGE);
+        throw new AppException(HttpStatus.UNAUTHORIZED, UNAUTHORIZED_CODE);
       }
     }
 

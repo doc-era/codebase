@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,7 @@ export function SignaturePad({
   onChange: (png: Blob | null) => void;
   disabled?: boolean;
 }) {
+  const t = useTranslations();
   const [mode, setMode] = useState<Mode>("type");
   const [name, setName] = useState(defaultName);
   const typed = useRef(false);
@@ -157,15 +159,18 @@ export function SignaturePad({
     </button>
   );
 
+  const typeTab = tab("type", t("portal.signatures.pad.tabType"));
+  const drawTab = tab("draw", t("signing.configure.tabDraw"));
+
   return (
     <div className="flex flex-col gap-3">
       <div
         role="tablist"
-        aria-label="Como assinar"
+        aria-label={t("portal.signatures.pad.tablistLabel")}
         className="flex gap-1 rounded-de-md bg-de-surface-sunken p-1"
       >
-        {tab("type", "Digitar")}
-        {tab("draw", "Desenhar")}
+        {typeTab}
+        {drawTab}
       </div>
 
       {/* Both panels stay mounted so a drawing survives switching tabs. */}
@@ -176,8 +181,8 @@ export function SignaturePad({
             typed.current = true;
             setName(e.target.value);
           }}
-          placeholder="Digite seu nome"
-          aria-label="Nome para a assinatura"
+          placeholder={t("signing.tabs.namePlaceholder")}
+          aria-label={t("portal.signatures.pad.nameLabel")}
           maxLength={80}
           disabled={disabled}
         />
@@ -188,8 +193,8 @@ export function SignaturePad({
           role="img"
           aria-label={
             name.trim()
-              ? `Prévia da assinatura: ${name.trim()}`
-              : "Prévia da assinatura"
+              ? t("portal.signatures.pad.previewNamed", { name: name.trim() })
+              : t("portal.signatures.pad.preview")
           }
           className="aspect-[3/1] w-full rounded-de-md border border-de-border bg-white"
         />
@@ -200,7 +205,7 @@ export function SignaturePad({
           width={WIDTH}
           height={HEIGHT}
           role="img"
-          aria-label="Área para desenhar a assinatura"
+          aria-label={t("portal.signatures.pad.drawArea")}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
@@ -208,7 +213,7 @@ export function SignaturePad({
           className="aspect-[3/1] w-full cursor-crosshair touch-none rounded-de-md border border-de-border bg-white"
         />
         <div className="flex items-center justify-between gap-2 text-xs text-de-ink-subtle">
-          <span>Desenhe com o dedo, a caneta ou o mouse.</span>
+          <span>{t("portal.signatures.pad.drawHint")}</span>
           <Button
             type="button"
             variant="ghost"
@@ -217,7 +222,7 @@ export function SignaturePad({
             disabled={!hasDrawing || disabled}
           >
             <Eraser />
-            Limpar
+            {t("signing.tabs.clear")}
           </Button>
         </div>
       </div>

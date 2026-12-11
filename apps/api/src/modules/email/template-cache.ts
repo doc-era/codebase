@@ -32,7 +32,8 @@ environment.registerHelper(
  * `{{tStrong "key" name=value}}`: like `t`, but every param is HTML-escaped and
  * wrapped in `<strong>`, and the result is marked safe. This keeps markup out
  * of the catalog strings while letting a sentence bold its values, in the
- * word order of each language. Only for the HTML templates.
+ * word order of each language. A param whose name ends in `Plain` is escaped
+ * but not bolded (`dueLabelPlain`). Only for the HTML templates.
  */
 environment.registerHelper(
   'tStrong',
@@ -42,10 +43,13 @@ environment.registerHelper(
     if (!i18n) return key;
     const locale: Locale = root.__locale ?? defaultLocale;
     const params = Object.fromEntries(
-      Object.entries(options.hash).map(([name, value]) => [
-        name,
-        `<strong>${Handlebars.escapeExpression(String(value ?? ''))}</strong>`,
-      ]),
+      Object.entries(options.hash).map(([name, value]) => {
+        const escaped = Handlebars.escapeExpression(String(value ?? ''));
+        return [
+          name,
+          name.endsWith('Plain') ? escaped : `<strong>${escaped}</strong>`,
+        ];
+      }),
     );
     return new Handlebars.SafeString(i18n.t(locale, key as MessageKey, params));
   },

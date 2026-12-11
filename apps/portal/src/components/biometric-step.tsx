@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { CheckCircle2, Copy, ExternalLink, ScanFace } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export function BiometricStep({
   verified: boolean;
   onVerified: () => void;
 }) {
+  const t = useTranslations();
   const [link, setLink] = useState<string | null>(null);
   const [status, setStatus] = useState<BiometricStatus>("none");
   const [starting, setStarting] = useState(false);
@@ -110,11 +112,9 @@ export function BiometricStep({
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
-      toast.success("Link copiado");
+      toast.success(t("portal.signatures.biometric.copied"));
     } catch {
-      toast.error(
-        "Não foi possível copiar. Selecione o link e copie manualmente.",
-      );
+      toast.error(t("portal.signatures.biometric.copyFailed"));
     }
   }
 
@@ -122,18 +122,18 @@ export function BiometricStep({
     return (
       <p className="m-0 flex items-center gap-2 text-sm text-de-success">
         <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-        Identidade verificada.
+        {t("portal.signatures.biometric.verified")}
       </p>
     );
   }
 
+  const linkProps = phone ? {} : { target: "_blank", rel: "noopener noreferrer" };
   const retry = status === "failed" || status === "expired" || unlinked;
 
   return (
     <div className="flex flex-col gap-3">
       <p className="m-0 text-sm text-de-ink-muted">
-        Para assinar, confirmamos quem você é com uma selfie e a foto de um
-        documento com foto.
+        {t("portal.signatures.biometric.intro")}
       </p>
 
       {retry && (
@@ -142,10 +142,10 @@ export function BiometricStep({
           className="m-0 rounded-de-md bg-de-danger-soft px-3 py-2 text-sm text-de-ink"
         >
           {unlinked
-            ? "Verificação concluída, mas não foi possível vinculá-la. Tente novamente."
+            ? t("portal.signatures.biometric.unlinked")
             : status === "expired"
-              ? "O link de verificação expirou. Comece de novo para receber um novo link."
-              : "Não foi possível confirmar sua identidade. Tente novamente com boa iluminação e o documento inteiro na foto."}
+              ? t("portal.signatures.biometric.expired")
+              : t("portal.signatures.biometric.failed")}
         </p>
       )}
 
@@ -156,7 +156,7 @@ export function BiometricStep({
         >
           <span className="flex items-center gap-2 text-de-ink">
             <Spinner className="size-4" />
-            Aguardando a verificação…
+            {t("portal.signatures.biometric.waiting")}
           </span>
           {link ? (
             <>
@@ -164,7 +164,7 @@ export function BiometricStep({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={qr}
-                  alt="QR code para a verificação de identidade"
+                  alt={t("portal.signatures.biometric.qrAlt")}
                   width={200}
                   height={200}
                   className="rounded-de-md border border-de-border bg-white"
@@ -172,14 +172,12 @@ export function BiometricStep({
               )}
               <span className="text-de-ink-muted">
                 {phone
-                  ? "Abra o link abaixo para fazer a verificação."
-                  : "Escaneie com o celular ou abra o link abaixo."}
+                  ? t("portal.signatures.biometric.openLink")
+                  : t("portal.signatures.biometric.scanOrOpen")}
               </span>
               <a
                 href={link}
-                {...(phone
-                  ? {}
-                  : { target: "_blank", rel: "noopener noreferrer" })}
+                {...linkProps}
                 className="inline-flex items-center gap-1.5 font-medium break-all text-de-brand-ink underline"
               >
                 <ExternalLink
@@ -196,12 +194,12 @@ export function BiometricStep({
                 className="w-fit"
               >
                 <Copy />
-                Copiar link
+                {t("portal.signatures.biometric.copyLink")}
               </Button>
             </>
           ) : (
             <span className="text-de-ink-muted">
-              Uma verificação foi iniciada. Se fechou a página, comece de novo.
+              {t("portal.signatures.biometric.started")}
             </span>
           )}
         </div>
@@ -222,10 +220,10 @@ export function BiometricStep({
       >
         {starting ? <Spinner className="size-4" /> : <ScanFace />}
         {retry
-          ? "Tentar novamente"
+          ? t("signing.biometric.modal.retry")
           : waiting
-            ? "Gerar novo link"
-            : "Verificar identidade"}
+            ? t("portal.signatures.biometric.newLink")
+            : t("portal.signatures.biometric.start")}
       </Button>
     </div>
   );

@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start -p 3002",
     "lint": "eslint",
-    "check:slug": "tsx src/lib/slug-from-host.check.ts && tsx src/lib/client-ip.check.ts"
+    "check:slug": "tsx src/lib/slug-from-host.check.ts && tsx src/lib/client-ip.check.ts && tsx src/lib/dates.check.ts"
   },
   "dependencies": {
     "@doc-era/i18n": "workspace:*",
@@ -22,7 +22,6 @@
     "axios": "^1.12.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "date-fns": "^4.1.0",
     "lucide-react": "^0.545.0",
     "next": "15.5.29",
     "next-intl": "4.4.0",

@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { I18nService } from '../../../../../../../shared/i18n/i18n.service';
+import { formatCalendarDay } from '../../../../../../../shared/utils/calendar-date';
 import { IUseCase } from '../../../../../../../shared/useCases/use_case.interface';
 import Customer from '../../../../../../../database/models/customer.model';
 import CustomerAccount from '../../../../../../../database/models/customer-account.model';
@@ -81,6 +83,7 @@ export class CreateDocumentRequestUseCase
     private readonly auditService: AuditService,
     private readonly getCurrentMemberUseCase: GetCurrentMemberUseCase,
     private readonly requestedEmail: PortalDocumentRequestedEmailUseCase,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(params: Params): Promise<DocumentRequestResponse> {
@@ -90,16 +93,24 @@ export class CreateDocumentRequestUseCase
 
     // Committed: a mail failure must not turn the request into a 500.
     try {
+      const locale = await this.i18n.localeForCustomer(params.customerId);
       await this.requestedEmail.execute({
         to: email.to,
-        subject: `${email.organizationName}: novo documento solicitado`,
+        subject: this.i18n.t(
+          locale,
+          'emails.portal.documentRequested.subject',
+          {
+            organizationName: email.organizationName,
+          },
+        ),
+        locale,
         data: {
           organizationName: email.organizationName,
           customerName: email.customerName,
           title: response.title,
           description: response.description,
           dueDate: response.dueDate
-            ? response.dueDate.split('-').reverse().join('/')
+            ? formatCalendarDay(response.dueDate, locale)
             : null,
           portalLink: buildPortalUrl(email.slug, '/solicitacoes'),
         },

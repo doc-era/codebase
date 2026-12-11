@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
@@ -27,10 +28,8 @@ type Params = {
 };
 type Response = { status: 'signed'; requestCompleted: boolean };
 
-export const CPF_MISMATCH_MESSAGE =
-  'O CPF informado não confere com o cadastro';
-export const NO_CPF_ON_FILE_MESSAGE =
-  'Seu cadastro não tem CPF. Fale com o escritório para atualizar.';
+export const CPF_MISMATCH_CODE = 'errors.portal.signatures.cpfMismatch';
+export const NO_CPF_ON_FILE_CODE = 'errors.portal.signatures.noCpfOnFile';
 
 /**
  * The session client signs: the portal session authenticates (instead of the
@@ -148,7 +147,7 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
       transaction,
     });
     if (!customer || !account) {
-      throw new BadRequestException(CPF_MISMATCH_MESSAGE);
+      throw new AppException(HttpStatus.BAD_REQUEST, CPF_MISMATCH_CODE);
     }
     const document = normalizeTaxId(customer.document ?? '');
     const company = isCnpj(document);
@@ -156,15 +155,18 @@ export class SignPortalSignatureUseCase implements IUseCase<Params, Response> {
       ? normalizeTaxId(account.representativeCpf ?? '')
       : document;
     if (cpfOnFile.length !== 11) {
-      throw new BadRequestException(NO_CPF_ON_FILE_MESSAGE);
+      throw new AppException(HttpStatus.BAD_REQUEST, NO_CPF_ON_FILE_CODE);
     }
 
     const cpf = normalizeTaxId(typed);
     if (!isValidCpf(cpf)) {
-      throw new BadRequestException('CPF inválido');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.portal.signatures.invalidCpf',
+      );
     }
     if (cpf !== cpfOnFile) {
-      throw new BadRequestException(CPF_MISMATCH_MESSAGE);
+      throw new AppException(HttpStatus.BAD_REQUEST, CPF_MISMATCH_CODE);
     }
     const accountEvidence = {
       email: account.email,

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,19 +17,21 @@ import { Spinner } from "@/components/ui/spinner";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { api, getErrorMessage } from "@/lib/api";
 
-const schema = z
-  .object({
-    password: z
-      .string()
-      .min(8, "A senha deve ter pelo menos 8 caracteres")
-      .max(255, "A senha não pode exceder 255 caracteres"),
-    confirmPassword: z.string().min(1, "Confirme a senha"),
-  })
-  .refine((v) => v.password === v.confirmPassword, {
-    path: ["confirmPassword"],
-    message: "As senhas não coincidem",
-  });
-type Values = z.infer<typeof schema>;
+function makeSetPasswordSchema(t: Translate) {
+  return z
+    .object({
+      password: z
+        .string()
+        .min(8, t("portal.auth.validation.passwordMin"))
+        .max(255, t("portal.auth.validation.passwordMax")),
+      confirmPassword: z.string().min(1, t("portal.auth.validation.confirmRequired")),
+    })
+    .refine((v) => v.password === v.confirmPassword, {
+      path: ["confirmPassword"],
+      message: t("portal.auth.validation.mismatch"),
+    });
+}
+type Values = z.infer<ReturnType<typeof makeSetPasswordSchema>>;
 
 /**
  * Shared by activation (/ativar, which signs the client in) and password
@@ -39,7 +43,9 @@ export function SetPasswordForm({
 }: {
   mode: "activate" | "reset";
 }) {
+  const t = useTranslations();
   const searchParams = useSearchParams();
+  const schema = useMemo(() => makeSetPasswordSchema(t), [t]);
   // Read once and kept in state: the token is then removed from the address
   // bar (history, Referer, shoulder surfing), which also clears searchParams
   const [token] = useState(() => searchParams.get("token") ?? "");
@@ -64,23 +70,23 @@ export function SetPasswordForm({
       // Full navigation: the new session cookie must be sent on the next request
       window.location.assign(isActivate ? "/" : "/entrar");
     } catch (error) {
-      toast.error(getErrorMessage(error, "Link inválido ou expirado"));
+      toast.error(getErrorMessage(error, t("portal.auth.setPassword.invalidOrExpired")));
     }
   }
 
-  const title = isActivate ? "Crie sua senha" : "Redefinir senha";
+  const title = isActivate ? t("portal.auth.setPassword.activateTitle") : t("portal.auth.setPassword.resetTitle");
   const password = form.watch("password");
   const longEnough = password.length >= 8;
 
   if (!token) {
     return (
       <AuthShell
-        title="Link inválido"
-        description="Abra novamente o link que você recebeu por e-mail. Se ele expirou, peça um novo."
+        title={t("portal.auth.setPassword.invalidTitle")}
+        description={t("portal.auth.setPassword.invalidDescription")}
       >
         <Button asChild size="lg" className="w-full">
           <Link href={isActivate ? "/entrar" : "/esqueci-senha"}>
-            {isActivate ? "Ir para entrar" : "Pedir novo link"}
+            {isActivate ? t("portal.auth.setPassword.goToLogin") : t("portal.auth.setPassword.requestNewLink")}
           </Link>
         </Button>
       </AuthShell>
@@ -92,14 +98,14 @@ export function SetPasswordForm({
       title={title}
       description={
         isActivate
-          ? "Escolha uma senha para acessar os documentos que o escritório compartilha com você."
-          : "Escolha uma nova senha para a sua conta."
+          ? t("portal.auth.setPassword.activateDescription")
+          : t("portal.auth.setPassword.resetDescription")
       }
       note={
         <p className="m-0 text-center">
           {isActivate
-            ? "O link do convite vale por 7 dias e só pode ser usado uma vez. Se ele expirou, peça um novo convite ao escritório."
-            : "Ao redefinir, você sai de todos os aparelhos em que estava conectado."}
+            ? t("portal.auth.setPassword.activateNote")
+            : t("portal.auth.setPassword.resetNote")}
         </p>
       }
     >
@@ -110,7 +116,7 @@ export function SetPasswordForm({
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{isActivate ? "Senha" : "Nova senha"}</FormLabel>
+                <FormLabel>{isActivate ? t("portal.auth.passwordLabel") : t("portal.auth.setPassword.newPasswordLabel")}</FormLabel>
                 <FormControl>
                   <PasswordInput autoComplete="new-password" className="h-11 text-[15px]" {...field} />
                 </FormControl>
@@ -118,7 +124,7 @@ export function SetPasswordForm({
                   className={`m-0 flex items-center gap-1.5 text-xs ${longEnough ? "text-de-success" : "text-de-ink-muted"}`}
                 >
                   <Check className={`size-3.5 ${longEnough ? "" : "opacity-40"}`} aria-hidden="true" />
-                  Pelo menos 8 caracteres
+                  {t("portal.auth.setPassword.minHint")}
                 </p>
                 <FormMessage />
               </FormItem>
@@ -129,7 +135,7 @@ export function SetPasswordForm({
             name="confirmPassword"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Confirmar senha</FormLabel>
+                <FormLabel>{t("portal.auth.setPassword.confirmLabel")}</FormLabel>
                 <FormControl>
                   <PasswordInput autoComplete="new-password" className="h-11 text-[15px]" {...field} />
                 </FormControl>
@@ -139,7 +145,7 @@ export function SetPasswordForm({
           />
           <Button type="submit" size="lg" className="mt-2 w-full" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting && <Spinner />}
-            {isActivate ? "Criar senha e entrar" : "Redefinir senha"}
+            {isActivate ? t("portal.auth.setPassword.activateSubmit") : t("portal.auth.setPassword.resetSubmit")}
           </Button>
         </form>
       </Form>

@@ -1,4 +1,3 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { createCustomer } from '../../../../tests/factories/customer.factory';
@@ -16,6 +15,7 @@ import CustomerTask, {
   CustomerTaskRecurrence,
   CustomerTaskStatus,
 } from '../../../database/models/customer-task.model';
+import User from '../../../database/models/user.model';
 import Notification from '../../../database/models/notification.model';
 import { NotificationType } from '../../../database/enums/notification-type.enum';
 import { AuditService } from '../../audit/audit.service';
@@ -102,9 +102,10 @@ describe('CompletePortalTaskUseCase', () => {
     await useCase.execute({ session: s.session, taskId: task.id });
     await expect(
       useCase.execute({ session: s.session, taskId: task.id }),
-    ).rejects.toThrow(
-      new ConflictException('Esta tarefa não está mais em aberto'),
-    );
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.portal.tasks.notOpen',
+    });
 
     const all = await tasksOf(s);
     expect(all).toHaveLength(2);
@@ -147,11 +148,15 @@ describe('CompletePortalTaskUseCase', () => {
       });
       const attempt = useCase.execute({ session: s.session, taskId: task.id });
       if (status === CustomerTaskStatus.CANCELLED) {
-        await expect(attempt).rejects.toBeInstanceOf(NotFoundException);
+        await expect(attempt).rejects.toMatchObject({
+          status: 404,
+          code: 'errors.portal.tasks.taskNotFound',
+        });
       } else {
-        await expect(attempt).rejects.toThrow(
-          'Esta tarefa não está mais em aberto',
-        );
+        await expect(attempt).rejects.toMatchObject({
+          status: 409,
+          code: 'errors.portal.tasks.notOpen',
+        });
       }
       expect(await tasksOf(s)).toHaveLength(1);
     },
@@ -181,7 +186,10 @@ describe('CompletePortalTaskUseCase', () => {
 
       await expect(
         useCase.execute({ session: s.session, taskId: theirs.id }),
-      ).rejects.toThrow(new NotFoundException('Tarefa não encontrada'));
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.portal.tasks.taskNotFound',
+      });
 
       expect(await CustomerTask.findByPk(theirs.id)).toMatchObject({
         status: CustomerTaskStatus.OPEN,
@@ -212,14 +220,20 @@ describe('CompletePortalTaskUseCase', () => {
 
       await expect(
         useCase.execute({ session: s.session, taskId: theirs.id }),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.portal.tasks.taskNotFound',
+      });
       // also when the session mixes the other organization with this client
       await expect(
         findPortalTaskOrFail(
           { ...s.session, organizationId: other.organization.id },
           theirs.id,
         ),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.portal.tasks.taskNotFound',
+      });
 
       expect(await CustomerTask.findByPk(theirs.id)).toMatchObject({
         status: CustomerTaskStatus.OPEN,
@@ -240,7 +254,10 @@ describe('CompletePortalTaskUseCase', () => {
           session: s.session,
           taskId: '3b241101-e2bb-4255-8caf-4136c566a962',
         }),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.portal.tasks.taskNotFound',
+      });
     });
   });
 
@@ -277,6 +294,11 @@ describe('CompletePortalTaskUseCase', () => {
         type: NotificationType.TASK_COMPLETED,
         title: 'Cliente Teste concluiu uma tarefa',
         description: 'Enviar extrato',
+        messageKey: 'notifications.portal.taskCompleted',
+        messageParams: {
+          customerName: 'Cliente Teste',
+          taskTitle: 'Enviar extrato',
+        },
         metadata: { customerId: s.customer.id, taskId: task.id },
       });
       expect(notifications.map((n) => n.dedupKey).sort()).toEqual(
@@ -285,6 +307,23 @@ describe('CompletePortalTaskUseCase', () => {
           `task-completed:${task.id}:${sharer.id}`,
         ].sort(),
       );
+    });
+
+    it('renders the stored text in the recipient language', async () => {
+      const s = await setupPortalRequest();
+      await User.update({ language: 'en' }, { where: { id: s.member.userId } });
+      const task = await taskOf(s, { title: 'Enviar extrato' });
+
+      await useCase.execute({ session: s.session, taskId: task.id });
+
+      const n = await Notification.findOne({
+        where: { organizationId: s.organization.id },
+      });
+      expect(n).toMatchObject({
+        title: 'Cliente Teste completed a task',
+        description: 'Enviar extrato',
+        messageKey: 'notifications.portal.taskCompleted',
+      });
     });
 
     it('a notification failure does not fail the completion', async () => {

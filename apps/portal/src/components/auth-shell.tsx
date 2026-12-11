@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { api, isNotFound } from "@/lib/api";
+import type { PortalContext } from "@/hooks/use-portal-me";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocaleSync } from "@/components/locale-sync";
 import { OrgMark } from "@/components/org-mark";
@@ -24,6 +26,7 @@ export function AuthShell({
   note?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const t = useTranslations();
   const router = useRouter();
   const [organizationName, setOrganizationName] = useState<string | null>(null);
   const [defaultLanguage, setDefaultLanguage] = useState<string | null>(null);
@@ -33,7 +36,7 @@ export function AuthShell({
   useEffect(() => {
     let active = true;
     api
-      .get<{ organizationName: string; defaultLanguage?: string }>("/context")
+      .get<PortalContext>("/context")
       .then((res) => {
         if (!active) return;
         setOrganizationName(res.data.organizationName);
@@ -57,7 +60,7 @@ export function AuthShell({
               <span className="font-de-display text-[15px] leading-[22px] font-semibold sm:text-lg sm:leading-[26px]">
                 {organizationName}
               </span>
-              <span className="text-xs text-de-ink-muted">Portal do cliente</span>
+              <span className="text-xs text-de-ink-muted">{t("portal.shell.clientPortal")}</span>
             </div>
           </>
         ) : (

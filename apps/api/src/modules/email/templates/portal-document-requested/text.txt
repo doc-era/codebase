@@ -1,15 +1,15 @@
-Novo documento solicitado
+{{{t "emails.portal.documentRequested.heading"}}}
 
-Olá, {{customerName}}!
+{{{t "emails.portal.shared.greeting" name=customerName}}}
 
-{{organizationName}} solicitou um documento para você pelo portal do cliente: {{title}}.
+{{{t "emails.portal.documentRequested.intro" organizationName=organizationName title=title}}}
 {{#if description}}
-{{description}}
+{{{description}}}
 {{/if}}
 {{#if dueDate}}
-Prazo: {{dueDate}}
+{{{t "emails.portal.shared.deadline"}}} {{{dueDate}}}
 {{/if}}
 
-Para enviar, acesse o link abaixo:
+{{{t "emails.portal.shared.sendPrompt"}}}
 
 {{{portalLink}}}

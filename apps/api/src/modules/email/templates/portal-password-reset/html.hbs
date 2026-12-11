@@ -1,26 +1,24 @@
-<h1>Redefinição de senha</h1>
+<h1>{{t "emails.portal.passwordReset.heading"}}</h1>
 
-<p>Olá, {{customerName}}!</p>
+<p>{{t "emails.portal.shared.greeting" name=customerName}}</p>
 
 <p>
-  Recebemos uma solicitação para redefinir a senha do seu acesso ao portal de
-  <strong>{{organizationName}}</strong>.
+  {{tStrong "emails.portal.passwordReset.intro" organizationName=organizationName}}
 </p>
 
-<p>Clique no botão abaixo para criar uma nova senha:</p>
+<p>{{t "emails.portal.passwordReset.prompt"}}</p>
 
 <div class='button-container'>
-  <a href='{{{resetLink}}}' class='button'>Redefinir senha</a>
+  <a href='{{{resetLink}}}' class='button'>{{t "emails.portal.passwordReset.button"}}</a>
 </div>
 
 <div class='divider'></div>
 
 <div class='info-box'>
-  <p><strong>Link alternativo:</strong></p>
+  <p><strong>{{t "emails.portal.shared.altLink"}}</strong></p>
   <p class='link-alt'>{{{resetLink}}}</p>
 </div>
 
 <p class='muted'>
-  Este link é válido por 1 hora. Se você não fez esta solicitação, ignore este
-  email com segurança: sua senha atual permanecerá inalterada.
+  {{t "emails.portal.passwordReset.validity"}}
 </p>

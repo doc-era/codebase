@@ -14,39 +14,39 @@ const passwordRules = {
 
 export class PortalLoginDto {
   @ApiProperty({ example: '529.982.247-25' })
-  @IsString({ message: 'CPF/CNPJ deve ser uma string' })
-  @IsNotEmpty({ message: 'CPF/CNPJ é obrigatório' })
-  @MaxLength(30, { message: 'CPF/CNPJ inválido' })
+  @IsString({ message: 'validation.portal.auth.documentString' })
+  @IsNotEmpty({ message: 'validation.portal.auth.documentRequired' })
+  @MaxLength(30, { message: 'validation.portal.auth.documentInvalid' })
   document!: string;
 
   @ApiProperty()
-  @IsString({ message: 'Senha deve ser uma string' })
-  @IsNotEmpty({ message: 'Senha é obrigatória' })
-  @MaxLength(255, { message: 'Senha não pode exceder 255 caracteres' })
+  @IsString({ message: 'validation.portal.auth.passwordString' })
+  @IsNotEmpty({ message: 'validation.portal.auth.passwordRequired' })
+  @MaxLength(255, { message: 'validation.portal.auth.passwordMax' })
   password!: string;
 }
 
 export class PortalForgotPasswordDto {
   @ApiProperty({ example: '529.982.247-25' })
-  @IsString({ message: 'CPF/CNPJ deve ser uma string' })
-  @IsNotEmpty({ message: 'CPF/CNPJ é obrigatório' })
-  @MaxLength(30, { message: 'CPF/CNPJ inválido' })
+  @IsString({ message: 'validation.portal.auth.documentString' })
+  @IsNotEmpty({ message: 'validation.portal.auth.documentRequired' })
+  @MaxLength(30, { message: 'validation.portal.auth.documentInvalid' })
   document!: string;
 }
 
 /** Body of activation and password reset: a link token plus the new password. */
 export class PortalSetPasswordDto {
   @ApiProperty()
-  @IsString({ message: 'Token deve ser uma string' })
-  @IsNotEmpty({ message: 'Token é obrigatório' })
-  @MaxLength(200, { message: 'Token inválido' })
+  @IsString({ message: 'validation.portal.auth.tokenString' })
+  @IsNotEmpty({ message: 'validation.portal.auth.tokenRequired' })
+  @MaxLength(200, { message: 'validation.portal.auth.tokenInvalid' })
   token!: string;
 
   @ApiProperty(passwordRules)
-  @IsString({ message: 'Senha deve ser uma string' })
-  @IsNotEmpty({ message: 'Senha é obrigatória' })
-  @MinLength(8, { message: 'Senha deve ter pelo menos 8 caracteres' })
-  @MaxLength(255, { message: 'Senha não pode exceder 255 caracteres' })
+  @IsString({ message: 'validation.portal.auth.passwordString' })
+  @IsNotEmpty({ message: 'validation.portal.auth.passwordRequired' })
+  @MinLength(8, { message: 'validation.portal.auth.passwordMin' })
+  @MaxLength(255, { message: 'validation.portal.auth.passwordMax' })
   password!: string;
 }
 

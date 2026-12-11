@@ -1,8 +1,9 @@
 import type { Locale } from '@doc-era/i18n';
-import { Injectable, NestMiddleware, NotFoundException } from '@nestjs/common';
+import { Injectable, NestMiddleware, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import type { NextFunction, Request, Response } from 'express';
 import {
-  PORTAL_NOT_FOUND_MESSAGE,
+  PORTAL_NOT_FOUND_CODE,
   ResolvePortalOrganizationUseCase,
 } from './resolve-portal-organization.useCase';
 
@@ -12,6 +13,7 @@ export type PortalRequest = Request & {
   portalOrganizationId?: string;
   portalOrganizationName?: string;
   portalOrganizationDefaultLanguage?: Locale;
+  portalOrganizationTimezone?: string;
 };
 
 /**
@@ -30,14 +32,17 @@ export class PortalOrgResolverMiddleware implements NestMiddleware {
     const header = req.headers[PORTAL_SLUG_HEADER];
     const slug = Array.isArray(header) ? header[0] : header;
     if (!slug) {
-      return next(new NotFoundException(PORTAL_NOT_FOUND_MESSAGE));
+      return next(
+        new AppException(HttpStatus.NOT_FOUND, PORTAL_NOT_FOUND_CODE),
+      );
     }
     try {
-      const { organizationId, name, defaultLanguage } =
+      const { organizationId, name, defaultLanguage, timezone } =
         await this.resolvePortalOrganizationUseCase.execute({ slug });
       req.portalOrganizationId = organizationId;
       req.portalOrganizationName = name;
       req.portalOrganizationDefaultLanguage = defaultLanguage;
+      req.portalOrganizationTimezone = timezone;
       next();
     } catch (error) {
       next(error);

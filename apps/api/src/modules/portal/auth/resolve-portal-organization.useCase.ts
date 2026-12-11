@@ -1,5 +1,6 @@
 import type { Locale } from '@doc-era/i18n';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import Organization from '../../../database/models/organization.model';
 import CustomerSettings from '../../../database/models/customer-settings.model';
@@ -10,9 +11,11 @@ type Response = {
   organizationId: string;
   name: string;
   defaultLanguage: Locale;
+  /** IANA time zone of the organization. */
+  timezone: string;
 };
 
-export const PORTAL_NOT_FOUND_MESSAGE = 'Portal não encontrado';
+export const PORTAL_NOT_FOUND_CODE = 'errors.portal.auth.portalNotFound';
 
 /**
  * Resolves the organization behind a portal address. Unknown slug, inactive
@@ -28,7 +31,8 @@ export class ResolvePortalOrganizationUseCase
   ) {}
 
   public async execute({ slug }: Params): Promise<Response> {
-    const notFound = () => new NotFoundException(PORTAL_NOT_FOUND_MESSAGE);
+    const notFound = () =>
+      new AppException(HttpStatus.NOT_FOUND, PORTAL_NOT_FOUND_CODE);
 
     const normalized = (slug ?? '').trim().toLowerCase();
     if (!normalized) throw notFound();
@@ -36,7 +40,7 @@ export class ResolvePortalOrganizationUseCase
     // Organization is paranoid: soft-deleted rows are excluded
     const organization = await Organization.findOne({
       where: { slug: normalized, isActive: true },
-      attributes: ['id', 'name', 'defaultLanguage'],
+      attributes: ['id', 'name', 'defaultLanguage', 'timezone'],
     });
     if (!organization) throw notFound();
 
@@ -54,6 +58,7 @@ export class ResolvePortalOrganizationUseCase
       organizationId: organization.id,
       name: organization.name,
       defaultLanguage: organization.defaultLanguage,
+      timezone: organization.timezone,
     };
   }
 }

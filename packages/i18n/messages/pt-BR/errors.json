@@ -14,6 +14,10 @@
     "emailMismatchForDownload": "Email não corresponde ao assinante",
     "alreadySigned": "Documento já foi assinado",
     "declined": "Assinatura foi recusada",
+    "declineSignerNotFound": "Signatário não encontrado",
+    "declineRequestCancelled": "Solicitação foi cancelada",
+    "declineAlreadySigned": "Você já assinou este documento",
+    "declineAlreadyDeclined": "Você já recusou a assinatura deste documento",
     "notYourTurn": "Ainda não é a sua vez de assinar",
     "signatureImageNotFound": "Imagem de assinatura não encontrada",
     "codeRequestLimit": "Limite de solicitações de código excedido. Tente novamente mais tarde.",
@@ -79,5 +83,41 @@
     "subjectRequired": "A verificação biométrica precisa estar vinculada a um assinante ou membro",
     "resultMatch": "Verificação biométrica bem-sucedida! As fotos correspondem.",
     "resultNoMatch": "Verificação biométrica falhou. As fotos não correspondem ou não puderam ser comparadas."
+  },
+  "portal": {
+    "auth": {
+      "invalidSession": "Sessão inválida. Faça login novamente.",
+      "invalidLogin": "CPF/CNPJ ou senha inválidos",
+      "invalidLink": "Link inválido ou expirado",
+      "tooManyAttempts": "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+      "portalNotFound": "Portal não encontrado"
+    },
+    "documents": {
+      "documentNotFound": "Documento não encontrado",
+      "folderNotFound": "Pasta não encontrada"
+    },
+    "requests": {
+      "requestNotFound": "Solicitação não encontrada",
+      "notAwaitingAction": "Esta solicitação não está mais aguardando essa ação",
+      "organizationNotFound": "Organização não encontrada",
+      "invalidFile": "Arquivo inválido",
+      "fileTypeNotAccepted": "Tipo de arquivo não aceito",
+      "uploadTooLarge": "O arquivo tem {mb, number} MB e o limite é {maxMb, number} MB",
+      "storageBlocked": "O escritório não pode receber arquivos no momento. Entre em contato com o escritório.",
+      "fileCount": "Envie de 1 a {max, number} arquivos",
+      "contentMismatch": "{filename}: o conteúdo não corresponde ao tipo do arquivo"
+    },
+    "signatures": {
+      "signatureNotFound": "Assinatura não encontrada",
+      "fileNotFound": "Arquivo não encontrado",
+      "alreadySigned": "Documento já foi assinado",
+      "cpfMismatch": "O CPF informado não confere com o cadastro",
+      "noCpfOnFile": "Seu cadastro não tem CPF. Fale com o escritório para atualizar.",
+      "invalidCpf": "CPF inválido"
+    },
+    "tasks": {
+      "taskNotFound": "Tarefa não encontrada",
+      "notOpen": "Esta tarefa não está mais em aberto"
+    }
   }
 }

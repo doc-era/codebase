@@ -1,13 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { Sequelize } from 'sequelize-typescript';
 import * as bcrypt from 'bcrypt';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import { signPortalAccessToken } from '../../../shared/auth/jwt-config';
 import Customer from '../../../database/models/customer.model';
-import {
-  consumePortalToken,
-  INVALID_PORTAL_LINK_MESSAGE,
-} from './portal-tokens';
+import { consumePortalToken, INVALID_PORTAL_LINK_CODE } from './portal-tokens';
 
 type Params = { organizationId: string; token: string; password: string };
 type Response = { accessToken: string; customerName: string };
@@ -36,7 +34,10 @@ export class ActivatePortalAccountUseCase
         transaction,
       });
       if (!customer) {
-        throw new BadRequestException(INVALID_PORTAL_LINK_MESSAGE);
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          INVALID_PORTAL_LINK_CODE,
+        );
       }
 
       const now = new Date();

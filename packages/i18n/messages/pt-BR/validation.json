@@ -22,5 +22,36 @@
     "reasonString": "Motivo deve ser uma string",
     "biometricIdUuid": "ID de verificação biométrica deve ser um UUID válido",
     "biometricIdRequired": "ID de verificação biométrica é obrigatório"
+  },
+  "portal": {
+    "auth": {
+      "documentString": "CPF/CNPJ deve ser uma string",
+      "documentRequired": "CPF/CNPJ é obrigatório",
+      "documentInvalid": "CPF/CNPJ inválido",
+      "passwordString": "Senha deve ser uma string",
+      "passwordRequired": "Senha é obrigatória",
+      "passwordMax": "Senha não pode exceder 255 caracteres",
+      "passwordMin": "Senha deve ter pelo menos 8 caracteres",
+      "tokenString": "Token deve ser uma string",
+      "tokenRequired": "Token é obrigatório",
+      "tokenInvalid": "Token inválido"
+    },
+    "requests": {
+      "filenameString": "Nome do arquivo deve ser uma string",
+      "filenameRequired": "Nome do arquivo é obrigatório",
+      "filenameMax": "Nome do arquivo não pode exceder 255 caracteres",
+      "mimeTypeString": "Tipo do arquivo deve ser uma string",
+      "fileTypeNotAccepted": "Tipo de arquivo não aceito",
+      "sizeInvalid": "Tamanho do arquivo inválido",
+      "fileEmpty": "O arquivo está vazio",
+      "fileInvalid": "Arquivo inválido",
+      "filesRequired": "Envie ao menos um arquivo",
+      "filesMax": "Envie no máximo 20 arquivos"
+    },
+    "signatures": {
+      "reasonMax": "Motivo deve ter no máximo 500 caracteres",
+      "cpfInvalid": "CPF inválido",
+      "signatureImageInvalid": "Imagem de assinatura inválida"
+    }
   }
 }

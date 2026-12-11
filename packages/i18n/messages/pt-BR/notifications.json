@@ -14,5 +14,19 @@
   "commentReply": {
     "title": "Nova resposta ao seu comentário",
     "description": "{authorName} respondeu ao seu comentário no documento \"{documentName}\""
+  },
+  "portal": {
+    "documentUploaded": {
+      "title": "Documento enviado pelo cliente",
+      "description": "{customerName} enviou \"{documentTitle}\" pelo portal."
+    },
+    "uploadBlocked": {
+      "title": "Envio do cliente bloqueado",
+      "description": "Um cliente tentou enviar documentos, mas o limite de armazenamento foi atingido."
+    },
+    "taskCompleted": {
+      "title": "{customerName} concluiu uma tarefa",
+      "description": "{taskTitle}"
+    }
   }
 }

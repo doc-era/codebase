@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { MessageKey } from "@doc-era/i18n";
+import { useTranslations } from "next-intl";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,15 +16,16 @@ import { usePendingRequestCount } from "@/hooks/use-portal-requests";
 import { usePendingSignatureCount } from "@/hooks/use-portal-signatures";
 import { useUrgentTaskCount } from "@/hooks/use-portal-tasks";
 
-const NAV = [
-  { href: "/inicio", label: "Início" },
-  { href: "/documentos", label: "Documentos" },
-  { href: "/tarefas", label: "Tarefas" },
-  { href: "/solicitacoes", label: "Solicitações" },
-  { href: "/assinaturas", label: "Assinaturas" },
+const NAV: { href: string; label: MessageKey }[] = [
+  { href: "/inicio", label: "portal.nav.home" },
+  { href: "/documentos", label: "portal.nav.documents" },
+  { href: "/tarefas", label: "portal.nav.tasks" },
+  { href: "/solicitacoes", label: "portal.nav.requests" },
+  { href: "/assinaturas", label: "portal.nav.signatures" },
 ];
 
 export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => void }) {
+  const t = useTranslations();
   const pathname = usePathname();
   const { data: pendingCount = 0 } = usePendingRequestCount();
   const { data: signCount = 0 } = usePendingSignatureCount();
@@ -41,7 +44,7 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
                 <span className="truncate font-de-display text-[15px] leading-[22px] font-semibold">
                   {me.organizationName}
                 </span>
-                <span className="hidden text-xs text-de-ink-muted sm:block">Portal do cliente</span>
+                <span className="hidden text-xs text-de-ink-muted sm:block">{t("portal.shell.clientPortal")}</span>
               </span>
             </>
           ) : (
@@ -52,7 +55,7 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
           )}
         </Link>
 
-        <nav aria-label="Portal" className="order-last -mx-1 flex w-full gap-0.5 overflow-x-auto px-1 sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:overflow-visible sm:px-0">
+        <nav aria-label={t("portal.nav.label")} className="order-last -mx-1 flex w-full gap-0.5 overflow-x-auto px-1 sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:overflow-visible sm:px-0">
           {NAV.map((item) => {
             const current = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
@@ -67,10 +70,10 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
                     : "text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink",
                 )}
               >
-                {item.label}
+                {t(item.label)}
                 {item.href === "/assinaturas" && signCount > 0 && (
                   <span
-                    aria-label={`${signCount} aguardando sua assinatura`}
+                    aria-label={t("portal.nav.signaturesBadge", { count: signCount })}
                     className="ml-1.5 grid min-w-[18px] place-items-center rounded-full bg-de-brand px-1 text-[11px] leading-[18px] font-semibold text-de-on-brand"
                   >
                     {signCount}
@@ -78,7 +81,7 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
                 )}
                 {item.href === "/tarefas" && taskCount > 0 && (
                   <span
-                    aria-label={`${taskCount} ${taskCount === 1 ? "tarefa" : "tarefas"} para fazer em breve`}
+                    aria-label={t("portal.nav.tasksBadge", { count: taskCount })}
                     className="ml-1.5 grid min-w-[18px] place-items-center rounded-full bg-de-brand px-1 text-[11px] leading-[18px] font-semibold text-de-on-brand"
                   >
                     {taskCount}
@@ -86,7 +89,7 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
                 )}
                 {item.href === "/solicitacoes" && pendingCount > 0 && (
                   <span
-                    aria-label={`${pendingCount} aguardando envio`}
+                    aria-label={t("portal.nav.requestsBadge", { count: pendingCount })}
                     className="ml-1.5 grid min-w-[18px] place-items-center rounded-full bg-de-brand px-1 text-[11px] leading-[18px] font-semibold text-de-on-brand"
                   >
                     {pendingCount}
@@ -117,7 +120,7 @@ export function PortalHeader({ me, onLogout }: { me?: PortalMe; onLogout: () => 
           <LanguageMenu />
           <Button variant="ghost" size="sm" onClick={onLogout}>
             <LogOut />
-            Sair
+            {t("portal.nav.logout")}
           </Button>
         </div>
       </div>

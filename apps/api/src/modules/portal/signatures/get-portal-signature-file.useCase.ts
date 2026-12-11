@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import DocumentVersion from '../../../database/models/document-version.model';
 import { SignedDocumentVersion } from '../../../database/models/signed-document-version.model';
@@ -34,7 +35,10 @@ export class GetPortalSignatureFileUseCase
       // while the document is shared with the client (unsharing it in
       // Documentos hides it here too). Pending requests serve the original.
       if (!(await isDocumentSharedWithClient(session, request.documentId))) {
-        throw new NotFoundException('Assinatura não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.portal.signatures.signatureNotFound',
+        );
       }
       const signed = await SignedDocumentVersion.findOne({
         where: { signatureRequestId: request.id },
@@ -50,7 +54,11 @@ export class GetPortalSignatureFileUseCase
       });
       storageFileId = version?.storageFileId;
     }
-    if (!storageFileId) throw new NotFoundException('Arquivo não encontrado');
+    if (!storageFileId)
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.portal.signatures.fileNotFound',
+      );
 
     return this.getSignedUrlUseCase.execute({ storageFileId, disposition });
   }

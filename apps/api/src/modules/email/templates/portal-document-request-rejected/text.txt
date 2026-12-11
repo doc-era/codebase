@@ -1,11 +1,11 @@
-Envie o documento novamente
+{{{t "emails.portal.documentRequestRejected.heading"}}}
 
-Olá, {{customerName}}!
+{{{t "emails.portal.shared.greeting" name=customerName}}}
 
-{{organizationName}} não aceitou o documento enviado para a solicitação "{{title}}". Por favor, envie-o novamente.
+{{{t "emails.portal.documentRequestRejected.introText" organizationName=organizationName title=title}}}
 
-Motivo: {{reason}}
+{{{t "emails.portal.documentRequestRejected.reason"}}} {{{reason}}}
 
-Para enviar, acesse o link abaixo:
+{{{t "emails.portal.shared.sendPrompt"}}}
 
 {{{portalLink}}}

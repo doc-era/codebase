@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
+import { I18nService } from '../../../shared/i18n/i18n.service';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import Organization from '../../../database/models/organization.model';
 import { PortalPasswordResetEmailUseCase } from '../../email/emails/portalPasswordReset.useCase';
@@ -20,6 +21,7 @@ export class PortalForgotPasswordUseCase implements IUseCase<Params, void> {
   constructor(
     private readonly sequelize: Sequelize,
     private readonly portalPasswordResetEmailUseCase: PortalPasswordResetEmailUseCase,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute({ organizationId, document }: Params): Promise<void> {
@@ -38,7 +40,7 @@ export class PortalForgotPasswordUseCase implements IUseCase<Params, void> {
 
     // Not awaited: the response must take the same time whether or not the
     // document has an active account
-    void this.sendResetEmail(account.email, account.id, {
+    void this.sendResetEmail(account.email, account.id, customer.id, {
       organizationName: organization.name,
       customerName: customer.name,
       resetLink: buildPortalUrl(
@@ -51,12 +53,18 @@ export class PortalForgotPasswordUseCase implements IUseCase<Params, void> {
   private async sendResetEmail(
     to: string,
     accountId: string,
+    customerId: string,
     data: { organizationName: string; customerName: string; resetLink: string },
   ): Promise<void> {
     try {
+      // Resolved at send time, in the customer's own language
+      const locale = await this.i18n.localeForCustomer(customerId);
       await this.portalPasswordResetEmailUseCase.execute({
         to,
-        subject: `Redefinição de senha do portal de ${data.organizationName}`,
+        subject: this.i18n.t(locale, 'emails.portal.passwordReset.subject', {
+          organizationName: data.organizationName,
+        }),
+        locale,
         data,
       });
     } catch (error) {

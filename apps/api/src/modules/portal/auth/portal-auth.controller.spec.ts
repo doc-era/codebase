@@ -13,6 +13,8 @@ import { HttpThrottlerGuard } from '../../../shared/throttle/http-throttler.guar
 import { buildThrottlerOptions } from '../../../shared/throttle/throttle-limits';
 import { EmailModule } from '../../email/email.module';
 import { PortalModule } from '../portal.module';
+import { AllExceptionsFilter } from '../../../shared/filters/all-exceptions.filter';
+import { I18nService } from '../../../shared/i18n/i18n.service';
 import Customer from '../../../database/models/customer.model';
 
 jest.setTimeout(60_000);
@@ -63,6 +65,14 @@ describe('PortalAuthController (HTTP)', () => {
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
     );
+    app.useGlobalFilters(
+      new AllExceptionsFilter(
+        { log: jest.fn() } as any,
+        { memberId: jest.fn() } as any,
+        module.get(I18nService),
+      ),
+    );
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await app.init();
   });
 
@@ -83,7 +93,7 @@ describe('PortalAuthController (HTTP)', () => {
     ] as const) {
       const res = await request(server)[method](path).send({});
       expect(res.status).toBe(404);
-      expect(res.body.message).toBe('Portal não encontrado');
+      expect(res.body.code).toBe('errors.portal.auth.portalNotFound');
       const res2 = await request(server)
         [method](path)
         .set('X-Portal-Slug', 'inexistente-xyz')
@@ -108,6 +118,7 @@ describe('PortalAuthController (HTTP)', () => {
     expect(ctx.body).toEqual({
       organizationName: organization.name,
       defaultLanguage: 'pt-BR',
+      timezone: organization.timezone,
     });
 
     const bad = await request(server)
@@ -115,7 +126,7 @@ describe('PortalAuthController (HTTP)', () => {
       .set('X-Portal-Slug', slug)
       .send({ document: VALID_CPF, password: 'errada' });
     expect(bad.status).toBe(401);
-    expect(bad.body.message).toBe('CPF/CNPJ ou senha inválidos');
+    expect(bad.body.code).toBe('errors.portal.auth.invalidLogin');
 
     const login = await request(server)
       .post('/portal/auth/login')
@@ -138,6 +149,7 @@ describe('PortalAuthController (HTTP)', () => {
     expect(me.body).toEqual({
       customerName: 'Cliente Teste',
       organizationName: organization.name,
+      timezone: organization.timezone,
       representativeName: null,
       language: 'pt-BR',
     });

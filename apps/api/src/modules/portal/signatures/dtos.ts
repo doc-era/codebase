@@ -10,9 +10,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class DeclinePortalSignatureDto {
   @ApiProperty({ maxLength: 500 })
-  @IsString({ message: 'Motivo deve ser uma string' })
-  @IsNotEmpty({ message: 'Motivo é obrigatório' })
-  @MaxLength(500, { message: 'Motivo deve ter no máximo 500 caracteres' })
+  @IsString({ message: 'validation.signing.reasonString' })
+  @IsNotEmpty({ message: 'validation.signing.reasonRequired' })
+  @MaxLength(500, { message: 'validation.portal.signatures.reasonMax' })
   reason!: string;
 }
 
@@ -21,14 +21,16 @@ export class SignPortalSignatureDto {
     description: 'CPF typed by the signer (with or without the mask)',
     example: '529.982.247-25',
   })
-  @IsString({ message: 'CPF deve ser uma string' })
-  @IsNotEmpty({ message: 'CPF é obrigatório' })
-  @MaxLength(20, { message: 'CPF inválido' })
+  @IsString({ message: 'validation.signing.cpfString' })
+  @IsNotEmpty({ message: 'validation.signing.cpfRequired' })
+  @MaxLength(20, { message: 'validation.portal.signatures.cpfInvalid' })
   cpf!: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID(undefined, { message: 'Imagem de assinatura inválida' })
+  @IsUUID(undefined, {
+    message: 'validation.portal.signatures.signatureImageInvalid',
+  })
   signatureImageId?: string;
 }
 

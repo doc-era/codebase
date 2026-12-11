@@ -1,5 +1,6 @@
 import type { Locale } from '@doc-era/i18n';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import Customer from '../../../database/models/customer.model';
 import type { PortalSession } from './portal-jwt.strategy';
@@ -24,7 +25,10 @@ export class UpdatePortalLanguageUseCase implements IUseCase<Params, Response> {
       },
     );
     if (updated === 0) {
-      throw new UnauthorizedException('Sessão inválida. Faça login novamente.');
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        'errors.portal.auth.invalidSession',
+      );
     }
     return { language };
   }

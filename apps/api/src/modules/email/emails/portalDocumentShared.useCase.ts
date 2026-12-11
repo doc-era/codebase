@@ -23,6 +23,7 @@ export class PortalDocumentSharedEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'portal-document-shared',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

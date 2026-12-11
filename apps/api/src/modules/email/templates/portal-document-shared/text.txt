@@ -1,9 +1,9 @@
-Novo documento disponível no portal
+{{{t "emails.portal.documentShared.heading"}}}
 
-Olá, {{customerName}}!
+{{{t "emails.portal.shared.greeting" name=customerName}}}
 
-{{organizationName}} disponibilizou um novo documento para você no portal do cliente.
+{{{t "emails.portal.documentShared.intro" organizationName=organizationName}}}
 
-Para visualizar, acesse o link abaixo:
+{{{t "emails.portal.documentShared.promptText"}}}
 
 {{{portalLink}}}

@@ -1,9 +1,11 @@
 import {
   BadRequestException,
+  HttpStatus,
   Inject,
   Injectable,
   Logger,
 } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { ConfigService } from '@nestjs/config';
 import {
   DeleteObjectCommand,
@@ -58,7 +60,7 @@ import {
   PORTAL_UPLOAD_MAX_BYTES,
   PORTAL_UPLOAD_MAX_FILES,
   portalUploadFilename,
-  uploadSizeMessage,
+  uploadTooLargeException,
 } from './upload-content-check';
 
 type Params = {
@@ -69,11 +71,7 @@ type Params = {
 
 type Response = { status: 'submitted' };
 
-const INVALID_FILE = 'Arquivo inválido';
-const QUOTA_BLOCKED_CLIENT_MESSAGE =
-  'O escritório não pode receber arquivos no momento. Entre em contato com o escritório.';
-const QUOTA_BLOCKED_FIRM_MESSAGE =
-  'Um cliente tentou enviar documentos, mas o limite de armazenamento foi atingido.';
+const INVALID_FILE_CODE = 'errors.portal.requests.invalidFile';
 const UUID_V4 =
   '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const ALLOWED_EXTENSIONS = new Set(
@@ -169,7 +167,8 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
       where: { key: files.map((f) => f.key) },
       transaction,
     });
-    if (keysInUse > 0) throw new BadRequestException(INVALID_FILE);
+    if (keysInUse > 0)
+      throw new AppException(HttpStatus.BAD_REQUEST, INVALID_FILE_CODE);
 
     const checked: CheckedFile[] = [];
     for (const file of files) {
@@ -322,8 +321,10 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
   private parseFiles(params: Params, requestId: string) {
     const { files, session } = params;
     if (files.length < 1 || files.length > PORTAL_UPLOAD_MAX_FILES) {
-      throw new BadRequestException(
-        `Envie de 1 a ${PORTAL_UPLOAD_MAX_FILES} arquivos`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.portal.requests.fileCount',
+        { max: PORTAL_UPLOAD_MAX_FILES },
       );
     }
     const prefix = portalUploadPrefix(session.organizationId, requestId);
@@ -334,7 +335,7 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
         ? pattern.exec(key.slice(prefix.length))
         : null;
       if (!match || !ALLOWED_EXTENSIONS.has(match[1]) || seen.has(key)) {
-        throw new BadRequestException(INVALID_FILE);
+        throw new AppException(HttpStatus.BAD_REQUEST, INVALID_FILE_CODE);
       }
       seen.add(key);
       // The stored (and downloaded) name always ends in the key's checked
@@ -360,21 +361,26 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
         new HeadObjectCommand({ Bucket, Key: file.key }),
       );
     } catch (error) {
-      if (isNotFound(error)) throw new BadRequestException(INVALID_FILE);
+      if (isNotFound(error))
+        throw new AppException(HttpStatus.BAD_REQUEST, INVALID_FILE_CODE);
       throw error;
     }
 
-    const reject = async (message: string): Promise<never> => {
+    const reject = async (error: AppException): Promise<never> => {
       await this.s3Client.send(
         new DeleteObjectCommand({ Bucket, Key: file.key }),
       );
-      throw new BadRequestException(message);
+      throw error;
     };
-    const mismatch = `${file.filename}: o conteúdo não corresponde ao tipo do arquivo`;
+    const mismatch = new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.portal.requests.contentMismatch',
+      { filename: file.filename },
+    );
 
     const size = Number(head.ContentLength ?? 0);
     if (size > PORTAL_UPLOAD_MAX_BYTES) {
-      return reject(uploadSizeMessage(size));
+      return reject(uploadTooLargeException(size));
     }
     // The key's extension came from the type signed into the PUT, and S3
     // stores the signed Content-Type: they must still agree.
@@ -618,8 +624,11 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
         await this.createNotificationUseCase.execute({
           organizationId: session.organizationId,
           type: NotificationType.DOCUMENT_REQUEST_SUBMITTED,
-          title: 'Documento enviado pelo cliente',
-          description: `${submitted.customerName} enviou "${submitted.title}" pelo portal.`,
+          messageKey: 'notifications.portal.documentUploaded',
+          messageParams: {
+            customerName: submitted.customerName,
+            documentTitle: submitted.title,
+          },
           metadata: {
             customerId: session.customerId,
             requestId: submitted.requestId,
@@ -657,8 +666,7 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
             // No dedicated type: a generic one avoids an enum migration
             type: NotificationType.SYSTEM_ANNOUNCEMENT,
             severity: NotificationSeverity.WARNING,
-            title: 'Envio do cliente bloqueado',
-            description: QUOTA_BLOCKED_FIRM_MESSAGE,
+            messageKey: 'notifications.portal.uploadBlocked',
             metadata: { customerId: session.customerId, requestId },
             targetMemberId: memberId,
             isSystem: true,
@@ -682,9 +690,9 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
 }
 
 /** The storage limit refused a client's upload; the message names no plan. */
-class StorageQuotaBlockedException extends BadRequestException {
+class StorageQuotaBlockedException extends AppException {
   constructor() {
-    super(QUOTA_BLOCKED_CLIENT_MESSAGE);
+    super(HttpStatus.BAD_REQUEST, 'errors.portal.requests.storageBlocked');
   }
 }
 

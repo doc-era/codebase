@@ -28,6 +28,7 @@ export class PortalTaskReminderEmailUseCase
     const templates = await this.buildTemplatesUseCase.execute({
       templateName: 'portal-task-reminder',
       data: params.data,
+      locale: params.locale,
     });
 
     await this.sendEmailUseCase.execute({

@@ -96,5 +96,70 @@
       "howToTitle": "Como Acessar:",
       "stepDownload": "Faça o download do documento assinado quando desejar"
     }
+  },
+  "portal": {
+    "shared": {
+      "greeting": "Olá, {name}!",
+      "altLink": "Link alternativo:",
+      "deadline": "Prazo:",
+      "sendPrompt": "Para enviar, acesse o link abaixo:",
+      "taskPrompt": "Para ver a tarefa, acesse o link abaixo:",
+      "viewTaskButton": "Ver tarefa"
+    },
+    "invitation": {
+      "subject": "{organizationName} convidou você para o portal do cliente",
+      "heading": "Seu acesso ao portal do cliente",
+      "intro": "{organizationName} convidou você para acessar o portal do cliente, onde você acompanha seus documentos e serviços.",
+      "prompt": "Clique no botão abaixo para criar sua senha e ativar o acesso:",
+      "promptText": "Para criar sua senha e ativar o acesso, acesse o link abaixo:",
+      "button": "Ativar acesso",
+      "validity": "Este link é válido por 7 dias. Se você não esperava este convite, pode ignorar este email com segurança."
+    },
+    "passwordReset": {
+      "subject": "Redefinição de senha do portal de {organizationName}",
+      "heading": "Redefinição de senha",
+      "headingText": "Redefinição de senha do portal do cliente",
+      "intro": "Recebemos uma solicitação para redefinir a senha do seu acesso ao portal de {organizationName}.",
+      "prompt": "Clique no botão abaixo para criar uma nova senha:",
+      "promptText": "Para criar uma nova senha, acesse o link abaixo:",
+      "button": "Redefinir senha",
+      "validity": "Este link é válido por 1 hora. Se você não fez esta solicitação, ignore este email com segurança: sua senha atual permanecerá inalterada."
+    },
+    "documentShared": {
+      "subject": "Novo documento disponível no portal",
+      "heading": "Novo documento disponível no portal",
+      "intro": "{organizationName} disponibilizou um novo documento para você no portal do cliente.",
+      "promptText": "Para visualizar, acesse o link abaixo:",
+      "button": "Ver documentos"
+    },
+    "documentRequested": {
+      "subject": "{organizationName}: novo documento solicitado",
+      "heading": "Novo documento solicitado",
+      "intro": "{organizationName} solicitou um documento para você pelo portal do cliente: {title}.",
+      "button": "Enviar documento"
+    },
+    "documentRequestRejected": {
+      "subject": "{organizationName}: envie o documento novamente",
+      "heading": "Envie o documento novamente",
+      "intro": "{organizationName} não aceitou o documento enviado para a solicitação {title}. Por favor, envie-o novamente.",
+      "introText": "{organizationName} não aceitou o documento enviado para a solicitação \"{title}\". Por favor, envie-o novamente.",
+      "reason": "Motivo:",
+      "button": "Enviar novamente"
+    },
+    "taskCreated": {
+      "subject": "{organizationName}: nova tarefa",
+      "heading": "Nova tarefa",
+      "intro": "{organizationName} criou uma tarefa para você no portal do cliente: {title}."
+    },
+    "taskReminder": {
+      "subject": "{organizationName}: lembrete — {title} vence {dueLabel}",
+      "heading": "Lembrete de tarefa",
+      "intro": "A tarefa {title}, de {organizationName}, vence {dueLabelPlain}.",
+      "due": {
+        "days3": "em 3 dias",
+        "tomorrow": "amanhã",
+        "today": "hoje"
+      }
+    }
   }
 }

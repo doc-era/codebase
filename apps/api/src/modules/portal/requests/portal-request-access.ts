@@ -1,4 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { Op, Transaction } from 'sequelize';
 import CustomerDocumentRequest, {
   CustomerDocumentRequestStatus,
@@ -27,7 +28,10 @@ export async function findPortalRequestOrFail(
     ...(transaction ? { lock: transaction.LOCK.UPDATE } : {}),
   });
   if (!request) {
-    throw new NotFoundException('Solicitação não encontrada');
+    throw new AppException(
+      HttpStatus.NOT_FOUND,
+      'errors.portal.requests.requestNotFound',
+    );
   }
   return request;
 }

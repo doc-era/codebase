@@ -1,9 +1,4 @@
 import { S3Client } from '@aws-sdk/client-s3';
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
 import { createCustomer } from '../../../../tests/factories/customer.factory';
@@ -110,7 +105,10 @@ describe('CreatePortalUploadUrlUseCase', () => {
 
     await expect(
       useCase.execute({ session: s.session, requestId: other.id, ...file }),
-    ).rejects.toThrow(new NotFoundException('Solicitação não encontrada'));
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.portal.requests.requestNotFound',
+    });
   });
 
   it("another organization's request is a 404", async () => {
@@ -118,7 +116,10 @@ describe('CreatePortalUploadUrlUseCase', () => {
     const b = await setupPortalRequest();
     await expect(
       useCase.execute({ session: s.session, requestId: b.request.id, ...file }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.portal.requests.requestNotFound',
+    });
   });
 
   it('a cancelled request is a 404 (the client no longer sees it)', async () => {
@@ -127,7 +128,10 @@ describe('CreatePortalUploadUrlUseCase', () => {
     });
     await expect(
       useCase.execute({ session: s.session, requestId: s.request.id, ...file }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.portal.requests.requestNotFound',
+    });
   });
 
   it.each([
@@ -137,7 +141,10 @@ describe('CreatePortalUploadUrlUseCase', () => {
     const s = await setupPortalRequest({ status });
     await expect(
       useCase.execute({ session: s.session, requestId: s.request.id, ...file }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.portal.requests.notAwaitingAction',
+    });
   });
 
   it.each(['application/x-msdownload', 'text/html', 'image/svg+xml', ''])(
@@ -151,7 +158,10 @@ describe('CreatePortalUploadUrlUseCase', () => {
           ...file,
           mimeType,
         }),
-      ).rejects.toThrow(new BadRequestException('Tipo de arquivo não aceito'));
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.portal.requests.fileTypeNotAccepted',
+      });
     },
   );
 
@@ -164,9 +174,11 @@ describe('CreatePortalUploadUrlUseCase', () => {
         ...file,
         size: 60 * 1024 * 1024,
       }),
-    ).rejects.toThrow(
-      new BadRequestException('O arquivo tem 60 MB e o limite é 50 MB'),
-    );
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.portal.requests.uploadTooLarge',
+      params: { mb: 60, maxMb: 50 },
+    });
     await expect(
       useCase.execute({
         session: s.session,

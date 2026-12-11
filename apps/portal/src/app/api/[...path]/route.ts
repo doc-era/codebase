@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { slugFromHost } from "@/lib/slug-from-host";
 import { clientIpFrom } from "@/lib/client-ip";
+import { proxyMessage } from "@/i18n/proxy-messages";
 
 // Server-side proxy to the API. The browser only talks to its own origin, so
 // the session cookies the API sets belong to <slug>.<base domain> (the API
@@ -30,8 +31,8 @@ const FORWARDED_RESPONSE_HEADERS = [
 
 type Context = { params: Promise<{ path: string[] }> };
 
-function notFound(): Response {
-  return Response.json({ message: "Portal não encontrado" }, { status: 404 });
+function notFound(request: NextRequest): Response {
+  return Response.json({ message: proxyMessage(request, "notFound") }, { status: 404 });
 }
 
 async function proxy(request: NextRequest, context: Context): Promise<Response> {
@@ -40,17 +41,17 @@ async function proxy(request: NextRequest, context: Context): Promise<Response> 
     request.headers.get("host") ?? "",
     process.env.PORTAL_BASE_DOMAIN ?? "",
   );
-  if (!slug) return notFound();
+  if (!slug) return notFound(request);
   if (!apiUrl) {
     return Response.json(
-      { message: "Serviço indisponível" },
+      { message: proxyMessage(request, "unavailable") },
       { status: 503 },
     );
   }
 
   const { path } = await context.params;
   if (path.some((segment) => segment === "." || segment === ".." || !segment)) {
-    return Response.json({ message: "Requisição inválida" }, { status: 400 });
+    return Response.json({ message: proxyMessage(request, "invalidRequest") }, { status: 400 });
   }
   const target =
     `${apiUrl.replace(/\/+$/, "")}/portal/` +
@@ -89,7 +90,7 @@ async function proxy(request: NextRequest, context: Context): Promise<Response> 
     } as RequestInit);
   } catch (error) {
     console.error("portal proxy: API unreachable", error);
-    return Response.json({ message: "Serviço indisponível" }, { status: 502 });
+    return Response.json({ message: proxyMessage(request, "unavailable") }, { status: 502 });
   }
 
   const responseHeaders = new Headers();
