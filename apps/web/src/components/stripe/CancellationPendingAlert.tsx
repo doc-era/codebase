@@ -1,6 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
+import { useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { Callout } from "@/components/de";
 
@@ -11,21 +12,26 @@ interface CancellationPendingAlertProps {
 export function CancellationPendingAlert({
   currentPeriodEnd,
 }: CancellationPendingAlertProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const formattedEndDate = currentPeriodEnd
-    ? format(new Date(currentPeriodEnd), "dd 'de' MMMM 'de' yyyy", {
+    ? format(new Date(currentPeriodEnd), "PPP", {
         locale: dateLocale,
       })
-    : "data não disponível";
+    : t("billing.cancelDialog.dateUnavailable");
+
+  const body = t.rich("billing.pendingCancellation.body", {
+    date: formattedEndDate,
+    strong: (chunks) => <strong>{chunks}</strong>,
+  });
 
   return (
-    <Callout tone="warning" title="Cancelamento agendado">
+    <Callout tone="warning" title={t("billing.pendingCancellation.title")}>
       <p className="m-0">
-        <strong>Sua assinatura será cancelada em {formattedEndDate}.</strong> Você continuará tendo acesso completo a
-        todos os recursos até essa data. Após o término, sua assinatura será encerrada.
+        {body}
       </p>
       <p className="m-0 mt-1">
-        Se você mudou de ideia, entre em contato com o suporte para reativar sua assinatura.
+        {t("billing.pendingCancellation.contactSupport")}
       </p>
     </Callout>
   );

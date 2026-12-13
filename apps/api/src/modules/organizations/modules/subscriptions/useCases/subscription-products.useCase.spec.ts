@@ -1,4 +1,3 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import {
@@ -77,19 +76,28 @@ describe('Subscription products (add / remove)', () => {
           organizationId: organization.id,
           dto: { productId: hidden.id },
         }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.subscriptions.productUnavailable',
+      });
       await expect(
         addProduct.execute({
           organizationId: organization.id,
           dto: { productId: product.id },
         }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.subscriptions.productAlreadyAdded',
+      });
       await expect(
         addProduct.execute({
           organizationId: organization.id,
           dto: { productId: '00000000-0000-4000-8000-000000000000' },
         }),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.subscriptions.productNotFound',
+      });
 
       expect(await activeProductIds(subscription.id)).toEqual([product.id]);
     });
@@ -109,7 +117,10 @@ describe('Subscription products (add / remove)', () => {
 
       await expect(
         removeProduct.execute(organization.id, product.id),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.subscriptions.productNotInSubscription',
+      });
 
       await addProduct.execute({
         organizationId: organization.id,
@@ -243,7 +254,10 @@ describe('Subscription products (add / remove)', () => {
 
     await expect(
       removeProduct.execute(mine.organization.id, product.id),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.subscriptions.productNotInSubscription',
+    });
     expect(await activeProductIds(other.subscription.id)).toEqual([product.id]);
 
     await addProduct.execute({

@@ -1,16 +1,11 @@
-import {
-  Injectable,
-  Logger,
-  Inject,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, Logger, Inject, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Stripe from 'stripe';
 import Organization from '../../../../../database/models/organization.model';
 import Subscription from '../../../../../database/models/subscription.model';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
 import { CalculateStorageUseCase } from '../../../../storage/useCases/calculate-storage.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 interface Params {
   organizationId: string;
@@ -50,7 +45,11 @@ export class ReportOcrPagesToStripeUseCase {
     const organization = await this.organizationModel.findByPk(organizationId);
 
     if (!organization) {
-      throw new NotFoundException(`Organization ${organizationId} not found`);
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.storage.organizationNotFound',
+        { id: organizationId },
+      );
     }
 
     // Get subscription
@@ -102,7 +101,10 @@ export class ReportOcrPagesToStripeUseCase {
         `Failed to report storage to Stripe: ${error}`,
         error instanceof Error ? error.stack : undefined,
       );
-      throw new BadRequestException('Failed to report storage usage to Stripe');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.usageReportFailed',
+      );
     }
   }
 }

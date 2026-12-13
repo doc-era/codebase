@@ -7,12 +7,15 @@ import { Loader2, CreditCard } from "lucide-react";
 import { Button, Callout, Panel, PanelHeader } from "@/components/de";
 import { CardField, FinePrint } from "./CardField";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import { billingErrorMessage } from "./billing-error";
 
 type Props = {
   orgId: string;
 };
 
 export const ActivateSubscriptionCard = ({ orgId }: Props) => {
+  const t = useTranslations();
   const [isProcessing, setIsProcessing] = useState(false);
   const [cardComplete, setCardComplete] = useState(false);
 
@@ -22,18 +25,18 @@ export const ActivateSubscriptionCard = ({ orgId }: Props) => {
 
   const handleActivateSubscription = async () => {
     if (!stripe || !elements) {
-      toast.error("Stripe não está carregado ainda. Tente novamente.");
+      toast.error(t("billing.card.stripeNotLoaded"));
       return;
     }
 
     const cardElement = elements.getElement(CardElement);
     if (!cardElement) {
-      toast.error("Elemento do cartão não encontrado.");
+      toast.error(t("billing.card.elementNotFound"));
       return;
     }
 
     if (!cardComplete) {
-      toast.error("Por favor, preencha todos os dados do cartão.");
+      toast.error(t("billing.card.incomplete"));
       return;
     }
 
@@ -52,7 +55,7 @@ export const ActivateSubscriptionCard = ({ orgId }: Props) => {
       }
 
       if (!paymentMethod) {
-        throw new Error("Erro ao criar método de pagamento");
+        throw new Error(t("billing.card.createPaymentMethodError"));
       }
 
       // Activate subscription on backend
@@ -77,15 +80,13 @@ export const ActivateSubscriptionCard = ({ orgId }: Props) => {
         }
       }
 
-      toast.success("Assinatura ativada com sucesso! 🎉");
+      toast.success(t("billing.activate.success"));
 
       // Clear card element
       cardElement.clear();
       setCardComplete(false);
     } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Erro ao ativar assinatura";
-      toast.error(errorMessage);
+      toast.error(billingErrorMessage(error, t("billing.activate.error")));
     } finally {
       setIsProcessing(false);
     }
@@ -95,13 +96,12 @@ export const ActivateSubscriptionCard = ({ orgId }: Props) => {
     <Panel aria-labelledby="activate-subscription-title">
       <PanelHeader
         titleId="activate-subscription-title"
-        title="Ativar assinatura"
-        description="Configure seu método de pagamento para ativar os produtos selecionados."
+        title={t("billing.activate.title")}
+        description={t("billing.activate.description")}
       />
       <div className="flex flex-col gap-4 px-6 py-5">
         <Callout tone="info">
-          Adicione um método de pagamento para ativar sua assinatura. O período de teste será mantido e você só será
-          cobrado após o término do trial.
+          {t("billing.activate.callout")}
         </Callout>
 
         <div className="max-w-[480px]">
@@ -110,9 +110,9 @@ export const ActivateSubscriptionCard = ({ orgId }: Props) => {
 
         <FinePrint
           items={[
-            "Seus dados são criptografados e seguros",
-            "Você pode cancelar a qualquer momento",
-            "Suporte a 3D Secure para maior segurança",
+            t("billing.activate.finePrint.secure"),
+            t("billing.activate.finePrint.cancelAnytime"),
+            t("billing.activate.finePrint.threeDSecure"),
           ]}
         />
       </div>
@@ -127,7 +127,7 @@ export const ActivateSubscriptionCard = ({ orgId }: Props) => {
           ) : (
             <CreditCard strokeWidth={1.75} aria-hidden="true" />
           )}
-          {isProcessing ? "Processando…" : "Ativar assinatura"}
+          {isProcessing ? t("billing.activate.processing") : t("billing.activate.submit")}
         </Button>
       </div>
     </Panel>

@@ -1,9 +1,10 @@
-import { Injectable, Inject, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Inject, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Stripe from 'stripe';
 import Subscription from '../../../../../database/models/subscription.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { applyStripeSubscription } from '../utils/apply-stripe-subscription';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type StripeSubscription = Stripe.Subscription;
 
@@ -37,8 +38,10 @@ export class SyncStripeSubscriptionUseCase
     });
 
     if (!localSubscription) {
-      throw new NotFoundException(
-        `Assinatura local não encontrada para Stripe subscription ${stripeSubscriptionId}`,
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.stripe.localSubscriptionNotFound',
+        { id: stripeSubscriptionId },
       );
     }
 

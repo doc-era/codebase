@@ -1,10 +1,4 @@
-import {
-  Injectable,
-  Inject,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Inject, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Stripe from 'stripe';
 import Subscription from '../../../../../database/models/subscription.model';
@@ -14,6 +8,7 @@ import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type StripeSubscription = Stripe.Subscription;
 
@@ -73,17 +68,24 @@ export class UpdateStripeSubscriptionUseCase
     });
 
     if (!localSubscription) {
-      throw new NotFoundException('Assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.notFound',
+      );
     }
 
     if (localSubscription.paymentProvider !== PaymentProvider.STRIPE) {
-      throw new BadRequestException(
-        'Assinatura deve estar ativa no Stripe para modificar produtos',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.mustBeActiveToModify',
       );
     }
 
     if (!localSubscription.providerSubscriptionId) {
-      throw new BadRequestException('ID da assinatura Stripe não encontrado');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.stripeIdNotFound',
+      );
     }
 
     // Fetch Stripe subscription
@@ -137,20 +139,28 @@ export class UpdateStripeSubscriptionUseCase
       const product = productsById.get(productId);
 
       if (!product) {
-        throw new NotFoundException(`Produto ${productId} não encontrado`);
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.stripe.productNotFound',
+          { id: productId },
+        );
       }
 
       if (!product.stripePriceId) {
-        throw new BadRequestException(
-          `Produto "${product.name}" não está sincronizado com o Stripe`,
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.stripe.productNotSynced',
+          { name: product.name },
         );
       }
 
       // A product no longer offered can't be subscribed to; organizations
       // that already have it keep it.
       if (!product.isAvailable && !activeLinkByProductId.has(product.id)) {
-        throw new BadRequestException(
-          `Produto "${product.name}" não está disponível`,
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.stripe.productUnavailable',
+          { name: product.name },
         );
       }
     }

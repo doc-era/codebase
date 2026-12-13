@@ -1,15 +1,10 @@
-import {
-  Injectable,
-  Inject,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Inject, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Stripe from 'stripe';
 import Subscription from '../../../../../database/models/subscription.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -51,17 +46,24 @@ export class ListPaymentMethodsUseCase implements IUseCase<Params, Response> {
     });
 
     if (!subscription) {
-      throw new NotFoundException('Assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.notFound',
+      );
     }
 
     if (subscription.paymentProvider !== PaymentProvider.STRIPE) {
-      throw new BadRequestException(
-        'Assinatura não está usando Stripe como provedor',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.notStripeProvider',
       );
     }
 
     if (!subscription.stripeCustomerId) {
-      throw new NotFoundException('Cliente Stripe não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.stripe.customerNotFound',
+      );
     }
 
     // Get customer's default payment method
@@ -70,7 +72,10 @@ export class ListPaymentMethodsUseCase implements IUseCase<Params, Response> {
     );
 
     if (customer.deleted) {
-      throw new NotFoundException('Cliente Stripe foi deletado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.stripe.customerDeleted',
+      );
     }
 
     // Get default payment method ID

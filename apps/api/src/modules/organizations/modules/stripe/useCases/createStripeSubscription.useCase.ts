@@ -1,11 +1,5 @@
-import {
-  Injectable,
-  Inject,
-  NotFoundException,
-  BadRequestException,
-  ConflictException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Inject, Logger, HttpStatus } from '@nestjs/common';
+import { defaultLocale, isLocale, Locale } from '@doc-era/i18n';
 import { InjectModel } from '@nestjs/sequelize';
 import { QueryTypes } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -22,8 +16,14 @@ import {
   applyStripeSubscription,
   isStripeSubscriptionEnded,
 } from '../utils/apply-stripe-subscription';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type StripeSubscription = Stripe.Subscription;
+
+/** Organization default language -> Stripe locale code. */
+const STRIPE_LOCALES: Record<Locale, string> = { 'pt-BR': 'pt-BR', en: 'en' };
+const stripeLocale = (language: unknown): string =>
+  isLocale(language) ? STRIPE_LOCALES[language] : STRIPE_LOCALES[defaultLocale];
 
 type Params = {
   organizationId: string;
@@ -68,8 +68,9 @@ export class CreateStripeSubscriptionUseCase
       );
 
       if (!locked) {
-        throw new ConflictException(
-          'A ativação da assinatura já está em andamento',
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'errors.stripe.activationInProgress',
         );
       }
 
@@ -109,7 +110,10 @@ export class CreateStripeSubscriptionUseCase
     });
 
     if (!localSubscription) {
-      throw new NotFoundException('Assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.notFound',
+      );
     }
 
     if (localSubscription.paymentProvider === PaymentProvider.STRIPE) {
@@ -120,14 +124,18 @@ export class CreateStripeSubscriptionUseCase
       !localSubscription.products ||
       localSubscription.products.length === 0
     ) {
-      throw new BadRequestException(
-        'Assinatura deve ter pelo menos um produto',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.needsProduct',
       );
     }
 
     const organization = localSubscription.organization;
     if (!organization) {
-      throw new NotFoundException('Organização não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.organizationNotFound',
+      );
     }
 
     // Get organization owner/admin email for Stripe customer
@@ -142,6 +150,8 @@ export class CreateStripeSubscriptionUseCase
       const stripeCustomer = await this.stripeClient.customers.create({
         email: customerEmail,
         name: organization.name,
+        // Stripe-hosted invoices and receipts follow the organization's language.
+        preferred_locales: [stripeLocale(organization.defaultLanguage)],
         tax_id_data: [
           {
             type: this.getTaxIdType(organization.document),
@@ -171,6 +181,7 @@ export class CreateStripeSubscriptionUseCase
       invoice_settings: {
         default_payment_method: paymentMethodId,
       },
+      preferred_locales: [stripeLocale(organization.defaultLanguage)],
     });
 
     this.logger.log(`Attached payment method to customer: ${stripeCustomerId}`);
@@ -197,8 +208,10 @@ export class CreateStripeSubscriptionUseCase
 
     for (const product of localSubscription.products) {
       if (!product.stripePriceId) {
-        throw new BadRequestException(
-          `Produto "${product.name}" não está sincronizado com o Stripe`,
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.stripe.productNotSynced',
+          { name: product.name },
         );
       }
 
@@ -268,7 +281,10 @@ export class CreateStripeSubscriptionUseCase
     localSubscription: Subscription,
   ): Promise<void> {
     if (localSubscription.status !== SubscriptionStatus.CANCELED) {
-      throw new BadRequestException('Assinatura já está ativa no Stripe');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.alreadyActive',
+      );
     }
 
     if (!localSubscription.providerSubscriptionId) return;
@@ -284,8 +300,9 @@ export class CreateStripeSubscriptionUseCase
     }
 
     if (!isStripeSubscriptionEnded(previous.status)) {
-      throw new BadRequestException(
-        'A assinatura anterior ainda está ativa no Stripe. Entre em contato com o suporte.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.previousStillActive',
       );
     }
   }
@@ -297,7 +314,10 @@ export class CreateStripeSubscriptionUseCase
    */
   private getTaxIdType(document: string): 'br_cpf' | 'br_cnpj' {
     if (!document) {
-      throw new BadRequestException('Documento é obrigatório');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.documentRequired',
+      );
     }
 
     // Remove caracteres não numéricos para contar os dígitos
@@ -309,8 +329,9 @@ export class CreateStripeSubscriptionUseCase
       return 'br_cnpj';
     }
 
-    throw new BadRequestException(
-      'Documento inválido. Deve ser um CPF (11 dígitos) ou CNPJ (14 dígitos)',
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.stripe.documentInvalid',
     );
   }
 }

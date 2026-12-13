@@ -6,9 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Logger,
-  BadRequestException,
   Inject,
-  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
@@ -18,6 +16,7 @@ import Stripe from 'stripe';
 import { SyncStripeSubscriptionUseCase } from '../useCases/syncStripeSubscription.useCase';
 import { ProcessStripeInvoicePaymentUseCase } from '../useCases/processStripeInvoicePayment.useCase';
 import { ConfigService } from '@nestjs/config';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { NonRetryableWebhookError } from '../errors/non-retryable-webhook.error';
 
 @ApiTags('Stripe Webhooks')
@@ -57,7 +56,10 @@ export class StripeWebhookController {
     @Headers('stripe-signature') signature: string,
   ) {
     if (!signature) {
-      throw new BadRequestException('Missing stripe-signature header');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.webhook.missingSignature',
+      );
     }
 
     let event: Stripe.Event;
@@ -73,7 +75,10 @@ export class StripeWebhookController {
       );
     } catch (err) {
       this.logger.error(`Webhook signature verification failed: ${err}`);
-      throw new BadRequestException('Invalid webhook signature');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.webhook.invalidSignature',
+      );
     }
 
     this.logger.log(`Processing webhook event: ${event.type}`);
@@ -163,7 +168,10 @@ export class StripeWebhookController {
    * own state), so retrying the event cannot help.
    */
   private ignoreUnknownSubscription(error: unknown, subscriptionId: string) {
-    if (error instanceof NotFoundException) {
+    if (
+      error instanceof AppException &&
+      error.code === 'errors.stripe.localSubscriptionNotFound'
+    ) {
       this.logger.warn(
         `Ignoring event for unknown subscription ${subscriptionId}: ${error.message}`,
       );
@@ -222,7 +230,10 @@ export class StripeWebhookController {
       // The local subscription row may not be committed yet (the invoice
       // event can arrive before the create-subscription request finishes):
       // answer 503 so Stripe delivers the event again later.
-      if (error instanceof NotFoundException) {
+      if (
+        error instanceof AppException &&
+        error.code === 'errors.stripe.invoiceSubscriptionNotFound'
+      ) {
         throw new ServiceUnavailableException(error.message);
       }
 

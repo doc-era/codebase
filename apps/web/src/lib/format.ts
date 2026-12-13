@@ -14,6 +14,10 @@ function numberFormat(locale: string, options?: Intl.NumberFormatOptions) {
 export const formatBRL = (value: number, locale: string) =>
   numberFormat(locale, { style: "currency", currency: "BRL" }).format(value);
 
+/** Amount in its own currency (e.g. a Stripe price), formatted for the interface language. */
+export const formatMoney = (value: number, currency: string, locale: string) =>
+  numberFormat(locale, { style: "currency", currency: currency.toUpperCase() }).format(value);
+
 /** 0.5 → "0,50" (pt-BR) / "0.50" (en) */
 export const formatDecimal2 = (value: number, locale: string) =>
   numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);

@@ -452,5 +452,42 @@
     "wrongPassword": "Incorrect certificate password",
     "fileCorrupt": "Invalid or corrupted certificate file",
     "validationFailed": "Error validating certificate: {detail}"
+  },
+  "subscriptions": {
+    "notFound": "Subscription not found",
+    "productNotFound": "Product not found",
+    "productUnavailable": "Product is not available",
+    "productAlreadyAdded": "Product is already in the subscription",
+    "productNotInSubscription": "Product not found in the subscription",
+    "defaultProductNotFound": "Default product \"Document Management\" not found"
+  },
+  "stripe": {
+    "notStripeProvider": "Subscription is not using Stripe as its provider",
+    "notStripePaymentProvider": "Subscription is not using Stripe as its payment provider",
+    "customerNotFound": "Stripe customer not found",
+    "customerDeleted": "Stripe customer was deleted",
+    "paymentMethodNotOwned": "Payment method does not belong to this customer",
+    "cannotRemoveDefaultPaymentMethod": "You cannot remove the default payment method. Set another method as the default before removing this one.",
+    "cannotRemoveOnlyPaymentMethod": "You cannot remove the only payment method. Add another method before removing this one.",
+    "missingStripeId": "Subscription has no Stripe ID",
+    "cancelFailed": "Failed to cancel the subscription in Stripe. Please try again.",
+    "activationInProgress": "The subscription activation is already in progress",
+    "needsProduct": "The subscription must have at least one product",
+    "alreadyActive": "Subscription is already active in Stripe",
+    "previousStillActive": "The previous subscription is still active in Stripe. Please contact support.",
+    "documentRequired": "Document is required",
+    "documentInvalid": "Invalid document. It must be a CPF (11 digits) or CNPJ (14 digits)",
+    "mustBeActiveToModify": "Subscription must be active in Stripe to change products",
+    "stripeIdNotFound": "Stripe subscription ID not found",
+    "productNotFound": "Product {id} not found",
+    "productNotSynced": "Product \"{name}\" is not synced with Stripe",
+    "productUnavailable": "Product \"{name}\" is not available",
+    "usageReportFailed": "Failed to report usage to Stripe",
+    "localSubscriptionNotFound": "Local subscription not found for Stripe subscription {id}",
+    "invoiceSubscriptionNotFound": "Subscription not found for Stripe subscription {id}",
+    "webhook": {
+      "missingSignature": "Missing stripe-signature header",
+      "invalidSignature": "Invalid webhook signature"
+    }
   }
 }

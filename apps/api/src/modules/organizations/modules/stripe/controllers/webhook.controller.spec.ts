@@ -1,11 +1,8 @@
-import {
-  BadRequestException,
-  NotFoundException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import Stripe from 'stripe';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { StripeWebhookController } from './webhook.controller';
 import { NonRetryableWebhookError } from '../errors/non-retryable-webhook.error';
 
@@ -40,18 +37,44 @@ describe('StripeWebhookController', () => {
 
     await expect(
       controller.handleWebhook({ body: {} } as Request, 'sig'),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.stripe.webhook.invalidSignature',
+    });
+  });
+
+  it('rejects a missing signature header with 400', async () => {
+    await expect(
+      controller.handleWebhook({ body: {} } as Request, undefined as any),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.stripe.webhook.missingSignature',
+    });
   });
 
   describe('subscription events', () => {
     it.each(['customer.subscription.updated', 'customer.subscription.deleted'])(
       '%s acknowledges unknown subscriptions (no retry)',
       async (type) => {
-        sync.execute.mockRejectedValue(new NotFoundException('unknown'));
+        sync.execute.mockRejectedValue(
+          new AppException(404, 'errors.stripe.localSubscriptionNotFound', {
+            id: 'sub_1',
+          }),
+        );
 
         await expect(deliver(type, { id: 'sub_1' })).resolves.toEqual({
           received: true,
         });
+      },
+    );
+
+    it.each(['customer.subscription.updated', 'customer.subscription.deleted'])(
+      '%s does not swallow other not-found errors',
+      async (type) => {
+        const other = new AppException(404, 'errors.stripe.customerNotFound');
+        sync.execute.mockRejectedValue(other);
+
+        await expect(deliver(type, { id: 'sub_1' })).rejects.toBe(other);
       },
     );
 
@@ -83,7 +106,9 @@ describe('StripeWebhookController', () => {
       '%s answers 503 while the local subscription is missing',
       async (type) => {
         processInvoice.execute.mockRejectedValue(
-          new NotFoundException('not yet'),
+          new AppException(404, 'errors.stripe.invoiceSubscriptionNotFound', {
+            id: 'sub_1',
+          }),
         );
 
         await expect(deliver(type, { id: 'in_1' })).rejects.toBeInstanceOf(
@@ -106,6 +131,21 @@ describe('StripeWebhookController', () => {
           invoice: { id: 'in_1' },
           paymentFailed: failed,
         });
+      },
+    );
+
+    it.each(types)(
+      '%s does not treat other not-found errors as a missing subscription',
+      async (type) => {
+        const other = new AppException(404, 'errors.stripe.customerNotFound');
+        processInvoice.execute.mockRejectedValue(other);
+
+        await expect(deliver(type, { id: 'in_1' })).rejects.toBe(other);
+
+        const plain = new NotFoundException('x');
+        processInvoice.execute.mockRejectedValue(plain);
+
+        await expect(deliver(type, { id: 'in_1' })).rejects.toBe(plain);
       },
     );
 

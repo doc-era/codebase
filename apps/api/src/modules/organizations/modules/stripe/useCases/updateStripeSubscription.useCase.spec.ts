@@ -1,4 +1,3 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import Stripe from 'stripe';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
@@ -135,7 +134,10 @@ describe('UpdateStripeSubscriptionUseCase', () => {
           productIdsToRemove: [other.id],
           productIdsToAdd: [hidden.id],
         }),
-      ).rejects.toThrow('não está disponível');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.stripe.productUnavailable',
+      });
 
       expect(stripe.subscriptionItems.create).not.toHaveBeenCalled();
       expect(stripe.subscriptionItems.del).not.toHaveBeenCalled();
@@ -309,13 +311,19 @@ describe('UpdateStripeSubscriptionUseCase', () => {
         organizationId: organization.id,
         productIdsToAdd: [unsynced.id],
       }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.stripe.productNotSynced',
+    });
     await expect(
       useCase.execute({
         organizationId: organization.id,
         productIdsToAdd: ['00000000-0000-4000-8000-000000000000'],
       }),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.stripe.productNotFound',
+    });
 
     expect(stripe.subscriptionItems.create).not.toHaveBeenCalled();
     expect(await activeProductIds(subscription.id)).toEqual([base.id]);
@@ -332,7 +340,10 @@ describe('UpdateStripeSubscriptionUseCase', () => {
         organizationId: organization.id,
         productIdsToAdd: [product.id],
       }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.stripe.mustBeActiveToModify',
+    });
     expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
   });
 

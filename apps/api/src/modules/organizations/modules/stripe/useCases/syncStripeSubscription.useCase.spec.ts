@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import Stripe from 'stripe';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
@@ -156,7 +155,10 @@ describe('SyncStripeSubscriptionUseCase', () => {
   it('404s for a Stripe subscription with no local row (not created by Doc Era)', async () => {
     await expect(
       useCase.execute({ stripeSubscriptionId: 'sub_unknown_to_docera' }),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.stripe.localSubscriptionNotFound',
+    });
     expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
   });
 

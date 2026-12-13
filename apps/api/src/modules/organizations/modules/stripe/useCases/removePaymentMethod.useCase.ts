@@ -1,15 +1,10 @@
-import {
-  Injectable,
-  Inject,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Inject, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Stripe from 'stripe';
 import Subscription from '../../../../../database/models/subscription.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -40,17 +35,24 @@ export class RemovePaymentMethodUseCase implements IUseCase<Params, Response> {
     });
 
     if (!subscription) {
-      throw new NotFoundException('Assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.notFound',
+      );
     }
 
     if (subscription.paymentProvider !== PaymentProvider.STRIPE) {
-      throw new BadRequestException(
-        'Assinatura não está usando Stripe como provedor',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.notStripeProvider',
       );
     }
 
     if (!subscription.stripeCustomerId) {
-      throw new NotFoundException('Cliente Stripe não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.stripe.customerNotFound',
+      );
     }
 
     // Verify payment method exists and belongs to customer
@@ -58,8 +60,9 @@ export class RemovePaymentMethodUseCase implements IUseCase<Params, Response> {
       await this.stripeClient.paymentMethods.retrieve(paymentMethodId);
 
     if (paymentMethod.customer !== subscription.stripeCustomerId) {
-      throw new BadRequestException(
-        'Método de pagamento não pertence a este cliente',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.paymentMethodNotOwned',
       );
     }
 
@@ -69,7 +72,10 @@ export class RemovePaymentMethodUseCase implements IUseCase<Params, Response> {
     );
 
     if (customer.deleted) {
-      throw new NotFoundException('Cliente Stripe foi deletado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.stripe.customerDeleted',
+      );
     }
 
     const defaultPaymentMethod = (customer as Stripe.Customer).invoice_settings
@@ -81,8 +87,9 @@ export class RemovePaymentMethodUseCase implements IUseCase<Params, Response> {
 
     // Don't allow removing the default payment method
     if (paymentMethodId === defaultPaymentMethodId) {
-      throw new BadRequestException(
-        'Não é possível remover o método de pagamento padrão. Defina outro método como padrão antes de remover este.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.cannotRemoveDefaultPaymentMethod',
       );
     }
 
@@ -93,8 +100,9 @@ export class RemovePaymentMethodUseCase implements IUseCase<Params, Response> {
     });
 
     if (paymentMethods.data.length <= 1) {
-      throw new BadRequestException(
-        'Não é possível remover o único método de pagamento. Adicione outro método antes de remover este.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.cannotRemoveOnlyPaymentMethod',
       );
     }
 

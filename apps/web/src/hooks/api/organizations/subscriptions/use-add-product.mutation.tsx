@@ -2,8 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../../useAxios";
 import { Subscription, AddProductDto } from "@/types/subscription";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 export function useAddProductMutation(orgId: string) {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -19,12 +21,12 @@ export function useAddProductMutation(orgId: string) {
       queryClient.invalidateQueries({
         queryKey: ["organizations", orgId, "subscription"],
       });
-      toast.success("Produto adicionado com sucesso");
+      toast.success(t("billing.hooks.productAdded"));
     },
     onError: (error: unknown) => {
       const message =
         (error as { response?: { data?: { message?: string } } })?.response
-          ?.data?.message || "Erro ao adicionar produto";
+          ?.data?.message || t("billing.hooks.productAddError");
       toast.error(message);
     },
   });

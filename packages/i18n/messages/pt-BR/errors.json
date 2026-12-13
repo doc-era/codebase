@@ -452,5 +452,42 @@
     "wrongPassword": "Senha do certificado incorreta",
     "fileCorrupt": "Arquivo de certificado inválido ou corrompido",
     "validationFailed": "Erro ao validar certificado: {detail}"
+  },
+  "subscriptions": {
+    "notFound": "Assinatura não encontrada",
+    "productNotFound": "Produto não encontrado",
+    "productUnavailable": "Produto não está disponível",
+    "productAlreadyAdded": "Produto já está na assinatura",
+    "productNotInSubscription": "Produto não encontrado na assinatura",
+    "defaultProductNotFound": "Produto padrão \"Gestão de documentos\" não encontrado"
+  },
+  "stripe": {
+    "notStripeProvider": "Assinatura não está usando Stripe como provedor",
+    "notStripePaymentProvider": "Assinatura não está usando Stripe como provedor de pagamento",
+    "customerNotFound": "Cliente Stripe não encontrado",
+    "customerDeleted": "Cliente Stripe foi deletado",
+    "paymentMethodNotOwned": "Método de pagamento não pertence a este cliente",
+    "cannotRemoveDefaultPaymentMethod": "Não é possível remover o método de pagamento padrão. Defina outro método como padrão antes de remover este.",
+    "cannotRemoveOnlyPaymentMethod": "Não é possível remover o único método de pagamento. Adicione outro método antes de remover este.",
+    "missingStripeId": "Assinatura não possui ID do Stripe associado",
+    "cancelFailed": "Falha ao cancelar assinatura no Stripe. Tente novamente.",
+    "activationInProgress": "A ativação da assinatura já está em andamento",
+    "needsProduct": "Assinatura deve ter pelo menos um produto",
+    "alreadyActive": "Assinatura já está ativa no Stripe",
+    "previousStillActive": "A assinatura anterior ainda está ativa no Stripe. Entre em contato com o suporte.",
+    "documentRequired": "Documento é obrigatório",
+    "documentInvalid": "Documento inválido. Deve ser um CPF (11 dígitos) ou CNPJ (14 dígitos)",
+    "mustBeActiveToModify": "Assinatura deve estar ativa no Stripe para modificar produtos",
+    "stripeIdNotFound": "ID da assinatura Stripe não encontrado",
+    "productNotFound": "Produto {id} não encontrado",
+    "productNotSynced": "Produto \"{name}\" não está sincronizado com o Stripe",
+    "productUnavailable": "Produto \"{name}\" não está disponível",
+    "usageReportFailed": "Falha ao reportar o uso ao Stripe",
+    "localSubscriptionNotFound": "Assinatura local não encontrada para a assinatura Stripe {id}",
+    "invoiceSubscriptionNotFound": "Assinatura não encontrada para a assinatura Stripe {id}",
+    "webhook": {
+      "missingSignature": "Cabeçalho stripe-signature ausente",
+      "invalidSignature": "Assinatura do webhook inválida"
+    }
   }
 }

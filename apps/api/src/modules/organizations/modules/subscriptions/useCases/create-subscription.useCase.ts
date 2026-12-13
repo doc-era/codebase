@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import Subscription from '../../../../../database/models/subscription.model';
@@ -6,6 +6,7 @@ import Product from '../../../../../database/models/product.model';
 import SubscriptionProduct from '../../../../../database/models/subscription-product.model';
 import Organization from '../../../../../database/models/organization.model';
 import { SubscriptionStatus } from '../../../../../database/enums/SubscriptionStatus';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 @Injectable()
 export class CreateSubscriptionUseCase {
@@ -29,7 +30,10 @@ export class CreateSubscriptionUseCase {
       transaction,
     });
     if (!organization) {
-      throw new NotFoundException('Organização não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.organizationNotFound',
+      );
     }
 
     // Get default product "Gestão de documentos"
@@ -39,8 +43,9 @@ export class CreateSubscriptionUseCase {
     });
 
     if (!defaultProduct) {
-      throw new NotFoundException(
-        'Produto padrão "Gestão de documentos" não encontrado',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.defaultProductNotFound',
       );
     }
 

@@ -1,4 +1,3 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import {
@@ -80,7 +79,10 @@ describe('Stripe cancel and payment methods', () => {
 
       await expect(
         cancel.execute({ organizationId: organization.id }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.stripe.cancelFailed',
+      });
       expect(await reloadSubscription(subscription.id)).toMatchObject({
         status: SubscriptionStatus.ACTIVE,
         canceledAt: null,
@@ -94,12 +96,18 @@ describe('Stripe cancel and payment methods', () => {
 
       await expect(
         cancel.execute({ organizationId: organization.id }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.stripe.notStripePaymentProvider',
+      });
       await expect(
         cancel.execute({
           organizationId: '00000000-0000-4000-8000-000000000000',
         }),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.subscriptions.notFound',
+      });
       expect(stripe.subscriptions.update).not.toHaveBeenCalled();
     });
 
@@ -157,7 +165,10 @@ describe('Stripe cancel and payment methods', () => {
 
       await expect(
         removePm.execute({ organizationId, paymentMethodId: 'pm_default' }),
-      ).rejects.toThrow('método de pagamento padrão');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.stripe.cannotRemoveDefaultPaymentMethod',
+      });
       expect(stripe.paymentMethods.detach).not.toHaveBeenCalled();
     });
 
@@ -170,7 +181,10 @@ describe('Stripe cancel and payment methods', () => {
 
       await expect(
         removePm.execute({ organizationId, paymentMethodId: 'pm_default' }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.stripe.cannotRemoveDefaultPaymentMethod',
+      });
       expect(stripe.paymentMethods.detach).not.toHaveBeenCalled();
     });
 
@@ -182,7 +196,10 @@ describe('Stripe cancel and payment methods', () => {
 
       await expect(
         removePm.execute({ organizationId, paymentMethodId: 'pm_only' }),
-      ).rejects.toThrow('único método de pagamento');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.stripe.cannotRemoveOnlyPaymentMethod',
+      });
       expect(stripe.paymentMethods.detach).not.toHaveBeenCalled();
     });
 
@@ -191,7 +208,10 @@ describe('Stripe cancel and payment methods', () => {
 
       await expect(
         removePm.execute({ organizationId, paymentMethodId: 'pm_foreign' }),
-      ).rejects.toThrow('não pertence a este cliente');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.stripe.paymentMethodNotOwned',
+      });
       expect(stripe.paymentMethods.detach).not.toHaveBeenCalled();
     });
 
@@ -201,7 +221,10 @@ describe('Stripe cancel and payment methods', () => {
 
       await expect(
         removePm.execute({ organizationId, paymentMethodId: 'pm_other' }),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.stripe.customerDeleted',
+      });
       expect(stripe.paymentMethods.detach).not.toHaveBeenCalled();
     });
   });
@@ -241,7 +264,10 @@ describe('Stripe cancel and payment methods', () => {
           organizationId: organization.id,
           paymentMethodId: 'pm_foreign',
         }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.stripe.paymentMethodNotOwned',
+      });
       expect(stripe.customers.update).not.toHaveBeenCalled();
     });
   });

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CardElement } from "@stripe/react-stripe-js";
 import type { StripeCardElementChangeEvent, StripeCardElementOptions } from "@stripe/stripe-js";
 import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { labelClass } from "@/components/customers/ui";
 
 /**
@@ -51,11 +52,12 @@ export function CardField({
   complete: boolean;
   onChange: (event: StripeCardElementChangeEvent) => void;
 }) {
+  const t = useTranslations();
   const options = useCardElementOptions();
   return (
     <div className="flex flex-col gap-1.5">
       <span id={`${id}-label`} className={labelClass}>
-        Dados do cartão
+        {t("billing.card.fieldLabel")}
       </span>
       <div
         id={id}
@@ -68,7 +70,7 @@ export function CardField({
       {complete && (
         <p className="m-0 flex items-center gap-1.5 text-xs leading-4 text-de-success">
           <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />
-          Cartão válido
+          {t("billing.card.valid")}
         </p>
       )}
     </div>

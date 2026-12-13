@@ -8,6 +8,8 @@ import { Button, Panel, PanelHeader } from "@/components/de";
 import { iconButtonClass } from "@/components/customers/ui";
 import { CardField, FinePrint } from "./CardField";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import { billingErrorMessage } from "./billing-error";
 import { useAddPaymentMethodMutation } from "@/hooks/api/stripe/use-add-payment-method.mutation";
 
 interface Props {
@@ -21,6 +23,7 @@ export const AddPaymentMethodForm = ({
   onSuccess,
   onCancel,
 }: Props) => {
+  const t = useTranslations();
   const [isProcessing, setIsProcessing] = useState(false);
   const [cardComplete, setCardComplete] = useState(false);
   const [setAsDefault, setSetAsDefault] = useState(false);
@@ -33,18 +36,18 @@ export const AddPaymentMethodForm = ({
     e.preventDefault();
 
     if (!stripe || !elements) {
-      toast.error("Stripe não está carregado ainda. Tente novamente.");
+      toast.error(t("billing.card.stripeNotLoaded"));
       return;
     }
 
     const cardElement = elements.getElement(CardElement);
     if (!cardElement) {
-      toast.error("Elemento do cartão não encontrado.");
+      toast.error(t("billing.card.elementNotFound"));
       return;
     }
 
     if (!cardComplete) {
-      toast.error("Por favor, preencha todos os dados do cartão.");
+      toast.error(t("billing.card.incomplete"));
       return;
     }
 
@@ -63,7 +66,7 @@ export const AddPaymentMethodForm = ({
       }
 
       if (!paymentMethod) {
-        throw new Error("Erro ao criar método de pagamento");
+        throw new Error(t("billing.card.createPaymentMethodError"));
       }
 
       // Add payment method to backend
@@ -73,7 +76,7 @@ export const AddPaymentMethodForm = ({
         setAsDefault,
       });
 
-      toast.success("Cartão adicionado com sucesso!");
+      toast.success(t("billing.addCard.success"));
 
       // Clear card element
       cardElement.clear();
@@ -83,9 +86,7 @@ export const AddPaymentMethodForm = ({
       // Call success callback
       onSuccess?.();
     } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Erro ao adicionar cartão";
-      toast.error(errorMessage);
+      toast.error(billingErrorMessage(error, t("billing.addCard.error")));
     } finally {
       setIsProcessing(false);
     }
@@ -96,10 +97,10 @@ export const AddPaymentMethodForm = ({
       <PanelHeader
         size="sm"
         titleId="add-payment-method-title"
-        title="Adicionar novo cartão"
+        title={t("billing.addCard.title")}
         actions={
           onCancel && (
-            <button type="button" onClick={onCancel} aria-label="Fechar" className={iconButtonClass}>
+            <button type="button" onClick={onCancel} aria-label={t("billing.addCard.close")} className={iconButtonClass}>
               <X strokeWidth={1.75} aria-hidden="true" />
             </button>
           )
@@ -118,19 +119,19 @@ export const AddPaymentMethodForm = ({
               onCheckedChange={(checked) => setSetAsDefault(checked === true)}
             />
             <label htmlFor="set-default" className="cursor-pointer text-[13px] leading-[18px] text-de-ink">
-              Definir como método de pagamento padrão
+              {t("billing.addCard.setDefault")}
             </label>
           </div>
 
           <FinePrint
-            items={["Seus dados são criptografados e seguros", "Você pode remover o cartão a qualquer momento"]}
+            items={[t("billing.addCard.finePrint.secure"), t("billing.addCard.finePrint.removeAnytime")]}
           />
         </div>
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-de-border bg-de-surface-sunken px-5 py-3.5">
           {onCancel && (
             <Button variant="ghost" onClick={onCancel} disabled={isProcessing}>
-              Cancelar
+              {t("billing.addCard.cancel")}
             </Button>
           )}
           <Button type="submit" variant="primary" disabled={isProcessing || !stripe || !cardComplete}>
@@ -139,7 +140,7 @@ export const AddPaymentMethodForm = ({
             ) : (
               <CreditCard strokeWidth={1.75} aria-hidden="true" />
             )}
-            {isProcessing ? "Processando…" : "Adicionar cartão"}
+            {isProcessing ? t("billing.addCard.processing") : t("billing.addCard.submit")}
           </Button>
         </div>
       </form>
