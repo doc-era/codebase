@@ -357,9 +357,12 @@ describe('NotifyDatesSuggestedUseCase', () => {
         datesCount: 1,
       };
 
-      await expect(notifyDatesSuggestedUseCase.execute(params)).rejects.toThrow(
-        'Document',
-      );
+      await expect(
+        notifyDatesSuggestedUseCase.execute(params),
+      ).rejects.toMatchObject({
+        code: 'errors.documents.notFound',
+        status: 404,
+      });
     });
 
     it('should throw error when document not in organization', async () => {
@@ -398,9 +401,12 @@ describe('NotifyDatesSuggestedUseCase', () => {
         datesCount: 1,
       };
 
-      await expect(notifyDatesSuggestedUseCase.execute(params)).rejects.toThrow(
-        'Document',
-      );
+      await expect(
+        notifyDatesSuggestedUseCase.execute(params),
+      ).rejects.toMatchObject({
+        code: 'errors.documents.notFound',
+        status: 404,
+      });
     });
 
     it('should throw error when creator member not found in organization', async () => {
@@ -427,9 +433,12 @@ describe('NotifyDatesSuggestedUseCase', () => {
         datesCount: 1,
       };
 
-      await expect(notifyDatesSuggestedUseCase.execute(params)).rejects.toThrow(
-        'Document creator is not a member of this organization',
-      );
+      await expect(
+        notifyDatesSuggestedUseCase.execute(params),
+      ).rejects.toMatchObject({
+        code: 'errors.notifications.documentCreatorNotMember',
+        status: 404,
+      });
     });
 
     it('should handle transaction rollback on error', async () => {

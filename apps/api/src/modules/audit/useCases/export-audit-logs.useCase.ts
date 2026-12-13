@@ -6,7 +6,7 @@ import { createHash } from 'crypto';
 import { defaultLocale } from '@doc-era/i18n';
 import type { Locale } from '@doc-era/i18n';
 import { I18nService } from '../../../shared/i18n/i18n.service';
-import { actorNameText } from '../audit-text';
+import { actorNameText, reasonText } from '../audit-text';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import AuditLog, {
   AuditSeverity,
@@ -333,13 +333,23 @@ export class ExportAuditLogsUseCase implements IUseCase<Params, Response> {
     };
   }
 
-  /** Automatic entries store a code as the actor name: print it as text. */
+  /** Automatic entries store codes as the actor name and the reason: print them as text. */
   private metadataText(metadata: AuditLog['metadata'], locale: Locale) {
-    const actor = metadata?.actor;
-    if (!actor?.name) return metadata;
+    if (!metadata) return metadata;
+    const actor = metadata.actor;
     return {
       ...metadata,
-      actor: { ...actor, name: actorNameText(this.i18n, locale, actor.name) },
+      ...(actor?.name
+        ? {
+            actor: {
+              ...actor,
+              name: actorNameText(this.i18n, locale, actor.name),
+            },
+          }
+        : {}),
+      ...(metadata.reason
+        ? { reason: reasonText(this.i18n, locale, metadata.reason) }
+        : {}),
     };
   }
 

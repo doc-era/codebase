@@ -467,8 +467,12 @@
     },
     "duration": {
       "none": "N/A",
-      "minutes": "{count} minutos",
-      "hours": "{count} horas"
+      "minutes": "{count, plural, =1 {# minuto} other {# minutos}}",
+      "hours": "{count, plural, =1 {# hora} other {# horas}}"
     }
+  },
+  "systemReasons": {
+    "trashOlderThan30Days": "Mais de 30 dias na lixeira",
+    "retainedForSignature": "Enviado para assinatura: registros e arquivos mantidos como evidência"
   }
 }

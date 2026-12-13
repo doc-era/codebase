@@ -338,7 +338,8 @@
     "memberNotFound": "Member not found or inactive in the organization.",
     "notFound": "Notification not found.",
     "noAccessToView": "You do not have permission to view this notification.",
-    "noAccessToModify": "You do not have permission to modify this notification."
+    "noAccessToModify": "You do not have permission to modify this notification.",
+    "documentCreatorNotMember": "The document creator is not a member of this organization"
   },
   "storage": {
     "trialLimit": "Your trial period has reached the 40GB limit. Activate a subscription to continue.",
@@ -360,7 +361,7 @@
     "documentAlreadyLinked": "The document is already linked to this customer",
     "documentNotFoundOrNoAccess": "Document not found or you do not have access",
     "noPermissionLinkDocuments": "You do not have permission to link documents to customers",
-    "serviceFlowNotFound": "Service contract not found",
+    "serviceFlowNotFound": "Hired service not found",
     "selectFolder": "Select a folder",
     "productInactive": "The Customer Management product is not active for this organization. Contact support to enable this feature.",
     "folderTemplate": {

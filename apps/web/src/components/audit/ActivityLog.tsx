@@ -27,6 +27,7 @@ import {
   actionLabel,
   actorName,
   actorTag,
+  dayOfMonth,
   describeAction,
   displayIp,
   initialsOf,
@@ -56,7 +57,7 @@ function dayLabel(date: Date, locale: DateFnsLocale, t: Translate) {
   if (isYesterday(date)) return t("audit.activity.yesterday");
   return t("audit.activity.dayLabel", {
     weekday: format(date, "EEEE", { locale }),
-    day: format(date, "dd", { locale }),
+    day: dayOfMonth(date, locale),
     month: format(date, "MMMM", { locale }),
   });
 }

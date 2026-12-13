@@ -100,7 +100,7 @@
     "newCount": "{count, plural, =1 {# nova} other {# novas}}",
     "viewAll": "Ver todas as notificações",
     "unread": "Não lida",
-    "markedRead": "{count} notificação(ões) marcada(s) como lida(s)",
+    "markedRead": "{count, plural, =1 {# notificação marcada como lida} other {# notificações marcadas como lidas}}",
     "noneToMark": "Nenhuma notificação não lida para marcar",
     "markAllError": "Erro ao marcar todas as notificações como lidas",
     "markOneError": "Erro ao marcar notificação como lida",

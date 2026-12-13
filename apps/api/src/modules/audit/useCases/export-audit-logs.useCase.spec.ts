@@ -708,5 +708,46 @@ describe('ExportAuditLogsUseCase', () => {
         'Limpeza automática da lixeira',
       ]);
     });
+
+    it('prints a stable reason code as text and keeps an old stored reason', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      for (const reason of [
+        'system:trashOlderThan30Days',
+        'Mais de 30 dias na lixeira',
+      ]) {
+        await createAuditLog({
+          data: {
+            organizationId: organization.id,
+            action: AuditAction.PERMANENT_DELETE,
+            resourceType: AuditResourceType.TRASH,
+            isSystemAction: true,
+            metadata: { reason } as any,
+          },
+        });
+      }
+      const reasons = async (locale: 'pt-BR' | 'en') =>
+        JSON.parse(
+          (
+            await exportAuditLogsUseCase.execute({
+              organizationId: organization.id,
+              format: 'json',
+              locale,
+            })
+          ).data,
+        )
+          .logs.map((l: any) => l.metadata.reason)
+          .sort();
+
+      expect(await reasons('en')).toEqual([
+        'Mais de 30 dias na lixeira',
+        'More than 30 days in the trash',
+      ]);
+      expect(await reasons('pt-BR')).toEqual([
+        'Mais de 30 dias na lixeira',
+        'Mais de 30 dias na lixeira',
+      ]);
+    });
   });
 });

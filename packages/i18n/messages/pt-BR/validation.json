@@ -374,5 +374,12 @@
     "nameRequired": "Nome é obrigatório",
     "nameMin": "Nome deve ter pelo menos 1 caractere",
     "nameMax": "Nome deve ter no máximo 255 caracteres"
+  },
+  "products": {
+    "pageInt": "Página deve ser um número inteiro",
+    "pageMin": "Página deve ser no mínimo 1",
+    "limitInt": "Limite deve ser um número inteiro",
+    "limitMin": "Limite deve ser no mínimo 1",
+    "limitMax": "Limite deve ser no máximo 100"
   }
 }

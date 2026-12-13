@@ -11,6 +11,19 @@ export const SystemActor = {
   PORTAL_SIGNED_SHARE: 'system:portalSignedShare',
 } as const;
 
+/** Stable codes stored as `metadata.reason` of automatic entries; same rules as the actors. */
+export const SystemReason = {
+  TRASH_OLDER_THAN_30_DAYS: 'system:trashOlderThan30Days',
+  RETAINED_FOR_SIGNATURE: 'system:retainedForSignature',
+} as const;
+
+const SYSTEM_REASON_KEYS: Record<string, MessageKey> = {
+  [SystemReason.TRASH_OLDER_THAN_30_DAYS]:
+    'audit.systemReasons.trashOlderThan30Days',
+  [SystemReason.RETAINED_FOR_SIGNATURE]:
+    'audit.systemReasons.retainedForSignature',
+};
+
 const SYSTEM_ACTOR_KEYS: Record<string, MessageKey> = {
   [SystemActor.TRASH_CLEANUP]: 'audit.systemActors.trashCleanup',
   [SystemActor.PORTAL_SIGNED_SHARE]: 'audit.systemActors.portalSignedShare',
@@ -24,6 +37,16 @@ export function actorNameText<T extends string | null | undefined>(
 ): T | string {
   const key = name ? SYSTEM_ACTOR_KEYS[name] : undefined;
   return key ? i18n.t(locale, key) : name;
+}
+
+/** Text of a stored reason: a known code is translated, anything else is kept as is. */
+export function reasonText<T extends string | null | undefined>(
+  i18n: I18nService,
+  locale: Locale,
+  reason: T,
+): T | string {
+  const key = reason ? SYSTEM_REASON_KEYS[reason] : undefined;
+  return key ? i18n.t(locale, key) : reason;
 }
 
 /** A security alert's description in `locale`; old rows without a key show the stored text. */

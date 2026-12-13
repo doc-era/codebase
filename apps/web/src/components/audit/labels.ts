@@ -1,4 +1,5 @@
 import type { MessageKey } from "@doc-era/i18n";
+import { format, type Locale as DateFnsLocale } from "date-fns";
 import type { BadgeTone } from "@/components/de";
 import type { Translate } from "@/i18n/translate";
 import type {
@@ -305,6 +306,25 @@ export function describeAction(t: Translate, log: Describable) {
   const object = name ? t("audit.sentence.named", { noun, name }) : noun;
   const verbKey = VERB_KEYS[action];
   return verbKey ? t(verbKey, { object }) : t("audit.sentence.unknownAction", { action, object });
+}
+
+/**
+ * Day of the month inside a sentence. Portuguese has always shown it padded
+ * ("05 de março"); English reads "March 5", not "March 05".
+ */
+export function dayOfMonth(date: Date, locale: DateFnsLocale) {
+  return format(date, locale.code === "pt-BR" ? "dd" : "d", { locale });
+}
+
+/** Stable codes the API stores as the reason of automatic entries; older rows hold the Portuguese text itself. */
+const SYSTEM_REASON_KEYS = new Map<string, MessageKey>([
+  ["system:trashOlderThan30Days", "audit.systemReasons.trashOlderThan30Days"],
+  ["system:retainedForSignature", "audit.systemReasons.retainedForSignature"],
+]);
+
+export function reasonText(t: Translate, reason: string) {
+  const key = SYSTEM_REASON_KEYS.get(reason);
+  return key ? t(key) : reason;
 }
 
 /** Stable codes the API stores as the actor name of automatic entries. */

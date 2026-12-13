@@ -73,11 +73,7 @@ function useAlertDescription() {
   return (alert: SecurityAlert) => {
     const key = alert.descriptionKey;
     if (!key || !key.startsWith("audit.alerts.") || !t.has(key as MessageKey)) return alert.description;
-    try {
-      return t(key as MessageKey, alert.descriptionParams ?? {});
-    } catch {
-      return alert.description;
-    }
+    return t(key as MessageKey, alert.descriptionParams ?? {});
   };
 }
 

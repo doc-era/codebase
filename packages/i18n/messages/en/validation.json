@@ -321,7 +321,7 @@
     "optionsMin": "Options must have at least one option",
     "optionEachString": "Each option must be a string",
     "validationRulesObject": "ValidationRules must be an object",
-    "serviceFlowIdUuid": "Service contract ID must be a valid UUID",
+    "serviceFlowIdUuid": "Hired service ID must be a valid UUID",
     "fieldIdString": "FieldId must be a string",
     "displayOrderInt": "DisplayOrder must be an integer",
     "displayOrderMin": "DisplayOrder must be at least 0",
@@ -374,5 +374,12 @@
     "nameRequired": "Name is required",
     "nameMin": "Name must be at least 1 character",
     "nameMax": "Name can't exceed 255 characters"
+  },
+  "products": {
+    "pageInt": "Page must be an integer",
+    "pageMin": "Page must be at least 1",
+    "limitInt": "Limit must be an integer",
+    "limitMin": "Limit must be at least 1",
+    "limitMax": "Limit must be at most 100"
   }
 }

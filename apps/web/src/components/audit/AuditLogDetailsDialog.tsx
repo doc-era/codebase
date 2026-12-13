@@ -15,6 +15,8 @@ import {
   describeAction,
   displayIp,
   itemName,
+  dayOfMonth,
+  reasonText,
   placeOf,
   resourceLabel,
   severityBadge,
@@ -70,7 +72,7 @@ export function AuditLogDetailsDialog({ organizationId, logId, open, onOpenChang
               {log
                 ? t("audit.details.dateTime", {
                     weekday: format(new Date(log.createdAt), "EEEE", { locale: dateLocale }),
-                    day: format(new Date(log.createdAt), "dd", { locale: dateLocale }),
+                    day: dayOfMonth(new Date(log.createdAt), dateLocale),
                     month: format(new Date(log.createdAt), "MMMM", { locale: dateLocale }),
                     year: format(new Date(log.createdAt), "yyyy", { locale: dateLocale }),
                     time: format(new Date(log.createdAt), "pp", { locale: dateLocale }),
@@ -122,7 +124,7 @@ export function AuditLogDetailsDialog({ organizationId, logId, open, onOpenChang
                   <Row label={t("audit.details.severity")}>
                     <Badge tone={severity!.tone}>{severity!.label}</Badge>
                   </Row>
-                  {meta?.reason && <Row label={t("audit.details.reason")}>{meta.reason}</Row>}
+                  {meta?.reason && <Row label={t("audit.details.reason")}>{reasonText(t, meta.reason)}</Row>}
                 </dl>
               </section>
 

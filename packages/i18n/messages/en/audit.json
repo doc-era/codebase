@@ -101,7 +101,7 @@
     "reset_password": "reset the password",
     "confirm_email": "confirmed the email",
     "activate": "activated {object}",
-    "set_default": "set as default {object}",
+    "set_default": "set {object} as default",
     "sync": "synced {object}",
     "notify": "sent {object}"
   },
@@ -467,8 +467,12 @@
     },
     "duration": {
       "none": "N/A",
-      "minutes": "{count} minutes",
-      "hours": "{count} hours"
+      "minutes": "{count, plural, =1 {# minute} other {# minutes}}",
+      "hours": "{count, plural, =1 {# hour} other {# hours}}"
     }
+  },
+  "systemReasons": {
+    "trashOlderThan30Days": "More than 30 days in the trash",
+    "retainedForSignature": "Sent for signature: records and files kept as evidence"
   }
 }

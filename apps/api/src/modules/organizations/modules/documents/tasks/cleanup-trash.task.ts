@@ -9,7 +9,7 @@ import {
   RetainedItem,
 } from '../useCases/trash/permanent-delete.useCase';
 import { AuditService } from '../../../../audit/audit.service';
-import { SystemActor } from '../../../../audit/audit-text';
+import { SystemActor, SystemReason } from '../../../../audit/audit-text';
 import { AuditAction } from '../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
 
@@ -40,6 +40,7 @@ export class CleanupTrashTask {
     name: string,
     deletedAt: Date,
     retained: RetainedItem[],
+    versionNumber?: number,
   ) {
     return this.auditService.log({
       organizationId,
@@ -50,10 +51,11 @@ export class CleanupTrashTask {
       actor: { type: 'system', name: SystemActor.TRASH_CLEANUP },
       isSystemAction: true,
       metadata: {
-        reason: 'Mais de 30 dias na lixeira',
+        reason: SystemReason.TRASH_OLDER_THAN_30_DAYS,
         details: {
           itemType,
           deletedAt,
+          ...(versionNumber !== undefined ? { versionNumber } : {}),
           ...(retained.length ? { retained } : {}),
         },
       },
@@ -156,9 +158,10 @@ export class CleanupTrashTask {
           version.document.organizationId,
           'version',
           version.id,
-          `Versão ${version.versionNumber} de ${version.document.name}`,
+          version.document.name,
           version.deletedAt,
           retained,
+          version.versionNumber,
         );
       } catch (error) {
         this.logger.error(
