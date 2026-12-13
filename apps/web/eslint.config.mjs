@@ -5,6 +5,9 @@ import i18next from "eslint-plugin-i18next";
 
 // Files whose user-facing text already comes from @doc-era/i18n catalogs. Add a
 // path here when an area is migrated (see documentation/i18n.md).
+// The admin area (src/app/admin/**, src/components/admin/**, src/hooks/api/admin/**)
+// is pt-BR only on purpose: it is internal staff only and the `admins` table has no
+// language. It is deliberately NOT in this list.
 const MIGRATED_I18N_DIRS = [
   "src/components/i18n/**",
   "src/i18n/**",
@@ -39,6 +42,8 @@ const MIGRATED_I18N_DIRS = [
   "src/app/dashboard/page.tsx",
   "src/components/de/**",
   "src/components/ui/dialog.tsx",
+  "src/components/ui/sidebar.tsx",
+  "src/components/ui/spinner.tsx",
   "src/components/ui/sheet.tsx",
   "src/components/ui/breadcrumb.tsx",
   "src/components/ui/date-picker.tsx",
