@@ -6,9 +6,10 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Req,
   Res,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import {
@@ -27,6 +28,7 @@ import {
   ResourceType,
 } from '../../../database/models/audit-log.model';
 import { AuditAction } from '../../../database/enums/audit-action.enum';
+import { requestLocale } from '../../../shared/i18n/request-locale';
 import { AllowWhenReadOnly } from '../../organizations/decorators/allow-when-read-only.decorator';
 
 class ExportAuditLogsDto {
@@ -136,6 +138,7 @@ export class ExportAuditLogsController {
   async handle(
     @Param('orgId') organizationId: string,
     @Body() body: ExportAuditLogsDto,
+    @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
     // Same JSON body as before ({ data, hash, format, generatedAt,
@@ -149,6 +152,7 @@ export class ExportAuditLogsController {
       memberId: body.memberId,
       severity: body.severity,
       format: body.format,
+      locale: requestLocale(req),
     });
     try {
       res.status(HttpStatus.OK);

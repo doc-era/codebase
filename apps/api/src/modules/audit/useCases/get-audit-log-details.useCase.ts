@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import AuditLog from '../../../database/models/audit-log.model';
 import OrganizationMember from '../../../database/models/organization-member.model';
@@ -64,7 +65,7 @@ export class GetAuditLogDetailsUseCase implements IUseCase<Params, Response> {
     });
 
     if (!log) {
-      throw new NotFoundException('Log de auditoria não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.audit.logNotFound');
     }
 
     return {

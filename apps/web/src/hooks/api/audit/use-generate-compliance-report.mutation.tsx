@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAxios } from "@/hooks/api/useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 type ComplianceReportType = "lgpd" | "iso27001" | "soc2";
 
@@ -18,6 +19,7 @@ interface UseGenerateComplianceReportMutationProps {
 export const useGenerateComplianceReportMutation = ({
   organizationId,
 }: UseGenerateComplianceReportMutationProps) => {
+  const t = useTranslations();
   const axios = useAxios();
 
   return useMutation({
@@ -47,16 +49,15 @@ export const useGenerateComplianceReportMutation = ({
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
-      toast.success("Relatório gerado", {
-        description: `Relatório de compliance ${variables.standard.toUpperCase()} gerado com sucesso`,
+      toast.success(t("audit.hooks.reportDone"), {
+        description: t("audit.hooks.reportDoneDescription", { standard: variables.standard.toUpperCase() }),
       });
     },
     onError: (error) => {
-      toast.error("Erro ao gerar relatório", {
+      toast.error(t("audit.hooks.reportError"), {
         description:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível gerar o relatório de compliance",
+          (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+          t("audit.hooks.reportErrorFallback"),
       });
     },
   });

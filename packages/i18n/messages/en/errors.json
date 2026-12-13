@@ -489,5 +489,9 @@
       "missingSignature": "Missing stripe-signature header",
       "invalidSignature": "Invalid webhook signature"
     }
+  },
+  "audit": {
+    "logNotFound": "Audit log not found",
+    "alertNotFound": "Security alert not found"
   }
 }

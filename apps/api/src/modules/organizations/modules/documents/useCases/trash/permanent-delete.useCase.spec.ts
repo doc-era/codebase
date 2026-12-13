@@ -393,6 +393,10 @@ describe('PermanentDeleteUseCase', () => {
         });
         expect(entry.userId).toBeNull();
         expect(entry.isSystemAction).toBe(true);
+        expect(entry.metadata.actor).toEqual({
+          type: 'system',
+          name: 'system:trashCleanup',
+        });
       });
     });
   });

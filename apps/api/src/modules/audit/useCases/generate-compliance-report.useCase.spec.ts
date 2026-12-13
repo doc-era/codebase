@@ -5,6 +5,7 @@ import { createOrganization } from '../../../../tests/factories/organization.fac
 import { createUser } from '../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../tests/factories/organizationMember.factory';
 import { createAuditLog } from '../../../../tests/factories/audit-log.factory';
+import { createSecurityAlert } from '../../../../tests/factories/security-alert.factory';
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
 import { subDays, subHours } from 'date-fns';
@@ -900,6 +901,133 @@ describe('GenerateComplianceReportUseCase', () => {
         monitoredActions: 7,
         criticalActionsMonitored: 2,
       });
+    });
+  });
+
+  describe('Report language', () => {
+    let organizationId: string;
+    const now = new Date();
+    const period = { dateFrom: subDays(now, 30), dateTo: now };
+    const titles = (result: { sections: { title: string }[] }) =>
+      result.sections.map((s) => s.title);
+
+    beforeAll(async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      organizationId = organization.id;
+      const alert = {
+        organizationId,
+        alertType: 'mass_download' as const,
+        severity: 'high' as const,
+        description: 'Usuário realizou 60 downloads em 5 minutos',
+        descriptionKey: 'audit.alerts.massDownload',
+        descriptionParams: { count: 60, minutes: 5 },
+        createdAt: subHours(now, 1),
+      };
+      await createSecurityAlert({ data: alert });
+      await createSecurityAlert({
+        data: {
+          ...alert,
+          description: 'Alerta antigo sem chave',
+          descriptionKey: null,
+          descriptionParams: null,
+        },
+      });
+    });
+
+    it("keeps today's Portuguese titles by default", async () => {
+      const lgpd = await generateComplianceReportUseCase.execute({
+        organizationId,
+        standard: 'lgpd',
+        ...period,
+      });
+      expect(titles(lgpd)).toEqual([
+        'Registro de Operações com Dados Pessoais (Art. 37 LGPD)',
+        'Acessos a Dados de Titular Específico',
+        'Incidentes de Segurança',
+        'Conformidade com Direitos dos Titulares',
+      ]);
+      const iso = await generateComplianceReportUseCase.execute({
+        organizationId,
+        standard: 'iso27001',
+        ...period,
+        locale: 'pt-BR',
+      });
+      expect(titles(iso)).toEqual([
+        'A.9.4 - Controle de Acesso ao Sistema e Aplicações',
+        'A.12.4 - Registro e Monitoramento',
+        'A.16.1 - Gestão de Incidentes de Segurança',
+        'A.9.2 - Gerenciamento de Acesso de Usuário',
+      ]);
+    });
+
+    it('writes the LGPD report in English and keeps the legal reference', async () => {
+      const result = await generateComplianceReportUseCase.execute({
+        organizationId,
+        standard: 'lgpd',
+        ...period,
+        locale: 'en',
+      });
+      expect(titles(result)).toEqual([
+        'Record of Personal Data Processing Operations (Art. 37 LGPD)',
+        "Access to a Specific Data Subject's Data",
+        'Security Incidents',
+        'Compliance with Data Subject Rights',
+      ]);
+      expect(result.sections[0].content).toMatch(/^This report documents/);
+    });
+
+    it('writes the ISO 27001 report in English with the control IDs unchanged', async () => {
+      const result = await generateComplianceReportUseCase.execute({
+        organizationId,
+        standard: 'iso27001',
+        ...period,
+        locale: 'en',
+      });
+      expect(titles(result)).toEqual([
+        'A.9.4 - System and Application Access Control',
+        'A.12.4 - Logging and Monitoring',
+        'A.16.1 - Information Security Incident Management',
+        'A.9.2 - User Access Management',
+      ]);
+    });
+
+    it('keeps the SOC 2 control IDs in English', async () => {
+      const result = await generateComplianceReportUseCase.execute({
+        organizationId,
+        standard: 'soc2',
+        ...period,
+        locale: 'en',
+      });
+      expect(titles(result).map((t) => t.split(' ')[0])).toEqual([
+        'CC6.1',
+        'CC7.2',
+        'CC7.3',
+        'CC6.6',
+      ]);
+    });
+
+    it('renders each alert in the report language, and old rows as stored', async () => {
+      const descriptions = async (locale: 'pt-BR' | 'en') => {
+        const result = await generateComplianceReportUseCase.execute({
+          organizationId,
+          standard: 'lgpd',
+          ...period,
+          locale,
+        });
+        return result.sections[2].data.alerts
+          .map((a: { description: string }) => a.description)
+          .sort();
+      };
+      expect(await descriptions('en')).toEqual([
+        'Alerta antigo sem chave',
+        'User made 60 downloads in 5 minutes',
+      ]);
+      expect(await descriptions('pt-BR')).toEqual([
+        'Alerta antigo sem chave',
+        'Usuário realizou 60 downloads em 5 minutos',
+      ]);
     });
   });
 });

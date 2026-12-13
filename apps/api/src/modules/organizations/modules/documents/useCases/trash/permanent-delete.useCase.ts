@@ -13,6 +13,7 @@ import SignatureRequest, {
 } from '../../../../../../database/models/signature-request.model';
 import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { AuditService } from '../../../../../audit/audit.service';
+import { SystemActor } from '../../../../../audit/audit-text';
 import { AuditAction } from '../../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../../database/enums/audit-resource-type.enum';
 
@@ -492,7 +493,7 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
           : {
               actor: {
                 type: 'system' as const,
-                name: 'Limpeza automática da lixeira',
+                name: SystemActor.TRASH_CLEANUP,
               },
               isSystemAction: true,
             }),

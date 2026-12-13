@@ -9,6 +9,7 @@ import {
   RetainedItem,
 } from '../useCases/trash/permanent-delete.useCase';
 import { AuditService } from '../../../../audit/audit.service';
+import { SystemActor } from '../../../../audit/audit-text';
 import { AuditAction } from '../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
 
@@ -46,7 +47,7 @@ export class CleanupTrashTask {
       resourceType: AuditResourceType.TRASH,
       resourceId: itemId,
       resourceName: name,
-      actor: { type: 'system', name: 'Limpeza automática da lixeira' },
+      actor: { type: 'system', name: SystemActor.TRASH_CLEANUP },
       isSystemAction: true,
       metadata: {
         reason: 'Mais de 30 dias na lixeira',

@@ -155,6 +155,9 @@ const MIGRATED_I18N_DIRS = [
   "src/components/settings/certificates/**",
   "src/hooks/api/organizations/departments/**",
   "src/hooks/api/certificates/**",
+  "src/app/dashboard/[[]orgId]/audit/**",
+  "src/components/audit/**",
+  "src/hooks/api/audit/**",
 ];
 
 const __filename = fileURLToPath(import.meta.url);

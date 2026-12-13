@@ -14,6 +14,7 @@ import { GeolocationService } from './services/geolocation.service';
 import {
   AuditLookupService,
   ExternalActor,
+  ItemName,
 } from './services/audit-lookup.service';
 import { getClientIp } from '../../shared/utils/get-client-ip';
 import {
@@ -117,7 +118,7 @@ export class AuditInterceptor implements NestInterceptor {
   private async nameBefore(
     entry: AuditRoute,
     request: Request,
-  ): Promise<string | null> {
+  ): Promise<ItemName | null> {
     const params = request.params ?? {};
     const key =
       typeof entry.id === 'string'
@@ -135,7 +136,7 @@ export class AuditInterceptor implements NestInterceptor {
     entry: AuditRoute,
     request: Request,
     external: ExternalActor | null,
-    nameBefore: string | null,
+    nameBefore: ItemName | null,
     result: unknown,
     error: unknown,
   ): Promise<void> {
@@ -227,7 +228,11 @@ export class AuditInterceptor implements NestInterceptor {
       if (!resourceId && external && entry.resource === 'signature_request') {
         resourceId = external.signatureRequestId;
       }
-      const resourceName = entry.name?.(ctx) ?? nameBefore;
+      const ownName = entry.name?.(ctx);
+      const resourceName = ownName ?? nameBefore?.name;
+      // A version is "Version N of <document>": the number travels apart so
+      // each reader words it in their language.
+      const versionNumber = ownName ? undefined : nameBefore?.versionNumber;
 
       // Details
       const base =
@@ -237,6 +242,7 @@ export class AuditInterceptor implements NestInterceptor {
           : undefined);
       const details = redact({
         ...(base ?? {}),
+        ...(versionNumber !== undefined ? { versionNumber } : {}),
         ...(external
           ? { signatureRequestId: external.signatureRequestId }
           : {}),

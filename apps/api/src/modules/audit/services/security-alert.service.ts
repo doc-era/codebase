@@ -1,11 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op } from 'sequelize';
+import type { MessageKey } from '@doc-era/i18n';
+import { I18nService } from '../../../shared/i18n/i18n.service';
 import AuditLog from '../../../database/models/audit-log.model';
 import SecurityAlert, {
   SecurityAlertType,
   SecurityAlertSeverity,
 } from '../../../database/models/security-alert.model';
+
+/** Catalog key (`audit.alerts.*`) a description is rendered from. */
+type AlertMessageKey = Extract<MessageKey, `audit.alerts.${string}`>;
 
 /**
  * Security Alert Service
@@ -35,6 +40,7 @@ export class SecurityAlertService {
     private readonly auditLogModel: typeof AuditLog,
     @InjectModel(SecurityAlert)
     private readonly securityAlertModel: typeof SecurityAlert,
+    private readonly i18n: I18nService,
   ) {}
 
   /**
@@ -69,7 +75,11 @@ export class SecurityAlertService {
         userId,
         memberId,
         alertType: 'mass_download',
-        description: `Usuário realizou ${downloadCount} downloads em ${this.MASS_DOWNLOAD_WINDOW_MINUTES} minutos`,
+        messageKey: 'audit.alerts.massDownload',
+        messageParams: {
+          count: downloadCount,
+          minutes: this.MASS_DOWNLOAD_WINDOW_MINUTES,
+        },
         severity: 'high',
         metadata: {
           count: downloadCount,
@@ -98,7 +108,10 @@ export class SecurityAlertService {
         userId,
         memberId,
         alertType: 'unusual_access',
-        description: `Acesso fora do horário comercial às ${hour}:${now.getMinutes().toString().padStart(2, '0')}`,
+        messageKey: 'audit.alerts.unusualAccess',
+        messageParams: {
+          time: `${hour}:${now.getMinutes().toString().padStart(2, '0')}`,
+        },
         severity: 'medium',
         metadata: {
           accessTime: now.toISOString(),
@@ -155,7 +168,11 @@ export class SecurityAlertService {
         userId,
         memberId,
         alertType: 'suspicious_location',
-        description: `Acesso de nova localização: ${geolocation.city || 'Unknown'}, ${geolocation.country}`,
+        messageKey: 'audit.alerts.suspiciousLocation',
+        messageParams: {
+          city: geolocation.city || 'Unknown',
+          country: geolocation.country,
+        },
         severity: 'medium',
         metadata: {
           ipAddresses: [ipAddress],
@@ -182,7 +199,8 @@ export class SecurityAlertService {
       userId,
       memberId,
       alertType: 'privilege_escalation',
-      description: 'As permissões de um membro foram alteradas',
+      messageKey: 'audit.alerts.privilegeEscalation',
+      messageParams: {},
       severity: 'high',
       metadata: {
         details: {
@@ -219,7 +237,11 @@ export class SecurityAlertService {
         userId,
         memberId,
         alertType: 'failed_attempts',
-        description: `${count} acessos negados em ${this.FAILED_ATTEMPTS_WINDOW_MINUTES} minutos`,
+        messageKey: 'audit.alerts.failedAttempts',
+        messageParams: {
+          count,
+          minutes: this.FAILED_ATTEMPTS_WINDOW_MINUTES,
+        },
         severity: 'medium',
         metadata: {
           count,
@@ -239,7 +261,9 @@ export class SecurityAlertService {
     userId: string | null;
     memberId: string | null;
     alertType: SecurityAlertType;
-    description: string;
+    /** The description, as a catalog key plus ICU params. */
+    messageKey: AlertMessageKey;
+    messageParams: Record<string, string | number>;
     severity: SecurityAlertSeverity;
     metadata: any;
   }): Promise<void> {
@@ -269,7 +293,15 @@ export class SecurityAlertService {
         userId: params.userId,
         memberId: params.memberId,
         alertType: params.alertType,
-        description: params.description,
+        // Stored text stays Portuguese (the fallback for clients that cannot
+        // render the key); the web shows the key in the viewer's language.
+        description: this.i18n.t(
+          'pt-BR',
+          params.messageKey,
+          params.messageParams,
+        ),
+        descriptionKey: params.messageKey,
+        descriptionParams: params.messageParams,
         severity: params.severity,
         metadata: params.metadata,
         resolvedAt: null,

@@ -489,5 +489,9 @@
       "missingSignature": "Cabeçalho stripe-signature ausente",
       "invalidSignature": "Assinatura do webhook inválida"
     }
+  },
+  "audit": {
+    "logNotFound": "Log de auditoria não encontrado",
+    "alertNotFound": "Alerta de segurança não encontrado"
   }
 }

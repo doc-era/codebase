@@ -163,6 +163,11 @@ describe('CleanupTrashTask (trash retention)', () => {
     });
     expect(audit).toHaveLength(1);
     expect(audit[0].isSystemAction).toBe(true);
+    // a stable code, translated when read
+    expect(audit[0].metadata.actor).toEqual({
+      type: 'system',
+      name: 'system:trashCleanup',
+    });
   });
 
   it('keeps items still inside the retention window and items not in the trash', async () => {

@@ -121,8 +121,11 @@ export interface AuditLog {
     before?: Record<string, unknown>;
     after?: Record<string, unknown>;
     reason?: string;
-    /** `name` is the item's name at the time of the event. */
-    details?: Record<string, unknown> & { name?: string };
+    /**
+     * `name` is the item's name at the time of the event; for a version it is
+     * the document's name and `versionNumber` is the version.
+     */
+    details?: Record<string, unknown> & { name?: string; versionNumber?: number };
     actor?: AuditActor;
   };
   ipAddress: string | null;
@@ -145,7 +148,14 @@ export interface SecurityAlert {
   memberId: string | null;
   memberName: string | null;
   alertType: SecurityAlertType;
+  /** Text stored when the alert was raised (Portuguese). */
   description: string;
+  /**
+   * `audit.alerts.*` catalog key + ICU params the description was rendered
+   * from; absent on alerts raised before keys existed (show `description`).
+   */
+  descriptionKey?: string | null;
+  descriptionParams?: Record<string, string | number> | null;
   severity: SecurityAlertSeverity;
   metadata: {
     count?: number;

@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import { endOfDay, format, isToday, isYesterday, startOfDay, subDays } from "date-fns";
 import type { Locale as DateFnsLocale } from "date-fns";
 import { useDateFnsLocale } from "@/i18n/date-locale";
@@ -18,17 +20,30 @@ import { useAuditLogsQuery, useExportAuditLogsMutation } from "@/hooks/api/audit
 import { useMembersQuery } from "@/hooks/api/organizations/use-members.query";
 import type { AuditAction, AuditLog, AuditLogFilters, ResourceType } from "@/types/audit";
 import { AuditLogDetailsDialog } from "./AuditLogDetailsDialog";
-import { ACTION_LABELS, RESOURCE_LABELS, SEVERITY, actorName, actorTag, describeAction, displayIp, initialsOf, placeOf } from "./labels";
+import type { Translate } from "@/i18n/translate";
+import {
+  ACTIONS,
+  RESOURCE_TYPES,
+  actionLabel,
+  actorName,
+  actorTag,
+  describeAction,
+  displayIp,
+  initialsOf,
+  placeOf,
+  resourceLabel,
+  severityBadge,
+} from "./labels";
 
 const PAGE_SIZE = 25;
 
 type Period = "7" | "30" | "90" | "all" | "custom";
-const PERIODS: { id: Period; label: string }[] = [
-  { id: "7", label: "Últimos 7 dias" },
-  { id: "30", label: "Últimos 30 dias" },
-  { id: "90", label: "Últimos 90 dias" },
-  { id: "all", label: "Todo o período" },
-  { id: "custom", label: "Escolher datas…" },
+const PERIODS: { id: Period; labelKey: MessageKey }[] = [
+  { id: "7", labelKey: "audit.activity.periods.last7" },
+  { id: "30", labelKey: "audit.activity.periods.last30" },
+  { id: "90", labelKey: "audit.activity.periods.last90" },
+  { id: "all", labelKey: "audit.activity.periods.all" },
+  { id: "custom", labelKey: "audit.activity.periods.custom" },
 ];
 
 const selectClass =
@@ -36,10 +51,14 @@ const selectClass =
 const dateInputClass =
   "h-8 rounded-de-sm border border-de-border-strong bg-de-surface px-2 font-de-mono text-xs text-de-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-de-focus-ring";
 
-function dayLabel(date: Date, locale: DateFnsLocale) {
-  if (isToday(date)) return "Hoje";
-  if (isYesterday(date)) return "Ontem";
-  return format(date, "EEEE, dd 'de' MMMM", { locale });
+function dayLabel(date: Date, locale: DateFnsLocale, t: Translate) {
+  if (isToday(date)) return t("audit.activity.today");
+  if (isYesterday(date)) return t("audit.activity.yesterday");
+  return t("audit.activity.dayLabel", {
+    weekday: format(date, "EEEE", { locale }),
+    day: format(date, "dd", { locale }),
+    month: format(date, "MMMM", { locale }),
+  });
 }
 
 function parseDateInput(value: string) {
@@ -49,10 +68,13 @@ function parseDateInput(value: string) {
 }
 
 function LogRow({ log, onOpen }: { log: AuditLog; onOpen: () => void }) {
-  const who = actorName(log);
-  const tag = actorTag(log);
+  const t = useTranslations();
+  const dateLocale = useDateFnsLocale();
+  const who = actorName(t, log);
+  const tag = actorTag(t, log);
   const place = placeOf(log.geolocation);
-  const severity = SEVERITY[log.severity];
+  const severity = severityBadge(t, log.severity);
+  const time = format(new Date(log.createdAt), "p", { locale: dateLocale });
   return (
     <li className="border-t border-de-border first:border-t-0">
       <button
@@ -60,8 +82,8 @@ function LogRow({ log, onOpen }: { log: AuditLog; onOpen: () => void }) {
         onClick={onOpen}
         className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-de-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-de-focus-ring"
       >
-        <span className="w-11 shrink-0 font-de-mono text-xs text-de-ink-muted tabular-nums">
-          {format(new Date(log.createdAt), "HH:mm")}
+        <span className="min-w-11 shrink-0 font-de-mono text-xs text-de-ink-muted tabular-nums">
+          {time}
         </span>
         <span
           aria-hidden="true"
@@ -77,7 +99,7 @@ function LogRow({ log, onOpen }: { log: AuditLog; onOpen: () => void }) {
                 {tag}
               </span>
             )}{" "}
-            <span className="text-de-ink-muted">{describeAction(log)}</span>
+            <span className="text-de-ink-muted">{describeAction(t, log)}</span>
           </span>
           {(log.ipAddress || place) && (
             <span className="block truncate text-xs leading-4 text-de-ink-subtle">
@@ -85,7 +107,7 @@ function LogRow({ log, onOpen }: { log: AuditLog; onOpen: () => void }) {
             </span>
           )}
         </span>
-        {log.severity !== "info" && severity && <Badge tone={severity.tone}>{severity.label}</Badge>}
+        {log.severity !== "info" && <Badge tone={severity.tone}>{severity.label}</Badge>}
         <ChevronRight className="size-4 shrink-0 text-de-ink-subtle" aria-hidden="true" />
       </button>
     </li>
@@ -93,6 +115,7 @@ function LogRow({ log, onOpen }: { log: AuditLog; onOpen: () => void }) {
 }
 
 export function ActivityLog({ orgId }: { orgId: string }) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const [page, setPage] = useState(1);
   const [period, setPeriod] = useState<Period>("30");
@@ -144,10 +167,10 @@ export function ActivityLog({ orgId }: { orgId: string }) {
       const key = format(date, "yyyy-MM-dd");
       const last = out[out.length - 1];
       if (last?.key === key) last.logs.push(log);
-      else out.push({ key, label: dayLabel(date, dateLocale), logs: [log] });
+      else out.push({ key, label: dayLabel(date, dateLocale, t), logs: [log] });
     }
     return out;
-  }, [logs, dateLocale]);
+  }, [logs, dateLocale, t]);
 
   const update = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
@@ -173,32 +196,34 @@ export function ActivityLog({ orgId }: { orgId: string }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `auditoria-${format(new Date(), "yyyy-MM-dd-HHmm")}.${fmt}`;
+      a.download = `${t("audit.activity.export.fileName", { timestamp: format(new Date(), "yyyy-MM-dd-HHmm") })}.${fmt}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success("Registro exportado", { description: `Arquivo ${fmt.toUpperCase()} com os filtros atuais.` });
+      toast.success(t("audit.activity.export.success"), {
+        description: t("audit.activity.export.successDescription", { format: fmt.toUpperCase() }),
+      });
     } catch (err) {
-      toast.error("Não foi possível exportar", {
-        description: err instanceof Error ? err.message : "Tente novamente em instantes.",
+      toast.error(t("audit.activity.export.error"), {
+        description: err instanceof Error ? err.message : t("audit.activity.export.errorFallback"),
       });
     }
   };
 
   return (
-    <Panel aria-label="Registro de atividades">
+    <Panel aria-label={t("audit.activity.panelAria")}>
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2 border-b border-de-border px-4 py-3">
         <select
-          aria-label="Período"
+          aria-label={t("audit.activity.filters.period")}
           className={selectClass}
           value={period}
           onChange={(e) => update(setPeriod)(e.target.value as Period)}
         >
           {PERIODS.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.label}
+              {t(p.labelKey)}
             </option>
           ))}
         </select>
@@ -206,16 +231,16 @@ export function ActivityLog({ orgId }: { orgId: string }) {
           <span className="flex items-center gap-1.5">
             <input
               type="date"
-              aria-label="De"
+              aria-label={t("audit.activity.filters.from")}
               className={dateInputClass}
               value={customFrom}
               max={customTo || undefined}
               onChange={(e) => update(setCustomFrom)(e.target.value)}
             />
-            <span className="text-xs text-de-ink-subtle">até</span>
+            <span className="text-xs text-de-ink-subtle">{t("audit.activity.filters.until")}</span>
             <input
               type="date"
-              aria-label="Até"
+              aria-label={t("audit.activity.filters.to")}
               className={dateInputClass}
               value={customTo}
               min={customFrom || undefined}
@@ -223,8 +248,8 @@ export function ActivityLog({ orgId }: { orgId: string }) {
             />
           </span>
         )}
-        <select aria-label="Pessoa" className={selectClass} value={memberId} onChange={(e) => update(setMemberId)(e.target.value)}>
-          <option value="">Todas as pessoas</option>
+        <select aria-label={t("audit.activity.filters.person")} className={selectClass} value={memberId} onChange={(e) => update(setMemberId)(e.target.value)}>
+          <option value="">{t("audit.activity.filters.allPeople")}</option>
           {members?.data.map((m) => (
             <option key={m.id} value={m.id}>
               {m.user.firstName} {m.user.lastName}
@@ -232,41 +257,41 @@ export function ActivityLog({ orgId }: { orgId: string }) {
           ))}
         </select>
         <select
-          aria-label="Ação"
+          aria-label={t("audit.activity.filters.action")}
           className={selectClass}
           value={action}
           onChange={(e) => update(setAction)(e.target.value as AuditAction | "")}
         >
-          <option value="">Todas as ações</option>
-          {Object.entries(ACTION_LABELS).map(([value, label]) => (
+          <option value="">{t("audit.activity.filters.allActions")}</option>
+          {ACTIONS.map((value) => (
             <option key={value} value={value}>
-              {label}
+              {actionLabel(t, value)}
             </option>
           ))}
         </select>
         <select
-          aria-label="Tipo de item"
+          aria-label={t("audit.activity.filters.itemType")}
           className={selectClass}
           value={resourceType}
           onChange={(e) => update(setResourceType)(e.target.value as ResourceType | "")}
         >
-          <option value="">Todos os itens</option>
-          {Object.entries(RESOURCE_LABELS).map(([value, label]) => (
+          <option value="">{t("audit.activity.filters.allItems")}</option>
+          {RESOURCE_TYPES.map((value) => (
             <option key={value} value={value}>
-              {label}
+              {resourceLabel(t, value)}
             </option>
           ))}
         </select>
         {hasFilters && (
           <Button variant="ghost" size="sm" onClick={clear}>
-            Limpar
+            {t("audit.activity.filters.clear")}
           </Button>
         )}
 
         <div className="ml-auto flex items-center gap-3">
           {!isLoading && !error && (
             <span className="font-de-mono text-xs text-de-ink-muted">
-              {total} {total === 1 ? "registro" : "registros"}
+              {t("audit.activity.count", { count: total })}
             </span>
           )}
           <OrganizationPermissionGuard permission="audit.export">
@@ -274,12 +299,12 @@ export function ActivityLog({ orgId }: { orgId: string }) {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="sm" disabled={exportMutation.isPending || total === 0}>
                   <Download strokeWidth={1.75} aria-hidden="true" />
-                  Exportar
+                  {t("audit.activity.export.button")}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 font-de-sans">
-                <DropdownMenuItem onClick={() => handleExport("csv")}>Planilha (CSV)</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExport("json")}>Dados completos (JSON)</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport("csv")}>{t("audit.activity.export.csv")}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport("json")}>{t("audit.activity.export.json")}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </OrganizationPermissionGuard>
@@ -289,17 +314,17 @@ export function ActivityLog({ orgId }: { orgId: string }) {
       {/* Body */}
       {error ? (
         <p role="alert" className="m-0 px-6 py-10 text-center text-de-danger">
-          Não foi possível carregar o registro. Tente novamente em instantes.
+          {t("audit.activity.loadError")}
         </p>
       ) : isLoading ? (
-        <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando registro">
+        <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label={t("audit.activity.loadingAria")}>
           {[0, 1, 2, 3, 4].map((i) => (
             <SkeletonLine key={i} className="h-9 w-full" />
           ))}
         </div>
       ) : logs.length === 0 ? (
-        <PanelEmpty icon={<ScrollText strokeWidth={1.75} />} title="Nada registrado">
-          {hasFilters ? "Nenhuma atividade corresponde aos filtros escolhidos." : "Nenhuma atividade registrada nos últimos 30 dias."}
+        <PanelEmpty icon={<ScrollText strokeWidth={1.75} />} title={t("audit.activity.emptyTitle")}>
+          {hasFilters ? t("audit.activity.emptyFiltered") : t("audit.activity.emptyDefault")}
         </PanelEmpty>
       ) : (
         <div>
@@ -321,14 +346,14 @@ export function ActivityLog({ orgId }: { orgId: string }) {
       {totalPages > 1 && (
         <div className="flex items-center justify-between gap-3 border-t border-de-border px-4 py-3">
           <span className="text-xs text-de-ink-muted tabular-nums">
-            {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} de {total}
+            {t("audit.activity.range", { from: (page - 1) * PAGE_SIZE + 1, to: Math.min(page * PAGE_SIZE, total), total })}
           </span>
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" onClick={() => setPage((p) => p - 1)} disabled={page === 1}>
-              Anterior
+              {t("audit.activity.previous")}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages}>
-              Próxima
+              {t("audit.activity.next")}
             </Button>
           </div>
         </div>

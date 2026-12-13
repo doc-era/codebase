@@ -621,7 +621,12 @@ describe('ExportAuditLogsUseCase', () => {
       });
       const received = readBody(res.setEncoding('utf8'));
 
-      await controller.handle(organizationId, { format: 'json' }, res as any);
+      await controller.handle(
+        organizationId,
+        { format: 'json' },
+        { headers: {} } as any,
+        res as any,
+      );
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.setHeader).toHaveBeenCalledWith(
@@ -653,6 +658,55 @@ describe('ExportAuditLogsUseCase', () => {
       await expect(
         exportAuditLogsUseCase.execute({ organizationId, format: 'csv' }),
       ).resolves.toMatchObject({ recordCount: 3 });
+    });
+  });
+
+  describe('System actors', () => {
+    const exportWith = async (locale?: 'pt-BR' | 'en') => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      await createAuditLog({
+        data: {
+          organizationId: organization.id,
+          action: AuditAction.PERMANENT_DELETE,
+          resourceType: AuditResourceType.TRASH,
+          isSystemAction: true,
+          metadata: {
+            actor: { type: 'system', name: 'system:trashCleanup' },
+          } as any,
+        },
+      });
+      await createAuditLog({
+        data: {
+          organizationId: organization.id,
+          action: AuditAction.PERMANENT_DELETE,
+          resourceType: AuditResourceType.TRASH,
+          isSystemAction: true,
+          metadata: {
+            actor: { type: 'system', name: 'Limpeza antiga gravada' },
+          } as any,
+        },
+      });
+      const result = await exportAuditLogsUseCase.execute({
+        organizationId: organization.id,
+        format: 'json',
+        locale,
+      });
+      return JSON.parse(result.data).logs.map(
+        (l: any) => l.metadata.actor.name,
+      );
+    };
+
+    it('prints the stable code as text in the requester language', async () => {
+      expect((await exportWith('en')).sort()).toEqual([
+        'Automatic trash cleanup',
+        'Limpeza antiga gravada',
+      ]);
+      expect((await exportWith()).sort()).toEqual([
+        'Limpeza antiga gravada',
+        'Limpeza automática da lixeira',
+      ]);
     });
   });
 });
