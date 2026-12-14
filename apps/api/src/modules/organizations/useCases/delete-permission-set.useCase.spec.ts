@@ -6,7 +6,6 @@ import OrganizationPermissionSet from '../../../database/models/organization-per
 import { createOrganization } from '../../../../tests/factories/organization.factory';
 import { createOrganizationPermissionSet } from '../../../../tests/factories/organizationPermissionSet.factory';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('DeletePermissionSetUseCase', () => {
@@ -176,9 +175,12 @@ describe('DeletePermissionSetUseCase', () => {
         permissionSetId: randomUUID(),
       };
 
-      await expect(deletePermissionSetUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Permission set not found'),
-      );
+      await expect(
+        deletePermissionSetUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.permissionSetNotFound',
+      });
     });
 
     it('should throw error when permission set belongs to different organization', async () => {
@@ -203,9 +205,12 @@ describe('DeletePermissionSetUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(deletePermissionSetUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Permission set not found'),
-      );
+      await expect(
+        deletePermissionSetUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.permissionSetNotFound',
+      });
     });
 
     it('should throw error when trying to delete default Owner permission set', async () => {
@@ -226,9 +231,13 @@ describe('DeletePermissionSetUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(deletePermissionSetUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Cannot delete default permission set: Owner'),
-      );
+      await expect(
+        deletePermissionSetUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.permissionSets.cannotDeleteDefault',
+        params: { name: 'Owner' },
+      });
     });
 
     it('should throw error when trying to delete default Admin permission set', async () => {
@@ -249,9 +258,13 @@ describe('DeletePermissionSetUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(deletePermissionSetUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Cannot delete default permission set: Admin'),
-      );
+      await expect(
+        deletePermissionSetUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.permissionSets.cannotDeleteDefault',
+        params: { name: 'Admin' },
+      });
     });
 
     it('should throw error when trying to delete default Member permission set', async () => {
@@ -272,9 +285,13 @@ describe('DeletePermissionSetUseCase', () => {
         permissionSetId: permissionSet.id,
       };
 
-      await expect(deletePermissionSetUseCase.execute(params)).rejects.toThrow(
-        new BadRequestException('Cannot delete default permission set: Member'),
-      );
+      await expect(
+        deletePermissionSetUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.permissionSets.cannotDeleteDefault',
+        params: { name: 'Member' },
+      });
     });
 
     it.each(['Proprietário', 'Administrador', 'Visualizador', 'Editor'])(
@@ -294,11 +311,11 @@ describe('DeletePermissionSetUseCase', () => {
             organizationId: organization.id,
             permissionSetId: permissionSet.id,
           }),
-        ).rejects.toThrow(
-          new BadRequestException(
-            `Cannot delete default permission set: ${name}`,
-          ),
-        );
+        ).rejects.toMatchObject({
+          status: 400,
+          code: 'errors.organizations.permissionSets.cannotDeleteDefault',
+          params: { name: name },
+        });
       },
     );
 
@@ -308,9 +325,12 @@ describe('DeletePermissionSetUseCase', () => {
         permissionSetId: randomUUID(),
       };
 
-      await expect(deletePermissionSetUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Permission set not found'),
-      );
+      await expect(
+        deletePermissionSetUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.invitations.permissionSetNotFound',
+      });
     });
   });
 

@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -59,7 +55,10 @@ export class UpdateMemberBiometricVerificationUseCase
     });
 
     if (!member) {
-      throw new NotFoundException('Membro da organização não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.biometric.memberNotFound',
+      );
     }
 
     // Validate the biometric verification
@@ -70,19 +69,21 @@ export class UpdateMemberBiometricVerificationUseCase
     );
 
     if (!verification) {
-      throw new NotFoundException('Verificação biométrica não encontrada');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.biometric.notFound');
     }
 
     // The verification must have been generated for this member
     if (verification.organizationMemberId !== member.id) {
-      throw new BadRequestException(
-        'Esta verificação biométrica não pertence a este membro',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.notOwnedMember',
       );
     }
 
     if (verification.consumedAt) {
-      throw new BadRequestException(
-        'Esta verificação biométrica já foi utilizada',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.alreadyUsed',
       );
     }
 
@@ -90,15 +91,17 @@ export class UpdateMemberBiometricVerificationUseCase
     if (
       verification.verificationStatus !== BiometricVerificationStatus.COMPLETED
     ) {
-      throw new BadRequestException(
-        'A verificação biométrica ainda não foi concluída',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.notCompleted',
       );
     }
 
     // Validate that faces matched
     if (!verification.isMatch) {
-      throw new BadRequestException(
-        'A verificação biométrica falhou. As faces não correspondem',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.biometric.memberFailed',
       );
     }
 

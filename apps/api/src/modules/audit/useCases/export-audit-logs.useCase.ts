@@ -3,6 +3,10 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Op, Transaction, WhereOptions, literal } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { createHash } from 'crypto';
+import { defaultLocale } from '@doc-era/i18n';
+import type { Locale } from '@doc-era/i18n';
+import { I18nService } from '../../../shared/i18n/i18n.service';
+import { actorNameText, reasonText } from '../audit-text';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import AuditLog, {
   AuditSeverity,
@@ -21,6 +25,8 @@ type Params = {
   memberId?: string;
   severity?: AuditSeverity;
   format: 'json' | 'csv';
+  /** Language of the text the export prints (system actor names). */
+  locale?: Locale;
 };
 
 type Response = {
@@ -65,6 +71,7 @@ export class ExportAuditLogsUseCase implements IUseCase<Params, Response> {
     @InjectModel(AuditLog)
     private readonly auditLogModel: typeof AuditLog,
     private readonly sequelize: Sequelize,
+    private readonly i18n: I18nService,
   ) {}
 
   /** Builds the whole export in memory. Prefer `open` for HTTP responses. */
@@ -192,7 +199,11 @@ export class ExportAuditLogsUseCase implements IUseCase<Params, Response> {
           (log, i) =>
             (recordCount + i === 0 ? '' : ',') +
             '\n    ' +
-            JSON.stringify(this.jsonLog(log), null, 2).replace(/\n/g, '\n    '),
+            JSON.stringify(
+              this.jsonLog(log, params.locale ?? defaultLocale),
+              null,
+              2,
+            ).replace(/\n/g, '\n    '),
         )
         .join('');
       recordCount += logs.length;
@@ -302,7 +313,7 @@ export class ExportAuditLogsUseCase implements IUseCase<Params, Response> {
       .join(' ');
   }
 
-  private jsonLog(log: AuditLog) {
+  private jsonLog(log: AuditLog, locale: Locale) {
     return {
       id: log.id,
       timestamp: log.createdAt.toISOString(),
@@ -313,12 +324,32 @@ export class ExportAuditLogsUseCase implements IUseCase<Params, Response> {
       action: log.action,
       resourceType: log.resourceType,
       resourceId: log.resourceId,
-      metadata: log.metadata,
+      metadata: this.metadataText(log.metadata, locale),
       ipAddress: log.ipAddress,
       userAgent: log.userAgent,
       geolocation: log.geolocation,
       severity: log.severity,
       isSystemAction: log.isSystemAction,
+    };
+  }
+
+  /** Automatic entries store codes as the actor name and the reason: print them as text. */
+  private metadataText(metadata: AuditLog['metadata'], locale: Locale) {
+    if (!metadata) return metadata;
+    const actor = metadata.actor;
+    return {
+      ...metadata,
+      ...(actor?.name
+        ? {
+            actor: {
+              ...actor,
+              name: actorNameText(this.i18n, locale, actor.name),
+            },
+          }
+        : {}),
+      ...(metadata.reason
+        ? { reason: reasonText(this.i18n, locale, metadata.reason) }
+        : {}),
     };
   }
 

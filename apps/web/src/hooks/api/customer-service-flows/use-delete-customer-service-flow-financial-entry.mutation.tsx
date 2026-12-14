@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface UseDeleteCustomerServiceFlowFinancialEntryMutationProps {
@@ -14,6 +15,7 @@ export const useDeleteCustomerServiceFlowFinancialEntryMutation = ({
   customerId,
   customerServiceFlowId,
 }: UseDeleteCustomerServiceFlowFinancialEntryMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -32,12 +34,12 @@ export const useDeleteCustomerServiceFlowFinancialEntryMutation = ({
           customerServiceFlowId,
         ],
       });
-      toast.success("Lançamento excluído");
+      toast.success(t("customers.customerFlows.toast.entryDeleted"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao excluir lançamento"
+        axiosError.response?.data?.message || t("customers.customerFlows.toast.entryDeleteError")
       );
     },
   });

@@ -13,7 +13,6 @@ import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import { NotFoundException, ConflictException } from '@nestjs/common';
 import { createCustomer } from '../../../../../../tests/factories/customer.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -270,15 +269,10 @@ describe('UpdateCustomerUseCase', () => {
           name: 'New Name',
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        updateCustomerUseCase.execute({
-          organizationId: organization.id,
-          customerId: randomUUID(),
-          name: 'New Name',
-          updatedByUserId: user.id,
-        }),
-      ).rejects.toThrow('Cliente não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
 
     it('should throw ConflictException when email already exists', async () => {
@@ -322,17 +316,10 @@ describe('UpdateCustomerUseCase', () => {
           email: 'existing@example.com',
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(ConflictException);
-      await expect(
-        updateCustomerUseCase.execute({
-          organizationId: organization.id,
-          customerId: customer2.id,
-          email: 'existing@example.com',
-          updatedByUserId: user.id,
-        }),
-      ).rejects.toThrow(
-        'Já existe um cliente com este email nesta organização',
-      );
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.customers.emailExists',
+      });
     });
 
     it('should throw ConflictException when document already exists', async () => {
@@ -376,17 +363,10 @@ describe('UpdateCustomerUseCase', () => {
           document: '11111111111',
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(ConflictException);
-      await expect(
-        updateCustomerUseCase.execute({
-          organizationId: organization.id,
-          customerId: customer2.id,
-          document: '11111111111',
-          updatedByUserId: user.id,
-        }),
-      ).rejects.toThrow(
-        'Já existe um cliente com este documento nesta organização',
-      );
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.customers.documentExists',
+      });
     });
 
     it('should not throw ConflictException when updating to same email', async () => {

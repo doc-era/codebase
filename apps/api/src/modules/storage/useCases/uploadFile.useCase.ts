@@ -1,9 +1,5 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { ConfigService } from '@nestjs/config';
@@ -60,7 +56,7 @@ export class UploadFileUseCase
   }: UploadFileUseCaseParams): Promise<UploadFileUseCaseResponse> {
     if (!file) {
       this.logger.error('No file provided');
-      throw new BadRequestException('No file provided');
+      throw new AppException(HttpStatus.BAD_REQUEST, 'errors.storage.noFile');
     }
 
     // Check storage limit for organizations without active Stripe subscription

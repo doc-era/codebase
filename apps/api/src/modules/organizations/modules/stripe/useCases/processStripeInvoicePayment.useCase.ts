@@ -1,4 +1,4 @@
-import { Injectable, Logger, Inject, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, Inject, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Stripe from 'stripe';
 import { UniqueConstraintError } from 'sequelize';
@@ -7,6 +7,7 @@ import Subscription from '../../../../../database/models/subscription.model';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
 import { PaymentStatus } from '../../../../../database/enums/PaymentStatus';
 import { NonRetryableWebhookError } from '../errors/non-retryable-webhook.error';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 interface Params {
   invoice: Stripe.Invoice;
@@ -56,8 +57,10 @@ export class ProcessStripeInvoicePaymentUseCase {
     });
 
     if (!subscription) {
-      throw new NotFoundException(
-        `Subscription not found for Stripe subscription ${subscriptionId}`,
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.stripe.invoiceSubscriptionNotFound',
+        { id: subscriptionId },
       );
     }
 

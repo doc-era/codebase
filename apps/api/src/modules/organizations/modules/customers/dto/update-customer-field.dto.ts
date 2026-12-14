@@ -21,9 +21,9 @@ export class UpdateCustomerFieldDto {
     maxLength: 255,
   })
   @IsOptional()
-  @IsString({ message: 'Nome deve ser uma string' })
-  @MinLength(2, { message: 'Nome deve ter pelo menos 2 caracteres' })
-  @MaxLength(255, { message: 'Nome deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.documents.nameString' })
+  @MinLength(2, { message: 'validation.organizations.nameMin' })
+  @MaxLength(255, { message: 'validation.documents.nameMax' })
   name?: string;
 
   @ApiPropertyOptional({
@@ -32,10 +32,9 @@ export class UpdateCustomerFieldDto {
     pattern: '^[a-z][a-z0-9_]*$',
   })
   @IsOptional()
-  @IsString({ message: 'Key deve ser uma string' })
+  @IsString({ message: 'validation.customers.keyString' })
   @Matches(/^[a-z][a-z0-9_]*$/, {
-    message:
-      'Key deve começar com letra minúscula e conter apenas letras minúsculas, números e underscores',
+    message: 'validation.customers.keyFormat',
   })
   key?: string;
 
@@ -45,7 +44,7 @@ export class UpdateCustomerFieldDto {
     example: CustomerFieldType.DATE,
   })
   @IsOptional()
-  @IsEnum(CustomerFieldType, { message: 'Tipo inválido' })
+  @IsEnum(CustomerFieldType, { message: 'validation.customers.typeInvalid' })
   type?: CustomerFieldType;
 
   @ApiPropertyOptional({
@@ -53,7 +52,7 @@ export class UpdateCustomerFieldDto {
     example: false,
   })
   @IsOptional()
-  @IsBoolean({ message: 'isRequired deve ser um booleano' })
+  @IsBoolean({ message: 'validation.customers.isRequiredBoolean' })
   isRequired?: boolean;
 
   @ApiPropertyOptional({
@@ -61,7 +60,7 @@ export class UpdateCustomerFieldDto {
     example: '1990-01-01',
   })
   @IsOptional()
-  @IsString({ message: 'DefaultValue deve ser uma string' })
+  @IsString({ message: 'validation.customers.defaultValueString' })
   defaultValue?: string;
 
   @ApiPropertyOptional({
@@ -70,9 +69,9 @@ export class UpdateCustomerFieldDto {
     type: [String],
   })
   @IsOptional()
-  @IsArray({ message: 'Options deve ser um array' })
-  @ArrayMinSize(1, { message: 'Options deve ter pelo menos uma opção' })
-  @IsString({ each: true, message: 'Cada opção deve ser uma string' })
+  @IsArray({ message: 'validation.customers.optionsArray' })
+  @ArrayMinSize(1, { message: 'validation.customers.optionsMin' })
+  @IsString({ each: true, message: 'validation.customers.optionEachString' })
   options?: string[];
 
   @ApiPropertyOptional({
@@ -80,7 +79,7 @@ export class UpdateCustomerFieldDto {
     example: { minLength: 3, maxLength: 50 },
   })
   @IsOptional()
-  @IsObject({ message: 'ValidationRules deve ser um objeto' })
+  @IsObject({ message: 'validation.customers.validationRulesObject' })
   validationRules?: Record<string, any>;
 
   @ApiPropertyOptional({
@@ -95,6 +94,6 @@ export class UpdateCustomerFieldDto {
     example: true,
   })
   @IsOptional()
-  @IsBoolean({ message: 'isActive deve ser um booleano' })
+  @IsBoolean({ message: 'validation.workflows.isActiveBoolean' })
   isActive?: boolean;
 }

@@ -7,7 +7,6 @@ import { createOrganizationMember } from '../../../../tests/factories/organizati
 import { createAuditLog } from '../../../../tests/factories/audit-log.factory';
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AuditAction } from '../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../database/enums/audit-resource-type.enum';
@@ -241,7 +240,7 @@ describe('GetAuditLogDetailsUseCase', () => {
   });
 
   describe('Failure Cases', () => {
-    it('should throw NotFoundException for non-existent log ID', async () => {
+    it('should answer 404 with a code for non-existent log ID', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
       });
@@ -251,10 +250,13 @@ describe('GetAuditLogDetailsUseCase', () => {
           organizationId: organization.id,
           logId: randomUUID(),
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.audit.logNotFound',
+      });
     });
 
-    it('should throw NotFoundException for log in different organization', async () => {
+    it('should answer 404 with a code for log in different organization', async () => {
       const org1 = await createOrganization({
         data: { name: generateUniqueOrgName() },
       });
@@ -289,7 +291,10 @@ describe('GetAuditLogDetailsUseCase', () => {
           organizationId: org2.id,
           logId: log.id,
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.audit.logNotFound',
+      });
     });
   });
 

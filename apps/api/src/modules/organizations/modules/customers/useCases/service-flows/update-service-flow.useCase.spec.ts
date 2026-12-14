@@ -9,7 +9,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -145,7 +144,10 @@ describe('UpdateServiceFlowUseCase', () => {
           folderTemplate: ['', 'x'],
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.folderTemplate.nameEmpty',
+      });
       expect(
         (await serviceFlowModel.findByPk(serviceFlow.id))?.folderTemplate,
       ).toEqual(['Fiscal']);
@@ -259,15 +261,10 @@ describe('UpdateServiceFlowUseCase', () => {
           name: 'New Name',
           updatedByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        updateServiceFlowUseCase.execute({
-          organizationId: organization.id,
-          serviceFlowId: randomUUID(),
-          name: 'New Name',
-          updatedByUserId: user.id,
-        }),
-      ).rejects.toThrow('Fluxo de serviço não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.notFound',
+      });
     });
   });
 });

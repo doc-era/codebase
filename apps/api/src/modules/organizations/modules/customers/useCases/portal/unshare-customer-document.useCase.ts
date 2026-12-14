@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
@@ -56,7 +57,10 @@ export class UnshareCustomerDocumentUseCase
           })
         : null;
       if (!customer || !link) {
-        throw new NotFoundException('Documento não encontrado');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.documents.notFound',
+        );
       }
 
       await link.update(

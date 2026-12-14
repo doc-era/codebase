@@ -1,14 +1,9 @@
-import {
-  Injectable,
-  Logger,
-  Inject,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, Logger, Inject, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Stripe from 'stripe';
 import Subscription from '../../../../../database/models/subscription.model';
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 interface Params {
   organizationId: string;
@@ -44,19 +39,24 @@ export class CancelStripeSubscriptionUseCase {
     });
 
     if (!subscription) {
-      throw new NotFoundException('Assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.notFound',
+      );
     }
 
     // Validate subscription is using Stripe
     if (subscription.paymentProvider !== PaymentProvider.STRIPE) {
-      throw new BadRequestException(
-        'Assinatura não está usando Stripe como provedor de pagamento',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.notStripePaymentProvider',
       );
     }
 
     if (!subscription.providerSubscriptionId) {
-      throw new BadRequestException(
-        'Assinatura não possui ID do Stripe associado',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.missingStripeId',
       );
     }
 
@@ -85,8 +85,9 @@ export class CancelStripeSubscriptionUseCase {
         `Failed to cancel Stripe subscription: ${error}`,
         error instanceof Error ? error.stack : undefined,
       );
-      throw new BadRequestException(
-        'Falha ao cancelar assinatura no Stripe. Tente novamente.',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.stripe.cancelFailed',
       );
     }
   }

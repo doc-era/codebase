@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { useCustomerQuery } from "@/hooks/api/customers/use-customer.query";
 import { useUpdateCustomerMutation } from "@/hooks/api/customers/use-update-customer.mutation";
 import { useForm } from "react-hook-form";
@@ -20,20 +21,22 @@ import { CustomerServiceFlowsSection } from "./CustomerServiceFlowsSection";
 import { useCustomerSettingsQuery } from "@/hooks/api/customers/use-customer-settings.query";
 import { DeleteCustomerDialog } from "../DeleteCustomerDialog";
 import { Panel, PanelError, SkeletonLine } from "@/components/de";
+import type { Translate } from "@/i18n/translate";
 
 type MetadataValue = string | number | boolean | string[] | null | undefined;
 
-const customerSchema = z.object({
-  name: z.string().min(1, "Nome é obrigatório"),
-  email: z.string().email("E-mail inválido").optional().nullable(),
-  phone: z.string().optional().nullable(),
-  document: z.string().optional().nullable(),
-  isActive: z.boolean(),
-  language: z.custom<Locale>(isSupportedLocale).nullable(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
-});
+const customerSchema = (t: Translate) =>
+  z.object({
+    name: z.string().min(1, t("customers.validation.nameRequired")),
+    email: z.string().email(t("customers.validation.emailInvalid")).optional().nullable(),
+    phone: z.string().optional().nullable(),
+    document: z.string().optional().nullable(),
+    isActive: z.boolean(),
+    language: z.custom<Locale>(isSupportedLocale).nullable(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+  });
 
-type CustomerFormData = z.infer<typeof customerSchema>;
+type CustomerFormData = z.infer<ReturnType<typeof customerSchema>>;
 
 interface CustomerDetailsPanelProps {
   customerId: string | null;
@@ -46,6 +49,8 @@ export function CustomerDetailsPanel({
   orgId,
   onDelete,
 }: CustomerDetailsPanelProps) {
+  const t = useTranslations();
+  const schema = useMemo(() => customerSchema(t), [t]);
   const [isEditing, setIsEditing] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const { data: customerSettings } = useCustomerSettingsQuery(orgId);
@@ -62,7 +67,7 @@ export function CustomerDetailsPanel({
   });
 
   const { handleSubmit, reset, watch, setValue } = useForm<CustomerFormData>({
-    resolver: zodResolver(customerSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: "",
       email: null,
@@ -163,7 +168,7 @@ export function CustomerDetailsPanel({
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando cliente">
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label={t("customers.detail.loadingAria")}>
         <SkeletonLine className="h-16 w-full" />
         <SkeletonLine className="h-64 w-full" />
       </div>
@@ -173,7 +178,7 @@ export function CustomerDetailsPanel({
   if (isError && !customer) {
     return (
       <Panel>
-        <PanelError title="Não foi possível carregar o cliente" onRetry={refetch} retrying={isRefetching} />
+        <PanelError title={t("customers.detail.loadError")} onRetry={refetch} retrying={isRefetching} />
       </Panel>
     );
   }

@@ -97,7 +97,10 @@ describe('customer tasks: update, cancel, list', () => {
         update.execute(
           taskParams(s, { taskId: task.id, dueDate: '2000-01-01' }),
         ),
-      ).rejects.toThrow('O prazo não pode estar no passado');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.dueDatePast',
+      });
     });
 
     it('attaches (sharing it) and clears a document', async () => {
@@ -127,7 +130,10 @@ describe('customer tasks: update, cancel, list', () => {
         update.execute(
           taskParams(s, { taskId: task.id, documentId: doc.document.id }),
         ),
-      ).rejects.toThrow('Escolha um documento do cliente');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.chooseClientDocument',
+      });
     });
 
     it.each([CustomerTaskStatus.DONE, CustomerTaskStatus.CANCELLED])(
@@ -409,7 +415,10 @@ describe('customer tasks: update, cancel, list', () => {
           organizationId: s.organization.id,
           customerId: other.customer.id,
         }),
-      ).rejects.toThrow('Cliente não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
   });
 });

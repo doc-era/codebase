@@ -155,9 +155,9 @@ export class CreateDocumentRequestUseCase
         new Date(`${params.dueDate}T00:00:00Z`)
           .toISOString()
           .startsWith(params.dueDate);
-      if (!valid) badRequest('Prazo inválido');
+      if (!valid) badRequest('errors.customers.dueDateInvalid');
       if (params.dueDate < todayInBrazil()) {
-        badRequest('O prazo não pode estar no passado');
+        badRequest('errors.customers.dueDatePast');
       }
     }
 
@@ -166,7 +166,7 @@ export class CreateDocumentRequestUseCase
     let flow: CustomerServiceFlow | null = null;
     let flowStep: CustomerServiceFlowStep | null = null;
     if (params.serviceFlowStepDocumentId && !params.customerServiceFlowStepId) {
-      badRequest('Informe a etapa do documento esperado');
+      badRequest('errors.customers.stepRequired');
     }
     if (params.customerServiceFlowStepId) {
       flowStep = await this.flowStepModel.findByPk(
@@ -179,7 +179,7 @@ export class CreateDocumentRequestUseCase
             transaction,
           })
         : null;
-      if (!flowStep || !flow) badRequest('Etapa inválida para este cliente');
+      if (!flowStep || !flow) badRequest('errors.customers.stepInvalid');
 
       if (params.serviceFlowStepDocumentId) {
         const expected = await this.expectedDocumentModel.findOne({
@@ -189,12 +189,11 @@ export class CreateDocumentRequestUseCase
           },
           transaction,
         });
-        if (!expected)
-          badRequest('Documento esperado inválido para esta etapa');
+        if (!expected) badRequest('errors.customers.expectedDocumentInvalid');
         title = title ?? expected!.name;
       }
     }
-    if (!title) badRequest('Informe o título da solicitação');
+    if (!title) badRequest('errors.customers.requestTitleRequired');
 
     // Destination: explicit, else the serviço folder, else the client's root.
     let targetFolderId: string | null = null;

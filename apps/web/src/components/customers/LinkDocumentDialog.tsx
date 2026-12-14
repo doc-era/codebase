@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -31,6 +32,7 @@ export function LinkDocumentDialog({
   organizationId,
   customerId,
 }: LinkDocumentDialogProps) {
+  const t = useTranslations();
   const [search, setSearch] = useState("");
   const [selectedDocumentId, setSelectedDocumentId] = useState<string>("");
 
@@ -75,19 +77,18 @@ export function LinkDocumentDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${dialogClass} sm:max-w-[500px]`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Vincular documento
-          </DialogTitle>
+          <DialogTitle className={dialogTitleClass}>{t("customers.linkDialog.title")}</DialogTitle>
           <DialogDescription>
-            Selecione um documento para vincular a este cliente
+            {t("customers.linkDialog.description")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>Buscar documento</Label>
+            <Label>{t("customers.linkDialog.search")}</Label>
             <Input
  className={inputClass}
-              placeholder="Digite o nome do documento..."
+              placeholder={t("customers.linkDialog.searchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -101,7 +102,7 @@ export function LinkDocumentDialog({
               </div>
             ) : search.length >= 3 && isError ? (
               <InlineError onRetry={refetch} retrying={isRefetching}>
-                Não foi possível buscar os documentos.
+                {t("customers.linkDialog.searchError")}
               </InlineError>
             ) : search.length >= 3 && documents.length > 0 ? (
               documents.map((doc) => (
@@ -121,10 +122,10 @@ export function LinkDocumentDialog({
             ) : (
               <p className="text-sm text-de-ink-muted text-center py-4">
                 {search.length > 0 && search.length < 3
-                  ? "Digite pelo menos 3 caracteres para buscar"
+                  ? t("customers.linkDialog.minChars")
                   : search.length >= 3
-                    ? "Nenhum documento encontrado"
-                    : "Digite para buscar documentos"}
+                    ? t("customers.linkDialog.noResults")
+                    : t("customers.linkDialog.prompt")}
               </p>
             )}
           </div>
@@ -137,7 +138,7 @@ export function LinkDocumentDialog({
             onClick={handleClose}
             disabled={linkMutation.isPending}
           >
-            Cancelar
+            {t("customers.linkDialog.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -147,7 +148,7 @@ export function LinkDocumentDialog({
             {linkMutation.isPending && (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             )}
-            Vincular
+            {t("customers.linkDialog.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

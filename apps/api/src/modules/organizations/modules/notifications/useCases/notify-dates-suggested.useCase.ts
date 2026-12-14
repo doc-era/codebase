@@ -1,6 +1,7 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Document from '../../../../../database/models/document.model';
 import { CreateNotificationUseCase } from './create-notification.useCase';
@@ -47,7 +48,7 @@ export class NotifyDatesSuggestedUseCase implements IUseCase<Params, Response> {
     });
 
     if (!document) {
-      throw new NotFoundException(`Document ${documentId} not found`);
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // A client sent it through the portal: there is no member creator to
@@ -69,8 +70,9 @@ export class NotifyDatesSuggestedUseCase implements IUseCase<Params, Response> {
       this.logger.warn(
         `Creator member not found for document ${documentId} in organization ${organizationId}`,
       );
-      throw new NotFoundException(
-        'Document creator is not a member of this organization',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.notifications.documentCreatorNotMember',
       );
     }
 

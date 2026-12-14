@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -34,12 +36,13 @@ import { useServiceFlowsListQuery } from "@/hooks/api/service-flows/use-service-
 import { useCreateCustomerServiceFlowMutation } from "@/hooks/api/customer-service-flows/use-create-customer-service-flow.mutation";
 import { useCustomerQuery } from "@/hooks/api/customers/use-customer.query";
 
-const createCustomerServiceFlowSchema = z.object({
-  serviceFlowId: z.string().min(1, "Selecione um serviço"),
-  name: z.string().optional(),
-});
+const createCustomerServiceFlowSchema = (t: Translate) =>
+  z.object({
+    serviceFlowId: z.string().min(1, t("customers.customerFlows.createDialog.serviceRequired")),
+    name: z.string().optional(),
+  });
 
-type CreateCustomerServiceFlowFormData = z.infer<typeof createCustomerServiceFlowSchema>;
+type CreateCustomerServiceFlowFormData = z.infer<ReturnType<typeof createCustomerServiceFlowSchema>>;
 
 interface CreateCustomerServiceFlowDialogProps {
   open: boolean;
@@ -54,6 +57,8 @@ export function CreateCustomerServiceFlowDialog({
   organizationId,
   customerId,
 }: CreateCustomerServiceFlowDialogProps) {
+  const t = useTranslations();
+  const schema = useMemo(() => createCustomerServiceFlowSchema(t), [t]);
   const [defaultName, setDefaultName] = useState("");
 
   const { data: customer } = useCustomerQuery(organizationId, customerId, !!customerId);
@@ -71,7 +76,7 @@ export function CreateCustomerServiceFlowDialog({
   });
 
   const form = useForm<CreateCustomerServiceFlowFormData>({
-    resolver: zodResolver(createCustomerServiceFlowSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       serviceFlowId: "",
       name: "",
@@ -115,9 +120,9 @@ export function CreateCustomerServiceFlowDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={dialogClass}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Contratar serviço</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>{t("customers.customerFlows.createDialog.title")}</DialogTitle>
           <DialogDescription>
-            Selecione um serviço para contratar para este cliente
+            {t("customers.customerFlows.createDialog.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -128,14 +133,14 @@ export function CreateCustomerServiceFlowDialog({
               name="serviceFlowId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Serviço</FormLabel>
+                  <FormLabel>{t("customers.customerFlows.createDialog.service")}</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger className={inputClass}>
-                        <SelectValue placeholder="Selecione um serviço" />
+                        <SelectValue placeholder={t("customers.customerFlows.createDialog.servicePlaceholder")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -148,7 +153,7 @@ export function CreateCustomerServiceFlowDialog({
                   </Select>
                   {serviceFlowsFailed && (
                     <InlineError onRetry={retryServiceFlows} retrying={isRetryingServiceFlows}>
-                      Não foi possível carregar os serviços.
+                      {t("customers.customerFlows.createDialog.servicesError")}
                     </InlineError>
                   )}
                   <FormMessage />
@@ -161,12 +166,12 @@ export function CreateCustomerServiceFlowDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome da contratação</FormLabel>
+                  <FormLabel>{t("customers.customerFlows.createDialog.name")}</FormLabel>
                   <FormControl>
                     <Input
  className={inputClass}
                       {...field}
-                      placeholder="Nome personalizado (opcional)"
+                      placeholder={t("customers.customerFlows.createDialog.namePlaceholder")}
                     />
                   </FormControl>
                   <FormMessage />
@@ -183,14 +188,14 @@ export function CreateCustomerServiceFlowDialog({
                   onOpenChange(false);
                 }}
               >
-                Cancelar
+                {t("customers.customerFlows.createDialog.cancel")}
               </Button>
               <Button
                 type="submit"
                 variant="primary"
                 disabled={createMutation.isPending || !selectedServiceFlowId}
               >
-                {createMutation.isPending ? "Contratando..." : "Contratar"}
+                {createMutation.isPending ? t("customers.customerFlows.createDialog.hiring") : t("customers.customerFlows.createDialog.hire")}
               </Button>
             </DialogFooter>
           </form>

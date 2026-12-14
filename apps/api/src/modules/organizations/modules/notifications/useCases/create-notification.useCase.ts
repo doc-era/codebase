@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -122,8 +119,9 @@ export class CreateNotificationUseCase implements IUseCase<Params, Response> {
     });
 
     if (!targetMember) {
-      throw new NotFoundException(
-        'Membro destinatário não encontrado na organização',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.notifications.recipientNotFound',
       );
     }
 
@@ -138,8 +136,9 @@ export class CreateNotificationUseCase implements IUseCase<Params, Response> {
       });
 
       if (!sentByMember) {
-        throw new BadRequestException(
-          'Membro remetente não encontrado na organização',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.notifications.senderNotFound',
         );
       }
     }
@@ -162,8 +161,9 @@ export class CreateNotificationUseCase implements IUseCase<Params, Response> {
       );
     }
     if (title === undefined || description === undefined) {
-      throw new BadRequestException(
-        'title e description são obrigatórios sem messageKey',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.notifications.titleDescriptionRequired',
       );
     }
 

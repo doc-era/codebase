@@ -2,9 +2,10 @@ import {
   Injectable,
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
+  HttpStatus,
 } from '@nestjs/common';
 import { CheckCustomerProductActiveUseCase } from '../useCases/check-customer-product-active.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 @Injectable()
 export class CustomerProductGuard implements CanActivate {
@@ -17,7 +18,10 @@ export class CustomerProductGuard implements CanActivate {
     const orgId = request.params?.orgId;
 
     if (!orgId) {
-      throw new ForbiddenException('Organization ID não fornecido');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.organizations.orgIdMissing',
+      );
     }
 
     const isActive = await this.checkCustomerProductActiveUseCase.execute({
@@ -25,8 +29,9 @@ export class CustomerProductGuard implements CanActivate {
     });
 
     if (!isActive) {
-      throw new ForbiddenException(
-        'O produto Gestão de Clientes não está ativo para esta organização. Entre em contato com o suporte para habilitar este recurso.',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.customers.productInactive',
       );
     }
 

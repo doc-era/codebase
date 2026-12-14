@@ -11,11 +11,14 @@ import SignatureAccessCode, {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** One query per kind of item, each returning a single `name` column. */
+/**
+ * One query per kind of item, each returning a `name` column (and, for a
+ * version, its `version_number`: the reader words "Version N of <document>").
+ */
 const NAME_SQL: Record<string, string> = {
   document: 'SELECT name FROM documents WHERE id = :id',
   folder: 'SELECT name FROM document_folders WHERE id = :id',
-  document_version: `SELECT 'Versão ' || v.version_number || ' de ' || d.name AS name
+  document_version: `SELECT d.name AS name, v.version_number AS version_number
     FROM document_versions v JOIN documents d ON d.id = v.document_id WHERE v.id = :id`,
   department: 'SELECT name FROM organization_departments WHERE id = :id',
   document_type: 'SELECT name FROM document_types WHERE id = :id',
@@ -29,6 +32,9 @@ const NAME_SQL: Record<string, string> = {
   member: `SELECT trim(u.first_name || ' ' || u.last_name) AS name
     FROM organization_members m JOIN users u ON u.id = m.user_id WHERE m.id = :id`,
 };
+
+/** An item's name; a version also carries its number (the name is its document's). */
+export type ItemName = { name: string; versionNumber?: number };
 
 export type ExternalActor = {
   organizationId: string;
@@ -66,7 +72,7 @@ export class AuditLookupService {
     resource: string,
     id: string,
     itemType?: string,
-  ): Promise<string | null> {
+  ): Promise<ItemName | null> {
     if (!UUID.test(id)) return null;
     const kind =
       resource === 'trash'
@@ -77,11 +83,18 @@ export class AuditLookupService {
     const sql = NAME_SQL[kind ?? ''];
     if (!sql) return null;
     try {
-      const rows = await this.sequelize.query<{ name: string | null }>(sql, {
+      const rows = await this.sequelize.query<{
+        name: string | null;
+        version_number?: number | string | null;
+      }>(sql, {
         replacements: { id },
         type: QueryTypes.SELECT,
       });
-      return rows[0]?.name ?? null;
+      const row = rows[0];
+      if (!row?.name) return null;
+      return row.version_number == null
+        ? { name: row.name }
+        : { name: row.name, versionNumber: Number(row.version_number) };
     } catch {
       return null;
     }

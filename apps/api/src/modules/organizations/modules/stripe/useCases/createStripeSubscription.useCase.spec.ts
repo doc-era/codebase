@@ -1,8 +1,3 @@
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import {
@@ -119,6 +114,7 @@ describe('CreateStripeSubscriptionUseCase', () => {
     expect(stripe.customers.create).toHaveBeenCalledWith({
       email: owner.email,
       name: 'Cartório Teste',
+      preferred_locales: ['pt-BR'],
       tax_id_data: [{ type: 'br_cnpj', value: CNPJ }],
       metadata: { organizationId: organization.id },
     });
@@ -127,6 +123,7 @@ describe('CreateStripeSubscriptionUseCase', () => {
     });
     expect(stripe.customers.update).toHaveBeenCalledWith(customerId, {
       invoice_settings: { default_payment_method: 'pm_card_visa' },
+      preferred_locales: ['pt-BR'],
     });
 
     const params = stripe.subscriptions.create.mock.calls[0][0];
@@ -160,6 +157,31 @@ describe('CreateStripeSubscriptionUseCase', () => {
     );
     expect(result.stripeSubscription).toBe(stripeSub);
   });
+
+  it.each([
+    ['pt-BR', 'pt-BR'],
+    ['en', 'en'],
+  ] as const)(
+    'asks Stripe to use the organization language (%s) for hosted invoices and receipts',
+    async (defaultLanguage, stripeLocale) => {
+      const { organization, products } = await trialOrg();
+      await organization.update({ defaultLanguage });
+      stripeReturns('trialing', [products[0].stripePriceId!]);
+
+      await useCase.execute({
+        organizationId: organization.id,
+        paymentMethodId: 'pm_card_visa',
+      });
+
+      expect(stripe.customers.create).toHaveBeenCalledWith(
+        expect.objectContaining({ preferred_locales: [stripeLocale] }),
+      );
+      expect(stripe.customers.update).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ preferred_locales: [stripeLocale] }),
+      );
+    },
+  );
 
   it('starts billing right away when the trial is over', async () => {
     const { organization, subscription, products } = await trialOrg({
@@ -298,7 +320,10 @@ describe('CreateStripeSubscriptionUseCase', () => {
         organizationId: organization.id,
         paymentMethodId: 'pm_card_visa',
       }),
-    ).rejects.toThrow('Assinatura já está ativa no Stripe');
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.stripe.alreadyActive',
+    });
     expect(stripe.customers.create).not.toHaveBeenCalled();
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
   });
@@ -326,7 +351,10 @@ describe('CreateStripeSubscriptionUseCase', () => {
 
     const first = activate();
     await stripeReached; // first request is waiting on Stripe
-    await expect(activate()).rejects.toBeInstanceOf(ConflictException);
+    await expect(activate()).rejects.toMatchObject({
+      status: 409,
+      code: 'errors.stripe.activationInProgress',
+    });
     releaseStripe();
     await expect(first).resolves.toBeDefined();
 
@@ -337,9 +365,10 @@ describe('CreateStripeSubscriptionUseCase', () => {
     ).toBe(stripeSub.id);
 
     // Once done, another attempt is refused as already active (lock released)
-    await expect(activate()).rejects.toThrow(
-      'Assinatura já está ativa no Stripe',
-    );
+    await expect(activate()).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.stripe.alreadyActive',
+    });
   });
 
   describe('activating again after the Stripe subscription ended', () => {
@@ -401,7 +430,10 @@ describe('CreateStripeSubscriptionUseCase', () => {
           organizationId: organization.id,
           paymentMethodId: 'pm_card_visa',
         }),
-      ).rejects.toThrow('A assinatura anterior ainda está ativa no Stripe');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.stripe.previousStillActive',
+      });
 
       expect(stripe.subscriptions.create).not.toHaveBeenCalled();
       expect(stripe.paymentMethods.attach).not.toHaveBeenCalled();
@@ -413,12 +445,16 @@ describe('CreateStripeSubscriptionUseCase', () => {
   });
 
   it.each([
-    ['no products', { products: [] }, 'pelo menos um produto'],
-    ['an invalid document', { document: '123' }, 'Documento inválido'],
-    ['no document', { document: null }, 'Documento é obrigatório'],
+    ['no products', { products: [] }, 'errors.stripe.needsProduct'],
+    [
+      'an invalid document',
+      { document: '123' },
+      'errors.stripe.documentInvalid',
+    ],
+    ['no document', { document: null }, 'errors.stripe.documentRequired'],
   ])(
     'rejects an organization with %s before creating anything in Stripe',
-    async (_label, overrides, message) => {
+    async (_label, overrides, code) => {
       const { organization, subscription } = await trialOrg(overrides);
 
       await expect(
@@ -426,7 +462,7 @@ describe('CreateStripeSubscriptionUseCase', () => {
           organizationId: organization.id,
           paymentMethodId: 'pm_card_visa',
         }),
-      ).rejects.toThrow(message);
+      ).rejects.toMatchObject({ status: 400, code });
 
       expect(stripe.customers.create).not.toHaveBeenCalled();
       expect(stripe.subscriptions.create).not.toHaveBeenCalled();
@@ -448,7 +484,10 @@ describe('CreateStripeSubscriptionUseCase', () => {
         organizationId: organization.id,
         paymentMethodId: 'pm_card_visa',
       }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.stripe.productNotSynced',
+    });
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
     expect((await reloadSubscription(subscription.id))!.paymentProvider).toBe(
       null,
@@ -479,6 +518,9 @@ describe('CreateStripeSubscriptionUseCase', () => {
         organizationId: '00000000-0000-4000-8000-000000000000',
         paymentMethodId: 'pm_card_visa',
       }),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.subscriptions.notFound',
+    });
   });
 });

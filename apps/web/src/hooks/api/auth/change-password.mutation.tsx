@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { logout } from "@/lib/session";
 
 type ChangePasswordData = {
@@ -13,6 +14,7 @@ type ChangePasswordResponse = {
 };
 
 export const useChangePasswordMutation = () => {
+  const t = useTranslations();
   const axios = useAxios();
 
   return useMutation<ChangePasswordResponse, Error, ChangePasswordData>({
@@ -21,9 +23,7 @@ export const useChangePasswordMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(
-        data.message || "Senha alterada com sucesso. Faça login novamente."
-      );
+      toast.success(data.message || t("org.profile.passwordChanged"));
 
       // Clear auth data and redirect to login since password change invalidates token
       setTimeout(() => logout(), 1500);
@@ -31,7 +31,7 @@ export const useChangePasswordMutation = () => {
     onError: (error: unknown) => {
       const message =
         (error as { response?: { data?: { message?: string } } }).response?.data
-          ?.message || "Erro ao alterar senha";
+          ?.message || t("org.profile.passwordError");
       toast.error(message);
     },
   });

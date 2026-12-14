@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { CustomerServiceFlowStep } from "@/hooks/api/customer-service-flows/use-customer-service-flow.query";
 import { Check, Loader2 } from "lucide-react";
 import { Badge, Button } from "@/components/de";
@@ -29,6 +30,7 @@ export function CustomerServiceFlowTimeline({
   customerServiceFlowId,
   folderId,
 }: CustomerServiceFlowTimelineProps) {
+  const t = useTranslations();
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<{
     stepId: string;
@@ -78,14 +80,14 @@ export function CustomerServiceFlowTimeline({
   const missing = currentStep?.documents.filter((d) => d.isRequired && !d.isUploaded) ?? [];
 
   const summary = (step: CustomerServiceFlowStep) => {
-    if (step.documents.length === 0) return "Sem documentos exigidos";
+    if (step.documents.length === 0) return t("customers.serviceFlows.node.noDocuments");
     const sent = step.documents.filter((d) => d.isUploaded).length;
-    return step.documents.length === 1 ? `${sent} de 1 documento enviado` : `${sent} de ${step.documents.length} documentos enviados`;
+    return t("customers.customerFlows.timeline.summary", { sent, total: step.documents.length });
   };
 
   return (
     <>
-      <ol className="m-0 list-none p-0" aria-label="Etapas do serviço">
+      <ol className="m-0 list-none p-0" aria-label={t("customers.customerFlows.timeline.aria")}>
         {sortedSteps.map((step, index) => {
           const isCurrent = currentStep?.id === step.id;
           const isDone = step.status === "completed";
@@ -114,8 +116,8 @@ export function CustomerServiceFlowTimeline({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{step.name}</span>
-                    {isDone && <Badge tone="success">Concluída</Badge>}
-                    {isCurrent && <Badge tone="info">Etapa atual</Badge>}
+                    {isDone && <Badge tone="success">{t("customers.customerFlows.timeline.done")}</Badge>}
+                    {isCurrent && <Badge tone="info">{t("customers.customerFlows.timeline.current")}</Badge>}
                   </div>
                   {!isCurrent && <p className="m-0 text-xs text-de-ink-muted">{summary(step)}</p>}
                 </div>
@@ -129,11 +131,11 @@ export function CustomerServiceFlowTimeline({
                       >
                         <span className="min-w-[160px] flex-1 break-words">{doc.name}</span>
                         {doc.isUploaded ? (
-                          <Badge tone="success">Enviado</Badge>
+                          <Badge tone="success">{t("customers.customerFlows.timeline.sent")}</Badge>
                         ) : doc.isRequired ? (
-                          <Badge tone="warning">Falta enviar</Badge>
+                          <Badge tone="warning">{t("customers.customerFlows.timeline.missing")}</Badge>
                         ) : (
-                          <Badge>Opcional</Badge>
+                          <Badge>{t("customers.serviceFlows.docs.optionalBadge")}</Badge>
                         )}
                         {doc.isUploaded && doc.uploadedDocumentId ? (
                           <Button
@@ -143,7 +145,7 @@ export function CustomerServiceFlowTimeline({
                               window.open(buildDocumentUrl(organizationId, doc.uploadedDocumentId!), "_blank")
                             }
                           >
-                            Abrir
+                            {t("customers.customerFlows.timeline.open")}
                           </Button>
                         ) : !doc.isUploaded ? (
                           <>
@@ -159,7 +161,7 @@ export function CustomerServiceFlowTimeline({
                                   })
                                 }
                               >
-                                Solicitar ao cliente
+                                {t("customers.customerFlows.timeline.requestFromCustomer")}
                               </Button>
                             )}
                             <Button
@@ -173,7 +175,7 @@ export function CustomerServiceFlowTimeline({
                                 setUploadDialogOpen(true);
                               }}
                             >
-                              Enviar
+                              {t("customers.customerFlows.timeline.send")}
                             </Button>
                           </>
                         ) : null}
@@ -191,11 +193,11 @@ export function CustomerServiceFlowTimeline({
                       disabled={!canAdvanceCurrentStep || advanceMutation.isPending}
                     >
                       {advanceMutation.isPending && <Loader2 className="animate-spin" />}
-                      Concluir etapa
+                      {t("customers.customerFlows.timeline.complete")}
                     </Button>
                     {missing.length > 0 && (
                       <span className="text-xs text-de-ink-muted">
-                        Envie {missing.map((d) => d.name).join(", ")} para concluir.
+                        {t("customers.customerFlows.timeline.sendToComplete", { names: missing.map((d) => d.name).join(", ") })}
                       </span>
                     )}
                   </div>

@@ -35,6 +35,12 @@
   "ui": {
     "close": "Fechar",
     "more": "Mais",
+    "loading": "Carregando",
+    "sidebar": {
+      "title": "Barra lateral",
+      "description": "Exibe a barra lateral no celular.",
+      "toggle": "Alternar barra lateral"
+    },
     "selectDate": "Selecione uma data",
     "retry": "Tentar novamente",
     "retrying": "Tentando…",

@@ -18,28 +18,28 @@ export class UpdateCustomerTaskDto {
   @ApiPropertyOptional()
   @IsOptional()
   @Transform(trim)
-  @IsString({ message: 'Título deve ser um texto' })
-  @MinLength(1, { message: 'Título não pode ser vazio' })
-  @MaxLength(200, { message: 'Título deve ter no máximo 200 caracteres' })
+  @IsString({ message: 'validation.customers.titleString' })
+  @MinLength(1, { message: 'validation.customers.titleEmpty' })
+  @MaxLength(200, { message: 'validation.customers.titleMax200' })
   title?: string;
 
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @Transform(trim)
-  @IsString({ message: 'Descrição deve ser um texto' })
-  @MaxLength(2000, { message: 'Descrição deve ter no máximo 2000 caracteres' })
+  @IsString({ message: 'validation.customers.descriptionString' })
+  @MaxLength(2000, { message: 'validation.customers.descriptionMax2000' })
   description?: string | null;
 
   @ApiPropertyOptional({ description: 'Prazo (YYYY-MM-DD)' })
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'Prazo deve estar no formato AAAA-MM-DD',
+    message: 'validation.customers.dueDateFormat',
   })
   dueDate?: string;
 
   @ApiPropertyOptional({ enum: TASK_RECURRENCES })
   @IsOptional()
-  @IsIn(TASK_RECURRENCES, { message: 'Recorrência inválida' })
+  @IsIn(TASK_RECURRENCES, { message: 'validation.customers.recurrenceInvalid' })
   recurrence?: string;
 
   @ApiPropertyOptional({
@@ -47,6 +47,6 @@ export class UpdateCustomerTaskDto {
     description: 'Documento do cliente (null remove)',
   })
   @IsOptional()
-  @IsUUID('all', { message: 'Documento inválido' })
+  @IsUUID('all', { message: 'validation.customers.documentInvalid' })
   documentId?: string | null;
 }

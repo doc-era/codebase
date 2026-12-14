@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 interface UseDeleteServiceFlowStepDocumentMutationProps {
@@ -14,6 +15,7 @@ export const useDeleteServiceFlowStepDocumentMutation = ({
   serviceFlowId,
   stepId,
 }: UseDeleteServiceFlowStepDocumentMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -30,12 +32,12 @@ export const useDeleteServiceFlowStepDocumentMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["service-flows", "step-documents", organizationId, serviceFlowId, stepId],
       });
-      toast.success("Documento removido com sucesso");
+      toast.success(t("customers.serviceFlows.toast.docRemoved"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao remover documento"
+        axiosError.response?.data?.message || t("customers.serviceFlows.toast.docRemoveError")
       );
     },
   });

@@ -21,9 +21,9 @@ export class CreateNotificationDto {
     example: NotificationType.DOCUMENT_UPLOADED,
   })
   @IsEnum(NotificationType, {
-    message: 'Tipo de notificação inválido',
+    message: 'validation.notifications.typeInvalid',
   })
-  @IsNotEmpty({ message: 'O tipo da notificação é obrigatório' })
+  @IsNotEmpty({ message: 'validation.notifications.typeRequired' })
   type!: NotificationType;
 
   @ApiPropertyOptional({
@@ -33,7 +33,7 @@ export class CreateNotificationDto {
     default: NotificationSeverity.INFO,
   })
   @IsEnum(NotificationSeverity, {
-    message: 'Severidade inválida',
+    message: 'validation.notifications.severityInvalid',
   })
   @IsOptional()
   severity?: NotificationSeverity;
@@ -43,17 +43,17 @@ export class CreateNotificationDto {
     example: 'Novo documento carregado',
     maxLength: 255,
   })
-  @IsString({ message: 'O título deve ser uma string' })
-  @IsNotEmpty({ message: 'O título é obrigatório' })
-  @MaxLength(255, { message: 'O título deve ter no máximo 255 caracteres' })
+  @IsString({ message: 'validation.notifications.titleString' })
+  @IsNotEmpty({ message: 'validation.notifications.titleRequired' })
+  @MaxLength(255, { message: 'validation.notifications.titleMax' })
   title!: string;
 
   @ApiProperty({
     description: 'Descrição da notificação',
     example: 'O documento "Contrato 2023" foi carregado com sucesso.',
   })
-  @IsString({ message: 'A descrição deve ser uma string' })
-  @IsNotEmpty({ message: 'A descrição é obrigatória' })
+  @IsString({ message: 'validation.notifications.descriptionString' })
+  @IsNotEmpty({ message: 'validation.notifications.descriptionRequired' })
   description!: string;
 
   @ApiPropertyOptional({
@@ -61,7 +61,7 @@ export class CreateNotificationDto {
     example: { documentId: '123e4567-e89b-12d3-a456-426614174000' },
   })
   @IsOptional()
-  @IsObject({ message: 'Os metadados devem ser um objeto' })
+  @IsObject({ message: 'validation.notifications.metadataObject' })
   metadata?: Record<string, any>;
 
   @ApiPropertyOptional({
@@ -70,7 +70,7 @@ export class CreateNotificationDto {
     default: false,
   })
   @IsOptional()
-  @IsBoolean({ message: 'shouldSendEmail deve ser um booleano' })
+  @IsBoolean({ message: 'validation.notifications.shouldSendEmailBoolean' })
   shouldSendEmail?: boolean;
 
   @ApiPropertyOptional({
@@ -79,15 +79,15 @@ export class CreateNotificationDto {
     default: 0,
   })
   @IsOptional()
-  @IsInt({ message: 'A prioridade deve ser um número inteiro' })
-  @Min(0, { message: 'A prioridade deve ser maior ou igual a 0' })
+  @IsInt({ message: 'validation.notifications.priorityInt' })
+  @Min(0, { message: 'validation.notifications.priorityMin' })
   priority?: number;
 
   @ApiProperty({
     description: 'ID do membro da organização que receberá a notificação',
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
-  @IsUUID('4', { message: 'targetMemberId deve ser um UUID válido' })
-  @IsNotEmpty({ message: 'O ID do destinatário é obrigatório' })
+  @IsUUID('4', { message: 'validation.notifications.targetMemberIdUuid' })
+  @IsNotEmpty({ message: 'validation.notifications.targetMemberIdRequired' })
   targetMemberId!: string;
 }

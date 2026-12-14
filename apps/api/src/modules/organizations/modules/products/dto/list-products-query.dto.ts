@@ -10,8 +10,8 @@ export class ListProductsQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Página deve ser um número inteiro' })
-  @Min(1, { message: 'Página deve ser no mínimo 1' })
+  @IsInt({ message: 'validation.products.pageInt' })
+  @Min(1, { message: 'validation.products.pageMin' })
   page?: number;
 
   @ApiPropertyOptional({
@@ -22,9 +22,9 @@ export class ListProductsQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Limite deve ser um número inteiro' })
-  @Min(1, { message: 'Limite deve ser no mínimo 1' })
-  @Max(100, { message: 'Limite deve ser no máximo 100' })
+  @IsInt({ message: 'validation.products.limitInt' })
+  @Min(1, { message: 'validation.products.limitMin' })
+  @Max(100, { message: 'validation.products.limitMax' })
   limit?: number;
 
   @ApiPropertyOptional({

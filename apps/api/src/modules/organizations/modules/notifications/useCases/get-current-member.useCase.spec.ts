@@ -152,9 +152,12 @@ describe('GetCurrentMemberUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(getCurrentMemberUseCase.execute(params)).rejects.toThrow(
-        'Membro não encontrado ou inativo na organização',
-      );
+      await expect(
+        getCurrentMemberUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.memberNotFound',
+      });
     });
 
     it('should throw error when user is inactive member', async () => {
@@ -180,9 +183,12 @@ describe('GetCurrentMemberUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(getCurrentMemberUseCase.execute(params)).rejects.toThrow(
-        'Membro não encontrado ou inativo na organização',
-      );
+      await expect(
+        getCurrentMemberUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.memberNotFound',
+      });
     });
 
     it('should throw error when organization not found', async () => {
@@ -195,9 +201,12 @@ describe('GetCurrentMemberUseCase', () => {
         organizationId: randomUUID(),
       };
 
-      await expect(getCurrentMemberUseCase.execute(params)).rejects.toThrow(
-        'Membro não encontrado ou inativo na organização',
-      );
+      await expect(
+        getCurrentMemberUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.memberNotFound',
+      });
     });
 
     it('should throw error when user not found', async () => {
@@ -210,9 +219,12 @@ describe('GetCurrentMemberUseCase', () => {
         organizationId: organization.id,
       };
 
-      await expect(getCurrentMemberUseCase.execute(params)).rejects.toThrow(
-        'Membro não encontrado ou inativo na organização',
-      );
+      await expect(
+        getCurrentMemberUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.memberNotFound',
+      });
     });
 
     it('should throw error when user is member of different organization', async () => {
@@ -242,9 +254,12 @@ describe('GetCurrentMemberUseCase', () => {
         organizationId: organization2.id, // Different organization
       };
 
-      await expect(getCurrentMemberUseCase.execute(params)).rejects.toThrow(
-        'Membro não encontrado ou inativo na organização',
-      );
+      await expect(
+        getCurrentMemberUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.memberNotFound',
+      });
     });
   });
 
@@ -430,9 +445,12 @@ describe('GetCurrentMemberUseCase', () => {
         organizationId: organization2.id,
       };
 
-      await expect(getCurrentMemberUseCase.execute(params2)).rejects.toThrow(
-        'Membro não encontrado ou inativo na organização',
-      );
+      await expect(
+        getCurrentMemberUseCase.execute(params2),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.memberNotFound',
+      });
     });
   });
 });

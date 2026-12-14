@@ -1,0 +1,155 @@
+{
+  "page": {
+    "title": "Plan and billing",
+    "description": "The active modules, the payment method and the organization's usage.",
+    "loadingLabel": "Loading plan",
+    "loadError": "Could not load the plan",
+    "emptyTitle": "No plan found",
+    "emptyBody": "This organization does not have a plan yet.",
+    "documentRequiredTitle": "Organization document required",
+    "documentRequiredBody": "To activate your subscription, you need to set up the organization's CPF/CNPJ.",
+    "configureDocument": "Set up document",
+    "dangerZone": "Danger zone",
+    "dangerZoneDescription": "Irreversible actions related to your subscription.",
+    "cancelTitle": "Cancel subscription",
+    "cancelDescription": "You will keep access until the end of the current period."
+  },
+  "subscription": {
+    "title": "Subscription status",
+    "status": {
+      "trial": "Free trial",
+      "active": "Active",
+      "past_due": "Past due",
+      "canceled": "Canceled",
+      "paused": "Paused"
+    },
+    "trialDaysLeft": "{days, plural, =1 {# day left in the trial} other {# days left in the trial}}",
+    "trialEndsToday": "Trial ends today",
+    "trialEnds": "Ends on {date}",
+    "activeProducts": "Active products",
+    "noActiveProducts": "No active products",
+    "nextCharge": "Next charge",
+    "paymentProvider": "Payment provider"
+  },
+  "activate": {
+    "title": "Activate subscription",
+    "description": "Set up your payment method to activate the selected products.",
+    "callout": "Add a payment method to activate your subscription. Your trial period will be kept and you will only be charged after the trial ends.",
+    "finePrint": {
+      "secure": "Your data is encrypted and secure",
+      "cancelAnytime": "You can cancel at any time",
+      "threeDSecure": "3D Secure support for extra security"
+    },
+    "submit": "Activate subscription",
+    "processing": "Processing…",
+    "success": "Subscription activated successfully! 🎉",
+    "error": "Could not activate the subscription"
+  },
+  "card": {
+    "fieldLabel": "Card details",
+    "valid": "Valid card",
+    "stripeNotLoaded": "Stripe has not loaded yet. Please try again.",
+    "elementNotFound": "Card element not found.",
+    "incomplete": "Please fill in all the card details.",
+    "createPaymentMethodError": "Could not create the payment method"
+  },
+  "addCard": {
+    "title": "Add a new card",
+    "close": "Close",
+    "setDefault": "Set as the default payment method",
+    "finePrint": {
+      "secure": "Your data is encrypted and secure",
+      "removeAnytime": "You can remove the card at any time"
+    },
+    "cancel": "Cancel",
+    "submit": "Add card",
+    "processing": "Processing…",
+    "success": "Card added successfully!",
+    "error": "Could not add the card"
+  },
+  "cancelDialog": {
+    "trigger": "Cancel subscription",
+    "title": "Cancel subscription",
+    "description": "Are you sure you want to cancel your subscription?",
+    "important": "<strong>Important:</strong> You will keep access to all features until the end of the current period on {date}. After that date, your subscription will end.",
+    "dateUnavailable": "date not available",
+    "finePrint": {
+      "noMoreCharges": "You will not be charged again",
+      "dataKept": "Your data will be kept for 30 days after cancellation",
+      "reactivate": "You can reactivate your subscription at any time"
+    },
+    "back": "Back",
+    "confirm": "Confirm cancellation",
+    "canceling": "Canceling…",
+    "success": "Subscription canceled successfully. You will keep access until the end of the current period.",
+    "error": "Could not cancel the subscription"
+  },
+  "pendingCancellation": {
+    "title": "Cancellation scheduled",
+    "body": "<strong>Your subscription will be canceled on {date}.</strong> You will keep full access to all features until that date. After it ends, your subscription will be closed.",
+    "contactSupport": "If you changed your mind, contact support to reactivate your subscription."
+  },
+  "reactivate": {
+    "title": "Subscription canceled",
+    "description": "Your subscription was canceled. You can reactivate it at any time.",
+    "howTo": "How to reactivate your subscription",
+    "step1": "Select the products you want in the section below",
+    "step2": "Set up your payment method",
+    "step3": "Click \"Activate subscription\"",
+    "finePrint": {
+      "dataKept": "Your data was kept and will be available after you reactivate",
+      "chooseProducts": "You can pick new products or keep the previous ones",
+      "billingAfterTrial": "Billing starts after the trial period (if applicable)"
+    }
+  },
+  "paymentMethods": {
+    "title": "Payment methods",
+    "description": "Manage your saved credit cards.",
+    "add": "Add card",
+    "addFirst": "Add first card",
+    "loadingLabel": "Loading payment methods",
+    "loadError": "Could not load the payment methods",
+    "emptyTitle": "No cards on file",
+    "emptyBody": "Add a card to keep using our services.",
+    "row": {
+      "active": "Active",
+      "expires": "Expires {month}/{year}",
+      "setDefault": "Set as default",
+      "setDefaultSuccess": "Card set as default",
+      "setDefaultError": "Could not set the card as default",
+      "removeLabel": "Remove {card}",
+      "removeTitle": "Remove card",
+      "removeDescription": "Are you sure you want to remove this card? This action cannot be undone.",
+      "cancel": "Cancel",
+      "remove": "Remove",
+      "removeSuccess": "Card removed successfully",
+      "removeError": "Could not remove the card"
+    }
+  },
+  "products": {
+    "title": "Available products",
+    "description": "Add or remove products from your subscription.",
+    "loadingLabel": "Loading products",
+    "loadError": "Could not load the products",
+    "empty": "No products available at the moment",
+    "active": "Active",
+    "basePrice": "Base price:",
+    "perInterval": "/{interval, select, month {month} year {year} other {period}}",
+    "variablePricing": "Usage-based pricing",
+    "includedFirst": "{unit, select, gb {First {count} GB: Included in the plan} pages {First {count} pages: Included in the plan} other {First {count} units: Included in the plan}}",
+    "tier": "{from} to {to} {unit, select, gb {GB} pages {pages} other {units}}: {price}/{unit, select, gb {GB} pages {page} other {unit}}",
+    "processing": "Processing…",
+    "cannotRemove": "Cannot be removed",
+    "remove": "Remove",
+    "add": "Add",
+    "removedSuccess": "Product removed from the subscription",
+    "addedSuccess": "Product added to the subscription",
+    "updateError": "Could not update the subscription"
+  },
+  "hooks": {
+    "productAdded": "Product added successfully",
+    "productAddError": "Could not add the product",
+    "productRemoved": "Product removed successfully",
+    "productRemoveError": "Could not remove the product"
+  }
+}

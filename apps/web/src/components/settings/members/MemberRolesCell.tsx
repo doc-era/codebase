@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { InlineError } from "@/components/de";
 import { useListMemberRolesQuery } from "@/hooks/api/workflows/roles/use-list-member-roles.query";
 import { RoleBadge } from "../../workflows/shared/RoleBadge";
@@ -12,6 +13,7 @@ interface MemberRolesCellProps {
 }
 
 export function MemberRolesCell({ orgId, memberId }: MemberRolesCellProps) {
+  const t = useTranslations();
   const {
     productStatus,
     refetch: retryProducts,
@@ -29,7 +31,7 @@ export function MemberRolesCell({ orgId, memberId }: MemberRolesCellProps) {
   if (workflowsProduct === "error") {
     return (
       <InlineError onRetry={() => retryProducts()} retrying={isRetryingProducts} className="px-2 py-1 text-xs">
-        Erro ao carregar
+        {t("org.members.rolesError")}
       </InlineError>
     );
   }
@@ -41,7 +43,7 @@ export function MemberRolesCell({ orgId, memberId }: MemberRolesCellProps) {
   if (isError) {
     return (
       <InlineError onRetry={refetch} retrying={isRefetching} className="px-2 py-1 text-xs">
-        Erro ao carregar
+        {t("org.members.rolesError")}
       </InlineError>
     );
   }

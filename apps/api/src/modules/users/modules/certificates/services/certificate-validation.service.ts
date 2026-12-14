@@ -1,3 +1,4 @@
+import { MessageKey } from '@doc-era/i18n';
 import { Injectable, Logger } from '@nestjs/common';
 import * as forge from 'node-forge';
 import { CertificateType } from '../../../../../database/models/user-certificate.model';
@@ -5,7 +6,8 @@ import { getP12Certificates } from '../../../../../shared/utils/p12-certificates
 
 export interface CertificateValidationResult {
   isValid: boolean;
-  error?: string;
+  errorCode?: MessageKey;
+  errorParams?: Record<string, unknown>;
   certificateInfo?: {
     subjectName: string;
     issuerName: string;
@@ -24,7 +26,7 @@ export class CertificateValidationService {
 
   /**
    * Validate and extract information from a P12/PFX certificate
-   * This method does NOT throw errors - it returns validation result with error message if needed
+   * This method does NOT throw errors - it returns validation result with an error code if needed
    */
   public validateCertificate(
     certificateBase64: string,
@@ -46,14 +48,14 @@ export class CertificateValidationService {
       if (!certBag || certBag.length === 0) {
         return {
           isValid: false,
-          error: 'Nenhum certificado encontrado no arquivo P12/PFX',
+          errorCode: 'errors.certificates.noneInFile',
         };
       }
 
       if (!certBag.some((bag) => bag.cert)) {
         return {
           isValid: false,
-          error: 'Certificado inválido ou corrompido',
+          errorCode: 'errors.certificates.corrupt',
         };
       }
 
@@ -96,20 +98,21 @@ export class CertificateValidationService {
       if (error.message.includes('Invalid password')) {
         return {
           isValid: false,
-          error: 'Senha do certificado incorreta',
+          errorCode: 'errors.certificates.wrongPassword',
         };
       }
 
       if (error.message.includes('Cannot read PKCS#12')) {
         return {
           isValid: false,
-          error: 'Arquivo de certificado inválido ou corrompido',
+          errorCode: 'errors.certificates.fileCorrupt',
         };
       }
 
       return {
         isValid: false,
-        error: 'Erro ao validar certificado: ' + error.message,
+        errorCode: 'errors.certificates.validationFailed',
+        errorParams: { detail: error.message },
       };
     }
   }

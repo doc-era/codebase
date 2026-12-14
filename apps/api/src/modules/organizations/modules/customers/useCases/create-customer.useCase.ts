@@ -1,10 +1,5 @@
 import type { Locale } from '@doc-era/i18n';
-import {
-  Injectable,
-  ConflictException,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -20,6 +15,7 @@ import { CustomerFieldValidationService } from '../services/customer-field-valid
 import { CustomerCreatedPublisher } from '../events/customer-created.publisher';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { EnsureCustomerFolderUseCase } from './folders/ensure-customer-folder.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -97,7 +93,10 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
       transaction,
     });
     if (!organization) {
-      throw new NotFoundException('Organização não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.portal.requests.organizationNotFound',
+      );
     }
 
     // Get member ID from user ID
@@ -120,8 +119,9 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
       });
 
       if (existingCustomerWithEmail) {
-        throw new ConflictException(
-          'Já existe um cliente com este email nesta organização',
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'errors.customers.emailExists',
         );
       }
     }
@@ -137,8 +137,9 @@ export class CreateCustomerUseCase implements IUseCase<Params, Response> {
       });
 
       if (existingCustomerWithDocument) {
-        throw new ConflictException(
-          'Já existe um cliente com este documento nesta organização',
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'errors.customers.documentExists',
         );
       }
     }

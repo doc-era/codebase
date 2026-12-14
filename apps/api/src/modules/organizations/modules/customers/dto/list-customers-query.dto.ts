@@ -19,8 +19,8 @@ export class ListCustomersQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Page deve ser um número inteiro' })
-  @Min(1, { message: 'Page deve ser pelo menos 1' })
+  @IsInt({ message: 'validation.documents.pageInt' })
+  @Min(1, { message: 'validation.customers.pageMin' })
   page?: number;
 
   @ApiPropertyOptional({
@@ -32,9 +32,9 @@ export class ListCustomersQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Limit deve ser um número inteiro' })
-  @Min(1, { message: 'Limit deve ser pelo menos 1' })
-  @Max(100, { message: 'Limit deve ser no máximo 100' })
+  @IsInt({ message: 'validation.documents.limitInt' })
+  @Min(1, { message: 'validation.customers.limitMin' })
+  @Max(100, { message: 'validation.documents.limitMax' })
   limit?: number;
 
   @ApiPropertyOptional({
@@ -42,7 +42,7 @@ export class ListCustomersQueryDto {
     example: 'João',
   })
   @IsOptional()
-  @IsString({ message: 'Search deve ser uma string' })
+  @IsString({ message: 'validation.customers.searchString' })
   search?: string;
 
   @ApiPropertyOptional({
@@ -51,7 +51,7 @@ export class ListCustomersQueryDto {
   })
   @IsOptional()
   @Type(() => Boolean)
-  @IsBoolean({ message: 'isActive deve ser um booleano' })
+  @IsBoolean({ message: 'validation.workflows.isActiveBoolean' })
   isActive?: boolean;
 
   @ApiPropertyOptional({
@@ -62,7 +62,7 @@ export class ListCustomersQueryDto {
   })
   @IsOptional()
   @IsIn(['name', 'createdAt', 'updatedAt'], {
-    message: 'SortBy deve ser name, createdAt ou updatedAt',
+    message: 'validation.customers.sortByValid',
   })
   sortBy?: 'name' | 'createdAt' | 'updatedAt';
 
@@ -74,7 +74,7 @@ export class ListCustomersQueryDto {
   })
   @IsOptional()
   @IsIn(['ASC', 'DESC'], {
-    message: 'SortOrder deve ser ASC ou DESC',
+    message: 'validation.customers.sortOrderValid',
   })
   sortOrder?: 'ASC' | 'DESC';
 }

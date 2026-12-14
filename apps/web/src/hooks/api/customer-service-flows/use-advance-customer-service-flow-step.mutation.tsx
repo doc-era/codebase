@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import { CustomerServiceFlowDetail } from "./use-customer-service-flow.query";
 
@@ -15,6 +16,7 @@ export const useAdvanceCustomerServiceFlowStepMutation = ({
   customerId,
   customerServiceFlowId,
 }: UseAdvanceCustomerServiceFlowStepMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -43,15 +45,15 @@ export const useAdvanceCustomerServiceFlowStepMutation = ({
         ],
       });
       if (data.currentStepId) {
-        toast.success("Step finalizado. Avançando para o próximo step.");
+        toast.success(t("customers.customerFlows.toast.advanced"));
       } else {
-        toast.success("Parabéns! Todos os steps foram concluídos.");
+        toast.success(t("customers.customerFlows.toast.completed"));
       }
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao avançar para o próximo step"
+        axiosError.response?.data?.message || t("customers.customerFlows.toast.advanceError")
       );
     },
   });

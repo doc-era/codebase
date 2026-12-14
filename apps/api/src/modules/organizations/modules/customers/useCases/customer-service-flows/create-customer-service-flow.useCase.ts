@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -85,7 +86,7 @@ export class CreateCustomerServiceFlowUseCase
     });
 
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     // Verify service flow exists
@@ -100,7 +101,10 @@ export class CreateCustomerServiceFlowUseCase
     });
 
     if (!serviceFlow) {
-      throw new NotFoundException('Fluxo de serviço não encontrado ou inativo');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.flowNotFoundOrInactive',
+      );
     }
 
     // Get all steps for this service flow
@@ -115,8 +119,9 @@ export class CreateCustomerServiceFlowUseCase
     });
 
     if (allSteps.length === 0) {
-      throw new NotFoundException(
-        'O fluxo de serviço não possui steps configurados',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.flowNoSteps',
       );
     }
 
@@ -140,8 +145,9 @@ export class CreateCustomerServiceFlowUseCase
     );
 
     if (!firstStep) {
-      throw new NotFoundException(
-        'Não foi possível encontrar um step inicial. Todos os steps possuem dependências.',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.noInitialStep',
       );
     }
 

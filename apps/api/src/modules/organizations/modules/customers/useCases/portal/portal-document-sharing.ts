@@ -1,4 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { Transaction } from 'sequelize';
 import CustomerSettings from '../../../../../../database/models/customer-settings.model';
 import DocumentVersion from '../../../../../../database/models/document-version.model';
@@ -21,7 +22,10 @@ export async function assertPortalEnabled(
     transaction,
   });
   if (!settings?.portalEnabled) {
-    throw new BadRequestException('O portal do cliente não está ativo');
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.customers.portalInactive',
+    );
   }
 }
 
@@ -38,8 +42,9 @@ export async function findLatestVersionId(
     transaction,
   });
   if (!latest) {
-    throw new BadRequestException(
-      'O documento não possui versão para compartilhar',
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.customers.noVersionToShare',
     );
   }
   return latest.id;

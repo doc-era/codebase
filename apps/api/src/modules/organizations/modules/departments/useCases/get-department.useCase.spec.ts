@@ -9,7 +9,6 @@ import { appendMemberToDepartment } from '../../../../../../tests/factories/orga
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { generateUniqueDepartmentName } from '../../../../../../tests/helpers/organization';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('GetDepartmentUseCase', () => {
@@ -320,9 +319,10 @@ describe('GetDepartmentUseCase', () => {
         departmentId: randomUUID(),
       };
 
-      await expect(getDepartmentUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Departamento não encontrado'),
-      );
+      await expect(getDepartmentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.departments.notFound',
+      });
     });
 
     it('should throw error when department not in organization', async () => {
@@ -345,9 +345,10 @@ describe('GetDepartmentUseCase', () => {
         departmentId: department.id,
       };
 
-      await expect(getDepartmentUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Departamento não encontrado'),
-      );
+      await expect(getDepartmentUseCase.execute(params)).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.departments.notFound',
+      });
     });
   });
 

@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CreditCard, Trash2, Star } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import { billingErrorMessage } from "./billing-error";
 import { useSetDefaultPaymentMethodMutation } from "@/hooks/api/stripe/use-set-default-payment-method.mutation";
 import { useRemovePaymentMethodMutation } from "@/hooks/api/stripe/use-remove-payment-method.mutation";
 
@@ -41,6 +43,7 @@ const getCardBrandName = (brand: string): string => {
 
 /** One saved card, as a row of the payment methods panel. */
 export const PaymentMethodRow = ({ paymentMethod, organizationId }: Props) => {
+  const t = useTranslations();
   const [isRemoving, setIsRemoving] = useState(false);
   const [isSetting, setIsSetting] = useState(false);
 
@@ -54,13 +57,9 @@ export const PaymentMethodRow = ({ paymentMethod, organizationId }: Props) => {
         organizationId,
         paymentMethodId: paymentMethod.id,
       });
-      toast.success("Cartão definido como padrão");
+      toast.success(t("billing.paymentMethods.row.setDefaultSuccess"));
     } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Erro ao definir cartão como padrão";
-      toast.error(errorMessage);
+      toast.error(billingErrorMessage(error, t("billing.paymentMethods.row.setDefaultError")));
     } finally {
       setIsSetting(false);
     }
@@ -73,11 +72,9 @@ export const PaymentMethodRow = ({ paymentMethod, organizationId }: Props) => {
         organizationId,
         paymentMethodId: paymentMethod.id,
       });
-      toast.success("Cartão removido com sucesso");
+      toast.success(t("billing.paymentMethods.row.removeSuccess"));
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Erro ao remover cartão";
-      toast.error(errorMessage);
+      toast.error(billingErrorMessage(error, t("billing.paymentMethods.row.removeError")));
     } finally {
       setIsRemoving(false);
     }
@@ -96,10 +93,13 @@ export const PaymentMethodRow = ({ paymentMethod, organizationId }: Props) => {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="m-0 font-medium text-de-ink tabular-nums">{label}</p>
-          {paymentMethod.isDefault && <Badge tone="success">Ativo</Badge>}
+          {paymentMethod.isDefault && <Badge tone="success">{t("billing.paymentMethods.row.active")}</Badge>}
         </div>
         <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted tabular-nums">
-          Expira em {String(paymentMethod.card.expMonth).padStart(2, "0")}/{paymentMethod.card.expYear}
+          {t("billing.paymentMethods.row.expires", {
+            month: String(paymentMethod.card.expMonth).padStart(2, "0"),
+            year: String(paymentMethod.card.expYear),
+          })}
         </p>
       </div>
 
@@ -107,14 +107,14 @@ export const PaymentMethodRow = ({ paymentMethod, organizationId }: Props) => {
         <div className="flex items-center gap-1">
           <Button size="sm" onClick={handleSetDefault} disabled={isSetting}>
             <Star strokeWidth={1.75} aria-hidden="true" />
-            Definir como padrão
+            {t("billing.paymentMethods.row.setDefault")}
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <button
                 type="button"
                 disabled={isRemoving}
-                aria-label={`Remover ${label}`}
+                aria-label={t("billing.paymentMethods.row.removeLabel", { card: label })}
                 className="grid size-8 place-items-center rounded-de-sm text-de-ink-muted hover:bg-de-danger-soft hover:text-de-danger focus-visible:outline-2 focus-visible:outline-de-focus-ring disabled:opacity-45"
               >
                 <Trash2 className="size-4" strokeWidth={1.75} />
@@ -122,15 +122,15 @@ export const PaymentMethodRow = ({ paymentMethod, organizationId }: Props) => {
             </AlertDialogTrigger>
             <AlertDialogContent className={dialogClass}>
               <AlertDialogHeader>
-                <AlertDialogTitle className={dialogTitleClass}>Remover cartão</AlertDialogTitle>
+                <AlertDialogTitle className={dialogTitleClass}>{t("billing.paymentMethods.row.removeTitle")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Tem certeza que deseja remover este cartão? Esta ação não pode ser desfeita.
+                  {t("billing.paymentMethods.row.removeDescription")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogCancel>{t("billing.paymentMethods.row.cancel")}</AlertDialogCancel>
                 <AlertDialogAction onClick={handleRemove} className={buttonClass({ variant: "danger" })}>
-                  Remover
+                  {t("billing.paymentMethods.row.remove")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

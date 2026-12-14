@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
 import { randomUUID } from 'node:crypto';
@@ -165,6 +164,9 @@ describe('ProcessStripeInvoicePaymentUseCase', () => {
   it('throws NotFoundException when the local subscription does not exist yet', async () => {
     await expect(
       useCase.execute({ invoice: buildInvoice(`sub_${randomUUID()}`) }),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.stripe.invoiceSubscriptionNotFound',
+    });
   });
 });

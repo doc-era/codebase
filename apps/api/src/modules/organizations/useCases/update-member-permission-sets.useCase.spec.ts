@@ -10,7 +10,6 @@ import { createOrganizationPermissionSet } from '../../../../tests/factories/org
 import { appendMemberToPermissionSet } from '../../../../tests/factories/organizationMemberPermissionSet.factory';
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('UpdateMemberPermissionSetsUseCase', () => {
@@ -374,7 +373,10 @@ describe('UpdateMemberPermissionSetsUseCase', () => {
 
       await expect(
         updateMemberPermissionSetsUseCase.execute(params),
-      ).rejects.toThrow(new NotFoundException('Membro não encontrado'));
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.memberNotFound',
+      });
     });
 
     it('should throw error when member belongs to different organization', async () => {
@@ -419,7 +421,10 @@ describe('UpdateMemberPermissionSetsUseCase', () => {
 
       await expect(
         updateMemberPermissionSetsUseCase.execute(params),
-      ).rejects.toThrow(new NotFoundException('Membro não encontrado'));
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.memberNotFound',
+      });
     });
 
     it('should throw error when permission set not found', async () => {
@@ -452,11 +457,10 @@ describe('UpdateMemberPermissionSetsUseCase', () => {
 
       await expect(
         updateMemberPermissionSetsUseCase.execute(params),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Um ou mais conjuntos de permissões não encontrados',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.permissionSets.someNotFound',
+      });
     });
 
     it('should throw error when permission set belongs to different organization', async () => {
@@ -501,11 +505,10 @@ describe('UpdateMemberPermissionSetsUseCase', () => {
 
       await expect(
         updateMemberPermissionSetsUseCase.execute(params),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Um ou mais conjuntos de permissões não encontrados',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.permissionSets.someNotFound',
+      });
     });
 
     it('should throw error when some permission sets not found', async () => {
@@ -546,11 +549,10 @@ describe('UpdateMemberPermissionSetsUseCase', () => {
 
       await expect(
         updateMemberPermissionSetsUseCase.execute(params),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Um ou mais conjuntos de permissões não encontrados',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.permissionSets.someNotFound',
+      });
     });
   });
 

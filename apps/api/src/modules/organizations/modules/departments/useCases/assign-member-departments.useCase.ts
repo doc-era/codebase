@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -58,7 +55,10 @@ export class AssignMemberDepartmentsUseCase
     });
 
     if (!member) {
-      throw new NotFoundException('Membro não encontrado nesta organização');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.memberNotInOrganization',
+      );
     }
 
     const uniqueDepartmentIds = [...new Set(departmentIds)];
@@ -74,8 +74,9 @@ export class AssignMemberDepartmentsUseCase
       });
 
       if (departments.length !== uniqueDepartmentIds.length) {
-        throw new BadRequestException(
-          'Um ou mais departamentos não foram encontrados nesta organização',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.organizations.departments.someNotFound',
         );
       }
     }

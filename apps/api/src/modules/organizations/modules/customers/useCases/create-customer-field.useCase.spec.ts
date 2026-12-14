@@ -14,11 +14,6 @@ import { createUser } from '../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
-import {
-  NotFoundException,
-  ConflictException,
-  BadRequestException,
-} from '@nestjs/common';
 import { createCustomerField } from '../../../../../../tests/factories/customerField.factory';
 import { randomUUID } from 'node:crypto';
 
@@ -175,16 +170,10 @@ describe('CreateCustomerFieldUseCase', () => {
           type: CustomerFieldType.TEXT,
           createdByUserId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        createCustomerFieldUseCase.execute({
-          organizationId: randomUUID(),
-          name: 'Test Field',
-          key: 'test_field',
-          type: CustomerFieldType.TEXT,
-          createdByUserId: user.id,
-        }),
-      ).rejects.toThrow('Organização não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.portal.requests.organizationNotFound',
+      });
     });
 
     it('should throw ConflictException when key already exists', async () => {
@@ -221,16 +210,10 @@ describe('CreateCustomerFieldUseCase', () => {
           type: CustomerFieldType.TEXT,
           createdByUserId: user.id,
         }),
-      ).rejects.toThrow(ConflictException);
-      await expect(
-        createCustomerFieldUseCase.execute({
-          organizationId: organization.id,
-          name: 'New Field',
-          key: 'existing_key',
-          type: CustomerFieldType.TEXT,
-          createdByUserId: user.id,
-        }),
-      ).rejects.toThrow('Já existe um campo com esta key nesta organização');
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.customers.fieldKeyExists',
+      });
     });
 
     it('should throw BadRequestException when key format is invalid', async () => {
@@ -257,7 +240,10 @@ describe('CreateCustomerFieldUseCase', () => {
           type: CustomerFieldType.TEXT,
           createdByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.fieldKeyFormat',
+      });
     });
 
     it('should throw BadRequestException when select field has no options', async () => {
@@ -284,16 +270,10 @@ describe('CreateCustomerFieldUseCase', () => {
           type: CustomerFieldType.SELECT,
           createdByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
-      await expect(
-        createCustomerFieldUseCase.execute({
-          organizationId: organization.id,
-          name: 'Status',
-          key: 'status',
-          type: CustomerFieldType.SELECT,
-          createdByUserId: user.id,
-        }),
-      ).rejects.toThrow('Campos do tipo select devem ter pelo menos uma opção');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.selectNeedsOptions',
+      });
     });
 
     it('should throw BadRequestException when non-select field has options', async () => {
@@ -321,17 +301,10 @@ describe('CreateCustomerFieldUseCase', () => {
           options: ['option1', 'option2'],
           createdByUserId: user.id,
         }),
-      ).rejects.toThrow(BadRequestException);
-      await expect(
-        createCustomerFieldUseCase.execute({
-          organizationId: organization.id,
-          name: 'Text Field',
-          key: 'text_field',
-          type: CustomerFieldType.TEXT,
-          options: ['option1', 'option2'],
-          createdByUserId: user.id,
-        }),
-      ).rejects.toThrow('Opções só são permitidas para campos do tipo select');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.optionsOnlySelect',
+      });
     });
   });
 });

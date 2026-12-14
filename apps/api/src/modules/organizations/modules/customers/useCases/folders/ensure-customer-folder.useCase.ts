@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -59,7 +60,7 @@ export class EnsureCustomerFolderUseCase implements IUseCase<Params, Response> {
       transaction,
     });
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     const settings = await this.settingsModel.findByPk(organizationId, {
@@ -90,8 +91,9 @@ export class EnsureCustomerFolderUseCase implements IUseCase<Params, Response> {
       transaction,
     });
     if (!parent) {
-      throw new NotFoundException(
-        'A pasta de clientes configurada não existe mais. Revise em Configurações > Cadastros.',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.clientFolderMissing',
       );
     }
 

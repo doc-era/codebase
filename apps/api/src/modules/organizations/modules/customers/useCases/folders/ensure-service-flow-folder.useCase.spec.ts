@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { createOrganizationWithCustomerProduct } from '../../../../../../../tests/factories/organizationWithCustomerProduct.factory';
 import { createUser } from '../../../../../../../tests/factories/user.factory';
@@ -209,7 +208,10 @@ describe('EnsureServiceFlowFolderUseCase', () => {
 
     await expect(
       useCase.execute(paramsFor(organization.id, user.id, other.flow.id)),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.customers.serviceFlows.customerServiceNotFound',
+    });
     expect(
       (await CustomerServiceFlow.findByPk(other.flow.id))?.folderId,
     ).toBeNull();

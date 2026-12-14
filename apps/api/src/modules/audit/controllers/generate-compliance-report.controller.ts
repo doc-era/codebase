@@ -6,6 +6,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Req,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -14,6 +15,8 @@ import {
   ApiProperty,
 } from '@nestjs/swagger';
 import { IsEnum, IsDateString, IsOptional, IsString } from 'class-validator';
+import type { Request } from 'express';
+import { requestLocale } from '../../../shared/i18n/request-locale';
 import { JwtAuthGuard } from '../../users/modules/auth/guards/jwt-auth.guard';
 import { OrganizationPermissionsGuard } from '../../organizations/guards/organization-permissions.guard';
 import { RequireOrgPermission } from '../../organizations/decorators/require-org-permission.decorator';
@@ -60,6 +63,7 @@ export class GenerateComplianceReportController {
   async handle(
     @Param('orgId') organizationId: string,
     @Body() body: GenerateComplianceReportDto,
+    @Req() req: Request,
   ) {
     return this.generateComplianceReportUseCase.execute({
       organizationId,
@@ -67,6 +71,7 @@ export class GenerateComplianceReportController {
       dateFrom: new Date(body.dateFrom),
       dateTo: new Date(body.dateTo),
       targetUserId: body.targetUserId,
+      locale: requestLocale(req),
     });
   }
 }

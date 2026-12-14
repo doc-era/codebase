@@ -36,6 +36,13 @@ export interface AuditLogAttributes {
     after?: any;
     reason?: string;
     details?: any;
+    /** Who acted, when it was not a signed-in member. */
+    actor?: {
+      type: string;
+      id?: string | null;
+      name?: string | null;
+      email?: string | null;
+    };
   };
   ipAddress: string | null;
   userAgent: string | null;
@@ -155,6 +162,13 @@ export class AuditLog extends Model<AuditLogAttributes> {
     after?: any;
     reason?: string;
     details?: any;
+    /** Who acted, when it was not a signed-in member. */
+    actor?: {
+      type: string;
+      id?: string | null;
+      name?: string | null;
+      email?: string | null;
+    };
   };
 
   @AllowNull

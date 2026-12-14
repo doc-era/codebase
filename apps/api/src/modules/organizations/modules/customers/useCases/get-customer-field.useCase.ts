@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import CustomerField from '../../../../../database/models/customer-field.model';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -54,7 +55,10 @@ export class GetCustomerFieldUseCase implements IUseCase<Params, Response> {
     });
 
     if (!field) {
-      throw new NotFoundException('Campo não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.fieldNotFound',
+      );
     }
 
     return {

@@ -1,11 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../../shared/useCases/use_case.interface';
 import ServiceFlow from '../../../../../../database/models/service-flow.model';
 import ServiceFlowStep from '../../../../../../database/models/service-flow-step.model';
 import ServiceFlowStepDependency from '../../../../../../database/models/service-flow-step-dependency.model';
 import { GetCurrentMemberUseCase } from '../get-current-member.useCase';
-import { NotFoundException } from '@nestjs/common';
 
 type Params = {
   organizationId: string;
@@ -59,7 +59,10 @@ export class GetServiceFlowStepDependenciesUseCase
     });
 
     if (!serviceFlow) {
-      throw new NotFoundException('Fluxo de serviço não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.notFound',
+      );
     }
 
     // Verify step exists
@@ -72,7 +75,10 @@ export class GetServiceFlowStepDependenciesUseCase
     });
 
     if (!step) {
-      throw new NotFoundException('Passo não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.stepNotFound',
+      );
     }
 
     // Get dependencies

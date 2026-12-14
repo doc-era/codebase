@@ -16,8 +16,8 @@ export class InviteCustomerToPortalDto {
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
-  @IsEmail({}, { message: 'Email deve ser um email válido' })
-  @MaxLength(255, { message: 'Email deve ter no máximo 255 caracteres' })
+  @IsEmail({}, { message: 'validation.customers.emailInvalid' })
+  @MaxLength(255, { message: 'validation.customers.emailMax' })
   email!: string;
 
   @ApiPropertyOptional({
@@ -25,10 +25,10 @@ export class InviteCustomerToPortalDto {
     example: 'Maria da Silva',
   })
   @IsOptional()
-  @IsString({ message: 'Nome do representante deve ser um texto' })
-  @IsNotEmpty({ message: 'Nome do representante não pode ser vazio' })
+  @IsString({ message: 'validation.customers.representativeNameString' })
+  @IsNotEmpty({ message: 'validation.customers.representativeNameEmpty' })
   @MaxLength(200, {
-    message: 'Nome do representante deve ter no máximo 200 caracteres',
+    message: 'validation.customers.representativeNameMax',
   })
   representativeName?: string;
 
@@ -37,7 +37,7 @@ export class InviteCustomerToPortalDto {
     example: '529.982.247-25',
   })
   @IsOptional()
-  @IsString({ message: 'CPF do representante deve ser um texto' })
-  @MaxLength(20, { message: 'CPF do representante inválido' })
+  @IsString({ message: 'validation.customers.representativeCpfString' })
+  @MaxLength(20, { message: 'validation.customers.representativeCpfInvalid' })
   representativeCpf?: string;
 }

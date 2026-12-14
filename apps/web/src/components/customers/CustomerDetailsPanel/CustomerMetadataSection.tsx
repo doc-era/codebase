@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { InlineError, Panel, PanelHeader } from "@/components/de";
 import { labelClass, linkClass } from "../ui";
 import { BaseSectionProps } from "./types";
@@ -28,6 +29,8 @@ export function CustomerMetadataSection({
   formData,
   onFormDataChange,
 }: CustomerMetadataSectionProps) {
+  const t = useTranslations();
+  const locale = useLocale();
   const dateLocale = useDateFnsLocale();
   const { data: fieldsData, isError, refetch, isRefetching } = useCustomerFieldsQuery(orgId);
 
@@ -54,37 +57,37 @@ export function CustomerMetadataSection({
           return String(value);
         }
       case "boolean":
-        return value ? "Sim" : "Não";
+        return value ? t("customers.metadata.yes") : t("customers.metadata.no");
       case "select":
       case "multi_select":
         return Array.isArray(value) ? value.join(", ") : value;
       case "number":
-        return value.toLocaleString("pt-BR");
+        return value.toLocaleString(locale);
       default:
         return String(value);
     }
   };
 
   return (
-    <Panel aria-label="Campos personalizados">
+    <Panel aria-label={t("customers.metadata.title")}>
       <PanelHeader
-        title="Campos personalizados"
+        title={t("customers.metadata.title")}
         size="sm"
         actions={
           <Link href={`/dashboard/${orgId}/settings/catalogs#customer-fields`} className={`${linkClass} text-[13px] text-de-brand-ink`}>
-            Configurar
+            {t("customers.metadata.configure")}
           </Link>
         }
       />
       {isError ? (
         <div className="px-5 py-4">
           <InlineError onRetry={refetch} retrying={isRefetching}>
-            Não foi possível carregar os campos personalizados.
+            {t("customers.metadata.loadError")}
           </InlineError>
         </div>
       ) : activeFields.length === 0 ? (
         <p className="m-0 px-5 py-4 text-[13px] text-de-ink-muted">
-          Nenhum campo configurado. Crie campos para guardar outras informações sobre seus clientes.
+          {t("customers.metadata.empty")}
         </p>
       ) : isEditing ? (
         <div className="flex flex-col gap-3 px-5 py-4 [&_[data-slot=input]]:border-de-border-strong [&_[data-slot=select-trigger]]:border-de-border-strong">

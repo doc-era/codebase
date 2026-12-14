@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { createTranslator, useLocale, useMessages } from "next-intl";
+import { createTranslator, useLocale, useMessages, useTranslations } from "next-intl";
 import type { MessageKey } from "@doc-era/i18n";
 import { Notification, NotificationSeverity } from "@/types/notification";
-import { getNotificationIcon, formatNotificationTime } from "@/lib/notifications";
+import { getNotificationIcon, useNotificationTime } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 /** Severity colour in the Doc Era tokens: the unread dot and the icon. */
@@ -54,7 +54,9 @@ export function NotificationItem({
   onClick,
   compact = false,
 }: NotificationItemProps) {
+  const t = useTranslations();
   const translate = useQuietTranslate();
+  const formatNotificationTime = useNotificationTime();
   // The API stores a catalog key (notifications.*) whose .title/.description
   // render in the viewer's language; old rows, unknown keys or params that no
   // longer fit the message fall back to the text stored at creation.
@@ -97,7 +99,7 @@ export function NotificationItem({
           <span className="min-w-0 break-words">{title}</span>
           {isUnread && (
             <span className={cn("size-2 shrink-0 rounded-full", colors.dot)}>
-              <span className="sr-only">Não lida</span>
+              <span className="sr-only">{t("org.notifications.unread")}</span>
             </span>
           )}
         </span>

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useAxios } from "../useAxios";
 import {
   buildCustomerDocumentRequestsQueryKey,
@@ -36,59 +37,63 @@ function useRequestsBase(organizationId: string, customerId: string) {
 }
 
 export const useCreateDocumentRequest = (organizationId: string, customerId: string) => {
+  const t = useTranslations();
   const { axios, base, refresh } = useRequestsBase(organizationId, customerId);
   return useMutation<CustomerDocumentRequest, Error, CreateDocumentRequestInput>({
     mutationFn: async (input) => (await axios.post<CustomerDocumentRequest>(base, input)).data,
     onSuccess: () => {
       refresh();
-      toast.success("Solicitação enviada ao cliente");
+      toast.success(t("customers.requests.toast.created"));
     },
-    onError: (error) => toast.error(errorMessage(error, "Erro ao solicitar o documento")),
+    onError: (error) => toast.error(errorMessage(error, t("customers.requests.toast.createError"))),
   });
 };
 
 export const useCancelDocumentRequest = (organizationId: string, customerId: string) => {
+  const t = useTranslations();
   const { axios, base, refresh } = useRequestsBase(organizationId, customerId);
   return useMutation<unknown, Error, string>({
     mutationFn: async (requestId) => (await axios.post(`${base}/${requestId}/cancel`)).data,
     onSuccess: () => {
       refresh();
-      toast.success("Solicitação cancelada");
+      toast.success(t("customers.requests.toast.cancelled"));
     },
     onError: (error) => {
       refresh();
-      toast.error(errorMessage(error, "Erro ao cancelar a solicitação"));
+      toast.error(errorMessage(error, t("customers.requests.toast.cancelError")));
     },
   });
 };
 
 export const useAcceptDocumentRequest = (organizationId: string, customerId: string) => {
+  const t = useTranslations();
   const { axios, base, refresh } = useRequestsBase(organizationId, customerId);
   return useMutation<unknown, Error, string>({
     mutationFn: async (requestId) => (await axios.post(`${base}/${requestId}/accept`)).data,
     onSuccess: () => {
       refresh();
-      toast.success("Documento aceito");
+      toast.success(t("customers.requests.toast.accepted"));
     },
     onError: (error) => {
       refresh();
-      toast.error(errorMessage(error, "Erro ao aceitar o documento"));
+      toast.error(errorMessage(error, t("customers.requests.toast.acceptError")));
     },
   });
 };
 
 export const useRejectDocumentRequest = (organizationId: string, customerId: string) => {
+  const t = useTranslations();
   const { axios, base, refresh } = useRequestsBase(organizationId, customerId);
   return useMutation<unknown, Error, { requestId: string; reason: string }>({
     mutationFn: async ({ requestId, reason }) =>
       (await axios.post(`${base}/${requestId}/reject`, { reason })).data,
     onSuccess: () => {
       refresh();
-      toast.success("Documento recusado; o cliente poderá enviar de novo");
+      toast.success(t("customers.requests.toast.rejected"));
     },
     onError: (error) => {
       refresh();
-      toast.error(errorMessage(error, "Erro ao recusar o documento"));
+      toast.error(errorMessage(error, t("customers.requests.toast.rejectError")));
     },
   });
 };

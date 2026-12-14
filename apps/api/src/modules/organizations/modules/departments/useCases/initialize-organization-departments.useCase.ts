@@ -1,5 +1,6 @@
 import { defaultLocale, isLocale, type MessageKey } from '@doc-era/i18n';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { I18nService } from '../../../../../shared/i18n/i18n.service';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
@@ -52,7 +53,10 @@ export class InitializeOrganizationDepartmentsUseCase
       transaction,
     });
     if (!organization) {
-      throw new NotFoundException('Organização não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.organizationNotFound',
+      );
     }
 
     // Seeded in the organization's language; plain user data afterwards.

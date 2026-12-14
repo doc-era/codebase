@@ -6,7 +6,6 @@ import OrganizationDepartment from '../../../../../database/models/organization-
 import { createOrganization } from '../../../../../../tests/factories/organization.factory';
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { generateUniqueDepartmentName } from '../../../../../../tests/helpers/organization';
-import { NotFoundException, ConflictException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('CreateDepartmentUseCase', () => {
@@ -166,9 +165,12 @@ describe('CreateDepartmentUseCase', () => {
         name: generateUniqueDepartmentName(),
       };
 
-      await expect(createDepartmentUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Organização não encontrada'),
-      );
+      await expect(
+        createDepartmentUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.organizationNotFound',
+      });
     });
 
     it('should throw error when department name already exists in organization', async () => {
@@ -190,11 +192,10 @@ describe('CreateDepartmentUseCase', () => {
           organizationId: organization.id,
           name: departmentName,
         }),
-      ).rejects.toThrow(
-        new ConflictException(
-          'Já existe um departamento com este nome nesta organização',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.organizations.departments.nameExists',
+      });
     });
   });
 

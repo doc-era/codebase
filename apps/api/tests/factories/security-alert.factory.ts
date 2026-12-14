@@ -14,6 +14,8 @@ export const buildSecurityAlert = ({
     memberId: data.memberId ?? null,
     alertType: data.alertType || 'unusual_access',
     description: data.description || 'Security alert detected',
+    descriptionKey: data.descriptionKey ?? null,
+    descriptionParams: data.descriptionParams ?? null,
     severity: data.severity || 'medium',
     metadata: data.metadata || {},
     resolvedAt: data.resolvedAt ?? null,
@@ -31,4 +33,3 @@ export const createSecurityAlert = async ({
 }): Promise<SecurityAlert> => {
   return await buildSecurityAlert({ data }).save();
 };
-

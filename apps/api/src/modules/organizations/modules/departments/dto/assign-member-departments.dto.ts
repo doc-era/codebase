@@ -10,10 +10,10 @@ export class AssignMemberDepartmentsDto {
     ],
     type: [String],
   })
-  @IsArray({ message: 'IDs de departamentos deve ser um array' })
+  @IsArray({ message: 'validation.departments.idsArray' })
   @IsUUID('4', {
     each: true,
-    message: 'Cada ID de departamento deve ser um UUID válido',
+    message: 'validation.departments.idEachUuid',
   })
   departmentIds!: string[];
 }

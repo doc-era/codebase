@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Locale } from "@doc-era/i18n";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { getStoredUser, setStoredUser } from "@/lib/session";
 
 type UpdateProfileData = {
@@ -25,6 +26,7 @@ type UpdateProfileResponse = {
 };
 
 export const useUpdateProfileMutation = () => {
+  const t = useTranslations();
   const axios = useAxios();
   const queryClient = useQueryClient();
 
@@ -49,12 +51,12 @@ export const useUpdateProfileMutation = () => {
         });
       }
 
-      toast.success("Perfil atualizado com sucesso");
+      toast.success(t("org.profile.updated"));
     },
     onError: (error: unknown) => {
       const message =
         (error as { response?: { data?: { message?: string } } }).response?.data
-          ?.message || "Erro ao atualizar perfil";
+          ?.message || t("org.profile.updateError");
       toast.error(message);
     },
   });

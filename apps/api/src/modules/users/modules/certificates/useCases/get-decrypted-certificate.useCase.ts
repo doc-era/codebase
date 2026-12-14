@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-  Logger,
-} from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { UserCertificate } from '../../../../../database/models/user-certificate.model';
 import { DecryptTextUseCase } from '../../../../../shared/useCases/decryptText.useCase';
@@ -39,17 +35,24 @@ export class GetDecryptedCertificateUseCase
     const certificate = await this.userCertificateModel.findByPk(certificateId);
 
     if (!certificate) {
-      throw new NotFoundException('Certificado não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.certificates.notFound',
+      );
     }
 
     if (certificate.userId !== userId) {
-      throw new ForbiddenException(
-        'Você não tem permissão para acessar este certificado',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.certificates.accessDenied',
       );
     }
 
     if (!certificate.isValid) {
-      throw new ForbiddenException('Este certificado está expirado');
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.certificates.expired',
+      );
     }
 
     const certificateBase64 = await this.decryptTextUseCase.execute(

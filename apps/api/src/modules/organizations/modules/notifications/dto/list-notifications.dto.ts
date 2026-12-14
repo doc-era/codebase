@@ -19,8 +19,8 @@ export class ListNotificationsDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'A página deve ser um número inteiro' })
-  @Min(1, { message: 'A página deve ser maior ou igual a 1' })
+  @IsInt({ message: 'validation.notifications.pageInt' })
+  @Min(1, { message: 'validation.notifications.pageMin' })
   page?: number = 1;
 
   @ApiPropertyOptional({
@@ -32,9 +32,9 @@ export class ListNotificationsDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'O limite deve ser um número inteiro' })
-  @Min(1, { message: 'O limite deve ser maior ou igual a 1' })
-  @Max(100, { message: 'O limite deve ser menor ou igual a 100' })
+  @IsInt({ message: 'validation.notifications.limitInt' })
+  @Min(1, { message: 'validation.notifications.limitMin' })
+  @Max(100, { message: 'validation.notifications.limitMax' })
   limit?: number = 10;
 
   @ApiPropertyOptional({
@@ -47,7 +47,7 @@ export class ListNotificationsDto {
     if (value === 'false') return false;
     return value;
   })
-  @IsBoolean({ message: 'isRead deve ser um booleano' })
+  @IsBoolean({ message: 'validation.notifications.isReadBoolean' })
   isRead?: boolean;
 
   @ApiPropertyOptional({
@@ -56,6 +56,8 @@ export class ListNotificationsDto {
     example: NotificationSeverity.INFO,
   })
   @IsOptional()
-  @IsEnum(NotificationSeverity, { message: 'Severidade inválida' })
+  @IsEnum(NotificationSeverity, {
+    message: 'validation.notifications.severityInvalid',
+  })
   severity?: NotificationSeverity;
 }

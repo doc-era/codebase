@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
+import type { Translate } from "@/i18n/translate";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -21,69 +24,66 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2 } from "lucide-react";
 import { InlineError } from "@/components/de";
 import { useOrganizationPermissionsQuery } from "@/hooks/api/organizations/use-organization-permissions.query";
-import { isDefaultPermissionSet } from "@/lib/permission-sets";
+import { isDefaultPermissionSet, usePermissionDescription } from "@/lib/permission-sets";
 
-const ACTION_TRANSLATIONS: Record<string, string> = {
-  view: "Visualizar",
-  invite: "Convidar",
-  edit: "Editar",
-  remove: "Remover",
-  manage: "Gerenciar",
-  create: "Criar",
-  delete: "Excluir",
-  update: "Atualizar",
-  download: "Baixar",
-  export: "Exportar",
-  read: "Visualizar",
-  resolve: "Resolver",
-  assign: "Atribuir",
-  sign: "Assinar",
-  cancel: "Cancelar",
-  create_request: "Solicitar",
-  link_documents: "Vincular documentos",
-  manage_fields: "Gerenciar campos",
-  "security_alerts.view": "Visualizar alertas",
-  "security_alerts.resolve": "Resolver alertas",
-};
-
-const translateAction = (action: string): string => {
-  return ACTION_TRANSLATIONS[action] || action;
+/** Catalog key of each permission `action` label; unknown actions show the raw action. */
+const ACTION_LABELS: Record<string, MessageKey> = {
+  view: "org.permissions.actions.view",
+  invite: "org.permissions.actions.invite",
+  edit: "org.permissions.actions.edit",
+  remove: "org.permissions.actions.remove",
+  manage: "org.permissions.actions.manage",
+  create: "org.permissions.actions.create",
+  delete: "org.permissions.actions.delete",
+  update: "org.permissions.actions.update",
+  download: "org.permissions.actions.download",
+  export: "org.permissions.actions.export",
+  read: "org.permissions.actions.read",
+  resolve: "org.permissions.actions.resolve",
+  assign: "org.permissions.actions.assign",
+  sign: "org.permissions.actions.sign",
+  cancel: "org.permissions.actions.cancel",
+  create_request: "org.permissions.actions.createRequest",
+  link_documents: "org.permissions.actions.linkDocuments",
+  manage_fields: "org.permissions.actions.manageFields",
+  "security_alerts.view": "org.permissions.actions.securityAlertsView",
+  "security_alerts.resolve": "org.permissions.actions.securityAlertsResolve",
 };
 
 /** Group headings, keyed by the API's permission `resource`. */
-const RESOURCE_LABELS: Record<string, string> = {
-  audit: "Auditoria",
-  billing: "Cobrança",
-  comments: "Comentários",
-  customers: "Clientes",
-  dates: "Datas importantes",
-  departments: "Departamentos",
-  documents: "Documentos",
-  document_signer: "Assinaturas",
-  "document-types": "Tipos de documento",
-  folders: "Pastas",
-  members: "Membros",
-  permissions: "Permissões",
-  roles: "Cargos de aprovação",
-  "service-flows": "Serviços",
-  settings: "Configurações",
-  workflows: "Fluxos de aprovação",
+const RESOURCE_LABELS: Record<string, MessageKey> = {
+  audit: "org.permissions.resources.audit",
+  billing: "org.permissions.resources.billing",
+  comments: "org.permissions.resources.comments",
+  customers: "org.permissions.resources.customers",
+  dates: "org.permissions.resources.dates",
+  departments: "org.permissions.resources.departments",
+  documents: "org.permissions.resources.documents",
+  document_signer: "org.permissions.resources.documentSigner",
+  "document-types": "org.permissions.resources.documentTypes",
+  folders: "org.permissions.resources.folders",
+  members: "org.permissions.resources.members",
+  permissions: "org.permissions.resources.permissions",
+  roles: "org.permissions.resources.roles",
+  "service-flows": "org.permissions.resources.serviceFlows",
+  settings: "org.permissions.resources.settings",
+  workflows: "org.permissions.resources.workflows",
 };
 
-const resourceLabel = (resource: string) => RESOURCE_LABELS[resource] ?? resource;
+const createSchema = (t: Translate) =>
+  z.object({
+    name: z
+      .string()
+      .min(3, t("org.permissions.dialog.nameMin"))
+      .max(100, t("org.permissions.dialog.nameMax")),
+    description: z
+      .string()
+      .min(3, t("org.permissions.dialog.descriptionMin"))
+      .max(255, t("org.permissions.dialog.descriptionMax")),
+    permissionIds: z.array(z.string()).min(1, t("org.permissions.dialog.permissionsMin")),
+  });
 
-const schema = z.object({
-  name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres").max(100),
-  description: z
-    .string()
-    .min(3, "Descrição deve ter pelo menos 3 caracteres")
-    .max(255),
-  permissionIds: z
-    .array(z.string())
-    .min(1, "Selecione pelo menos uma permissão"),
-});
-
-type FormData = z.infer<typeof schema>;
+type FormData = z.infer<ReturnType<typeof createSchema>>;
 
 type Permission = {
   id: string;
@@ -115,6 +115,14 @@ export function PermissionSetDialog({
   onSave,
   orgId,
 }: PermissionSetDialogProps) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const schema = useMemo(() => createSchema(t), [t]);
+  const permissionDescription = usePermissionDescription();
+  const translateAction = (action: string): string =>
+    Object.hasOwn(ACTION_LABELS, action) ? t(ACTION_LABELS[action]) : action;
+  const resourceLabel = (resource: string): string =>
+    Object.hasOwn(RESOURCE_LABELS, resource) ? t(RESOURCE_LABELS[resource]) : resource;
   const isEditing = !!permissionSet;
   const isDefaultSet =
     permissionSet && isDefaultPermissionSet(permissionSet.name);
@@ -192,25 +200,23 @@ export function PermissionSetDialog({
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {isEditing
-              ? "Editar conjunto de permissões"
-              : "Criar conjunto de permissões"}
+            {isEditing ? t("org.permissions.dialog.editTitle") : t("org.permissions.dialog.createTitle")}
           </DialogTitle>
           <DialogDescription>
             {isEditing
-              ? "Atualize os detalhes e permissões do conjunto"
-              : "Crie um novo conjunto de permissões para sua organização"}
+              ? t("org.permissions.dialog.editDescription")
+              : t("org.permissions.dialog.createDescription")}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Nome</Label>
+            <Label htmlFor="name">{t("org.permissions.dialog.name")}</Label>
             <Input
               id="name"
               {...register("name")}
               disabled={Boolean(isDefaultSet)}
-              placeholder="ex: Desenvolvedor"
+              placeholder={t("org.permissions.dialog.namePlaceholder")}
             />
             {errors.name && (
               <p className="text-sm text-destructive">{errors.name.message}</p>
@@ -218,11 +224,11 @@ export function PermissionSetDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Descrição</Label>
+            <Label htmlFor="description">{t("org.permissions.dialog.descriptionLabel")}</Label>
             <Textarea
               id="description"
               {...register("description")}
-              placeholder="Descreva este conjunto de permissões"
+              placeholder={t("org.permissions.dialog.descriptionPlaceholder")}
               rows={3}
             />
             {errors.description && (
@@ -233,7 +239,7 @@ export function PermissionSetDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>Permissões</Label>
+            <Label>{t("org.permissions.dialog.permissions")}</Label>
             {errors.permissionIds && (
               <p className="text-sm text-destructive">
                 {errors.permissionIds.message}
@@ -246,12 +252,12 @@ export function PermissionSetDialog({
                 </div>
               ) : isPermissionsError ? (
                 <InlineError onRetry={refetchPermissions} retrying={isRefetchingPermissions}>
-                  Não foi possível carregar as permissões.
+                  {t("org.permissions.dialog.loadError")}
                 </InlineError>
               ) : (
                 <div className="space-y-4">
                   {Object.entries(groupedPermissions)
-                    .sort(([a], [b]) => resourceLabel(a).localeCompare(resourceLabel(b), "pt-BR"))
+                    .sort(([a], [b]) => resourceLabel(a).localeCompare(resourceLabel(b), locale))
                     .map(([resource, perms]) => (
                       <div key={resource}>
                         <h4 className="mb-2 font-semibold">{resourceLabel(resource)}</h4>
@@ -275,6 +281,7 @@ export function PermissionSetDialog({
                               />
                               <Label
                                 htmlFor={permission.id}
+                                title={permissionDescription(permission)}
                                 className="text-sm font-normal cursor-pointer"
                               >
                                 {translateAction(permission.action)}
@@ -296,10 +303,10 @@ export function PermissionSetDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancelar
+              {t("org.permissions.dialog.cancel")}
             </Button>
             <Button type="submit" disabled={isLoadingPermissions || isPermissionsError}>
-              {isEditing ? "Salvar alterações" : "Criar"}
+              {isEditing ? t("org.permissions.dialog.save") : t("org.permissions.dialog.submit")}
             </Button>
           </DialogFooter>
         </form>

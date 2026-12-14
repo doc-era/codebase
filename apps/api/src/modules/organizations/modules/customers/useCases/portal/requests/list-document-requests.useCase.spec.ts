@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../../tests/utils/createTestModule';
 import { setupRequest } from './requests-test-setup';
 import { createCustomerDocumentRequest } from '../../../../../../../../tests/factories/customerDocumentRequest.factory';
@@ -68,6 +67,6 @@ describe('ListDocumentRequestsUseCase', () => {
         organizationId: s.organization.id,
         customerId: t.customer.id,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.customers.notFound' });
   });
 });

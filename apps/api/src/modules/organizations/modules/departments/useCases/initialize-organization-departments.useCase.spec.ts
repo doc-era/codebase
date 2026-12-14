@@ -190,7 +190,10 @@ describe('InitializeOrganizationDepartmentsUseCase', () => {
       // Should not throw error, but departments won't be created
       await expect(
         initializeOrganizationDepartmentsUseCase.execute(params),
-      ).rejects.toThrow('Organização não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.organizationNotFound',
+      });
     });
   });
 

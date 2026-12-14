@@ -27,6 +27,8 @@ type Response = {
     memberName: string | null;
     alertType: SecurityAlertType;
     description: string;
+    descriptionKey: string | null;
+    descriptionParams: Record<string, unknown> | null;
     severity: SecurityAlertSeverity;
     metadata: any;
     resolvedAt: Date | null;
@@ -119,6 +121,8 @@ export class ListSecurityAlertsUseCase implements IUseCase<Params, Response> {
             .join(' ') || null,
         alertType: alert.alertType,
         description: alert.description,
+        descriptionKey: alert.descriptionKey ?? null,
+        descriptionParams: alert.descriptionParams ?? null,
         severity: alert.severity,
         metadata: alert.metadata,
         resolvedAt: alert.resolvedAt,

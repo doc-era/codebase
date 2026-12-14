@@ -12,7 +12,7 @@ export class UpdateCustomerSettingsDto {
     description: 'Criar uma pasta para cada cliente e serviço',
     example: true,
   })
-  @IsBoolean({ message: 'clientFoldersEnabled deve ser verdadeiro ou falso' })
+  @IsBoolean({ message: 'validation.customers.clientFoldersEnabledBoolean' })
   clientFoldersEnabled!: boolean;
 
   @ApiPropertyOptional({
@@ -22,7 +22,7 @@ export class UpdateCustomerSettingsDto {
   })
   @IsOptional()
   @IsUUID('4', {
-    message: 'clientFoldersParentFolderId deve ser um UUID válido',
+    message: 'validation.customers.clientFoldersParentFolderUuid',
   })
   clientFoldersParentFolderId?: string | null;
 
@@ -32,7 +32,7 @@ export class UpdateCustomerSettingsDto {
     example: true,
   })
   @IsOptional()
-  @IsBoolean({ message: 'portalEnabled deve ser verdadeiro ou falso' })
+  @IsBoolean({ message: 'validation.customers.portalEnabledBoolean' })
   portalEnabled?: boolean;
 
   @ApiPropertyOptional({
@@ -41,7 +41,10 @@ export class UpdateCustomerSettingsDto {
     type: [String],
   })
   @IsOptional()
-  @IsArray({ message: 'clientFolderTemplate deve ser uma lista' })
-  @IsString({ each: true, message: 'Cada pasta deve ser um texto' })
+  @IsArray({ message: 'validation.customers.clientFolderTemplateArray' })
+  @IsString({
+    each: true,
+    message: 'validation.customers.folderTemplateEachString',
+  })
   clientFolderTemplate?: string[];
 }

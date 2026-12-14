@@ -1,9 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { randomUUID } from 'node:crypto';
 import { createTestModuleBuilder } from '../../../../../../tests/utils/createTestModule';
@@ -219,7 +214,10 @@ describe('UploadCustomerDocumentUseCase', () => {
         storageFileId: storageFile.id,
         canLinkToCustomer: true,
       }),
-    ).rejects.toThrow(new BadRequestException('Selecione uma pasta'));
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.selectFolder',
+    });
   });
 
   it('rejects a folderId from another organization', async () => {
@@ -243,7 +241,10 @@ describe('UploadCustomerDocumentUseCase', () => {
         canLinkToCustomer: true,
         folderId: other.clientFolder.id,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.documents.folderNotFound',
+    });
   });
 
   it('rejects a customer from another organization', async () => {
@@ -259,7 +260,10 @@ describe('UploadCustomerDocumentUseCase', () => {
         storageFileId: storageFile.id,
         canLinkToCustomer: true,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.customers.notFound',
+    });
   });
 
   it('rejects a service flow from another customer', async () => {
@@ -296,7 +300,10 @@ describe('UploadCustomerDocumentUseCase', () => {
         canLinkToCustomer: true,
         customerServiceFlowId: otherFlow.id,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.customers.serviceFlowNotFound',
+    });
   });
 
   describe('without customers.link_documents', () => {
@@ -313,11 +320,10 @@ describe('UploadCustomerDocumentUseCase', () => {
           storageFileId: storageFile.id,
           canLinkToCustomer: false,
         }),
-      ).rejects.toThrow(
-        new ForbiddenException(
-          'Você não tem permissão para vincular documentos a clientes',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.customers.noPermissionLinkDocuments',
+      });
       expect(
         await Document.count({
           where: { organizationId: organization.id, name },

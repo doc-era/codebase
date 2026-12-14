@@ -30,6 +30,8 @@ export interface SecurityAlertAttributes {
   memberId: string | null;
   alertType: SecurityAlertType;
   description: string;
+  descriptionKey?: string | null;
+  descriptionParams?: Record<string, unknown> | null;
   severity: SecurityAlertSeverity;
   metadata: {
     count?: number;
@@ -124,6 +126,16 @@ export class SecurityAlert extends Model<SecurityAlertAttributes> {
 
   @Column({ field: 'description', type: DataType.TEXT, allowNull: false })
   description: string;
+
+  /** Catalog key (`audit.alerts.*`) the description was rendered from. */
+  @AllowNull
+  @Column({ field: 'description_key', type: DataType.STRING(255) })
+  descriptionKey: string | null;
+
+  /** ICU params used with `descriptionKey`, so clients can re-render it. */
+  @AllowNull
+  @Column({ field: 'description_params', type: DataType.JSONB })
+  descriptionParams: Record<string, unknown> | null;
 
   @Column({
     field: 'severity',

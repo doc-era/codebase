@@ -139,7 +139,7 @@ describe('SignedDocumentPortalShareListener', () => {
     for (const log of logs) {
       expect(log.userId).toBeNull();
       expect(log.metadata).toMatchObject({
-        actor: { type: 'system' },
+        actor: { type: 'system', name: 'system:portalSignedShare' },
         details: {
           portalShare: 'signed-copy',
           documentId: document.id,

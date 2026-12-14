@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import SecurityAlert from '../../../database/models/security-alert.model';
 
@@ -33,7 +34,10 @@ export class ResolveSecurityAlertUseCase implements IUseCase<Params, Response> {
     });
 
     if (!alert) {
-      throw new NotFoundException('Alerta de segurança não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.audit.alertNotFound',
+      );
     }
 
     await alert.update({

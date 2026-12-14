@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../../tests/mocks/email.mockModule';
 import { createCustomerAccount } from '../../../../../../../tests/factories/customerAccount.factory';
@@ -98,16 +97,20 @@ describe('ResendPortalInviteUseCase', () => {
         customerId: s.customer.id,
         status,
       });
-      await expect(run(s)).rejects.toThrow(
-        new BadRequestException('Só é possível reenviar um convite pendente'),
-      );
+      await expect(run(s)).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.resendOnlyPending',
+      });
       expect(sendSpy).not.toHaveBeenCalled();
     },
   );
 
   it('404s without an account, and for another organization', async () => {
     const s = await setupPortalOrg();
-    await expect(run(s)).rejects.toThrow(NotFoundException);
+    await expect(run(s)).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.customers.portalNoAccess',
+    });
     const other = await setupPortalOrg();
     await createCustomerAccount({
       organizationId: other.organization.id,
@@ -120,14 +123,14 @@ describe('ResendPortalInviteUseCase', () => {
         customerId: other.customer.id,
         userId: s.user.id,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.customers.notFound' });
     await expect(
       useCase.execute({
         organizationId: s.organization.id,
         customerId: randomUUID(),
         userId: s.user.id,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.customers.notFound' });
   });
 
   it('emails in the customer language, else the organization default', async () => {

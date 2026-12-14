@@ -15,6 +15,7 @@ import { StripeProvider } from "@/components/providers/StripeProvider";
 import { OrganizationPermissionGuard } from "@/components/guards/OrganizationPermissionGuard";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { use, useMemo } from "react";
 import { SettingsHeader } from "@/components/settings/SettingsSection";
 import { buttonClass, Callout, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
@@ -24,6 +25,7 @@ type Props = {
 };
 export default function SubscriptionSettingsPage({ params }: Props) {
   const { orgId } = use(params);
+  const t = useTranslations();
   const { currentOrganization } = useOrganization();
 
   const { data: subscription, isLoading, isError, refetch, isRefetching } = useSubscriptionQuery(orgId);
@@ -67,8 +69,8 @@ export default function SubscriptionSettingsPage({ params }: Props) {
 
   const headerContent = (
     <SettingsHeader
-      title="Plano e cobrança"
-      description="Os módulos ativos, a forma de pagamento e o uso da organização."
+      title={t("billing.page.title")}
+      description={t("billing.page.description")}
     />
   );
 
@@ -76,7 +78,7 @@ export default function SubscriptionSettingsPage({ params }: Props) {
     return (
       <div className="flex flex-col gap-5">
         {headerContent}
-        <div className="flex flex-col gap-5" aria-busy="true" aria-label="Carregando plano">
+        <div className="flex flex-col gap-5" aria-busy="true" aria-label={t("billing.page.loadingLabel")}>
           <SkeletonLine className="h-40 w-full rounded-de-lg" />
           <div className="grid gap-5 md:grid-cols-2">
             <SkeletonLine className="h-56 w-full rounded-de-lg" />
@@ -93,10 +95,10 @@ export default function SubscriptionSettingsPage({ params }: Props) {
         {headerContent}
         <Panel>
           {isError ? (
-            <PanelError title="Não foi possível carregar o plano" onRetry={refetch} retrying={isRefetching} />
+            <PanelError title={t("billing.page.loadError")} onRetry={refetch} retrying={isRefetching} />
           ) : (
-            <PanelEmpty icon={<CreditCard strokeWidth={1.75} />} title="Nenhum plano encontrado">
-              Esta organização ainda não tem um plano.
+            <PanelEmpty icon={<CreditCard strokeWidth={1.75} />} title={t("billing.page.emptyTitle")}>
+              {t("billing.page.emptyBody")}
             </PanelEmpty>
           )}
         </Panel>
@@ -126,14 +128,14 @@ export default function SubscriptionSettingsPage({ params }: Props) {
           {!currentOrganization?.document ? (
             <Callout
               tone="danger"
-              title="Documento da organização necessário"
+              title={t("billing.page.documentRequiredTitle")}
               actions={
                 <Link href={`/dashboard/${orgId}/settings/general`} className={buttonClass({ size: "sm" })}>
-                  Configurar documento
+                  {t("billing.page.configureDocument")}
                 </Link>
               }
             >
-              Para ativar sua assinatura, é necessário configurar o CPF/CNPJ da organização.
+              {t("billing.page.documentRequiredBody")}
             </Callout>
           ) : (
             <StripeProvider>
@@ -172,14 +174,14 @@ export default function SubscriptionSettingsPage({ params }: Props) {
         <Panel aria-labelledby="danger-zone-title" className="border-de-danger/40">
           <PanelHeader
             titleId="danger-zone-title"
-            title={<span className="text-de-danger">Zona de perigo</span>}
-            description="Ações irreversíveis relacionadas à sua assinatura."
+            title={<span className="text-de-danger">{t("billing.page.dangerZone")}</span>}
+            description={t("billing.page.dangerZoneDescription")}
           />
           <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
             <div className="min-w-0">
-              <p className="m-0 font-medium text-de-ink">Cancelar assinatura</p>
+              <p className="m-0 font-medium text-de-ink">{t("billing.page.cancelTitle")}</p>
               <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted">
-                Você manterá acesso até o fim do período atual.
+                {t("billing.page.cancelDescription")}
               </p>
             </div>
             <CancelSubscriptionDialog

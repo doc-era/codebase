@@ -13,7 +13,6 @@ import { appendMemberToDepartment } from '../../../../../../tests/factories/orga
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { generateUniqueDepartmentName } from '../../../../../../tests/helpers/organization';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
-import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createDocument } from '../../../../../../tests/factories/document.factory';
 import { createDocumentFolder } from '../../../../../../tests/factories/documentFolder.factory';
 import { createDocumentDepartment } from '../../../../../../tests/factories/documentDepartment.factory';
@@ -259,9 +258,12 @@ describe('DeleteDepartmentUseCase', () => {
         departmentId: randomUUID(),
       };
 
-      await expect(deleteDepartmentUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Departamento não encontrado'),
-      );
+      await expect(
+        deleteDepartmentUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.departments.notFound',
+      });
     });
 
     it('should throw error when department not in organization', async () => {
@@ -284,9 +286,12 @@ describe('DeleteDepartmentUseCase', () => {
         departmentId: department.id,
       };
 
-      await expect(deleteDepartmentUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Departamento não encontrado'),
-      );
+      await expect(
+        deleteDepartmentUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.departments.notFound',
+      });
     });
   });
 
@@ -654,19 +659,9 @@ describe('DeleteDepartmentUseCase', () => {
         organizationId: organization.id,
         departmentId: department.id,
       });
-      await expect(attempt).rejects.toBeInstanceOf(ConflictException);
       await expect(attempt).rejects.toMatchObject({
-        response: {
-          code: 'DEPARTMENT_HAS_EXCLUSIVE_ITEMS',
-          total: 1,
-          items: [
-            expect.objectContaining({
-              type: 'document',
-              id: document.id,
-              name: 'Folha de pagamento',
-            }),
-          ],
-        },
+        status: 409,
+        code: 'errors.organizations.departments.hasExclusiveItems',
       });
       expect(await departmentModel.findByPk(department.id)).not.toBeNull();
     });
@@ -699,7 +694,17 @@ describe('DeleteDepartmentUseCase', () => {
           organizationId: organization.id,
           departmentId: department.id,
         }),
-      ).rejects.toMatchObject({ response: { total: 2 } });
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'errors.organizations.departments.hasExclusiveItems',
+      });
+      const exclusive = await module
+        .get(ListDepartmentExclusiveItemsUseCase)
+        .execute({
+          organizationId: organization.id,
+          departmentId: department.id,
+        });
+      expect(exclusive.total).toBe(2);
     });
 
     it('deletes when every restricted item is also restricted to another department', async () => {

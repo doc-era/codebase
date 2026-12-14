@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction, fn, col } from 'sequelize';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
@@ -70,7 +71,10 @@ export class GetPermissionSetUseCase implements IUseCase<Params, Response> {
     });
 
     if (!permissionSet) {
-      throw new NotFoundException('Permission set not found');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.invitations.permissionSetNotFound',
+      );
     }
 
     return {

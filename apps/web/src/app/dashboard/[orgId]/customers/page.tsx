@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   flexRender,
   getCoreRowModel,
@@ -28,6 +29,7 @@ type Props = {
 
 export default function CustomersPage({ params }: Props) {
   const { orgId } = use(params);
+  const t = useTranslations();
   const router = useRouter();
   const { hasPermission } = useOrganization();
   const {
@@ -98,7 +100,7 @@ export default function CustomersPage({ params }: Props) {
   }, [debouncedSearch, statusFilter, pageSize]);
 
   // Table columns
-  const columns = createCustomerColumns({
+  const columns = createCustomerColumns(t, {
     onViewDetails: (customer) =>
       router.push(`/dashboard/${orgId}/customers/${customer.id}`),
     onDelete: canDeleteCustomers
@@ -150,19 +152,19 @@ export default function CustomersPage({ params }: Props) {
   return (
     <div className="flex flex-col gap-5 font-de-sans text-sm text-de-ink">
       <PageHeader
-        title="Clientes"
-        description="Seus clientes, os documentos e os serviços de cada um."
+        title={t("customers.list.title")}
+        description={t("customers.list.description")}
         actions={
           canCreateCustomers && (
             <Button variant="primary" onClick={() => setCreateDialogOpen(true)}>
               <Plus strokeWidth={1.75} aria-hidden="true" />
-              Novo cliente
+              {t("customers.list.new")}
             </Button>
           )
         }
       />
 
-      <Panel aria-label="Lista de clientes">
+      <Panel aria-label={t("customers.list.panelAria")}>
         <div className="flex flex-wrap items-center gap-2 border-b border-de-border px-4 py-3">
           <CustomerFilters
             search={searchInput}
@@ -173,38 +175,38 @@ export default function CustomersPage({ params }: Props) {
           />
           {!customersLoading && !(isError && !data) && (
             <span className="ml-auto font-de-mono text-xs text-de-ink-muted">
-              {totalCustomers} {totalCustomers === 1 ? "cliente" : "clientes"}
+              {t("customers.list.count", { count: totalCustomers })}
             </span>
           )}
         </div>
 
         {customersLoading ? (
-          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando clientes">
+          <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label={t("customers.list.loadingAria")}>
             {[0, 1, 2, 3].map((i) => (
               <SkeletonLine key={i} className="h-10 w-full" />
             ))}
           </div>
         ) : isError && !data ? (
-          <PanelError title="Não foi possível carregar os clientes" error={error} onRetry={refetch} retrying={isRefetching} />
+          <PanelError title={t("customers.list.loadError")} error={error} onRetry={refetch} retrying={isRefetching} />
         ) : rows.length === 0 ? (
           filtering ? (
-            <PanelEmpty icon={<Search strokeWidth={1.75} />} title="Nenhum cliente encontrado">
-              Ajuste a busca ou o filtro de status.
+            <PanelEmpty icon={<Search strokeWidth={1.75} />} title={t("customers.list.noResults")}>
+              {t("customers.list.noResultsHint")}
             </PanelEmpty>
           ) : (
             <PanelEmpty
               icon={<UserRound strokeWidth={1.75} />}
-              title="Nenhum cliente ainda"
+              title={t("customers.list.empty")}
               action={
                 canCreateCustomers && (
                   <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
                     <Plus strokeWidth={1.75} aria-hidden="true" />
-                    Cadastrar o primeiro
+                    {t("customers.list.emptyAction")}
                   </Button>
                 )
               }
             >
-              Cadastre um cliente para vincular documentos e contratar serviços.
+              {t("customers.list.emptyHint")}
             </PanelEmpty>
           )
         ) : (

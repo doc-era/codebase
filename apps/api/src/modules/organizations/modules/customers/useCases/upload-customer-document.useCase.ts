@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -14,6 +9,7 @@ import DocumentFolder from '../../../../../database/models/document-folder.model
 import { CreateDocumentUseCase } from '../../documents/useCases/documents/create-document.useCase';
 import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { CreateCustomerDocumentLinkUseCase } from './create-customer-document-link.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -86,8 +82,9 @@ export class UploadCustomerDocumentUseCase
     } = params;
 
     if (!customerServiceFlowId && !canLinkToCustomer) {
-      throw new ForbiddenException(
-        'Você não tem permissão para vincular documentos a clientes',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.customers.noPermissionLinkDocuments',
       );
     }
 
@@ -104,7 +101,7 @@ export class UploadCustomerDocumentUseCase
     });
 
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     const folderId = await this.resolveFolderId(params, customer, transaction);
@@ -158,7 +155,10 @@ export class UploadCustomerDocumentUseCase
       });
 
       if (!customerServiceFlow) {
-        throw new NotFoundException('Contratação de serviço não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.customers.serviceFlowNotFound',
+        );
       }
 
       const serviceFolder = await this.findLiveFolder(
@@ -183,12 +183,18 @@ export class UploadCustomerDocumentUseCase
         transaction,
       );
       if (!folder) {
-        throw new NotFoundException('Pasta não encontrada');
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'errors.documents.folderNotFound',
+        );
       }
       return folder.id;
     }
 
-    throw new BadRequestException('Selecione uma pasta');
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      'errors.customers.selectFolder',
+    );
   }
 
   /** Default scope leaves out trashed folders. */

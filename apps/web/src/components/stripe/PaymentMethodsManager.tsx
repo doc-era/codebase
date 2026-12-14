@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { CreditCard, Plus } from "lucide-react";
 import { Button, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
 import { PaymentMethodRow } from "./PaymentMethodRow";
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export const PaymentMethodsManager = ({ orgId }: Props) => {
+  const t = useTranslations();
   const [showAddForm, setShowAddForm] = useState(false);
   const { data, isLoading, error, refetch, isRefetching } = usePaymentMethodsQuery(orgId);
 
@@ -24,27 +26,27 @@ export const PaymentMethodsManager = ({ orgId }: Props) => {
       <Panel aria-labelledby="payment-methods-title">
         <PanelHeader
           titleId="payment-methods-title"
-          title="Métodos de pagamento"
-          description="Gerencie seus cartões de crédito salvos."
+          title={t("billing.paymentMethods.title")}
+          description={t("billing.paymentMethods.description")}
           actions={
             ready &&
             hasPaymentMethods &&
             !showAddForm && (
               <Button size="sm" onClick={() => setShowAddForm(true)}>
                 <Plus strokeWidth={1.75} aria-hidden="true" />
-                Adicionar cartão
+                {t("billing.paymentMethods.add")}
               </Button>
             )
           }
         />
 
         {isLoading ? (
-          <div className="flex flex-col gap-3 p-5" aria-busy="true" aria-label="Carregando métodos de pagamento">
+          <div className="flex flex-col gap-3 p-5" aria-busy="true" aria-label={t("billing.paymentMethods.loadingLabel")}>
             <SkeletonLine className="h-12 w-full" />
             <SkeletonLine className="h-12 w-full" />
           </div>
         ) : error ? (
-          <PanelError title="Não foi possível carregar os métodos de pagamento" onRetry={refetch} retrying={isRefetching} />
+          <PanelError title={t("billing.paymentMethods.loadError")} onRetry={refetch} retrying={isRefetching} />
         ) : hasPaymentMethods ? (
           <ul className="m-0 list-none p-0">
             {paymentMethods.map((pm) => (
@@ -52,8 +54,8 @@ export const PaymentMethodsManager = ({ orgId }: Props) => {
             ))}
           </ul>
         ) : (
-          <PanelEmpty icon={<CreditCard strokeWidth={1.75} />} title="Nenhum cartão cadastrado">
-            Adicione um cartão para continuar usando nossos serviços.
+          <PanelEmpty icon={<CreditCard strokeWidth={1.75} />} title={t("billing.paymentMethods.emptyTitle")}>
+            {t("billing.paymentMethods.emptyBody")}
           </PanelEmpty>
         )}
 
@@ -61,7 +63,7 @@ export const PaymentMethodsManager = ({ orgId }: Props) => {
           <div className="flex justify-center px-6 pb-8">
             <Button variant="primary" onClick={() => setShowAddForm(true)}>
               <Plus strokeWidth={1.75} aria-hidden="true" />
-              Adicionar primeiro cartão
+              {t("billing.paymentMethods.addFirst")}
             </Button>
           </div>
         )}

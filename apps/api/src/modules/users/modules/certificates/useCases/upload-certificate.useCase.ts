@@ -1,4 +1,5 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { UserCertificate } from '../../../../../database/models/user-certificate.model';
@@ -35,8 +36,10 @@ export class UploadCertificateUseCase implements IUseCase<Params, Response> {
       );
 
     if (!validationResult.isValid || !validationResult.certificateInfo) {
-      throw new BadRequestException(
-        validationResult.error || 'Certificado inválido',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        validationResult.errorCode ?? 'errors.certificates.invalid',
+        validationResult.errorParams,
       );
     }
 

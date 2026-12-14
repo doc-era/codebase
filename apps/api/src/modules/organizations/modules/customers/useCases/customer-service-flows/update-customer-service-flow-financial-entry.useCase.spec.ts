@@ -9,7 +9,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { createCustomer } from '../../../../../../../tests/factories/customer.factory';
@@ -279,17 +278,10 @@ describe('UpdateCustomerServiceFlowFinancialEntryUseCase', () => {
           userId: user.id,
           amount: 200,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        updateFinancialEntryUseCase.execute({
-          organizationId: organization.id,
-          customerId: randomUUID(),
-          customerServiceFlowId: customerServiceFlow.id,
-          entryId: entry.id,
-          userId: user.id,
-          amount: 200,
-        }),
-      ).rejects.toThrow('Cliente não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
     });
 
     it('should throw NotFoundException when customer service flow does not exist', async () => {
@@ -359,17 +351,10 @@ describe('UpdateCustomerServiceFlowFinancialEntryUseCase', () => {
           userId: user.id,
           amount: 200,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        updateFinancialEntryUseCase.execute({
-          organizationId: organization.id,
-          customerId: customer.id,
-          customerServiceFlowId: randomUUID(),
-          entryId: entry.id,
-          userId: user.id,
-          amount: 200,
-        }),
-      ).rejects.toThrow('Contratação de serviço não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlowNotFound',
+      });
     });
 
     it('should throw NotFoundException when financial entry does not exist', async () => {
@@ -431,17 +416,10 @@ describe('UpdateCustomerServiceFlowFinancialEntryUseCase', () => {
           userId: user.id,
           amount: 200,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        updateFinancialEntryUseCase.execute({
-          organizationId: organization.id,
-          customerId: customer.id,
-          customerServiceFlowId: customerServiceFlow.id,
-          entryId: randomUUID(),
-          userId: user.id,
-          amount: 200,
-        }),
-      ).rejects.toThrow('Lançamento financeiro não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.entryNotFound',
+      });
     });
 
     it('should throw BadRequestException when type is invalid', async () => {
@@ -511,17 +489,11 @@ describe('UpdateCustomerServiceFlowFinancialEntryUseCase', () => {
           userId: user.id,
           type: 'invalid',
         }),
-      ).rejects.toThrow(BadRequestException);
-      await expect(
-        updateFinancialEntryUseCase.execute({
-          organizationId: organization.id,
-          customerId: customer.id,
-          customerServiceFlowId: customerServiceFlow.id,
-          entryId: entry.id,
-          userId: user.id,
-          type: 'invalid',
-        }),
-      ).rejects.toThrow('Tipo inválido. Use: revenue, cost');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.serviceFlows.entryTypeInvalid',
+        params: { types: 'revenue, cost' },
+      });
     });
 
     it('should throw BadRequestException when entryDate format is invalid', async () => {
@@ -591,17 +563,10 @@ describe('UpdateCustomerServiceFlowFinancialEntryUseCase', () => {
           userId: user.id,
           entryDate: '11/02/2026',
         }),
-      ).rejects.toThrow(BadRequestException);
-      await expect(
-        updateFinancialEntryUseCase.execute({
-          organizationId: organization.id,
-          customerId: customer.id,
-          customerServiceFlowId: customerServiceFlow.id,
-          entryId: entry.id,
-          userId: user.id,
-          entryDate: '11/02/2026',
-        }),
-      ).rejects.toThrow('Data do lançamento deve estar no formato YYYY-MM-DD');
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.serviceFlows.entryDateFormat',
+      });
     });
   });
 });

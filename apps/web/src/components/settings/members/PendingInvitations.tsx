@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Mail, Trash2, UserPlus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Table,
   TableBody,
@@ -24,6 +25,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useInvitationsQuery } from "@/hooks/api/organizations/use-invitations.query";
 import { useCancelInvitationMutation } from "@/hooks/api/organizations/use-cancel-invitation.mutation";
+import { useOrganizationPermissionSetsQuery } from "@/hooks/api/organizations/use-organization-permission-sets.query";
+import { usePermissionSetName } from "@/lib/permission-sets";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AxiosError } from "axios";
 
@@ -32,9 +35,16 @@ type PendingInvitationsProps = {
 };
 
 export function PendingInvitations({ orgId }: PendingInvitationsProps) {
+  const t = useTranslations();
+  const locale = useLocale();
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const { data, isLoading, error } = useInvitationsQuery(orgId, "pending");
   const cancelMutation = useCancelInvitationMutation(orgId);
+  const { data: permissionSets } = useOrganizationPermissionSetsQuery(orgId, true);
+  const permissionSetName = usePermissionSetName();
+  // Invitations carry no systemKey: take it from the org's list by id.
+  const invitedSetName = (set: { id: string; name: string }) =>
+    permissionSetName(permissionSets?.find((s) => s.id === set.id) ?? set);
 
   const handleCancelInvitation = () => {
     if (!cancellingId) return;
@@ -58,7 +68,7 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          Erro ao carregar convites: {error.message}
+          {t("org.members.invitations.loadError", { message: error.message })}
         </AlertDescription>
       </Alert>
     );
@@ -72,9 +82,9 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
         <div className="rounded-full bg-muted p-3 mb-4">
           <UserPlus className="h-6 w-6 text-muted-foreground" />
         </div>
-        <h3 className="text-lg font-semibold mb-1">Nenhum convite pendente</h3>
+        <h3 className="text-lg font-semibold mb-1">{t("org.members.invitations.emptyTitle")}</h3>
         <p className="text-sm text-muted-foreground">
-          Convites enviados aparecerão aqui
+          {t("org.members.invitations.emptyHint")}
         </p>
       </div>
     );
@@ -88,11 +98,11 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>E-mail</TableHead>
-                <TableHead>Conjunto de Permissões</TableHead>
-                <TableHead>Convidado por</TableHead>
-                <TableHead>Data</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
+                <TableHead>{t("org.members.invitations.email")}</TableHead>
+                <TableHead>{t("org.members.invitations.permissionSet")}</TableHead>
+                <TableHead>{t("org.members.invitations.invitedBy")}</TableHead>
+                <TableHead>{t("org.members.invitations.date")}</TableHead>
+                <TableHead className="text-right">{t("org.members.table.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -106,7 +116,7 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary">
-                      {invitation.permissionSet.name}
+                      {invitedSetName(invitation.permissionSet)}
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -114,7 +124,7 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
                     {invitation.invitedBy.lastName}
                   </TableCell>
                   <TableCell>
-                    {new Date(invitation.createdAt).toLocaleDateString("pt-BR")}
+                    {new Date(invitation.createdAt).toLocaleDateString(locale)}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button
@@ -146,7 +156,7 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">
-                    Convidado por:
+                    {t("org.members.invitations.invitedByLabel")}
                   </span>
                   <span className="text-sm">
                     {invitation.invitedBy.firstName}{" "}
@@ -167,17 +177,17 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground">
-                  Permissões:
+                  {t("org.members.table.permissionsLabel")}
                 </span>
                 <Badge variant="secondary" className="text-xs">
-                  {invitation.permissionSet.name}
+                  {invitedSetName(invitation.permissionSet)}
                 </Badge>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">Data:</span>
+                <span className="text-sm text-muted-foreground">{t("org.members.invitations.dateLabel")}</span>
                 <span className="text-sm">
-                  {new Date(invitation.createdAt).toLocaleDateString("pt-BR")}
+                  {new Date(invitation.createdAt).toLocaleDateString(locale)}
                 </span>
               </div>
             </div>
@@ -191,10 +201,9 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancelar convite?</AlertDialogTitle>
+            <AlertDialogTitle>{t("org.members.invitations.cancelTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta ação não pode ser desfeita. O destinatário não poderá mais
-              usar este convite para entrar na organização.
+              {t("org.members.invitations.cancelDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {cancelMutation.error && (
@@ -207,7 +216,7 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
           )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={cancelMutation.isPending}>
-              Voltar
+              {t("org.members.invitations.back")}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleCancelInvitation}
@@ -217,10 +226,10 @@ export function PendingInvitations({ orgId }: PendingInvitationsProps) {
               {cancelMutation.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Cancelando...
+                  {t("org.members.invitations.cancelling")}
                 </>
               ) : (
-                "Cancelar convite"
+                t("org.members.invitations.cancelAction")
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

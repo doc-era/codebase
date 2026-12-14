@@ -2,8 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../../useAxios";
 import { Subscription } from "@/types/subscription";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 export function useRemoveProductMutation(orgId: string) {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
   return useMutation({
@@ -17,12 +19,12 @@ export function useRemoveProductMutation(orgId: string) {
       queryClient.invalidateQueries({
         queryKey: ["organizations", orgId, "subscription"],
       });
-      toast.success("Produto removido com sucesso");
+      toast.success(t("billing.hooks.productRemoved"));
     },
     onError: (error: unknown) => {
       const message =
         (error as { response?: { data?: { message?: string } } })?.response
-          ?.data?.message || "Erro ao remover produto";
+          ?.data?.message || t("billing.hooks.productRemoveError");
       toast.error(message);
     },
   });

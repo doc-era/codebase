@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -28,23 +29,26 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
 import { useUpdateCustomerFieldMutation } from "@/hooks/api/customers/use-update-customer-field.mutation";
 import { CustomerField, CustomerFieldType } from "@/hooks/api/customers/use-customer-fields.query";
+import type { Translate } from "@/i18n/translate";
+import { fieldTypeOptionLabels, fieldTypeValues } from "./field-types";
 
-const updateFieldSchema = z.object({
-  name: z.string().min(2, "Nome deve ter pelo menos 2 caracteres").max(255).optional(),
-  key: z
-    .string()
-    .min(2, "Chave deve ter pelo menos 2 caracteres")
-    .regex(/^[a-z][a-z0-9_]*$/, "Chave deve começar com letra minúscula e conter apenas letras minúsculas, números e underscores")
-    .optional(),
-  type: z.enum(["text", "number", "date", "boolean", "select", "multi_select"]).optional(),
-  isRequired: z.boolean().optional(),
-  defaultValue: z.string().optional().nullable(),
-  options: z.array(z.string()).optional().nullable(),
-  displayOrder: z.number().optional(),
-  isActive: z.boolean().optional(),
-});
+const updateFieldSchema = (t: Translate) =>
+  z.object({
+    name: z.string().min(2, t("customers.fields.form.nameMin")).max(255).optional(),
+    key: z
+      .string()
+      .min(2, t("customers.fields.form.keyMin"))
+      .regex(/^[a-z][a-z0-9_]*$/, t("customers.fields.form.keyFormat"))
+      .optional(),
+    type: z.enum(["text", "number", "date", "boolean", "select", "multi_select"]).optional(),
+    isRequired: z.boolean().optional(),
+    defaultValue: z.string().optional().nullable(),
+    options: z.array(z.string()).optional().nullable(),
+    displayOrder: z.number().optional(),
+    isActive: z.boolean().optional(),
+  });
 
-type UpdateFieldFormData = z.infer<typeof updateFieldSchema>;
+type UpdateFieldFormData = z.infer<ReturnType<typeof updateFieldSchema>>;
 
 interface EditCustomerFieldDialogProps {
   field: CustomerField;
@@ -59,6 +63,8 @@ export function EditCustomerFieldDialog({
   open,
   onOpenChange,
 }: EditCustomerFieldDialogProps) {
+  const t = useTranslations();
+  const schema = useMemo(() => updateFieldSchema(t), [t]);
   const updateMutation = useUpdateCustomerFieldMutation({
     organizationId,
     fieldId: field.id,
@@ -72,7 +78,7 @@ export function EditCustomerFieldDialog({
     reset,
     formState: { errors },
   } = useForm<UpdateFieldFormData>({
-    resolver: zodResolver(updateFieldSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: field.name,
       key: field.key,
@@ -135,17 +141,17 @@ export function EditCustomerFieldDialog({
       <DialogContent className={`${dialogClass} max-w-2xl max-h-[90vh] overflow-y-auto`}>
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle className={dialogTitleClass}>Editar campo</DialogTitle>
+            <DialogTitle className={dialogTitleClass}>{t("customers.fields.form.editTitle")}</DialogTitle>
             <DialogDescription>
-              Edite as informações do campo personalizado.
+              {t("customers.fields.form.editDescription")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="name">Nome do Campo</Label>
+              <Label htmlFor="name">{t("customers.fields.form.name")}</Label>
               <Input
                 id="name"
-                placeholder="Ex: Data de Nascimento"
+                placeholder={t("customers.fields.form.namePlaceholder")}
                 {...register("name")}
                 className={errors.name ? "border-destructive" : ""}
               />
@@ -155,10 +161,10 @@ export function EditCustomerFieldDialog({
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="key">Chave (Key)</Label>
+              <Label htmlFor="key">{t("customers.fields.form.key")}</Label>
               <Input
                 id="key"
-                placeholder="Ex: birth_date"
+                placeholder={t("customers.fields.form.keyPlaceholder")}
                 {...register("key")}
                 className={errors.key ? "border-destructive" : ""}
               />
@@ -168,7 +174,7 @@ export function EditCustomerFieldDialog({
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="type">Tipo</Label>
+              <Label htmlFor="type">{t("customers.fields.form.type")}</Label>
               <Select
                 value={watch("type")}
                 onValueChange={(value) => setValue("type", value as UpdateFieldFormData["type"])}
@@ -177,23 +183,22 @@ export function EditCustomerFieldDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="text">Texto</SelectItem>
-                  <SelectItem value="number">Número</SelectItem>
-                  <SelectItem value="date">Data</SelectItem>
-                  <SelectItem value="boolean">Sim/Não</SelectItem>
-                  <SelectItem value="select">Seleção Única</SelectItem>
-                  <SelectItem value="multi_select">Seleção Múltipla</SelectItem>
+                  {fieldTypeValues.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(fieldTypeOptionLabels[value])}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
 
             {needsOptions && (
               <div className="grid gap-2">
-                <Label htmlFor="options">Opções</Label>
+                <Label htmlFor="options">{t("customers.fields.form.options")}</Label>
                 <Textarea
                   className={textareaClass}
                   id="options"
-                  placeholder="Uma opção por linha"
+                  placeholder={t("customers.fields.form.editOptionsPlaceholder")}
                   value={optionsText}
                   onChange={(e) => setOptionsText(e.target.value)}
                   rows={5}
@@ -202,11 +207,11 @@ export function EditCustomerFieldDialog({
             )}
 
             <div className="grid gap-2">
-              <Label htmlFor="defaultValue">Valor Padrão (Opcional)</Label>
+              <Label htmlFor="defaultValue">{t("customers.fields.form.defaultValue")}</Label>
               <Input
                 className={inputClass}
                 id="defaultValue"
-                placeholder="Valor padrão para o campo"
+                placeholder={t("customers.fields.form.defaultValuePlaceholder")}
                 {...register("defaultValue")}
               />
             </div>
@@ -218,7 +223,7 @@ export function EditCustomerFieldDialog({
                 onCheckedChange={(checked) => setValue("isRequired", !!checked)}
               />
               <Label htmlFor="isRequired" className="cursor-pointer">
-                Campo obrigatório
+                {t("customers.fields.form.required")}
               </Label>
             </div>
 
@@ -229,7 +234,7 @@ export function EditCustomerFieldDialog({
                 onCheckedChange={(checked) => setValue("isActive", !!checked)}
               />
               <Label htmlFor="isActive" className="cursor-pointer">
-                Campo ativo
+                {t("customers.fields.form.active")}
               </Label>
             </div>
           </div>
@@ -240,13 +245,13 @@ export function EditCustomerFieldDialog({
               onClick={() => onOpenChange(false)}
               disabled={updateMutation.isPending}
             >
-              Cancelar
+              {t("customers.fields.form.cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={updateMutation.isPending}>
               {updateMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Salvar alterações
+              {t("customers.fields.form.save")}
             </Button>
           </DialogFooter>
         </form>

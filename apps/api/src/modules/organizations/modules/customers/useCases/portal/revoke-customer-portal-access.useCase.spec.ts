@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { createCustomerAccount } from '../../../../../../../tests/factories/customerAccount.factory';
 import { AuditService } from '../../../../../audit/audit.service';
@@ -72,10 +71,13 @@ describe('RevokeCustomerPortalAccessUseCase', () => {
     const base = { organizationId: s.organization.id, userId: s.user.id };
     await expect(
       useCase.execute({ ...base, customerId: s.customer.id }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.customers.portalNoAccess',
+    });
     await expect(
       useCase.execute({ ...base, customerId: other.customer.id }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.customers.notFound' });
     expect(
       (
         await CustomerAccount.findOne({

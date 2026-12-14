@@ -564,4 +564,45 @@ describe('ListSecurityAlertsUseCase', () => {
       );
     });
   });
+
+  describe('Description key', () => {
+    it('returns the key and params, and keeps the stored text for old rows', async () => {
+      const organization = await createOrganization({
+        data: { name: generateUniqueOrgName() },
+      });
+      await createSecurityAlert({
+        data: {
+          organizationId: organization.id,
+          alertType: 'failed_attempts',
+          description: '6 acessos negados em 10 minutos',
+          descriptionKey: 'audit.alerts.failedAttempts',
+          descriptionParams: { count: 6, minutes: 10 },
+          createdAt: new Date(Date.now() - 1000),
+        },
+      });
+      await createSecurityAlert({
+        data: {
+          organizationId: organization.id,
+          alertType: 'privilege_escalation',
+          description: 'As permissões de um membro foram alteradas',
+          createdAt: new Date(Date.now() - 2000),
+        },
+      });
+
+      const { alerts } = await listSecurityAlertsUseCase.execute({
+        organizationId: organization.id,
+      });
+
+      expect(alerts[0]).toMatchObject({
+        description: '6 acessos negados em 10 minutos',
+        descriptionKey: 'audit.alerts.failedAttempts',
+        descriptionParams: { count: 6, minutes: 10 },
+      });
+      expect(alerts[1]).toMatchObject({
+        description: 'As permissões de um membro foram alteradas',
+        descriptionKey: null,
+        descriptionParams: null,
+      });
+    });
+  });
 });

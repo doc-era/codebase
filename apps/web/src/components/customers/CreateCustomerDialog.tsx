@@ -3,6 +3,7 @@
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Locale } from "@doc-era/i18n";
@@ -19,14 +20,19 @@ import { FieldError } from "@/components/settings/SettingsSection";
 import { dialogClass, dialogTitleClass, inputClass, labelClass } from "./ui";
 import { useCreateCustomerMutation } from "@/hooks/api/customers/use-create-customer.mutation";
 import { LanguageSelect, isSupportedLocale } from "@/components/i18n/LanguageSelect";
+import type { Translate } from "@/i18n/translate";
 
-const createCustomerSchema = z.object({
-  name: z.string().min(1, "Nome é obrigatório").max(255, "Nome muito longo"),
-  email: z.string().email("E-mail inválido").optional().or(z.literal("")),
-  language: z.custom<Locale>(isSupportedLocale).nullable(),
-});
+const createCustomerSchema = (t: Translate) =>
+  z.object({
+    name: z
+      .string()
+      .min(1, t("customers.validation.nameRequired"))
+      .max(255, t("customers.validation.nameTooLong")),
+    email: z.string().email(t("customers.validation.emailInvalid")).optional().or(z.literal("")),
+    language: z.custom<Locale>(isSupportedLocale).nullable(),
+  });
 
-type CreateCustomerFormData = z.infer<typeof createCustomerSchema>;
+type CreateCustomerFormData = z.infer<ReturnType<typeof createCustomerSchema>>;
 
 interface CreateCustomerDialogProps {
   open: boolean;
@@ -40,6 +46,7 @@ export function CreateCustomerDialog({
   organizationId,
 }: CreateCustomerDialogProps) {
   const t = useTranslations();
+  const schema = useMemo(() => createCustomerSchema(t), [t]);
   const {
     control,
     register,
@@ -47,7 +54,7 @@ export function CreateCustomerDialog({
     formState: { errors },
     reset,
   } = useForm<CreateCustomerFormData>({
-    resolver: zodResolver(createCustomerSchema),
+    resolver: zodResolver(schema),
     defaultValues: { name: "", email: "", language: null },
   });
 
@@ -81,24 +88,24 @@ export function CreateCustomerDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${dialogClass} sm:max-w-[480px]`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Novo cliente</DialogTitle>
-          <DialogDescription>Você poderá completar as informações depois.</DialogDescription>
+          <DialogTitle className={dialogTitleClass}>{t("customers.create.title")}</DialogTitle>
+          <DialogDescription>{t("customers.create.description")}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           {createMutation.isError && (
             <p role="alert" className="m-0 rounded-de-md bg-de-danger-soft px-3 py-2 text-[13px] text-de-danger">
-              Não foi possível criar o cliente. Tente novamente.
+              {t("customers.create.error")}
             </p>
           )}
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="name" className={labelClass}>
-              Nome
+              {t("customers.create.name")}
             </label>
             <input
               id="name"
-              placeholder="Nome do cliente"
+              placeholder={t("customers.create.namePlaceholder")}
               aria-invalid={Boolean(errors.name)}
               className={inputClass}
               {...register("name")}
@@ -108,12 +115,12 @@ export function CreateCustomerDialog({
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="email" className={labelClass}>
-              E-mail <span className="font-normal text-de-ink-subtle">(opcional)</span>
+              {t("customers.create.email")} <span className="font-normal text-de-ink-subtle">{t("customers.create.optional")}</span>
             </label>
             <input
               id="email"
               type="email"
-              placeholder="email@exemplo.com"
+              placeholder={t("customers.create.emailPlaceholder")}
               aria-invalid={Boolean(errors.email)}
               className={inputClass}
               {...register("email")}
@@ -147,11 +154,11 @@ export function CreateCustomerDialog({
 
           <DialogFooter>
             <Button onClick={handleClose} disabled={createMutation.isPending}>
-              Cancelar
+              {t("customers.create.cancel")}
             </Button>
             <Button type="submit" variant="primary" disabled={createMutation.isPending}>
               {createMutation.isPending && <Loader2 className="animate-spin" />}
-              Criar cliente
+              {t("customers.create.submit")}
             </Button>
           </DialogFooter>
         </form>

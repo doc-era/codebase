@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  Logger,
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -56,13 +52,19 @@ export class CancelInvitationUseCase implements IUseCase<Params, Response> {
     });
 
     if (!invitation) {
-      throw new NotFoundException('Convite não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.invitations.notFound',
+      );
     }
 
     // Validate invitation status
     if (invitation.status !== InvitationStatus.PENDING) {
-      throw new BadRequestException(
-        `Convite já foi ${invitation.status === InvitationStatus.ACCEPTED ? 'aceito' : 'cancelado'}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        invitation.status === InvitationStatus.ACCEPTED
+          ? 'errors.invitations.alreadyAccepted'
+          : 'errors.invitations.alreadyCancelled',
       );
     }
 

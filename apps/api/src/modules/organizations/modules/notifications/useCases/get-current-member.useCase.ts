@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import OrganizationMember from '../../../../../database/models/organization-member.model';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
@@ -42,8 +43,9 @@ export class GetCurrentMemberUseCase implements IUseCase<Params, Response> {
     });
 
     if (!member) {
-      throw new NotFoundException(
-        'Membro não encontrado ou inativo na organização',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.notifications.memberNotFound',
       );
     }
 

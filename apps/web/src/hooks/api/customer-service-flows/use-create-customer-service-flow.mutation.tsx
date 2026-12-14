@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 type CreateCustomerServiceFlowData = {
@@ -28,6 +29,7 @@ export const useCreateCustomerServiceFlowMutation = ({
   organizationId,
   customerId,
 }: UseCreateCustomerServiceFlowMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -43,12 +45,12 @@ export const useCreateCustomerServiceFlowMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["customer-service-flows", "list", organizationId, customerId],
       });
-      toast.success("Serviço contratado com sucesso");
+      toast.success(t("customers.customerFlows.toast.created"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao contratar serviço"
+        axiosError.response?.data?.message || t("customers.customerFlows.toast.createError")
       );
     },
   });

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import {
   FileUp,
   FileEdit,
@@ -42,48 +43,31 @@ export function getNotificationIcon(type: NotificationType): LucideIcon {
 }
 
 /**
- * Formats a date to relative time in Portuguese
+ * Relative time ("5 minutos atrás", "5 minutes ago") in the viewer's language.
  */
-export function formatNotificationTime(dateString: string): string {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+export function useNotificationTime() {
+  const t = useTranslations();
+  return (dateString: string): string => {
+    const diffInSeconds = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000);
+    if (diffInSeconds < 60) return t("org.notifications.time.now");
 
-  if (diffInSeconds < 60) {
-    return "agora mesmo";
-  }
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    if (diffInMinutes < 60) return t("org.notifications.time.minutes", { count: diffInMinutes });
 
-  const diffInMinutes = Math.floor(diffInSeconds / 60);
-  if (diffInMinutes < 60) {
-    return diffInMinutes === 1
-      ? "1 minuto atrás"
-      : `${diffInMinutes} minutos atrás`;
-  }
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) return t("org.notifications.time.hours", { count: diffInHours });
 
-  const diffInHours = Math.floor(diffInMinutes / 60);
-  if (diffInHours < 24) {
-    return diffInHours === 1 ? "1 hora atrás" : `${diffInHours} horas atrás`;
-  }
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays < 7) return t("org.notifications.time.days", { count: diffInDays });
 
-  const diffInDays = Math.floor(diffInHours / 24);
-  if (diffInDays < 7) {
-    return diffInDays === 1 ? "1 dia atrás" : `${diffInDays} dias atrás`;
-  }
+    const diffInWeeks = Math.floor(diffInDays / 7);
+    if (diffInWeeks < 4) return t("org.notifications.time.weeks", { count: diffInWeeks });
 
-  const diffInWeeks = Math.floor(diffInDays / 7);
-  if (diffInWeeks < 4) {
-    return diffInWeeks === 1
-      ? "1 semana atrás"
-      : `${diffInWeeks} semanas atrás`;
-  }
+    const diffInMonths = Math.floor(diffInDays / 30);
+    if (diffInMonths < 12) return t("org.notifications.time.months", { count: diffInMonths });
 
-  const diffInMonths = Math.floor(diffInDays / 30);
-  if (diffInMonths < 12) {
-    return diffInMonths === 1 ? "1 mês atrás" : `${diffInMonths} meses atrás`;
-  }
-
-  const diffInYears = Math.floor(diffInDays / 365);
-  return diffInYears === 1 ? "1 ano atrás" : `${diffInYears} anos atrás`;
+    return t("org.notifications.time.years", { count: Math.floor(diffInDays / 365) });
+  };
 }
 
 /**

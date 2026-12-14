@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import type { Locale } from "@doc-era/i18n";
 import { Customer } from "./use-customers-list.query";
@@ -25,6 +26,7 @@ export const useUpdateCustomerMutation = ({
   organizationId,
   customerId,
 }: UseUpdateCustomerMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -46,11 +48,11 @@ export const useUpdateCustomerMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["customers", "stats", organizationId],
       });
-      toast.success("Cliente atualizado com sucesso");
+      toast.success(t("customers.toast.updated"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
-      toast.error(axiosError.response?.data?.message || "Erro ao atualizar cliente");
+      toast.error(axiosError.response?.data?.message || t("customers.toast.updateError"));
     },
   });
 };

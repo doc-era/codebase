@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Search,
   Loader2,
@@ -67,6 +68,8 @@ type Member = {
 };
 
 export function MembersTable({ orgId }: MembersTableProps) {
+  const t = useTranslations();
+  const locale = useLocale();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
@@ -141,6 +144,12 @@ export function MembersTable({ orgId }: MembersTableProps) {
     );
   };
 
+  const sortIcons = {
+    firstName: getSortIcon("firstName"),
+    email: getSortIcon("email"),
+    joinedAt: getSortIcon("joinedAt"),
+  };
+
   const members = data?.data || [];
   const pagination = data?.pagination;
 
@@ -155,7 +164,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          Erro ao carregar membros: {error.message}
+          {t("org.members.table.loadError", { message: error.message })}
         </AlertDescription>
       </Alert>
     );
@@ -168,7 +177,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Buscar por nome ou email..."
+            placeholder={t("org.members.table.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10"
@@ -181,10 +190,10 @@ export function MembersTable({ orgId }: MembersTableProps) {
           }
         >
           <SelectTrigger className="w-full sm:w-[200px]">
-            <SelectValue placeholder="Permissões" />
+            <SelectValue placeholder={t("org.members.table.permissionsFilter")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todas as permissões</SelectItem>
+            <SelectItem value="all">{t("org.members.table.allPermissions")}</SelectItem>
             {permissionSets?.map((set) => (
               <SelectItem key={set.id} value={set.id}>
                 {permissionSetName(set)}
@@ -203,12 +212,12 @@ export function MembersTable({ orgId }: MembersTableProps) {
           }
         >
           <SelectTrigger className="w-full sm:w-[150px]">
-            <SelectValue placeholder="Status" />
+            <SelectValue placeholder={t("org.members.table.statusFilter")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos</SelectItem>
-            <SelectItem value="active">Ativo</SelectItem>
-            <SelectItem value="inactive">Inativo</SelectItem>
+            <SelectItem value="all">{t("org.members.table.statusAll")}</SelectItem>
+            <SelectItem value="active">{t("org.ui.active")}</SelectItem>
+            <SelectItem value="inactive">{t("org.ui.inactive")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -225,8 +234,8 @@ export function MembersTable({ orgId }: MembersTableProps) {
                     className="h-auto p-0 hover:bg-transparent font-semibold"
                     onClick={() => handleSort("firstName")}
                   >
-                    Nome
-                    {getSortIcon("firstName")}
+                    {t("org.members.table.name")}
+                    {sortIcons.firstName}
                   </Button>
                 </TableHead>
                 <TableHead>
@@ -235,24 +244,24 @@ export function MembersTable({ orgId }: MembersTableProps) {
                     className="h-auto p-0 hover:bg-transparent font-semibold"
                     onClick={() => handleSort("email")}
                   >
-                    Email
-                    {getSortIcon("email")}
+                    {t("org.members.table.email")}
+                    {sortIcons.email}
                   </Button>
                 </TableHead>
-                <TableHead>Permissões</TableHead>
-                <TableHead>Cargos</TableHead>
+                <TableHead>{t("org.members.table.permissionsFilter")}</TableHead>
+                <TableHead>{t("org.members.table.roles")}</TableHead>
                 <TableHead>
                   <Button
                     variant="ghost"
                     className="h-auto p-0 hover:bg-transparent font-semibold"
                     onClick={() => handleSort("joinedAt")}
                   >
-                    Data de entrada
-                    {getSortIcon("joinedAt")}
+                    {t("org.members.table.joinedAt")}
+                    {sortIcons.joinedAt}
                   </Button>
                 </TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
+                <TableHead>{t("org.members.table.statusFilter")}</TableHead>
+                <TableHead className="text-right">{t("org.members.table.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -272,12 +281,12 @@ export function MembersTable({ orgId }: MembersTableProps) {
                         <Users className="h-6 w-6 text-muted-foreground" />
                       </div>
                       <h3 className="text-lg font-semibold mb-1">
-                        Nenhum membro encontrado
+                        {t("org.members.table.emptyTitle")}
                       </h3>
                       <p className="text-sm text-muted-foreground">
                         {search || isActive !== undefined || permissionSetId
-                          ? "Tente ajustar os filtros"
-                          : "Convide membros para começar"}
+                          ? t("org.members.table.emptyFiltered")
+                          : t("org.members.table.emptyInvite")}
                       </p>
                     </div>
                   </TableCell>
@@ -302,13 +311,13 @@ export function MembersTable({ orgId }: MembersTableProps) {
                       <MemberRolesCell orgId={orgId} memberId={member.id} />
                     </TableCell>
                     <TableCell>
-                      {new Date(member.joinedAt).toLocaleDateString("pt-BR")}
+                      {new Date(member.joinedAt).toLocaleDateString(locale)}
                     </TableCell>
                     <TableCell>
                       <Badge
                         variant={member.isActive ? "default" : "secondary"}
                       >
-                        {member.isActive ? "Ativo" : "Inativo"}
+                        {member.isActive ? t("org.ui.active") : t("org.ui.inactive")}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
@@ -324,13 +333,13 @@ export function MembersTable({ orgId }: MembersTableProps) {
                               onClick={() => handleManagePermissions(member)}
                             >
                               <Shield className="mr-2 h-4 w-4" />
-                              Gerenciar permissões
+                              {t("org.members.table.managePermissions")}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => handleManageRoles(member)}
                             >
                               <UserCog className="mr-2 h-4 w-4" />
-                              Gerenciar cargos
+                              {t("org.members.table.manageRoles")}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -356,12 +365,12 @@ export function MembersTable({ orgId }: MembersTableProps) {
               <Users className="h-6 w-6 text-muted-foreground" />
             </div>
             <h3 className="text-lg font-semibold mb-1">
-              Nenhum membro encontrado
+              {t("org.members.table.emptyTitle")}
             </h3>
             <p className="text-sm text-muted-foreground">
               {search || isActive !== undefined || permissionSetId
-                ? "Tente ajustar os filtros"
-                : "Convide membros para começar"}
+                ? t("org.members.table.emptyFiltered")
+                : t("org.members.table.emptyInvite")}
             </p>
           </div>
         ) : (
@@ -378,7 +387,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
                 </div>
                 <div className="flex items-center gap-2 ml-2">
                   <Badge variant={member.isActive ? "default" : "secondary"}>
-                    {member.isActive ? "Ativo" : "Inativo"}
+                    {member.isActive ? t("org.ui.active") : t("org.ui.inactive")}
                   </Badge>
                   <OrganizationPermissionGuard permission={"members.edit"}>
                     <DropdownMenu>
@@ -392,13 +401,13 @@ export function MembersTable({ orgId }: MembersTableProps) {
                           onClick={() => handleManagePermissions(member)}
                         >
                           <Shield className="mr-2 h-4 w-4" />
-                          Gerenciar permissões
+                          {t("org.members.table.managePermissions")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => handleManageRoles(member)}
                         >
                           <UserCog className="mr-2 h-4 w-4" />
-                          Gerenciar cargos
+                          {t("org.members.table.manageRoles")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -409,7 +418,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">
-                    Permissões:
+                    {t("org.members.table.permissionsLabel")}
                   </span>
                   <div className="flex flex-wrap gap-1">
                     {member.permissionSets.map((set) => (
@@ -425,16 +434,16 @@ export function MembersTable({ orgId }: MembersTableProps) {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Cargos:</span>
+                  <span className="text-sm text-muted-foreground">{t("org.members.table.rolesLabel")}</span>
                   <MemberRolesCell orgId={orgId} memberId={member.id} />
                 </div>
 
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">
-                    Entrada:
+                    {t("org.members.table.joinedLabel")}
                   </span>
                   <span className="text-sm">
-                    {new Date(member.joinedAt).toLocaleDateString("pt-BR")}
+                    {new Date(member.joinedAt).toLocaleDateString(locale)}
                   </span>
                 </div>
               </div>
@@ -447,7 +456,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
       {pagination && pagination.total > 10 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-sm text-muted-foreground">
-            Mostrando {startIndex}-{endIndex} de {pagination.total} resultados
+            {t("org.members.table.showing", { start: startIndex, end: endIndex, total: pagination.total })}
           </div>
           <div className="flex items-center gap-2">
             <Select
@@ -473,7 +482,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
                 onClick={() => setPage(1)}
                 disabled={page === 1}
               >
-                Primeira
+                {t("org.members.table.first")}
               </Button>
               <Button
                 variant="outline"
@@ -481,10 +490,10 @@ export function MembersTable({ orgId }: MembersTableProps) {
                 onClick={() => setPage(page - 1)}
                 disabled={page === 1}
               >
-                Anterior
+                {t("org.ui.previous")}
               </Button>
               <div className="px-4 py-2 text-sm">
-                Página {page} de {pagination.totalPages}
+                {t("org.members.table.page", { page, total: pagination.totalPages })}
               </div>
               <Button
                 variant="outline"
@@ -492,7 +501,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
                 onClick={() => setPage(page + 1)}
                 disabled={page === pagination.totalPages}
               >
-                Próxima
+                {t("org.ui.next")}
               </Button>
               <Button
                 variant="outline"
@@ -500,7 +509,7 @@ export function MembersTable({ orgId }: MembersTableProps) {
                 onClick={() => setPage(pagination.totalPages)}
                 disabled={page === pagination.totalPages}
               >
-                Última
+                {t("org.members.table.last")}
               </Button>
             </div>
           </div>

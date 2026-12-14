@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { iconButtonClass, NativeSelect, SearchField } from "./ui";
 
 type StatusFilter = "all" | "active" | "inactive";
@@ -20,6 +21,7 @@ export function CustomerFilters({
   onStatusFilterChange,
   onClearFilters,
 }: CustomerFiltersProps) {
+  const t = useTranslations();
   const hasFilters = search || statusFilter !== "all";
 
   return (
@@ -27,20 +29,20 @@ export function CustomerFilters({
       <SearchField
         value={search}
         onChange={onSearchChange}
-        label="Buscar clientes"
-        placeholder="Buscar por nome, e-mail ou telefone"
+        label={t("customers.filters.searchLabel")}
+        placeholder={t("customers.filters.searchPlaceholder")}
       />
       <NativeSelect
-        aria-label="Filtrar por status"
+        aria-label={t("customers.filters.statusAria")}
         value={statusFilter}
         onChange={(e) => onStatusFilterChange(e.target.value as StatusFilter)}
       >
-        <option value="all">Status: todos</option>
-        <option value="active">Ativos</option>
-        <option value="inactive">Inativos</option>
+        <option value="all">{t("customers.filters.statusAll")}</option>
+        <option value="active">{t("customers.filters.active")}</option>
+        <option value="inactive">{t("customers.filters.inactive")}</option>
       </NativeSelect>
       {hasFilters && (
-        <button type="button" onClick={onClearFilters} aria-label="Limpar filtros" className={iconButtonClass}>
+        <button type="button" onClick={onClearFilters} aria-label={t("customers.filters.clear")} className={iconButtonClass}>
           <X />
         </button>
       )}

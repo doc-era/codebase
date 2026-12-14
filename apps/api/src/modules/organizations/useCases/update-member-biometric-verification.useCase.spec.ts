@@ -1,6 +1,5 @@
 import { TestingModule } from '@nestjs/testing';
 import { createTestModuleBuilder } from '../../../../tests/utils/createTestModule';
-import { BadRequestException } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 import * as crypto from 'crypto';
 import { UpdateMemberBiometricVerificationUseCase } from './update-member-biometric-verification.useCase';
@@ -77,7 +76,10 @@ describe('UpdateMemberBiometricVerificationUseCase', () => {
         memberId: victim.member.id,
         biometricVerificationId: attackersVerification.id,
       }),
-    ).rejects.toThrow('Esta verificação biométrica não pertence a este membro');
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.biometric.notOwnedMember',
+    });
 
     await victim.member.reload();
     expect(victim.member.biometricVerificationId).toBeNull();
@@ -95,7 +97,10 @@ describe('UpdateMemberBiometricVerificationUseCase', () => {
         memberId: members[0].member.id,
         biometricVerificationId: verification.id,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.biometric.notOwnedMember',
+    });
   });
 
   it('should reject a verification that was already consumed', async () => {
@@ -119,6 +124,9 @@ describe('UpdateMemberBiometricVerificationUseCase', () => {
         memberId: member.id,
         biometricVerificationId: verification.id,
       }),
-    ).rejects.toThrow('Esta verificação biométrica já foi utilizada');
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.biometric.alreadyUsed',
+    });
   });
 });

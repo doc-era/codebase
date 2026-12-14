@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import Notification from '../../../../../database/models/notification.model';
@@ -90,13 +87,17 @@ export class GetNotificationUseCase implements IUseCase<Params, Response> {
     });
 
     if (!notification) {
-      throw new NotFoundException('Notificação não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.notifications.notFound',
+      );
     }
 
     // Verify user owns this notification
     if (notification.targetMemberId !== currentMemberId) {
-      throw new ForbiddenException(
-        'Você não tem permissão para acessar esta notificação',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.notifications.noAccessToView',
       );
     }
 

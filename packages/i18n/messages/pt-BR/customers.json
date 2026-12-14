@@ -1,0 +1,705 @@
+{
+  "toast": {
+    "created": "Cliente criado com sucesso",
+    "createError": "Erro ao criar cliente",
+    "updated": "Cliente atualizado com sucesso",
+    "updateError": "Erro ao atualizar cliente",
+    "deleted": "Cliente excluído com sucesso",
+    "deleteError": "Erro ao excluir cliente"
+  },
+  "list": {
+    "title": "Clientes",
+    "description": "Seus clientes, os documentos e os serviços de cada um.",
+    "new": "Novo cliente",
+    "panelAria": "Lista de clientes",
+    "count": "{count} {count, plural, =1 {cliente} other {clientes}}",
+    "loadingAria": "Carregando clientes",
+    "loadError": "Não foi possível carregar os clientes",
+    "noResults": "Nenhum cliente encontrado",
+    "noResultsHint": "Ajuste a busca ou o filtro de status.",
+    "empty": "Nenhum cliente ainda",
+    "emptyAction": "Cadastrar o primeiro",
+    "emptyHint": "Cadastre um cliente para vincular documentos e contratar serviços."
+  },
+  "columns": {
+    "name": "Nome",
+    "email": "E-mail",
+    "phone": "Telefone",
+    "status": "Status",
+    "createdAt": "Criado em",
+    "actions": "Ações",
+    "actionsOf": "Ações de {name}",
+    "view": "Ver detalhes",
+    "delete": "Excluir"
+  },
+  "filters": {
+    "searchLabel": "Buscar clientes",
+    "searchPlaceholder": "Buscar por nome, e-mail ou telefone",
+    "statusAria": "Filtrar por status",
+    "statusAll": "Status: todos",
+    "active": "Ativos",
+    "inactive": "Inativos",
+    "clear": "Limpar filtros"
+  },
+  "validation": {
+    "nameRequired": "Nome é obrigatório",
+    "nameTooLong": "Nome muito longo",
+    "emailInvalid": "E-mail inválido"
+  },
+  "create": {
+    "title": "Novo cliente",
+    "description": "Você poderá completar as informações depois.",
+    "error": "Não foi possível criar o cliente. Tente novamente.",
+    "name": "Nome",
+    "namePlaceholder": "Nome do cliente",
+    "email": "E-mail",
+    "optional": "(opcional)",
+    "emailPlaceholder": "email@exemplo.com",
+    "cancel": "Cancelar",
+    "submit": "Criar cliente"
+  },
+  "delete": {
+    "title": "Excluir cliente",
+    "description": "Tem certeza que deseja excluir o cliente \"{name}\"? Esta ação não pode ser desfeita.",
+    "cancel": "Cancelar",
+    "deleting": "Excluindo...",
+    "confirm": "Excluir cliente"
+  },
+  "detail": {
+    "noPermissionTitle": "Sem permissão",
+    "noPermission": "Você não tem permissão para ver clientes.",
+    "notFound": "Cliente não encontrado",
+    "notFoundHint": "Ele pode ter sido excluído.",
+    "loadingAria": "Carregando cliente",
+    "loadError": "Não foi possível carregar o cliente",
+    "nameLabel": "Nome do cliente",
+    "active": "Cliente ativo",
+    "since": "cliente desde {date}",
+    "cancel": "Cancelar",
+    "saving": "Salvando...",
+    "save": "Salvar cliente",
+    "openFolder": "Abrir pasta",
+    "edit": "Editar cliente",
+    "moreActions": "Mais ações",
+    "delete": "Excluir"
+  },
+  "basicInfo": {
+    "title": "Contato",
+    "email": "E-mail",
+    "emailPlaceholder": "email@exemplo.com",
+    "phone": "Telefone",
+    "phonePlaceholder": "(00) 00000-0000",
+    "document": "Documento",
+    "documentPlaceholder": "CPF ou CNPJ",
+    "portalLoginWarning": "Este cliente acessa o portal com este CPF/CNPJ",
+    "updated": "Atualizado"
+  },
+  "metadata": {
+    "title": "Campos personalizados",
+    "configure": "Configurar",
+    "loadError": "Não foi possível carregar os campos personalizados.",
+    "empty": "Nenhum campo configurado. Crie campos para guardar outras informações sobre seus clientes.",
+    "yes": "Sim",
+    "no": "Não",
+    "select": "Selecione {name}"
+  },
+  "fields": {
+    "toast": {
+      "created": "Campo personalizado criado com sucesso!",
+      "createError": "Erro ao criar campo personalizado",
+      "updated": "Campo personalizado atualizado com sucesso!",
+      "updateError": "Erro ao atualizar campo personalizado",
+      "deleted": "Campo personalizado excluído com sucesso!",
+      "deleteError": "Erro ao excluir campo personalizado"
+    },
+    "list": {
+      "loadingAria": "Carregando campos",
+      "loadError": "Não foi possível carregar os campos"
+    },
+    "empty": {
+      "noneFound": "Nenhum campo encontrado",
+      "none": "Nenhum campo personalizado",
+      "hintSearch": "Ajuste a busca.",
+      "hint": "Crie um campo para guardar outras informações sobre seus clientes."
+    },
+    "card": {
+      "required": "Obrigatório",
+      "inactive": "Inativo",
+      "edit": "Editar {name}",
+      "delete": "Excluir {name}"
+    },
+    "types": {
+      "text": "Texto",
+      "number": "Número",
+      "date": "Data",
+      "boolean": "Sim/Não",
+      "select": "Seleção única",
+      "multi_select": "Seleção múltipla"
+    },
+    "typeOptions": {
+      "text": "Texto",
+      "number": "Número",
+      "date": "Data",
+      "boolean": "Sim/Não",
+      "select": "Seleção Única",
+      "multi_select": "Seleção Múltipla"
+    },
+    "delete": {
+      "title": "Excluir campo",
+      "description": "Tem certeza que deseja excluir o campo \"{name}\"? Esta ação não pode ser desfeita e todos os dados armazenados neste campo serão perdidos.",
+      "cancel": "Cancelar",
+      "confirm": "Excluir campo"
+    },
+    "form": {
+      "new": "Novo campo",
+      "createTitle": "Criar campo",
+      "createDescription": "Crie um novo campo personalizado para adicionar informações extras aos clientes.",
+      "editTitle": "Editar campo",
+      "editDescription": "Edite as informações do campo personalizado.",
+      "name": "Nome do Campo",
+      "namePlaceholder": "Ex: Data de Nascimento",
+      "key": "Chave (Key)",
+      "keyPlaceholder": "Ex: birth_date",
+      "keyHint": "Chave única usada internamente. Deve começar com letra minúscula e conter apenas letras minúsculas, números e underscores.",
+      "type": "Tipo",
+      "options": "Opções",
+      "createOptionsPlaceholder": "Uma opção por linha\nEx:\nOpção 1\nOpção 2\nOpção 3",
+      "editOptionsPlaceholder": "Uma opção por linha",
+      "optionsHint": "Digite uma opção por linha. Essas opções aparecerão no formulário de cliente.",
+      "defaultValue": "Valor Padrão (Opcional)",
+      "defaultValuePlaceholder": "Valor padrão para o campo",
+      "required": "Campo obrigatório",
+      "active": "Campo ativo",
+      "cancel": "Cancelar",
+      "createSubmit": "Criar campo",
+      "save": "Salvar alterações",
+      "nameMin": "Nome deve ter pelo menos 2 caracteres",
+      "keyMin": "Chave deve ter pelo menos 2 caracteres",
+      "keyFormat": "Chave deve começar com letra minúscula e conter apenas letras minúsculas, números e underscores"
+    }
+  },
+  "folderTemplate": {
+    "namePlaceholder": "Nome da pasta",
+    "nameAria": "Nome da nova pasta",
+    "add": "Adicionar pasta",
+    "moveUp": "Mover pasta {name} para cima",
+    "moveDown": "Mover pasta {name} para baixo",
+    "remove": "Remover pasta {name}",
+    "helper": "Criadas dentro de cada pasta nova. Nunca renomeamos nem apagamos pastas."
+  },
+  "portalAccess": {
+    "title": "Acesso ao portal",
+    "loadError": "Não foi possível carregar o acesso",
+    "email": "E-mail",
+    "representative": "Representante",
+    "invitedAt": "Convidado em",
+    "activatedAt": "Ativado em",
+    "lastLogin": "Último acesso",
+    "notInvited": "Este cliente ainda não foi convidado para o portal.",
+    "taxIdMissing": "Cadastre o CPF/CNPJ do cliente antes de convidar",
+    "invite": "Convidar",
+    "resend": "Reenviar convite",
+    "resending": "Reenviando…",
+    "revoke": "Revogar acesso",
+    "revoking": "Revogando…",
+    "cancel": "Cancelar",
+    "revokeTitle": "Revogar acesso ao portal",
+    "revokeDescription": "{name} deixará de acessar o portal. Você pode convidar o cliente novamente depois.",
+    "status": {
+      "not_invited": "Sem convite",
+      "invited": "Convite enviado",
+      "active": "Ativo",
+      "disabled": "Desativado"
+    },
+    "inviteDialog": {
+      "title": "Convidar para o portal",
+      "description": "O cliente recebe um e-mail para criar a senha e acessar os documentos compartilhados.",
+      "email": "E-mail",
+      "emailPlaceholder": "email@exemplo.com",
+      "representativeCallout": "Para clientes com CNPJ, informe o representante legal que acessará o portal.",
+      "representativeName": "Nome do representante",
+      "representativeCpf": "CPF do representante",
+      "cpfPlaceholder": "000.000.000-00",
+      "cpfInvalid": "Confira o número: este CPF não é válido.",
+      "cancel": "Cancelar",
+      "sending": "Enviando…",
+      "send": "Enviar convite"
+    },
+    "toast": {
+      "invited": "Convite enviado",
+      "inviteError": "Erro ao enviar o convite",
+      "resent": "Convite reenviado",
+      "resendError": "Erro ao reenviar o convite",
+      "revoked": "Acesso ao portal revogado",
+      "revokeError": "Erro ao revogar o acesso"
+    }
+  },
+  "portalGate": {
+    "checkFailed": "Não foi possível verificar o acesso do cliente ao portal.",
+    "invited": "O cliente foi convidado e ainda não ativou o acesso.",
+    "disabled": "O acesso do cliente ao portal está desativado.",
+    "none": "O cliente ainda não tem acesso ao portal. Convide-o em Acesso ao portal."
+  },
+  "tasks": {
+    "title": "Tarefas do cliente",
+    "new": "Nova tarefa",
+    "loadError": "Não foi possível carregar as tarefas",
+    "emptyTitle": "Nenhuma tarefa",
+    "emptyHint": "Dê ao cliente uma tarefa, com prazo e repetição, e acompanhe a conclusão por aqui.",
+    "columns": {
+      "task": "Tarefa",
+      "due": "Prazo",
+      "status": "Status",
+      "document": "Documento",
+      "actions": "Ações"
+    },
+    "recurrence": {
+      "monthly": "Repete todo mês",
+      "quarterly": "Repete todo trimestre",
+      "yearly": "Repete todo ano"
+    },
+    "status": {
+      "open": "Em aberto",
+      "done": "Concluída",
+      "cancelled": "Cancelada"
+    },
+    "overdue": "Atrasada",
+    "completedBy": "por {name}",
+    "edit": "Editar",
+    "editAria": "Editar: {title}",
+    "complete": "Marcar como concluída",
+    "completeAria": "Marcar como concluída: {title}",
+    "cancel": "Cancelar",
+    "cancelAria": "Cancelar: {title}",
+    "confirm": {
+      "completeTitle": "Marcar esta tarefa como concluída?",
+      "cancelTitle": "Cancelar esta tarefa?",
+      "nextCreated": "A próxima ocorrência já foi criada.",
+      "nextAuto": "A próxima ocorrência é criada automaticamente.",
+      "completeSimple": "A tarefa passa a constar como concluída.",
+      "cancelRepeats": "Cancelar encerra a repetição: as próximas ocorrências também serão canceladas.",
+      "cancelSimple": "A tarefa deixa de aparecer para o cliente.",
+      "back": "Voltar",
+      "completeAction": "Marcar como concluída",
+      "cancelAction": "Cancelar tarefa"
+    },
+    "toast": {
+      "created": "Tarefa enviada ao cliente",
+      "createError": "Erro ao criar a tarefa",
+      "updated": "Tarefa atualizada",
+      "updateError": "Erro ao atualizar a tarefa",
+      "completed": "Tarefa concluída",
+      "completeError": "Erro ao concluir a tarefa",
+      "cancelled": "Tarefa cancelada",
+      "cancelError": "Erro ao cancelar a tarefa"
+    }
+  },
+  "taskDialog": {
+    "createTitle": "Nova tarefa para o cliente",
+    "editTitle": "Editar tarefa",
+    "description": "O cliente verá a tarefa no portal e poderá marcá-la como concluída por lá.",
+    "title": "Título",
+    "titlePlaceholder": "Ex.: Enviar o informe de rendimentos",
+    "descriptionLabel": "Descrição",
+    "descriptionPlaceholder": "Explique o que o cliente deve fazer (opcional)",
+    "due": "Prazo",
+    "duePast": "O prazo não pode estar no passado",
+    "recurrence": "Repetição",
+    "recurrenceOptions": {
+      "none": "Não repete",
+      "monthly": "Mensal",
+      "quarterly": "Trimestral",
+      "yearly": "Anual"
+    },
+    "document": "Documento",
+    "noDocument": "Nenhum",
+    "documentsError": "Não foi possível carregar os documentos do cliente.",
+    "documentHint": "O documento escolhido fica visível para o cliente no portal.",
+    "cancel": "Cancelar",
+    "saving": "Salvando…",
+    "save": "Salvar",
+    "create": "Criar tarefa"
+  },
+  "requests": {
+    "title": "Solicitações de documentos",
+    "request": "Solicitar documento",
+    "loadError": "Não foi possível carregar as solicitações",
+    "emptyTitle": "Nenhuma solicitação",
+    "emptyHint": "Peça ao cliente um documento e acompanhe o envio por aqui.",
+    "columns": {
+      "title": "Título",
+      "due": "Prazo",
+      "status": "Status",
+      "actions": "Ações"
+    },
+    "status": {
+      "pending": "Aguardando envio",
+      "submitted": "Enviado",
+      "accepted": "Aceito",
+      "cancelled": "Cancelado"
+    },
+    "rejectedReason": "Recusado: {reason}",
+    "viewFiles": "Ver arquivos",
+    "viewFilesAria": "Ver arquivos de {title}",
+    "accept": "Aceitar",
+    "acceptAria": "Aceitar {title}",
+    "reject": "Recusar",
+    "rejectAria": "Recusar {title}",
+    "cancel": "Cancelar",
+    "cancelAria": "Cancelar {title}",
+    "confirm": {
+      "acceptTitle": "Aceitar os arquivos enviados?",
+      "cancelTitle": "Cancelar esta solicitação?",
+      "acceptBody": "Os arquivos ficam na pasta do cliente e a solicitação é concluída.",
+      "cancelBody": "O cliente deixa de ver o pedido no portal.",
+      "back": "Voltar",
+      "acceptAction": "Aceitar",
+      "cancelAction": "Cancelar solicitação"
+    },
+    "toast": {
+      "created": "Solicitação enviada ao cliente",
+      "createError": "Erro ao solicitar o documento",
+      "cancelled": "Solicitação cancelada",
+      "cancelError": "Erro ao cancelar a solicitação",
+      "accepted": "Documento aceito",
+      "acceptError": "Erro ao aceitar o documento",
+      "rejected": "Documento recusado; o cliente poderá enviar de novo",
+      "rejectError": "Erro ao recusar o documento"
+    }
+  },
+  "requestDialog": {
+    "title": "Solicitar documento ao cliente",
+    "description": "O cliente verá o pedido no portal e poderá enviar o arquivo por lá.",
+    "titleLabel": "Título",
+    "titlePlaceholder": "Ex.: Comprovante de residência",
+    "descriptionLabel": "Descrição",
+    "descriptionPlaceholder": "Explique o que o cliente deve enviar (opcional)",
+    "due": "Prazo",
+    "folder": "Pasta de destino",
+    "foldersError": "Não foi possível carregar as pastas.",
+    "folderMissing": "A pasta do cliente não foi encontrada.",
+    "folderHintStep": "Sem escolha, o arquivo vai para a pasta do serviço.",
+    "folderHint": "Sem escolha, o arquivo vai para a pasta do cliente.",
+    "cancel": "Cancelar",
+    "sending": "Enviando…",
+    "submit": "Solicitar"
+  },
+  "rejectDialog": {
+    "title": "Recusar documento",
+    "description": "O cliente verá o motivo e poderá enviar \"{title}\" de novo.",
+    "reason": "Motivo",
+    "reasonPlaceholder": "Ex.: a imagem está cortada",
+    "cancel": "Cancelar",
+    "submit": "Recusar"
+  },
+  "shareDialog": {
+    "title": "Mostrar no portal",
+    "description": "O cliente poderá ver \"{name}\" na versão atual do documento.",
+    "notify": "Avisar o cliente por e-mail",
+    "cancel": "Cancelar",
+    "sharing": "Compartilhando…",
+    "confirm": "Mostrar no portal"
+  },
+  "linkDialog": {
+    "title": "Vincular documento",
+    "description": "Selecione um documento para vincular a este cliente",
+    "search": "Buscar documento",
+    "searchPlaceholder": "Digite o nome do documento...",
+    "searchError": "Não foi possível buscar os documentos.",
+    "minChars": "Digite pelo menos 3 caracteres para buscar",
+    "noResults": "Nenhum documento encontrado",
+    "prompt": "Digite para buscar documentos",
+    "cancel": "Cancelar",
+    "submit": "Vincular"
+  },
+  "uploadDialog": {
+    "title": "Enviar documento",
+    "descriptionPicker": "Envie um novo documento e vincule-o a este cliente.",
+    "descriptionFolder": "O documento será salvo na pasta do cliente e vinculado a ele.",
+    "selectFolder": "Selecionar pasta",
+    "foldersError": "Não foi possível carregar as pastas.",
+    "file": "Arquivo",
+    "name": "Nome",
+    "namePlaceholder": "Nome do documento",
+    "descriptionLabel": "Descrição",
+    "descriptionPlaceholder": "Descreva o conteúdo deste documento (opcional)",
+    "cancel": "Cancelar",
+    "submit": "Enviar e vincular"
+  },
+  "documents": {
+    "title": "Documentos vinculados",
+    "upload": "Enviar documento",
+    "link": "Vincular documento",
+    "loadError": "Não foi possível carregar os documentos",
+    "emptyTitle": "Nenhum documento vinculado",
+    "emptyHint": "Vincule contratos e outros arquivos deste cliente.",
+    "columns": {
+      "name": "Nome",
+      "linkedAt": "Vinculado em",
+      "portal": "Visível no portal",
+      "actions": "Ações"
+    },
+    "portalAria": "Visível no portal: {name}",
+    "updatePortal": "Atualizar no portal",
+    "openAria": "Abrir {name}",
+    "unlinkAria": "Desvincular {name}",
+    "unlinkConfirm": "Tem certeza que deseja desvincular este documento do cliente?",
+    "toast": {
+      "linked": "Documento vinculado com sucesso",
+      "linkError": "Erro ao vincular documento",
+      "unlinked": "Documento desvinculado com sucesso",
+      "unlinkError": "Erro ao desvincular documento",
+      "uploaded": "Documento enviado com sucesso",
+      "uploadError": "Erro ao enviar documento",
+      "shared": "Documento visível no portal",
+      "shareError": "Erro ao compartilhar o documento",
+      "unshared": "Documento removido do portal",
+      "unshareError": "Erro ao remover o documento do portal",
+      "versionUpdated": "Versão atualizada no portal",
+      "versionUpdateError": "Erro ao atualizar a versão no portal"
+    }
+  },
+  "settings": {
+    "toast": {
+      "saved": "Configuração salva",
+      "saveError": "Erro ao salvar a configuração",
+      "applyTemplates": "Criando as pastas que faltam. Isso pode levar alguns minutos.",
+      "applyTemplatesError": "Erro ao aplicar as pastas padrão",
+      "rebuild": "Recriação das pastas iniciada. Pode levar alguns instantes.",
+      "rebuildError": "Erro ao recriar as pastas"
+    }
+  },
+  "serviceFlows": {
+    "list": {
+      "title": "Serviços",
+      "description": "Os modelos de etapas que você contrata para cada cliente.",
+      "new": "Novo serviço",
+      "panelAria": "Lista de serviços",
+      "searchLabel": "Buscar serviços",
+      "searchPlaceholder": "Buscar por nome ou descrição",
+      "count": "{count} {count, plural, =1 {serviço} other {serviços}}",
+      "loadingAria": "Carregando serviços",
+      "loadError": "Não foi possível carregar os serviços",
+      "noResults": "Nenhum serviço encontrado",
+      "noResultsHint": "Ajuste a busca ou o filtro de status.",
+      "empty": "Nenhum serviço ainda",
+      "emptyAction": "Criar o primeiro",
+      "emptyHint": "Monte as etapas de um serviço para contratá-lo para seus clientes.",
+      "columns": {
+        "name": "Serviço"
+      },
+      "noDescription": "Sem descrição"
+    },
+    "detail": {
+      "loadingAria": "Carregando serviço",
+      "loadError": "Não foi possível carregar o serviço",
+      "fallbackName": "Serviço",
+      "newDescription": "Dê um nome ao serviço. As etapas vêm em seguida.",
+      "description": "{count, plural, =1 {# etapa} other {# etapas}} · arraste de uma etapa a outra para criar uma dependência",
+      "editInfo": "Editar informações",
+      "viewInfo": "Ver informações",
+      "addStep": "Adicionar etapa",
+      "infoTitle": "Informações",
+      "create": "Criar serviço",
+      "creating": "Criando...",
+      "noStepsTitle": "Nenhuma etapa ainda",
+      "addFirstStep": "Adicionar a primeira",
+      "noStepsHint": "Adicione a primeira etapa deste serviço.",
+      "infoDialog": {
+        "title": "Informações do serviço",
+        "description": "Nome, descrição e se pode ser contratado.",
+        "cancel": "Cancelar",
+        "saving": "Salvando...",
+        "save": "Salvar serviço"
+      },
+      "fields": {
+        "name": "Nome",
+        "namePlaceholder": "Ex: Regularização de obra",
+        "description": "Descrição",
+        "optional": "(opcional)",
+        "descriptionPlaceholder": "Descreva o serviço",
+        "folderTemplate": "Pastas padrão do serviço",
+        "folderTemplateHelper": "Criadas dentro da pasta do serviço quando ele começa para um cliente.",
+        "active": "Ativo"
+      },
+      "stepDialog": {
+        "title": "Nova etapa",
+        "description": "Adicione uma etapa a este serviço.",
+        "name": "Nome da etapa",
+        "namePlaceholder": "Ex: Coleta de documentos",
+        "descriptionPlaceholder": "O que acontece nesta etapa",
+        "cancel": "Cancelar",
+        "creating": "Criando...",
+        "create": "Criar etapa"
+      }
+    },
+    "editor": {
+      "stepsAria": "Etapas e dependências",
+      "selectedAria": "Etapa selecionada",
+      "selectTitle": "Selecione uma etapa",
+      "selectHint": "Os documentos exigidos por ela aparecem aqui.",
+      "deleteTitle": "Excluir etapa?",
+      "deleteDescription": "A etapa \"{name}\" e as dependências ligadas a ela serão removidas. Não é possível desfazer.",
+      "cancel": "Cancelar",
+      "deleting": "Excluindo...",
+      "delete": "Excluir etapa"
+    },
+    "node": {
+      "noDocuments": "Sem documentos exigidos",
+      "summary": "{docs, plural, =1 {# documento} other {# documentos}} · {required, plural, =1 {# obrigatório} other {# obrigatórios}}"
+    },
+    "docs": {
+      "selected": "Etapa selecionada",
+      "required": "Documentos exigidos",
+      "add": "Adicionar",
+      "loadError": "Não foi possível carregar os documentos da etapa.",
+      "empty": "Nenhum documento exigido.",
+      "requiredBadge": "Obrigatório",
+      "optionalBadge": "Opcional",
+      "editAria": "Editar {name}",
+      "removeAria": "Remover {name}",
+      "deleteStep": "Excluir etapa",
+      "confirmRemove": "Tem certeza que deseja remover este documento?",
+      "dialog": {
+        "editTitle": "Editar documento",
+        "addTitle": "Adicionar documento",
+        "description": "Documento exigido na etapa \"{step}\".",
+        "name": "Nome do documento",
+        "namePlaceholder": "Ex: RG do cliente",
+        "cancel": "Cancelar",
+        "save": "Salvar documento"
+      }
+    },
+    "toast": {
+      "created": "Fluxo de serviço criado com sucesso",
+      "createError": "Erro ao criar fluxo de serviço",
+      "updated": "Fluxo de serviço atualizado com sucesso",
+      "updateError": "Erro ao atualizar fluxo de serviço",
+      "stepCreated": "Passo criado com sucesso",
+      "stepCreateError": "Erro ao criar passo",
+      "stepDeleted": "Passo deletado com sucesso",
+      "stepDeleteError": "Erro ao deletar passo",
+      "depCreated": "Dependência criada com sucesso",
+      "depCreateError": "Erro ao criar dependência",
+      "depDeleted": "Dependência removida com sucesso",
+      "depDeleteError": "Erro ao remover dependência",
+      "docLinked": "Documento vinculado com sucesso",
+      "docLinkError": "Erro ao vincular documento",
+      "docRemoved": "Documento removido com sucesso",
+      "docRemoveError": "Erro ao remover documento",
+      "docUpdated": "Documento atualizado com sucesso",
+      "docUpdateError": "Erro ao atualizar documento"
+    }
+  },
+  "customerFlows": {
+    "section": {
+      "title": "Serviços contratados",
+      "hire": "Contratar serviço",
+      "loadError": "Não foi possível carregar os serviços contratados",
+      "emptyTitle": "Nenhum serviço contratado",
+      "emptyHint": "Contrate um serviço para acompanhar as etapas e os lançamentos deste cliente.",
+      "currentStep": "Etapa atual: {name}",
+      "progress": "{done} de {total, plural, =1 {# etapa concluída} other {# etapas concluídas}}",
+      "hide": "Ocultar etapas",
+      "show": "Ver etapas",
+      "stepsError": "Não foi possível carregar as etapas deste serviço."
+    },
+    "createDialog": {
+      "title": "Contratar serviço",
+      "description": "Selecione um serviço para contratar para este cliente",
+      "service": "Serviço",
+      "servicePlaceholder": "Selecione um serviço",
+      "servicesError": "Não foi possível carregar os serviços.",
+      "name": "Nome da contratação",
+      "namePlaceholder": "Nome personalizado (opcional)",
+      "cancel": "Cancelar",
+      "hiring": "Contratando...",
+      "hire": "Contratar",
+      "serviceRequired": "Selecione um serviço"
+    },
+    "timeline": {
+      "aria": "Etapas do serviço",
+      "done": "Concluída",
+      "current": "Etapa atual",
+      "summary": "{sent} de {total, plural, =1 {# documento enviado} other {# documentos enviados}}",
+      "sent": "Enviado",
+      "missing": "Falta enviar",
+      "open": "Abrir",
+      "requestFromCustomer": "Solicitar ao cliente",
+      "send": "Enviar",
+      "complete": "Concluir etapa",
+      "sendToComplete": "Envie {names} para concluir."
+    },
+    "entries": {
+      "title": "Lançamentos financeiros",
+      "add": "Adicionar lançamento",
+      "loadError": "Não foi possível carregar os lançamentos.",
+      "empty": "Nenhum lançamento. Adicione receitas ou custos desta contratação.",
+      "columns": {
+        "type": "Tipo",
+        "amount": "Valor",
+        "date": "Data",
+        "description": "Descrição",
+        "actions": "Ações"
+      },
+      "revenue": "Receita",
+      "cost": "Custo",
+      "balance": "Saldo",
+      "editAria": "Editar lançamento",
+      "deleteAria": "Excluir lançamento",
+      "deleteTitle": "Excluir lançamento",
+      "deleteDescription": "Tem certeza que deseja excluir este lançamento? Esta ação não pode ser desfeita.",
+      "cancel": "Cancelar",
+      "deleting": "Excluindo...",
+      "delete": "Excluir"
+    },
+    "entryDialog": {
+      "editTitle": "Editar lançamento",
+      "addTitle": "Adicionar lançamento",
+      "editDescription": "Altere os dados do lançamento financeiro.",
+      "addDescription": "Registre um recebimento ou custo desta contratação.",
+      "amountPlaceholder": "0,00",
+      "currency": "Moeda",
+      "description": "Descrição (opcional)",
+      "descriptionPlaceholder": "Ex: Pagamento parcela 1",
+      "reference": "Referência (opcional)",
+      "referencePlaceholder": "Ex: Fatura, centro de custo",
+      "cancel": "Cancelar",
+      "saving": "Salvando...",
+      "save": "Salvar",
+      "add": "Adicionar",
+      "validation": {
+        "amountRequired": "Informe o valor",
+        "amountInvalid": "Valor inválido",
+        "currencyLength": "Use o código de 3 letras (ex: BRL)",
+        "dateFormat": "Data no formato YYYY-MM-DD"
+      }
+    },
+    "stepUpload": {
+      "title": "Vincular documento: {name}",
+      "description": "Vincule um documento existente ou faça upload de um novo documento para esta etapa do serviço",
+      "tabLink": "Vincular existente",
+      "tabUpload": "Enviar novo",
+      "pickVersion": "Selecione a versão",
+      "changeDocument": "Trocar documento",
+      "versionsError": "Não foi possível carregar as versões.",
+      "version": "Versão {number}",
+      "noVersions": "Nenhuma versão encontrada",
+      "folderSelected": "Pasta selecionada",
+      "savedNotLinked": "O documento foi salvo, mas não foi possível vinculá-lo a esta etapa. Tente novamente."
+    },
+    "toast": {
+      "created": "Serviço contratado com sucesso",
+      "createError": "Erro ao contratar serviço",
+      "advanced": "Step finalizado. Avançando para o próximo step.",
+      "completed": "Parabéns! Todos os steps foram concluídos.",
+      "advanceError": "Erro ao avançar para o próximo step",
+      "entryAdded": "Lançamento adicionado",
+      "entryAddError": "Erro ao adicionar lançamento",
+      "entryUpdated": "Lançamento atualizado",
+      "entryUpdateError": "Erro ao atualizar lançamento",
+      "entryDeleted": "Lançamento excluído",
+      "entryDeleteError": "Erro ao excluir lançamento"
+    }
+  }
+}

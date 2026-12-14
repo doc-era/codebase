@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 type DeleteServiceFlowStepDependencyData = {
@@ -17,6 +18,7 @@ export const useDeleteServiceFlowStepDependencyGenericMutation = ({
   organizationId,
   serviceFlowId,
 }: UseDeleteServiceFlowStepDependencyGenericMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -34,12 +36,12 @@ export const useDeleteServiceFlowStepDependencyGenericMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["service-flows", "detail", organizationId, serviceFlowId],
       });
-      toast.success("Dependência removida com sucesso");
+      toast.success(t("customers.serviceFlows.toast.depDeleted"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao remover dependência"
+        axiosError.response?.data?.message || t("customers.serviceFlows.toast.depDeleteError")
       );
     },
   });

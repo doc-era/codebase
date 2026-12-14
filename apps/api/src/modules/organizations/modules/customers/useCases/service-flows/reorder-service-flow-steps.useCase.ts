@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -67,7 +63,10 @@ export class ReorderServiceFlowStepsUseCase
     });
 
     if (!serviceFlow) {
-      throw new NotFoundException('Fluxo de serviço não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.notFound',
+      );
     }
 
     if (stepIds.length === 0) {
@@ -85,8 +84,9 @@ export class ReorderServiceFlowStepsUseCase
 
     // Validate no duplicate IDs first
     if (new Set(stepIds).size !== stepIds.length) {
-      throw new BadRequestException(
-        'Não é permitido ter IDs duplicados na ordem',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.serviceFlows.duplicateOrderIds',
       );
     }
 
@@ -95,8 +95,9 @@ export class ReorderServiceFlowStepsUseCase
     const foundSteps = allSteps.filter((step) => stepIdsSet.has(step.id));
 
     if (foundSteps.length !== stepIds.length) {
-      throw new BadRequestException(
-        'Um ou mais passos não pertencem a este fluxo de serviço',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.customers.serviceFlows.stepsNotInFlow',
       );
     }
 

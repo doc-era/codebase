@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Clock } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface TrialExpiredBannerProps {
   orgId: string;
@@ -15,6 +16,7 @@ interface TrialExpiredBannerProps {
  * is activated.
  */
 export function TrialExpiredBanner({ orgId, canActivate }: TrialExpiredBannerProps) {
+  const t = useTranslations();
   return (
     <div
       role="status"
@@ -22,17 +24,17 @@ export function TrialExpiredBanner({ orgId, canActivate }: TrialExpiredBannerPro
     >
       <Clock className="size-4 shrink-0 text-de-warning" strokeWidth={1.75} aria-hidden="true" />
       <span className="font-medium">
-        Seu período de teste terminou — ative sua assinatura para continuar editando
+        {t("org.subscription.trialBanner.message")}
       </span>
       {canActivate ? (
         <Link
           href={`/dashboard/${orgId}/settings/subscription`}
           className="font-semibold text-de-ink underline underline-offset-2 hover:no-underline"
         >
-          Ativar assinatura
+          {t("org.subscription.trialBanner.activate")}
         </Link>
       ) : (
-        <span className="text-de-ink-muted">Peça a um administrador da organização para ativar.</span>
+        <span className="text-de-ink-muted">{t("org.subscription.trialBanner.askAdmin")}</span>
       )}
     </div>
   );

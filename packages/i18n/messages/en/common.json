@@ -35,6 +35,12 @@
   "ui": {
     "close": "Close",
     "more": "More",
+    "loading": "Loading",
+    "sidebar": {
+      "title": "Sidebar",
+      "description": "Displays the mobile sidebar.",
+      "toggle": "Toggle sidebar"
+    },
     "selectDate": "Select a date",
     "retry": "Try again",
     "retrying": "Trying…",

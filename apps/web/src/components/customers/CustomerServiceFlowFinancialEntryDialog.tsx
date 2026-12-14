@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -32,16 +34,23 @@ import { Button } from "@/components/de";
 import { dialogClass, dialogTitleClass, inputClass } from "./ui";
 import type { CustomerServiceFlowFinancialEntry } from "@/hooks/api/customer-service-flows/use-customer-service-flow-financial-entries.query";
 
-const formSchema = z.object({
-  type: z.enum(["revenue", "cost"]),
-  amount: z.string().min(1, "Informe o valor").refine((v) => !Number.isNaN(Number(v)) && Number(v) >= 0, "Valor inválido"),
-  currency: z.string().length(3, "Use o código de 3 letras (ex: BRL)"),
-  entryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data no formato YYYY-MM-DD"),
-  description: z.string().max(2000).optional().or(z.literal("")),
-  reference: z.string().max(255).optional().or(z.literal("")),
-});
+const createFormSchema = (t: Translate) =>
+  z.object({
+    type: z.enum(["revenue", "cost"]),
+    amount: z
+      .string()
+      .min(1, t("customers.customerFlows.entryDialog.validation.amountRequired"))
+      .refine(
+        (v) => !Number.isNaN(Number(v)) && Number(v) >= 0,
+        t("customers.customerFlows.entryDialog.validation.amountInvalid")
+      ),
+    currency: z.string().length(3, t("customers.customerFlows.entryDialog.validation.currencyLength")),
+    entryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, t("customers.customerFlows.entryDialog.validation.dateFormat")),
+    description: z.string().max(2000).optional().or(z.literal("")),
+    reference: z.string().max(255).optional().or(z.literal("")),
+  });
 
-type FormData = z.infer<typeof formSchema>;
+type FormData = z.infer<ReturnType<typeof createFormSchema>>;
 
 interface CustomerServiceFlowFinancialEntryDialogProps {
   open: boolean;
@@ -68,8 +77,10 @@ export function CustomerServiceFlowFinancialEntryDialog({
   onSubmit,
   isPending = false,
 }: CustomerServiceFlowFinancialEntryDialogProps) {
+  const t = useTranslations();
+  const schema = useMemo(() => createFormSchema(t), [t]);
   const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       type: "revenue",
       amount: "",
@@ -120,12 +131,12 @@ export function CustomerServiceFlowFinancialEntryDialog({
       <DialogContent className={`${dialogClass} sm:max-w-md`}>
         <DialogHeader>
           <DialogTitle className={dialogTitleClass}>
-            {entry ? "Editar lançamento" : "Adicionar lançamento"}
+            {entry ? t("customers.customerFlows.entryDialog.editTitle") : t("customers.customerFlows.entryDialog.addTitle")}
           </DialogTitle>
           <DialogDescription>
             {entry
-              ? "Altere os dados do lançamento financeiro."
-              : "Registre um recebimento ou custo desta contratação."}
+              ? t("customers.customerFlows.entryDialog.editDescription")
+              : t("customers.customerFlows.entryDialog.addDescription")}
           </DialogDescription>
         </DialogHeader>
 
@@ -139,7 +150,7 @@ export function CustomerServiceFlowFinancialEntryDialog({
               name="type"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tipo</FormLabel>
+                  <FormLabel>{t("customers.customerFlows.entries.columns.type")}</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
@@ -150,8 +161,8 @@ export function CustomerServiceFlowFinancialEntryDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="revenue">Receita</SelectItem>
-                      <SelectItem value="cost">Custo</SelectItem>
+                      <SelectItem value="revenue">{t("customers.customerFlows.entries.revenue")}</SelectItem>
+                      <SelectItem value="cost">{t("customers.customerFlows.entries.cost")}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -165,14 +176,14 @@ export function CustomerServiceFlowFinancialEntryDialog({
                 name="amount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Valor</FormLabel>
+                    <FormLabel>{t("customers.customerFlows.entries.columns.amount")}</FormLabel>
                     <FormControl>
                       <Input
  className={inputClass}
                         type="number"
                         step="0.01"
                         min={0}
-                        placeholder="0,00"
+                        placeholder={t("customers.customerFlows.entryDialog.amountPlaceholder")}
                         {...field}
                       />
                     </FormControl>
@@ -185,7 +196,7 @@ export function CustomerServiceFlowFinancialEntryDialog({
                 name="currency"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Moeda</FormLabel>
+                    <FormLabel>{t("customers.customerFlows.entryDialog.currency")}</FormLabel>
                     <FormControl>
                       <Input
  className={inputClass}
@@ -205,7 +216,7 @@ export function CustomerServiceFlowFinancialEntryDialog({
               name="entryDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Data</FormLabel>
+                  <FormLabel>{t("customers.customerFlows.entries.columns.date")}</FormLabel>
                   <FormControl>
                     <Input type="date" className={inputClass} {...field} />
                   </FormControl>
@@ -219,11 +230,11 @@ export function CustomerServiceFlowFinancialEntryDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Descrição (opcional)</FormLabel>
+                  <FormLabel>{t("customers.customerFlows.entryDialog.description")}</FormLabel>
                   <FormControl>
                     <Input
  className={inputClass}
-                      placeholder="Ex: Pagamento parcela 1"
+                      placeholder={t("customers.customerFlows.entryDialog.descriptionPlaceholder")}
                       {...field}
                     />
                   </FormControl>
@@ -237,11 +248,11 @@ export function CustomerServiceFlowFinancialEntryDialog({
               name="reference"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Referência (opcional)</FormLabel>
+                  <FormLabel>{t("customers.customerFlows.entryDialog.reference")}</FormLabel>
                   <FormControl>
                     <Input
  className={inputClass}
-                      placeholder="Ex: Fatura, centro de custo"
+                      placeholder={t("customers.customerFlows.entryDialog.referencePlaceholder")}
                       {...field}
                     />
                   </FormControl>
@@ -256,10 +267,10 @@ export function CustomerServiceFlowFinancialEntryDialog({
                 variant="secondary"
                 onClick={() => onOpenChange(false)}
               >
-                Cancelar
+                {t("customers.customerFlows.entryDialog.cancel")}
               </Button>
               <Button type="submit" variant="primary" disabled={isPending}>
-                {isPending ? "Salvando..." : entry ? "Salvar" : "Adicionar"}
+                {isPending ? t("customers.customerFlows.entryDialog.saving") : entry ? t("customers.customerFlows.entryDialog.save") : t("customers.customerFlows.entryDialog.add")}
               </Button>
             </DialogFooter>
           </form>

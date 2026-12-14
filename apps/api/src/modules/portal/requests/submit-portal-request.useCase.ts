@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  HttpStatus,
-  Inject,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '../../../shared/i18n/app.exception';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -186,7 +180,12 @@ export class SubmitPortalRequestUseCase implements IUseCase<Params, Response> {
         transaction,
       );
     } catch (error) {
-      if (error instanceof BadRequestException) {
+      // Only the quota error itself (not any other failure of the check) is
+      // reported to the client as "the firm cannot receive files".
+      if (
+        error instanceof AppException &&
+        error.code === 'errors.storage.trialLimit'
+      ) {
         throw new StorageQuotaBlockedException();
       }
       throw error;

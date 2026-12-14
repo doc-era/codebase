@@ -7,7 +7,6 @@ import { createUser } from '../../../../../../../tests/factories/user.factory';
 import { createOrganizationMember } from '../../../../../../../tests/factories/organizationMember.factory';
 import { generateUniqueEmail } from '../../../../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { createServiceFlow } from '../../../../../../../tests/factories/service-flow.factory';
 import { createServiceFlowStep } from '../../../../../../../tests/factories/service-flow-step.factory';
 import { createServiceFlowStepDocument } from '../../../../../../../tests/factories/service-flow-step-document.factory';
@@ -265,14 +264,10 @@ describe('GetServiceFlowUseCase', () => {
           serviceFlowId: randomUUID(),
           userId: user.id,
         }),
-      ).rejects.toThrow(NotFoundException);
-      await expect(
-        getServiceFlowUseCase.execute({
-          organizationId: organization.id,
-          serviceFlowId: randomUUID(),
-          userId: user.id,
-        }),
-      ).rejects.toThrow('Fluxo de serviço não encontrado');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.serviceFlows.notFound',
+      });
     });
   });
 });

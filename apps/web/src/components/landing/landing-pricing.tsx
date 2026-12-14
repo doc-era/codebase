@@ -1,9 +1,10 @@
 import { useLocale, useTranslations } from "next-intl";
-import { defaultLocale, type MessageKey } from "@doc-era/i18n";
+import type { MessageKey } from "@doc-era/i18n";
 import { ArrowRight, Check } from "lucide-react";
 import { buttonClass } from "@/components/de";
 import type { PublicProduct } from "@/hooks/api/public/use-public-products.query";
 import type { Translate } from "@/i18n/translate";
+import { useProductText } from "@/i18n/use-product-text";
 import { TrialCTAButton } from "./landing-client";
 import { CTA_NAME_START_TRIAL } from "./landing-tracking";
 
@@ -47,14 +48,6 @@ const BASE_BULLETS: MessageKey[] = [
   "public.pricing.bullets.people",
 ];
 
-/** Product slug -> translated name/description (the DB only has the pt-BR text). Unknown slugs show the DB text. */
-const PRODUCT_TEXT: Record<string, { name: MessageKey; description: MessageKey }> = {
-  "gestao-de-documentos": { name: "public.products.gestaoDeDocumentos.name", description: "public.products.gestaoDeDocumentos.description" },
-  "document-signer": { name: "public.products.documentSigner.name", description: "public.products.documentSigner.description" },
-  "document-workflows": { name: "public.products.documentWorkflows.name", description: "public.products.documentWorkflows.description" },
-  "customer-management": { name: "public.products.customerManagement.name", description: "public.products.customerManagement.description" },
-};
-
 /** Landing "Começar teste grátis" call to action (all instances share the same tracking label). */
 export function TrialCTA({ label, variant = "primary" }: { label: string; variant?: "primary" | "secondary" }) {
   return (
@@ -69,16 +62,7 @@ export function TrialCTA({ label, variant = "primary" }: { label: string; varian
 export function LandingPricing({ products }: { products: PublicProduct[] | undefined }) {
   const t = useTranslations();
   const locale = useLocale();
-  // pt-BR and unknown slugs show the DB text (admins can edit it); other languages use the catalog.
-  const translated = (p: PublicProduct) => (locale === defaultLocale ? undefined : PRODUCT_TEXT[p.slug]);
-  const productName = (p: PublicProduct) => {
-    const text = translated(p);
-    return text ? t(text.name) : p.name;
-  };
-  const productDescription = (p: PublicProduct) => {
-    const text = translated(p);
-    return text ? t(text.description) : p.description;
-  };
+  const { name: productName, description: productDescription } = useProductText();
   const available = (products ?? []).filter((p) => p.isAvailable);
   const base = available.find((p) => p.slug === BASE_PRODUCT_SLUG);
   const modules = available.filter((p) => p.slug !== BASE_PRODUCT_SLUG);

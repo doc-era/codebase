@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useAxios } from "../useAxios";
 import { AxiosError } from "axios";
 import { CustomerField, CustomerFieldType } from "./use-customer-fields.query";
@@ -25,6 +26,7 @@ export const useUpdateCustomerFieldMutation = ({
   organizationId,
   fieldId,
 }: UseUpdateCustomerFieldMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -40,10 +42,10 @@ export const useUpdateCustomerFieldMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["customers", "fields", organizationId],
       });
-      toast.success("Campo personalizado atualizado com sucesso!");
+      toast.success(t("customers.fields.toast.updated"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(error.response?.data?.message || "Erro ao atualizar campo personalizado");
+      toast.error(error.response?.data?.message || t("customers.fields.toast.updateError"));
     },
   });
 };

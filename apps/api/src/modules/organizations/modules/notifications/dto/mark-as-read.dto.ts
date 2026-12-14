@@ -11,10 +11,10 @@ export class MarkAsReadDto {
     ],
   })
   @IsOptional()
-  @IsArray({ message: 'notificationIds deve ser um array' })
+  @IsArray({ message: 'validation.notifications.notificationIdsArray' })
   @IsUUID('4', {
     each: true,
-    message: 'Cada notificationId deve ser um UUID válido',
+    message: 'validation.notifications.notificationIdUuid',
   })
   notificationIds?: string[];
 }

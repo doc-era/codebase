@@ -4,6 +4,7 @@
  */
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, ChevronRight, Lock, Search } from "lucide-react";
 import { Badge, Button, buttonClass, Panel, PanelEmpty, PanelError, SkeletonLine } from "@/components/de";
 import { useProductsErrorMessage, type ProductStatus } from "@/hooks/use-product";
@@ -28,7 +29,8 @@ export function initialsOf(name: string) {
 }
 
 export function ActiveBadge({ active }: { active: boolean }) {
-  return <Badge tone={active ? "success" : "neutral"}>{active ? "Ativo" : "Inativo"}</Badge>;
+  const t = useTranslations();
+  return <Badge tone={active ? "success" : "neutral"}>{active ? t("org.ui.active") : t("org.ui.inactive")}</Badge>;
 }
 
 export function PageHeader({
@@ -115,11 +117,12 @@ export function SortHeader({
   sorted: false | "asc" | "desc";
   onClick: () => void;
 }) {
+  const t = useTranslations();
   const Arrow = sorted === "asc" ? ArrowUp : ArrowDown;
   return (
     <button type="button" onClick={onClick} className="inline-flex items-center gap-1 uppercase hover:text-de-ink">
       {label}
-      {sorted && <Arrow className="size-3" aria-label={sorted === "asc" ? "crescente" : "decrescente"} />}
+      {sorted && <Arrow className="size-3" aria-label={sorted === "asc" ? t("org.ui.sortAscending") : t("org.ui.sortDescending")} />}
     </button>
   );
 }
@@ -137,10 +140,11 @@ export function Pagination({
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 }) {
+  const t = useTranslations();
   return (
     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-de-border px-4 py-3">
       <label className="mr-auto flex items-center gap-2 text-[13px] text-de-ink-muted">
-        Por página
+        {t("org.ui.perPage")}
         <NativeSelect value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
           {[10, 25, 50, 100].map((size) => (
             <option key={size} value={size}>
@@ -150,13 +154,13 @@ export function Pagination({
         </NativeSelect>
       </label>
       <Button size="sm" onClick={() => onPageChange(page - 1)} disabled={page <= 1}>
-        Anterior
+        {t("org.ui.previous")}
       </Button>
       <span className="font-de-mono text-xs text-de-ink-muted tabular-nums">
         {page} / {totalPages || 1}
       </span>
       <Button size="sm" onClick={() => onPageChange(page + 1)} disabled={page >= (totalPages || 1)}>
-        Próxima
+        {t("org.ui.next")}
       </Button>
     </div>
   );
@@ -188,10 +192,11 @@ export function CustomerProductFallback({
   onRetry: () => void;
   retrying: boolean;
 }) {
+  const t = useTranslations();
   const productsError = useProductsErrorMessage();
   if (status === "loading") {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando">
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label={t("org.ui.loading")}>
         <SkeletonLine className="h-16 w-full" />
         <SkeletonLine className="h-64 w-full" />
       </div>
@@ -200,15 +205,15 @@ export function CustomerProductFallback({
   if (status === "error") {
     return (
       <Panel>
-        <PanelError title="Não foi possível verificar o seu plano" onRetry={onRetry} retrying={retrying}>
+        <PanelError title={t("org.ui.planCheckError")} onRetry={onRetry} retrying={retrying}>
           {productsError}
         </PanelError>
       </Panel>
     );
   }
   return (
-    <Notice icon={<Lock strokeWidth={1.75} />} title="Gestão de clientes não está ativa">
-      O produto Gestão de Clientes não está ativo para esta organização.
+    <Notice icon={<Lock strokeWidth={1.75} />} title={t("org.ui.customerProductInactiveTitle")}>
+      {t("org.ui.customerProductInactive")}
     </Notice>
   );
 }

@@ -13,6 +13,7 @@ import SignatureRequest, {
 } from '../../../../../../database/models/signature-request.model';
 import { DeleteFileUseCase } from '../../../../../storage/useCases/deleteFile.useCase';
 import { AuditService } from '../../../../../audit/audit.service';
+import { SystemActor, SystemReason } from '../../../../../audit/audit-text';
 import { AuditAction } from '../../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../../database/enums/audit-resource-type.enum';
 
@@ -40,8 +41,7 @@ type Response = PermanentDeleteResponse;
 
 /** Pending requests on a purged document can no longer be signed. */
 const PURGE_CANCELLATION_REASON = 'Documento apagado de vez da lixeira';
-const RETAINED_REASON =
-  'Enviado para assinatura: registros e arquivos mantidos como evidência';
+const RETAINED_REASON = SystemReason.RETAINED_FOR_SIGNATURE;
 
 @Injectable()
 export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
@@ -412,6 +412,8 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
       ctx,
     );
 
+    // The response keeps the readable name; the audit entry stores the
+    // document's name plus the number so each reader words it in their language.
     const name = `Versão ${version.versionNumber} de ${version.document.name}`;
     this.logger.log(
       `Version ${version.id} was sent for signature: purged from the trash but kept`,
@@ -420,9 +422,10 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
     await this.recordRetained(ctx, {
       resourceType: AuditResourceType.DOCUMENT_VERSION,
       id: version.id,
-      name,
+      name: version.document.name,
       details: {
         retained: true,
+        versionNumber: version.versionNumber,
         documentId: version.documentId,
         cancelledSignatureRequests: cancelled,
       },
@@ -492,7 +495,7 @@ export class PermanentDeleteUseCase implements IUseCase<Params, Response> {
           : {
               actor: {
                 type: 'system' as const,
-                name: 'Limpeza automática da lixeira',
+                name: SystemActor.TRASH_CLEANUP,
               },
               isSystemAction: true,
             }),

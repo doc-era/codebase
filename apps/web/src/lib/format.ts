@@ -1,12 +1,26 @@
-const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-const decimal2 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const integer = new Intl.NumberFormat("pt-BR");
+const formatters = new Map<string, Intl.NumberFormat>();
 
-/** 1.5 → "R$ 1,50" */
-export const formatBRL = (value: number) => brl.format(value);
+function numberFormat(locale: string, options?: Intl.NumberFormatOptions) {
+  const key = `${locale}|${JSON.stringify(options ?? {})}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, options);
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
 
-/** 0.5 → "0,50" */
-export const formatDecimal2 = (value: number) => decimal2.format(value);
+/** 1.5 → "R$ 1,50" (pt-BR) / "R$1.50" (en); the currency is always BRL. */
+export const formatBRL = (value: number, locale: string) =>
+  numberFormat(locale, { style: "currency", currency: "BRL" }).format(value);
 
-/** 12345 → "12.345" */
-export const formatInteger = (value: number) => integer.format(value);
+/** Amount in its own currency (e.g. a Stripe price), formatted for the interface language. */
+export const formatMoney = (value: number, currency: string, locale: string) =>
+  numberFormat(locale, { style: "currency", currency: currency.toUpperCase() }).format(value);
+
+/** 0.5 → "0,50" (pt-BR) / "0.50" (en) */
+export const formatDecimal2 = (value: number, locale: string) =>
+  numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+
+/** 12345 → "12.345" (pt-BR) / "12,345" (en) */
+export const formatInteger = (value: number, locale: string) => numberFormat(locale).format(value);

@@ -39,6 +39,7 @@ type Response = {
     permissionSets: Array<{
       id: string;
       name: string;
+      systemKey: string | null;
       permissions: string[];
     }>;
   }>;
@@ -187,6 +188,7 @@ export class LoginUseCase implements IUseCase<Params, Response> {
       permissionSets: member.permissionSets.map((set) => ({
         id: set.id,
         name: set.name,
+        systemKey: set.systemKey ?? null,
         permissions: set.permissions.map((p) => p.name),
       })),
     }));

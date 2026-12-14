@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useTranslations } from "next-intl";
+import type { Translate } from "@/i18n/translate";
 import {
   Dialog,
   DialogContent,
@@ -27,12 +29,16 @@ import {
 import { useCreateDepartmentMutation } from "@/hooks/api/organizations/departments/create-department.mutation";
 import { Plus } from "lucide-react";
 
-const createDepartmentSchema = z.object({
-  name: z.string().min(2, "Nome deve ter no mínimo 2 caracteres").max(100),
-  description: z.string().max(500).optional(),
-});
+const createDepartmentSchema = (t: Translate) =>
+  z.object({
+    name: z
+      .string()
+      .min(2, t("org.departments.form.nameMin"))
+      .max(100, t("org.departments.form.nameMax")),
+    description: z.string().max(500, t("org.departments.form.descriptionMax")).optional(),
+  });
 
-type CreateDepartmentFormData = z.infer<typeof createDepartmentSchema>;
+type CreateDepartmentFormData = z.infer<ReturnType<typeof createDepartmentSchema>>;
 
 interface CreateDepartmentDialogProps {
   organizationId: string;
@@ -46,6 +52,8 @@ export function CreateDepartmentDialog({
   open: controlledOpen,
   onOpenChange,
 }: CreateDepartmentDialogProps) {
+  const t = useTranslations();
+  const schema = useMemo(() => createDepartmentSchema(t), [t]);
   const [ownOpen, setOwnOpen] = useState(false);
   const controlled = controlledOpen !== undefined;
   const open = controlled ? controlledOpen : ownOpen;
@@ -53,7 +61,7 @@ export function CreateDepartmentDialog({
   const createMutation = useCreateDepartmentMutation({ organizationId });
 
   const form = useForm<CreateDepartmentFormData>({
-    resolver: zodResolver(createDepartmentSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: "",
       description: "",
@@ -75,17 +83,14 @@ export function CreateDepartmentDialog({
         <DialogTrigger asChild>
           <Button>
             <Plus className="mr-2 h-4 w-4" />
-            Novo departamento
+            {t("org.departments.new")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="font-de-sans">
         <DialogHeader>
-          <DialogTitle className="font-de-display">Novo departamento</DialogTitle>
-          <DialogDescription>
-            Crie um novo departamento para organizar os membros da sua
-            organização.
-          </DialogDescription>
+          <DialogTitle className="font-de-display">{t("org.departments.create.title")}</DialogTitle>
+          <DialogDescription>{t("org.departments.create.description")}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -94,9 +99,9 @@ export function CreateDepartmentDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome</FormLabel>
+                  <FormLabel>{t("org.departments.form.nameLabel")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ex: Tecnologia" {...field} />
+                    <Input placeholder={t("org.departments.form.namePlaceholder")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -107,10 +112,10 @@ export function CreateDepartmentDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Descrição (opcional)</FormLabel>
+                  <FormLabel>{t("org.departments.form.descriptionLabel")}</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Descreva o propósito deste departamento..."
+                      placeholder={t("org.departments.form.descriptionPlaceholder")}
                       rows={3}
                       {...field}
                     />
@@ -125,10 +130,10 @@ export function CreateDepartmentDialog({
                 variant="outline"
                 onClick={() => setOpen(false)}
               >
-                Cancelar
+                {t("org.departments.form.cancel")}
               </Button>
               <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Criando..." : "Criar"}
+                {createMutation.isPending ? t("org.departments.create.submitting") : t("org.departments.create.submit")}
               </Button>
             </DialogFooter>
           </form>

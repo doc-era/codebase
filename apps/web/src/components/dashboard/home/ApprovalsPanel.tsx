@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
+import { useTranslations } from "next-intl";
 import { useDateFnsLocale } from "@/i18n/date-locale";
 import { CheckCircle2, FileText } from "lucide-react";
 import { Badge, buttonClass, Panel, PanelEmpty, PanelError, PanelHeader, SkeletonLine } from "@/components/de";
@@ -11,6 +12,7 @@ import { usePendingApprovalsQuery } from "@/hooks/api/workflows/approvals/use-pe
 const VISIBLE_ROWS = 3;
 
 export function ApprovalsPanel({ orgId }: { orgId: string }) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const { data, isLoading, isError, refetch, isRefetching } = usePendingApprovalsQuery({ orgId });
   const workflows = data?.workflows ?? [];
@@ -21,7 +23,7 @@ export function ApprovalsPanel({ orgId }: { orgId: string }) {
       <PanelHeader
         size="sm"
         titleId="home-aprovacoes"
-        title="Aguardando sua aprovação"
+        title={t("org.home.approvals.title")}
         actions={
           total > 0 ? (
             <Badge tone="info" dot={false} className="font-de-mono">
@@ -31,16 +33,16 @@ export function ApprovalsPanel({ orgId }: { orgId: string }) {
         }
       />
       {isLoading ? (
-        <div className="flex flex-col gap-3 px-5 py-4" aria-busy="true" aria-label="Carregando aprovações">
+        <div className="flex flex-col gap-3 px-5 py-4" aria-busy="true" aria-label={t("org.home.approvals.loading")}>
           {[0, 1, 2].map((i) => (
             <SkeletonLine key={i} className="h-10 w-full" />
           ))}
         </div>
       ) : isError && !data ? (
-        <PanelError title="Não foi possível carregar as aprovações" onRetry={refetch} retrying={isRefetching} />
+        <PanelError title={t("org.home.approvals.loadError")} onRetry={refetch} retrying={isRefetching} />
       ) : workflows.length === 0 ? (
-        <PanelEmpty icon={<CheckCircle2 strokeWidth={1.75} />} title="Tudo em dia">
-          Nenhum documento aguarda a sua aprovação.
+        <PanelEmpty icon={<CheckCircle2 strokeWidth={1.75} />} title={t("org.home.approvals.emptyTitle")}>
+          {t("org.home.approvals.emptyBody")}
         </PanelEmpty>
       ) : (
         <>
@@ -56,11 +58,13 @@ export function ApprovalsPanel({ orgId }: { orgId: string }) {
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium text-de-ink">{workflow.document.name}</div>
                     <div className="text-xs leading-4 text-de-ink-muted">
-                      {step ? `Etapa ${step.stepOrder}: ${step.stepName}` : workflow.policy?.name}
+                      {step ? t("org.home.approvals.step", { order: step.stepOrder, name: step.stepName }) : workflow.policy?.name}
                       {" · "}
                       {overdue ? (
                         <span className="font-medium text-de-danger">
-                          prazo vencido {formatDistanceToNow(new Date(step!.dueAt!), { addSuffix: true, locale: dateLocale })}
+                          {t("org.home.approvals.overdue", {
+                            when: formatDistanceToNow(new Date(step!.dueAt!), { addSuffix: true, locale: dateLocale }),
+                          })}
                         </span>
                       ) : (
                         formatDistanceToNow(new Date(workflow.createdAt), { addSuffix: true, locale: dateLocale })
@@ -70,9 +74,9 @@ export function ApprovalsPanel({ orgId }: { orgId: string }) {
                   <Link
                     href={getDocumentUrl(orgId, workflow.document.id, "document")}
                     className={buttonClass({ variant: "secondary", size: "sm" })}
-                    aria-label={`Revisar ${workflow.document.name}`}
+                    aria-label={t("org.home.approvals.reviewAria", { name: workflow.document.name })}
                   >
-                    Revisar
+                    {t("org.home.approvals.review")}
                   </Link>
                 </li>
               );
@@ -81,7 +85,7 @@ export function ApprovalsPanel({ orgId }: { orgId: string }) {
           {total > VISIBLE_ROWS && (
             <div className="border-t border-de-border px-5 py-3 text-[13px]">
               <Link href={`/dashboard/${orgId}/approvals`} className="font-medium text-de-brand-ink hover:underline">
-                Ver todas as {total} aprovações
+                {t("org.home.approvals.seeAll", { total })}
               </Link>
             </div>
           )}

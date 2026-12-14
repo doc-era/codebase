@@ -353,9 +353,12 @@ describe('GetNotificationUseCase', () => {
         currentMemberId: member.id,
       };
 
-      await expect(getNotificationUseCase.execute(params)).rejects.toThrow(
-        'Notificação não encontrada',
-      );
+      await expect(
+        getNotificationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.notFound',
+      });
     });
 
     it('should throw error when notification not in organization', async () => {
@@ -396,9 +399,12 @@ describe('GetNotificationUseCase', () => {
         currentMemberId: member.id,
       };
 
-      await expect(getNotificationUseCase.execute(params)).rejects.toThrow(
-        'Notificação não encontrada',
-      );
+      await expect(
+        getNotificationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.notFound',
+      });
     });
 
     it('should throw error when user does not own notification', async () => {
@@ -448,9 +454,12 @@ describe('GetNotificationUseCase', () => {
         currentMemberId: member2.id, // Different member
       };
 
-      await expect(getNotificationUseCase.execute(params)).rejects.toThrow(
-        'Você não tem permissão para acessar esta notificação',
-      );
+      await expect(
+        getNotificationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.notifications.noAccessToView',
+      });
     });
   });
 

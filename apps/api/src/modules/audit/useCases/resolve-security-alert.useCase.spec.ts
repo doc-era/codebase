@@ -9,7 +9,6 @@ import { createOrganizationMember } from '../../../../tests/factories/organizati
 import { createSecurityAlert } from '../../../../tests/factories/security-alert.factory';
 import { generateUniqueEmail } from '../../../../tests/helpers/email';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('ResolveSecurityAlertUseCase', () => {
@@ -333,7 +332,7 @@ describe('ResolveSecurityAlertUseCase', () => {
   });
 
   describe('Failure Cases', () => {
-    it('should throw NotFoundException for non-existent alert ID', async () => {
+    it('should answer 404 with a code for non-existent alert ID', async () => {
       const organization = await createOrganization({
         data: { name: generateUniqueOrgName() },
       });
@@ -356,10 +355,13 @@ describe('ResolveSecurityAlertUseCase', () => {
           resolvedByMemberId: member.id,
           resolutionNotes: 'Test',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.audit.alertNotFound',
+      });
     });
 
-    it('should throw NotFoundException for alert in different organization', async () => {
+    it('should answer 404 with a code for alert in different organization', async () => {
       const org1 = await createOrganization({
         data: { name: generateUniqueOrgName() },
       });
@@ -404,7 +406,10 @@ describe('ResolveSecurityAlertUseCase', () => {
           resolvedByMemberId: member2.id,
           resolutionNotes: 'Test',
         }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.audit.alertNotFound',
+      });
     });
 
     it('should allow re-resolving an alert (updating resolution)', async () => {

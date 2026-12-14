@@ -393,6 +393,10 @@ describe('PermanentDeleteUseCase', () => {
         });
         expect(entry.userId).toBeNull();
         expect(entry.isSystemAction).toBe(true);
+        expect(entry.metadata.actor).toEqual({
+          type: 'system',
+          name: 'system:trashCleanup',
+        });
       });
     });
   });
@@ -733,6 +737,17 @@ describe('PermanentDeleteUseCase', () => {
           },
         }),
       ).toBe(1);
+      const entry = await AuditLog.findOne({
+        where: {
+          resourceId: old.id,
+          resourceType: AuditResourceType.DOCUMENT_VERSION,
+        },
+      });
+      expect(entry!.metadata.reason).toBe('system:retainedForSignature');
+      expect(entry!.metadata.details).toMatchObject({
+        name: doc.document.name,
+        versionNumber: 1,
+      });
     });
 
     it('still hard-deletes a version without requests when another version of the document has one', async () => {

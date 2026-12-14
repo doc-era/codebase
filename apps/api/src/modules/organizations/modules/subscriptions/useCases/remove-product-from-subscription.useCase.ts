@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Subscription from '../../../../../database/models/subscription.model';
 import Product from '../../../../../database/models/product.model';
@@ -7,6 +7,7 @@ import { UpdateStripeSubscriptionUseCase } from '../../stripe/useCases/updateStr
 import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 @Injectable()
 export class RemoveProductFromSubscriptionUseCase {
@@ -41,7 +42,10 @@ export class RemoveProductFromSubscriptionUseCase {
     });
 
     if (!subscription) {
-      throw new NotFoundException('Assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.notFound',
+      );
     }
 
     // Find subscription product
@@ -55,7 +59,10 @@ export class RemoveProductFromSubscriptionUseCase {
     });
 
     if (!subscriptionProduct) {
-      throw new NotFoundException('Produto não encontrado na assinatura');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.productNotInSubscription',
+      );
     }
 
     // Soft delete: set removedAt in database

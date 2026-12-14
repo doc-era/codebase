@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import type { LucideIcon } from "lucide-react";
 import {
   Briefcase,
@@ -36,52 +38,52 @@ import {
 } from "../../hooks/use-product";
 
 type NavItem = {
-  title: string;
+  title: MessageKey;
   icon: LucideIcon;
   href: (orgId: string) => string;
   permission: string | null;
   productSlug?: OrganizationProductSlugs;
 };
 
-const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+const NAV_GROUPS: { label: MessageKey; items: NavItem[] }[] = [
   {
-    label: "Espaço de trabalho",
+    label: "org.shell.nav.groupWorkspace",
     items: [
       {
-        title: "Início",
+        title: "org.shell.nav.home",
         icon: Home,
         href: (orgId) => `/dashboard/${orgId}`,
         permission: null,
       },
       {
-        title: "Documentos",
+        title: "org.shell.nav.documents",
         icon: FileText,
         href: (orgId) => `/dashboard/${orgId}/documents`,
         permission: "documents.view",
       },
       {
-        title: "Aprovações",
+        title: "org.shell.nav.approvals",
         icon: CheckCircle2,
         href: (orgId) => `/dashboard/${orgId}/approvals`,
         permission: "workflows.read",
         productSlug: "document-workflows" as OrganizationProductSlugs,
       },
       {
-        title: "Assinaturas",
+        title: "org.shell.nav.signatures",
         icon: FileSignature,
         href: (orgId) => `/dashboard/${orgId}/signatures`,
         permission: "document_signer.view",
         productSlug: "document-signer" as OrganizationProductSlugs,
       },
       {
-        title: "Clientes",
+        title: "org.shell.nav.customers",
         icon: UserCircle,
         href: (orgId) => `/dashboard/${orgId}/customers`,
         permission: "customers.read",
         productSlug: "customer-management",
       },
       {
-        title: "Serviços",
+        title: "org.shell.nav.services",
         icon: Briefcase,
         href: (orgId) => `/dashboard/${orgId}/customers/service-flows`,
         permission: "service-flows.read",
@@ -90,28 +92,28 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
-    label: "Organização",
+    label: "org.shell.nav.groupOrganization",
     items: [
       {
-        title: "Departamentos",
+        title: "org.shell.nav.departments",
         icon: Building2,
         href: (orgId) => `/dashboard/${orgId}/departments`,
         permission: "departments.manage",
       },
       {
-        title: "Auditoria",
+        title: "org.shell.nav.audit",
         icon: Shield,
         href: (orgId) => `/dashboard/${orgId}/audit`,
         permission: "audit.view",
       },
       {
-        title: "Lixeira",
+        title: "org.shell.nav.trash",
         icon: Trash2,
         href: (orgId) => `/dashboard/${orgId}/trash`,
         permission: "documents.view",
       },
       {
-        title: "Configurações",
+        title: "org.shell.nav.settings",
         icon: Settings,
         href: (orgId) => `/dashboard/${orgId}/settings`,
         permission: "settings.view",
@@ -125,6 +127,7 @@ type Props = {
 };
 
 export const AppSidebar = ({ orgId }: Props) => {
+  const t = useTranslations();
   const pathname = usePathname();
   const { productStatus } = useOrganizationProducts(orgId);
   // If the plan failed to load, keep module links: their pages show the error and a retry.
@@ -149,7 +152,7 @@ export const AppSidebar = ({ orgId }: Props) => {
       <SidebarHeader className="gap-4 px-3 pt-4 pb-2">
         <Link
           href={`/dashboard/${orgId}`}
-          aria-label="Doc Era, início"
+          aria-label={t("org.shell.sidebar.homeAria")}
           className="flex items-center gap-2.5 rounded-de-sm px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
           <Image src="/logo/docera/mark-navy.png" alt="" width={27} height={28} className="h-7 w-auto dark:hidden" />
@@ -164,7 +167,7 @@ export const AppSidebar = ({ orgId }: Props) => {
         {NAV_GROUPS.map((group) => (
           <SidebarGroup key={group.label} className="py-1">
             <SidebarGroupLabel className="h-7 px-2 text-[11px] leading-4 font-semibold tracking-[0.06em] text-de-ink-subtle uppercase">
-              {group.label}
+              {t(group.label)}
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
@@ -178,12 +181,12 @@ export const AppSidebar = ({ orgId }: Props) => {
                         <SidebarMenuButton
                           asChild
                           isActive={active}
-                          tooltip={item.title}
+                          tooltip={t(item.title)}
                           className="h-[34px] gap-2.5 rounded-de-md px-2 text-[13px] leading-[18px] font-medium text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink data-[active=true]:bg-de-brand-soft data-[active=true]:text-de-ink data-[active=true]:[&>svg]:text-de-brand-ink [&>svg]:size-4"
                         >
                           <Link href={href} aria-current={active ? "page" : undefined}>
                             <item.icon strokeWidth={1.75} />
-                            <span>{item.title}</span>
+                            <span>{t(item.title)}</span>
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>

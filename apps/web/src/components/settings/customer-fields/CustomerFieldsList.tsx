@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { useCustomerFieldsQuery } from "@/hooks/api/customers/use-customer-fields.query";
 import { PanelError, SkeletonLine } from "@/components/de";
 import { CustomerFieldCard } from "./CustomerFieldCard";
@@ -15,6 +16,7 @@ export function CustomerFieldsList({
   organizationId,
   search,
 }: CustomerFieldsListProps) {
+  const t = useTranslations();
   const { data, isLoading, isError, refetch, isRefetching } = useCustomerFieldsQuery(organizationId);
 
   const filteredFields = useMemo(() => {
@@ -34,7 +36,7 @@ export function CustomerFieldsList({
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Carregando campos">
+      <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label={t("customers.fields.list.loadingAria")}>
         {[0, 1, 2].map((i) => (
           <SkeletonLine key={i} className="h-12 w-full" />
         ))}
@@ -43,7 +45,7 @@ export function CustomerFieldsList({
   }
 
   if (isError && !data) {
-    return <PanelError title="Não foi possível carregar os campos" onRetry={refetch} retrying={isRefetching} />;
+    return <PanelError title={t("customers.fields.list.loadError")} onRetry={refetch} retrying={isRefetching} />;
   }
 
   if (filteredFields.length === 0) {

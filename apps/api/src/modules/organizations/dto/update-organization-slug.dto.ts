@@ -1,9 +1,9 @@
 import { IsString, Matches } from 'class-validator';
 
 export class UpdateOrganizationSlugDto {
-  @IsString({ message: 'Endereço deve ser uma string' })
+  @IsString({ message: 'validation.organizations.slugString' })
   @Matches(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, {
-    message: 'Endereço inválido',
+    message: 'validation.organizations.slugInvalid',
   })
   slug!: string;
 }

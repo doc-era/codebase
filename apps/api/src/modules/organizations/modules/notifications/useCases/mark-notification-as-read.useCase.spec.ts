@@ -332,7 +332,10 @@ describe('MarkNotificationAsReadUseCase', () => {
 
       await expect(
         markNotificationAsReadUseCase.execute(params),
-      ).rejects.toThrow('Notificação não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.notFound',
+      });
     });
 
     it('should throw error when notification not in organization', async () => {
@@ -375,7 +378,10 @@ describe('MarkNotificationAsReadUseCase', () => {
 
       await expect(
         markNotificationAsReadUseCase.execute(params),
-      ).rejects.toThrow('Notificação não encontrada');
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.notifications.notFound',
+      });
     });
 
     it('should throw error when user does not own notification', async () => {
@@ -427,9 +433,10 @@ describe('MarkNotificationAsReadUseCase', () => {
 
       await expect(
         markNotificationAsReadUseCase.execute(params),
-      ).rejects.toThrow(
-        'Você não tem permissão para modificar esta notificação',
-      );
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'errors.notifications.noAccessToModify',
+      });
     });
   });
 

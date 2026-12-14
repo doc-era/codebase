@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { Loader2, UserPlus, Search } from "lucide-react";
 import { AxiosError } from "axios";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +38,7 @@ export function AddDepartmentMembersDialog({
   departmentId,
   currentMemberIds,
 }: AddDepartmentMembersDialogProps) {
+  const t = useTranslations();
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -140,7 +142,7 @@ export function AddDepartmentMembersDialog({
     } catch (err) {
       const axiosError = err as AxiosError<{ message?: string }>;
       setError(
-        axiosError.response?.data?.message || "Erro ao adicionar membros"
+        axiosError.response?.data?.message || t("org.departments.addMembers.error")
       );
     } finally {
       setIsSubmitting(false);
@@ -164,11 +166,9 @@ export function AddDepartmentMembersDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5" />
-            Adicionar membros ao departamento
+            {t("org.departments.addMembers.title")}
           </DialogTitle>
-          <DialogDescription>
-            Selecione os membros que deseja adicionar a este departamento
-          </DialogDescription>
+          <DialogDescription>{t("org.departments.addMembers.description")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -182,7 +182,7 @@ export function AddDepartmentMembersDialog({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Buscar por nome ou email..."
+              placeholder={t("org.departments.addMembers.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9"
@@ -203,14 +203,14 @@ export function AddDepartmentMembersDialog({
                 disabled={isSubmitting}
               />
               <Label htmlFor="select-all" className="text-sm cursor-pointer">
-                Selecionar todos ({filteredMembers.length})
+                {t("org.departments.addMembers.selectAll", { count: filteredMembers.length })}
               </Label>
             </div>
           )}
 
           {memberDepartmentsFailed && (
             <InlineError onRetry={() => refetchMemberDepartments()} retrying={isRefetchingMemberDepartments}>
-              Não foi possível carregar os departamentos atuais das pessoas.
+              {t("org.departments.addMembers.currentError")}
             </InlineError>
           )}
 
@@ -221,14 +221,14 @@ export function AddDepartmentMembersDialog({
             </div>
           ) : membersFailed && !membersData ? (
             <InlineError onRetry={() => refetchMembers()} retrying={isRefetchingMembers}>
-              Não foi possível carregar os membros.
+              {t("org.departments.addMembers.membersError")}
             </InlineError>
           ) : filteredMembers.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-sm text-muted-foreground">
                 {searchQuery
-                  ? "Nenhum membro encontrado"
-                  : "Todos os membros já estão neste departamento"}
+                  ? t("org.departments.addMembers.noMatch")
+                  : t("org.departments.addMembers.allIn")}
               </p>
             </div>
           ) : (
@@ -268,7 +268,7 @@ export function AddDepartmentMembersDialog({
 
           {selectedMemberIds.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              {selectedMemberIds.length} membro(s) selecionado(s)
+              {t("org.departments.addMembers.selected", { count: selectedMemberIds.length })}
             </p>
           )}
         </div>
@@ -279,7 +279,7 @@ export function AddDepartmentMembersDialog({
             onClick={handleClose}
             disabled={isSubmitting}
           >
-            Cancelar
+            {t("org.departments.addMembers.cancel")}
           </Button>
           <Button
             onClick={handleAdd}
@@ -288,10 +288,12 @@ export function AddDepartmentMembersDialog({
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Adicionando...
+                {t("org.departments.addMembers.adding")}
               </>
             ) : (
-              `Adicionar ${selectedMemberIds.length > 0 ? `(${selectedMemberIds.length})` : ""}`
+              selectedMemberIds.length > 0
+                ? t("org.departments.addMembers.addCount", { count: selectedMemberIds.length })
+                : t("org.departments.addMembers.add")
             )}
           </Button>
         </DialogFooter>

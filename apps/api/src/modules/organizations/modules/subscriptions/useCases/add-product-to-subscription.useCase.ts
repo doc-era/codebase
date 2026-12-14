@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Subscription from '../../../../../database/models/subscription.model';
 import Product from '../../../../../database/models/product.model';
@@ -14,6 +9,7 @@ import { PaymentProvider } from '../../../../../database/enums/PaymentProvider';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -55,7 +51,10 @@ export class AddProductToSubscriptionUseCase
     });
 
     if (!subscription) {
-      throw new NotFoundException('Assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.notFound',
+      );
     }
 
     // Verify product exists and is available
@@ -63,11 +62,17 @@ export class AddProductToSubscriptionUseCase
       transaction,
     });
     if (!product) {
-      throw new NotFoundException('Produto não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.productNotFound',
+      );
     }
 
     if (!product.isAvailable) {
-      throw new BadRequestException('Produto não está disponível');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.subscriptions.productUnavailable',
+      );
     }
 
     // Check if product is already in subscription
@@ -82,7 +87,10 @@ export class AddProductToSubscriptionUseCase
       });
 
     if (existingSubscriptionProduct) {
-      throw new BadRequestException('Produto já está na assinatura');
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.subscriptions.productAlreadyAdded',
+      );
     }
 
     // Add product to subscription in database

@@ -1,0 +1,155 @@
+{
+  "page": {
+    "title": "Plano e cobrança",
+    "description": "Os módulos ativos, a forma de pagamento e o uso da organização.",
+    "loadingLabel": "Carregando plano",
+    "loadError": "Não foi possível carregar o plano",
+    "emptyTitle": "Nenhum plano encontrado",
+    "emptyBody": "Esta organização ainda não tem um plano.",
+    "documentRequiredTitle": "Documento da organização necessário",
+    "documentRequiredBody": "Para ativar sua assinatura, é necessário configurar o CPF/CNPJ da organização.",
+    "configureDocument": "Configurar documento",
+    "dangerZone": "Zona de perigo",
+    "dangerZoneDescription": "Ações irreversíveis relacionadas à sua assinatura.",
+    "cancelTitle": "Cancelar assinatura",
+    "cancelDescription": "Você manterá acesso até o fim do período atual."
+  },
+  "subscription": {
+    "title": "Status da assinatura",
+    "status": {
+      "trial": "Teste grátis",
+      "active": "Ativa",
+      "past_due": "Vencida",
+      "canceled": "Cancelada",
+      "paused": "Pausada"
+    },
+    "trialDaysLeft": "{days, plural, =1 {# dia restante de trial} other {# dias restantes de trial}}",
+    "trialEndsToday": "Trial finalizado hoje",
+    "trialEnds": "Termina em {date}",
+    "activeProducts": "Produtos ativos",
+    "noActiveProducts": "Nenhum produto ativo",
+    "nextCharge": "Próxima cobrança",
+    "paymentProvider": "Provedor de pagamento"
+  },
+  "activate": {
+    "title": "Ativar assinatura",
+    "description": "Configure seu método de pagamento para ativar os produtos selecionados.",
+    "callout": "Adicione um método de pagamento para ativar sua assinatura. O período de teste será mantido e você só será cobrado após o término do trial.",
+    "finePrint": {
+      "secure": "Seus dados são criptografados e seguros",
+      "cancelAnytime": "Você pode cancelar a qualquer momento",
+      "threeDSecure": "Suporte a 3D Secure para maior segurança"
+    },
+    "submit": "Ativar assinatura",
+    "processing": "Processando…",
+    "success": "Assinatura ativada com sucesso! 🎉",
+    "error": "Erro ao ativar assinatura"
+  },
+  "card": {
+    "fieldLabel": "Dados do cartão",
+    "valid": "Cartão válido",
+    "stripeNotLoaded": "Stripe não está carregado ainda. Tente novamente.",
+    "elementNotFound": "Elemento do cartão não encontrado.",
+    "incomplete": "Por favor, preencha todos os dados do cartão.",
+    "createPaymentMethodError": "Erro ao criar método de pagamento"
+  },
+  "addCard": {
+    "title": "Adicionar novo cartão",
+    "close": "Fechar",
+    "setDefault": "Definir como método de pagamento padrão",
+    "finePrint": {
+      "secure": "Seus dados são criptografados e seguros",
+      "removeAnytime": "Você pode remover o cartão a qualquer momento"
+    },
+    "cancel": "Cancelar",
+    "submit": "Adicionar cartão",
+    "processing": "Processando…",
+    "success": "Cartão adicionado com sucesso!",
+    "error": "Erro ao adicionar cartão"
+  },
+  "cancelDialog": {
+    "trigger": "Cancelar assinatura",
+    "title": "Cancelar assinatura",
+    "description": "Tem certeza que deseja cancelar sua assinatura?",
+    "important": "<strong>Importante:</strong> Você continuará tendo acesso a todos os recursos até o fim do período atual em {date}. Após essa data, sua assinatura será encerrada.",
+    "dateUnavailable": "data não disponível",
+    "finePrint": {
+      "noMoreCharges": "Você não será cobrado novamente",
+      "dataKept": "Seus dados serão mantidos por 30 dias após o cancelamento",
+      "reactivate": "Você pode reativar sua assinatura a qualquer momento"
+    },
+    "back": "Voltar",
+    "confirm": "Confirmar cancelamento",
+    "canceling": "Cancelando…",
+    "success": "Assinatura cancelada com sucesso. Você manterá acesso até o fim do período atual.",
+    "error": "Erro ao cancelar assinatura"
+  },
+  "pendingCancellation": {
+    "title": "Cancelamento agendado",
+    "body": "<strong>Sua assinatura será cancelada em {date}.</strong> Você continuará tendo acesso completo a todos os recursos até essa data. Após o término, sua assinatura será encerrada.",
+    "contactSupport": "Se você mudou de ideia, entre em contato com o suporte para reativar sua assinatura."
+  },
+  "reactivate": {
+    "title": "Assinatura cancelada",
+    "description": "Sua assinatura foi cancelada. Você pode reativar a qualquer momento.",
+    "howTo": "Como reativar sua assinatura",
+    "step1": "Selecione os produtos desejados na seção abaixo",
+    "step2": "Configure seu método de pagamento",
+    "step3": "Clique em \"Ativar assinatura\"",
+    "finePrint": {
+      "dataKept": "Seus dados foram mantidos e estarão disponíveis após reativação",
+      "chooseProducts": "Você pode escolher novos produtos ou manter os anteriores",
+      "billingAfterTrial": "A cobrança ocorrerá após o período de trial (se aplicável)"
+    }
+  },
+  "paymentMethods": {
+    "title": "Métodos de pagamento",
+    "description": "Gerencie seus cartões de crédito salvos.",
+    "add": "Adicionar cartão",
+    "addFirst": "Adicionar primeiro cartão",
+    "loadingLabel": "Carregando métodos de pagamento",
+    "loadError": "Não foi possível carregar os métodos de pagamento",
+    "emptyTitle": "Nenhum cartão cadastrado",
+    "emptyBody": "Adicione um cartão para continuar usando nossos serviços.",
+    "row": {
+      "active": "Ativo",
+      "expires": "Expira em {month}/{year}",
+      "setDefault": "Definir como padrão",
+      "setDefaultSuccess": "Cartão definido como padrão",
+      "setDefaultError": "Erro ao definir cartão como padrão",
+      "removeLabel": "Remover {card}",
+      "removeTitle": "Remover cartão",
+      "removeDescription": "Tem certeza que deseja remover este cartão? Esta ação não pode ser desfeita.",
+      "cancel": "Cancelar",
+      "remove": "Remover",
+      "removeSuccess": "Cartão removido com sucesso",
+      "removeError": "Erro ao remover cartão"
+    }
+  },
+  "products": {
+    "title": "Produtos disponíveis",
+    "description": "Adicione ou remova produtos da sua assinatura.",
+    "loadingLabel": "Carregando produtos",
+    "loadError": "Não foi possível carregar os produtos",
+    "empty": "Nenhum produto disponível no momento",
+    "active": "Ativo",
+    "basePrice": "Preço base:",
+    "perInterval": "/{interval, select, month {mês} year {ano} other {período}}",
+    "variablePricing": "Preço variável por uso",
+    "includedFirst": "{unit, select, gb {Primeiros {count} GB: Inclusos no plano} pages {Primeiras {count} páginas: Inclusas no plano} other {Primeiras {count} unidades: Inclusas no plano}}",
+    "tier": "{from} a {to} {unit, select, gb {GB} pages {páginas} other {unidades}}: {price}/{unit, select, gb {GB} pages {página} other {unidade}}",
+    "processing": "Processando…",
+    "cannotRemove": "Não pode ser removido",
+    "remove": "Remover",
+    "add": "Adicionar",
+    "removedSuccess": "Produto removido da assinatura",
+    "addedSuccess": "Produto adicionado à assinatura",
+    "updateError": "Erro ao atualizar assinatura"
+  },
+  "hooks": {
+    "productAdded": "Produto adicionado com sucesso",
+    "productAddError": "Erro ao adicionar produto",
+    "productRemoved": "Produto removido com sucesso",
+    "productRemoveError": "Erro ao remover produto"
+  }
+}

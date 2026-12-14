@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
@@ -38,7 +35,10 @@ export class CreateDepartmentUseCase implements IUseCase<Params, Response> {
     // Verificar se a organização existe
     const organization = await this.organizationModel.findByPk(organizationId);
     if (!organization) {
-      throw new NotFoundException('Organização não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.organizationNotFound',
+      );
     }
 
     // Verificar se já existe um departamento com esse nome na organização
@@ -50,8 +50,9 @@ export class CreateDepartmentUseCase implements IUseCase<Params, Response> {
     });
 
     if (existingDepartment) {
-      throw new ConflictException(
-        'Já existe um departamento com este nome nesta organização',
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'errors.organizations.departments.nameExists',
       );
     }
 

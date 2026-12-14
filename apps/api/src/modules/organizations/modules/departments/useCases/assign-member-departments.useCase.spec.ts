@@ -11,7 +11,6 @@ import { appendMemberToDepartment } from '../../../../../../tests/factories/orga
 import { generateUniqueOrgName } from '../../../../../../tests/helpers/organization';
 import { generateUniqueDepartmentName } from '../../../../../../tests/helpers/organization';
 import { generateUniqueEmail } from '../../../../../../tests/helpers/email';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 describe('AssignMemberDepartmentsUseCase', () => {
@@ -376,9 +375,10 @@ describe('AssignMemberDepartmentsUseCase', () => {
 
       await expect(
         assignMemberDepartmentsUseCase.execute(params),
-      ).rejects.toThrow(
-        new NotFoundException('Membro não encontrado nesta organização'),
-      );
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.memberNotInOrganization',
+      });
     });
 
     it('should throw error when member not in organization', async () => {
@@ -417,9 +417,10 @@ describe('AssignMemberDepartmentsUseCase', () => {
 
       await expect(
         assignMemberDepartmentsUseCase.execute(params),
-      ).rejects.toThrow(
-        new NotFoundException('Membro não encontrado nesta organização'),
-      );
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.memberNotInOrganization',
+      });
     });
 
     it('should throw error when department not found', async () => {
@@ -448,11 +449,10 @@ describe('AssignMemberDepartmentsUseCase', () => {
 
       await expect(
         assignMemberDepartmentsUseCase.execute(params),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Um ou mais departamentos não foram encontrados nesta organização',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.departments.someNotFound',
+      });
     });
 
     it('should throw error when department not in organization', async () => {
@@ -491,11 +491,10 @@ describe('AssignMemberDepartmentsUseCase', () => {
 
       await expect(
         assignMemberDepartmentsUseCase.execute(params),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Um ou mais departamentos não foram encontrados nesta organização',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.departments.someNotFound',
+      });
     });
 
     it('should throw error when mixed valid/invalid department IDs', async () => {
@@ -531,11 +530,10 @@ describe('AssignMemberDepartmentsUseCase', () => {
 
       await expect(
         assignMemberDepartmentsUseCase.execute(params),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Um ou mais departamentos não foram encontrados nesta organização',
-        ),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.organizations.departments.someNotFound',
+      });
     });
   });
 

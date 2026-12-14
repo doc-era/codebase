@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -63,7 +60,10 @@ export class UpdatePermissionSetUseCase implements IUseCase<Params, Response> {
     });
 
     if (!permissionSet) {
-      throw new NotFoundException('Permission set not found');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.invitations.permissionSetNotFound',
+      );
     }
 
     // Default sets are identified by name, so renaming one would make it deletable
@@ -72,8 +72,10 @@ export class UpdatePermissionSetUseCase implements IUseCase<Params, Response> {
       name !== permissionSet.name &&
       isDefaultPermissionSetName(permissionSet.name)
     ) {
-      throw new BadRequestException(
-        `Cannot rename default permission set: ${permissionSet.name}`,
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.organizations.permissionSets.cannotRenameDefault',
+        { name: permissionSet.name },
       );
     }
 
@@ -88,8 +90,9 @@ export class UpdatePermissionSetUseCase implements IUseCase<Params, Response> {
       });
 
       if (existing) {
-        throw new BadRequestException(
-          'A permission set with this name already exists',
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'errors.organizations.permissionSets.nameExists',
         );
       }
     }

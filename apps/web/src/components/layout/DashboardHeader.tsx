@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { LogOut, User, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,14 +25,18 @@ import {
 } from "@/hooks/use-current-user";
 import { logout } from "@/lib/session";
 
+// Keyboard shortcut label, not translatable text.
+const SEARCH_SHORTCUT = "⌘ K";
+
 export function DashboardHeader() {
+  const t = useTranslations();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const { currentOrganization } = useOrganization();
   const orgId = currentOrganization?.id;
 
   const currentUser = useCurrentUser();
-  const userName = getUserDisplayName(currentUser) || "Usuário";
+  const userName = getUserDisplayName(currentUser) || t("org.shell.header.defaultUserName");
   const userEmail = currentUser?.email || "";
   const userInitials = getUserInitials(currentUser);
 
@@ -56,7 +61,7 @@ export function DashboardHeader() {
     <header className="sticky top-0 z-50 border-b border-de-border bg-de-surface font-de-sans">
       <div className="flex h-14 items-center gap-3 px-3 sm:px-8">
         <SidebarTrigger
-          aria-label="Mostrar ou ocultar menu"
+          aria-label={t("org.shell.header.toggleMenu")}
           className="size-9 rounded-de-md text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink [&_svg]:!size-5"
         />
 
@@ -68,9 +73,9 @@ export function DashboardHeader() {
               className="hidden h-9 w-full max-w-[440px] items-center gap-2.5 rounded-de-md border border-de-border-strong bg-de-surface px-3 text-sm text-de-ink-subtle transition-colors hover:border-de-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring sm:flex"
             >
               <Search className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="flex-1 truncate text-left">Buscar documentos</span>
+              <span className="flex-1 truncate text-left">{t("org.shell.header.searchDocuments")}</span>
               <kbd className="rounded-de-xs border border-de-border px-1.5 font-de-mono text-[11px] leading-4 font-medium text-de-ink-subtle">
-                ⌘ K
+                {SEARCH_SHORTCUT}
               </kbd>
             </button>
           </OrganizationPermissionGuard>
@@ -82,7 +87,7 @@ export function DashboardHeader() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Buscar documentos"
+                aria-label={t("org.shell.header.searchDocuments")}
                 onClick={() => setSearchOpen(true)}
                 className="size-9 rounded-de-md text-de-ink-muted hover:bg-de-surface-hover hover:text-de-ink sm:hidden"
               >
@@ -97,7 +102,7 @@ export function DashboardHeader() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label={`Conta de ${userName}`}
+                aria-label={t("org.shell.header.accountOf", { name: userName })}
                 className="grid size-9 place-items-center rounded-full bg-de-brand-soft text-[13px] font-semibold text-de-brand-ink transition-shadow hover:ring-2 hover:ring-de-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-de-focus-ring"
               >
                 {userInitials}
@@ -122,7 +127,7 @@ export function DashboardHeader() {
                 className="cursor-pointer"
               >
                 <User className="mr-2 h-4 w-4" />
-                <span>Perfil</span>
+                <span>{t("org.shell.header.profile")}</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -130,7 +135,7 @@ export function DashboardHeader() {
                 className="cursor-pointer text-destructive focus:text-destructive"
               >
                 <LogOut className="mr-2 h-4 w-4" />
-                <span>Sair</span>
+                <span>{t("org.shell.header.logout")}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

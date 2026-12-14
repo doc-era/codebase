@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Briefcase } from "lucide-react";
 import {
   Button,
@@ -28,6 +29,7 @@ export function CustomerServiceFlowsSection({
   customer,
   orgId,
 }: CustomerServiceFlowsSectionProps) {
+  const t = useTranslations();
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [expandedFlowId, setExpandedFlowId] = useState<string | null>(null);
 
@@ -41,13 +43,13 @@ export function CustomerServiceFlowsSection({
 
   return (
     <>
-      <Panel aria-label="Serviços contratados">
+      <Panel aria-label={t("customers.customerFlows.section.title")}>
         <PanelHeader
-          title="Serviços contratados"
+          title={t("customers.customerFlows.section.title")}
           actions={
             <OrganizationPermissionGuard permission="customers.read">
               <Button size="sm" onClick={() => setLinkDialogOpen(true)}>
-                Contratar serviço
+                {t("customers.customerFlows.section.hire")}
               </Button>
             </OrganizationPermissionGuard>
           }
@@ -59,14 +61,14 @@ export function CustomerServiceFlowsSection({
           </div>
         ) : isError ? (
           <PanelError
-            title="Não foi possível carregar os serviços contratados"
+            title={t("customers.customerFlows.section.loadError")}
             onRetry={refetch}
             retrying={isRefetching}
             className="py-6"
           />
         ) : flows.length === 0 ? (
-          <PanelEmpty icon={<Briefcase strokeWidth={1.75} />} title="Nenhum serviço contratado">
-            Contrate um serviço para acompanhar as etapas e os lançamentos deste cliente.
+          <PanelEmpty icon={<Briefcase strokeWidth={1.75} />} title={t("customers.customerFlows.section.emptyTitle")}>
+            {t("customers.customerFlows.section.emptyHint")}
           </PanelEmpty>
         ) : (
           <ul className="m-0 list-none p-0">
@@ -112,6 +114,7 @@ function ServiceFlowItem({
   isExpanded: boolean;
   onToggleExpand: () => void;
 }) {
+  const t = useTranslations();
   const { data: flowDetail, isLoading, isError, refetch, isRefetching } = useCustomerServiceFlowQuery(
     orgId,
     customerId,
@@ -126,14 +129,14 @@ function ServiceFlowItem({
         <div className="min-w-0 flex-[1_1_240px]">
           <h3 className="m-0 font-de-display text-[15px] leading-[22px] font-semibold">{flow.name}</h3>
           <p className="m-0 text-[13px] text-de-ink-muted">
-            {flow.currentStep ? `Etapa atual: ${flow.currentStep.name}` : flow.serviceFlow.description || flow.serviceFlow.name}
+            {flow.currentStep ? t("customers.customerFlows.section.currentStep", { name: flow.currentStep.name }) : flow.serviceFlow.description || flow.serviceFlow.name}
           </p>
         </div>
         {steps.length > 0 && (
-          <Meter value={(done / steps.length) * 100} label={`${done} de ${steps.length} etapas concluídas`} className="w-40" />
+          <Meter value={(done / steps.length) * 100} label={t("customers.customerFlows.section.progress", { done, total: steps.length })} className="w-40" />
         )}
         <Button variant="ghost" size="sm" onClick={onToggleExpand} aria-expanded={isExpanded}>
-          {isExpanded ? "Ocultar etapas" : "Ver etapas"}
+          {isExpanded ? t("customers.customerFlows.section.hide") : t("customers.customerFlows.section.show")}
         </Button>
       </div>
 
@@ -142,7 +145,7 @@ function ServiceFlowItem({
           <SkeletonLine className="mx-6 mb-4 h-32" />
         ) : isError ? (
           <InlineError onRetry={refetch} retrying={isRefetching} className="mx-6 mb-4">
-            Não foi possível carregar as etapas deste serviço.
+            {t("customers.customerFlows.section.stepsError")}
           </InlineError>
         ) : flowDetail ? (
           <>

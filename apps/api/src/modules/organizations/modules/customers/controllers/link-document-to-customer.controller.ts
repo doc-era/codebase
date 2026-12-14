@@ -20,20 +20,20 @@ import { RequireOrgPermission } from '../../../decorators/require-org-permission
 import { CustomerProductGuard } from '../guards/customer-product.guard';
 import { LinkDocumentToCustomerUseCase } from '../useCases/link-document-to-customer.useCase';
 
-class LinkDocumentDto {
+export class LinkDocumentDto {
   @ApiProperty({
     description: 'ID do documento',
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
-  @IsString({ message: 'DocumentId deve ser uma string' })
-  @IsUUID('4', { message: 'DocumentId deve ser um UUID válido' })
+  @IsString({ message: 'validation.customers.documentIdString' })
+  @IsUUID('4', { message: 'validation.customers.documentIdUuid' })
   documentId!: string;
 
   @ApiPropertyOptional({
     description: 'Compartilhar o documento também no portal do cliente',
   })
   @IsOptional()
-  @IsBoolean({ message: 'VisibleInPortal deve ser um booleano' })
+  @IsBoolean({ message: 'validation.customers.visibleInPortalBoolean' })
   visibleInPortal?: boolean;
 }
 

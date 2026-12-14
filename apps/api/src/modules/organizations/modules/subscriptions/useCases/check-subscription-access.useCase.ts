@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Subscription from '../../../../../database/models/subscription.model';
 import { SubscriptionStatus } from '../../../../../database/enums/SubscriptionStatus';
@@ -6,6 +6,7 @@ import {
   evaluateSubscriptionAccess,
   SubscriptionAccessReason,
 } from '../subscription-access';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 interface Params {
   organizationId: string;
@@ -42,7 +43,10 @@ export class CheckSubscriptionAccessUseCase {
     });
 
     if (!subscription) {
-      throw new NotFoundException('Assinatura não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.subscriptions.notFound',
+      );
     }
 
     const { hasAccess, reason } = evaluateSubscriptionAccess(subscription);

@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { createCustomerAccount } from '../../../../../../../tests/factories/customerAccount.factory';
 import { GetCustomerPortalAccessUseCase } from './get-customer-portal-access.useCase';
@@ -72,12 +71,12 @@ describe('GetCustomerPortalAccessUseCase', () => {
         organizationId: s.organization.id,
         customerId: other.customer.id,
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.customers.notFound' });
     await expect(
       useCase.execute({
         organizationId: s.organization.id,
         customerId: randomUUID(),
       }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ status: 404, code: 'errors.customers.notFound' });
   });
 });

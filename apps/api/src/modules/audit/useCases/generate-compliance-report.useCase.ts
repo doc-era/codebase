@@ -1,13 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op, WhereOptions, literal } from 'sequelize';
+import { defaultLocale } from '@doc-era/i18n';
+import type { Locale, MessageKey } from '@doc-era/i18n';
+import { I18nService } from '../../../shared/i18n/i18n.service';
 import { IUseCase } from '../../../shared/useCases/use_case.interface';
 import AuditLog from '../../../database/models/audit-log.model';
 import SecurityAlert from '../../../database/models/security-alert.model';
 import OrganizationMember from '../../../database/models/organization-member.model';
 import User from '../../../database/models/user.model';
+import { alertDescriptionText } from '../audit-text';
 
 type ComplianceStandard = 'lgpd' | 'iso27001' | 'soc2';
+
+/** Translates a catalog key into the report's language. */
+type T = (key: MessageKey, params?: Record<string, unknown>) => string;
 
 type Params = {
   organizationId: string;
@@ -15,6 +22,8 @@ type Params = {
   dateFrom: Date;
   dateTo: Date;
   targetUserId?: string; // For LGPD reports: specific user data access
+  /** Language of the report text; control IDs and legal references stay as they are. */
+  locale?: Locale;
 };
 
 type Response = {
@@ -65,10 +74,13 @@ export class GenerateComplianceReportUseCase
     private readonly auditLogModel: typeof AuditLog,
     @InjectModel(SecurityAlert)
     private readonly securityAlertModel: typeof SecurityAlert,
+    private readonly i18n: I18nService,
   ) {}
 
   public async execute(params: Params): Promise<Response> {
     const { organizationId, standard, dateFrom, dateTo, targetUserId } = params;
+    const locale = params.locale ?? defaultLocale;
+    const t: T = (key, values) => this.i18n.t(locale, key, values);
 
     // Audit logs for the period
     const where: WhereOptions<AuditLog> = {
@@ -110,6 +122,8 @@ export class GenerateComplianceReportUseCase
           counts,
           await this.logsWithMember(where, ACCESS_ACTIONS),
           alerts,
+          t,
+          locale,
           targetUserId,
         );
         break;
@@ -120,10 +134,11 @@ export class GenerateComplianceReportUseCase
           await this.logsWithMember(where, ['update_permissions']),
           alerts,
           summary,
+          t,
         );
         break;
       case 'soc2':
-        sections = this.generateSOC2Report(counts, alerts, summary);
+        sections = this.generateSOC2Report(counts, alerts, summary, t);
         break;
       default:
         throw new Error(`Unknown compliance standard: ${standard}`);
@@ -245,13 +260,14 @@ export class GenerateComplianceReportUseCase
     counts: LogCounts,
     accessLogs: AuditLog[],
     alerts: SecurityAlert[],
+    t: T,
+    locale: Locale,
     targetUserId?: string,
   ): any[] {
     return [
       {
-        title: 'Registro de Operações com Dados Pessoais (Art. 37 LGPD)',
-        content:
-          'Este relatório documenta todas as operações realizadas com dados pessoais durante o período especificado.',
+        title: t('audit.report.lgpd.operations.title'),
+        content: t('audit.report.lgpd.operations.content'),
         data: {
           totalOperations: counts.total,
           accessOperations: counts.accessOperations,
@@ -260,10 +276,10 @@ export class GenerateComplianceReportUseCase
         },
       },
       {
-        title: 'Acessos a Dados de Titular Específico',
+        title: t('audit.report.lgpd.holderAccess.title'),
         content: targetUserId
-          ? `Registro de todos os acessos aos dados do titular ${targetUserId}`
-          : 'Nenhum titular específico selecionado',
+          ? t('audit.report.lgpd.holderAccess.content', { targetUserId })
+          : t('audit.report.lgpd.holderAccess.none'),
         data: {
           logs: accessLogs.map((log) => ({
             timestamp: log.createdAt,
@@ -271,7 +287,7 @@ export class GenerateComplianceReportUseCase
             performedBy:
               [log.member?.user?.firstName, log.member?.user?.lastName]
                 .filter(Boolean)
-                .join(' ') || 'Sistema',
+                .join(' ') || t('audit.report.unknownActor'),
             ipAddress: log.ipAddress,
             resourceType: log.resourceType,
             resourceId: log.resourceId,
@@ -279,16 +295,15 @@ export class GenerateComplianceReportUseCase
         },
       },
       {
-        title: 'Incidentes de Segurança',
-        content:
-          'Alertas de segurança que podem indicar possíveis violações de dados',
+        title: t('audit.report.lgpd.incidents.title'),
+        content: t('audit.report.lgpd.incidents.content'),
         data: {
           totalAlerts: alerts.length,
           unresolvedAlerts: alerts.filter((a) => !a.resolvedAt).length,
           criticalAlerts: alerts.filter((a) => a.severity === 'high').length,
           alerts: alerts.map((alert) => ({
             type: alert.alertType,
-            description: alert.description,
+            description: alertDescriptionText(this.i18n, locale, alert),
             severity: alert.severity,
             createdAt: alert.createdAt,
             resolved: !!alert.resolvedAt,
@@ -296,9 +311,8 @@ export class GenerateComplianceReportUseCase
         },
       },
       {
-        title: 'Conformidade com Direitos dos Titulares',
-        content:
-          'Análise de solicitações de acesso, correção e exclusão de dados',
+        title: t('audit.report.lgpd.rights.title'),
+        content: t('audit.report.lgpd.rights.content'),
         data: {
           accessRequests: counts.views,
           modificationRequests: counts.edits,
@@ -318,12 +332,12 @@ export class GenerateComplianceReportUseCase
     privilegeChanges: AuditLog[],
     alerts: SecurityAlert[],
     summary: any,
+    t: T,
   ): any[] {
     return [
       {
-        title: 'A.9.4 - Controle de Acesso ao Sistema e Aplicações',
-        content:
-          'Registros de autenticação e controle de acesso durante o período',
+        title: t('audit.report.iso27001.access.title'),
+        content: t('audit.report.iso27001.access.content'),
         data: {
           totalAccessAttempts: counts.views + counts.downloads,
           uniqueUsers: counts.accessUsers,
@@ -331,9 +345,8 @@ export class GenerateComplianceReportUseCase
         },
       },
       {
-        title: 'A.12.4 - Registro e Monitoramento',
-        content:
-          'Evidências de registro de eventos e monitoramento de segurança',
+        title: t('audit.report.iso27001.logging.title'),
+        content: t('audit.report.iso27001.logging.content'),
         data: {
           totalEventsLogged: counts.total,
           criticalEvents: summary.criticalActions,
@@ -341,18 +354,18 @@ export class GenerateComplianceReportUseCase
         },
       },
       {
-        title: 'A.16.1 - Gestão de Incidentes de Segurança',
-        content: 'Incidentes de segurança detectados e resposta',
+        title: t('audit.report.iso27001.incidents.title'),
+        content: t('audit.report.iso27001.incidents.content'),
         data: {
           totalIncidents: alerts.length,
           resolvedIncidents: alerts.filter((a) => a.resolvedAt).length,
           pendingIncidents: summary.unresolvedAlerts,
-          averageResolutionTime: this.calculateAverageResolutionTime(alerts),
+          averageResolutionTime: this.calculateAverageResolutionTime(alerts, t),
         },
       },
       {
-        title: 'A.9.2 - Gerenciamento de Acesso de Usuário',
-        content: 'Mudanças em privilégios e permissões de usuários',
+        title: t('audit.report.iso27001.userAccess.title'),
+        content: t('audit.report.iso27001.userAccess.content'),
         data: {
           privilegeChanges: counts.privilegeChanges,
           changes: privilegeChanges.map((log) => ({
@@ -360,7 +373,7 @@ export class GenerateComplianceReportUseCase
             performedBy:
               [log.member?.user?.firstName, log.member?.user?.lastName]
                 .filter(Boolean)
-                .join(' ') || 'Sistema',
+                .join(' ') || t('audit.report.unknownActor'),
             targetResource: log.resourceType,
             before: log.metadata?.before,
             after: log.metadata?.after,
@@ -378,11 +391,12 @@ export class GenerateComplianceReportUseCase
     counts: LogCounts,
     alerts: SecurityAlert[],
     summary: any,
+    t: T,
   ): any[] {
     return [
       {
-        title: 'CC6.1 - Logical and Physical Access Controls',
-        content: 'Evidence of access controls and authorization mechanisms',
+        title: t('audit.report.soc2.access.title'),
+        content: t('audit.report.soc2.access.content'),
         data: {
           totalAccessEvents: counts.total,
           unauthorizedAccessAttempts: alerts.filter(
@@ -392,8 +406,8 @@ export class GenerateComplianceReportUseCase
         },
       },
       {
-        title: 'CC7.2 - System Monitoring',
-        content: 'Continuous monitoring of system activities',
+        title: t('audit.report.soc2.monitoring.title'),
+        content: t('audit.report.soc2.monitoring.content'),
         data: {
           monitoredActions: counts.total,
           criticalActionsMonitored: summary.criticalActions,
@@ -402,33 +416,36 @@ export class GenerateComplianceReportUseCase
         },
       },
       {
-        title: 'CC7.3 - Security Event Response',
-        content: 'Detection and response to security events',
+        title: t('audit.report.soc2.response.title'),
+        content: t('audit.report.soc2.response.content'),
         data: {
           eventsDetected: alerts.length,
           eventsResolved: alerts.filter((a) => a.resolvedAt).length,
-          averageResponseTime: this.calculateAverageResolutionTime(alerts),
-          escalationProcedures: 'Implemented',
+          averageResponseTime: this.calculateAverageResolutionTime(alerts, t),
+          escalationProcedures: t('audit.report.soc2.implemented'),
         },
       },
       {
-        title: 'CC6.6 - Audit Logging and Monitoring',
-        content: 'Comprehensive audit trail of system activities',
+        title: t('audit.report.soc2.logging.title'),
+        content: t('audit.report.soc2.logging.content'),
         data: {
-          auditLogsRetention: '7 years',
-          logsIntegrity: 'SHA-256 hash verification',
+          auditLogsRetention: t('audit.report.soc2.retention'),
+          logsIntegrity: t('audit.report.soc2.integrity'),
           logsCompleteness: '100%',
-          logReview: 'Automated + Manual review',
+          logReview: t('audit.report.soc2.review'),
         },
       },
     ];
   }
 
-  private calculateAverageResolutionTime(alerts: SecurityAlert[]): string {
+  private calculateAverageResolutionTime(
+    alerts: SecurityAlert[],
+    t: T,
+  ): string {
     const resolvedAlerts = alerts.filter((a) => a.resolvedAt);
 
     if (resolvedAlerts.length === 0) {
-      return 'N/A';
+      return t('audit.report.duration.none');
     }
 
     const totalMinutes = resolvedAlerts.reduce((sum, alert) => {
@@ -440,10 +457,10 @@ export class GenerateComplianceReportUseCase
     const avgMinutes = Math.round(totalMinutes / resolvedAlerts.length);
 
     if (avgMinutes < 60) {
-      return `${avgMinutes} minutes`;
+      return t('audit.report.duration.minutes', { count: avgMinutes });
     }
 
     const avgHours = Math.round(avgMinutes / 60);
-    return `${avgHours} hours`;
+    return t('audit.report.duration.hours', { count: avgHours });
   }
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import type { MessageKey } from "@doc-era/i18n";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -15,6 +17,13 @@ import { dialogClass, dialogTitleClass } from "@/components/customers/ui";
 import { cn } from "@/lib/utils";
 import { useOrganization } from "@/contexts/OrganizationContext";
 
+const REASON_TEXT: Record<string, MessageKey> = {
+  canceled: "org.subscription.blocked.reason.canceled",
+  past_due: "org.subscription.blocked.reason.past_due",
+  paused: "org.subscription.blocked.reason.paused",
+  expired: "org.subscription.blocked.reason.expired",
+};
+
 interface SubscriptionBlockedModalProps {
   hasBillingManage: boolean;
   reason: string;
@@ -26,6 +35,7 @@ export function SubscriptionBlockedModal({
   reason,
   orgId,
 }: SubscriptionBlockedModalProps) {
+  const t = useTranslations();
   const router = useRouter();
   const { currentOrganization } = useOrganization();
 
@@ -33,21 +43,7 @@ export function SubscriptionBlockedModal({
     router.push(`/dashboard/${orgId}/settings/subscription`);
   };
 
-  // Get reason description
-  const getReasonText = () => {
-    switch (reason) {
-      case "canceled":
-        return "A assinatura foi cancelada";
-      case "past_due":
-        return "A assinatura está com pagamento atrasado";
-      case "paused":
-        return "A assinatura está pausada";
-      case "expired":
-        return "A assinatura expirou";
-      default:
-        return "A assinatura não está mais ativa";
-    }
-  };
+  const reasonText = t(REASON_TEXT[reason] ?? "org.subscription.blocked.reason.default");
 
   return (
     <AlertDialog open={true}>
@@ -63,33 +59,32 @@ export function SubscriptionBlockedModal({
             {hasBillingManage ? <TriangleAlert strokeWidth={1.75} /> : <ShieldX strokeWidth={1.75} />}
           </span>
           <AlertDialogTitle className={cn(dialogTitleClass, "text-xl leading-7")}>
-            {hasBillingManage ? "Assinatura expirada" : "Acesso bloqueado"}
+            {hasBillingManage ? t("org.subscription.blocked.titleManager") : t("org.subscription.blocked.titleMember")}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="flex flex-col gap-3 text-sm leading-5 text-de-ink-muted">
               {hasBillingManage ? (
                 <>
-                  <p className="m-0">{getReasonText()}.</p>
+                  <p className="m-0">{reasonText}</p>
                   <p className="m-0">
-                    Para continuar usando o sistema, você precisa atualizar sua forma de pagamento ou reativar sua
-                    assinatura.
+                    {t("org.subscription.blocked.payToContinue")}
                   </p>
                 </>
               ) : (
                 <>
                   <p className="m-0">
-                    {getReasonText()}. Entre em contato com o administrador da organização para reativar o acesso.
+                    {t("org.subscription.blocked.contactAdmin", { reason: reasonText })}
                   </p>
 
                   {currentOrganization && (
                     <div className="mt-1 flex flex-col gap-2 rounded-de-md bg-de-surface-sunken px-4 py-3 text-left text-[13px] leading-[18px]">
                       <p className="m-0 flex items-start gap-2 font-medium text-de-ink">
                         <Building2 className="mt-px size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                        Organização: {currentOrganization.name}
+                        {t("org.subscription.blocked.organization", { name: currentOrganization.name })}
                       </p>
                       <p className="m-0 flex items-start gap-2">
                         <Mail className="mt-px size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                        Entre em contato com um administrador da organização para mais informações.
+                        {t("org.subscription.blocked.moreInfo")}
                       </p>
                     </div>
                   )}
@@ -101,7 +96,7 @@ export function SubscriptionBlockedModal({
         {hasBillingManage && (
           <AlertDialogFooter>
             <Button variant="primary" onClick={handleManageSubscription} className="w-full">
-              Gerenciar assinatura
+              {t("org.subscription.blocked.manage")}
             </Button>
           </AlertDialogFooter>
         )}

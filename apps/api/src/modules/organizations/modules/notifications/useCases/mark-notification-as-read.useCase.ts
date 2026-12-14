@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -51,13 +48,17 @@ export class MarkNotificationAsReadUseCase
     });
 
     if (!notification) {
-      throw new NotFoundException('Notificação não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.notifications.notFound',
+      );
     }
 
     // Verify user owns this notification
     if (notification.targetMemberId !== currentMemberId) {
-      throw new ForbiddenException(
-        'Você não tem permissão para modificar esta notificação',
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'errors.notifications.noAccessToModify',
       );
     }
 

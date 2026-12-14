@@ -163,6 +163,12 @@ describe('CleanupTrashTask (trash retention)', () => {
     });
     expect(audit).toHaveLength(1);
     expect(audit[0].isSystemAction).toBe(true);
+    // a stable code, translated when read
+    expect(audit[0].metadata.actor).toEqual({
+      type: 'system',
+      name: 'system:trashCleanup',
+    });
+    expect(audit[0].metadata.reason).toBe('system:trashOlderThan30Days');
   });
 
   it('keeps items still inside the retention window and items not in the trash', async () => {
@@ -278,6 +284,19 @@ describe('CleanupTrashTask (trash retention)', () => {
     expect(deletedKeys()).toContain(oldFile.key);
     expect(await documentExists(document.id)).toBe(true);
     expect(await versionExists(current.id)).toBe(true);
+
+    // the entry holds the document's name and the number, not a Portuguese sentence
+    const audit = await AuditLog.findOne({
+      where: {
+        organizationId: organization.id,
+        resourceId: oldVersion.id,
+        action: AuditAction.PERMANENT_DELETE,
+      },
+    });
+    expect(audit!.metadata.details).toMatchObject({
+      name: document.name,
+      versionNumber: 2,
+    });
   });
 
   it('keeps going when one item fails (S3 outage on one key does not stop the rest)', async () => {

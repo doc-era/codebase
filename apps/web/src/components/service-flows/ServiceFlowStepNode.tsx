@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { useTranslations } from "next-intl";
 import { Handle, Position, NodeProps } from "@xyflow/react";
 import { cn } from "@/lib/utils";
 
@@ -19,14 +20,15 @@ export type StepNodeData = {
 const handleClass = "!size-3 !border-2 !border-de-surface !bg-de-border-strong";
 
 export const ServiceFlowStepNode = memo((props: NodeProps) => {
+  const t = useTranslations();
   const { data, selected } = props;
   const nodeData = data as StepNodeData;
   const documents = nodeData.documents ?? [];
   const required = documents.filter((d) => d.isRequired).length;
   const summary =
     documents.length === 0
-      ? "Sem documentos exigidos"
-      : `${documents.length} ${documents.length === 1 ? "documento" : "documentos"} · ${required} obrigatório${required === 1 ? "" : "s"}`;
+      ? t("customers.serviceFlows.node.noDocuments")
+      : t("customers.serviceFlows.node.summary", { docs: documents.length, required });
 
   return (
     <div

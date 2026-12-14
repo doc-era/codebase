@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
 import { createCustomerAccount } from '../../../../../../../../tests/factories/customerAccount.factory';
 import {
   linkNewDocument,
@@ -102,10 +101,16 @@ describe('CreateCustomerTaskUseCase', () => {
     const s = await setupTasksOrg();
     await expect(
       create.execute(input(s, { dueDate: '2000-01-01' })),
-    ).rejects.toThrow('O prazo não pode estar no passado');
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.dueDatePast',
+    });
     await expect(
       create.execute(input(s, { dueDate: '2999-02-31' })),
-    ).rejects.toThrow('Prazo inválido');
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.dueDateInvalid',
+    });
   });
 
   it('accepts today as the due date', async () => {
@@ -123,32 +128,36 @@ describe('CreateCustomerTaskUseCase', () => {
       { portalEnabled: false },
       { where: { organizationId: s.organization.id } },
     );
-    await expect(create.execute(input(s))).rejects.toThrow(
-      'O portal do cliente não está ativo',
-    );
+    await expect(create.execute(input(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.portalInactive',
+    });
   });
 
   it('requires an active portal account', async () => {
     const s = await setupPortalOrg();
-    await expect(create.execute(input(s))).rejects.toThrow(
-      'O cliente ainda não tem acesso ao portal',
-    );
+    await expect(create.execute(input(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.noPortalAccessYet',
+    });
     await createCustomerAccount({
       organizationId: s.organization.id,
       customerId: s.customer.id,
       status: 'invited' as any,
     });
-    await expect(create.execute(input(s))).rejects.toThrow(
-      'O cliente ainda não tem acesso ao portal',
-    );
+    await expect(create.execute(input(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.noPortalAccessYet',
+    });
   });
 
   it('rejects an inactive client, who cannot open the portal', async () => {
     const s = await setupTasksOrg();
     await s.customer.update({ isActive: false });
-    await expect(create.execute(input(s))).rejects.toThrow(
-      'O cliente ainda não tem acesso ao portal',
-    );
+    await expect(create.execute(input(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.noPortalAccessYet',
+    });
     expect(emailSpy).not.toHaveBeenCalled();
   });
 
@@ -157,7 +166,7 @@ describe('CreateCustomerTaskUseCase', () => {
     const other = await setupTasksOrg();
     await expect(
       create.execute({ ...input(s), customerId: other.customer.id }),
-    ).rejects.toThrow('Cliente não encontrado');
+    ).rejects.toMatchObject({ status: 404, code: 'errors.customers.notFound' });
   });
 
   describe('attached document', () => {
@@ -199,8 +208,10 @@ describe('CreateCustomerTaskUseCase', () => {
       const err = await create
         .execute(input(s, { documentId }))
         .catch((e) => e);
-      expect(err).toBeInstanceOf(BadRequestException);
-      expect(err.message).toBe('Escolha um documento do cliente');
+      expect(err).toMatchObject({
+        status: 400,
+        code: 'errors.customers.chooseClientDocument',
+      });
       // nothing was created
       expect(
         await CustomerTask.count({ where: { customerId: s.customer.id } }),

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 import { ServiceFlow } from "./use-service-flows-list.query";
 
@@ -18,6 +19,7 @@ interface UseCreateServiceFlowMutationProps {
 export const useCreateServiceFlowMutation = ({
   organizationId,
 }: UseCreateServiceFlowMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -33,12 +35,12 @@ export const useCreateServiceFlowMutation = ({
       queryClient.invalidateQueries({
         queryKey: ["service-flows", "list", organizationId],
       });
-      toast.success("Fluxo de serviço criado com sucesso");
+      toast.success(t("customers.serviceFlows.toast.created"));
     },
     onError: (error: unknown) => {
       const axiosError = error as AxiosError<{ message?: string }>;
       toast.error(
-        axiosError.response?.data?.message || "Erro ao criar fluxo de serviço"
+        axiosError.response?.data?.message || t("customers.serviceFlows.toast.createError")
       );
     },
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Select,
   SelectContent,
@@ -18,13 +19,14 @@ interface SelectFieldProps {
 }
 
 export function SelectField({ field, value, onChange }: SelectFieldProps) {
+  const t = useTranslations();
   return (
     <Select
       value={typeof value === "string" ? value : ""}
       onValueChange={onChange}
     >
       <SelectTrigger className="w-full">
-        <SelectValue placeholder={`Selecione ${field.name}`} />
+        <SelectValue placeholder={t("customers.metadata.select", { name: field.name })} />
       </SelectTrigger>
       <SelectContent>
         {field.options?.map((option: string) => (

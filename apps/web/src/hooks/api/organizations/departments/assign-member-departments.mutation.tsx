@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AssignMemberDepartmentsData } from "@/types/department";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useAxios } from "@/hooks/api/useAxios";
 import { AxiosError } from "axios";
 
@@ -11,6 +12,7 @@ interface UseAssignMemberDepartmentsMutationProps {
 export const useAssignMemberDepartmentsMutation = ({
   organizationId,
 }: UseAssignMemberDepartmentsMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -46,11 +48,11 @@ export const useAssignMemberDepartmentsMutation = ({
           "with-members",
         ],
       });
-      toast.success("Departamentos atribuídos com sucesso");
+      toast.success(t("org.departments.toasts.assigned"));
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       toast.error(
-        error.response?.data?.message || "Erro ao atribuir departamentos"
+        error.response?.data?.message || t("org.departments.toasts.assignError")
       );
     },
   });

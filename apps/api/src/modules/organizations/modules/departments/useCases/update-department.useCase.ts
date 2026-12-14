@@ -1,8 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import OrganizationDepartment from '../../../../../database/models/organization-department.model';
@@ -54,7 +51,10 @@ export class UpdateDepartmentUseCase implements IUseCase<Params, Response> {
     });
 
     if (!department) {
-      throw new NotFoundException('Departamento não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.organizations.departments.notFound',
+      );
     }
 
     // Se o nome está sendo alterado, verificar se já existe outro departamento com esse nome
@@ -73,8 +73,9 @@ export class UpdateDepartmentUseCase implements IUseCase<Params, Response> {
       );
 
       if (existingDepartment) {
-        throw new ConflictException(
-          'Já existe um departamento com este nome nesta organização',
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'errors.organizations.departments.nameExists',
         );
       }
 

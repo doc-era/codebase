@@ -40,6 +40,15 @@ endpoint, adicione a entrada correspondente.
 - **Sem usuário logado**: links públicos de assinatura/download identificam o
   assinante pelo token (`AuditLookupService`); a limpeza automática da lixeira
   registra cada item apagado como ação do sistema.
+- **Idioma**: o nome de um ator automático é gravado como código estável
+  (`system:trashCleanup`, `system:portalSignedShare`, em `audit-text.ts`) e quem lê
+  (web, exportação JSON, relatório) traduz; linhas antigas com texto em português
+  aparecem como foram gravadas. A descrição de um alerta de segurança é gravada
+  como chave `audit.alerts.*` + params (`description_key`/`description_params`)
+  mais o texto em português como reserva. O nome de uma versão (`Versão N de
+  <documento>`) é gravado como nome do documento + `details.versionNumber`. O
+  relatório de conformidade sai no idioma do `Accept-Language`; IDs de controle e
+  referências legais não mudam.
 - **Fora de organização**: login, falha de login, senha e back office ficam com
   `organization_id` nulo.
 - **Listener**: `approval.workflow.created` (fluxos criados à mão ou

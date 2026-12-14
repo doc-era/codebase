@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../../../tests/mocks/email.mockModule';
 import { createCustomerAccount } from '../../../../../../../../tests/factories/customerAccount.factory';
@@ -160,26 +159,29 @@ describe('CreateDocumentRequestUseCase', () => {
     for (const id of [otherRoot.id, deleted.id, orphan.id]) {
       await expect(
         create.execute(p(s, { targetFolderId: id })),
-      ).rejects.toThrow(
-        new BadRequestException('Escolha uma pasta do cliente'),
-      );
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.chooseClientFolder',
+      });
     }
     expect(emailSpy).not.toHaveBeenCalled();
   });
 
   it('requires an active portal account', async () => {
     const s = await setupPortalOrg();
-    await expect(create.execute(p(s))).rejects.toThrow(
-      new BadRequestException('O cliente ainda não tem acesso ao portal'),
-    );
+    await expect(create.execute(p(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.noPortalAccessYet',
+    });
     await createCustomerAccount({
       organizationId: s.organization.id,
       customerId: s.customer.id,
       status: 'invited',
     });
-    await expect(create.execute(p(s))).rejects.toThrow(
-      'O cliente ainda não tem acesso ao portal',
-    );
+    await expect(create.execute(p(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.noPortalAccessYet',
+    });
   });
 
   it('requires the portal to be enabled and an existing client of the org', async () => {
@@ -188,23 +190,33 @@ describe('CreateDocumentRequestUseCase', () => {
       { portalEnabled: false },
       { where: { organizationId: s.organization.id } },
     );
-    await expect(create.execute(p(s))).rejects.toThrow(
-      'O portal do cliente não está ativo',
-    );
+    await expect(create.execute(p(s))).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.portalInactive',
+    });
     const t = await setup();
     await expect(
       create.execute(p(t, { organizationId: s.organization.id })),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'errors.notifications.memberNotFound',
+    });
   });
 
   it('rejects past due dates and missing titles', async () => {
     const s = await setup();
     await expect(
       create.execute(p(s, { dueDate: '2000-01-01' })),
-    ).rejects.toThrow(BadRequestException);
-    await expect(create.execute(p(s, { title: undefined }))).rejects.toThrow(
-      BadRequestException,
-    );
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.dueDatePast',
+    });
+    await expect(
+      create.execute(p(s, { title: undefined })),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'errors.customers.requestTitleRequired',
+    });
   });
 
   describe('with a service step', () => {
@@ -278,7 +290,10 @@ describe('CreateDocumentRequestUseCase', () => {
       const theirs = await withFlow(s, other.id);
       await expect(
         create.execute(p(s, { customerServiceFlowStepId: theirs.cStep.id })),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.stepInvalid',
+      });
 
       const mine = await withFlow(s);
       await expect(
@@ -288,10 +303,16 @@ describe('CreateDocumentRequestUseCase', () => {
             serviceFlowStepDocumentId: theirs.expected.id,
           }),
         ),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.expectedDocumentInvalid',
+      });
       await expect(
         create.execute(p(s, { serviceFlowStepDocumentId: mine.expected.id })),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.stepRequired',
+      });
     });
   });
 

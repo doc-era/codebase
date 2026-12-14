@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -33,6 +34,7 @@ export function RejectDocumentRequestDialog({
   requestId,
   requestTitle,
 }: RejectDocumentRequestDialogProps) {
+  const t = useTranslations();
   const [reason, setReason] = useState("");
   const rejectMutation = useRejectDocumentRequest(organizationId, customerId);
 
@@ -58,20 +60,20 @@ export function RejectDocumentRequestDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${dialogClass} sm:max-w-[460px]`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Recusar documento</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>{t("customers.rejectDialog.title")}</DialogTitle>
           <DialogDescription>
-            O cliente verá o motivo e poderá enviar &quot;{requestTitle}&quot; de novo.
+            {t("customers.rejectDialog.description", { title: requestTitle })}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
           <Label htmlFor="reject-request-reason">
-            Motivo <span className="text-de-danger">*</span>
+            {t("customers.rejectDialog.reason")} <span className="text-de-danger">*</span>
           </Label>
           <Textarea
             id="reject-request-reason"
             rows={4}
             maxLength={500}
-            placeholder="Ex.: a imagem está cortada"
+            placeholder={t("customers.rejectDialog.reasonPlaceholder")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             disabled={rejectMutation.isPending}
@@ -79,11 +81,11 @@ export function RejectDocumentRequestDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={handleClose} disabled={rejectMutation.isPending}>
-            Cancelar
+            {t("customers.rejectDialog.cancel")}
           </Button>
           <Button variant="danger" onClick={handleSubmit} disabled={!canSubmit}>
             {rejectMutation.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-            Recusar
+            {t("customers.rejectDialog.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

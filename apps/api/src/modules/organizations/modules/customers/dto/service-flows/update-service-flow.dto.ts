@@ -40,7 +40,10 @@ export class UpdateServiceFlowDto {
     type: [String],
   })
   @IsOptional()
-  @IsArray({ message: 'folderTemplate deve ser uma lista' })
-  @IsString({ each: true, message: 'Cada pasta deve ser um texto' })
+  @IsArray({ message: 'validation.customers.folderTemplateArray' })
+  @IsString({
+    each: true,
+    message: 'validation.customers.folderTemplateEachString',
+  })
   folderTemplate?: string[];
 }

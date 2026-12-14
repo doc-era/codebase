@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -14,6 +9,7 @@ import { GetCurrentMemberUseCase } from './get-current-member.useCase';
 import { CheckDocumentAccessUseCase } from '../../documents/useCases/check-document-access.useCase';
 import { CreateCustomerDocumentLinkUseCase } from './create-customer-document-link.useCase';
 import { ShareCustomerDocumentUseCase } from './portal/share-customer-document.useCase';
+import { AppException } from '../../../../../shared/i18n/app.exception';
 
 type Params = {
   organizationId: string;
@@ -80,7 +76,7 @@ export class LinkDocumentToCustomerUseCase
     });
 
     if (!customer) {
-      throw new NotFoundException('Cliente não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.customers.notFound');
     }
 
     // Verify document exists and user has access
@@ -91,7 +87,10 @@ export class LinkDocumentToCustomerUseCase
     });
 
     if (!accessCheck.hasAccess) {
-      throw new NotFoundException('Documento não encontrado ou sem acesso');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.documentNotFoundOrNoAccess',
+      );
     }
 
     // Check if link already exists
@@ -104,7 +103,10 @@ export class LinkDocumentToCustomerUseCase
     });
 
     if (existingLink) {
-      throw new ConflictException('Documento já está vinculado a este cliente');
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'errors.customers.documentAlreadyLinked',
+      );
     }
 
     const link = await this.createCustomerDocumentLinkUseCase.execute(

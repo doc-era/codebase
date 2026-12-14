@@ -19,6 +19,7 @@ import SignedDocumentVersion from '../../../../../database/models/signed-documen
 import { AuditAction } from '../../../../../database/enums/audit-action.enum';
 import { AuditResourceType } from '../../../../../database/enums/audit-resource-type.enum';
 import { AuditService } from '../../../../audit/audit.service';
+import { SystemActor } from '../../../../audit/audit-text';
 import { SignedDocumentGeneratedPublisherParams } from '../../document-signer/events/signedDocumentGenerated.publisher';
 
 /**
@@ -170,7 +171,7 @@ export class SignedDocumentPortalShareListener
               resourceId: customer.id,
               actor: {
                 type: 'system',
-                name: 'Cópia assinada compartilhada no portal',
+                name: SystemActor.PORTAL_SIGNED_SHARE,
               },
               isSystemAction: true,
               metadata: {

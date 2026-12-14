@@ -4,8 +4,9 @@ import { useOcrUsageQuery } from "@/hooks/api/organizations/ocr/use-ocr-usage.qu
 import { Callout, PanelError, SkeletonLine } from "@/components/de";
 import { PricingNote, PricingNotes, UsageMeter, UsagePanel } from "./UsagePanel";
 import { useAvailableProductsQuery } from "../../hooks/api/stripe/use-available-products.query";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useOrganizationProducts, useProductsErrorMessage } from "../../hooks/use-product";
+import { useLocale, useTranslations } from "next-intl";
 import { formatBRL, formatInteger } from "@/lib/format";
 
 interface PagesProcessedCardProps {
@@ -13,6 +14,8 @@ interface PagesProcessedCardProps {
 }
 
 export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
+  const t = useTranslations();
+  const locale = useLocale();
   const productsError = useProductsErrorMessage();
   const { data: products } = useAvailableProductsQuery(orgId);
 
@@ -127,7 +130,11 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
     return totalCost;
   }, [isOverLimit, tiers, usedPages, pagesIncluded, overagePages]);
 
-  const panel = { id: "pages-processed-title", title: "Páginas processadas" };
+  const strong = (chunks: ReactNode) => <strong>{chunks}</strong>;
+  const overLimitMessage = t.rich("org.usage.pages.overLimit", { pages: formatInteger(overagePages, locale), strong });
+  const estimatedCostMessage = t.rich("org.usage.estimatedCost", { cost: formatBRL(estimatedCost, locale), strong });
+
+  const panel = { id: "pages-processed-title", title: t("org.usage.pages.title") };
 
   // Don't show the panel if the product is not active
   if (documentIntelligenceStatus === "inactive") {
@@ -139,7 +146,7 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
     return (
       <UsagePanel {...panel}>
         <PanelError
-          title="Não foi possível verificar o seu plano"
+          title={t("org.ui.planCheckError")}
           onRetry={() => retryProducts()}
           retrying={isRetryingProducts}
           className="py-4"
@@ -152,8 +159,8 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
 
   if (documentIntelligenceStatus === "loading" || isLoading) {
     return (
-      <UsagePanel {...panel} description="Carregando dados de processamento…">
-        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando">
+      <UsagePanel {...panel} description={t("org.usage.pages.loadingDescription")}>
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label={t("org.ui.loading")}>
           <SkeletonLine className="h-4 w-2/3" />
           <SkeletonLine className="h-1.5 w-full" />
           <SkeletonLine className="h-16 w-full" />
@@ -167,76 +174,75 @@ export function PagesProcessedCard({ orgId }: PagesProcessedCardProps) {
       <UsagePanel {...panel}>
         {isError ? (
           <PanelError
-            title="Não foi possível carregar as páginas processadas"
+            title={t("org.usage.pages.loadError")}
             onRetry={refetch}
             retrying={isRefetching}
             className="py-4"
           />
         ) : (
-          <p className="m-0 text-[13px] text-de-ink-muted">Nenhum dado disponível</p>
+          <p className="m-0 text-[13px] text-de-ink-muted">{t("org.usage.noData")}</p>
         )}
       </UsagePanel>
     );
   }
 
   return (
-    <UsagePanel {...panel} description="Páginas lidas por OCR (imagens digitalizadas). Arquivos com texto (PDF com texto, DOCX, TXT) não contam.">
+    <UsagePanel {...panel} description={t("org.usage.pages.description")}>
       <UsageMeter
-        label="Páginas processadas"
-        summary={`${usedPages.toLocaleString()} de ${pagesIncluded.toLocaleString()} páginas inclusas`}
+        label={t("org.usage.pages.title")}
+        summary={t("org.usage.pages.summary", { used: formatInteger(usedPages, locale), included: formatInteger(pagesIncluded, locale) })}
         percentage={percentageUsed}
         isNearLimit={isNearLimit}
         isOverLimit={isOverLimit}
       />
 
       <p className="m-0 text-[13px] text-de-ink-muted tabular-nums">
-        {ocrData.documentCount.toLocaleString()} documento
-        {ocrData.documentCount !== 1 ? "s" : ""} processado
-        {ocrData.documentCount !== 1 ? "s" : ""}
+        {t("org.usage.pages.documents", { count: ocrData.documentCount })}
       </p>
 
       {isNearLimit && (
         <Callout tone="warning">
-          Você está próximo do limite de páginas incluídas. Considere revisar seu uso ou esteja ciente de que cobranças
-          adicionais podem ser aplicadas.
+          {t("org.usage.pages.nearLimit")}
         </Callout>
       )}
 
       {isOverLimit && (
         <Callout tone="danger">
-          Você ultrapassou o limite de páginas em <strong>{overagePages.toLocaleString()} páginas</strong>.
+          {overLimitMessage}
           <br />
-          Custo estimado de excedente este período: <strong>{formatBRL(estimatedCost)}</strong>
+          {estimatedCostMessage}
         </Callout>
       )}
 
-      <PricingNotes title="Informações de cobrança">
-        <PricingNote>Primeiras {pagesIncluded.toLocaleString()} páginas: Inclusas no plano</PricingNote>
+      <PricingNotes title={t("org.usage.billingTitle")}>
+        <PricingNote>{t("org.usage.pages.firstIncluded", { pages: formatInteger(pagesIncluded, locale) })}</PricingNote>
         {tiers.length > 0 ? (
           tiers
             .filter((tier) => Boolean(tier.value))
             .map((tier, index) => {
               const tierStart = index === 0 ? pagesIncluded : tiers[index - 1].up_to || 0;
               const tierEnd = tier.up_to;
-              const pricePerPage = formatBRL(tier.value / 100);
+              const pricePerPage = formatBRL(tier.value / 100, locale);
 
               return (
                 <PricingNote key={index}>
-                  {formatInteger(tierStart + 1)} a {tierEnd ? `${formatInteger(tierEnd)} páginas` : "∞"}: {pricePerPage}/página
+                  {tierEnd
+                    ? t("org.usage.pages.tierRange", { from: formatInteger(tierStart + 1, locale), to: formatInteger(tierEnd, locale), price: pricePerPage })
+                    : t("org.usage.pages.tierOpen", { from: formatInteger(tierStart + 1, locale), price: pricePerPage })}
                 </PricingNote>
               );
             })
         ) : (
           <PricingNote>
-            Acima de {pagesIncluded.toLocaleString()} páginas: {formatBRL(overagePricePerPage)}/página
+            {t("org.usage.pages.above", { pages: formatInteger(pagesIncluded, locale), price: formatBRL(overagePricePerPage, locale) })}
           </PricingNote>
         )}
-        <PricingNote className="mt-1">A cobrança é calculada ao final do período de faturamento</PricingNote>
+        <PricingNote className="mt-1">{t("org.usage.billingNote")}</PricingNote>
       </PricingNotes>
 
       {ocrData.lastProcessedAt && (
         <p className="m-0 text-xs text-de-ink-subtle">
-          Último processamento: {new Date(ocrData.lastProcessedAt).toLocaleString("pt-BR")}
+          {t("org.usage.pages.lastProcessed", { date: new Date(ocrData.lastProcessedAt).toLocaleString(locale) })}
         </p>
       )}
     </UsagePanel>

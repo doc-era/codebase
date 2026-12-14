@@ -10,12 +10,18 @@ import { cn } from "@/lib/utils";
 import { Loader2, Package, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { usePermissions } from "../../hooks/use-permissions";
-import { formatBRL, formatInteger } from "@/lib/format";
+import { useLocale, useTranslations } from "next-intl";
+import { formatBRL, formatInteger, formatMoney } from "@/lib/format";
+import { useProductText } from "@/i18n/use-product-text";
+import { billingErrorMessage } from "./billing-error";
 
 type Props = {
   orgId: string;
 };
 export const StripeProductsManager = ({ orgId }: Props) => {
+  const t = useTranslations();
+  const locale = useLocale();
+  const productText = useProductText();
   const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
 
   const productsQuery = useAvailableProductsQuery(orgId);
@@ -50,35 +56,22 @@ export const StripeProductsManager = ({ orgId }: Props) => {
         productIdsToRemove: isActive ? [productId] : [],
       });
 
-      toast.success(
-        isActive
-          ? "Produto removido da assinatura"
-          : "Produto adicionado à assinatura"
-      );
+      toast.success(isActive ? t("billing.products.removedSuccess") : t("billing.products.addedSuccess"));
     } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error && "response" in error
-          ? (error as { response?: { data?: { message?: string } } }).response
-              ?.data?.message
-          : undefined;
-      toast.error(errorMessage || "Erro ao atualizar assinatura");
+      toast.error(billingErrorMessage(error, t("billing.products.updateError")));
     } finally {
       setLoadingProductId(null);
     }
   };
 
-  const formatPrice = (amount: number, currency: string) => {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: currency.toUpperCase(),
-    }).format(amount);
-  };
+  // Each amount keeps its own currency; only the number format follows the language.
+  const formatPrice = (amount: number, currency: string) => formatMoney(amount, currency, locale);
 
-  // Helper to get unit name based on product slug
-  const getUnitName = (slug: string): string => {
-    if (slug === "document-intelligence") return "páginas";
-    if (slug === "gestao-de-documentos") return "GB";
-    return "unidades";
+  // Usage unit of the metered price, by product slug (picks the wording in the catalog)
+  const getUnitName = (slug: string): "pages" | "gb" | "units" => {
+    if (slug === "document-intelligence") return "pages";
+    if (slug === "gestao-de-documentos") return "gb";
+    return "units";
   };
 
   // Helper to calculate base included amount from tiers
@@ -95,8 +88,8 @@ export const StripeProductsManager = ({ orgId }: Props) => {
   const header = (
     <PanelHeader
       titleId="available-products-title"
-      title="Produtos disponíveis"
-      description="Adicione ou remova produtos da sua assinatura."
+      title={t("billing.products.title")}
+      description={t("billing.products.description")}
     />
   );
 
@@ -107,7 +100,7 @@ export const StripeProductsManager = ({ orgId }: Props) => {
         <div
           className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4 p-5"
           aria-busy="true"
-          aria-label="Carregando produtos"
+          aria-label={t("billing.products.loadingLabel")}
         >
           {[0, 1, 2].map((i) => (
             <SkeletonLine key={i} className="h-[200px] w-full rounded-de-md" />
@@ -122,7 +115,7 @@ export const StripeProductsManager = ({ orgId }: Props) => {
       <Panel aria-labelledby="available-products-title">
         {header}
         <PanelError
-          title="Não foi possível carregar os produtos"
+          title={t("billing.products.loadError")}
           onRetry={retryLoad}
           retrying={productsQuery.isRefetching || subscriptionQuery.isRefetching}
         />
@@ -134,7 +127,7 @@ export const StripeProductsManager = ({ orgId }: Props) => {
     return (
       <Panel aria-labelledby="available-products-title">
         {header}
-        <PanelEmpty icon={<Package strokeWidth={1.75} />} title="Nenhum produto disponível no momento" />
+        <PanelEmpty icon={<Package strokeWidth={1.75} />} title={t("billing.products.empty")} />
       </Panel>
     );
   }
@@ -151,7 +144,7 @@ export const StripeProductsManager = ({ orgId }: Props) => {
           return (
             <li
               key={product.id}
-              aria-label={product.name}
+              aria-label={productText.name(product)}
               className={cn(
                 "flex flex-col gap-3 rounded-de-md border p-4",
                 isActive ? "border-de-brand" : "border-de-border"
@@ -159,31 +152,31 @@ export const StripeProductsManager = ({ orgId }: Props) => {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="m-0 font-de-display text-base leading-6 font-semibold text-de-ink">{product.name}</h3>
+                  <h3 className="m-0 font-de-display text-base leading-6 font-semibold text-de-ink">{productText.name(product)}</h3>
                   {product.stripePrice && (
                     <div className="mt-1.5">
-                      {hasTiers && <span className="mb-0.5 block text-xs text-de-ink-muted">Preço base:</span>}
+                      {hasTiers && <span className="mb-0.5 block text-xs text-de-ink-muted">{t("billing.products.basePrice")}</span>}
                       <span className="font-de-display text-xl leading-7 font-semibold text-de-ink tabular-nums">
                         {formatPrice(product.price, product.stripePrice.currency)}
                       </span>
                       {product.stripePrice.recurring && (
                         <span className="text-[13px] text-de-ink-muted">
-                          /{product.stripePrice.recurring.interval === "month" ? "mês" : "ano"}
+                          {t("billing.products.perInterval", { interval: product.stripePrice.recurring.interval })}
                         </span>
                       )}
                     </div>
                   )}
                 </div>
-                {isActive && <Badge tone="success">Ativo</Badge>}
+                {isActive && <Badge tone="success">{t("billing.products.active")}</Badge>}
               </div>
 
               {product.description && (
-                <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted">{product.description}</p>
+                <p className="m-0 text-[13px] leading-[18px] text-de-ink-muted">{productText.description(product)}</p>
               )}
 
               {/* Tiered Pricing Info */}
               {hasTiers && product.storageMeteredPrice && (
-                <PricingNotes title="Preço variável por uso">
+                <PricingNotes title={t("billing.products.variablePricing")}>
                   {(() => {
                     const tiers = product.storageMeteredPrice.tiers;
                     const baseIncluded = getBaseIncluded(tiers);
@@ -193,8 +186,7 @@ export const StripeProductsManager = ({ orgId }: Props) => {
                       <>
                         {baseIncluded > 0 && (
                           <PricingNote>
-                            {unit === "GB" ? "Primeiros" : "Primeiras"} {formatInteger(baseIncluded)} {unit}:{" "}
-                            {unit === "GB" ? "Inclusos" : "Inclusas"} no plano
+                            {t("billing.products.includedFirst", { unit, count: formatInteger(baseIncluded, locale) })}
                           </PricingNote>
                         )}
                         {tiers
@@ -205,12 +197,16 @@ export const StripeProductsManager = ({ orgId }: Props) => {
                                 ? 0
                                 : (index > 0 ? tiers[index - 1].up_to : baseIncluded) || 0;
                             const tierEnd = tier.up_to;
-                            const pricePerUnit = formatBRL(tier.value / 100);
+                            const pricePerUnit = formatBRL(tier.value / 100, locale);
 
                             return (
                               <PricingNote key={index}>
-                                {formatInteger(tierStart + 1)} a {tierEnd ? formatInteger(tierEnd) : "∞"} {unit}: {pricePerUnit}/
-                                {unit === "páginas" ? "página" : unit === "GB" ? "GB" : "unidade"}
+                                {t("billing.products.tier", {
+                                  unit,
+                                  from: formatInteger(tierStart + 1, locale),
+                                  to: tierEnd ? formatInteger(tierEnd, locale) : "∞",
+                                  price: pricePerUnit,
+                                })}
                               </PricingNote>
                             );
                           })}
@@ -229,19 +225,19 @@ export const StripeProductsManager = ({ orgId }: Props) => {
                 {isLoading ? (
                   <>
                     <Loader2 className="animate-spin" aria-hidden="true" />
-                    Processando…
+                    {t("billing.products.processing")}
                   </>
                 ) : product.slug === "gestao-de-documentos" ? (
-                  <>Não pode ser removido</>
+                  <>{t("billing.products.cannotRemove")}</>
                 ) : isActive ? (
                   <>
                     <X strokeWidth={1.75} aria-hidden="true" />
-                    Remover
+                    {t("billing.products.remove")}
                   </>
                 ) : (
                   <>
                     <Plus strokeWidth={1.75} aria-hidden="true" />
-                    Adicionar
+                    {t("billing.products.add")}
                   </>
                 )}
               </Button>

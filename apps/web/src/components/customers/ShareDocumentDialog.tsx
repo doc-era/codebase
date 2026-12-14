@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -37,6 +38,7 @@ export function ShareDocumentDialog({
   documentName,
   canNotify,
 }: ShareDocumentDialogProps) {
+  const t = useTranslations();
   const [notify, setNotify] = useState(false);
   const shareMutation = useShareCustomerDocument(organizationId, customerId);
 
@@ -62,9 +64,9 @@ export function ShareDocumentDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className={`${dialogClass} sm:max-w-[460px]`}>
         <DialogHeader>
-          <DialogTitle className={dialogTitleClass}>Mostrar no portal</DialogTitle>
+          <DialogTitle className={dialogTitleClass}>{t("customers.shareDialog.title")}</DialogTitle>
           <DialogDescription>
-            O cliente poderá ver &quot;{documentName}&quot; na versão atual do documento.
+            {t("customers.shareDialog.description", { name: documentName })}
           </DialogDescription>
         </DialogHeader>
         {canNotify && (
@@ -75,17 +77,17 @@ export function ShareDocumentDialog({
               onCheckedChange={(checked) => setNotify(checked === true)}
             />
             <Label htmlFor="share-document-notify" className="text-[13px] font-normal">
-              Avisar o cliente por e-mail
+              {t("customers.shareDialog.notify")}
             </Label>
           </div>
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={() => handleOpenChange(false)} disabled={shareMutation.isPending}>
-            Cancelar
+            {t("customers.shareDialog.cancel")}
           </Button>
           <Button variant="primary" onClick={handleConfirm} disabled={shareMutation.isPending}>
             {shareMutation.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {shareMutation.isPending ? "Compartilhando…" : "Mostrar no portal"}
+            {shareMutation.isPending ? t("customers.shareDialog.sharing") : t("customers.shareDialog.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

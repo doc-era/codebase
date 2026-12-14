@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { ExternalLink, FileText, X } from "lucide-react";
 import { format } from "date-fns";
 import { useDateFnsLocale } from "@/i18n/date-locale";
@@ -31,6 +32,7 @@ export function CustomerDocumentsSection({
   customer,
   orgId,
 }: CustomerDocumentsSectionProps) {
+  const t = useTranslations();
   const dateLocale = useDateFnsLocale();
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
@@ -58,7 +60,7 @@ export function CustomerDocumentsSection({
 
   const handleUnlink = (documentId: string) => {
     if (
-      confirm("Tem certeza que deseja desvincular este documento do cliente?")
+      confirm(t("customers.documents.unlinkConfirm"))
     ) {
       unlinkMutation.mutate(documentId);
     }
@@ -66,19 +68,19 @@ export function CustomerDocumentsSection({
 
   return (
     <>
-      <Panel aria-label="Documentos vinculados">
+      <Panel aria-label={t("customers.documents.title")}>
         <PanelHeader
-          title="Documentos vinculados"
+          title={t("customers.documents.title")}
           actions={
             <>
               {canUpload && (
                 <Button size="sm" onClick={() => setUploadDialogOpen(true)}>
-                  Enviar documento
+                  {t("customers.documents.upload")}
                 </Button>
               )}
               <OrganizationPermissionGuard permission="customers.link_documents">
                 <Button size="sm" onClick={() => setLinkDialogOpen(true)}>
-                  Vincular documento
+                  {t("customers.documents.link")}
                 </Button>
               </OrganizationPermissionGuard>
             </>
@@ -91,25 +93,25 @@ export function CustomerDocumentsSection({
           </div>
         ) : isError ? (
           <PanelError
-            title="Não foi possível carregar os documentos"
+            title={t("customers.documents.loadError")}
             onRetry={refetch}
             retrying={isRefetching}
             className="py-6"
           />
         ) : documents.length === 0 ? (
-          <PanelEmpty icon={<FileText strokeWidth={1.75} />} title="Nenhum documento vinculado">
-            Vincule contratos e outros arquivos deste cliente.
+          <PanelEmpty icon={<FileText strokeWidth={1.75} />} title={t("customers.documents.emptyTitle")}>
+            {t("customers.documents.emptyHint")}
           </PanelEmpty>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th className={thClass}>Nome</th>
-                  <th className={thClass}>Vinculado em</th>
-                  {showPortal && <th className={thClass}>Visível no portal</th>}
+                  <th className={thClass}>{t("customers.documents.columns.name")}</th>
+                  <th className={thClass}>{t("customers.documents.columns.linkedAt")}</th>
+                  {showPortal && <th className={thClass}>{t("customers.documents.columns.portal")}</th>}
                   <th className={thClass}>
-                    <span className="sr-only">Ações</span>
+                    <span className="sr-only">{t("customers.documents.columns.actions")}</span>
                   </th>
                 </tr>
               </thead>
@@ -124,7 +126,7 @@ export function CustomerDocumentsSection({
                       <td className={`${tdClass} whitespace-nowrap`}>
                         <div className="flex items-center gap-2">
                           <Switch
-                            aria-label={`Visível no portal: ${customerDoc.documentName}`}
+                            aria-label={t("customers.documents.portalAria", { name: customerDoc.documentName })}
                             checked={customerDoc.visibleInPortal}
                             disabled={unshareMutation.isPending}
                             onCheckedChange={(checked) =>
@@ -142,7 +144,7 @@ export function CustomerDocumentsSection({
                               onClick={() => updateVersionMutation.mutate(customerDoc.documentId)}
                               disabled={updateVersionMutation.isPending}
                             >
-                              Atualizar no portal
+                              {t("customers.documents.updatePortal")}
                             </Button>
                           )}
                         </div>
@@ -151,7 +153,7 @@ export function CustomerDocumentsSection({
                     <td className={`${tdClass} text-right whitespace-nowrap`}>
                       <button
                         type="button"
-                        aria-label={`Abrir ${customerDoc.documentName}`}
+                        aria-label={t("customers.documents.openAria", { name: customerDoc.documentName })}
                         className={iconButtonClass}
                         onClick={() => window.open(buildDocumentUrl(orgId, customerDoc.documentId), "_blank")}
                       >
@@ -160,7 +162,7 @@ export function CustomerDocumentsSection({
                       <OrganizationPermissionGuard permission="customers.link_documents">
                         <button
                           type="button"
-                          aria-label={`Desvincular ${customerDoc.documentName}`}
+                          aria-label={t("customers.documents.unlinkAria", { name: customerDoc.documentName })}
                           className={iconButtonClass}
                           onClick={() => handleUnlink(customerDoc.documentId)}
                           disabled={unlinkMutation.isPending}

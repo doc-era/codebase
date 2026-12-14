@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Transaction } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -117,7 +113,10 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
     });
 
     if (!customerServiceFlow) {
-      throw new NotFoundException('Contratação de serviço não encontrada');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlowNotFound',
+      );
     }
 
     // Verify service flow step exists
@@ -131,7 +130,10 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
     });
 
     if (!serviceFlowStep) {
-      throw new NotFoundException('Step não encontrado');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.customerFlowStepNotFound',
+      );
     }
 
     // Verify service flow step document exists and belongs to step
@@ -145,8 +147,9 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
       });
 
     if (!serviceFlowStepDocument) {
-      throw new NotFoundException(
-        'Documento do step não encontrado ou não pertence ao step',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.stepDocumentNotInStep',
       );
     }
 
@@ -162,8 +165,9 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
       });
 
     if (!customerServiceFlowStep) {
-      throw new NotFoundException(
-        'Step do cliente não encontrado. O step precisa ser iniciado primeiro.',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.customerStepNotStarted',
       );
     }
 
@@ -175,7 +179,10 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
     });
 
     if (!accessCheck.hasAccess) {
-      throw new NotFoundException('Documento não encontrado ou sem acesso');
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.documentNotFoundOrNoAccess',
+      );
     }
 
     // Verify document exists
@@ -188,7 +195,7 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
     });
 
     if (!document) {
-      throw new NotFoundException('Documento não encontrado');
+      throw new AppException(HttpStatus.NOT_FOUND, 'errors.documents.notFound');
     }
 
     // Verify version exists and belongs to document
@@ -202,8 +209,9 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
     });
 
     if (!version) {
-      throw new NotFoundException(
-        'Versão do documento não encontrada ou não pertence ao documento',
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'errors.customers.serviceFlows.versionNotInDocument',
       );
     }
 
@@ -218,8 +226,9 @@ export class CreateCustomerServiceFlowStepDocumentUseCase
       });
 
     if (existingLink) {
-      throw new ConflictException(
-        'Documento já está vinculado a este step do cliente',
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'errors.customers.serviceFlows.documentAlreadyLinked',
       );
     }
 

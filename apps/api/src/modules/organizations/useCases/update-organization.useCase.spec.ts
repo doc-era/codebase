@@ -5,7 +5,6 @@ import { Sequelize } from 'sequelize-typescript';
 import Organization from '../../../database/models/organization.model';
 import { createOrganization } from '../../../../tests/factories/organization.factory';
 import { generateUniqueOrgName } from '../../../../tests/helpers/organization';
-import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { UpdateOrganizationDto } from '../dto/update-organization.dto';
 import { validateDto } from '../../../../tests/helpers/validation';
@@ -160,9 +159,12 @@ describe('UpdateOrganizationUseCase', () => {
         name: 'New Name',
       };
 
-      await expect(updateOrganizationUseCase.execute(params)).rejects.toThrow(
-        new NotFoundException('Organização não encontrada'),
-      );
+      await expect(
+        updateOrganizationUseCase.execute(params),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.organizations.organizationNotFound',
+      });
     });
   });
 

@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useAxios } from "@/hooks/api/useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AuditLogFilters } from "@/types/audit";
 
 interface ExportAuditLogsData {
@@ -20,6 +21,7 @@ interface UseExportAuditLogsMutationProps {
 export const useExportAuditLogsMutation = ({
   organizationId,
 }: UseExportAuditLogsMutationProps) => {
+  const t = useTranslations();
   const axios = useAxios();
 
   return useMutation({
@@ -60,13 +62,15 @@ export const useExportAuditLogsMutation = ({
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
-      toast.success("Exportação concluída", {
-        description: `Logs exportados em formato ${variables.format.toUpperCase()}`,
+      toast.success(t("audit.hooks.exportDone"), {
+        description: t("audit.hooks.exportDoneDescription", { format: variables.format.toUpperCase() }),
       });
     },
-    onError: () => {
-      toast.error("Erro ao exportar", {
-        description: "Não foi possível exportar os logs de auditoria",
+    onError: (error: unknown) => {
+      toast.error(t("audit.hooks.exportError"), {
+        description:
+          (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+          t("audit.hooks.exportErrorDescription"),
       });
     },
   });

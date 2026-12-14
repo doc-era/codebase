@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAxios } from "../useAxios";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { AxiosError } from "axios";
 
 type CreateCustomerServiceFlowStepDocumentData = {
@@ -35,6 +36,7 @@ export const useCreateCustomerServiceFlowStepDocumentMutation = ({
   stepId,
   silentError = false,
 }: UseCreateCustomerServiceFlowStepDocumentMutationProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const axios = useAxios();
 
@@ -67,16 +69,16 @@ export const useCreateCustomerServiceFlowStepDocumentMutation = ({
           customerId,
         ],
       });
-      toast.success("Documento vinculado com sucesso");
+      toast.success(t("customers.serviceFlows.toast.docLinked"));
     },
     onError: (error: unknown) => {
       if (silentError) return;
-      toast.error(stepDocumentLinkErrorMessage(error));
+      toast.error(stepDocumentLinkErrorMessage(error, t("customers.serviceFlows.toast.docLinkError")));
     },
   });
 };
 
-export const stepDocumentLinkErrorMessage = (error: unknown) => {
+export const stepDocumentLinkErrorMessage = (error: unknown, fallback: string) => {
   const axiosError = error as AxiosError<{ message?: string }>;
-  return axiosError.response?.data?.message || "Erro ao vincular documento";
+  return axiosError.response?.data?.message || fallback;
 };

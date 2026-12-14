@@ -1,4 +1,5 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { AppException } from '../../../shared/i18n/app.exception';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
@@ -51,8 +52,9 @@ export class CreatePermissionSetUseCase implements IUseCase<Params, Response> {
     });
 
     if (existing) {
-      throw new BadRequestException(
-        'A permission set with this name already exists',
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.organizations.permissionSets.nameExists',
       );
     }
 

@@ -46,14 +46,29 @@ export function CustomerBasicInfoSection({
   const documentLoginWarning = isEditing && portalAccess?.status === "active";
 
   const fields = [
-    { key: "email" as const, label: "E-mail", type: "email", placeholder: "email@exemplo.com" },
-    { key: "phone" as const, label: "Telefone", type: "tel", placeholder: "(00) 00000-0000" },
-    { key: "document" as const, label: "Documento", type: "text", placeholder: "CPF ou CNPJ" },
+    {
+      key: "email" as const,
+      label: t("customers.basicInfo.email"),
+      type: "email",
+      placeholder: t("customers.basicInfo.emailPlaceholder"),
+    },
+    {
+      key: "phone" as const,
+      label: t("customers.basicInfo.phone"),
+      type: "tel",
+      placeholder: t("customers.basicInfo.phonePlaceholder"),
+    },
+    {
+      key: "document" as const,
+      label: t("customers.basicInfo.document"),
+      type: "text",
+      placeholder: t("customers.basicInfo.documentPlaceholder"),
+    },
   ];
 
   return (
-    <Panel aria-label="Contato">
-      <PanelHeader title="Contato" size="sm" />
+    <Panel aria-label={t("customers.basicInfo.title")}>
+      <PanelHeader title={t("customers.basicInfo.title")} size="sm" />
       <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 px-5 py-4 text-[13px]">
         {fields.map((field) => (
           <div key={field.key} className="contents">
@@ -78,7 +93,7 @@ export function CustomerBasicInfoSection({
         ))}
         {documentLoginWarning && (
           <Callout tone="warning" className="col-span-2">
-            Este cliente acessa o portal com este CPF/CNPJ
+            {t("customers.basicInfo.portalLoginWarning")}
           </Callout>
         )}
         <dt className="text-de-ink-muted">
@@ -99,7 +114,7 @@ export function CustomerBasicInfoSection({
             <span className="text-de-ink-subtle">{t("settings.customer.languageDefault")}</span>
           )}
         </dd>
-        <dt className="text-de-ink-muted">Atualizado</dt>
+        <dt className="text-de-ink-muted">{t("customers.basicInfo.updated")}</dt>
         <dd className="m-0">{formatDistanceToNow(new Date(customer.updatedAt), { addSuffix: true, locale: dateLocale })}</dd>
       </dl>
     </Panel>

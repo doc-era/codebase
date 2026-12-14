@@ -1,5 +1,4 @@
 import { TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { createTestModuleBuilder } from '../../../../../../../tests/utils/createTestModule';
 import { MockEmailModule } from '../../../../../../../tests/mocks/email.mockModule';
 import { createCustomerAccount } from '../../../../../../../tests/factories/customerAccount.factory';
@@ -116,9 +115,10 @@ describe('Client portal document sharing', () => {
       const other = await createDocument({
         data: { organizationId: s.organization.id, createdByUserId: s.user.id },
       });
-      await expect(share.execute(p(s, other.id))).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(share.execute(p(s, other.id))).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('404s for a member without department access to the document (link unchanged)', async () => {
@@ -126,9 +126,10 @@ describe('Client portal document sharing', () => {
       const { document } = await linkNewDocument(s);
       await restrictToOtherDepartment(s, document.id);
 
-      await expect(share.execute(p(s, document.id))).rejects.toThrow(
-        new NotFoundException('Documento não encontrado'),
-      );
+      await expect(share.execute(p(s, document.id))).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
       const link = await row(document.id, s.customer.id);
       expect(link?.visibleInPortal).toBe(false);
       expect(link?.portalVersionId).toBeNull();
@@ -141,7 +142,10 @@ describe('Client portal document sharing', () => {
       const { document } = await linkNewDocument(s2);
       await expect(
         share.execute({ ...p(s, document.id), customerId: s2.customer.id }),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.customers.notFound',
+      });
       expect((await row(document.id, s2.customer.id))?.visibleInPortal).toBe(
         false,
       );
@@ -154,17 +158,19 @@ describe('Client portal document sharing', () => {
         { deletedAt: new Date() },
         { where: { id: document.id } },
       );
-      await expect(share.execute(p(s, document.id))).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(share.execute(p(s, document.id))).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
 
     it('400s when the portal is disabled', async () => {
       const s = await setupPortalOrg({ portalEnabled: false });
       const { document } = await linkNewDocument(s);
-      await expect(share.execute(p(s, document.id))).rejects.toThrow(
-        new BadRequestException('O portal do cliente não está ativo'),
-      );
+      await expect(share.execute(p(s, document.id))).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.portalInactive',
+      });
     });
 
     it('emails the client when notify is true and the account is active', async () => {
@@ -343,9 +349,12 @@ describe('Client portal document sharing', () => {
     it('update-version rejects a document that is not shared', async () => {
       const s = await setupPortalOrg();
       const { document } = await linkNewDocument(s);
-      await expect(updateVersion.execute(p(s, document.id))).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        updateVersion.execute(p(s, document.id)),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.notSharedInPortal',
+      });
     });
 
     it('update-version 404s for a member without department access (pin unchanged)', async () => {
@@ -355,9 +364,12 @@ describe('Client portal document sharing', () => {
       await addDocumentVersion(s, document.id, 2);
       await restrictToOtherDepartment(s, document.id);
 
-      await expect(updateVersion.execute(p(s, document.id))).rejects.toThrow(
-        new NotFoundException('Documento não encontrado'),
-      );
+      await expect(
+        updateVersion.execute(p(s, document.id)),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
       const link = await row(document.id, s.customer.id);
       expect(link?.portalVersionId).toBe(v1.id);
     });
@@ -370,9 +382,12 @@ describe('Client portal document sharing', () => {
         { portalEnabled: false },
         { where: { organizationId: s.organization.id } },
       );
-      await expect(updateVersion.execute(p(s, document.id))).rejects.toThrow(
-        new BadRequestException('O portal do cliente não está ativo'),
-      );
+      await expect(
+        updateVersion.execute(p(s, document.id)),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'errors.customers.portalInactive',
+      });
     });
   });
 
@@ -397,9 +412,10 @@ describe('Client portal document sharing', () => {
       const s = await setupPortalOrg();
       const s2 = await setupPortalOrg();
       const { document } = await linkNewDocument(s2);
-      await expect(unshare.execute(p(s, document.id))).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(unshare.execute(p(s, document.id))).rejects.toMatchObject({
+        status: 404,
+        code: 'errors.documents.notFound',
+      });
     });
   });
 });
